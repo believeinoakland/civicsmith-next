@@ -200,16 +200,15 @@ export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "sessionless" | "a
 
 const kind = (k: KindRegistration["kind"]): KindRegistration => ({
   kind: k,
-  unbound: "undetermined",
   imposes: true,
   restrictable: false,
   textKeptInTeam: null,
 });
 
-/** Policies: restrictable, so an adopting act may be a norm a caller may not see; a benchmark unbound; no detail. */
+/** Policies: restrictable, so an adopting act may be a norm a caller may not see; no detail. */
 export const POLICIES: LayerRegistration = {
   layer: pkg("substrate-policies"),
-  kinds: [{ kind: "policy", unbound: "benchmark", imposes: false, restrictable: true, textKeptInTeam: null }],
+  kinds: [{ kind: "policy", imposes: false, restrictable: true, textKeptInTeam: null }],
   roles: [],
   own: [],
   detail: {},

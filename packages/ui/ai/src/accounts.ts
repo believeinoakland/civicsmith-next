@@ -346,8 +346,8 @@ const EXPLORING = {
   yes: "screen.ai.exploring-yes",
 } as const satisfies Record<Exploring, Phrase>;
 
-/** Which work it pays for, standing questions and what a reply starts among it, and whether it pays for exploring; with
- *  what its plan's provider says of work nobody is there for. */
+/** Which work it pays for, standing questions, what a reply starts and the looks through limited documents among it, and
+ *  whether it pays for exploring; with what its plan's provider says of work nobody is there for. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 function usesOf({ account, uses, exploring, unattended }: AiAccount, fields: Fields, language: string): View {
   const all = Object.keys(uses) as (keyof AccountUses)[];
@@ -367,6 +367,8 @@ function usesOf({ account, uses, exploring, unattended }: AiAccount, fields: Fie
         choices: "plain",
         held,
       }),
+      // canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+      layout("small", sentences(said("screen.ai.looks-says"), said("screen.ai.looks-untested"))),
       layout(
         "acts",
         act(OPS.setAccountUses, {

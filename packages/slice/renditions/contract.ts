@@ -7,8 +7,8 @@
 // **Never evidence.** None of these is a capture or content, and none is graded or can be cited. A picture and a
 // translation say what they were made from; a copy is asked for, and told of, by its document. All are made by this
 // program, but a translation, which names its model. The file of a copy is made of its document's file and never of the
-// text read of it, so a new reading changes none; the text that goes with a covered copy is of the current reading, and
-// leaves out what it can't vouch for (`coveredText`).
+// text read of it, so a new reading changes none; the text that goes with a covered copy is read from that
+// copy's own file, and leaves out what it can't vouch for (`coveredText`).
 //
 // **Sight and use.** A document the call may not see answers exactly as one that is not held, in every item that takes
 // a context. Whether the file may be used is asked at each use, and of a file read a part at a time at each part: one
@@ -90,7 +90,11 @@ import type {
   ProjectNotJoined,
   UseLimit,
 } from "@civicsmith/slice-content";
-import { carriageLapsed as carriageLapsedImpl, carry as carryImpl } from "./src/carrying.ts";
+import {
+  carriageLapsed as carriageLapsedImpl,
+  carry as carryImpl,
+  wasPublic as wasPublicImpl,
+} from "./src/carrying.ts";
 import { readCopy as readCopyImpl } from "./src/copies.ts";
 import { coveredText as coveredTextImpl, tellsCovered as tellsCoveredImpl } from "./src/covered-text.ts";
 import { coverDocument as coverDocumentImpl, printedDetails as printedDetailsImpl } from "./src/covering.ts";
@@ -106,6 +110,7 @@ import {
   withdrawMark as withdrawMarkImpl,
 } from "./src/declare.ts";
 import { forgetRenditions as forgetRenditionsImpl } from "./src/forget.ts";
+import { privateSite as privateSiteImpl } from "./src/kinds.ts";
 import { pictureOf as pictureOfImpl } from "./src/pictures.ts";
 import { RENDITIONS_READINGS as RENDITIONS_READINGSImpl } from "./src/readings.ts";
 import { originalSeal as originalSealImpl } from "./src/sealing.ts";
@@ -626,13 +631,17 @@ export const soldTextAskable: (renditions: Renditions, ctx: CallContext, documen
 //
 //   a covered copy    what happens                                    then
 //   none              a case asks for it (`coverDocument`, `carry`)   being made, while the call waits
-//   being made        it is read back, and shows none of it           standing, for these places, however often asked
+//   being made        it is read back, and shows none of it           standing, for these places in this reading,
+//                                                                       however often asked
 //   being made        it can't be made, or not now                    none; the answer says which, and why
-//   standing          a case covers other places                      standing, and another beside it
+//   standing          a case covers other places, or the document     standing, and another beside it
+//                       is read again
 //   being made        its document comes to count as a member's, or   made anew in the same call, cleaned or not as the
 //                       as fetched, meanwhile                           document then asks
 //   standing          the same, once it stands                        none: made anew, cleaned or not, when next asked
 //                                                                       for; what a case stated of it lapses
+//   standing          it was made before its text was read from its   what a case stated of it lapses, and another is
+//                       own file                                        made when next asked for
 //   any               its document goes out of use, or is expunged,   as any other copy, above
 //                       or a team's copy is put back
 
@@ -651,7 +660,7 @@ export const soldTextAskable: (renditions: Renditions, ctx: CallContext, documen
  *  told of. Of several causes one that stays is told before one that passes, so `passes` says that nothing known keeps
  *  the archive for good; that nobody looked through a file, which a member can end, is told once nothing else keeps it.
  *  Of several archives that stay, one that passes is told. */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
 export type ContainerCarried =
@@ -676,7 +685,9 @@ export type ContainerCarried =
  *  nobody looked through for this case. `cannot`: no copy can be made, and why; or it is an archive cited as itself
  *  that may not travel, by what it holds, and whether that `passes` (`ContainerCarried`). `register_extract`: it is a
  *  register's kept file, which never travels; each row a case cites travels as an extract of it (`slice/registers`'
- *  `extractOf`). A document that rows were taken from travels as any other. `held`: it is out of use, and whether that
+ *  `extractOf`). A document that rows were taken from travels as any other. `private_list`: whoever asks says that it
+ *  lists private persons by race, sex, age or the like and wasn't public, so nothing of it leaves the team; or it is the
+ *  kept file of a register that somebody gave and that nobody says was published anywhere. `held`: it is out of use, and whether that
  *  `passes` by itself, as there. None of it says whether a case asked: a cleaned copy is made of every document that
  *  needs one once it is in use, which is when its `waiting` counts from.
  *
@@ -712,6 +723,7 @@ export type Carried =
       readonly passes: boolean;
     }
   | { readonly as: "register_extract"; readonly useLimit: UseLimit | null }
+  | { readonly as: "private_list" }
   | { readonly as: "held"; readonly heldFrom: HeldFrom; readonly passes: boolean };
 
 /** Takes a document or an observation, and answers how it would travel in a case, for a member preparing one or
@@ -731,7 +743,8 @@ export const howItTravels: Op<
  *  covers in each, and returns how each travels, in the order asked, `null` for one the call may not see or that has no
  *  capture; more than that is a defect and throws. `covers` is asked of each document that is no photo, and of each
  *  file of an archive that one was cut from: it answers what is to be covered there, none where a member looked and
- *  there is nothing, and `null` where nobody looked. A covered copy that is not made yet is made, and what an archive
+ *  there is nothing, `null` where nobody looked, and `private_list` for a list of private persons that wasn't public,
+ *  which keeps an archive that holds it here too. A covered copy that is not made yet is made, and what an archive
  *  holds is kept, as **After waiting** at the head has it. None of it says whether a document may be published. It is
  *  for the package that prepares a case, which asks again until none waits. What an archive holds is told only to a
  *  member's session and to the assistant (`archiveEntries` of `intake/gathering`), so in any other call it reads
@@ -741,8 +754,27 @@ export const carry: (
   renditions: Renditions,
   ctx: CallContext,
   documents: readonly Id<string>[],
-  covers: (document: Id<string>) => readonly ToCover[] | null,
+  covers: (document: Id<string>) => readonly ToCover[] | "private_list" | null,
 ) => Promise<readonly (Carried | null)[]> = carryImpl;
+
+/** Takes the handle and a document, and returns whether it was public: whether this team's copy itself fetched it, or an
+ *  archive file it was cut from, from an address without signing in, of its publisher or of a web archive, as a part of a
+ *  page too, and keeps that address whole. Who put it there doesn't matter, and it stays so when the address shows it no
+ *  more. An address that holds a key or a signature, or by which somebody shares a file of theirs, doesn't count: it lets in
+ *  whoever was given it, and whether anybody else knows it can't be told. Nothing else counts: not a member's own browser, an address that somebody states, nor the copy that an archive made beside a
+ *  capture, whose bytes nobody compared. A register's kept file was public where it was kept as the register was read
+ *  from its publisher, or whoever gave it says at which address it was published. It is asked in the sight of the whole record, so a caller asks it only of a
+ *  document it may see. What a member says besides is kept by the package that asked them. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+export const wasPublic: (renditions: Renditions, document: Id<string>) => boolean = wasPublicImpl;
+
+/** Takes a web address, and returns the site it stands on where it is a private link: one that holds a key or a
+ *  signature, or by which somebody shares a file of theirs (`wasPublic`); `null` for any other. Whoever is given such a
+ *  link opens the file, so a publication that leaves something of a document out gives the site alone. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+// canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+export const privateSite: (address: string) => string | null = privateSiteImpl;
 
 /** One document as a prepared case states that it travels: the copy, `null` for one carried whole; and the archive that
  *  travels with it, `null` for none. */
@@ -753,7 +785,8 @@ export type CarriageStated = {
 };
 
 /** Takes the handle, what a prepared case states of its documents and the instant it was prepared, and returns those of
- *  which that no longer holds: whose copy now is another, or stands no more, or was another at any time since, a mark
+ *  which that no longer holds: whose copy now is another, or stands no more, or is a covered one from before its text
+ *  was read from its own file, or was another at any time since, a mark
  *  having been made or withdrawn though the copy is again the one stated; whose archive is stated and may not travel
  *  now; that are out of use or are held no more; or of which it cannot be told, as that of an archive nobody was told
  *  may travel (`carry`). Whether what a case covers was decided anew since is for whoever keeps those decisions. It is
@@ -809,8 +842,8 @@ export const readCopy: (
  *  them. Nor is a
  *  number that such a word tells found where it stands again without one: a copy that covers the first is then refused,
  *  and says where the other stands (`CoverUnmade`). */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export type PrintedDetail = {
   readonly key: string;
   readonly what: HomeDetail;
@@ -856,7 +889,7 @@ export type NotLookedThrough = "not_looked_through";
 /** Takes the handle, the call's context and a document, and looks through its file for what reads as a person's home
  *  address or telephone number, wherever a reader is shown it, answering all of it, or refuses. Nothing is kept. Of a
  *  photo it finds nothing and answers it unread: what is covered there is its marks'. */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 export const printedDetails: (
   renditions: Renditions,
   ctx: CallContext,
@@ -877,7 +910,7 @@ export type ToCover = { readonly what: HomeDetail; readonly place: RemovalPlace 
  *  looked for in the rest of it; and where it may show words that could not be read, so that a member must look. It is
  *  a file of its own, never a capture, never graded or cited, and of a document a member supplied it is cleaned too.
  *  The document itself stays as it is. */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
 export type CoveredCopy = {
   readonly digest: Sha256Hex;
@@ -913,7 +946,7 @@ export type CoverRefused = "cover_refused";
  *  and read back before it is kept, and kept as **After waiting** at the head has it; one ever stands of the same
  *  places, and where another call made it meanwhile that one is answered. The document is not changed. No place, a
  *  photo, or a register's kept file is a defect and throws. */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 export const coverDocument: (
@@ -930,15 +963,25 @@ export const coverDocument: (
 > = coverDocumentImpl;
 
 /** Takes the handle, the call's context, a document and the digest of its covered copy, and returns the text a case
- *  carries with that copy, in the units of the document's current reading and at their places, so that a passage quoted
- *  is found where it is cited: `slice/case-facts`' `COVERED_MARK` stands where something is covered. A unit of which it
- *  can't be told that nothing covered is left in it is not among them, and `leftOut` gives its place: one in which a
- *  member covered an area or a page by hand, since no reading says which of its words stood there; any of a picture
- *  that is covered whole, since the copy shows none of it; and one that may hold something covered whose words are not
- *  found there as often as it is covered there, as where a machine read them otherwise than they were found, or the
- *  document was read again since the copy was made. What nobody read in the document is in neither, as it is not in the
- *  document's own text. */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+ *  carries with that copy, which is read from the copy's own file as that is made and kept with it: so it tells nothing
+ *  that the file doesn't, one file has one text, whatever was marked and by whom. It holds the
+ *  document's own words, without its comments, its notes and what was struck out with changes tracked, as a case tells of
+ *  a document that travels whole. `slice/case-facts`' `COVERED_MARK` stands where something is covered: the copy itself
+ *  has the mark there, but for a page of a PDF, which has a black area and in its text nothing, and a chart, which loses a cell's value; there
+ *  the mark is put where words of the document's are missing.
+ *
+ *  Its units stand at the document's own places, so that a passage quoted is found where it is cited. `leftOut` gives
+ *  each place of which nothing is told: where the copy has no words left, and where it can't be told which of its words
+ *  stand there, or whether all that was meant is gone. Such are a page of a PDF of which half a word was covered, or
+ *  whose words then read in another order; one so long that it is read in runs, where anything of it is covered; and one
+ *  that shows a picture and on which a member marked an area, since words that nobody sees may lie beside the picture's.
+ *
+ *  One thing no program reads in the file: a page that is a picture, whose words a machine read, or one with letters whose
+ *  font doesn't say which they are. Where nothing is covered on such a page the copy shows it as the document does, and
+ *  its words are told as the document's current reading has them, unless something that is covered elsewhere stands in
+ *  them; else a page that a machine read is in `leftOut`. A machine's words of a picture beside a document's text are in
+ *  neither, nor is what nobody read. A copy that was made before texts were kept so has none, and reads `copy_unknown`. */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export const coveredText: (
   renditions: Renditions,
@@ -955,7 +998,7 @@ export const coveredText: (
  *  marked, by its words as they were found when the copy was made, or without the country's code that stood parted from
  *  it there. What a member covered by hand as an area has no words here, so of that it tells nothing. Internal: it
  *  applies no sight. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const tellsCovered: (
   renditions: Renditions,
   stated: readonly { readonly document: Id<string>; readonly copy: Sha256Hex }[],

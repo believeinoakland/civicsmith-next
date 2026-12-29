@@ -75,7 +75,14 @@ const LEFT: ItemKind<C.MemberLeftCode> = must(
 const ENDED: ItemKind<C.SourceEndedCode> = must(
   declareItemKind<C.SourceEndedCode>({
     ...{ ...base, name: "action_source_ended", id: "action-date-4", aboutBody: false },
-    says: ["source_ended", "source_ended_by", "source_ended_no_date", "source_ended_by_no_date"],
+    says: [
+      "source_ended",
+      "source_ended_by",
+      "source_ended_no_date",
+      "source_ended_by_no_date",
+      "portion_ended",
+      "portion_ended_by",
+    ],
     class: "status",
   }),
   "the kind of item for a law that ended",
@@ -290,24 +297,25 @@ type Over = {
   readonly ended: C.DateSourceEnded;
   readonly dates: readonly HeldClock[];
 };
-/** The norms of the laws an action goes under that have ended, each with its dates that went by that. Its dates are read
- *  only where a law, or a duty that may be one of them, has ended: none is gone else. */
+/** The norms of the laws an action goes under that have ended, and the portions that alone did, each with its dates
+ *  that went by that. Its dates are read only where a law, or a duty that may be one of them, has ended: none is gone else. */
 function endedUnder(eyes: Eyes, held: ActionHeld): readonly Over[] {
   const { state } = eyes;
   const found = new Map<string, { readonly ended: C.DateSourceEnded; readonly dates: HeldClock[] }>();
+  const keyOf = ({ norm, portion }: C.DateSourceEnded) => (portion === undefined ? norm : `${norm} ${portion}`);
   for (const { norm } of held.laws) {
     const ended = norm === null ? null : eyes.ended(norm, state.today());
-    if (ended !== null) found.set(ended.norm, { ended, dates: [] });
+    if (ended !== null) found.set(keyOf(ended), { ended, dates: [] });
   }
   if (found.size === 0 && eyes.dutiesEnded().length === 0) return [];
   for (const { date, reading } of inOrder(eyes, [held.action])) {
     const { stands, ended } = reading;
     if (stands !== "source_ended" || ended === null) continue;
-    const one = found.get(ended.norm) ?? { ended, dates: [] };
+    const one = found.get(keyOf(ended)) ?? { ended, dates: [] };
     one.dates.push(date);
-    found.set(ended.norm, one);
+    found.set(keyOf(ended), one);
   }
-  return [...found.values()].map((one) => ({ ...one, by: `${held.action} ${one.ended.norm}`, held }));
+  return [...found.values()].map((one) => ({ ...one, by: `${held.action} ${keyOf(one.ended)}`, held }));
 }
 /** One for each action that goes on and each law of it that ended (the contract's rule: what is told of a law that
  *  ended). Nothing keeps that it was told: its key does, by which a member's acknowledging is kept. */
@@ -321,20 +329,26 @@ const lawsEnded = (state: State): ItemProducerSpec => ({
       const held = eyes.sight(action) === "sees" && goesOn(eyes, action) ? eyes.action(action) : null;
       return held === null ? [] : endedUnder(eyes, held);
     });
-    return paged(state, "ended", { after, limit }, over, async ({ held, ended: { norm, lastDay, exact }, dates }) => {
+    return paged(state, "ended", { after, limit }, over, async ({ held, ended, dates }) => {
+      const { norm, portion, lastDay, exact } = ended;
       const law = normOf(state.given.norms, ctx, norm);
       if (!law.ok) return null;
       const on: ItemRef = { kind: "action", id: held.action };
-      const code = `${exact ? "source_ended" : "source_ended_by"}${dates.length === 0 ? "_no_date" : ""}` as const;
-      const source = law.value.citation;
-      const says = {
-        code,
-        values: { source, day: lastDay, ...(dates.length === 0 ? {} : { dates: dates.length }) },
-      } as const;
+      const by = exact ? "" : "_by";
+      // A portion is known to have ended only by a date that went by it.
+      const code =
+        portion === undefined
+          ? (`source_ended${by}${dates.length === 0 ? "_no_date" : ""}` as const)
+          : (`portion_ended${by}` as const);
+      const values = {
+        ...{ source: law.value.citation, ...(portion === undefined ? {} : { portion }), day: lastDay },
+        ...(dates.length === 0 ? {} : { dates: dates.length }),
+      };
+      const says = { code, values } as const;
       return {
         kind: ENDED,
         // Found to have ended on another day, it is another item, since what was told wasn't so.
-        key: `${held.action} ${norm} ${lastDay}`,
+        key: `${held.action} ${norm} ${lastDay}${portion === undefined ? "" : ` ${portion}`}`,
         subject: { ...on, title: held.name.words },
         instances: dates.map((date) => named(eyes, date)),
         case: inCase(held.project),

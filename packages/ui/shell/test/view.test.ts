@@ -3,11 +3,26 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { say } from "@civicsmith/edge-words";
 import { type createProject, type memberFacts, ownFacts, roster } from "@civicsmith/kernel-authority";
+import { membersByHandle } from "@civicsmith/kernel-members";
+import { expungeFromAssistant } from "@civicsmith/slice-assistant";
 import { ASSETS } from "@civicsmith/ui-assets";
 import {
+  type AskedSays,
+  askedOfThing,
+  expungeAskedWords,
+  forwardAsked,
+  letGoAsked,
+  markItemsDone,
+  startAssistantOn,
+  takeAsked,
+} from "@civicsmith/ui-feed";
+import {
+  type AskedMemory,
+  type AskedView,
   act,
   activity,
   actsIn,
+  askedHere,
   called,
   cannotWait,
   changed,
@@ -27,6 +42,7 @@ import {
   machineWork,
   meter,
   misnamed,
+  NOTHING_ASKED,
   nextSteps,
   opRef,
   origin,
@@ -52,6 +68,7 @@ import {
   wait,
   written,
 } from "../contract.ts";
+import { ASKED_OPS } from "../src/asked-work.ts";
 import { daysBetween } from "../src/days.ts";
 import { draw, wordsAlone } from "../src/drawn.ts";
 import { readTold } from "../src/reach.ts";
@@ -347,6 +364,131 @@ test("a refusal says its condition, then what to do next, tells its facts and na
 test("a reference is checked against the op it is of", () => {
   const refs = { ownFacts: opRef<typeof ownFacts>("own_facts"), roster: opRef<typeof roster>("rooster") };
   assert.deepEqual(misnamed(refs, { ownFacts, roster }), ["roster"]);
+  const asked = {
+    askedOfThing,
+    expungeAskedWords,
+    expungeFromAssistant,
+    forwardAsked,
+    letGoAsked,
+    markItemsDone,
+    membersByHandle,
+    startAssistantOn,
+    takeAsked,
+  } as unknown as Parameters<typeof misnamed>[1];
+  assert.deepEqual(misnamed(ASKED_OPS, asked), []);
+});
+
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:8q441g — Work a member asks for stands in the queue of whoever has it until they mark it done
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+test("work asked for says at its button who has it and how it stands, and offers what is the reader's to do", () => {
+  const plain = {
+    ...{ item: "feed-10:r", request: "r", by: "ann", at: "2026-12-29T15:12:00Z", says: "hypotheses", over: null },
+    ...{ words: null, case: null, taken: false, with: "ann", handed: false, run: null },
+    ...{ mayTake: false, mayStart: false, mayPassOn: false, mayLetGo: false },
+  };
+  const drawn = (
+    one: object | null,
+    { me = "ann", gone = null, shows = ["hypotheses"] }: { me?: string; gone?: object | null; shows?: string[] } = {},
+  ) => {
+    const asked = one === null ? [] : [{ ...plain, ...one }];
+    const view = askedHere(
+      {
+        me: { member: me } as unknown as AskedView["me"],
+        readings: { askedWork: { is: "read", value: { given: { asked: asked as never }, each: [] } } },
+        memory: { askedWork: { ...NOTHING_ASKED, gone: gone as AskedMemory["gone"] } },
+        remember: () => {},
+      },
+      shows as readonly AskedSays[],
+    );
+    if (view === null) return null;
+    const said = keysIn(view).filter((key) => /^(item\.|screen\.shell\.)/.test(key));
+    return [said.map((key) => key.replace(/^(item\.work_asked|screen\.shell)\./, "")), actsIn(view)];
+  };
+  const mine = ["says.hypotheses", "asked-yours"];
+  const [run, removes, done] = ["the run", "expunge_asked_words", "mark_items_done"];
+  const panel = ["open-assistant", "open-assistant-means"];
+  const states: readonly (readonly [string, ReturnType<typeof drawn>, unknown])[] = [
+    ["none", drawn(null), null],
+    ["another's button asks for it", drawn({}, { shows: ["versions"] }), null],
+    [
+      "open, the asker's",
+      drawn({ mayStart: true, mayTake: true, mayPassOn: true }),
+      [
+        [...mine, "asked-remove"],
+        [done, "start_assistant_on", "take_asked", "forward_asked", removes],
+      ],
+    ],
+    [
+      "the same, to another who may take it",
+      drawn({ mayTake: true }, { me: "bo" }),
+      [["says.by_hypotheses", "asked-until"], ["take_asked"]],
+    ],
+    ["the same, where it concerns no project", drawn({}, { me: "bo" }), [["says.by_hypotheses", "asked-theirs"], []]],
+    [
+      "taken by the reader",
+      drawn({ taken: true, with: "bo", mayLetGo: true }, { me: "bo" }),
+      [
+        ["says.by_hypotheses", "asked-yours"],
+        [done, "let_go_asked"],
+      ],
+    ],
+    [
+      "taken by another, who gave it to the assistant",
+      drawn({ taken: true, with: "bo", handed: true }),
+      [["says.hypotheses", "asked-theirs", "asked-handed", "asked-remove"], [removes]],
+    ],
+    [
+      "taken by one the reader may not know of",
+      drawn({ taken: true, with: null }),
+      [["says.hypotheses", "asked-anothers", "asked-remove"], [removes]],
+    ],
+    [
+      "with nobody, the asker gone",
+      drawn({ with: null, mayTake: true }, { me: "bo" }),
+      [["says.by_hypotheses", "asked-nobodys"], ["take_asked"]],
+    ],
+    [
+      "out of date",
+      drawn({ over: "question_divided" }),
+      [
+        [...mine, "says.question_divided", "asked-remove"],
+        [done, removes],
+      ],
+    ],
+    [
+      "the assistant at work",
+      drawn({ handed: true, run: { run, stands: "works", says: null } }),
+      [[...mine, "asked-works", ...panel, "asked-remove"], [removes]],
+    ],
+    [
+      "the assistant waits",
+      drawn({ handed: true, run: { run, stands: "waits", says: "run_estimate" } }),
+      [
+        [...mine, "says.run_estimate", ...panel, "asked-remove"],
+        [done, removes],
+      ],
+    ],
+    [
+      "its run ended",
+      drawn({ handed: true, mayStart: true, run: { run, stands: "ended", says: "run_finished", proposed: 2 } }),
+      [
+        [...mine, "says.run_finished", ...panel, "asked-remove"],
+        [done, "start_assistant_on", removes],
+      ],
+    ],
+    [
+      "removed, with copies left",
+      drawn(null, { gone: { says: "hypotheses", run, others: ["bo"] } }),
+      [["asked-gone", "asked-copy", "asked-copy-others", "asked-copies"], ["expunge_from_assistant"]],
+    ],
+    [
+      "removed, with no copy that the reader is told of",
+      drawn(null, { gone: { says: "hypotheses", run: null, others: [] } }),
+      [["asked-gone", "asked-copy-others"], []],
+    ],
+  ];
+  for (const [state, came, expected] of states) assert.deepEqual(came, expected, state);
 });
 
 test("an op is asked and pressed with its own arguments, and only an op that writes nothing is read", () => {

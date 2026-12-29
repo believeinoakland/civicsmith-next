@@ -83,6 +83,14 @@ export const either =
 
 export const day: Read<Day> = (value) => (isCalendarDate(value) ? (value as Day) : undefined);
 
+/** The furthest back a month is asked for: fifty years. */
+const MONTHS_BACK_MAX = 600;
+/** How many months before the one that runs. */
+export const monthsBack: Read<number> = (value) => {
+  const back = whole(0)(value);
+  return back === undefined || back > MONTHS_BACK_MAX ? undefined : back;
+};
+
 /** Maps every name of a closed list to what `of` gives it. */
 export const byName = <N extends string, T>(names: readonly N[], of: (name: N) => T): { readonly [K in N]: T } =>
   Object.fromEntries(names.map((name) => [name, of(name)])) as { [K in N]: T };

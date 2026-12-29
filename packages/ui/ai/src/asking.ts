@@ -317,7 +317,7 @@ export function quoteShown(quote: Quote, at: Asking): View {
     layout("small", said("screen.assistant.over"), space, overNamed(asked.over, at.speaking), called(".")),
     state(came, (quoted) => [
       paragraph(strong(said(isRefused ? "screen.assistant.cannot" : "screen.assistant.before"))),
-      quoted.cannot !== null && isRefused ? cannotBegin(quoted.cannot, ways) : null,
+      quoted.cannot !== null && isRefused ? cannotBegin(quoted.cannot, ways, quoted.part) : null,
       next === undefined || detail === null
         ? null
         : agreeing({ ...detail, next }, ways, () => anew({ ...asked, agreed: [...asked.agreed, next.payer] })),

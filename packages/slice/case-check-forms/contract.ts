@@ -22,7 +22,14 @@ import type { Axis, FrozenStrength } from "@civicsmith/slice-basis";
 import type { DebtStands } from "@civicsmith/slice-bias";
 import type { FindingRole, MachineDraft } from "@civicsmith/slice-case-document";
 import type { EntryKey } from "@civicsmith/slice-case-drafts";
-import type { AsShown, CannotCarry, CreditedFor, Lacking, LeavesOut } from "@civicsmith/slice-case-evidence";
+import type {
+  AsShown,
+  CannotCarry,
+  CreditedFor,
+  Lacking,
+  LeavesOut,
+  WhereToGet,
+} from "@civicsmith/slice-case-evidence";
 import type { CaseDay, HomeDetail, ShownGenuine, StandardAccess, WhyNoneStated } from "@civicsmith/slice-case-facts";
 import type {
   CheckFault,
@@ -167,7 +174,7 @@ export type Wanted =
   | { readonly want: "photo_check"; readonly document: Id<string> }
   /** No member looked through the document for a person's home address or telephone number, as it stands, for this case
    *  (`checkHomeDetails` of `slice/case-evidence`). */
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   | { readonly want: "home_details_check"; readonly document: Id<string> }
   /** Civicsmith can't tell whether a standard that is sold stands in this file, whose words aren't all read, or which has
    *  others in it, or may: of an archive, a file there. It may be one published in an earlier edition or on the docket,
@@ -450,6 +457,7 @@ export const CHECKED: EachOnce<{
   readonly statement_repeated: CheckedLine<[], ["edition_overtaken"], ["published"]>;
   readonly copy_outdated: CheckedLine<[], ["copy_lapsed"], ["pinned"]>;
   readonly home_details_unchecked: CheckedLine<["home_details_check", "cover"], ["copy_lapsed"], ["evidence"]>;
+  readonly private_list_told: CheckedLine<[], ["check_fails"], ["pinned"]>;
   readonly home_detail_told: CheckedLine<[], ["check_fails"], ["pinned"], "now", false>;
   readonly unpublished_reference: CheckedLine<[], ["check_fails"], ["published"]>;
   readonly independence_misstated: CheckedLine<[], ["check_fails"], ["questions", "sources", "pinned"], "now", false>;
@@ -618,7 +626,7 @@ export type CaseNotice =
    *  the whole to anyone; and whether an edition already published states the document's own fingerprint unsealed, by
    *  which what is covered may be found by trying. */
   // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   | {
       readonly notice: "covered";
       readonly document: Id<string>;
@@ -627,6 +635,15 @@ export type CaseNotice =
       readonly unread: boolean;
       readonly publicElsewhere: boolean;
       readonly fingerprintPublic: boolean;
+    }
+  /** A member said where anybody can get this document, which the record doesn't show to have been public, so the case
+   *  carries it with nothing of a person covered but what a member marked: who said it, and where. */
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  | {
+      readonly notice: "public_by_word";
+      readonly document: Id<string>;
+      readonly by: Actor;
+      readonly where: WhereToGet;
     }
   /** What the case would tell of a source, which is permanent once published, and why it may. */
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal

@@ -80,7 +80,7 @@ export const Cases = casesObject({
         [
           broken,
           {
-            what: "An award of 2024-07-01",
+            what: "An award of 2024-07-01 (what it concerned isn't given here)",
             office: OFFICE,
             when: { value: "2024-07-01", precision: "day", zone: "America/Halifax" },
             actedBy: [],
@@ -103,9 +103,10 @@ export const Cases = casesObject({
         [its.citation, "in_force", "binds", OFFICE],
       );
       // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
-      assert.ok(judged && "says" in judged && judged.says.includes("“An award of 2024-07-01”"), JSON.stringify(judged));
+      const act = "“An award of 2024-07-01 (what it concerned isn't given here)”";
+      assert.ok(judged && "says" in judged && judged.says.includes(act), JSON.stringify(judged));
       // What it brings is settled alike each time, and once more of what was composed.
-      const [once, again] = [given.settle(), given.settle()];
+      const [once, again] = [await given.settle(), await given.settle()];
       assert.deepEqual(once.answer, again.answer);
       assert.deepEqual([once.answer?.brings, once.answer?.holdBack], [once.could, []]);
       assert.ok(once.answer?.brings.every(({ findings }) => findings.join() === its.found.question));
@@ -134,9 +135,9 @@ export const Cases = casesObject({
       assert.deepEqual([given.faults(after as never), after?.drafted], [[], []]);
 
       // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
-      given.moved();
+      await given.moved();
       await placed(w, edition, { kind: "withdrawal", shelf: "listed", reason: "We misread the log." }, null);
-      assert.equal(given.moved(), true, "it fell, though nobody noted it yet");
+      assert.equal(await given.moved(), true, "it fell, though nobody noted it yet");
       const fell = await given.read();
       assert.deepEqual([fell?.undetermined, fell?.determinations.length], [[both], 3]);
     },
@@ -233,9 +234,9 @@ export const Cases = casesObject({
         next: (told.length || after) as never,
       }),
     };
-    given.moved();
+    await given.moved();
     await w.settle();
-    assert.equal(given.moved(), false, "that an outcome was noted after the case asked is no move");
+    assert.equal(await given.moved(), false, "that an outcome was noted after the case asked is no move");
     assert.equal(given.slot.restsOn(TIPS, [{ determination: "DTM-none" as Id<string> }], null)[0], null);
     const held = await its.determined("noncompliant", await event(w, day("2024-07-01")), [
       { from: "held", preparation, finding: its.found.question },
@@ -244,7 +245,7 @@ export const Cases = casesObject({
     await putRight(w, its, part);
     const { carried } = (await w.done("ann", carryOutcome, carrying({ addressed: part }, its))).carried;
     await w.settle();
-    assert.equal(given.moved(), false);
+    assert.equal(await given.moved(), false);
     const read = await given.read();
     assert.deepEqual(read?.waiting, [{ determination: held }, { carried }]);
     const both = [{ determination: held as Id<string> }, { carried }];
@@ -260,7 +261,7 @@ export const Cases = casesObject({
     now = { is: "published", as } as never;
     told.push({ preparation, at: new Date(w.clock.now()).toISOString() as Instant });
     await w.settle();
-    assert.equal(given.moved(), true);
+    assert.equal(await given.moved(), true);
     const after = await given.read();
     assert.deepEqual([after?.waiting, after?.carried, after?.determinations.length], [[], [carried], 2]);
     assert.deepEqual(given.faults(after as never), []);

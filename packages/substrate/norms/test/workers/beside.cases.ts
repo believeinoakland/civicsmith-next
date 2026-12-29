@@ -250,12 +250,10 @@ export const Cases = casesObject({
     refusedWith(ask({ kind: "court_interprets", detail: { any: 1 } }), "detail_not_taken");
   },
 
-  "a kind answers how it reads unbound and whether it imposes, and an adoption's detail is judged by its layer": async (
-    s,
-  ) => {
+  "a kind answers whether it imposes, and an adoption's detail is judged by its layer": async (s) => {
     const w = await world(s);
-    assert.deepEqual(kindHeld(w.norms, "ordinance"), { unbound: "undetermined", imposes: true });
-    assert.deepEqual(kindHeld(w.norms, "policy"), { unbound: "benchmark", imposes: false });
+    assert.deepEqual(kindHeld(w.norms, "ordinance"), { imposes: true });
+    assert.deepEqual(kindHeld(w.norms, "policy"), { imposes: false });
     assert.equal(kindHeld(w.norms, "contract"), null);
     const hidden = captured(w, { restrictedTo: [PROJECT_A] });
     const n = await released(w, whole(captured(w)), { detail: { lone: whole(hidden), words: "kept" } });

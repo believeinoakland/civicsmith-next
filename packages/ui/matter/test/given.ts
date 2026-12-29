@@ -224,9 +224,18 @@ export const THINGS: Readonly<Record<string, (args: Readonly<Record<string, unkn
   labels_of: ({ ids }) =>
     (ids as readonly string[]).map((id) => ({
       id,
-      label: { "ENT-1": "City of Oakland", "ENT-2": "Edward Reiskin" }[id] ?? null,
+      label:
+        { "ENT-1": "City of Oakland", "ENT-2": "Edward Reiskin", "ENT-3": "Coliseum lease", "ENT-4": "Coliseum lease" }[
+          id
+        ] ?? null,
       kind: "office",
     })),
+  read_entity: ({ entity: id }) => ({
+    id,
+    identifiers: ["ENT-3", "ENT-4"].includes(String(id))
+      ? [{ space: "contract", value: id === "ENT-3" ? "2024-17" : "2024-18" }]
+      : [],
+  }),
   read_text: () => ({
     items: [
       {
@@ -249,9 +258,16 @@ export const THINGS: Readonly<Record<string, (args: Readonly<Record<string, unkn
         ? null
         : event === "EVT-3"
           ? { value: "2024-03-13T02:00", precision: "minute", zone: "UTC" }
-          : { value: "2024-03-12", precision: "day", zone: "America/Los_Angeles" },
+          : {
+              value: event === "EVT-9" ? "2024-03-11" : event === "EVT-5" ? "2024-05" : "2024-03-12",
+              precision: "day",
+              zone: "America/Los_Angeles",
+            },
     putOff: false,
     status: event === "EVT-4" ? "canceled" : "held",
+    concerns: ["ENT-1", "ENT-3"],
+    participants: [],
+    within: null,
     attestations: [{ id: "a1", by: { datedFact: "DF-1", passage: null } }],
   }),
   read_norm: ({ norm: id }) => ({
@@ -286,3 +302,177 @@ export const NO_HARM = { parts: [], totals: [], undetermined: 0, unproven: 0, ad
 export const OWN = [
   { project: "PROJ-1", name: "The Coliseum lease", position: "owner", administrator: false, sight: null, active: true },
 ];
+
+/** A part of what came of the act, as a member assessed it. */
+export const part = (change: object = {}) => ({
+  consequence: "HARM-1",
+  determination: "DETR-1",
+  norm: "STD-1",
+  portion: "7.2",
+  breachReads: "not_followed",
+  part: PART,
+  affected: { is: "class", says: said("a-who", "Tenants of the ten buildings"), entity: null },
+  measure: { in: "money", currency: "USD" },
+  extent: {
+    state: "assessed",
+    least: "38000",
+    most: "41000",
+    how: said("a-how", "Rent above the schedule"),
+    restsOn: [{ piece: LETTER }],
+  },
+  period: { from: "2026-04-06", to: null },
+  follows: { is: "unproven", question: null },
+  addressed: [],
+  replaces: null,
+  replacedBy: null,
+  stirred: [],
+  withheld: false,
+  by: "dev",
+  at: AT,
+  ...change,
+});
+export const harm = (parts: readonly object[], change: object = {}) => ({
+  parts,
+  totals: [],
+  undetermined: 0,
+  unproven: parts.length,
+  addressed: parts.length === 0 ? "none_recorded" : "not_addressed",
+  ...change,
+});
+export const cure = (by: object, change: object = {}) => ({
+  cure: "cure-1",
+  breach: "DETR-1",
+  norm: "STD-1",
+  portion: "7.2",
+  part: PART,
+  by,
+  linkedBy: "dev",
+  at: AT,
+  why: null,
+  ended: null,
+  stands: true,
+  because: null,
+  withheld: false,
+  ...change,
+});
+export const UNDONE = { undone: LETTER, on: "2026-04-20" };
+export const pursuedNorm = (now: string, settled: object | null = null) => ({
+  norm: "STD-1",
+  portion: "7.2",
+  now,
+  part: PART,
+  settled,
+});
+export const edge = (change: object = {}) => ({
+  to: "notification",
+  met: true,
+  by: [{ determination: "DETR-1" }],
+  lacks: [],
+  since: "2026-10-01",
+  days: 7,
+  proposed: true,
+  declined: [],
+  removed: [],
+  ...change,
+});
+export const escalation = (change: object = {}) => ({
+  escalation: "ESCL-1",
+  project: "PROJ-1",
+  determination: "DETR-1",
+  breach: "live",
+  pursues: [{ norm: "STD-1", portion: "7.2" }],
+  stage: "documentation",
+  state: "open",
+  reached: [
+    { is: "open", at: AT },
+    { is: "documentation", at: AT },
+  ],
+  ended: null,
+  endedBy: null,
+  with: "dev",
+  by: "dev",
+  at: AT,
+  why: said("e-why", "Ten families pay it each month."),
+  stageSince: AT,
+  edges: [edge()],
+  attached: [],
+  evaluations: [],
+  unjudged: [],
+  exit: { norms: [pursuedNorm("not_followed")], consequences: "none_recorded", mayEnd: null },
+  context: [],
+  removed: [],
+  withheld: false,
+  seen: "e-seen",
+  ...change,
+});
+export const facts = {
+  act: { event: "EVT-1", office: "ENT-1" },
+  norms: [{ norm: "STD-1", portion: "7.2" }],
+  actions: [],
+  consequences: [],
+  cures: [],
+  removed: [],
+  withheld: false,
+};
+
+/** A record of what changed for the better. */
+export const success = (change: object = {}) => ({
+  success: "GAIN-1",
+  project: "PROJ-1",
+  matter: { determination: "DETR-1" },
+  says: { ...said("s-says", "The rent went back to the schedule"), drafted: { draft: "DR-1", edited: false } },
+  on: "2026-05-01",
+  shownBy: [{ piece: LETTER }],
+  figures: [
+    {
+      label: said("s-says", "What a tenant pays less each month"),
+      from: { fact: "MNY-1", standing: "final", why: null, otherStates: "none_said" },
+      value: { figure: FIGURE },
+      grade: null,
+      removed: [],
+    },
+  ],
+  sequence: null,
+  cause: { says: said("s-says", "The council told the office to"), shownBy: [{ question: "INQ-1" }] },
+  replaces: null,
+  replacedBy: null,
+  stirred: [],
+  withheld: false,
+  by: "dev",
+  at: AT,
+  ...change,
+});
+export const CASES = [
+  { case: "CASE-1", title: "The Coliseum lease" },
+  { case: "CASE-2", title: "The parking lots" },
+];
+export const carried = (what: object, change: object = {}) => ({
+  carried: "act-1",
+  case: "CASE-1",
+  what,
+  on: "2026-05-01",
+  says: said("act-1", "The office paid the tenants back"),
+  shownBy: [],
+  by: "dev",
+  at: AT,
+  holds: true,
+  withheld: false,
+  removed: [],
+  ...change,
+});
+/** A fact about money, as a list of them has it. */
+export const moneyFact = (change: object = {}) => ({
+  id: "MNY-7",
+  figure: FIGURE,
+  kind: "payment",
+  phase: "actual",
+  stage: "paid",
+  period: { period: { value: "2026-04", precision: "edtf", zone: "America/Los_Angeles" }, fiscal: null },
+  standing: { standing: "final", words: "Final", passage: null },
+  payer: { stated: true, entity: "ENT-1", fund: null, account: null, asWritten: null, identifier: null },
+  payee: { stated: false },
+  source: { passage: { document: "INFO-2" } },
+  otherStates: [],
+  mayBeOne: { facts: [] },
+  ...change,
+});

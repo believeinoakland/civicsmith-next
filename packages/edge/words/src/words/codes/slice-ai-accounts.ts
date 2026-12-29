@@ -49,6 +49,7 @@ export const aiAccounts = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
     standing: "Reading what turns up for standing questions",
     suggestion: "Suggestions",
     reply: "Tasks started when a reply comes",
+    limited_look: "Looking through documents kept to certain projects",
     no: "No",
     ask_every_day: "Ask first, each day",
     yes: "Yes",

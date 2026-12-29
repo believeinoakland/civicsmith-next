@@ -55,7 +55,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
     "Carried as a copy cleaned of its hidden details. The original, its text and anything it came in are not in the case file.",
   "copy.nothing_to_clean":
     "Carried as the member supplied it, since it held no hidden details to clean. Its text and anything it came in are not in the case file.",
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   "travels.covered_copy":
     "Carried as a copy in which something is covered. The original, and anything it came in, are not in the case file.",
   "copy.covered.home_address": "Covered: the house number and street of a person's home. A case does not publish them.",
@@ -80,7 +80,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "copy.left_out.tracked_changes": "the log of changes",
   "copy.left_out.chart_values": "values a chart kept",
   "copy.left_out.fonts": "letters of its fonts",
-  "copy.left_out.hidden_words": "hidden words that repeat what is covered",
+  "copy.left_out.hidden_words": "hidden words that may repeat what is covered",
   "travels.fingerprint": "Not included: only its fingerprint, origin and archived copy are stated.",
   "travels.register_extract":
     "Not included: it is a file the team keeps of a public register's rows. Each row relied on is given here as an extract, and the file it was read from is named by its fingerprint, or the case says why that is not stated. To check past the extract, get that file from its source.",
@@ -109,6 +109,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
     "The register has since read otherwise for this row, and the team holds that later version.",
   // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
   "register.use_limit": "Limit on the use of this row, by {law}: {words}",
+  "travels.private_list":
+    "Not included, and nothing is quoted from it: it lists private persons with their race, sex, age or the like, or is a register that somebody gave, and it isn't known to have been public. No finding rests on it alone.",
   "travels.passages_only":
     "Not included, because its text is not known to be free to publish ({access}). This case states how it is cited, its fingerprint and the passages relied on. It is cited as {cited_as}. To read it: {how_to_read}",
   "access.free": "free to read and to publish",
@@ -659,7 +661,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.connection_ids": "Its ends are {from} and {to}, as of {as_of}, by method {method}.",
   "label.asserted": "Asserted by {by}: {says}",
   "label.owed": "Owed by {by} to {to}",
-  "label.due": "Fell due: {due}",
+  "label.due": "Due: {due}",
+  "label.due_none": "No day is given on which it was due: none could be determined, or it never fell due.",
   "label.held_in": "Held in: {documents}",
   "label.portion": "The portion relied on: {portion}",
   "label.standard_text": "The words relied on",

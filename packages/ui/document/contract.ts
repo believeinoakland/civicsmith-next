@@ -13,8 +13,9 @@ import { document as documentImpl } from "./src/document.ts";
 /** One document as the record holds it, at `/app/document/<document>`, or `/app/document/<document>/<project or question>`
  *  for one opened from there: its copy, how it stands and why it has its grade; its words, page by page or beside another
  *  copy of its address; what of it was not read; what rests on it and what conflicts with it; the links it carries, none
- *  of them live until the member has read what leaving the record means; and what a member may do with it. Opens the kind
- *  `document`. */
+ *  of them live until the member has read what leaving the record means; and what a member may do with it. To whoever holds
+ *  a limited one, and to nobody else, it shows what an AI's own look through it came to, and lets them keep AI from
+ *  looking. Opens the kind `document`. */
 // canon:a91wgz — Document
 export const document: AnyScreen = defineScreen(documentImpl);
 

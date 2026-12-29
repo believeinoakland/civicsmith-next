@@ -338,7 +338,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   value(
     registerLayer(norms, {
       layer: packageName("substrate-law"),
-      kinds: [{ kind: "statute", unbound: "undetermined", imposes: true, restrictable: false, textKeptInTeam: null }],
+      kinds: [{ kind: "statute", imposes: true, restrictable: false, textKeptInTeam: null }],
       roles: [],
       own: [],
       detail: {},

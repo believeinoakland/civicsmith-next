@@ -119,7 +119,9 @@ export type ProposedAs =
  *    field it stands within before it where another has the same (`cells.text`), and a list's is its items'. `worded` is
  *    what the AI is told, beside what the op says of itself, of how words sent to it pass the check: true of that op's
  *    own fields, with no example that states what may not be so. `byAi` puts the AI that answered, by its id and its
- *    model, in place of whatever it wrote where the op takes who proposes: an AI isn't asked which it is.
+ *    model, in place of whatever it wrote where the op takes who proposes: an AI isn't asked which it is. `ofAsk` puts
+ *    what the work was asked for, by what was asked, in place of whatever the AI wrote, where the op receives work for
+ *    one thing alone, such as a plan: so no run proposes for another.
  *
  *  `parts` are those whose steps are offered it, `null` for every part that has its use, and none for one that comes with
  *  its work alone: a tool is told to an AI at
@@ -165,6 +167,7 @@ type ProposesOf = {
   readonly cells?: readonly string[];
   readonly named?: readonly string[];
   readonly byAi?: (sent: JsonValue, by: { readonly function: string; readonly version: string }) => JsonValue;
+  readonly ofAsk?: (sent: JsonValue, ask: JsonValue) => JsonValue;
   readonly worded?: string;
   readonly names: (sent: JsonValue) => WordsOf;
   readonly open: {

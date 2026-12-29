@@ -21,7 +21,7 @@ import { carryOn } from "./owed.ts";
 import { aiMayHave, answersOver, type Rests, readingsOf, restsOf, webGoneOf } from "./read.ts";
 import { answersOf, type Run, runAt } from "./runs.ts";
 import { keep, runIn, type State } from "./state.ts";
-import { ANSWER, DRAFT, FIND, FIND_WORDS, KEPT, RESTS, WORDS, WORK } from "./tables.ts";
+import { ANSWER, DRAFT, FIND, FIND_WORDS, KEPT, RESTS, RUN, WORDS, WORK } from "./tables.ts";
 import { accept, asText, must, orNothing, readBack, written } from "./values.ts";
 import { withoutTurns } from "./without.ts";
 import {
@@ -49,16 +49,17 @@ const AGAIN = 24 * 60 * 60_000;
 // ---- what no device took ----
 
 type Due = { readonly n: number; readonly answer: number; readonly from: number };
-/** Each answer that is over and still here, with the instant from which it goes: a day after, or a day after a hold
- *  last kept it. The first due comes first. */
+/** Each answer that is over and still here, with the instant from which it goes: a day after, at once where its run was
+ *  cut short as it was opened and no device waits for it, or a day after a hold last kept it. The first due comes first. */
 const waiting = (state: State): readonly Due[] =>
   state
     .rows(
-      sql`SELECT n, answer, over_at, held FROM ${ANSWER} WHERE over_at IS NOT NULL AND taken IS NULL AND forgotten IS NULL`,
+      sql`SELECT a.n, a.answer, a.over_at, a.held, r.cut_short FROM ${ANSWER} a JOIN ${RUN} r ON r.n = a.n WHERE a.over_at IS NOT NULL AND a.taken IS NULL AND a.forgotten IS NULL`,
     )
     .map((row) => {
       const held = orNothing(row.held, asText);
-      const from = held === null ? Date.parse(asText(row.over_at)) + KEPT_FOR : Date.parse(held) + AGAIN;
+      const waits = Number(row.cut_short) === 0 ? KEPT_FOR : 0;
+      const from = held === null ? Date.parse(asText(row.over_at)) + waits : Date.parse(held) + AGAIN;
       return { n: Number(row.n), answer: Number(row.answer), from };
     })
     .sort((a, b) => a.from - b.from);

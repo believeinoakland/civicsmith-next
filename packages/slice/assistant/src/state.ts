@@ -95,6 +95,8 @@ export class State {
   }
 }
 
+/** The name under which a member's request is begun (`once`). */
+export const requestOf = (member: string, request: string): string => `${member} ${request}`;
 /** Has what is begun under a name begun once: whoever comes while it is waits for it, and is answered alike. */
 export function once<T>(state: State, name: string, work: () => Promise<T>): Promise<T> {
   const under = state.starting.get(name) as Promise<T> | undefined;

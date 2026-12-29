@@ -94,7 +94,10 @@ type Owned = Pick<typeof authority, "ownProjects" | "projectStanding"> &
     | "switchRetests"
     | "writeCheck"
   > &
-  Pick<typeof use, "aiAttention" | "aiUse" | "answerExploring" | "markAttentionSeen" | "myAi" | "shareCounts"> &
+  Pick<
+    typeof use,
+    "aiAttention" | "aiLooksCost" | "aiUse" | "answerExploring" | "markAttentionSeen" | "myAi" | "shareCounts"
+  > &
   Pick<typeof questionReading, "readQuestion"> &
   Pick<
     typeof webSearch,
@@ -108,6 +111,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   aiAttention: opRef("ai_attention"),
   aiCatalog: opRef("ai_catalog"),
   aiChanges: opRef("ai_changes"),
+  aiLooksCost: opRef("ai_looks_cost"),
   aiResults: opRef("ai_results"),
   aiTestHolds: opRef("ai_test_holds"),
   aiTests: opRef("ai_tests"),

@@ -551,10 +551,12 @@ export const thanksTemplates = lettersOf({
       "What was done, and what it changed:",
       "{{account}}",
       "Thank you to everyone whose work brought it about.",
+      "{{statement}}",
       SIGNED,
     ],
     notes: [
       "Say what was done, plainly, and rest it on the record. Ask for nothing here, and leave other matters for another letter.",
+      "Your own words don't say that a rule was followed. To thank for that, have the action carry Civicsmith's statement: it stands here with the part of the rule it speaks of and what wasn't looked at.",
       "You may name staff by their official roles. What is published thanks them publicly.",
       "The City's own statement, read as an example, thanks people and offices by name. No rule sets a form.",
     ],

@@ -4,6 +4,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
+  askedHere,
   called,
   empty,
   field,
@@ -631,6 +632,7 @@ export function hunches(view: QuestionView, question: Naming<Question>): View {
           ? act(OPS.askForHypotheses, { tone: "quiet", args: () => ({ question: given.question }) })
           : null,
       ),
+      askedHere(view, ["hypotheses"]),
       offered === null || offered.given.length === 0
         ? null
         : subsection(

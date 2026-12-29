@@ -31,6 +31,7 @@ import {
   gapless,
   inLine,
   menuAtOnce,
+  type Names,
   namesFrom,
   note,
   passageNamed,
@@ -150,6 +151,44 @@ export function dataGiven(
   };
 }
 
+/** What a proposed table's data is said to be, each part only where it is said: nobody has held it so yet. */
+export function dataProposed({ standing, resolution, sourceDate }: TableSaid, names: Names): readonly ViewPart[] {
+  const untoldYet = (): View => undetermined(said("screen.calculation.data-untold-why"));
+  return [
+    standing === null
+      ? null
+      : together(
+          said("screen.calculation.standing-is"),
+          gapless,
+          !("words" in standing)
+            ? untoldYet()
+            : inLine(
+                strong(said(codeWord("calc.standing", standing.standing))),
+                written(standing.words),
+                passageNamed(names, standing.passage),
+              ),
+        ),
+    resolution === null
+      ? null
+      : resolution === UNDETERMINED
+        ? together(said("screen.calculation.resolution-is"), gapless, untoldYet())
+        : "rows" in resolution
+          ? together(said("screen.calculation.resolution-is"), gapless, periodSaid(resolution.rows))
+          : together(said("screen.calculation.whole-is"), gapless, wholeSaid(resolution.whole)),
+    sourceDate === null
+      ? null
+      : together(
+          said("screen.calculation.source-date"),
+          gapless,
+          sourceDate === UNDETERMINED
+            ? untoldYet()
+            : inLine(dateShown(sourceDate.date.value), written(sourceDate.reason)),
+        ),
+  ];
+}
+const wholeSaid = ({ start, end }: { readonly start: string; readonly end: string }): View =>
+  together(dateShown(start), end === start ? null : together(called(" – "), dateShown(end)));
+
 /** Saying it of a table that was read in already, or correcting what was said: what isn't chosen stays as it was. */
 export const sayData = (view: CalculationView, { key: table, capture, focus }: Table): View =>
   form(
@@ -209,12 +248,7 @@ function resolutionSaid({ resolution: is }: Table): View {
       ? together(said("screen.calculation.resolution-is"), gapless, untold(is.undetermined, is.said))
       : "rows" in is
         ? together(said("screen.calculation.resolution-is"), gapless, periodSaid(is.rows))
-        : together(
-            said("screen.calculation.whole-is"),
-            gapless,
-            dateShown(is.whole.start),
-            is.whole.end === is.whole.start ? null : together(called(" – "), dateShown(is.whole.end)),
-          );
+        : together(said("screen.calculation.whole-is"), gapless, wholeSaid(is.whole));
   const isRead = is.said === null && !("undetermined" in is);
   return inLine(what, isRead ? said("screen.calculation.resolution-read") : saidBy(is.said));
 }

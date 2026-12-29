@@ -162,6 +162,8 @@ import {
   type Operating,
   operationsRebuild,
 } from "@civicsmith/slice-operations";
+import { PLAN_REPLIES_PACKAGE, PLAN_REPLIES_READINGS } from "@civicsmith/slice-plan-replies";
+import { PLANS_PACKAGE, PLANS_READINGS, type Plans, plansRebuild } from "@civicsmith/slice-plans";
 import {
   PROJECT_JOURNAL_PACKAGE,
   PROJECT_JOURNAL_READINGS,
@@ -276,6 +278,7 @@ import { MONEY_SUMS_PACKAGE, MONEY_SUMS_READINGS } from "@civicsmith/substrate-m
 import { NORM_BINDING_PACKAGE, NORM_BINDING_READINGS } from "@civicsmith/substrate-norm-binding";
 import { NORMS_PACKAGE, NORMS_READINGS } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_PACKAGE, OBLIGATIONS_READINGS } from "@civicsmith/substrate-obligations";
+import { OFFICE_ACTS_PACKAGE, OFFICE_ACTS_READINGS } from "@civicsmith/substrate-office-acts";
 import {
   ORGANISATIONS_PACKAGE,
   ORGANISATIONS_READINGS,
@@ -345,6 +348,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   JUDGMENTS_PACKAGE,
   POLICIES_PACKAGE,
   OBLIGATIONS_PACKAGE,
+  OFFICE_ACTS_PACKAGE,
   DATASETS_PACKAGE,
   ANALYSIS_PACKAGE,
   ANALYSIS_PROPOSALS_PACKAGE,
@@ -403,6 +407,8 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   FILING_TEMPLATES_PACKAGE,
   FILINGS_PACKAGE,
   COUNSEL_PACKETS_PACKAGE,
+  PLANS_PACKAGE,
+  PLAN_REPLIES_PACKAGE,
   GUIDES_PACKAGE,
   WIZARD_SCRIPTS_PACKAGE,
   RUN_WEB_PACKAGE,
@@ -459,6 +465,7 @@ export const READINGS: readonly OwnerReadings[] = [
   NORM_BINDING_READINGS,
   JUDGMENTS_READINGS,
   OBLIGATIONS_READINGS,
+  OFFICE_ACTS_READINGS,
   DATASETS_READINGS,
   ANALYSIS_READINGS,
   ANALYSIS_PROPOSALS_READINGS,
@@ -515,6 +522,8 @@ export const READINGS: readonly OwnerReadings[] = [
   FILING_TEMPLATES_READINGS,
   FILINGS_READINGS,
   COUNSEL_PACKETS_READINGS,
+  PLANS_READINGS,
+  PLAN_REPLIES_READINGS,
   GUIDES_READINGS,
   WIZARD_SCRIPTS_READINGS,
   RUN_WEB_READINGS,
@@ -539,6 +548,7 @@ export const RESTING: readonly Declared[] = [
   JUDGMENTS_PACKAGE,
   CONTRACTS_PACKAGE,
   OBLIGATIONS_PACKAGE,
+  OFFICE_ACTS_PACKAGE,
   DATASETS_PACKAGE,
   ANALYSIS_PACKAGE,
   PUBLICATION_PACKAGE,
@@ -561,6 +571,8 @@ export const RESTING: readonly Declared[] = [
   ACTION_DATES_PACKAGE,
   FILINGS_PACKAGE,
   COUNSEL_PACKETS_PACKAGE,
+  PLANS_PACKAGE,
+  PLAN_REPLIES_PACKAGE,
 ];
 
 /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
@@ -571,14 +583,19 @@ export const PLANE_PACKAGE: PackageDeclaration<"meaning"> = Object.freeze({
   tables: Object.freeze([]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([
+    AI_USE_PACKAGE.name,
+    ASSISTANT_PACKAGE.name,
     AUTHORITY_PACKAGE.name,
     BIAS_PACKAGE.name,
+    CONTRADICTION_PACKAGE.name,
+    CONTRADICTION_ACTS_PACKAGE.name,
     FOLLOWING_PACKAGE.name,
     IMPORT_PACKAGE.name,
     JUDGMENTS_PACKAGE.name,
     NORM_BINDING_PACKAGE.name,
     QUESTION_READING_PACKAGE.name,
     TIES_PACKAGE.name,
+    WIZARD_SCRIPTS_PACKAGE.name,
   ]),
 });
 /** Its name to the record in the projects' own scope, through which it reads what a project's bundles cite. */
@@ -647,6 +664,7 @@ export const rebuildsOf = (made: {
   readonly dates: ActionDates;
   readonly filings: Filings;
   readonly packets: CounselPackets;
+  readonly plans: Plans;
   readonly pursued: Projects;
   readonly signingCases: CaseSigning;
 }): readonly OwnerRebuild[] => [
@@ -703,6 +721,7 @@ export const rebuildsOf = (made: {
   actionDatesRebuild(made.dates),
   filingsRebuild(made.filings),
   counselPacketsRebuild(made.packets),
+  plansRebuild(made.plans),
   projectsRebuild(made.pursued),
   caseSigningRebuild(made.signingCases),
   NETWORK_REBUILD,

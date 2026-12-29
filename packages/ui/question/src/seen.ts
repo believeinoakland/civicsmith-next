@@ -4,8 +4,12 @@ import {
   type Address,
   type Arguments,
   type Ask,
+  type AskedMemory,
+  type AskedRead,
+  askAsked,
   each,
   look,
+  NOTHING_ASKED,
   type OpRef,
   type Phrase,
   type Reading,
@@ -58,6 +62,8 @@ export type Bearing = Answer<"statementsBearing">;
 export type Leaning = Answer<"hunchesToClear">;
 
 export type Reads = {
+  /** The work that members asked for about it. */
+  readonly askedWork: AskedRead;
   readonly question: Naming<Question>;
   /** Its strength as it stands now, by no version. */
   readonly strength: Strength;
@@ -178,6 +184,7 @@ export type Picked =
     };
 
 export type Memory = {
+  readonly askedWork: AskedMemory;
   /** The reading the member chose to see, `version` being `null` for the question as it stands now; `null` until they
    *  chose, when the one the project stands on is shown. */
   readonly reading: { readonly version: string | null } | null;
@@ -244,6 +251,7 @@ export type Memory = {
 /** What stands for the question itself among what would be opened to the team; no proposal has a blank id. */
 export const THIS = "";
 export const BEGINS: Memory = {
+  askedWork: NOTHING_ASKED,
   reading: null,
   every: false,
   without: null,
@@ -612,6 +620,7 @@ export function asks(address: Address, memory: Memory): Asked {
     ...toCite(memory),
     ...into(question, memory),
     ...around(question, project, memory),
+    askedWork: askAsked({ kind: "question", id: question }, memory.askedWork),
     ...(memory.concluding.version !== null && {
       concludingOn: version(memory.concluding.version),
       concludingStrength: strength(memory.concluding.version),

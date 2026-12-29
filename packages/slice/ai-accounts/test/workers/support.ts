@@ -99,6 +99,7 @@ import {
   type AiAccount,
   type AiAccountId,
   type AiAccountsReach,
+  type AiUse,
   type Amount,
   accountsHeld,
   type ConnectionGiven,
@@ -521,8 +522,13 @@ export async function world(
       .map(({ line }) => line.name)
       .join(" ");
   /** What an account presents for a member's work, in a call by whoever is given. */
-  const presents = async (by: unknown, account: AiAccountId, who: string, project: ProjectId | null = null) =>
-    held.presents(await admit(by), account, { member: actor(who), project });
+  const presents = async (
+    by: unknown,
+    account: AiAccountId,
+    who: string,
+    project: ProjectId | null = null,
+    use: AiUse = "ask",
+  ) => held.presents(await admit(by), account, { member: actor(who), project, use });
   /** Says what went wrong with an account's provider, of what it presents now. */
   const trouble = (account: AiAccountId, what: "credential_refused" | "no_credit") =>
     note((tx) =>

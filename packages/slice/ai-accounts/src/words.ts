@@ -16,6 +16,7 @@ export const USES: readonly C.AiUse[] = Object.freeze([
   "standing",
   "suggestion",
   "reply",
+  "limited_look",
   "connection_test",
 ]);
 export const PAID_USES = Object.freeze([
@@ -23,6 +24,7 @@ export const PAID_USES = Object.freeze([
   "standing",
   "suggestion",
   "reply",
+  "limited_look",
 ]) as readonly (keyof C.AccountUses)[];
 
 /** The ways by which the gateway holds a key of the provider's. */

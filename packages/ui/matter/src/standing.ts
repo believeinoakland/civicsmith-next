@@ -27,7 +27,7 @@ import {
 import { daysOf } from "./dates.ts";
 import { type Judged, type Known, type MatterView, questionOf } from "./matter-seen.ts";
 import { asText, byWhom, dateOf, joined, line, matterAt, sentences, small, space, wentFrom, wordsOf } from "./parts.ts";
-import { isWithheld, type Rule } from "./rule-seen.ts";
+import { isWithheld, partOf, type Rule } from "./rule-seen.ts";
 import { entityNamed, eventNamed, normNamed, pieceShown, questionNamed, type Things, whenIt } from "./things.ts";
 
 /** A rule by its citation, and the part of it that is meant. */
@@ -43,7 +43,7 @@ export const ruleOf = (things: Things, { norm, portion }: Pick<Rule, "norm" | "p
 export const actNamed = ({ judged: { act }, things }: Known): View => {
   const event = act.event === null ? null : things.read("event", String(act.event));
   return line(
-    act.event === null ? gap("withheld") : eventNamed(things, String(act.event)),
+    act.event === null ? gap("withheld") : eventNamed(things, String(act.event), String(act.office)),
     entityNamed(things, String(act.office)),
     event?.is === "read" ? whenIt(event.value) : null,
   );
@@ -51,9 +51,8 @@ export const actNamed = ({ judged: { act }, things }: Known): View => {
 
 /** The part of a rule that an outcome speaks of, none for all of it. */
 export type Part = Extract<Rule["shows"], { readonly by: unknown }>["part"];
-export const partOf = ({ shows }: Pick<Rule, "shows">): Part => ("by" in shows ? shows.part : null);
 /** What an outcome speaks of, and what wasn't looked at. */
-const speaksOf = (part: Part): View =>
+export const speaksOf = (part: Part): View =>
   part === null
     ? said("screen.matter.speaks-of-all")
     : said({
@@ -206,7 +205,7 @@ export function theActShown(view: Pick<MatterView, "liking">, { judged: { act, n
           "screen.matter.which-event",
           event === null
             ? gap("withheld")
-            : line(eventNamed(things, String(event)), read?.is === "read" ? whenIt(read.value) : null),
+            : line(eventNamed(things, String(event), String(office)), read?.is === "read" ? whenIt(read.value) : null),
         ],
         ...(actors.length === 0
           ? []
@@ -224,7 +223,7 @@ export function theActShown(view: Pick<MatterView, "liking">, { judged: { act, n
       isUndated && event !== null
         ? small(
             said(isCanceled ? "screen.matter.act-canceled" : "screen.matter.act-undated"),
-            eventNamed(things, String(event)),
+            eventNamed(things, String(event), String(office)),
           )
         : null,
       wentFrom(view, removed),

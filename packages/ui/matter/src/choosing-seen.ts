@@ -16,7 +16,7 @@ export type Seeking = { readonly looking: Looking };
 /** How many of each are listed to choose from. */
 export const LISTED = 50;
 /** Choices that are looked for among other things than documents. */
-const OF_THEIR_OWN = ["office", "rule"];
+const OF_THEIR_OWN = ["office", "rule", "who", "money-of"];
 
 /** The documents that the words find, or the passages of the one that was opened. */
 export function askSeeking(seeking: Seeking | null): object {

@@ -49,31 +49,49 @@ export const SEEN = table("seen", (t) => [
 
 /** Each step's room on an account: whose work, the AI with the names it answers under and the prices then, the adapter
  *  and the door it was given to ask it by, whether it was chosen with nobody there, by which each call under it is judged
- *  again, and the room held. Kept after it ends, so that a late call is still counted to it. `owner` is `NULL` once it was a
- *  project that is purged. */
+ *  again, and the room held. `whose` is the member a look through limited documents is for, which is counted as
+ *  nobody's: it is read to judge the step again, and told to none. `told_looks` is 1 once a
+ *  statement that tells of those looks was handed out under the hold, and `NULL` for one handed out by a release before
+ *  there were any. Kept after it ends, so that a late call is still counted to it. `owner` is `NULL` once it was a project that is purged. */
 // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
-export const USE_HOLD = table("use_hold", (t) => [
-  sql`CREATE TABLE ${t} (hold TEXT PRIMARY KEY, account TEXT NOT NULL, owner TEXT, member TEXT, made_by TEXT NOT NULL, act TEXT NOT NULL, part TEXT NOT NULL, use TEXT NOT NULL, project TEXT, ai TEXT NOT NULL, plan TEXT NOT NULL, names TEXT NOT NULL, prices TEXT, asked_by TEXT NOT NULL, unattended INTEGER NOT NULL, made_ms INTEGER NOT NULL, lapses_ms INTEGER NOT NULL, tokens INTEGER NOT NULL, calls INTEGER NOT NULL, money TEXT, currency TEXT, ended_at TEXT)`,
-  sql`CREATE INDEX ${t}_by_act ON ${t} (act, made_ms)`,
-  sql`CREATE INDEX ${t}_by_account ON ${t} (account, lapses_ms)`,
-  sql`CREATE INDEX ${t}_by_work ON ${t} (part, ai, plan, made_ms)`,
-  sql`CREATE INDEX ${t}_by_project ON ${t} (project) WHERE project IS NOT NULL`,
-  // A plan's free amount goes by the steps' own plan, and a purged project is found by the steps its account paid for.
-  sql`CREATE INDEX ${t}_by_plan ON ${t} (plan, lapses_ms)`,
-  sql`CREATE INDEX ${t}_by_owner ON ${t} (owner)`,
-]);
+export const USE_HOLD = table(
+  "use_hold",
+  (t) => [
+    sql`CREATE TABLE ${t} (hold TEXT PRIMARY KEY, account TEXT NOT NULL, owner TEXT, member TEXT, made_by TEXT NOT NULL, act TEXT NOT NULL, part TEXT NOT NULL, use TEXT NOT NULL, project TEXT, ai TEXT NOT NULL, plan TEXT NOT NULL, names TEXT NOT NULL, prices TEXT, asked_by TEXT NOT NULL, unattended INTEGER NOT NULL, made_ms INTEGER NOT NULL, lapses_ms INTEGER NOT NULL, tokens INTEGER NOT NULL, calls INTEGER NOT NULL, money TEXT, currency TEXT, ended_at TEXT)`,
+    sql`CREATE INDEX ${t}_by_act ON ${t} (act, made_ms)`,
+    sql`CREATE INDEX ${t}_by_account ON ${t} (account, lapses_ms)`,
+    sql`CREATE INDEX ${t}_by_work ON ${t} (part, ai, plan, made_ms)`,
+    sql`CREATE INDEX ${t}_by_project ON ${t} (project) WHERE project IS NOT NULL`,
+    // A plan's free amount goes by the steps' own plan, and a purged project is found by the steps its account paid for.
+    sql`CREATE INDEX ${t}_by_plan ON ${t} (plan, lapses_ms)`,
+    sql`CREATE INDEX ${t}_by_owner ON ${t} (owner)`,
+  ],
+  "never",
+  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN whose TEXT`, sql`ALTER TABLE ${t} ADD COLUMN told_looks INTEGER`]],
+);
 
 /** Each call made. `tokens` and `cost` are `NULL` where nobody has said; `cost_by` says whether the cost was stated or
- *  worked out from the prices. It says nothing of what the work was or of the project it was in. */
+ *  worked out from the prices. It says nothing of what the work was or of the project it was in. `whose` is the member a
+ *  look through limited documents was for: read for that member's own use alone, and never for whoever pays. */
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
-export const AI_CALL = table("ai_call", (t) => [
-  sql`CREATE TABLE ${t} (hold TEXT NOT NULL, call TEXT NOT NULL, account TEXT NOT NULL, member TEXT, act TEXT NOT NULL, use TEXT NOT NULL, ai TEXT NOT NULL, ms INTEGER NOT NULL, metered TEXT NOT NULL, tokens INTEGER, cost TEXT, currency TEXT, cost_by TEXT, answered_by TEXT, other_model INTEGER NOT NULL, ended TEXT NOT NULL, charged TEXT NOT NULL, PRIMARY KEY (hold, call))`,
-  sql`CREATE INDEX ${t}_by_account ON ${t} (account, ms)`,
-  sql`CREATE INDEX ${t}_by_member ON ${t} (member, ms)`,
-  sql`CREATE INDEX ${t}_by_act ON ${t} (act)`,
-  sql`CREATE INDEX ${t}_by_time ON ${t} (ms)`,
-  sql`CREATE INDEX ${t}_by_other ON ${t} (ai, answered_by, ms) WHERE other_model = 1`,
-]);
+export const AI_CALL = table(
+  "ai_call",
+  (t) => [
+    sql`CREATE TABLE ${t} (hold TEXT NOT NULL, call TEXT NOT NULL, account TEXT NOT NULL, member TEXT, act TEXT NOT NULL, use TEXT NOT NULL, ai TEXT NOT NULL, ms INTEGER NOT NULL, metered TEXT NOT NULL, tokens INTEGER, cost TEXT, currency TEXT, cost_by TEXT, answered_by TEXT, other_model INTEGER NOT NULL, ended TEXT NOT NULL, charged TEXT NOT NULL, PRIMARY KEY (hold, call))`,
+    sql`CREATE INDEX ${t}_by_account ON ${t} (account, ms)`,
+    sql`CREATE INDEX ${t}_by_member ON ${t} (member, ms)`,
+    sql`CREATE INDEX ${t}_by_act ON ${t} (act)`,
+    sql`CREATE INDEX ${t}_by_time ON ${t} (ms)`,
+    sql`CREATE INDEX ${t}_by_other ON ${t} (ai, answered_by, ms) WHERE other_model = 1`,
+  ],
+  "never",
+  [
+    (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN whose TEXT`,
+      sql`CREATE INDEX ${t}_by_whose ON ${t} (whose, ms) WHERE whose IS NOT NULL`,
+    ],
+  ],
+);
 
 /** The one question put before an account's owners each day, and when, what it would cost, the answer, and the act it
  *  paid for. */

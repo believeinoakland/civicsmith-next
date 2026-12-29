@@ -12,6 +12,7 @@ import {
   SUCCESS_RECORDS_PACKAGE,
   type SuccessPosition,
   successesExpungedUnderHold,
+  withdrawCarried,
 } from "../../contract.ts";
 import { carrying, day, event, foundPublished, piece, recorded, says, stating } from "./support.ts";
 import { ownActsOf, successesOf, world } from "./world.ts";
@@ -67,6 +68,18 @@ export const Cases = casesObject({
     // Only the words that were named went.
     assert.notDeepEqual(everywhere(w), []);
     assert.equal((await w.done("ann", readSuccess, { success: second.success })).success.replaces?.why.gone, null);
+    // Of one that waits no more a member is still told, so that its words can go, and nobody else.
+    const again = { ...carrying({ success: second.success }, its), says: says(`Told by ${SECRET}.`) };
+    const { carried: later } = await w.done("ann", carryOutcome, again);
+    await w.done("ann", withdrawCarried, { carried: later.carried });
+    const past = async (who: "ann" | "dee") => (await w.done(who, outcomesCarried, { case: its.case })).past;
+    assert.deepEqual(
+      (await past("ann")).map((one) => [one.carried, one.what, one.edition, one.says.gone]),
+      [[later.carried, { success: second.success }, null, null]],
+    );
+    assert.deepEqual(await past("dee"), []);
+    await w.done("ann", expungeFromSuccessRecords, going(later.carried));
+    assert.equal((await past("ann"))[0]?.says.gone, "expunged");
     // Said again after a stop, it passes over what is gone.
     await w.done("ann", expungeFromSuccessRecords, going(act, carried.carried, second.says.act));
     assert.deepEqual(everywhere(w), []);

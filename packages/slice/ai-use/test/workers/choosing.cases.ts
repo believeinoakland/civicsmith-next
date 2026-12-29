@@ -60,6 +60,7 @@ const USES = {
   standing: null,
   suggestion: null,
   reply: null,
+  limited_look: null,
 };
 
 /** The founder and ann, who joined the project ann owns, with an account of each level. */

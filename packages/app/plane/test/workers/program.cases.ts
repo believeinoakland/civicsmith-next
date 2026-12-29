@@ -564,6 +564,158 @@ export const Cases = casesObject({
     assert.equal(gone.ok ? gone.value.removed : gone.code, "now");
   },
 
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  // canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
+  "with no AI connected, work asked for stands in the queue of the member who asked, who does it by hand and marks it done, or of whoever joined its project and has it":
+    async (state, env) => {
+      const { post, fay, enter, store, does, bring } = await member(state, env);
+      const { document, isRead } = await bring("lease.txt", "The Board approved the lease for $240,000.\n");
+      for (let fired = 0; fired < 100 && !(await isRead()); fired += 1) {
+        await store.alarm();
+        await passes(100);
+      }
+      const { project } = await does<{ project: string }>("create_project", { name: "The pier", sight: null });
+      const none = { about: [], requirement: null, acknowledged: [], drafted: null };
+      const { question } = await does<{ question: string }>("open_question", {
+        ...{ question: "Who let the pier?", project, ...none },
+      });
+      const { draft } = await does<{ draft: string }>("start_case_draft", { project, case: null, title: "The pier" });
+      const source = { name: "The lease policy", address: null, retrieved: null, sha256: null };
+      const title = { words: "The way to a vote", drafted: null };
+      const matters = [{ about: { question, infraction: true }, arose: null }];
+      const { plan, seen } = (
+        await does<{ plan: { plan: string; seen: string } }>("open_plan", { project, title, matters })
+      ).plan;
+      // Each is pressed as its page presses it, and answered with the sentence, the thing and the words it is told by.
+      const presses: readonly (readonly [op: string, args: object, told: readonly (string | null)[]])[] = [
+        ["ask_for_steps", { over: "question", id: question }, ["next_step", question, null]],
+        ["ask_for_steps", { over: "project", id: project }, ["next_step", project, null]],
+        ["ask_for_hypotheses", { question }, ["hypotheses", question, null]],
+        ["ask_for_versions", { question }, ["versions", question, null]],
+        ["ask_for_drafting", { project, draft, is: "flags" }, ["drafting", draft, null]],
+        ["ask_for_reading", { document, part: null, seeks: "names", for: null }, ["reading", document, null]],
+        ["ask_for_follow", { want: "New leases", project }, ["follow", project, "New leases"]],
+        [
+          "ask_for_standing",
+          { gather: "The minutes", of: "request", project: null },
+          ["gathering", "standing_intent", "The minutes"],
+        ],
+        [
+          "ask_for_wizard_script",
+          { wish: "To bring a lease in", from: null },
+          ["script", "wizard_script", "To bring a lease in"],
+        ],
+        [
+          "ask_for_policy_reading",
+          { text: "Leases are put to a vote.", source, project },
+          ["policy", project, source.name],
+        ],
+        ["ask_for_theories", { project, about: [{ question }] }, ["theories", project, null]],
+        ["ask_for_options", { plan }, ["plan_options", plan, null]],
+      ];
+      type Told = {
+        readonly id: string;
+        readonly kind: string;
+        readonly subject: { readonly id: string };
+        readonly summary: { readonly code: string; readonly values: { readonly words?: string | null } };
+        readonly detail: { readonly code: string };
+        readonly options: readonly { readonly op: { readonly name: string } }[];
+      };
+      const queue = async (whose?: string, of = "work_asked") => {
+        const asked = { order: "usual", class: null, after: null, limit: 100 };
+        const { items } = await does<{ items: readonly Told[] }>("read_feed", asked, null, whose);
+        return items.filter(({ kind }) => kind === of);
+      };
+      for (const [op, args] of presses) assert.ok(await does(op, args), op);
+      const waiting = await queue();
+      const inOrder = (all: readonly (readonly unknown[])[]) => all.map((one) => JSON.stringify(one)).sort();
+      assert.deepEqual(
+        inOrder(
+          waiting.map(({ subject, summary, detail }) => [summary.code, subject.id, summary.values.words, detail.code]),
+        ),
+        inOrder(presses.map(([, , told]) => [...told, told[0]])),
+      );
+
+      const offers = (name: string) =>
+        waiting.filter(({ options }) => options.some(({ op }) => op.name === name)).map(({ id }) => id);
+      assert.deepEqual(offers("start_assistant_on"), [], "nothing offers an assistant that isn't there");
+
+      const place = { on: "questions", questions: [question] };
+      const step = { work: "Ask the clerk for the lease", place, project: null, day: null, apart: [], start: false };
+      assert.ok(await does("plan_step", step));
+      const isIt = ({ summary, subject }: Told) => summary.code === "next_step" && subject.id === question;
+      const item = waiting.find(isIt)?.id ?? assert.fail("what was asked is not in the queue");
+      const [done] = await does<{ outcome: { ok: boolean } }[]>("mark_items_done", { items: [item] });
+      assert.equal(done?.outcome.ok, true);
+      assert.equal((await queue()).length, presses.length - 1);
+      const { resolved } = await does<{ resolved: { item: string }[] }>("recently_resolved", {});
+      assert.deepEqual(
+        resolved.map((one) => one.item),
+        [item],
+      );
+      const reason = { words: "It went to a vote.", drafted: null };
+      await does("close_plan", { plan, seen, reason, differently: null });
+      const closed = (await queue()).find(({ subject }) => subject.id === plan);
+      assert.deepEqual([closed?.summary.code, closed?.detail.code], ["plan_options", "plan_closed"]);
+
+      // A member who joins the project is told of all that concerns it, and each can be passed to them.
+      const { secret } = await does<{ secret: string }>("invite_member", { cover: "Bo", capabilities: ["contribute"] });
+      const enrolled = await post({ op: "enroll", args: { invitation: secret, handle: "bo", password: PASSWORD } });
+      assert.ok((await told(enrolled)).ok);
+      const bo = await enter("bo");
+      const shared = offers("forward_asked").filter((id) => id !== item && id !== closed?.id);
+      const pass = async (id: string) => {
+        const args = { item: id, to: "bo" };
+        const said = await told(await post({ op: "forward_asked", args, password: PASSWORD }, { cookie: fay }));
+        return said.ok ? "passed" : said.code;
+      };
+      const [first = assert.fail("nothing is shared"), ...others] = shared;
+      assert.equal(await pass(first), "asked_recipient_unfit");
+      await does("invite_to_project", { project, member: "bo" });
+      await does("join_project", { project }, null, bo);
+      const requestOf = (id: string) => id.slice(id.indexOf(":"));
+      const toTake = (await queue(bo, "work_to_take")).map(({ id }) => requestOf(id)).sort();
+      assert.deepEqual([shared.length, toTake], [7, shared.map(requestOf).sort()]);
+      await does("take_asked", { item: first }, null, bo);
+      assert.equal(await pass(first), "asked_taken");
+      for (const id of others) assert.equal(await pass(id), "passed", id);
+      assert.deepEqual((await queue(bo)).map(({ id }) => id).sort(), [...shared].sort());
+      assert.equal((await queue()).length, presses.length - 1 - shared.length);
+
+      // Two papers that disagree, one limited to that project and one to another, which bo isn't in: a request on the two
+      // names both papers by their pair alone, and bo is told nothing of it until he is in both.
+      const memo = await bring("memo.txt", "The Board never voted on the lease.\n");
+      for (let fired = 0; fired < 100 && !(await memo.isRead()); fired += 1) {
+        await store.alarm();
+        await passes(100);
+      }
+      const other = (await does<{ project: string }>("create_project", { name: "Kept apart", sight: "hidden" }))
+        .project;
+      const side = async (one: string, limitedTo: string) => {
+        const { address } = await does<{ address: string }>("mark_citable", {
+          document: one,
+          place: null,
+          quote: null,
+        });
+        await does("limit_to_projects", { documents: [one], projects: [limitedTo], reason: "It was in confidence." });
+        return { passage: { document: one, address } };
+      };
+      const sides = { a: await side(document, project), b: await side(memo.document, other) };
+      const { candidate } = await does<{ candidate: string }>("flag_candidate", { ...sides, reason: "Both can't be." });
+      await does("ask_for_respects", { candidate });
+      const pair = (await queue()).find(({ subject }) => subject.id === candidate) ?? assert.fail("nothing is asked");
+      const ofPair = async () => (await queue(bo, "work_to_take")).filter(({ subject }) => subject.id === candidate);
+      assert.deepEqual(await ofPair(), []);
+      assert.equal(await pass(pair.id), "asked_recipient_unfit");
+      await does("invite_to_project", { project: other, member: "bo" });
+      await does("join_project", { project: other }, null, bo);
+      assert.deepEqual(
+        (await ofPair()).map(({ summary }) => summary.code),
+        ["by_respects"],
+      );
+      assert.equal(await pass(pair.id), "passed");
+    },
+
   // canon:yjtmcf — Watch mark
   // canon:25nyjs — A watch mark is read back only to the member who set it
   // canon:2aj7dr — A flag for a second look is seen by everyone who may see the item, and any of them who contributes clears it
@@ -641,6 +793,7 @@ export const Cases = casesObject({
 
   // canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
   // canon:m3nb22 — A count is a disclosure
+  // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
   "a name read in limited material, but that of a government, tells its holder alone of a discoverable project's question, and of no hidden one":
     async (state, env) => {
       const { post, store } = await started(state, env, {
@@ -658,8 +811,8 @@ export const Cases = casesObject({
           file === null ? await post(line, { cookie }) : await post(`${line}\n${file}`, { ...FRAMED, cookie }),
         );
         assert.ok(said.ok, `${op}: ${JSON.stringify(said)}`);
-        const value = said.value as { readonly written?: unknown };
-        return (value.written ?? value) as T;
+        const value = said.value as { readonly written?: unknown } | null;
+        return (value?.written ?? value) as T;
       };
       const claim = { oneTime: CLAIM, handle: "fay", password: PASSWORD };
       assert.ok((await told(await post({ op: "claim", args: claim }))).ok);
@@ -757,6 +910,23 @@ export const Cases = casesObject({
       const projects = [{ project: dues, name: "Dues" }];
       assert.deepEqual(await bearings(bo), [{ question, words: asked, projects }]);
       assert.deepEqual([await noticed(fay), await bearings(fay)], [[], []]);
+
+      // No AI is tested for looking through it by itself, so none is asked, nothing is laid out for one and its consumer
+      // never ran, days on too; and nobody but the holder is answered anything.
+      const look = (cookie: string) => does<object | null>(cookie, "limited_look", { document });
+      assert.deepEqual([await look(bo), await look(fay)], [{ looks: "on", read: null, bears: [], not: [] }, null]);
+      const rowsOf = (table: string) => state.storage.sql.exec(`SELECT * FROM ${table}`).toArray();
+      for (const table of [
+        "corpus__slice_watches__beside",
+        "corpus__slice_watches__reading",
+        "head__slice_ai_use__ai_call",
+        "head__slice_ai_use__use_hold",
+      ])
+        assert.deepEqual(rowsOf(table), [], table);
+      const { began } = (await state.storage.get("store:scheduler-memory")) as {
+        began: Readonly<Record<string, number>>;
+      };
+      assert.deepEqual(["limited-named" in began, "limited-read" in began], [true, false]);
 
       // Beside an office it doesn't name, a company's name tells, and a government's doesn't: neither the city's, which the
       // place's profile names, nor that of one whose sector says so. A court is told by the profile, or by a case held in it.

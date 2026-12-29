@@ -1,4 +1,10 @@
-import { type KindRegistration, keptTexts, openNorms, registerLayer } from "@civicsmith/substrate-norms";
+import {
+  type KindRegistration,
+  keptTexts,
+  type LayerRegistration,
+  openNorms,
+  registerLayer,
+} from "@civicsmith/substrate-norms";
 import { POLICIES_PACKAGE, startPolicies } from "@civicsmith/substrate-policies";
 import { STANDARDS_PACKAGE, startStandards } from "@civicsmith/substrate-standards";
 import { startNormsFamily } from "@civicsmith/world-norms";
@@ -10,22 +16,21 @@ import { keptOf, packageName, readAsOf, starter, value, type World } from "./wor
 
 const kind = (k: KindRegistration["kind"], imposes = false): KindRegistration => ({
   kind: k,
-  unbound: "undetermined",
   imposes,
   restrictable: false,
   textKeptInTeam: null,
 });
-const layer = (words: string, kinds: readonly KindRegistration[]) => ({
+const layer = (words: string, kinds: readonly KindRegistration[], roles: LayerRegistration["roles"] = []) => ({
   layer: packageName(words),
   kinds,
-  roles: [],
+  roles,
   own: [],
   detail: {},
 });
 
 /** Norms, whom they bind, standards and policies start together, since norms open only once every layer is registered. The layers
- *  of law and of judgments are stood in for by their kinds alone: `laws` is law's hold, by which a law's own detail is
- *  written. */
+ *  of law and of judgments are stood in for by their kinds, and a repeal: `laws` is law's hold, by which a law's own detail and what
+ *  repeals it are written. */
 const started = starter("substrate-policies", (w) => {
   const reading = readAsOf(w);
   const { norms, bindings } = startNormsFamily({
@@ -42,7 +47,14 @@ const started = starter("substrate-policies", (w) => {
     clock: w.clock,
   });
   const laws = value(
-    registerLayer(norms, layer("substrate-law", [kind("statute", true), kind("ordinance", true), kind("court")])),
+    registerLayer(
+      norms,
+      layer(
+        "substrate-law",
+        [kind("statute", true), kind("ordinance", true), kind("court")],
+        [{ role: "repeals", from: null, to: null }],
+      ),
+    ),
   );
   value(registerLayer(norms, layer("substrate-judgments", [kind("agency")])));
   const policies = value(

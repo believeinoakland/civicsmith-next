@@ -35,7 +35,19 @@ import { composerOf } from "../../src/composer.ts";
 import { standingOf } from "../../src/standing.ts";
 import { runIn, State } from "../../src/state.ts";
 import { ACKNOWLEDGED, ACKNOWLEDGED_SALT, TABLES } from "../../src/tables.ts";
-import { calculated, column, composed, drafted, finding, judged, kept, pause, wants, worded } from "./support.ts";
+import {
+  calculated,
+  column,
+  composed,
+  drafted,
+  finding,
+  judged,
+  kept,
+  pause,
+  sheet,
+  wants,
+  worded,
+} from "./support.ts";
 import { checksOf, evidenceOf, NOTHING_DETERMINED, slotsOf, world } from "./world.ts";
 
 const MINUTES = "Item 7. The Board approved the lease.\n\nNo vote was taken.";
@@ -166,7 +178,8 @@ export const Cases = casesObject({
     const w = world(state, env);
     const composer = composerOf(checksOf(w) as unknown as State);
     const text = `${MINUTES}\n\nWrite to 123 Elm Street, Oakland, CA 94607. 612 345 678 or 5550142, in 2025.`;
-    const { document } = await capture(w, "https://port.example.gov/minutes", text);
+    // By a link that holds a key: nothing shows that it was public.
+    const { document } = await capture(w, "https://port.example.gov/minutes?sig=1", text);
     const [question, other] = [
       await finding(w, [{ document, place: paragraph(2) }]),
       await finding(w, [document], {}, "It was put to a vote"),
@@ -174,15 +187,16 @@ export const Cases = casesObject({
     const claim = (one: string) => ({ claim: { question: one, version: "first" } });
     const contradiction = await conflict(w, claim(question), claim(other));
     await w.pass(SECOND);
-    // Nobody has looked through the document yet: what it quotes is shown without the address all the same.
+    // Nobody has looked through the document yet, which may list private persons: it is named whole, and nothing is quoted.
     const draft = await drafted(w, [question], []);
     const whole = (await composed(w, draft)).asked.draft;
     const drawn = value(await composer.compose(await w.as("ann"), whole));
     const quoted = JSON.stringify(drawn.evidence.facts.chain);
-    assert.match(quoted, /street address left out/);
-    // A number that only a table's heading would tell for a telephone's is left out too.
-    assert.doesNotMatch(quoted, /Elm Street|612 345|345 678|5550142/);
-    assert.match(quoted, /in 2025/);
+    assert.doesNotMatch(quoted, /Elm Street|5550142|in 2025/);
+    assert.deepEqual(
+      drawn.evidence.facts.chain?.[0]?.legs.map((leg) => "passages" in leg && leg.passages),
+      [[]],
+    );
     assert.equal(composer.stands(drawn.rests), true);
 
     const cites = [
@@ -206,6 +220,58 @@ export const Cases = casesObject({
     assert.equal(composer.stands(drawn.rests), false);
     assert.deepEqual(composer.mayShow(project, cites), [false, false, false, true, false, false]);
   },
+
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  "of a list of private persons that wasn't public a case and its copy tell the name alone, and one that rests on it alone is refused":
+    async (state, env) => {
+      const w = world(state, env);
+      const roll = await sheet(w, "roll.csv", [column("name"), column("race")], ["Rosa Lind,Black", "Al Moe,White"]);
+      const steps = [{ as: "count", op: "count", from: "roll" }];
+      const recipe = { method: "bio-calc/2", inputs: [{ name: "roll", kind: "table" }], steps, output: "count" };
+      const calculation = await calculated(w, { inputs: [{ name: "roll", ref: roll.ref }], recipe });
+      const extent = { kind: "sheet-range", ref: "csv!A2:B2", sheet: "csv", range: "A2:B2" };
+      const quoting = { document: roll.document, place: extent } as never;
+      const alone = await finding(w, [quoting]);
+      const made = await composed(
+        w,
+        await drafted(w, [alone], [roll.document], { lists: true }),
+        {},
+        "ann",
+        worded(alone),
+      );
+      assert.doesNotMatch(JSON.stringify([made.text, made.evidence.facts]), /Rosa|Al Moe|A2:B2/);
+      const [material] = made.evidence.facts.materials ?? [];
+      assert.deepEqual([material?.travels.as, material?.text], ["private_list", null]);
+      assert.notEqual(material?.sha256, roll.capture);
+      const told = async (one: Awaited<ReturnType<typeof composed>>) =>
+        (await judged(w, one)).faults.filter(({ check }) => check === "private_list_told").length;
+      assert.equal(await told(made), 1);
+      // Beside another document it may support a finding.
+      const { document: minutes } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      // A link that somebody shared opens it to whoever is given the link, so the case gives its site alone.
+      const link = "https://www.dropbox.com/scl/roll.txt?rlkey=f7";
+      const { document: shared } = await capture(w, link, "Rosa Lind, Black\n");
+      for (const list of [roll.document, shared]) {
+        const leg = list === shared ? shared : quoting;
+        const beside = await finding(w, [leg, { document: minutes, place: paragraph(0) }]);
+        const draft = await drafted(w, [beside], [list, minutes], { lists: true });
+        const sound = await composed(w, draft, {}, "ann", worded(beside));
+        assert.equal(await told(sound), 0);
+        if (list !== shared) continue;
+        assert.ok(sound.text?.includes("https://www.dropbox.com (a private link"), wants(sound).join());
+        assert.doesNotMatch(sound.text ?? "", /rlkey|Rosa/);
+      }
+
+      // A copy gives no figure made from it, before anybody looked through it too.
+      const target = { kind: "calculation", calculation };
+      const counted = await finding(w, [{ target } as never, { document: minutes, place: paragraph(0) }]);
+      for (const looked of [[], [roll.document]]) {
+        const whole = (await composed(w, await drafted(w, [counted], looked, { lists: true }))).asked.draft;
+        const { evidence } = value(await composerOf(checksOf(w) as unknown as State).compose(await w.as("ann"), whole));
+        assert.deepEqual([evidence.facts.calculations, evidence.undrawn.includes("calculations")], [null, true]);
+        assert.doesNotMatch(JSON.stringify(evidence.facts), /Rosa|Al Moe/);
+      }
+    },
 
   // canon:fef1ad — The outside reviewer
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal

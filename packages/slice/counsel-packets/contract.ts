@@ -49,8 +49,11 @@
 // only the last is found). What stands behind "whether" says neither, and a theory is worded so: whether a rule was
 // followed is for the lawyer to weigh. A quotation is judged as in a letter (`slice/filings`): it stands only where its
 // words do in a passage of a document that a determination of the packet was made on, or of a norm's own text that one
-// relies on, as the call may read it, and never in a member's own account or a letter that the team sent. Civicsmith's own
-// statement, in the matters or in a blank of a briefing, is nobody's words here. The statement that the team is challenged
+// relies on, as the call may read it, and never in a member's own account, a letter that the team sent, or a copy of one:
+// of what the packet's action sent, or of what a text of any action did; nor where a reply has them from a letter that it
+// answers, or may have them from one whose words are kept from the call. A letter of an action that the call may not see
+// is as none, and no refusal tells of it. A theory is proposed for no action, and is judged anew by the packet that takes
+// it. Civicsmith's own statement, in the matters or in a blank of a briefing, is nobody's words here. The statement that the team is challenged
 // for is given as it was said, is told as that and never as what the team says now, and isn't looked through.
 //
 // Rule: how a proposed theory stands.

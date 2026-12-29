@@ -5,7 +5,8 @@ import { type Accusing, accusingUnlessGiven, accusingWords } from "@civicsmith/f
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { passageParts } from "@civicsmith/intake-text";
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
-import { entryOf } from "@civicsmith/slice-action";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type ActionId, entryOf } from "@civicsmith/slice-action";
 import { contentNamed, type PieceNamed } from "@civicsmith/slice-content";
 import {
   type DeterminationHeld,
@@ -16,7 +17,6 @@ import {
 import { versionToUse } from "@civicsmith/slice-filing-templates";
 import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-import { isLetter } from "./as-sent.ts";
 import {
   type CiteHeld,
   documentsIn,
@@ -29,6 +29,7 @@ import {
   versionsHeld,
   writtenBy,
 } from "./held.ts";
+import { type Answered, isCopyOfLetter, isOwnLetter, lettersAnswered } from "./own-letters.ts";
 import { accountOf, actionWhole, determinationsUnder, determinationWhole, versionPublished } from "./rests.ts";
 import { Eyes } from "./sight.ts";
 import { sentencesAt } from "./splitting.ts";
@@ -52,9 +53,58 @@ const forgedIn = (words: string): readonly Accusing[] =>
 
 // ---- what may be quoted ----
 
+type Place = Parameters<typeof accusingUnlessGiven>[1];
+/** Words that may be quoted, and the document they are of, `null` where whoever gives them answers for whose they are. */
+type Given = { readonly document: Id<string> | null; readonly text: string };
+/** Whether a document's words are somebody else's: not a member's own account, nor a letter of the team's, nor a copy of
+ *  one. */
+// An observation has an id of its own kind.
+const isOthers = (state: State, ctx: CallContext, document: Id<string>, action: ActionId | null): boolean =>
+  parseId(INFORMATION_ID, document).ok &&
+  !isOwnLetter(state, ctx, document) &&
+  !isCopyOfLetter(state, ctx, action, document);
+/** What accuses in words and isn't given: no text has it, or a reply alone, that has it from a letter it answers, or may
+ *  have it from one that is kept from the call, which `untold` is then told. `null` where no list of accusing words is
+ *  held. `given` is asked once at most. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+function notGiven(
+  state: State,
+  ctx: CallContext,
+  words: string,
+  place: Place,
+  given: () => readonly Given[],
+  untold: () => void,
+): readonly Accusing[] | null {
+  const unless = (texts: readonly string[]) => accusingUnlessGiven(words, place, () => texts) ?? [];
+  const isIn = (all: readonly Accusing[], one: Accusing) =>
+    all.some(({ start, end }) => start === one.start && end === one.end);
+  let replies: readonly { readonly text: string; readonly letters: Answered }[] = [];
+  let left = accusingUnlessGiven(words, place, () => {
+    const all = given().map(({ document, text }) => {
+      const letters = document === null ? null : lettersAnswered(state, ctx, document);
+      if (letters === null || (letters.words.length === 0 && !letters.kept)) return { letters: null, text };
+      // The marks that a mail program sets before each line of the letter it gives back are no words of either.
+      return { letters, text: text.replace(/^[^\S\n]*>[>\s]*/gm, "") };
+    });
+    replies = all.flatMap(({ letters, text }) => (letters === null ? [] : [{ letters, text }]));
+    return all.flatMap(({ letters, text }) => (letters === null ? [text] : []));
+  });
+  for (const { letters, text } of replies) {
+    if (left === null || left.length === 0) break;
+    const missing = unless([text]);
+    const beneath = unless(letters.words);
+    left = left.filter((one) => {
+      if (isIn(missing, one) || !isIn(beneath, one)) return true;
+      if (letters.kept) untold();
+      return letters.kept;
+    });
+  }
+  return left;
+}
+
 /** What one sentence may quote, gathered for a call: `untold`, whether some of it is kept from that call. */
 class Quotable {
-  readonly texts: string[] = [];
+  private readonly given: Given[] = [];
   private readonly eyes: Eyes;
   constructor(eyes: Eyes) {
     const { state, ctx, action } = eyes;
@@ -64,30 +114,43 @@ class Quotable {
   get untold(): boolean {
     return this.eyes.withheld;
   }
-  /** Whether a document's words are somebody else's: not a member's own account, nor a letter of the team's. */
-  private isOthers(document: Id<string>): boolean {
-    const { state } = this.eyes;
-    // An observation has an id of its own kind.
-    return parseId(INFORMATION_ID, document).ok && !isLetter(state, document);
+  /** What accuses in words and is given by nothing gathered here, and by what `gather` adds where it is needed. */
+  notGiven(words: string, place: Place, gather: () => void = () => {}): readonly Accusing[] {
+    const { state, ctx } = this.eyes;
+    const given = () => {
+      gather();
+      return this.given;
+    };
+    // Whoever may not see a letter that a reply answers is told that it can't be told.
+    const untold = () => {
+      this.eyes.withheld = true;
+    };
+    return notGiven(state, ctx, words, place, given, untold) ?? [];
+  }
+  /** Whether the call sees a document whose words are somebody else's. */
+  private mayQuote(document: Id<string>): boolean {
+    const { state, ctx, action } = this.eyes;
+    if (!parseId(INFORMATION_ID, document).ok || !this.eyes.sees(document)) return false;
+    return isOthers(state, ctx, document, action?.action ?? null);
   }
   /** A passage, in the document's own words: a reviewer's comment or a header isn't among them, nor what is hidden. */
   passage(piece: PieceNamed): void {
     const { state, ctx } = this.eyes;
-    if (!this.isOthers(piece.document) || !this.eyes.sees(piece.document)) return;
+    if (!this.mayQuote(piece.document)) return;
     const text = contentNamed(state.given.contents, ctx, [piece])[0]?.text;
     if (text === undefined || text.words === null) return;
     const { words } = text;
     for (const { from, to, says, hidden } of text.stretches)
-      if (says === "document" && !hidden) this.texts.push(words.slice(from, to));
+      if (says === "document" && !hidden) this.given.push({ document: piece.document, text: words.slice(from, to) });
   }
   /** A document whole. */
   document(document: Id<string>): void {
     const { state, ctx } = this.eyes;
-    if (!this.isOthers(document) || !this.eyes.sees(document)) return;
+    if (!this.mayQuote(document)) return;
     const read = passageParts(state.given.texts, ctx, document, { kind: "document", ref: "document" });
     if (!read.ok) return;
     const parts = [...read.value].filter(({ says, hidden }) => says === "document" && !hidden);
-    this.texts.push(parts.map(({ text }) => text).join("\n\n"));
+    this.given.push({ document, text: parts.map(({ text }) => text).join("\n\n") });
   }
   /** The norms' own words. Where a norm is held without its text, what it requires was cited from any document. */
   norms(determinations: readonly DeterminationId[]): void {
@@ -126,7 +189,8 @@ class Quotable {
         this.passage(requires);
         if (did !== null && "piece" in did) this.passage(did.piece);
       }
-      for (const { laid } of answers) for (const one of laid) for (const piece of one.pieces) this.passage(piece);
+      for (const { laid } of answers)
+        for (const one of laid) if (one.is === "stands") for (const piece of one.pieces) this.passage(piece);
     }
     for (const one of cause?.shownBy ?? []) if ("piece" in one) this.passage(one.piece);
     for (const one of rests) this.finding(one);
@@ -232,7 +296,7 @@ export function accusedIn(eyes: Eyes, of: VersionHeld, purpose: C.TextPurpose): 
           return fill !== undefined && span.from < sentence.to && sentence.from < span.to ? [fill] : [];
         }),
       });
-      more = mine(accusingUnlessGiven(words, place, () => quotable.texts) ?? []).filter((one) =>
+      more = mine(quotable.notGiven(words, place)).filter((one) =>
         maybe.some((each) => holds({ from: each.start, to: each.end }, one)),
       );
       untold = more.length > 0 && quotable.untold;
@@ -264,18 +328,23 @@ function quotableIn(
 export function accusedBeside(eyes: Eyes, words: string): Accuses {
   const place = eyes.state.given.jurisdiction();
   const quotable = new Quotable(eyes);
-  const found = accusingUnlessGiven(words, place, () => {
+  const found = quotable.notGiven(words, place, () => {
     if (eyes.action !== null) quotable.norms(determinationsUnder(actionWhole(eyes.state, eyes.action.action)));
-    return quotable.texts;
   });
   const own = [...(accusingWords(words, place) ?? []), ...forgedIn(words)];
-  if (own.length === 0 && quotable.untold && (found ?? []).length > 0) return null;
-  return [...new Set([...(found ?? []), ...own].map((one) => one.words))];
+  if (own.length === 0 && quotable.untold && found.length > 0) return null;
+  return [...new Set([...found, ...own].map((one) => one.words))];
 }
 
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
-export const wordsAccusing: typeof C.wordsAccusing = (handle, text, quotable) => {
-  const listed = accusingUnlessGiven(text, State.of(handle).given.jurisdiction(), quotable);
+export const wordsAccusing: typeof C.wordsAccusing = (handle, ctx, text, quotable, action = null) => {
+  const state = State.of(handle);
+  const given = () =>
+    quotable().flatMap((one): readonly Given[] => {
+      if (typeof one === "string") return [{ document: null, text: one }];
+      return isOthers(state, ctx, one.document, action) ? [one] : [];
+    });
+  const listed = notGiven(state, ctx, text, state.given.jurisdiction(), given, () => {});
   const forged = forgedIn(text);
   if (forged.length === 0) return listed;
   return [...(listed ?? []), ...forged].sort((one, other) => one.start - other.start || one.end - other.end);

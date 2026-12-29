@@ -28,7 +28,7 @@ import { obligorBinding } from "./fields.ts";
 import { forceReader } from "./force.ts";
 import { fieldsOf, goneNow, type Held, inForceOn, seenHeld } from "./held.ts";
 import { oneEach } from "./matched.ts";
-import { dutiesEndedRead, occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
+import { dutiesEndedRead, dutyEndedRead, occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
 import { allMet, occurrencesRun } from "./occurrence-reads.ts";
 import { dayOf } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -37,9 +37,17 @@ import { heldUsesRead } from "./powers.ts";
 import { obligationOfRead, obligationRestsRead } from "./reads.ts";
 import { listRemoved, passagesRemoved } from "./removed.ts";
 import { dayBand, isWords, text, whole } from "./shapes.ts";
+import { standsOnRead } from "./stands-on.ts";
 import { ObligationsState } from "./state.ts";
 import { OBLIGATION } from "./tables.ts";
-import { liveDeadlinesRead, overdueNoticedRead, stateKnownOnRead, transitionsRun } from "./transitions.ts";
+import {
+  changeLimitsRead,
+  changeSeenRead,
+  liveDeadlinesRead,
+  overdueNoticedRead,
+  stateKnownOnRead,
+  transitionsRun,
+} from "./transitions.ts";
 
 /** Fills a slot that takes one filler, unless obligations has served a call or the slot is filled. */
 function fillOnce(state: ObligationsState, filled: boolean, fill: () => void): Outcome<true, SlotClosed> {
@@ -185,6 +193,9 @@ export function obligationOf(obligations: Obligations, ctx: CallContext, id: unk
 export const obligationRests: typeof C.obligationRests = (obligations, ctx, id) =>
   obligationRestsRead(ObligationsState.of(obligations).serve(), ctx, id);
 
+export const standsOn: typeof C.standsOn = (obligations, ctx, ask) =>
+  standsOnRead(ObligationsState.of(obligations).serve(), ctx, ask);
+
 export function obligationKinds(obligations: Obligations) {
   return ObligationsState.of(obligations).names();
 }
@@ -208,6 +219,12 @@ export const occurrencesFor: typeof C.occurrencesFor = (obligations, ctx, ask) =
 export const transitionsFor: typeof C.transitionsFor = (obligations, ctx, ask) =>
   transitionsRun(ObligationsState.of(obligations).serve(), ctx, ask);
 
+export const changeSeen: typeof C.changeSeen = (obligations, ctx, change) =>
+  changeSeenRead(ObligationsState.of(obligations).serve(), ctx, change);
+
+export const changeLimits: typeof C.changeLimits = (obligations, whole, change) =>
+  changeLimitsRead(ObligationsState.of(obligations).serve(), whole, change);
+
 export const startedBy: typeof C.startedBy = (obligations, ctx, source, item, asOf) =>
   startedByRun(ObligationsState.of(obligations).serve(), ctx, source, item, asOf);
 
@@ -216,6 +233,9 @@ export const normEnded: typeof C.normEnded = (obligations, ctx, norm, due, today
     due,
     today,
   );
+
+export const dutyEnded: typeof C.dutyEnded = (obligations, ctx, obligation, today) =>
+  dutyEndedRead(ObligationsState.of(obligations).serve(), ctx, obligation, today);
 
 export const dutiesEnded: typeof C.dutiesEnded = (obligations, ctx, source, today) =>
   dutiesEndedRead(ObligationsState.of(obligations).serve(), ctx, source, today);
@@ -236,15 +256,6 @@ export const overdueNow: typeof C.overdueNow = (obligations, ctx, ask) =>
 export const everyDutyMet: typeof C.everyDutyMet = (obligations, ctx, ask) =>
   allMet(ObligationsState.of(obligations).serve(), ctx, ask);
 
-export function heldUses(
-  obligations: Obligations,
-  ctx: CallContext,
-  ask: {
-    readonly office: EntityId | null;
-    readonly from: string | null;
-    readonly to: string | null;
-    readonly limit: number;
-  },
-) {
+export function heldUses(obligations: Obligations, ctx: CallContext, ask: Parameters<typeof heldUsesRead>[2]) {
   return heldUsesRead(ObligationsState.of(obligations).serve(), ctx, ask);
 }

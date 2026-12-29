@@ -136,8 +136,10 @@ export const Cases = casesObject({
 
     await putRight(w, its, part, false);
     assert.deepEqual([await holds(w, its), await why(w, its, addressed)], [[false, true, true], "nothing_to_carry"]);
-    // Said anew, it is another statement: that one may be carried, and the earlier holds no more.
+    // Said anew, it is another statement: that one may be carried, and the earlier holds no more. Who read the earlier one
+    // carries nothing by it.
     await putRight(w, its, part);
+    assert.equal(await why(w, its, { ...addressed, statement: "an earlier one" }), "nothing_to_carry");
     assert.deepEqual([await holds(w, its), await why(w, its, addressed)], [[false, true, true], "accepted"]);
 
     const states = {

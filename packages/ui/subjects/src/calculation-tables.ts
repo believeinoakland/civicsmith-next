@@ -96,7 +96,7 @@ export const sourceOf = (table: Table, from: Reading<FileRead> | undefined): Vie
     : together(said("screen.calculation.read-from"), gapless, inLine(named_, extentSaid(table)));
 };
 
-const extentSaid = ({ extent }: Table): ViewPart =>
+export const extentSaid = ({ extent }: Pick<Table, "extent">): ViewPart =>
   extent === null
     ? null
     : "whole" in extent

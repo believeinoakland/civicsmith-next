@@ -100,7 +100,8 @@ export const caseChecksCause = vocabulary<Codes<CheckForms.MovedCause>>()({
   standard_changed: "A standard is held otherwise now, or one was found in a document of the case.",
   register_changed: "A row of a register has changed, gone or come back.",
   actions_changed: "The team's actions, or how much harm a wrong filing could do, have changed.",
-  determination_changed: "A determination or an outcome has changed.",
+  determination_changed:
+    "Something that Civicsmith's statement of a rule was worked out from has changed, or an outcome carried to the case has, or a release corrected its list of questions or its calendar. Prepare the case again.",
   edition_overtaken: "Another edition was published that this one doesn't take account of.",
   material_deleted: "A document was deleted for cause from the public record.",
   check_fails: "A check the case passed doesn't hold any more. Its owners can see which.",
@@ -143,6 +144,7 @@ export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>
 export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "notice">>>()({
   republishes: "The case publishes these documents in full. Whether it may, copyright included, is yours to judge.",
   covered: "Something about a person is covered in this document.",
+  public_by_word: "This document goes with nothing covered, because a member said that anybody can get it.",
   source_shown: "The case tells this of a source, for good.",
   shown_genuine_by:
     "A member said that this shows the document to be genuine. Whether it is independent of the source and of the team is yours to judge.",

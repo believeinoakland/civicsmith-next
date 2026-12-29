@@ -31,6 +31,13 @@ export const registerGovernmentReader: typeof C.registerGovernmentReader = (watc
   return accept(true);
 };
 
+export const registerLimitedLooker: typeof C.registerLimitedLooker = (watches, looker) => {
+  const state = State.of(watches);
+  if (state.looker !== null) return refuse("slot_filled");
+  state.looker = looker;
+  return accept(true);
+};
+
 /** The kinds of thing whose owners this package asks itself. */
 const READ_HERE: readonly string[] = ["document", "entity", "follow"];
 export const registerMarkable: typeof C.registerMarkable = (watches, kind, reader) => {

@@ -30,6 +30,11 @@ export const pause = (): Promise<void> => new Promise((resolve) => setTimeout(re
 /** What a leg rests on, as a citation names it; a document alone is cited whole. */
 export type Rests = string | Parameters<typeof cited>[2];
 
+/** A picture of one point. */
+export const PIXEL = Uint8Array.from(
+  atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="),
+  (letter) => letter.charCodeAt(0),
+);
 /** A question that rests on what is named and answers it with a claim, on which the project draws and concludes. */
 export async function finding(
   w: World,
@@ -47,7 +52,8 @@ export async function finding(
   return question;
 }
 /** A draft over these findings, of a new case or of the next edition of the one given (`of`), each supporting unless said to be relied on, whose publisher says to be credited by the team, with its documents looked through:
- *  what is found of a person in one is said to be nobody's, or, with `covers`, is covered, with the places `marked` besides. */
+ *  what is found of a person in one is said to be nobody's, or, with `covers`, is covered, with the places `marked` besides;
+ *  and, with `lists`, each that wasn't public to list private persons. */
 export async function drafted(
   w: World,
   questions: readonly string[],
@@ -56,12 +62,14 @@ export async function drafted(
     role = "supporting",
     covers = false,
     marked = [],
+    lists = false,
     of = null,
     who = "ann",
   }: {
     readonly role?: "relied_on" | "supporting";
     readonly covers?: boolean;
     readonly marked?: readonly ToCover[];
+    readonly lists?: boolean;
     readonly of?: string | null;
     readonly who?: Who;
   } = {},
@@ -77,7 +85,7 @@ export async function drafted(
     await pause();
     const { shown, found } = await w.done(who, homeDetails, { ...on, document });
     const notPersonal = covers ? [] : found.map(({ key }) => key);
-    await w.done(who, checkHomeDetails, { ...on, document, shown, notPersonal, marked });
+    await w.done(who, checkHomeDetails, { ...on, document, shown, notPersonal, marked, lists, publicAt: null });
   }
   const credit = { level: "team" } as const;
   await w.done(who, chooseCredit, { on: { ...on, for: "publishing" }, credit, reason: "It is the team's." });

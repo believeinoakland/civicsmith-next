@@ -19,8 +19,8 @@ import { inSession } from "./runs.ts";
 import { State } from "./state.ts";
 import { accept, isObject, refuse } from "./values.ts";
 
-const foreign = (code: string) => code as ForeignCode;
-const MOST_WRITTEN = 16_000;
+export const foreign = (code: string) => code as ForeignCode;
+export const MOST_WRITTEN = 16_000;
 /** A picture's share of what a call sends counts as so many tokens, whatever its size. */
 const PICTURE_TOKENS = 4_000;
 
@@ -31,21 +31,24 @@ const bytesOf = (text: string): number =>
     return sum + (length === 2 ? 4 : point < 0x80 ? 1 : point < 0x800 ? 2 : 3);
   }, 0);
 
-type Asking = {
+export type Asking = {
   readonly told: string;
   readonly messages: readonly Message[];
   readonly answer: JsonValue | null;
   readonly present: boolean;
+  /** Why what is asked may go to no AI, judged again right before it goes, since projects and documents change while an
+   *  account is chosen; `null` where it may. */
+  readonly bars: () => string | null;
 };
 /** What a call sends: in bytes, and in the tokens held for it. */
-const weighs = ({ told, messages }: Pick<Asking, "told" | "messages">) => {
+export const weighs = ({ told, messages }: Pick<Asking, "told" | "messages">) => {
   const words = [told, ...messages.flatMap((one) => (one.kind === "picture" ? [] : [one.text]))].map(bytesOf);
   const pictures = messages.flatMap((one) => (one.kind === "picture" ? [one.bytes.length] : []));
   const sum = (of: readonly number[]) => of.reduce((all, one) => all + one, 0);
   return { sends: sum([...words, ...pictures]), reads: sum(words.map(tokensIn)) + pictures.length * PICTURE_TOKENS };
 };
 /** What one call came to: what its AI wrote, whole; or a code, with what went wrong at its provider where that did. */
-type Said =
+export type Said =
   | { readonly ok: true; readonly text: string; readonly model: string | null }
   | { readonly ok: false; readonly code: string; readonly trouble: ProviderTrouble | null };
 const TROUBLES: { readonly [W in ProviderTrouble["what"] | "too_long" | "form_refused"]: string } = {
@@ -62,7 +65,7 @@ const TROUBLES: { readonly [W in ProviderTrouble["what"] | "too_long" | "form_re
  *  is counted from its leave, with all that is told of it. `made` has the ids of the calls made before it in the same
  *  room, and takes those of this one. */
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
-async function asks(
+export async function asks(
   state: State,
   ctx: CallContext,
   chosen: Chosen,
@@ -73,6 +76,10 @@ async function asks(
   const failed = (code: string, trouble: ProviderTrouble | null = null): Said => ({ ok: false, code, trouble });
   const allowed = await accounts.credential(ctx, chosen.hold, asking.present);
   if (!allowed.ok) return failed(allowed.code);
+  // Nothing is awaited between this and the asking.
+  // canon:hjk254 — The assistant never reads material under a keep-away limit
+  const barred = asking.bars();
+  if (barred !== null) return failed(barred);
   const { presents, connecting, opening } = allowed.value;
   const { sends, reads } = weighs(asking);
   const fitting = accounts.fits(
@@ -115,7 +122,8 @@ async function asks(
   };
   let answered = await agent.askOnce(ask);
   // An answer lost on the way is had by asking again under the same id, for which no AI is asked twice.
-  if (!answered.ok && answered.code === "worker_unreachable") answered = await agent.askOnce(ask);
+  if (!answered.ok && answered.code === "worker_unreachable" && asking.bars() === null)
+    answered = await agent.askOnce(ask);
   if (!answered.ok) return failed("assistant_unavailable");
   for (const call of answered.calls) {
     tells(state, call);
@@ -134,7 +142,7 @@ async function asks(
 // ---- whether an AI may have a document, and who pays for it ----
 
 /** Why no AI may be given a document's words or pictures for this work, by every project that it is limited to, whatever
- *  the caller sees; `null` where one may. */
+ *  the caller sees, and the one that the work is in; `null` where one may. */
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 function keptFrom(state: State, document: Id<string>, project: Id<string> | null): ForeignCode | null {
   const [facts] = documentFacts(state.given.capturing, [document]);
@@ -207,6 +215,7 @@ export const translator: typeof C.translator = (assistant) => {
       ],
       answer: TRANSLATED,
       present: true,
+      bars: () => keptFrom(state, document, project),
     };
     const choice = await choosesNamed(
       state,
@@ -301,6 +310,7 @@ export const transcriber: typeof C.transcriber = (assistant) => {
             messages: [{ kind: "picture", bytes, mediaType }],
             answer: null,
             present: false,
+            bars: () => keptFrom(state, ask.document, ask.project),
           } as const;
           const said = await asks(state, ctx, chosen, asking, made);
           if (!said.ok) return refused(said.code);
@@ -355,6 +365,7 @@ export async function tests(state: State, ctx: CallContext, { account }: { reado
       messages: [{ kind: "words", text: "Answer with the one word: ready." }],
       answer: null,
       present: true,
+      bars: () => null,
     });
     if (!said.ok && said.code === "assistant_unavailable") return refuse("assistant_unavailable");
     if (!said.ok && said.trouble === null && wasNotAsked(said.code)) return refuse(NOT_ASKED[said.code]);

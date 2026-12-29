@@ -34,7 +34,7 @@ function mayExplore(owner: Accounts.AccountOwner, asker: Actor | null, project: 
 }
 
 // canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
-// canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+// canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
 export async function chooseToExplore(
   state: UseState,
   ctx: CallContext,

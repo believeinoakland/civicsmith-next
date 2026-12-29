@@ -31,6 +31,8 @@ import { entriesExpungedUnderHold } from "@civicsmith/slice-import-arrivals";
 import { appliedExpungedUnderHold } from "@civicsmith/slice-import-lens";
 import type { CaseReader, RemovedUnderHold, RemovedUnderHoldSource } from "@civicsmith/slice-litigation-holds";
 import { wordsExpungedUnderHold } from "@civicsmith/slice-looks";
+import { type PlanReplies, proposalsExpungedUnderHold } from "@civicsmith/slice-plan-replies";
+import { type Plans, plansExpungedUnderHold } from "@civicsmith/slice-plans";
 import { journalExpungedUnderHold } from "@civicsmith/slice-project-journal";
 import { projectsExpungedUnderHold } from "@civicsmith/slice-project-stances";
 import { projectWorkExpungedUnderHold } from "@civicsmith/slice-projects";
@@ -58,6 +60,7 @@ import { moneySumsExpungedUnderHold } from "@civicsmith/substrate-money-sums";
 import { bindingsExpungedUnderHold } from "@civicsmith/substrate-norm-binding";
 import { normsExpungedUnderHold } from "@civicsmith/substrate-norms";
 import { obligationsExpungedUnderHold } from "@civicsmith/substrate-obligations";
+import { officeActsExpungedUnderHold } from "@civicsmith/substrate-office-acts";
 import { linesExpungedUnderHold } from "@civicsmith/substrate-organisations";
 import { peopleExpungedUnderHold } from "@civicsmith/substrate-people";
 import { tiesExpungedUnderHold } from "@civicsmith/substrate-ties";
@@ -102,7 +105,7 @@ type Feed<H, P extends string | number, L extends Line<P>> = (
 ) => { readonly expunged: readonly L[] } | { readonly removed: readonly L[] };
 
 /** A feed read by its own position, which is kept as text; `over` says of a line what the hold was asked of. */
-const source =
+export const source =
   <H, P extends string | number, L extends Line<P>>(
     read: Feed<H, P, L>,
     handle: H,
@@ -182,6 +185,7 @@ export type HoldFeedsGiven = {
   readonly time: First<typeof timeExpungedUnderHold>;
   readonly bindings: First<typeof bindingsExpungedUnderHold>;
   readonly obligations: First<typeof obligationsExpungedUnderHold>;
+  readonly officeActs: First<typeof officeActsExpungedUnderHold>;
   readonly moneySums: First<typeof moneySumsExpungedUnderHold>;
   readonly datasets: First<typeof datasetsExpungedUnderHold>;
   readonly analysis: First<typeof analysisExpungedUnderHold>;
@@ -221,6 +225,8 @@ export type HoldFeedsGiven = {
   readonly dates: ActionDates;
   readonly filings: Filings;
   readonly packets: CounselPackets;
+  readonly plans: Plans;
+  readonly planReplies: PlanReplies;
   readonly assistant: Assistant;
 };
 
@@ -247,6 +253,7 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "substrate/time": source(timeExpungedUnderHold, given.time),
   "substrate/norm-binding": source(bindingsExpungedUnderHold, given.bindings),
   "substrate/obligations": source(obligationsExpungedUnderHold, given.obligations),
+  "substrate/office-acts": source(officeActsExpungedUnderHold, given.officeActs),
   "substrate/money-sums": source(moneySumsExpungedUnderHold, given.moneySums),
   "substrate/datasets": source(datasetsExpungedUnderHold, given.datasets),
   "substrate/analysis": source(analysisExpungedUnderHold, given.analysis),
@@ -286,5 +293,7 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "slice/action-dates": (after, most) => datesExpungedUnderHold(given.dates, after, most),
   "slice/filings": (after, most) => filingsExpungedUnderHold(given.filings, after, most),
   "slice/counsel-packets": (after, most) => packetsExpungedUnderHold(given.packets, after, most),
+  "slice/plans": (after, most) => plansExpungedUnderHold(given.plans, after, most),
+  "slice/plan-replies": (after, most) => proposalsExpungedUnderHold(given.planReplies, after, most),
   "slice/assistant": (after, most) => assistantExpungedUnderHold(given.assistant, after, most),
 });

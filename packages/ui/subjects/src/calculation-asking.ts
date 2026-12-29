@@ -12,8 +12,10 @@ import {
   form,
   type Given,
   layout,
+  link,
   type Phrase,
   said,
+  screenAddress,
   subsection,
   type View,
   type ViewPart,
@@ -23,7 +25,7 @@ import type { From } from "./calculation-forms.ts";
 import { type CalculationView, cleared } from "./calculation-page.ts";
 import { chooseTable } from "./calculation-tables.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, menu, note } from "./parts.ts";
+import { AT, atTimes, gapless, menu, note } from "./parts.ts";
 
 const SEES: readonly ProjectStanding["position"][] = ["joined", "owner"];
 /** The project a request is for: what is limited to one is read in that one alone. None is chosen for the member. */
@@ -44,6 +46,13 @@ export function forWhichProject(view: CalculationView): ViewPart {
   );
 }
 
+/** Where what comes of a request waits for the member, from any other page of these. */
+export const whereItWaits = ({ address }: CalculationView): ViewPart =>
+  address.subject === null
+    ? null
+    : layout("note", said("screen.calculation.ask-waits"), gapless, link(ALL, said("screen.calculation.title")));
+const ALL = screenAddress(AT.calculation, { subject: null });
+
 /** Asking for one of them, for the project chosen beside it. What else stands typed on the page stays. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:3f1ekm — Every journey and screen is designed both ways, with and without the assistant
@@ -60,8 +69,30 @@ const asking = (
       const ask = asked(given);
       return "missing" in ask ? ask : ({ project: given.chosen(at(view, "project")) || null, ask } as never);
     },
+    // What was asked is told here by something it names, once it stands.
+    next: async (_answer, given) => {
+      const ask = asked(given);
+      if (!("missing" in ask)) view.remember({ askedOn: aboutOf(view, ask) });
+    },
     ...(then !== undefined && { then }),
   });
+/** Something that a request names, by which it is found. */
+function aboutOf({ memory: { source } }: CalculationView, ask: AnalysisAsked): CalculationView["memory"]["askedOn"] {
+  if ("lint" in ask) return { kind: "calculation", id: String(ask.lint.calculation) };
+  if ("types" in ask) return { kind: "table", id: String(ask.types.table) };
+  // Of a table's place its file is sent, and the request names a document that holds it.
+  const from = source.table.chosen?.passage.document;
+  if ("structure" in ask) return from === undefined ? null : { kind: "document", id: String(from) };
+  const { tables, documents, facts, calculations } = ask.recipe;
+  const named = (kind: string, ids: readonly unknown[]) => ids.slice(0, 1).map((id) => ({ kind, id: String(id) }));
+  const [first = null] = [
+    ...named("table", tables),
+    ...named("document", documents),
+    ...named("money", facts),
+    ...named("calculation", calculations),
+  ];
+  return first;
+}
 
 /** What a question is asked from where the page is of something: a table, a trail's figures or a calculation. */
 const chosenIn = (from: From | null) => ({
@@ -78,6 +109,7 @@ export function askHow(view: CalculationView, from: From | null): View {
   const own = chosenIn(from);
   return form(
     note("screen.calculation.ask-says"),
+    whereItWaits(view),
     line(view, "ask", "screen.calculation.question", "screen.calculation.question-help", true),
     from === null ? null : note("screen.calculation.ask-from-this"),
     chooseTable(view, from === null ? "screen.calculation.ask-table" : "screen.calculation.ask-other-table"),
@@ -127,6 +159,7 @@ export const askWhereItIs = (
   subsection(
     "screen.calculation.ask-where",
     note("screen.calculation.ask-where-says"),
+    whereItWaits(view),
     forWhichProject(view),
     layout(
       "acts",

@@ -49,7 +49,6 @@ export function startStandards(
     kinds: [
       {
         kind: "standard",
-        unbound: "benchmark",
         imposes: false,
         restrictable: false,
         textKeptInTeam: keptInTeam,

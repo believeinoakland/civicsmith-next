@@ -27,8 +27,8 @@ import { move } from "./moves.ts";
 import { carryOn } from "./owed.ts";
 import { type ExpungeAsked, parseExpunge } from "./parsing.ts";
 import { inSession, type Run, runAt, runFor } from "./runs.ts";
-import { runIn, State } from "./state.ts";
-import { ANSWER, CAPTURE, DRAFT, EXPUNGED, FIND, FIND_WORDS, UNWATCHED, WORDS } from "./tables.ts";
+import { requestOf, runIn, State } from "./state.ts";
+import { ANSWER, CAPTURE, DRAFT, EXPUNGED, FIND, FIND_WORDS, RUN, UNWATCHED, WORDS } from "./tables.ts";
 import { accept, asText, lineOf, orNothing, refuse } from "./values.ts";
 import { allWordsOf, askedOf, askedSince, dropWords, putWords, wordsOf } from "./words.ts";
 
@@ -129,7 +129,7 @@ function removesRun(state: State, tx: Transaction, run: Run, expunging: Expungin
   runIn(tx, sql`UPDATE ${DRAFT} SET words = NULL WHERE n = ${run.n}`);
   runIn(tx, sql`DELETE FROM ${CAPTURE} WHERE n = ${run.n}`);
   runIn(tx, sql`DELETE FROM ${UNWATCHED} WHERE n = ${run.n}`);
-  if (words.value) keepExpunged(state, tx, String(run.run), run.project, expunging, reason);
+  if (words.value) keepExpunged(state, tx, String(run.run ?? run.n), run.project, expunging, reason);
   if (run.end === null) move(state, tx, run.n, { event: "ended", end: { why: "stopped" } });
   return accept(true);
 }
@@ -254,10 +254,39 @@ export async function expunges(
       }),
     );
   }
-  const { n, run: id } = first.value.run;
-  const over = holdOver(first.value.run);
+  const { n, request, member } = first.value.run;
+  const opening = () => state.starting.get(requestOf(ctx.caller, String(request)));
+  const own = await removesAll(state, ctx, what, first.value.run, { ground, by }, reason);
+  // Where a hold keeps the run they named, the act does nothing.
+  if (!own.ok) return own;
+  let left = own.value;
+  // What a request asked was given to each run it had. One being opened for it now is waited for, and goes too.
+  if (request !== null)
+    for (let under = opening(); under !== undefined; under = opening()) await under.catch(() => undefined);
+  for (const row of state.rows(
+    sql`SELECT n FROM ${RUN} WHERE request = ${request} AND member = ${member} AND n != ${n} ORDER BY n`,
+  )) {
+    const other = runAt(state, Number(row.n));
+    const went = other === null ? accept(null) : await removesAll(state, ctx, what, other, { ground, by }, reason);
+    left ??= went.ok ? went.value : went.code;
+  }
+  return left === null ? accept({ expunged: true }) : refuse(left);
+}
+type NotRemoved = "not_a_session" | "capability_missing" | C.NothingThere | Kept;
+/** Removes all of one run: refused, with nothing of it gone, where its own words are kept; else it answers by what any of
+ *  the rest was. The caller is judged again by `what` they named. */
+async function removesAll(
+  state: State,
+  ctx: CallContext,
+  what: ExpungeAsked["what"],
+  { n, run: id, project }: Run,
+  { ground, by }: Pick<ExpungingWith, "ground" | "by">,
+  reason: string,
+): Promise<Outcome<NotRemoved | null, NotRemoved>> {
+  const { store } = state.given;
+  const over = holdOver({ project });
   const removed = await askHold(store, over, (hold) =>
-    state.transact(ctx, (tx): Outcome<boolean, "not_a_session" | "capability_missing" | C.NothingThere | Kept> => {
+    state.transact(ctx, (tx): Outcome<boolean, NotRemoved> => {
       const now = judge(state, ctx, what);
       if (!now.ok) return now;
       const run = runAt(state, n);
@@ -266,15 +295,14 @@ export async function expunges(
   );
   if (!removed.ok) return removed;
   await carryOn(state, n);
-  if (id === null) return accept({ expunged: true });
+  if (id === null) return accept(null);
   // What of it was given back elsewhere, and what it had of the web, go last, so that the act, given again after a stop,
   // finds what is left of them.
   const given = await removesGivenBack(state, { ground, by }, id, reason);
   const kept = await removesWeb(state, { ground, by }, over, (tx, expunging) =>
     forgetRunWeb(state.given.web, tx, { run: id, answer: null }, expunging),
   );
-  const left = given ?? kept;
-  return left === null ? accept({ expunged: true }) : refuse(left);
+  return accept(given ?? kept);
 }
 
 export const assistantExpungedUnderHold: typeof C.assistantExpungedUnderHold = (assistant, after, limit) => {

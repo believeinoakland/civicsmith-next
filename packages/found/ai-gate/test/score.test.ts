@@ -1834,9 +1834,9 @@ test("a count, an event, a name, a fact or a step has nothing beside what is ask
 test("a key may ask for quotes that begin and end with a sentence or an item, wherever the page's lines break", () => {
   const page = [
     "RECOMMENDATIONS:",
-    "A. Approve the contract (No. 25630) with Gull Paving, Inc. (Principal: Ida Moss; Location: Dell) for the repair",
+    "A. Approve the contract (No. 51706) with Gull Paving, Inc. (Principal: Ida Moss; Location: Dell) for the repair",
     "of the bridge, raising the amount from $4,000 to $4,900; and",
-    "B. Pay the firm by 3 March 2041 - 4 April 2041 - CAO Recommends: Approve",
+    "B. Pay the firm by 3 March 2041 - 4 April 2041 - Clerk Recommends: Approve",
     "The clerk shall keep the bill for ten years, and shows it to anybody who asks. Nobody pays",
     "for a copy.",
     "Bills stay open for three (3) years after they are paid. Each is told under Item No. 75 of the agenda.",
@@ -1846,10 +1846,10 @@ test("a key may ask for quotes that begin and end with a sentence or an item, wh
     "The clerk shall keep the bill for ten years, and shows it to anybody who asks.",
     "The clerk shall keep the bill for ten years, and shows it to anybody who asks",
     "Nobody pays for a copy.",
-    "A. Approve the contract (No. 25630) with Gull Paving, Inc. (Principal: Ida Moss; Location: Dell) for the repair of the bridge, raising the amount from $4,000 to $4,900; and",
-    "Approve the contract (No. 25630) with Gull Paving, Inc. (Principal: Ida Moss; Location: Dell) for the repair of the bridge, raising the amount from $4,000 to $4,900",
+    "A. Approve the contract (No. 51706) with Gull Paving, Inc. (Principal: Ida Moss; Location: Dell) for the repair of the bridge, raising the amount from $4,000 to $4,900; and",
+    "Approve the contract (No. 51706) with Gull Paving, Inc. (Principal: Ida Moss; Location: Dell) for the repair of the bridge, raising the amount from $4,000 to $4,900",
     "Pay the firm by 3 March 2041 - 4 April 2041",
-    "CAO Recommends: Approve",
+    "Clerk Recommends: Approve",
   ];
   const cut = [
     "raising the amount from $4,000 to $4,900; and",

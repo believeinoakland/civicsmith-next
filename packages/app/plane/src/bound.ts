@@ -77,6 +77,7 @@ export async function bindKernel(
   const dimensions = createDimensions();
   const catalog = createItemCatalog();
   const work = createWork(randomness);
+  const asked: string[] = [];
 
   const opsOf = (declaration: PackageDeclaration) => kept(bindOpsPackage(ops, declaration));
   const stores = new Map<string, unknown>();
@@ -148,9 +149,14 @@ export async function bindKernel(
     itemsOf: (declaration: PackageDeclaration, kinds: Kinds) =>
       // biome-ignore lint/plugin: a list of several kinds of item can't keep the codes each was declared with
       kept(bindItemPackage(catalog, declaration.name, kinds as readonly ItemKind<string>[])),
-    workOf: (declaration: PackageDeclaration, kinds: Kinds) =>
+    workOf: (declaration: PackageDeclaration, kinds: Kinds) => {
+      // biome-ignore lint/plugin: of a list of several kinds of work, each typed by its own, the name alone is read
+      asked.push(...(kinds as readonly WorkKind<never, never>[]).map(({ name: kind }) => kind));
       // biome-ignore lint/plugin: a list of several kinds of work can't keep the types each was declared with
-      kept(bindWorkPackage(work, declaration.name, kinds as readonly WorkKind<never, never>[] as never)),
+      return kept(bindWorkPackage(work, declaration.name, kinds as readonly WorkKind<never, never>[] as never));
+    },
+    /** The name of every kind of work bound so far. */
+    asked: (): readonly string[] => asked,
     /** A file store of the team's: what was published in a bucket of its own, all else in the other. */
     // canon:ddhejm — Three storage roles: the record, blobs and bulk
     filesOf: (kind: Exclude<FileKind, "derived">): FileStore =>

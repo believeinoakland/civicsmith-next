@@ -3,6 +3,7 @@
 import type { WordsRead } from "@civicsmith/found-rule-questions";
 import { passageText } from "@civicsmith/intake-text";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { StatedInCase } from "@civicsmith/slice-case-checks";
 import type { CaseDocument, RulesLeftOut } from "@civicsmith/slice-case-document";
@@ -26,8 +27,8 @@ type D = Id<string>;
 type Read = WordsRead<D>;
 type Facts = Pick<CaseDocument, "determinations" | "outcomes"> & { readonly leftOut?: RulesLeftOut | null };
 /** Each rule of a determination, as an owner puts it into a case. */
-export const rulesOf = (w: World, determination: string): readonly RuleOf[] =>
-  value(determinationOf(determinationsOf(w), w.whole(), determination)).norms.map(({ norm, portion }) => ({
+export const rulesOf = (w: World, determination: string, within?: CallContext): readonly RuleOf[] =>
+  value(determinationOf(determinationsOf(w), w.whole(), determination, within)).norms.map(({ norm, portion }) => ({
     ...{ determination: determination as D, norm, portion },
   }));
 export const caseOf = (w: World, { edition, question, document }: Found, version = edition) => {
@@ -36,18 +37,21 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
   /** The rules that its owners put into it: those of the test's own choice; or, for `null`, every one of each
    *  determination on its finding, and of each that a test adds. */
   const chosen: { rules: readonly RuleOf[] | null; readonly also: Set<string> } = { rules: null, also: new Set() };
-  const every = (): readonly RuleOf[] => {
-    const on = determinationsOnFindings(determinationsOf(w), TIPS, [question as QuestionId]);
+  const every = (within?: CallContext): readonly RuleOf[] => {
+    const on = determinationsOnFindings(determinationsOf(w), TIPS, [question as QuestionId], within);
     return [...new Set([...on.map(({ determination }) => String(determination)), ...chosen.also])].flatMap((id) =>
-      rulesOf(w, id),
+      rulesOf(w, id, within),
     );
   };
+  const asked = { case: edition.case, findings: [question as QuestionId], words: [] };
   const of = {
-    ...{ case: edition.case, findings: [question as QuestionId], words: [] },
+    ...asked,
     get rules() {
       return chosen.rules ?? every();
     },
   };
+  /** The same as one call asks it, as a case does: its rules a plain list, read once for the call. */
+  const ofCall = (within: CallContext) => ({ ...asked, rules: chosen.rules ?? every(within) });
   const { document: signed } = value(editionAsSigned(publication, version));
   const { key, sha256: text } = value(findingAt(publication, version, question as QuestionId));
   const [paper] = signed.materials;
@@ -60,10 +64,10 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
   /** What the call that reads may not see, by a test. */
   const hidden = new Set<string>();
   const brought = new Set<string>([document]);
-  const asked = new Set<string>();
+  const askedOf = new Set<string>();
   const digestOf = (one: string) => (one === document ? paper.sha256 : sha256(one));
   const mayGo = (one: D, rule?: RuleOf) =>
-    asked.add(one).size > 0 && !kept.has(one) && (rule === undefined || !kept.has(keptFrom(rule.norm, one)));
+    askedOf.add(one).size > 0 && !kept.has(one) && (rule === undefined || !kept.has(keptFrom(rule.norm, one)));
   const asCarried = (read: Read): Read => {
     const covered = covers.get(read.passage.document);
     return covered === undefined ? read : { ...read, words: read.words.replaceAll(covered, "█████") };
@@ -99,27 +103,33 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
   };
   const states = (one: QuestionId, digest: string): "chosen" | "beneath" | null =>
     one === question && digest === text ? "chosen" : null;
-  /** What its rules need of it, once all that they could bring is carried; and then it carries what they bring. */
-  const settle = (project: D = TIPS) => {
-    const could = slot.couldBring(w.whole(), project, of);
+  /** What its rules need of it, once all that they could bring is carried; and then it carries what they bring. All of
+   *  it is asked within one call, as a case asks. */
+  const settleIn = (within: CallContext, project: D = TIPS) => {
+    const its = ofCall(within);
+    const could = slot.couldBring(w.whole(), project, its, within);
     for (const one of could ?? []) brought.add(one.document);
-    asked.clear();
-    const answer = slot.settles(project, of, states, stated);
+    askedOf.clear();
+    const answer = slot.settles(project, its, states, stated, within);
     brought.clear();
-    for (const one of [document, ...(answer?.brings ?? []).map((its) => its.document as string)]) brought.add(one);
-    return { could, asked: new Set(asked), answer };
+    for (const one of [document, ...(answer?.brings ?? []).map(({ document: by }) => by as string)]) brought.add(one);
+    return { could, asked: new Set(askedOf), answer };
   };
+  /** The same in a call of its own. */
+  const settle = async () => settleIn(await w.as("ann"));
   const read = async (who: Who = "ann", project: D = TIPS) => {
     await rested();
-    settle(project);
+    const call = await w.as(who);
+    settleIn(call, project);
     await rested();
-    return slot.read(await w.as(who), project, of, stated);
+    return slot.read(call, project, ofCall(call), stated);
   };
   /** Whose acts these are, and on which findings: the same determinations as `read` states. */
   const offices = async (who: Who = "ann", beneath: readonly string[] = []) => {
     await rested();
     const isBeneath: typeof states = (one, digest) => (beneath.includes(one) ? "beneath" : states(one, digest));
-    return slot.offices(await w.as(who), TIPS, of, isBeneath);
+    const call = await w.as(who);
+    return slot.offices(call, TIPS, ofCall(call), isBeneath);
   };
   /** What the case's own checks find in what it is given, stated in its next edition. */
   const faults = ({ determinations, outcomes, leftOut = null }: Facts) => {
@@ -141,8 +151,9 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
   };
   let last: string | null = null;
   /** Whether something moved since this was last asked. */
-  const moved = (): boolean | null => {
-    const now = slot.movedAfter(TIPS, of, last);
+  const moved = async (): Promise<boolean | null> => {
+    const call = await w.as("ann");
+    const now = slot.movedAfter(TIPS, ofCall(call), last, call);
     if (now === null) return null;
     last = now.next;
     return now.moved;

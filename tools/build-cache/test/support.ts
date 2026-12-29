@@ -148,8 +148,12 @@ export function elsewhere(t: TestContext, root: string): string {
 /** Lays this tool's own code in a checkout, with what of the canon's tool it reads contracts by. */
 export function ownCode(root: string): void {
   const parser = "tools/build-cache/node_modules/typescript-parser";
-  for (const folder of ["tools/build-cache/src", "tools/canon/cli"])
-    cpSync(join(REPOSITORY, folder), join(root, folder), { recursive: true });
+  // Named whole, each by itself, so that `pnpm once` counts what is in them (rests.ts).
+  for (const [from, to] of [
+    [fileURLToPath(new URL("../src", import.meta.url)), "tools/build-cache/src"],
+    [fileURLToPath(new URL("../../canon/cli", import.meta.url)), "tools/canon/cli"],
+  ] as const)
+    cpSync(from, join(root, to), { recursive: true });
   mkdirSync(dirname(join(root, parser)), { recursive: true });
   symlinkSync(join(REPOSITORY, parser), join(root, parser));
 }

@@ -602,14 +602,19 @@ export const Cases = casesObject({
   },
 
   // canon:86ma6q — A run checks its own work before proposing, with the system's own checks
-  "what came with the work handed over may be said again where its receiver takes a text's own sentences, and nowhere else":
+  // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
+  "what came with the work handed over may be said again where its receiver takes a text's own sentences, and nowhere else; and what is proposed is for what was asked about":
     async (state, env) => {
       const { w, ordered, did } = driver(state, env);
       await w.ready();
       const policy = "An unnamed official is asked for a second paper.";
       const request = {
         ...{ id: newRequestId(w.holds(ASSISTANT_PACKAGE).work([])), kind: GUIDE_WORK.name },
-        ...{ receiver: GUIDE_WORK.receiver.name, ask: { text: `${policy} Say who said it.` }, subject: id(TIPS) },
+        ...{
+          receiver: GUIDE_WORK.receiver.name,
+          ask: { text: `${policy} Say who said it.`, about: "minutes" },
+          subject: id(TIPS),
+        },
       };
       assert.ok((await assistantRoute(w.assistant).take(await w.as("ann"), request)).ok);
       const run = String((await w.done("ann", runOfRequest, { request: request.id })).run);
@@ -618,13 +623,14 @@ export const Cases = casesObject({
       await w.done("ann", answerRunWait, { run, answer: { accept: shown } });
       const compose = await ordered(run, did(await ordered(run, did(await ordered(run), PLAN)), NOTES));
       const of = (proposal: object) => ({ ...GUIDE, takes: JSON.stringify({ request: null, proposal }) });
-      const given = [of({ sentence: [policy] }), of({ why: policy }), of({ quote: policy })];
+      const given = [of({ sentence: [policy] }), of({ why: policy, about: "another" }), of({ quote: policy })];
       const mend = await ordered(run, did(compose, { suggests: [], proposals: given }));
       const back = (mend.asked as { sentBack: { takes: { proposal: object } }[] }).sentBack;
       assert.deepEqual(
         back.map(({ takes }) => Object.keys(takes.proposal)),
-        [["why"], ["quote"]],
+        [["why", "about"], ["quote"]],
       );
+      assert.equal((back[0]?.takes.proposal as { about?: string }).about, "minutes");
     },
 
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld

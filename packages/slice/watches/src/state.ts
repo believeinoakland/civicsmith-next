@@ -8,6 +8,8 @@
 //   owner of the watch            none again                        `answers.ts`
 //   a flag for a second look      open, cleared                     the table of flags below; `flags.ts`
 //   the note of a flag            held, taken out, in either        the same; the words are in `FLAG_NOTE` alone
+//   an AI's look through a        at rest, laid out, being read     `READING` below; `judged.ts`
+//   limited document
 //
 //   | An answer | From | By | To |
 //   |---|---|---|---|
@@ -16,6 +18,15 @@
 //   | carrying | the owner refuses | none |
 //   | carrying, its claim run out | the watch shows that the owner acted: read as answered from then on | carrying |
 //   | carrying, its claim run out | it shows that the owner didn't, and the question is answered again | carrying, anew |
+//
+//   | A limited document an AI looks through | From | By | To |
+//   |---|---|---|---|
+//   | at rest, or none kept | the round of the day finds questions to read beside it, a week after the last time | laid out |
+//   | laid out | its turn comes, in a day with room | being read, under a claim |
+//   | being read | an answer is kept, or passed over, and parts are left | being read, from its next place |
+//   | being read | the last of them | at rest |
+//   | being read | a refusal, an answer to what changed meanwhile, or a claim run out | being read, from the same place, later |
+//   | any | it is opened, kept from AI, read anew, removed, held by nobody, or its holder wants no AI | none kept |
 //
 //   | A flag, or its note | From | By | To |
 //   |---|---|---|---|
@@ -36,7 +47,11 @@
 //   whether a call may see a thing marked, or its flags    `itemSeen` and `flagsAreSeen` (`marked.ts`), of the thing's
 //                                                          owner, each time
 //   what changed in a thing marked                         `changesOf` (`marked.ts`), worked out at each reading
-//   whether limited material bears on a question           `tellingOf` (`bearing.ts`), as `offers.ts` asks it, never kept
+//   whether limited material bears on a question           `wayOf` (`bearing.ts`), as `offers.ts` asks it, never kept
+//   whose names tell of a question                         `tellingOf` (`bearing.ts`), likewise
+//   what an AI judged of a document, and if it stands      `readNow` (`beside.ts`), from `BESIDE`, at each reading
+//   what an AI is to look through, and from when           `READING`, made by the round of the day in `judged.ts`
+//   whether an AI may look through what a member holds     `looksOf` (`beside.ts`), from `LOOKS_SAID`
 //   whether an institution is a government                 `GovernmentReader`, as `offers.ts` asks it, never kept
 //   which entities a limited document names                `NAMED`, made by the consumer in `named.ts`
 //   what a member marked                                   `MARK`, read by `marks.ts`
@@ -71,6 +86,7 @@ export class State {
   questions: C.StandingQuestions | null = null;
   subjects: C.SubjectsReader | null = null;
   isGovernment: C.GovernmentReader | null = null;
+  looker: C.LimitedLooker | null = null;
   readonly markable = new Map<string, C.MarkableReader>();
   constructor(given: C.WatchesStart) {
     this.given = given;

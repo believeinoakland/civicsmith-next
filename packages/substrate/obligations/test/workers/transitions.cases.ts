@@ -17,6 +17,7 @@ import type { Page } from "@civicsmith/substrate-entities";
 import { attest, chooseGoverning, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  changeLimits,
   liveDeadlines,
   type MeasuredEvidence,
   matchOccurrence,
@@ -588,6 +589,9 @@ export const Cases = casesObject({
       ["overdue"],
     );
     assert.deepEqual(await all(w, { obligation: respond }, w.ctx.bo), []);
+    // Whom something may go to by that change turns on the request too, which is named for whoever chooses.
+    const [change = assert.fail("no change")] = await all(w, { obligation: respond });
+    assert.deepEqual(changeLimits(w.obligations, w.ctx.ada, change), { limitedTo: [], item: "REQ-1" });
     const feed = value(overdueNoticed(w.obligations, w.ctx.ann, null, 500));
     assert.deepEqual(
       feed.items.map((t) => t.obligation),

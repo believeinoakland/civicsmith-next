@@ -286,5 +286,8 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   writeNote: opRef("write_note"),
 };
 
+/** The kind of the work of reading a policy (`POLICY_STATEMENTS_WORK` of `slice/bias`). */
+export const POLICY_KIND = "policy_statements";
+
 /** What an op answers, by its name here. */
 export type Answer<K extends keyof Owned> = Owned[K] extends Op<infer _A, infer T, infer _C, infer _N> ? T : never;

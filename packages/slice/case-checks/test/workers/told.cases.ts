@@ -261,6 +261,8 @@ export const Cases = casesObject({
       const { entity } = await w.done("ann", createEntity, { kind: "office", label: "Harbor Board", aliases: [] });
       const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
       const { document: served } = await capture(w, "https://port.example.gov/audit", "The Board lost its records.");
+      const link = "https://www.dropbox.com/scl/audit.txt?rlkey=f7";
+      const { document: shared } = await capture(w, link, "The Board lost its audit too.");
       const { document: given } = await bring(w, "The Board keeps two sets of minutes.");
       await givenBySomeone(w, given);
       const question = await finding(w, [document]);
@@ -278,7 +280,7 @@ export const Cases = casesObject({
               subject: entity,
               text: "Its minutes are checked against another source.",
               justification: "It has lost its records before.",
-              citations: [document, served, given].map((each) => ({ document: each, extent: paragraph(0) })),
+              citations: [document, served, shared, given].map((each) => ({ document: each, extent: paragraph(0) })),
               overrides: null,
               locked: false,
               measure: null,
@@ -301,7 +303,7 @@ export const Cases = casesObject({
       assert.equal(made.evidence.facts.chain?.[0]?.concludedUnder, "another");
       assert.deepEqual(
         [statement?.citations, statement?.withheld],
-        [[material?.sha256, "https://port.example.gov/audit"], 1],
+        [[material?.sha256, "https://port.example.gov/audit"], 2],
       );
     },
 });

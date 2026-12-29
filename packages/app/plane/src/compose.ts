@@ -22,6 +22,7 @@ import {
   CAPTURE_PACKAGE,
   captureHold,
   captureLocked,
+  holdingOf,
   INFORMATION,
   startCapture,
   waitingFiles,
@@ -222,12 +223,14 @@ import {
   registerHoldCheck,
   writesSoFar,
 } from "@civicsmith/kernel-store";
+import { registerRoute } from "@civicsmith/kernel-work";
 import { ACTION_ITEMS, ACTION_PACKAGE, actionKindReader, startActions } from "@civicsmith/slice-action";
 import {
   ACTION_DATES_ITEMS,
   ACTION_DATES_PACKAGE,
   ACTION_WORK,
   datesResting,
+  registerReplyFollower,
   startActionDates,
 } from "@civicsmith/slice-action-dates";
 import {
@@ -269,8 +272,11 @@ import {
 import {
   ASSISTANT_ITEMS,
   ASSISTANT_PACKAGE,
+  type Assistant,
   type AssistantStart,
   assistantDesk,
+  requestJudge,
+  runInstructions,
   startAssistant,
 } from "@civicsmith/slice-assistant";
 import {
@@ -468,6 +474,23 @@ import {
   startOperations,
 } from "@civicsmith/slice-operations";
 import {
+  PLAN_REPLIES_ITEMS,
+  PLAN_REPLIES_PACKAGE,
+  PLAN_WORK,
+  proposalsResting,
+  replyFollower,
+  startPlanReplies,
+} from "@civicsmith/slice-plan-replies";
+import {
+  mattersOutside,
+  PLAN_ITEMS,
+  PLAN_TEAM_TEXTS,
+  PLAN_TYPES,
+  PLANS_PACKAGE,
+  plansResting,
+  startPlans,
+} from "@civicsmith/slice-plans";
+import {
   PROJECT_JOURNAL_ITEMS,
   PROJECT_JOURNAL_PACKAGE,
   PROJECT_JOURNAL_TEAM_TEXTS,
@@ -608,6 +631,7 @@ import {
 import {
   marksReader,
   registerGovernmentReader,
+  registerLimitedLooker,
   registerMarkable,
   registerStandingQuestions,
   registerSubjectsReader,
@@ -747,6 +771,15 @@ import {
   startObligations,
 } from "@civicsmith/substrate-obligations";
 import {
+  OFFICE_ACTS_PACKAGE,
+  OFFICE_ACTS_WORK_KIND,
+  officeActsFollowExpunged,
+  officeActsResting,
+  registerKeptReader as registerKeptInOfficeActs,
+  registerTextReader as registerTextInOfficeActs,
+  startOfficeActs,
+} from "@civicsmith/substrate-office-acts";
+import {
   lineKinds,
   lineReader,
   linesOutside,
@@ -801,10 +834,12 @@ import {
   TIME_WORK_KIND,
 } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
-import { FEED_ITEMS, FEED_PACKAGE, startFeed } from "@civicsmith/ui-feed";
+import { askedExpungedUnderHold, FEED_ITEMS, FEED_PACKAGE, memberRoute, startFeed } from "@civicsmith/ui-feed";
 
 import type { Installed, Release } from "../contract.ts";
 import { aboveReader, instanceNamer, nameReader } from "./above.ts";
+import { askedReader, assertAsked, mayBeAskedReader, sharedWithReader } from "./asked.ts";
+import { askedRunReader, assistsReader } from "./asked-runs.ts";
 import {
   assistantReaders,
   DRAFTED,
@@ -812,6 +847,7 @@ import {
   handOverJudge,
   knownIds,
   OFFERED,
+  plannedOf,
   requestConcerns,
   WORK_TAKEN,
 } from "./assisting.ts";
@@ -822,10 +858,12 @@ import { DRAFTED as WIZARD_DRAFTED } from "./drafted.ts";
 import { escalationReaders } from "./escalating.ts";
 import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { governmentReader } from "./governments.ts";
-import { casesOf, holdFeeds } from "./holds.ts";
+import { casesOf, holdFeeds, source } from "./holds.ts";
+import { limitedLooks, looksTested } from "./limited-looks.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
-import { casesStating, heldCasesOf, preparationsWorked } from "./prepared.ts";
+import { plansReaders, shortReader } from "./planning.ts";
+import { casesAccepted, casesStating, heldCasesOf, preparationsWorked } from "./prepared.ts";
 import { jurisdictionOf } from "./profiles.ts";
 import { archivesHolding, digestsOfDocuments } from "./published.ts";
 import { SCREENS } from "./screens.ts";
@@ -1067,6 +1105,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         const found = await named(ctx, question);
         return found?.kind === "question" ? found.title : null;
       },
+      looksTested,
     }),
   );
   kept(registerKeepAway(projects, keepAwayReader(aiCatalog)));
@@ -1611,6 +1650,21 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       contracts,
     }),
   );
+  const officeActsHolds = holds(OFFICE_ACTS_PACKAGE);
+  const officeActs = kept(
+    startOfficeActs({
+      ...officeActsHolds,
+      ...common,
+      record: recordOf(OFFICE_ACTS_PACKAGE),
+      work: workOf(OFFICE_ACTS_PACKAGE, [OFFICE_ACTS_WORK_KIND]),
+      obligations,
+      time,
+      readAs: (office) => officeReadAs(organisations, office),
+    }),
+  );
+  kept(registerTextInOfficeActs(officeActs, textReader(text)));
+  kept(registerKeptInOfficeActs(officeActs, (ctx) => keptFrom(text, ctx, "anyone")));
+  kept(officeActsFollowExpunged(officeActs, officeActsHolds.scheduler));
   const datasets = kept(
     startDatasets({
       ...holds(DATASETS_PACKAGE),
@@ -2296,6 +2350,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       organisations,
       sources,
       cases: later(() => (casesMade === null ? undefined : casesStating(casesMade.preparing))),
+      accepted: casesAccepted(importKeeping.held, importing),
       stances,
       profiles: jurisdiction,
     }),
@@ -2582,6 +2637,39 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   // canon:6v3f9w — Nothing named in a litigation hold is purged
   kept(registerBundleAction(litigation, COUNSEL_PACKETS_PACKAGE.name, (bundle) => actionOfPacket(packets, bundle)));
+  const plansHolds = holds(PLANS_PACKAGE);
+  const plans = kept(
+    startPlans({
+      ...plansHolds,
+      ...common,
+      record: recordOf(PLANS_PACKAGE, PLAN_TYPES),
+      items: itemsOf(PLANS_PACKAGE, PLAN_ITEMS),
+      ...{ stances, journal, actions, dates, escalations, filings, inquiries, watches },
+      ...{ effects, obligations, norms, time, calendar },
+      holds: litigation,
+      lastDeparture: lastDepartureReader(members),
+      determinations: determining,
+      profiles: jurisdiction,
+      short: shortReader({ reading, stances, publication, importing }),
+    }),
+  );
+  for (const register of plansReaders(plans, { watches })) kept(register());
+  let assistantMade: Assistant | null = null;
+  const planReplies = kept(
+    startPlanReplies({
+      ...holds(PLAN_REPLIES_PACKAGE),
+      ...common,
+      work: workOf(PLAN_REPLIES_PACKAGE, [PLAN_WORK]),
+      items: itemsOf(PLAN_REPLIES_PACKAGE, PLAN_REPLIES_ITEMS),
+      ...{ plans, stances, actions, dates, escalations, effects, inquiries, reading, norms },
+      determinations: determining,
+      profiles: jurisdiction,
+      instructions: later(() => (assistantMade === null ? undefined : runInstructions(assistantMade))),
+      armPlans: () => arm(plansHolds.scheduler),
+    }),
+  );
+  // canon:g9q390 — When a response arrives: a deterministic re-examination, with the assistant's proposals labeled
+  kept(registerReplyFollower(dates, replyFollower(planReplies)));
   const guides = kept(
     startGuides({
       ...holds(GUIDES_PACKAGE),
@@ -2611,7 +2699,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
 
   const runWeb = kept(startRunWeb({ ...holds(RUN_WEB_PACKAGE), search, fetching, looks, capturing, sources, stances }));
   const read = {
-    ...{ record: own, whole: common.whole, position, capturing, datasets, withholding, filings, clock },
+    ...{ record: own, whole: common.whole, position, capturing, datasets, withholding, plans, filings, clock },
     ...{ actions: actionKeeping.held, determinations: determining },
   };
   const assistant = kept(
@@ -2634,8 +2722,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       web: runWeb,
       tools: toolsGiven(knownIds(read), () => new Date(clock.now()).toISOString() as Instant),
       takes: WORK_TAKEN,
-      // No package here has a recorded reply start a run yet.
-      replies: null,
+      replies: PLAN_WORK as unknown as AssistantStart["replies"],
       drafts: DRAFTED,
       offers: OFFERED,
       explorers: explorersOf({ exploring: exploringAccounts(aiAccounts), held, inquiries, whole: common.whole }),
@@ -2653,12 +2740,14 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       mayHandOver: handOverJudge(
         ...([contradictionActs, read.record, keepAwayReader(aiCatalog), suggestionsReader(aiAccounts)] as const),
         (ctx, project, ask) => analysisWorkStands(analysisProposals, ctx, project, ask),
+        plannedOf(plans),
       ),
     }),
   );
+  assistantMade = assistant;
   for (const register of assistantReaders(assistant, {
     ...{ ops, work: bound.work, provenance, looks, fetching, gathering, acquiring, renditions, bias },
-    ...{ contradictionActs, understanding, standing },
+    ...{ contradictionActs, understanding, standing, planReplies },
   }))
     kept<unknown>(register());
 
@@ -2678,7 +2767,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     },
     ...{ entities, money },
     ...{ calendar, contracts, judgments, norms, organisations, people },
-    ...{ ties, time, bindings, obligations, moneySums, datasets, analysis, analysisProposals },
+    ...{ ties, time, bindings, obligations, officeActs, moneySums, datasets, analysis, analysisProposals },
     ...{ contents, citing, publication, contradictions, steps, understanding, aspiring, acts, following, watches },
     ...{ registers, registerImports: bringingIn, importing, lens, arrivals, docket, docketInbox, signing },
     ...{
@@ -2694,7 +2783,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       preparing,
       journal,
     },
-    ...{ guides, scripts, actions, dates, escalations, filings, packets, assistant },
+    ...{ guides, scripts, actions, dates, escalations, filings, packets, assistant, plans, planReplies },
   });
   for (const [name, feed] of Object.entries(feeds)) kept(registerRemovedUnderHold(litigation, name, feed));
   kept(registerRemovedUnderHold(litigation, "slice/litigation-holds", holdsExpungedUnderHold(litigation)));
@@ -2749,6 +2838,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       NRF: apart,
       NBF: apart,
       CASE: apart,
+      MATTER: mattersOutside(plans),
       THEME: apart,
       ENT: apart,
     })(asked);
@@ -2766,6 +2856,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [JUDGMENTS_PACKAGE.name]: proceedingsResting(judgments),
     [CONTRACTS_PACKAGE.name]: contractsResting(contracts, wholeNow),
     [OBLIGATIONS_PACKAGE.name]: dutiesResting(obligations, wholeNow),
+    [OFFICE_ACTS_PACKAGE.name]: officeActsResting(officeActs, dutiesOutside(obligations, wholeNow)),
     [DATASETS_PACKAGE.name]: datasetsResting(datasets, common.hidden, stands),
     [ANALYSIS_PACKAGE.name]: analysesResting(analysis, common.hidden, stands),
     [PUBLICATION_PACKAGE.name]: casesResting(publication, digests),
@@ -2788,6 +2879,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [ACTION_DATES_PACKAGE.name]: datesResting(dates),
     [FILINGS_PACKAGE.name]: textsResting(filings),
     [COUNSEL_PACKETS_PACKAGE.name]: packetsResting(packets),
+    [PLANS_PACKAGE.name]: plansResting(plans),
+    [PLAN_REPLIES_PACKAGE.name]: proposalsResting(planReplies),
   };
   for (const { name } of RESTING) kept(registerRestingReader(withholding, name, resting[name] as RestingReader));
   // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
@@ -2899,6 +2992,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ...PROJECT_JOURNAL_TEAM_TEXTS,
     ...FILING_TEMPLATES_TEAM_TEXTS,
     ...FILINGS_TEAM_TEXTS,
+    ...PLAN_TEAM_TEXTS,
     ...PROJECTS_TEAM_TEXTS,
   ] as readonly TeamText[])
     kept(registerTeamText(finding, text));
@@ -2906,6 +3000,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerSubjectsReader(watches, (ctx, documents) => subjectsIn(finding, ctx, documents)));
   const governed = { ops: ownOps, entities, organisations, view: () => jurisdiction().view };
   kept(registerGovernmentReader(watches, governmentReader(governed)));
+  const limitedReads = {
+    ...{ assistant, text, held, inquiries, hidden: common.hidden, joined: common.joined, whole: common.whole },
+    holder: (document: Id<string>) => holdingOf(documents.captureHold, document).holder,
+    materialForAi: materialForAi(projects),
+  };
+  kept(registerLimitedLooker(watches, limitedLooks(limitedReads)));
 
   // ---- a copy taken, and a copy put back ----
 
@@ -3000,6 +3100,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     dates,
     filings,
     packets,
+    plans,
     pursued,
     signingCases,
   };
@@ -3014,7 +3115,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ...{ ...reads, named, norms, steps, acts },
     ...{ publication, entities },
   });
-  kept(
+  const readsAsked = {
+    ...{ record: own, ops: ownOps, instanceNamed, activeProject: common.activeProject, inquiries, norms, datasets },
+    ...{ money, analysis, analysisProposals, safety, drafts, publication, actions: actionKeeping.held, filings },
+    ...{ determinations: determining, plans },
+  };
+  const feed = kept(
     startFeed({
       ...holds(FEED_PACKAGE),
       ...common,
@@ -3035,6 +3141,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       answered: requestsAnsweredReader(projects),
       named,
       above: aboveReader({ ...reads, projects: recordOf(PLANE_PROJECTS), everyProject, whole: wholeNow, named }),
+      asked: askedReader(readsAsked),
+      sharedWith: sharedWithReader(readsAsked),
+      mayBeAsked: mayBeAskedReader(readsAsked, ops, away),
+      run: askedRunReader(ownOps),
+      assists: assistsReader({ ops: ownOps, judge: requestJudge(assistant) }),
       patience: (milliseconds) => {
         let waited: ReturnType<typeof setTimeout>;
         const over = new Promise((resolve) => {
@@ -3045,6 +3156,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       zone: () => profiles.zone() ?? "UTC",
     }),
   );
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  assertAsked(bound.asked());
+  kept(registerRoute(bound.work, memberRoute(feed)));
+  kept(registerRemovedUnderHold(litigation, "ui/feed", source(askedExpungedUnderHold, feed)));
 
   works = () => !restorationUnderway(restoring) && common.custody().administrators.length > 0;
   return {

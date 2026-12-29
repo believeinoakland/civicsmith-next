@@ -6,6 +6,8 @@ import type { Calculation, Workbook } from "@civicsmith/substrate-analysis";
 import {
   type Ask,
   act,
+  askAsked,
+  askedHere,
   bigNumber,
   called,
   facts,
@@ -35,18 +37,18 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { askAboutRemark, askHow, askWhatColumnsHold, forWhichProject } from "./calculation-asking.ts";
+import { askAboutRemark, askHow, askWhatColumnsHold, forWhichProject, whereItWaits } from "./calculation-asking.ts";
 import { dataOn } from "./calculation-data.ts";
 import { askDraw, askDrawsFrom, askSamples, cellSaid, drawsListed } from "./calculation-draw.ts";
-import { askLabels, chosenInLine, figureSaid, figuresShown, overSaid } from "./calculation-figures.ts";
+import { askLabels, chosenInLine, figureSaid, figuresShown } from "./calculation-figures.ts";
 import {
   aCheck,
   aNote,
   askSuggested,
+  askSuggestedFor,
   askTrial,
   aTable,
   aWorkbook,
-  DAYS_FIELD,
   type From,
   tieAnInput,
   workOut,
@@ -72,8 +74,10 @@ import {
   TYPES,
   valueSaid,
 } from "./calculation-page.ts";
+import { askProposed, proposedOn } from "./calculation-proposed.ts";
 import { recomputesOn } from "./calculation-recompute.ts";
 import { type Frame, type Frames, framesFound, sampleOn, spotCheckOn } from "./calculation-spot.ts";
+import { conditionsOf } from "./calculation-steps.ts";
 import {
   askFile,
   askTables,
@@ -278,6 +282,7 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
         accepting(view, given),
       ),
       formsOn(view, from, names),
+      askedHere(view, { but: [] }),
     ),
   );
 }
@@ -337,45 +342,6 @@ const ofIts = (output: Parameters<typeof partsOfStep>[0]): ViewPart => {
   const parts = partsOfStep(output);
   return parts === null ? null : partsSaid(parts);
 };
-type Steps = NonNullable<Calculation["recipe"]>["steps"];
-/** A field of what a step reads. What a grouping measured goes by the column it measured, never by the grammar's name. */
-// canon:07x2fv — The member works it out, with the method shown and the share with its denominator
-function fieldSaid(steps: Steps, from: string, name: string): View {
-  const read = steps.find(({ as }) => as === from);
-  if (read?.op === "select" || read?.op === "span" || read?.op === "sort") return fieldSaid(steps, read.from, name);
-  if (read?.op !== "group" || read.measure.op !== name) return called(name);
-  return read.measure.op === "count"
-    ? said(codeWord("calc", "count"))
-    : fieldSaid(steps, read.from, read.measure.field);
-}
-/** What a step asked of a row, as its recipe has it. */
-const conditionsOf = ({ recipe }: Calculation, step: string): readonly ViewPart[] => {
-  const steps = recipe?.steps ?? [];
-  const one = steps.find(({ as }) => as === step);
-  if (one?.op === "select")
-    return one.where.map(({ field: name, test, value }) =>
-      inLine(
-        name === DAYS_FIELD ? said("screen.calculation.days-between") : fieldSaid(steps, one.from, name),
-        said(`screen.calculation.test-${test}`),
-        called(Array.isArray(value) ? value.join(" – ") : String(value)),
-      ),
-    );
-  if (one?.op === "span") return [inLine(called(one.start), called(one.end), said(codeWord("calc", one.unit)))];
-  if (one?.op === "group")
-    return [
-      inLine(
-        one.measure.op === "count" ? null : fieldSaid(steps, one.from, one.measure.field),
-        said(codeWord("calc", one.measure.op)),
-        together(
-          said("screen.calculation.group-by"),
-          gapless,
-          inLine(one.over === undefined ? null : overSaid(one.over), ...one.by.map((name) => called(name))),
-        ),
-      ),
-    ];
-  return one?.op === "sum" ? [fieldSaid(steps, one.from, one.field)] : [];
-};
-
 const formsOn = (view: CalculationView, from: From | null, names?: Names): ViewPart => {
   const { form } = view.memory;
   if (form === "work") return section("screen.calculation.work", workOut(view, from, names));
@@ -462,7 +428,7 @@ function workbookOn(view: CalculationView, whole: Calculation, { given, names }:
       lint.length === 0 ? null : layout("acts", opens(view, "remarks", "screen.calculation.ask-remarks")),
       lint.length === 0 || view.memory.form !== "remarks"
         ? null
-        : together(note("screen.calculation.ask-remarks-says"), forWhichProject(view)),
+        : together(note("screen.calculation.ask-remarks-says"), whereItWaits(view), forWhichProject(view)),
       lint.length === 0
         ? note("screen.calculation.lint-none")
         : layout(
@@ -686,6 +652,7 @@ const tableOn = (view: CalculationView): View =>
       ),
       formsOn(view, { table }),
       view.memory.form === "ask" ? askWhatColumnsHold(view, table) : null,
+      askedHere(view, { but: [] }),
       overThis(view),
       spotCheckOn(
         view,
@@ -734,6 +701,7 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
               : together(
                   layout("acts", opens(view, "ask", "screen.calculation.ask")),
                   memory.form === "ask" ? formsOn(view, { money: set.included.map(({ fact }) => fact) }) : null,
+                  askedHere(view, { but: [] }),
                 ),
           ),
         ),
@@ -748,6 +716,8 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
             opens(view, "ask", "screen.calculation.ask"),
           ),
           view.memory.form === "table" || view.memory.form === "ask" ? formsOn(view, null) : null,
+          askedHere(view, { but: [] }),
+          proposedOn(view),
           tablesHeld(view),
           section(
             "screen.calculation.samples",
@@ -807,8 +777,15 @@ export const calculation: Screen<Reads, Memory> = {
     const document = (form === "workbook" ? source.workbook : source.table).chosen?.passage.document ?? null;
     const input = of.of === "table" || of.of === "draw" ? of.id : null;
     const sample = of.of === "draw" ? of.id : draw;
-    const [suggested, trial] = [askSuggested(of), askTrial(memory)];
+    const proposed =
+      memory.proposal !== null && "recipe" in memory.proposal.proposal ? memory.proposal.proposal.recipe : null;
+    const [suggested, trial] = [
+      proposed === null ? askSuggested(of) : askSuggestedFor(proposed.inputs),
+      askTrial(memory),
+    ];
+    const about = of.of === "calculation" || of.of === "table" ? { kind: of.of, id: of.id } : memory.askedOn;
     return {
+      ...(about !== null && { askedWork: askAsked(about, memory.askedWork) }),
       ...(of.of === "calculation" && {
         read: named(look(OPS.readCalculation, { calculation: of.id }), ({ inputs }) => ({
           documents: inputs.flatMap(({ ref }) => ("figure" in ref ? [ref.cites.document] : [])),
@@ -839,7 +816,10 @@ export const calculation: Screen<Reads, Memory> = {
         tables: askTables(memory.turnedTables),
       }),
       ...((form === "ask" || form === "table" || form === "remarks") && { projects: look(OPS.ownProjects, {}) }),
-      ...(of.of === "nothing" && { samples: askSamples(memory.turnedSamples) }),
+      ...(of.of === "nothing" && {
+        samples: askSamples(memory.turnedSamples),
+        proposed: askProposed(memory.turnedProposed),
+      }),
       ...(sample !== null && { drawn: askDraw(sample, memory.turnedThings), spot: askSpot(sample) }),
       ...((form === "work" ||
         form === "workbook" ||
@@ -847,10 +827,11 @@ export const calculation: Screen<Reads, Memory> = {
         form === "visit" ||
         form === "table" ||
         form === "data" ||
+        proposed !== null ||
         of.of === "trail") && {
         zone: placeZone(now),
       }),
-      ...((form === "work" || of.of === "trail") && {
+      ...((form === "work" || proposed !== null || of.of === "trail") && {
         ...(suggested !== null && { suggested }),
         ...(trial !== null && { trial }),
       }),

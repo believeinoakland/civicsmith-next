@@ -31,3 +31,11 @@ export const TRANSITION_CAUSES: readonly C.TransitionCause[] = Object.freeze([
   "evidence_read",
   "source_changed",
 ]);
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const CONDITION_UNDETERMINED: readonly C.ConditionUndetermined[] = Object.freeze([
+  "amount_not_held",
+  "currency_differs",
+  "amount_unsettled",
+  "limit_not_held",
+]);

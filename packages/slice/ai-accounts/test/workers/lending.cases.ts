@@ -62,7 +62,9 @@ function sent(w: World, account: AiAccountId, whom: OpeningFor, reply: string | 
   callsMade += 1;
   const connecting = w.held.latestConnecting(account) ?? 0;
   const call = { hold: "hold-1", call: `call-${callsMade}`, at: at(w.now()) };
-  w.note((tx) => w.held.noteOpening(tx, { account, connecting, for: whom, reply, objected, ...call }));
+  w.note((tx) =>
+    w.held.noteOpening(tx, { account, connecting, toldOfLooks: true, for: whom, reply, objected, ...call }),
+  );
 }
 
 export const Cases = casesObject({

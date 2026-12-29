@@ -553,6 +553,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   // own answers a person meets; and a list's form and its faults are for whoever writes one, in this package's tests.
   "found/rule-questions": {
     between_packages: [
+      "ActDetail",
       "AnswersMalformed",
       "Beside",
       "DocumentLaid",
@@ -1262,6 +1263,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "FileBehind",
       "MaterialReached",
     ],
+    shape: ["CoversHere", "HomeDetailsShown"],
   },
   "slice/case-preparation": {
     starting: ["PreparationHoldsRegistered", "RegistrationRefused"],
@@ -1412,10 +1414,15 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused"],
     names: ["SweepsConsumer"],
   },
+  "slice/use-counts": {
+    between_packages: ["ActCounts", "CountMalformed", "GroupsTold"],
+    // Its own `useSays` words them, in the text that a case carries.
+    quote: ["SharedCounted", "SharedValue", "UseLimit"],
+  },
   "slice/watches": {
     starting: ["MarkableKindTaken"],
     names: ["WatchesConsumer"],
-    between_packages: ["MarksRead"],
+    between_packages: ["LimitedLooker", "MarksRead"],
   },
   "slice/standing-acts": {
     starting: ["RegistrationRefused", "SlotFilled"],
@@ -1508,6 +1515,14 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/success-records": {
     starting: ["RegistrationRefused", "SlotFilled"],
+  },
+  "slice/plan-replies": {
+    between_packages: ["ReplyRuns"],
+  },
+  "slice/plans": {
+    between_packages: ["OptionProposal", "PlanAt"],
+    names: ["PlansConsumer"],
+    shape: ["OptionOrigin", "PhaseStart"],
   },
   "slice/project-journal": {
     starting: ["RegistrationRefused"],
@@ -1688,6 +1703,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
     between_packages: ["ObligationChanged", "SightNotWhole"],
   },
+  "substrate/office-acts": {
+    starting: ["RegistrationRefused", "SlotClosed"],
+  },
   "substrate/organisation-forms": {
     between_packages: ["ExpungedDespiteHold", "LineExpunged", "SignatoriesUnread"],
     names: ["CandidateNamed"],
@@ -1791,6 +1809,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "ui/feed": {
     names: ["FeedConsumer"],
     starting: ["RegistrationRefused"],
+    between_packages: ["AskedRun"],
     shape: ["CaseShown", "Named", "QuietShown"],
   },
 };

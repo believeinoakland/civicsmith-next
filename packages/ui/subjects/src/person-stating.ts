@@ -32,6 +32,7 @@ import {
   type SourceKey,
   type WhomKey,
 } from "./person-page.ts";
+import { BODIES } from "./standard-page.ts";
 
 const ORGANIZATIONS = ["institution", "body", "movement"] as const satisfies readonly EntityKind[];
 
@@ -171,7 +172,7 @@ export const enteredFrom = (
 
 /** What kinds are looked for in each place, by the page's memory. */
 export const kindsFor = (memory: Memory, key: WhomKey): readonly EntityKind[] | null =>
-  key === "claim" ? ["person"] : key === "state" ? endsLookedFor(memory) : null;
+  key === "claim" ? ["person"] : key === "outside" ? BODIES : key === "state" ? endsLookedFor(memory) : null;
 /** What may be looked for as the other end of what is being stated. */
 function endsLookedFor({ stating }: Memory): readonly EntityKind[] | null {
   const all = [

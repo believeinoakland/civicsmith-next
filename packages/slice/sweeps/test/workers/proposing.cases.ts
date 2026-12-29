@@ -266,7 +266,7 @@ export const Cases = casesObject({
     );
   },
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-  "asking for a draft goes to the members' list, and what answers it is found by it": async (state, env) => {
+  "asking for a draft asks the members' work for it, and what answers it is found by it": async (state, env) => {
     const w = await world(state, env);
     const ask = { of: "request", gather: "Next year's budget.", project: TIPS } as const;
     assert.equal(await w.refused("ada", askForStanding, ask), "not_joined");

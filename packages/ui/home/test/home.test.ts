@@ -373,6 +373,33 @@ test("what the member answered names nobody it can't tell, and what was lately d
 test("a to-do is marked done where it says that it leaves so, and an invitation is answered by joining", () => {
   const { acts } = drawn(queue, { readings: { feed: page({ items: [TO_END, INVITED] }) } });
   assert.deepEqual([...new Set(acts)], ["mark_items_done", "join_project", "snooze_case"]);
+  const asked = item({ id: "feed-10:w", kind: "work_asked", door: "general_resolve" });
+  const start = { op: { name: "start_assistant_on" }, on: null };
+  const offers = (over: object) =>
+    drawn(queue, { readings: { feed: page({ items: [{ ...asked, ...over }] }) } }).acts.filter(
+      (op) => op !== "snooze_case",
+    );
+  assert.deepEqual(
+    [offers({}), offers({ options: [start] })],
+    [["mark_items_done"], ["mark_items_done", start.op.name]],
+  );
+  // What another asked for is taken by one press; whoever has it lets it go, or passes it on.
+  const [take, pass, letGo] = ["take_asked", "forward_asked", "let_go_asked"].map((name) => ({
+    op: { name },
+    on: null,
+  }));
+  assert.deepEqual(offers({ kind: "work_to_take", class: "status", door: null, whose: null, options: [take] }), [
+    "take_asked",
+    "mute_item",
+    "mute_kinds",
+  ]);
+  assert.deepEqual(offers({ options: [pass, letGo] }), ["mark_items_done", "forward_asked", "let_go_asked"]);
+  // What waits in the assistant's panel leads there: its own to-do about a run, and work it was given.
+  const leads = (over: object) =>
+    drawn(queue, { readings: { feed: page({ items: [{ ...asked, ...over }] }) } }).says("screen.shell.open-assistant");
+  const answer = [{ op: { name: "answer_run_wait" }, on: null }];
+  const waiting = { detail: { code: "run_estimate", values: {} } };
+  assert.deepEqual([leads({ kind: "run_waits", door: answer }), leads(waiting), leads({})], [true, true, false]);
   const lately = (resolved: readonly object[], more = false) =>
     drawn(queue, { memory: { shows: "answered" }, readings: { resolved: yes({ resolved, more }) } });
   const done = { kind: "copy_left_behind", subject: TO_END.subject, by: "bo", at: AT, undecided: false };

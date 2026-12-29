@@ -233,7 +233,8 @@ export const Cases = casesObject({
     ];
     assert.deepEqual(await kept("https://port.example/a.zip", inner), [
       ...waited,
-      { as: "archive holds_unlooked_through", why: null },
+      // Anybody could get it, so nobody need look through what is in it.
+      { as: "whole", why: null },
     ]);
     assert.deepEqual(await kept("https://port.example/b.zip", threat), [
       ...waited,

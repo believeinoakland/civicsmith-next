@@ -98,7 +98,8 @@ export type LeftOut =
   /** Words where no reader is shown them, and so could not be marked, that repeated a passage removed or stood in one
    *  removed whole: bookmarks, properties, a field's code, a web page's title, styles and attributes. And what a
    *  PDF still held that none of its pages leads to, whatever it says: pages taken out of it, and the form fields and
-   *  comments that no page lists. */
+   *  comments that no page lists; and the letters and annotations of a page marked by sight that show nothing
+   *  (`bySight`). */
   | "hidden_words";
 
 /**
@@ -125,7 +126,12 @@ export type LeftOut =
  * with their sounds between them (ruby).
  *
  * Not proved, since no reading of the copy can tell: that a person cannot work out what was removed from what is left,
- * such as a total beside the other figures, a sentence about it, or the width of the gap it left in a line of a PDF.
+ * such as a total beside the other figures, a sentence about it, the place of a row in a list sorted by it, or, on a
+ * page of a PDF, the width of the gap before a letter that stays and of a column as wide as its longest cell. Where no
+ * letter follows, the page says nothing of how many went, where each stood or how far they reached. Nor do the fonts
+ * tell which letters went, or in which order they first came; nor a PNG's rows, by how they are written, what they
+ * showed; nor an office file, by its runs, the marks of its spelling checker and of languages, the widths that a program
+ * fits to a cell or a box, a column's filter, and where a removed cell's link leads.
  */
 export interface Redacted {
   readonly ok: true;
@@ -191,6 +197,9 @@ export type RedactDetail =
   | "letters_unknown"
   /** Where the letters stand on the page could not be told. */
   | "letters_unplaced"
+  /** On a page marked by sight (`bySight`), whether some of its letters show could not be told, as where they are pale and
+   *  stand on a picture. The whole page can be marked instead. */
+  | "letters_unseen"
   /** The font carried in the file would tell which letters were removed, and could not be cut down. */
   | "font_tells"
   /** What a page of a PDF paints is stored in a way not read here, so that what it shows, and hides, could not be told. */
@@ -234,12 +243,23 @@ export interface RedactRefusal {
  *  hides by `hidden` or a style of its own. A row or a column that a sheet hides, hidden words within a paragraph that
  *  shows others, what a style sheet hides, and all that a page of a PDF writes, off its edge, invisible or on a layer
  *  switched off too, count as in sight. What another place takes out in the same words is looked for all the same, and
- *  an index that no place has changes nothing. `yieldNow` is awaited between slices of long work; no answer depends on
+ *  an index that no place has changes nothing.
+ *
+ *  `bySight` names the places, each by its index in `places`, that somebody marked by what they saw. Of those that lie on
+ *  a page of a PDF, where one lies on a picture, or on no letter that shows, every letter goes from that page that shows
+ *  nothing, wherever it stands, since a scan's words may be written there again, set off from it: letters drawn
+ *  invisible, off the page, clipped away, smaller than a point, without ink or an outline, in the colour of what is beneath
+ *  them, on a layer switched off, or beneath a picture or a shape painted after them; and so does each annotation that the
+ *  page shows nowhere. The copy tells them as `hidden_words`; they are not looked for elsewhere. Letters that show stay,
+ *  and where it can't be told of one, no copy is made (`letters_unseen`). Not told: dark letters on a part of a picture as
+ *  dark, letters of an older or a compact font (Type 1, CFF) that has no outline for them, and a font that calls its
+ *  letters by others. Of any other kind of file it changes nothing. `yieldNow` is awaited between slices of long work; no answer depends on
  *  it, and one that throws is ignored. */
 export interface RedactOptions {
   readonly declaredType?: string | null;
   readonly shownElsewhere?: "refuse" | "allow";
   readonly mayStand?: readonly number[];
+  readonly bySight?: readonly number[];
   readonly yieldNow?: () => unknown;
 }
 

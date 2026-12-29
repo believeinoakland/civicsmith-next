@@ -65,6 +65,8 @@ export type Content =
   | { readonly is: "rows"; readonly options: RowsOptions }
   | { readonly is: "press"; readonly options: PressOptions }
   | { readonly is: "keep"; readonly given: ToKeep }
+  /** What opens the assistant's panel, on the page of a thing or on this one. */
+  | { readonly is: "assistant"; readonly beside: { readonly kind: string; readonly id: string } | null }
   /** A screen's heading, beside which stands the wizard's mark where a wizard walks through the screen. */
   | { readonly is: "headed"; readonly heading: Content }
   /** A panel of the dock: what stands beside its name, what it holds, and what stays at its foot. */

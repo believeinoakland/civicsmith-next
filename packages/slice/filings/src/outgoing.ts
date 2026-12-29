@@ -19,6 +19,7 @@ import { blanksGiven, blankTold, claimsRead } from "./blanks.ts";
 import type { ArgsOf } from "./declare.ts";
 import { FILINGS_MAX, FILINGS_PAGE_MAX } from "./declare.ts";
 import { disclosedBy } from "./disclosures.ts";
+import { pieceKey } from "./exhibits.ts";
 import type { ClaimsRead, RestsUpon } from "./given.ts";
 import {
   type ApprovalHeld,
@@ -43,7 +44,7 @@ import {
   type VersionHeld,
   versionsHeld,
 } from "./held.ts";
-import { citesUnder, printedWith, type VersionOf } from "./lines.ts";
+import { citesUnder, piecesListed, printedWith, type VersionOf } from "./lines.ts";
 import { phrasingsHeld, reasonKey } from "./pointing.ts";
 import { noticesFor } from "./points.ts";
 import { citeSeen, determinationWhole, findingsUnder } from "./rests.ts";
@@ -248,6 +249,19 @@ function fileShown(
   if (whole) return { file: jsonOf<C.OutgoingFile>(text), text, gone: null, left: null };
   return { ...none, gone: "expunged", left: leftOf(eyes, of, rest) };
 }
+/** Whether the file of an approval that stands lists as an exhibit what is none now, as a passage that was laid by a slip
+ *  and laid anew since, told to a call that may see the file. The file stays as it was approved, and approving once more
+ *  makes one without it. */
+// canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
+export function listsGone(eyes: Eyes, of: VersionOf, approval: ApprovalHeld): boolean {
+  const { state } = eyes;
+  if (approval.state !== "standing" || sentNow(state, of.text.text) !== null) return false;
+  const file = fileHeld(state, approval, of.version);
+  const whole = Eyes.on(state, state.given.whole(), of.text.action);
+  if (file === null || whole === null || !fileSeen(eyes, of, approval, file.rest)) return false;
+  const now = new Set(piecesListed(whole, of).map(pieceKey));
+  return file.rest.exhibits.some(({ piece }) => !now.has(pieceKey(piece)));
+}
 /** An approval as a call reads it. */
 export function approvalShown(eyes: Eyes, of: VersionOf, held: ApprovalHeld): C.Approval {
   const { state } = eyes;
@@ -369,7 +383,11 @@ export async function outgoingShown(eyes: Eyes, of: VersionOf): Promise<C.Outgoi
     latest: latestOf(state, text).version.version,
     asApproved: asApproved(eyes, of),
     passageElsewhere: passageElsewhere(eyes, text.text),
-    basisMoved: [basisMoved(eyes, upon(eyes, of), version.basis), statementsMoved(eyes, of)].includes(true),
+    basisMoved: [
+      basisMoved(eyes, upon(eyes, of), version.basis),
+      statementsMoved(eyes, of),
+      approvalsHeld(state, text.text).some((one) => one.version === version.version && listsGone(eyes, of, one)),
+    ].includes(true),
     seen: seenNow(eyes, of),
   };
   return { ...shown, sentences: await sentences, withheld: eyes.withheld };

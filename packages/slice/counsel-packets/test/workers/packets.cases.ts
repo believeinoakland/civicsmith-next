@@ -4,7 +4,7 @@ import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { readBundle } from "@civicsmith/kernel-record";
 import { newDraftId } from "@civicsmith/kernel-work";
 import { changeAction, changeWithReason, createAction } from "@civicsmith/slice-action";
-import { readAction } from "@civicsmith/slice-action-dates";
+import { readAction, recordReceived, recordSent } from "@civicsmith/slice-action-dates";
 import { type PieceAsked, recordObservation } from "@civicsmith/slice-content";
 import { determinationOf, statementOf } from "@civicsmith/slice-determinations";
 import { readTemplate, writeTemplate } from "@civicsmith/slice-filing-templates";
@@ -363,9 +363,9 @@ export const Cases = casesObject({
       assert.deepEqual(await refusedFor(w, forged), refused("brief", "Civicsmith states"));
       // So may the words of a paper that the determination was made on, and never those of a member's own account.
       const audited = "The office violated section 4 of the bylaw.";
-      const saying = async (shownBy: PieceAsked) =>
+      const saying = async (shownBy: PieceAsked, words = audited, of: Partial<PacketAsked> = { project: TIPS }) =>
         refusedFor(w, {
-          ...{ project: TIPS, brief: wrote(`The auditor wrote: "${audited}"`) },
+          ...{ ...of, brief: wrote(`The auditor wrote: "${words}"`) },
           about: [{ determination: await judgedAgain(w, one, "noncompliant", [shownBy]) }],
         });
       const { document } = await bring(w, audited);
@@ -375,6 +375,24 @@ export const Cases = casesObject({
         ...{ relays: null, project: null },
       });
       assert.deepEqual(await saying({ document: observation, address }), refused("brief"));
+      // Nor those of a letter of the team's in a copy of it with other bytes, or in the reply that holds it.
+      const letter = `Dear auditor,\n\n${audited}\n\nPlease answer us.`;
+      const [mine, copy] = [await bring(w, letter), await bring(w, `${letter}\n\nPage 1`)];
+      const theirs = "We breached the bylaw, and are sorry.";
+      const reply = await bring(w, `${theirs}\n\n${letter}`);
+      const on = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" }) as const;
+      await w.done("ann", recordSent, {
+        ...{ action, at: on("2026-12-01"), by: "post", held: { document: mine.document }, stage: null },
+        ...{ spokenBy: null, answers: null, receipt: null, next: null },
+      });
+      await w.done("ann", recordReceived, {
+        ...{ action, at: on("2026-12-02"), saidBy: "addressee", came: "to_us", answers: null, stage: null },
+        ...{ held: { document: reply.document }, decided: null, fee: null, pressure: null, next: null },
+      });
+      const its = { action, counsel: LAWYER };
+      assert.deepEqual(await saying(await passage(w, copy.document, 1), audited, its), refused("brief"));
+      assert.deepEqual(await saying(await passage(w, reply.document, 2)), refused("brief"));
+      assert.equal(await saying(await passage(w, reply.document, 0), theirs), "accepted");
     },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing

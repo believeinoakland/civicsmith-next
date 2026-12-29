@@ -1,6 +1,6 @@
 // The closed lists, and the readers of the values built of them, that what is asked and what is answered share.
 import { AI_PARTS, type AiPart } from "@civicsmith/found-ai-gate";
-import type { AiAccountId } from "@civicsmith/slice-ai-accounts";
+import type { AiAccountId, AiUse } from "@civicsmith/slice-ai-accounts";
 import type { ConnectWay, ListedStanding } from "@civicsmith/slice-ai-catalog";
 import { type Read, said } from "./shapes.ts";
 
@@ -9,6 +9,11 @@ export const ASKED_PARTS = Object.freeze(AI_PARTS.filter((part) => part !== "exp
   AiPart,
   "explore"
 >[];
+
+/** The use by which an AI looks by itself through documents limited to some projects. It is counted as nobody's, and
+ *  whoever pays is told its month's sum alone. */
+// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+export const LOOK = "limited_look" as const satisfies AiUse;
 
 /** Whether an account's key is the gateway's to add, so that a call goes by the plan's door. */
 // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application

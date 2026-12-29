@@ -13,6 +13,7 @@ for (const cases of [
   "calls",
   "waiting",
   "looks",
+  "look",
   "own-ai",
   "openai",
 ])

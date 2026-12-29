@@ -212,6 +212,11 @@ export const Cases = casesObject({
       assert.deepEqual([outside?.cures, outside?.withheld, outside?.norms.length], [[], false, 2]);
       const mine = await open(w, determination);
       assert.equal(mine.exit.mayEnd, null);
+      // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+      const parts = (
+        norms: readonly { readonly norm: string; readonly part: { readonly key: string } | null }[] = [],
+      ) => norms.map(({ norm, part }) => `${norm} ${part?.key}`).sort();
+      assert.deepEqual(parts(outside?.norms), parts(mine.exit.norms));
       const early = await w.ask("ann", endEscalation, ending(mine, "restored"));
       assert.ok(!early.ok);
       assert.deepEqual([early.code, early.facts?.[0]?.code], ["consequences_not_addressed", "none_recorded"]);

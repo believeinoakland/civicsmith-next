@@ -228,7 +228,6 @@ export type CallerName = "ann" | "bo" | "cy" | "dee" | "asking" | "run" | "hidde
 
 const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {}): KindRegistration => ({
   kind: k,
-  unbound: "undetermined",
   imposes: false,
   restrictable: false,
   textKeptInTeam: null,

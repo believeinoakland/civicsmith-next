@@ -21,6 +21,7 @@ jobs:
   work:
     name: work
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     outputs:
       split: ${{ steps.packages.outcome == 'skipped' && 'false' || steps.packages.outputs.split }}
       shares: ${{ steps.packages.outputs.shares }}
@@ -41,7 +42,8 @@ jobs:
           fi
           files=$(git diff --name-only "$BASE" HEAD)
           printf '%s\n' "$files"
-          if printf '%s\n' "$files" | grep -qE '^(tools/canon/|\.github/workflows/ci\.yml$)'; then
+          # With what the canon tool's tests rest on beside its folder: Node's version and the settings (cli.ts looks closer).
+          if printf '%s\n' "$files" | grep -qE '^(tools/canon/|tools/build-cache/src/machine\.ts$|\.node-version$|\.npmrc$|pnpm-workspace\.yaml$|tsconfig\.json$|\.github/workflows/ci\.yml$)'; then
             echo "canon=true" >> "$GITHUB_OUTPUT"
           else
             echo "canon=false" >> "$GITHUB_OUTPUT"
@@ -67,7 +69,7 @@ jobs:
       # Not again where they passed on the same code (canon 6arkxn).
       - name: The canon tool's tests
         if: github.event_name == 'pull_request' && steps.changed.outputs.canon == 'true'
-        run: node --no-warnings tools/build-cache/src/cli.ts canon
+        run: node --no-warnings tools/build-cache/src/cli.ts canon "${{ steps.changed.outputs.base }}"
       # Two comparisons that take seconds and say what to run when they refuse: every committed built file with its source
       # (tools/checks), and the key list of each changed package's CLAUDE.md with the canon (tools/canon). A pull request
       # from a fork is given no secrets, so its key lists aren't compared. Nor are they while the canon can't be reached
@@ -117,7 +119,9 @@ jobs:
         continue-on-error: true
         with:
           name: output
-          path: .turbo/check-*.log
+          path: |
+            .turbo/check-*.log
+            .turbo/once-*.log
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 7
@@ -154,6 +158,7 @@ jobs:
     needs: work
     if: needs.work.outputs.split == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.work.outputs.shares) }}
@@ -175,7 +180,9 @@ jobs:
         continue-on-error: true
         with:
           name: output-${{ matrix.share }}
-          path: .turbo/check-*.log
+          path: |
+            .turbo/check-*.log
+            .turbo/once-*.log
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 7
@@ -186,6 +193,7 @@ jobs:
     needs: [work, share]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions: {}
     steps:
       - name: All of it passed

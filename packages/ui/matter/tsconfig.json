@@ -59,16 +59,25 @@
       "path": "../../slice/norm-answers"
     },
     {
+      "path": "../../slice/project-stances"
+    },
+    {
       "path": "../../slice/public-read"
     },
     {
       "path": "../../slice/question-reading"
     },
     {
+      "path": "../../slice/success-records"
+    },
+    {
       "path": "../../substrate/analysis"
     },
     {
       "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/money"
     },
     {
       "path": "../../substrate/norm-binding"

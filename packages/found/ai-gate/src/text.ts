@@ -714,7 +714,7 @@ export const namesOther = (text: string, source: string): boolean => {
     said.match(
       /(?<![\p{L}'-])\p{Lu}[\p{L}'-]+ (?:Partners|Associates|Systems|Services|Works|Group|Company|Inc|LLC)\b/gu,
     ) ?? [];
-  // Of "Oakland-hosted" the first word alone is a name.
+  // Of "Arden-hosted" the first word alone is a name.
   const names = said.match(/(?<=[\p{L}\p{N},)] (?:\p{Lu}\p{L}*-)?)\p{Lu}\p{L}*\p{Ll}\p{L}*/gu) ?? [];
   const addresses = addressesIn(source).join(" ").toLowerCase();
   const isThere = (word: string): boolean =>

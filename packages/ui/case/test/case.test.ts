@@ -6,11 +6,13 @@ import { theCase } from "../src/case.ts";
 import { citesField } from "../src/case-citing.ts";
 import { goingOn } from "../src/case-home.ts";
 import { begunOver, changedIn } from "../src/case-writing.ts";
+import { rulesBack } from "../src/rules-seen.ts";
 import * as given from "./a-draft.ts";
 import { AT, drawn, MEMBER, yes } from "./drawn.ts";
 
 const { at, beside, checked, copy, draft, evidence, fault, leg, page, part, question, refused, sentence, standing } =
   given;
+const { CHOSEN, determined, RULES, ruled, TOLD } = given;
 const count = (all: readonly string[], one: string): number => all.filter((each) => each === one).length;
 
 // canon:k1dpv8 — Every load-bearing finding of a case meets the project's bar
@@ -263,7 +265,7 @@ test("a document nothing confirms is asked for again before an owner can rely on
   assert.ok(after.acts.includes("acknowledge_for_case") && !after.says("screen.case.ready-first"));
 });
 
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 test("what was found of where a person lives says that it stays covered, and what can't be covered by itself says so", () => {
   const want = { want: "home_details_check", document: "INFO-1" };
   const looking = {
@@ -279,24 +281,37 @@ test("what was found of where a person lives says that it stays covered, and wha
   const found = [
     { key: "a", what: "home_address", words: "1 A St", stands: [{ at: {}, places: [] }], inTheCase: { as: "covered" } },
   ];
-  const home = yes({
+  const shown = {
     ...{
       document: "INFO-1",
       shown: "x",
       found,
       marked: [],
+      publicBy: null,
+      lists: null,
       unread: [],
       unheaded: [{ at: {} }],
       readsStreets: false,
       notLookedThrough: null,
     },
     ...{ checked: null, copy: null, cannot: null },
-  });
-  const wanted = { standing: standing("owner"), check: beside(checked({ wants: [want] })), home };
+  };
+  const wanted = { standing: standing("owner"), check: beside(checked({ wants: [want] })), home: yes(shown) };
   const open = at(wanted, { looking });
   for (const one of ["home-say", "home-unchecked", "home-no-place", "home-no-streets", "home-unheaded"])
     assert.ok(open.says(`screen.case.${one}`), one);
   assert.ok(open.acts.includes("check_home_details") && !open.says("screen.case.home-moved"));
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  // Of one that wasn't public it is asked where anybody can get it, or whether it is such a list; of one that was, nothing.
+  const asking = ["home-not-public", "home-public-at", "home-public-office", "home-lists"];
+  const ofPublic = at({ ...wanted, home: yes({ ...shown, publicBy: { by: "record" } }) }, { looking });
+  for (const one of asking)
+    assert.deepEqual(
+      [open, ofPublic].map((each) => each.says(`screen.case.${one}`)),
+      [true, false],
+      one,
+    );
+  assert.ok(ofPublic.says("screen.case.home-public"));
   // canon:343836 — A write over a stale base is never silently applied
   assert.ok(at(wanted, { looking: { ...looking, marks: [], over: "w" } }).says("screen.case.home-moved"));
   // What they marked and what they dropped both hold, and so does what somebody else did meanwhile.
@@ -328,4 +343,61 @@ test("whoever is asked how a case names them is told nothing of the project, and
     });
   assert.ok(asked(true).says("screen.case.named-say") && asked(true).acts.includes("choose_credit"));
   assert.ok(asked(false).says("screen.case.named-closed") && !asked(false).acts.includes("choose_credit"));
+});
+
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+// canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+test("an owner chooses the rules and is warned of each, and another member sees only what the case says of those chosen", () => {
+  const facts = evidence({ determinations: determined({ none: "held_back" }) });
+  const its = { draft: yes(draft({ rules: RULES })), copy: copy({ copy: { evidence: { facts, undrawn: [] } } }) };
+  const SENTENCE = "screen.published.rule-none-held_back";
+  const OWNERS = ["screen.case.rule-owners-alone", "screen.case.rule-put-in", "screen.case.rule-team-says"];
+  const owner = at({
+    ...its,
+    standing: standing("owner"),
+    ruled: ruled("owner"),
+    check: beside(checked({ notices: TOLD })),
+  });
+  for (const key of [SENTENCE, ...OWNERS]) assert.ok(owner.says(key), key);
+  for (const { notice } of TOLD)
+    assert.ok(owner.says(codeWord("case-checks.notice", notice as "left_out_others")), notice);
+  const member = at({ ...its, ruled: ruled("joined") });
+  assert.ok(member.says(SENTENCE) && member.says("screen.case.rule-in"));
+  for (const key of [...OWNERS, "screen.case.rules-owners"]) assert.ok(!member.says(key), key);
+  const isOffered = ({ keys }: typeof owner, words: string) => keys.filter((key) => key === words).length;
+  const without = at({ ruled: ruled("joined", part()) });
+  assert.equal(isOffered(member, "screen.case.take-out"), isOffered(without, "screen.case.take-out"));
+});
+
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+test("a rule out of the reader's sight stays as it was, and only an owner is told that one is there", () => {
+  const rules = part([
+    { key: "r1", rule: CHOSEN },
+    { key: "r2", rule: { unseen: true } },
+  ]);
+  assert.deepEqual(rulesBack(draft({ rules }) as never), [CHOSEN, { key: "r2" }]);
+  const of = (position: string) =>
+    at({ draft: yes(draft({ rules })), standing: standing(position), ruled: ruled(position, rules) });
+  assert.ok(of("owner").says("screen.case.rule-unseen") && !of("joined").says("screen.case.rule-unseen"));
+});
+
+// canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+test("a fault names its rule only where the check speaks of the very rules that are drawn", () => {
+  const facts = evidence({ determinations: determined({ none: "held_back" }) });
+  const of = { determination: 0, rule: 0, question: null, material: null, at: null, words: null };
+  const named = (notices: readonly object[]) =>
+    at({
+      ...{ draft: yes(draft({ rules: RULES })), copy: copy({ copy: { evidence: { facts, undrawn: [] } } }) },
+      standing: standing("owner"),
+      check: beside(checked({ ready: false, faults: [fault("determination_misstated", { of })], notices })),
+    }).says("screen.published.no-date");
+  assert.ok(named([]));
+  assert.ok(!named([{ notice: "rule_not_given", why: "replaced", ...CHOSEN }]));
+});
+
+// canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
+test("a rule chosen that isn't drawn yet is told as that, and never as one with no outcome", () => {
+  const { keys, says } = at({ draft: yes(draft({ rules: RULES })), ruled: ruled("joined") });
+  assert.ok(says("screen.published.rule-not-drawn"));
+  assert.ok(!keys.some((key) => key.startsWith("screen.published.rule-none")));
 });

@@ -433,7 +433,8 @@ export type NotToEscalate =
   | BreachEnded;
 /** What the record holds that a member may draw on for why the breach is worth pursuing, put together by the system, whose
  *  work it is: ids alone, and no words for a reason, which is the member's to write. The act, its event `null` where the
- *  call may not see it; the norms that read as not followed; each action resting on a determination of the line that the
+ *  call may not see it; the norms that read as not followed, each with the `part` of it that this speaks of and what wasn't
+ *  looked at, `null` for all of it; each action resting on a determination of the line that the
  *  call may see, when the first thing was sent under it and which of its dates passed; the parts of what the breach did;
  *  and the cures that stand, each by what cured it. `removed` tells, in this member's own sight, what went of when the act
  *  was, of whether a norm not followed was in force and binds the office, or of a calculation of what was done, a passage of
@@ -444,9 +445,10 @@ export type NotToEscalate =
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:71w4ha — Whether a matter warrants action, and how urgently, is a member's judgment recorded only in acts and their reasons
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 export type OpeningFacts = {
   readonly act: { readonly event: EventId | null; readonly office: EntityId };
-  readonly norms: Extract<BreachStands, { readonly is: "live" }>["norms"];
+  readonly norms: readonly (Pick<NormShown, "norm" | "portion"> & { readonly part: ListPart | null })[];
   readonly actions: readonly {
     readonly action: ActionId;
     readonly sent: EntryId | null;

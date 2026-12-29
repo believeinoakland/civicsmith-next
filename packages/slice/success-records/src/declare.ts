@@ -67,7 +67,12 @@ export const PARSE = {
   }),
   readSuccess: parser<ArgsOf<typeof C.readSuccess>>({ success: text }),
   carryOutcome: parser<ArgsOf<typeof C.carryOutcome>>({
-    what: either(fields({ success: text }), fields({ addressed: text }), fields({ cure: text })),
+    what: either(
+      fields({ success: text }),
+      fields({ addressed: text }),
+      fields({ addressed: text, statement: text }),
+      fields({ cure: text }),
+    ),
     case: text,
     says: wording,
   }),
@@ -100,7 +105,7 @@ export const carryOutcome: typeof C.carryOutcome = act("carry_outcome", PARSE.ca
 export const withdrawCarried: typeof C.withdrawCarried = act("withdraw_carried", PARSE.withdrawCarried, "reversible");
 export const outcomesCarried: typeof C.outcomesCarried = look("outcomes_carried", PARSE.outcomesCarried, {
   purpose:
-    "Lists the outcomes that wait for a published case's next edition, and whether each still holds. `removed` names a document from which something that the judgment beneath rests on was removed, and the day: say so, and that the answer is what is left.",
+    "Lists the outcomes that wait for a published case's next edition, and whether each still holds; `past` are those that wait no more, stated by the edition it names or withdrawn. `removed` names a document from which something that the judgment beneath rests on was removed, and the day: say so, and that the answer is what is left.",
   args: shapes.record("Which case.", { case: said("The case's id.") }),
 });
 export const expungeFromSuccessRecords: typeof C.expungeFromSuccessRecords = act(

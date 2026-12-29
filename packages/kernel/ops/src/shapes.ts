@@ -11,6 +11,14 @@ const counts = ({ least, most }: Bounds) => ({
   ...(most === undefined ? {} : { maxItems: most }),
 });
 
+/** A shape without what it says of itself, for a place whose own words say it. The type asks each shape for its words,
+ *  and here they stand on the choice around it: told on both, they were a tenth of all that the assistant is told. */
+function untold(shape: ArgumentShape): ArgumentShape {
+  if (!("description" in shape)) return shape;
+  const { description: _, ...rest } = shape;
+  return rest as ArgumentShape;
+}
+
 export const shapes = Object.freeze({
   text: (description: string): ArgumentShape => ({ type: "string", description }),
   word: (description: string, words: readonly string[]): ArgumentShape => ({
@@ -46,7 +54,7 @@ export const shapes = Object.freeze({
   either: (description: string, options: readonly ArgumentShape[]): ArgumentShape => ({ description, anyOf: options }),
   orNull: (shape: ArgumentShape): ArgumentShape => ({
     description: "description" in shape ? shape.description : "Nothing.",
-    anyOf: [shape, { type: "null" }],
+    anyOf: [untold(shape), { type: "null" }],
   }),
 });
 

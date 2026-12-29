@@ -220,6 +220,8 @@ import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
 import { normAnswers } from "./slice-norm-answers.ts";
 import { operations, operationsFoundUnreachableFound, operationsLookBecause } from "./slice-operations.ts";
+import { planMomentDid, planReplies } from "./slice-plan-replies.ts";
+import { optionDisposition, planActDid, planCheckStands, plans, preparationStands } from "./slice-plans.ts";
 import { projectJournal } from "./slice-project-journal.ts";
 import { projectStances, projectStancesStanceEntryDid, projectStancesUnmet } from "./slice-project-stances.ts";
 import { projects, projectsReportLineSays } from "./slice-projects.ts";
@@ -289,6 +291,7 @@ import { moneySums } from "./substrate-money-sums.ts";
 import { normBinding } from "./substrate-norm-binding.ts";
 import { norms, normsInForceAnswerAnswer } from "./substrate-norms.ts";
 import { obligations } from "./substrate-obligations.ts";
+import { officeActs } from "./substrate-office-acts.ts";
 import { organisations } from "./substrate-organisations.ts";
 import { people, peoplePersonFactKind } from "./substrate-people.ts";
 import { policies } from "./substrate-policies.ts";
@@ -458,6 +461,13 @@ export const VOCABULARIES = {
   escalation,
   "escalation.escalation-act.did": escalationActDid,
   "escalation.whether-escalated.stands": escalationWhether,
+  "plan-replies": planReplies,
+  "plan-replies.plan-moment.did": planMomentDid,
+  plans,
+  "plans.disposition": optionDisposition,
+  "plans.preparation.stands": preparationStands,
+  "plans.plan-check.stands": planCheckStands,
+  "plans.plan-act.did": planActDid,
   export: exported,
   "counsel-packets": counselPackets,
   "filing-templates": filingTemplates,
@@ -596,6 +606,7 @@ export const VOCABULARIES = {
   norms,
   "norms.in-force-answer.answer": normsInForceAnswerAnswer,
   obligations,
+  "office-acts": officeActs,
   organisations,
   people,
   "people.person-fact-kind": peoplePersonFactKind,

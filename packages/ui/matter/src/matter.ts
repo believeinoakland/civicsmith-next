@@ -3,9 +3,11 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import {
+  askedHere,
   called,
   heading,
   layout,
+  NOTHING_ASKED,
   type Phrase,
   paragraph,
   refusal,
@@ -23,6 +25,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { lookingAgain, removingWords, replacing } from "./again.ts";
 import { whyItHappened } from "./cause.ts";
+import { whatCameOfIt } from "./harm.ts";
 import { makingForm } from "./making.ts";
 import { fromSides, waitingComparisons } from "./making-from.ts";
 import { type Making, NOTHING_YET, projectIn } from "./making-seen.ts";
@@ -36,6 +39,7 @@ import {
   type MatterView,
   type Memory,
   type Reads,
+  readOf,
 } from "./matter-seen.ts";
 import {
   AT,
@@ -52,9 +56,11 @@ import {
   valueIn,
 } from "./parts.ts";
 import { publishedForm } from "./published-form.ts";
+import { whatTheTeamDoes } from "./pursued.ts";
 import { ruleShown } from "./rule.ts";
-import { isWithheld, ruleKey } from "./rule-seen.ts";
+import { isTold } from "./rule-seen.ts";
 import { actNamed, before, howItStands, outcomesInLine, restsShown, theActShown, whoSet } from "./standing.ts";
+import { whatGotBetter } from "./successes.ts";
 
 // ---- an act being set beside its rules ----
 
@@ -133,10 +139,7 @@ function made(view: MatterView): View {
 // canon:m3nb22 — A count is a disclosure
 const effectOf = (view: MatterView, { judged }: Known): View =>
   state(harmOn(view), ({ harm: { addressed, parts } }) => {
-    const told = judged.norms.filter((one) => !isWithheld(one)).map(ruleKey);
-    const own = !judged.withheld
-      ? parts
-      : parts.filter(({ norm, portion }) => norm !== null && told.includes(ruleKey({ norm, portion })));
+    const own = parts.filter((part) => isTold(judged, part));
     return sentences(
       own.length === 0
         ? said(codeWord("breach-effects", "none_recorded"))
@@ -178,10 +181,20 @@ function shown(view: MatterView, known: Known): View {
     theActShown(view, known),
     restsShown(known),
     whyItHappened(view, known, mayAct),
+    whatCameOfIt(view, known, takesPart),
+    whatTheTeamDoes(view, known, takesPart),
+    whatGotBetter(view, known, takesPart),
     publishedForm(known, effectOf(view, known)),
     before(known),
     takesPart ? removingWords(view, known) : null,
+    askedBesides(view),
   );
+}
+/** What was asked about the determination, which nothing on this page asks for. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+function askedBesides(view: MatterView): View | null {
+  const besides = askedHere({ ...view, readings: { askedWork: readOf(view, "askedWork") } }, { but: ["comparison"] });
+  return besides === null ? null : section("screen.shell.asked-besides", besides);
 }
 
 /** What stands where it can't be read: an id that names none, and one the member may not see, answer alike. */
@@ -223,6 +236,7 @@ export const matter: Screen<Reads, Memory> = {
         ];
   },
   memory: {
+    askedWork: NOTHING_ASKED,
     making: null,
     causing: null,
     open: null,

@@ -36,6 +36,7 @@ export const ASSISTANT_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
       "intake-fetch",
       "intake-gathering",
       "intake-member-sign-ins",
+      "intake-text",
       "intake-withholding",
       "kernel-authority",
       "kernel-credentials",
