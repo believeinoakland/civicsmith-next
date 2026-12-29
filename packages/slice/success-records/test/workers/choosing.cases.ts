@@ -289,6 +289,10 @@ export const Cases = casesObject({
       const read = await given.read();
       assert.deepEqual([readsOf(read), read?.unstated], [[["undetermined"]], []]);
       assert.equal(read?.determinations[0]?.act.what, "An award of 2024-06");
+      const [rule] = read?.determinations[0]?.rules ?? [];
+      const named = rule && "says" in rule ? rule.says : "";
+      assert.ok(named.includes("Needed to tell: a document that gives the day of the act."), named);
+      assert.equal(named.includes("Whether another rule"), false, "what is missing is the day, and no rule");
       assert.deepEqual(given.faults(read as never), []);
     },
 
