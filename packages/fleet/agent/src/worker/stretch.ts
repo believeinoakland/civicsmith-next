@@ -148,7 +148,8 @@ export class Stretch {
   async takeUp(held: Held): Promise<void> {
     const { storage, now, draw } = this.#deps;
     const before = await storage.get<Held>(HELD);
-    if (before?.segment === held.segment && before.run === held.run) return;
+    // The program that wrote it may have been stopped just before it set the alarm.
+    if (before?.segment === held.segment && before.run === held.run) return this.schedule();
     await this.#close(async () => {
       const name = await storage.get<{ readonly name: string }>(CONVERSATION);
       return {
