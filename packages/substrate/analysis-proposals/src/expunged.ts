@@ -100,7 +100,11 @@ function takeWords(state: ProposalsState, tx: Transaction, ctx: CallContext, gon
     }
     runIn(tx, sql`DELETE FROM ${HELD_JSON} WHERE holder = ${heldAs.proposal(id)}`);
     if (row.taken_at !== null || row.set_aside !== null) {
-      runIn(tx, sql`UPDATE ${PROPOSAL} SET capture = iif(capture IS NULL, NULL, '') WHERE id = ${id}`);
+      // Why it was set aside may quote what was proposed.
+      runIn(
+        tx,
+        sql`UPDATE ${PROPOSAL} SET capture = iif(capture IS NULL, NULL, ''), set_aside = json_set(set_aside, '$.reason', NULL) WHERE id = ${id}`,
+      );
       continue;
     }
     runIn(tx, sql`DELETE FROM ${PROPOSAL} WHERE id = ${id}`);

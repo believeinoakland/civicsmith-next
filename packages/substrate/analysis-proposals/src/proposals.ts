@@ -11,9 +11,10 @@ import {
   newProposalId,
   type OpenProposal,
   type ProposalSetAside,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
+  type SetAside,
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
@@ -34,7 +35,7 @@ import type { AnalysisProposal } from "../contract.ts";
 import { keepNames, namesOf, notedBy } from "./behind.ts";
 import { asFilesStand, documentOf, heldOutOfUse } from "./captures.ts";
 import { ANALYSIS_WORK_KINDS, isColumn, parseAcceptAnalysisProposal } from "./declare.ts";
-import { heldAs, heldOf, heldOrNone, hold } from "./held.ts";
+import { heldAs, heldOrNone, hold } from "./held.ts";
 import { accept, refuse } from "./outcome.ts";
 import { contactRefused, textRefused } from "./refusals.ts";
 import { headingsHeld, isObject, keysAre, memberReason, oneOf, shaKey, text, textOrNull } from "./shapes.ts";
@@ -373,9 +374,11 @@ export async function openAnalysisProposalsRun(
   ctx: CallContext,
   given: unknown,
 ): Answer<Page<OpenProposal<AnalysisProposal>>, "arguments_malformed" | "position_malformed"> {
-  const args = parseOpenProposalsAsked(given);
+  const args = parseProposalsAsked(given);
   if (!args.ok) return args;
-  const { request, after, limit } = args.value;
+  const { request, after, limit, aside, about } = args.value;
+  // Nothing is proposed on a question here, so an id that is no project the call sees finds nothing.
+  const projects = about?.filter((project) => seesItsProject(ctx, { project })) ?? null;
   const own = ctx.class === "assistant" ? ctx.caller : null;
   if (own === null && !(isMember(ctx) && suggestionsOn(state, ctx.caller))) return accept({ items: [], next: null });
   const isFor = (row: Row): boolean =>
@@ -391,13 +394,14 @@ export async function openAnalysisProposalsRun(
   }
   const rows = state
     .rows(
-      sql`SELECT * FROM ${PROPOSAL} WHERE taken_at IS NULL AND set_aside IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
+      sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, set_aside IS NOT NULL, taken_at IS NULL AND set_aside IS NULL) AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
     )
-    .filter(isFor);
+    .filter((row) => isFor(row) && (projects === null || projects.includes(String(row.project))));
   const items: OpenProposal<AnalysisProposal>[] = [];
   for (const row of rows) {
-    const proposal = contentOf(state, text(row.id));
-    if (!(await seen(state, ctx, row, proposal))) continue;
+    // Of one set aside, what was proposed may have gone with a document.
+    const proposal = heldOrNone<AnalysisProposal>(state, heldAs.proposal(text(row.id)));
+    if (proposal === null || !(await seen(state, ctx, row, proposal))) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
     items.push({
       id: text(row.id) as WorkProposalId,
@@ -406,37 +410,51 @@ export async function openAnalysisProposalsRun(
       by: text(row.proposer) as OpenProposal<AnalysisProposal>["by"],
       machine: Number(row.machine) === 1,
       at: text(row.made_at) as Instant,
+      ...(aside ? asideOf(row) : {}),
     });
   }
   return accept({ items, next: null });
 }
 
-/** What a proposal not yet decided proposes. */
-const contentOf = (state: ProposalsState, id: string): AnalysisProposal =>
-  heldOf<AnalysisProposal>(state, heldAs.proposal(id));
+/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody did. */
+const asideOf = (row: Row): Pick<OpenProposal<AnalysisProposal>, "aside" | "taken"> => ({
+  aside: JSON.parse(text(row.set_aside)) as SetAside,
+  ...(row.taken_at === null
+    ? {}
+    : { taken: { by: text(row.taken_by) as SetAside["by"], at: text(row.taken_at) as Instant } }),
+});
+
+/** Which proposals an act decides: those open alone, or one set aside too, which a member may still take up. */
+type Which = "open" | "untaken";
 
 /** A proposal that is still for the caller to decide, by all that is told without asking what it names of a capture:
- *  held and undecided, read in no file that gave way since, sent by no other member, and their own suggestions on; else
- *  `null`. */
+ *  held and not decided so, read in no file that gave way since, sent by no other member, and their own suggestions on;
+ *  else `null`. */
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
-function openRow(state: ProposalsState, ctx: CallContext, id: string): Row | null {
-  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id} AND taken_at IS NULL AND set_aside IS NULL`);
-  if (row === undefined || !suggestionsOn(state, ctx.caller) || !isReadStill(state, row)) return null;
+function rowFor(state: ProposalsState, ctx: CallContext, id: string, which: Which): Row | null {
+  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id} AND taken_at IS NULL`);
+  if (row === undefined || (which === "open" && row.set_aside !== null)) return null;
+  if (!suggestionsOn(state, ctx.caller) || !isReadStill(state, row)) return null;
   return row.member === null || text(row.member) === ctx.caller ? row : null;
 }
 
-/** The proposal of that id where the caller may decide it, or `null`: held and undecided, naming nothing they may not
+/** The proposal of that id where the caller may decide it, or `null`: held and not decided so, naming nothing they may not
  *  see, sent by no other member, and their own suggestions on. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-async function decidable(state: ProposalsState, ctx: CallContext, id: string): Promise<AnalysisProposal | null> {
-  const row = openRow(state, ctx, id);
-  if (row === null) return null;
-  const proposal = contentOf(state, id);
+async function decidable(
+  state: ProposalsState,
+  ctx: CallContext,
+  id: string,
+  which: Which,
+): Promise<AnalysisProposal | null> {
+  const row = rowFor(state, ctx, id, which);
+  const proposal = row === null ? null : heldOrNone<AnalysisProposal>(state, heldAs.proposal(id));
+  if (row === null || proposal === null) return null;
   return (await seen(state, ctx, row, proposal)) ? proposal : null;
 }
 
-/** Sets a proposal aside as the member's own act, writing nothing it proposes: it is no longer open and is never taken
- *  up, and is kept with who set it aside, when and why. */
+/** Sets a proposal aside as the member's own act, writing nothing it proposes: it is no longer open, and is kept with
+ *  who set it aside, when and why, for a member to take up later or not. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export async function setAsideProposalRun(
@@ -449,7 +467,7 @@ export async function setAsideProposalRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   const { proposal, reason } = args.value;
   if (reason !== null && beginsWithAddress(reason)) return textRefused("reason", reason);
-  if ((await decidable(state, ctx, proposal)) === null) return refuse("proposal_unknown");
+  if ((await decidable(state, ctx, proposal, "open")) === null) return refuse("proposal_unknown");
   const aside = { by: ctx.caller, at: state.now(), reason };
   // Refused where another act decided the proposal while this one was judged.
   return state.transact(ctx, (tx) =>
@@ -472,7 +490,7 @@ export async function acceptProposalRun(state: ProposalsState, ctx: CallContext,
   const reason = memberReason(args.value.reason);
   if (reason === null) return textRefused("reason", args.value.reason);
   const id = args.value.proposal;
-  const proposed = await decidable(state, ctx, id);
+  const proposed = await decidable(state, ctx, id, "untaken");
   if (proposed === null) return refuse("proposal_unknown");
   const uptake = judgeUptake(kindOf(proposed), args.value.taken);
   if (!uptake.ok) return refuse("own_words_required");
@@ -488,7 +506,7 @@ export async function acceptProposalRun(state: ProposalsState, ctx: CallContext,
   const behind = "content" in uptake.value ? await behindProposal(state, ctx, held) : accept(null);
   if (!behind.ok) return behind;
   const taking: Taking = { id, uptake: kept as unknown as Taking["uptake"], reason, behind: behind.value };
-  const open = () => (openRow(state, ctx, id) === null ? "proposal_unknown" : null);
+  const open = () => (rowFor(state, ctx, id, "untaken") === null ? "proposal_unknown" : null);
   const mark = (tx: Transaction, made: string | null) =>
     takeUp(state, joinTransaction(tx, state.store), ctx, taking, made);
   if ("types" in content || "structure" in content) {

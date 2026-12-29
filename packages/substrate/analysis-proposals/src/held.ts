@@ -31,10 +31,3 @@ export function heldOrNone<T>(state: ProposalsState, holder: string): T | null {
   const runs = state.rows(sql`SELECT run FROM ${HELD_JSON} WHERE holder = ${holder} ORDER BY seq`);
   return runs.length === 0 ? null : (JSON.parse(runs.map(({ run }) => String(run)).join("")) as T);
 }
-
-/** What is held under a name; nothing there is a defect. */
-export function heldOf<T>(state: ProposalsState, holder: string): T {
-  const value = heldOrNone<T>(state, holder);
-  if (value === null) throw new TypeError(`analysis-proposals: nothing is held as ${holder}`);
-  return value;
-}
