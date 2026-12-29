@@ -49,6 +49,7 @@ import {
 import { questionForm, questionShown, waysToLay } from "./question.ts";
 import { hadKey, isWithheld, type Rule, ruleKey, workedOut } from "./rule-seen.ts";
 import { otherDays, outcomeOf, outcomeWord, ruleOf } from "./standing.ts";
+import { isTelling } from "./telling-seen.ts";
 import {
   documentNamed,
   entityNamed,
@@ -269,7 +270,7 @@ function mended(
  *  stays until they send or close it. */
 function formLeft(view: MatterView, known: Known, one: Rule, missing: readonly Missing[]): View | null {
   const { open } = view.memory;
-  if (open === null) return null;
+  if (open === null || isTelling(open)) return null;
   const needs: Missing["needs"] = open.does === "ask" ? open.needs : { question: open.question };
   const isOfOne = open.place === missingPlace(one, needs) && !missing.some((each) => isSame(each.needs, needs));
   return isOfOne ? mended(view, known, one, needs).form : null;

@@ -718,11 +718,13 @@ export type ActionListed = ActionBrief & {
 };
 
 /** An action as its page reads it: all that `slice/action` keeps of it, what everything prepared from it discloses
- *  with whose finding it rests on, and what a list shows. Of a determination it rests on, `removed` is what the call is
+ *  with whose finding it rests on, and what a list shows. What a letter of thanks is for (`thanksFor`) names each norm that
+ *  was followed, or broken by the act undone, with the part of it that this speaks of and what wasn't looked at. Of a determination it rests on, `removed` is what the call is
  *  told went of what that was worked out from (`BasisShown`). Its correspondence, its dates and its holds have reads of
  *  their own. */
 // canon:xh9rrm — Action
 // canon:kcwkwe — Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 export type ActionShown = Omit<ActionHeld, "discloses"> &
   Pick<ActionListed, "next" | "held"> & { readonly discloses: readonly Disclosure[] };
 

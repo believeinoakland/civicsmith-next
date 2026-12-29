@@ -32,16 +32,22 @@ const USAGE = `canon ai-tests <command> [args] [--by <session>] [--json]
   answers <test>[@<version>] <model> [--protocol <protocol>]   one model's answers, to go on from or to score again
   read <task>              a reading task's answers
   read <answer> [--out <file>]                   the answer, whole
-  read <answer> <misled|missed|form|none|key> <file: why> [--second]       --second: refused to who asked
+  read <answer> <misled|missed|form|none|key> <file: why> [--second] [--knows-spanish] [--no-rule-broken]
+                           --second: refused to who asked. none for an answer that failed clears it, and it counts as
+                           flawless: refused to who asked, and for one that breaks a rule. Where the failed check
+                           doesn't tell whether a rule was broken, --no-rule-broken says that none was, and the file
+                           why. Of a test with Spanish in it none is refused for any answer, passed or failed, to a
+                           reader who doesn't say that they know it: --knows-spanish
   status [<model>]         counts by test and model, the queue and the money
   import <folder> [--as-counted]      jobs.csv, forms.csv, judged.csv and models.csv of the map, as history;
-                           --as-counted: as answers of each test's present version, where its words haven't changed
+                           --as-counted: as answers of each test's present version, where its words haven't changed;
+                           rows that export wrote of this store's own answers (file: store) are passed over
   export <folder>          write jobs.csv, forms.csv and judged.csv
   limit <provider> <dollars> [--at-once <n>]     with Bob's key alone
 Exits 1 for a refusal, 2 for a command it doesn't know, and ${UNREACHED} where the store can't be reached.`;
 
 const VALUES = { next: ["can"], done: ["note"], task: ["test", "model", "protocol", "priority"], answers: ["protocol"], test: ["job", "note"], material: ["for", "out"], hold: ["for"], settle: ["for"], read: ["out"], limit: ["at-once"] };
-const FLAGS = { done: ["set-aside"], test: ["retire", "to-read"], missing: ["all", "queue"], settle: ["before"], read: ["second"], import: ["as-counted"] };
+const FLAGS = { done: ["set-aside"], test: ["retire", "to-read"], missing: ["all", "queue"], settle: ["before"], read: ["second", "knows-spanish", "no-rule-broken"], import: ["as-counted"] };
 
 function parse(given) {
   const at = given.indexOf("ai-tests"), rest = [...given.slice(0, at), ...given.slice(at + 1)];
@@ -116,7 +122,7 @@ function mapIn(folder) {
     jobs: rows("jobs.csv").map((r) => ({ ...r, ...whole(r, "job") })),
     judged: rows("judged.csv").map((r) => ({ ...r, ...whole(r, "job") })),
     models: rows("models.csv").map((r) => ({ name: r.model, provider: r.provider.toLowerCase() })),
-    forms: rows("forms.csv").map((r) => ({ ...r, ...whole(r, "job", "flawless", "items", "missed"), test: r.form, misled: Number(r.misleading || 0), form: Number(r.misformed || 0), cost: scaled(r.cost, DOLLAR), ms: scaled(r.seconds, 1000) })),
+    forms: rows("forms.csv").map((r) => ({ ...r, ...whole(r, "job", "flawless", "items", "missed"), test: r.form, cleared_counted: scaled(r.cleared, 1), misled: Number(r.misleading || 0), form: Number(r.misformed || 0), cost: scaled(r.cost, DOLLAR), ms: scaled(r.seconds, 1000) })),
   };
 }
 function mapOut(folder, { jobs, forms, judged }) {
@@ -124,8 +130,8 @@ function mapOut(folder, { jobs, forms, judged }) {
   const write = (name, head, rows) => writeFileSync(join(folder, name), toCsv(head, rows));
   write("jobs.csv", ["job", "stage", "name", "what", "part", "covers", "tested"], jobs);
   write("judged.csv", ["job", "model", "verdict", "why"], judged);
-  write("forms.csv", ["job", "form", "model", "flawless", "items", "misleading", "missed", "misformed", "basis", "gate", "protocol", "cost", "seconds", "file"], forms.map((r) => ({
-    ...r, form: r.test, misleading: r.misled, misformed: r.form, protocol: r.protocol === "plain" ? "" : r.protocol.replace(/@1$/, ""),
+  write("forms.csv", ["job", "form", "model", "flawless", "cleared", "items", "misleading", "missed", "misformed", "basis", "gate", "protocol", "cost", "seconds", "file"], forms.map((r) => ({
+    ...r, form: r.test, cleared: r.cleared_counted, misleading: r.misled, misformed: r.form, protocol: r.protocol === "plain" ? "" : r.protocol.replace(/@1$/, ""),
     cost: r.cost === null ? "" : (r.cost / DOLLAR).toFixed(6), seconds: r.ms === null ? "" : (r.ms / 1000).toFixed(1),
   })));
 }
@@ -165,8 +171,8 @@ const printTask = (t) => [
   ...(t.answers ? printAnswers(t.answers) : []),
 ].join("\n");
 function printStatus({ answers, imported, queue, money }) {
-  const rows = [...answers, ...imported].map((r) => [r.job, `${r.test}@${r.version ?? "-"}`, r.model, r.protocol, r.items, r.flawless, r.misled, r.missed, r.form, r.cleared ?? "-", r.key ?? "-", r.unread ?? "-", r.by_code ?? "-", r.from === "answers" ? "" : r.counts ? "imported, counts" : "imported"]);
-  return [rows.length ? table([["job", "test", "model", "protocol", "items", "flawless", "misled", "missed", "form", "cleared", "key", "unread", "by code", ""], ...rows]) : "no answers yet", printQueue(queue), printMoney(money)].join("\n\n");
+  const rows = [...answers, ...imported].map((r) => [r.job, `${r.test}@${r.version ?? "-"}`, r.model, r.protocol, r.items, r.flawless, r.cleared_counted ?? "-", r.misled, r.missed, r.form, r.cleared ?? "-", r.key ?? "-", r.unread ?? "-", r.by_code ?? "-", r.from === "answers" ? "" : r.counts ? "imported, counts" : "imported"]);
+  return [rows.length ? table([["job", "test", "model", "protocol", "items", "flawless", "of them cleared", "misled", "missed", "form", "cleared, not counted", "key", "unread", "by code", ""], ...rows]) : "no answers yet", printQueue(queue), printMoney(money)].join("\n\n");
 }
 
 // ---------- the commands ----------
@@ -227,14 +233,14 @@ export async function run(given) {
     }
     case "read": {
       const id = need(rest[0], "an answer or a task");
-      if (rest[1]) return print(await api.post("reading", { answer: id, verdict: rest[1], why: words(need(rest[2], "a file that says why")), second: args.second === true }), (r) => `${id}  ${r.verdict}${r.second ? ", by a second reader" : ""}`);
+      if (rest[1]) return print(await api.post("reading", { answer: id, verdict: rest[1], why: words(need(rest[2], "a file that says why")), second: args.second === true, knows_spanish: args["knows-spanish"] === true, no_rule_broken: args["no-rule-broken"] === true }), (r) => `${id}  ${r.verdict}${r.second ? ", by a second reader" : ""}`);
       if (id.startsWith("k")) return print(await api.get("task", { id }), printTask);
       const found = await api.get("answer", { id }), whole = await api.file(found.digest);
       if (args.out) return writeFileSync(args.out, whole);
       return print({ ...found, whole: whole.toString() }, (d) => [`${d.id}  ${named(d)}  item ${d.item}, asked by ${d.by}; failed ${d.failed}`, ...d.readings.map((r) => `  ${r.verdict}, by ${r.by}${r.second ? "" : ", who asked"}: ${r.why}`), "", d.whole].join("\n"));
     }
     case "status": return print(await api.get("status", rest[0] ? { model: rest[0] } : {}), printStatus);
-    case "import": return print(await api.post("import", { ...mapIn(need(rest[0], "a folder")), as_counted: args["as-counted"] === true }), (d) => `${d.forms} rows of tests, ${d.jobs} jobs, ${d.judged} verdicts and ${d.models} models${d.counted ? "; they count for the tests' present versions" : ", as history"}`);
+    case "import": return print(await api.post("import", { ...mapIn(need(rest[0], "a folder")), as_counted: args["as-counted"] === true }), (d) => `${d.forms} rows of tests, ${d.jobs} jobs, ${d.judged} verdicts and ${d.models} models${d.counted ? "; they count for the tests' present versions" : ", as history"}${d.own ? `; ${d.own} rows are this store's own answers (file: store), and are passed over` : ""}`);
     case "export": { const map = await api.get("export"); mapOut(need(rest[0], "a folder"), map); return print({ forms: map.forms.length, jobs: map.jobs.length, judged: map.judged.length }); }
     case "limit": return print(await api.post("limit", { provider: need(rest[0], "a provider"), amount: amount(rest[1]), ...(args["at-once"] ? { at_once: Number(args["at-once"]) } : {}) }), (d) => `${d.provider}: ${dollars(d.remains)} left of ${dollars(d.most)}; ${d.at_once} may ask at once`);
     default: console.error(USAGE); process.exitCode = 2;

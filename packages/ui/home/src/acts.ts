@@ -325,6 +325,8 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   before_deletion: onIt("docket"),
   capture_address: at("add"),
   change_password: at("account"),
+  // An escalation is paused, resumed, stopped and reopened on Matter, where it stands with all it is about.
+  change_pursuit: onIt("matter"),
   change_standing: onIt("ask"),
   check_case: onDraft("case"),
   check_domain: at("team"),
