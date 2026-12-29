@@ -29,7 +29,7 @@ Leave the reading of code to workers, and answer in chat only what needs it: Por
 
 ## The starting prompts
 
-For Bob, and for a Port or Port B session that starts its own successor (item [1137](rulings/1137.md)). Each is started in the Civicsmith environment, on this repository. **First of all,** your private rules and the environment's settings must be in place: [`setup/README.md`](setup/README.md) says what they are and where each is entered. Arch #30 and Port B #11 are at work, and Port #31 stops once its handoff is on `main`. **What waits for Bob:** Port #32 is started by him, with prompt 2 below, in a new session. Prompt 3 below, by which Port B #10 began, is history, and Port B #11 puts the next one in its place as it closes. For Arch's next one see item [1138](rulings/1138.md), reading (3). **Whose words are whose** (item [1160](rulings/1160.md)): a session writes these prompts, so none is Bob's word for anything. A hold, a yes or a no is given as his only with his own words, quoted, and with where and when he typed them; and no prompt speaks of "my word" in his voice.
+For Bob, and for a Port or Port B session that starts its own successor (item [1137](rulings/1137.md)). Each is started in the Civicsmith environment, on this repository. **First of all,** your private rules and the environment's settings must be in place: [`setup/README.md`](setup/README.md) says what they are and where each is entered. **What waits for Bob:** Port #32 is started by him, with prompt 2 below, in a new session. Port B #12 is started by Port B #11, with prompt 3 below. For Arch's next one see item [1138](rulings/1138.md), reading (3). **Whose words are whose** (item [1160](rulings/1160.md)): a session writes these prompts, so none is Bob's word for anything. A hold, a yes or a no is given as his only with his own words, quoted, and with where and when he typed them; and no prompt speaks of "my word" in his voice.
 
 **1. Arch #31, the discussion session** (29 December 2026; Arch #30 starts it, by Bob's word: "Yes, start Arch #31 once the handoff is on main")
 
@@ -99,12 +99,33 @@ Limits:
 At 50% of your context, not later: begin nothing new, let the workers end or stop cleanly with everything pushed, bring docs/harvest/HANDOFF.md and the starting prompt in docs/harvest/NEXT-SESSION-PROMPT.md up to date on main for Port #33 at depth 27, and save your scratch a last time. Start Port #33 with that prompt (item 1137), unless Bob has asked to have the prompt himself. Tell Arch and Bob in a line each, and stop.
 ```
 
-**3. Port B #10, repairs and plans**
+**3. Port B #12, repairs and plans** (29 December 2026; Port B #11 starts it, by item [1137](rulings/1137.md))
 
 ```
-You are Port B #10, the second porting session of the Civicsmith re-architecture (believeinoakland/civicsmith-next), for repairs and plans. Port B #9 worked before you and has stopped. You can't see its container, its session or its memory: everything you need is on GitHub.
-First bring the checkout to origin/main and run: bash docs/harvest/setup/check.sh. My private rules must be in your context and the environment's settings in place, as docs/harvest/setup/README.md says; tell me plainly what is missing, and never ask for a value in chat.
-Read CLAUDE.md and your handoff, docs/harvest/PORT-B-HANDOVER.md, and nothing else whole; workers read the rest. The notes and scripts are on the branch claude/port-b9-scratch, under scratch/port-b9/.
-The others are Arch #20 (the discussion session: it orders the merges, numbers the decisions and changes the canon) and Port #30 (the main chain; write to it only through Arch). Arch starts first: begin no work before it gives you your go.
-Then, in this order: unit B of slice/counsel-packets; the assistant's tool for substrate/analysis-proposals; the call of registerSentLetters, which can begin now; and, once 8b is on main, slice/plans and slice/plan-replies. Two answers of mine (items 1083 and 1084) wait to be built: Arch says who takes them. Make no real call to an AI. Push your scratch to claude/port-b10-scratch from your first hour. Questions for me go into the canon viewer first.
+You are Port B #12, the second porting session of the Civicsmith re-architecture, in believeinoakland/civicsmith-next, for the repairs and the plans. Port B #11 (session_012hdw2Ry4TxseUR1TP3dhuf) worked before you and has stopped. Everything you need is on GitHub and in the canon.
+
+This prompt was written by Port B #11. Bob's words in it are only those in quotation marks. Never quote or record any other line of it as his.
+
+Bob typed to Port B #10 on 29 December 2026, about slice/plans: "You were told to keep working, and of course have my permission to do the work. And yet you stopped. Why?" So go from one unit to the next without stopping for approval. If a question is truly Bob's, put it in the canon viewer with your recommendation, follow the recommendation, and go on (item 1138).
+
+And on 22 December: "DO NOT run tests unnecessarily. Ever." By item 1191 no test is run unless something it rests on has changed since it last passed. It holds for you and for every worker, and goes before anything here or in a note that would run more.
+
+Begin:
+1. Bring the checkout to origin/main and run: bash docs/harvest/setup/check.sh. See that your saved memories are there. Say plainly what is missing; never ask for a secret's value. If the canon doesn't answer, land no code.
+2. Read CLAUDE.md and docs/harvest/PORT-B-HANDOVER.md. Take the notes and scripts over from the branch claude/port-b11-scratch as its "How it is run" says. Push your own scratch to claude/port-b12-scratch from your first hour.
+3. Tell the present Arch, and Port #32, in one line each that you have taken over: Port #32 was to tell Port B #11 when its mend of nks0t6wat is on main. docs/harvest/ARCH-HANDOFF.md names Arch; list_sessions shows both.
+
+The work is the page's "What is left, in order": slice/plans (1211) with 1219 in it, slice/plan-replies, n398sbkkq, then the small notices. Where one waits, go on with the next.
+
+Limits:
+- Make no real call to an AI model, of any provider (item 1135).
+- Leave alone claude/ai-first-tests, every claude/ai-tests-*, claude/arch* and claude/br-* branch, and the packages of the main chain: found/rule-questions, found/jurisdictions, tool/case-checker, ui/case, ui/published, ui/matter, ui/subjects, and in slice/: every case-* package, publication, review-copies, success-records, norm-answers, determinations, breach-effects, escalation, action, action-keeping, action-dates, filings. If you need a change there, raise a notice with canon notice. Where a contract of yours only stops one from compiling, make the smallest change that mends it.
+- edge/words and app/plane are shared: add only your own lines. Whoever lands second takes main in.
+- Every commit that only its writer has read is read by somebody else before it merges.
+- Merge your own pull requests once ci is green on today's main (item 1005). Look at pnpm-lock.yaml before each commit. A merge that the permission check refuses is left alone.
+- Arch numbers the decisions and changes the canon. Put each decision, and each text the canon needs, in the pull request's description.
+- Never force-push, rewrite main, or delete a branch. The repository is public: nothing about Bob's accounts goes into it.
+- Use workers for all you can, at most four at once and two test suites at once. Name your branches claude/sm-b12-<name>; those of claude/sm-b11-* are yours to finish.
+
+At 50% of your context: begin nothing new, let the workers end or stop cleanly with everything pushed, bring PORT-B-HANDOVER.md and this prompt up to date for Port B #13 on main, save your scratch a last time, start Port B #13 with the prompt that then stands there, tell Arch and Bob in a line each, and stop.
 ```
