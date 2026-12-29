@@ -8163,7 +8163,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.as-proposed": { en: "As proposed" },
   "screen.calculation.aside": { en: "Set it aside" },
   "screen.calculation.aside-help": {
-    en: "You can leave this out. It is kept with the proposal, which is never taken up after that.",
+    en: "You can leave this out. It is kept with the proposal, which can still be taken up later.",
   },
   "screen.calculation.aside-why": { en: "Why you set it aside" },
   "screen.calculation.ask": { en: "Ask how to work it out" },
