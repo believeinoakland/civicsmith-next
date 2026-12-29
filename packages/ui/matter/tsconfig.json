@@ -59,6 +59,9 @@
       "path": "../../slice/norm-answers"
     },
     {
+      "path": "../../slice/project-stances"
+    },
+    {
       "path": "../../slice/public-read"
     },
     {

@@ -2037,6 +2037,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1171** [What waits for the owner of an AI account, and an act of theirs can settle, is in their queue](rulings/1171.md). 29 December, a session, under Bob's delegation
 - **1172** [What finds the columns that tell who is on a list of private persons by race or the like is built, and nothing uses it yet](rulings/1172.md). 29 December, a session, under Bob's delegation
 - **1173** [Private material is matched to questions by every name but a government's](rulings/1173.md). 29 December, a session, under Bob's delegation
+- **1174** [A list of questions names words that the law gives no measure for as not looked at, beside what can be checked](rulings/1174.md). 29 December, a session, under Bob's delegation
 - **1176** [Which AI models Civicsmith learns and tests follows what teams come with](rulings/1176.md). 29 December, Bob
 - **1178** [A member can ask for the assistant's work in analysis, and the assistant can ask the program for a due date](rulings/1178.md). 29 December, a session, under Bob's delegation
 - **1179** [Speech to text isn't planned, and what was learned of it stays on record](rulings/1179.md). 29 December, Bob
@@ -2044,7 +2045,12 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1181** [Where an AI's provider marks its final answer, only that is the answer](rulings/1181.md). 29 December, Bob
 - **1182** [Rules 15 and 16 are told to an AI while it looks through the record too, and not only when it writes](rulings/1182.md). 29 December, Bob
 - **1183** [In the tests of AIs, an answer that the program failed and a reader has cleared counts as right](rulings/1183.md). 29 December, Bob
+- **1184** [An action's dates ask whether their law has ended only once their day is over](rulings/1184.md). 29 December, a session, under Bob's delegation
 - **1185** [Where a private person's race or the like is material to the case, the case may name that person beside it, where its owners say why](rulings/1185.md). 29 December, Bob
+- **1187** [Thanks name the rule that was followed, the part of it, and what wasn't looked at](rulings/1187.md). 29 December, a session, under Bob's delegation
+- **1188** [The page on an act shows what came of a breach, what put it right, and what the team does about it](rulings/1188.md). 29 December, a session, under Bob's delegation
+- **1190** [The members of a project see a request for work, and the first who takes it has it](rulings/1190.md). 29 December, Bob
+- **1191** [No test is run unnecessarily, and that must be true whenever he asks](rulings/1191.md). 29 December, Bob
 
 ### Leaning, not yet firm
 

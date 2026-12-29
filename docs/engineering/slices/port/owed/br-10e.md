@@ -16,7 +16,6 @@ Unit 10e of [`screens-answers.md`](../../contracts/screens-answers.md) §8: `ui/
 
 ## Owes
 
-- `ui/home`, the row of `change_pursuit`: once the escalation stands on Matter (10f).
 - `ui/subjects`, notices `n9f3syks1`, `nd2a8kndz`, `nsd1gjnzk`: reliance on a rule and an office outside it, which `substrate/norm-binding` doesn't hold yet (unit 7 of `held-to.md`).
 
 ## Must act

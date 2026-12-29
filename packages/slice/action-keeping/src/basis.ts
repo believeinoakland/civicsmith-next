@@ -3,11 +3,17 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
-import type { BreachStands, DeterminationHeld, NormShown } from "@civicsmith/slice-determinations";
+import type { DeterminationHeld, NormShown } from "@civicsmith/slice-determinations";
 import type * as C from "../contract.ts";
 import { judgedSeen, judgedWhole } from "./once.ts";
 import type { State } from "./state.ts";
 
+/** A norm whose outcome is told, with the part of it that this speaks of. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export const toldOf = ({ norm, portion, shows }: NormShown): C.NormTold => ({
+  ...{ norm, portion },
+  part: "by" in shows ? shows.part : null,
+});
 /** Whether a determination that a call sees leaves a norm out whole. Nothing of it tells that but that something is
  *  withheld, so its norms are counted against those there are. */
 export function leavesNormsOut(state: State, ctx: CallContext, judged: DeterminationHeld): boolean {
@@ -22,14 +28,12 @@ export function breachShown(
   judged: DeterminationHeld,
   isTold: (one: NormShown) => boolean,
   isToldWhole: () => boolean,
-): BreachStands | null {
+): C.BreachShown | null {
   const { is } = judged.standing;
   if (is !== "live") return { is };
   // Asked first, since it says that something is withheld.
   const isWhole = isToldWhole();
-  const norms = judged.norms.flatMap((one) =>
-    one.reads === "not_followed" && isTold(one) ? [{ norm: one.norm, portion: one.portion }] : [],
-  );
+  const norms = judged.norms.flatMap((one) => (one.reads === "not_followed" && isTold(one) ? [toldOf(one)] : []));
   if (norms.length > 0) return { is, norms };
   return isWhole ? { is: "no_breach" } : null;
 }
