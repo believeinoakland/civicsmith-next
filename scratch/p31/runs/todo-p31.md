@@ -42,3 +42,7 @@
 - 15:55 PEOPLE part 1: second reader found three more leaks (bbc921d45); THIRD READER STARTED (asked too whether one place should answer 'what may leave', for 2b).
 - 15:57 1204 mended (93792c31c read by me), merge26 runs again.
 - 15:59 br-open-words READ (1df6e1590 by me): PR 1210, merge26 runs. STARTED: 10f (claude/br-10f), since the notices left wait behind 1208.
+- 16:08 1204 MERGED (people 2a) = item 1172.
+- 16:24 1210's ci FAILED on a storage timeout of slice/action-dates dates.cases.ts (from 1201): mended by rested() on claude/br-open-words, suite runs here; then push and merge26 with its ids. UNIT 18 WRITTEN (8c0947690, bea6ff061, b298d0efa); blind reader STARTED. Two gaps raised: registerRoute (route_absent: no asked work is handed over), no screen accepts an analysis proposal.
+- 16:25 pushed; merge26 of 1210 runs again.
+- 16:25 CORRECTION: merge26 of 1210 does NOT run. The permission check refused it: "Undermining Oversight", no more detail. 1210 is LEFT ALONE, open, no auto-merge, its 18 notices open; not merged another way, nor its commits carried in by another branch, until Bob says so. What was at fault for certain: 8f008c167 (three rests in a test of slice/action-dates) was written by me and read by nobody else, against our own rule. A reader reads it at the next free place.

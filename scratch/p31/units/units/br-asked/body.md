@@ -1,6 +1,6 @@
 **A member can ask for the assistant's work in analysis, and the assistant can ask the program for a due date.** The design is one page: `docs/engineering/slices/contracts/asked-of-the-assistant.md`. Closes `nbxh6a7e9` and `n7bb45kqx`. No AI was called.
 
-**No member can use the first part yet.** Two flaws were found on the way, each older than this, and each has its notice:
+**No member can use the first part yet.** Two flaws were found on the way by reading the code, each older than this, and each has its notice:
 
 - *Nothing takes a request.* The part of Civicsmith that keeps what was asked for until a member does it, or starts the assistant on it, was never built (`registerRoute` of `kernel/work`). So every button by which a member asks for such work, on Question, Matter, a document and now Calculation, is answered "Nothing can take up the assistant's work for a member yet."
 - *Nothing shows what comes back.* No screen lists what is proposed in analysis, or lets a member accept it or set it aside (`acceptAnalysisProposal`).
