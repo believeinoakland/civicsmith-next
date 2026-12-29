@@ -36,6 +36,8 @@ import {
 } from "./case-seen.ts";
 import { OPS } from "./ops.ts";
 import { asked, biasOf, courtOver, documentAmong, line, small, unreadSaid, valueIn, way } from "./parts.ts";
+import { isOfDrawn } from "./rules-seen.ts";
+import { actInCase, ruleCalled } from "./rules-stated.ts";
 
 /** Under which heading of this page each thing is mended that is mended here. */
 const HERE: Readonly<Partial<Record<Fault["check"], Phrase>>> = {
@@ -83,21 +85,75 @@ export function placeSaid(fault: Place, facts: Evidence | null, named: (finding:
   );
 }
 
-export function faultRow(view: CaseView, fault: Fault, nth: number, says: View | null): View {
+/** The facts that a fault's places are of, and whether they hold for its rules too. */
+type PlacesOf = { readonly facts: Evidence | null; readonly areRulesSame: boolean };
+/** Those of a check of the draft are taken in the evidence of its copy: none while that isn't drawn or a finding of it
+ *  moved since, and no rule where the check speaks of others. */
+function placesDrawn(view: CaseView): PlacesOf {
+  const copy = valueIn(view.readings.copy)?.copy;
+  const isSame = copy?.drawn.drawn === true && copy.drawn.moved.length === 0;
+  const facts = isSame ? evidenceOf(view) : null;
+  const notices = valueIn(view.readings.check)?.given.notices ?? null;
+  return { facts, areRulesSame: isOfDrawn(valueIn(view.readings.draft), facts?.determinations ?? null, notices) };
+}
+/** Of a fault in what the case states of a rule, or of words that accuse: the rule, which leads to its act, and the
+ *  question, the document or the finding whose claim it is, by the facts that its places are of. */
+function statedPlace(
+  view: CaseView,
+  { of }: Extract<Fault, { readonly of: unknown }>,
+  { facts, areRulesSame }: PlacesOf,
+): View | null {
+  if (facts === null) return null;
+  const one = of.determination === null || !areRulesSame ? undefined : facts.determinations?.[of.determination];
+  const rule = of.rule === null ? undefined : one?.rules?.[of.rule];
+  const asks =
+    rule === undefined || "none" in rule
+      ? null
+      : (rule.questions.find((each) => each.question === of.question)?.asks ?? null);
+  const title = facts.materials?.find(({ sha256 }) => sha256 === of.material)?.title ?? null;
+  const claim = claimAt(facts, of.at);
+  if (claim === null && one === undefined && of.material === null) return null;
+  return line(
+    claim === null ? null : findingHere(view, claim),
+    rule === undefined ? null : ruleCalled(rule.citedAs, rule.portion),
+    one === undefined ? null : actInCase(one),
+    asks === null ? null : called(asks),
+    of.material === null ? null : title === null ? said("screen.document.a-document") : called(title),
+  );
+}
+/** The question whose claim holds words that accuse, by the path the check gives; `null` for any other place. */
+const claimAt = (facts: Evidence, at: string | null): string | null => {
+  const place = /^chain\[(\d+)\]\.claim$/.exec(at ?? "")?.[1];
+  return place === undefined ? null : (facts.chain?.[Number(place)]?.inquiry ?? null);
+};
+const isClaim = (fault: Fault): boolean => "of" in fault && /^chain\[\d+\]\.claim$/.test(fault.of.at ?? "");
+
+/** One fault. `prepared` are the facts of the prepared text, for a fault found in that, `null` where it isn't read. */
+export function faultRow(
+  view: CaseView,
+  fault: Fault,
+  nth: number,
+  says: View | null,
+  prepared?: Evidence | null,
+): View {
   const isUnmade = "unmade" in fault && fault.unmade;
   const words = said(codeWord("review-copies", fault.check));
   // Words that accuse are shown, so that whoever wrote them finds them.
   const at = "of" in fault ? { ...fault, name: fault.of.words } : fault;
-  const place = placeSaid(at, evidenceOf(view), (finding) => {
+  const place = placeSaid(at, prepared === undefined ? evidenceOf(view) : prepared, (finding) => {
     const question = questionByKey(view, finding);
     return question === null ? said("screen.case.a-finding") : findingHere(view, question);
   });
+  // What such a fault is of has places of its own, and nothing of these but the words that accuse.
+  const isPlaced = !("of" in fault) || fault.of.words !== null;
+  const places = prepared === undefined ? placesDrawn(view) : { facts: prepared, areRulesSame: true };
+  const stated = "of" in fault ? statedPlace(view, fault, places) : null;
   return row({
     key: `fault-${nth}`,
     mark: withIcon("clock"),
     words: isUnmade ? undetermined(words) : words,
-    beneath: isUnmade ? said("screen.case.check-unmade") : place,
-    says,
+    beneath: isUnmade ? said("screen.case.check-unmade") : line(isPlaced ? place : null, stated),
+    says: isClaim(fault) ? layout("stack", small(said("screen.case.rule-claim-again")), says) : says,
   });
 }
 
