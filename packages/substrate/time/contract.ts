@@ -124,6 +124,7 @@ import {
   eventsRemoved as eventsRemovedImpl,
   limitedTo as limitedToImpl,
   noHypothesisCited as noHypothesisCitedImpl,
+  ownDaysOf as ownDaysOfImpl,
   registerFollowReader as registerFollowReaderImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
   registerTimelineSource as registerTimelineSourceImpl,
@@ -1354,27 +1355,22 @@ export const eventsRemoved: (
 
 /** Takes the handle, the call's context and a dated fact's id, as an attestation names it (`AttestedBy`), and answers the
  *  dated fact as `datedFactsFor` does, whatever the call's class; or `null` where none is held or the call may not see
- *  its document. Read by the packages that show where an event's day comes from. */
+ *  its document. */
 // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
 export const datedFactOf: (time: Time, ctx: CallContext, id: DatedFactId) => DatedFact | null = datedFactOfImpl;
 
 /** A document set beside others in order (`statedOrder`), with the date a member says it was made or given out on, or
- *  `null` for none. That date is the member's word, which the package that asks holds and has checked; time keeps
- *  nothing of it. */
+ *  `null` for none: the member's word, which the package that asks holds and has checked. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 export type DocumentDated = { readonly document: DocumentId; readonly byMember: AsJson<DateTime> | null };
 
-/** Takes the handle, the call's context and the ids of the documents to be compared, and answers, whatever the call's
- *  class, how any two of them stand: whether the first is the earlier or the later by the dates they state of
- *  themselves, or `undetermined`, as is any pair with one that wasn't given. What counts is when a document was made or
- *  given out: the dates adopted, signed, entered, issued, published and edited, but for one marked stale. Like is
- *  compared with like: one is the later only where they state at least one such kind both, and in every kind they both
- *  state, each of its dates is wholly after each of the other's. Any other two are `undetermined`, one that the call may
- *  not see being as one that states no date. A member's date (`DocumentDated`) counts only while the document, as the
- *  call sees it, states none of those kinds unmarked; being of no kind, it is set beside each such date of the other, or
- *  beside the other's own member's date. When a document was captured never counts. The dates are read once, as they
- *  stand at this call, so what it answers with is asked in the same turn and never kept. Read by the packages that hold
- *  states of the same data. */
+/** Takes documents, and answers, whatever the call's class, which of any two is the earlier or the later by the dates
+ *  they state of themselves, or `undetermined`, as with one that wasn't given. What counts is when one was made or
+ *  given out (adopted, signed, entered, issued, published, edited), but for a date marked stale, never when it was
+ *  captured. One is the later only where both state one such kind, and in every kind both state each of its dates is
+ *  wholly after each of the other's; one that the call may not see states none. A member's date (`DocumentDated`) counts
+ *  only while the document, as the call sees it, states none, and is set beside each of the other's, or its member's date.
+ *  Ask in the same turn: the dates are read once. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:25jh66 — Comparison is three-valued: before, after or undetermined
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
@@ -1384,6 +1380,11 @@ export const statedOrder: (
   documents: readonly DocumentId[],
 ) => (first: DocumentId | DocumentDated, second: DocumentId | DocumentDated) => "earlier" | "later" | "undetermined" =
   statedOrderImpl;
+
+/** The one day on which each document was made or given out, in their order, by its own dates that `statedOrder` goes by;
+ *  `null` where they give none, two days or one not known to the day, and where the call may not see it. */
+export const ownDaysOf: (time: Time, ctx: CallContext, documents: readonly DocumentId[]) => readonly (string | null)[] =
+  ownDaysOfImpl;
 
 /** Takes the handle, the call's context and an event's id from outside, and answers the documents its attestations
  *  cite that the call may see (each dated fact's own passage and the passage stating the happening), each once, in
