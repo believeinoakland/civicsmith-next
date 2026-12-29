@@ -1,0 +1,9 @@
+# `b11-third`: a recorded change for every reading of a source's end
+
+## Met
+
+- `substrate/obligations`: a recorded change of an occurrence is told by what each reader's own documents say of the source, by the projects they are in. Who is told is kept with the change, and a later correction of the source no longer alters it.
+
+## Must act
+
+- `substrate/obligations` `transitionsOf` -> none: a comment. Whoever reads recorded changes is given them in the same form.
