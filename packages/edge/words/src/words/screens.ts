@@ -5789,7 +5789,7 @@ export const SCREEN_WORDS = {
     en: "A new password was chosen for this account by a reset link that {member} made:",
   },
   "screen.members.link-used-ask": {
-    en: "You may want to ask them in person whether they used it themselves.",
+    en: "You may want to ask {member} in person whether they did that themselves.",
   },
   "screen.members.look-at-leaving": { en: "See what stops if they leave" },
   "screen.members.look-at-leaving-means": {

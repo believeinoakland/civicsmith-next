@@ -301,7 +301,7 @@ const linksUsed = (view: Administering, who: string): View =>
               together(said({ key: "screen.members.link-used", values: { member: by } }), space, moment(at)),
             ),
           ),
-          paragraph(said("screen.members.link-used-ask")),
+          paragraph(said({ key: "screen.members.link-used-ask", values: { member: who } })),
         );
   });
 
