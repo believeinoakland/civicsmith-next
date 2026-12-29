@@ -381,8 +381,10 @@ export const markAttentionSeen: Op<
 // ---- what of it is in the queue ----
 
 /** What an item of a question to explore says: that it waits for today's answer; and what it would take: money that can
- *  be told whole, in one currency; else the calls; or that there is no estimate yet. */
-export type ExploringItemCode = "explore_today" | "estimate_money" | "estimate_calls" | "estimate_none";
+ *  be told whole, in one currency; else the calls; or that there is no estimate yet; and, of one asked before that was
+ *  kept, that it isn't known when. */
+export type ExploringItemCode =
+  "explore_today" | "estimate_money" | "estimate_calls" | "estimate_none" | "since_unknown";
 /** What an item of an account that stopped says: which it is, where it is the team's or the reader's own to know; or
  *  only that it is another owner's. */
 export type StoppedItemCode = "account_stopped" | "another_owners_stopped";
@@ -391,10 +393,11 @@ export type GatewayNameItemCode = "name_needed" | "since_unknown";
 
 /** What of `aiAttention` is put in the queue: of all that waits, what the caller can settle by an act, and nothing else.
  *  A limit reached, credit used up, an ending, a term or an old list is shown where the AI's settings are, and never
- *  here. Each is a To-do under its caller's own sight, told to a member's session alone, by the same reading as
- *  `aiAttention`, so it is there for as long as that says it waits and leaves once an owner has settled it. It is
- *  addressed to the administrators for the team's account, to a project's owners for the project's, and to the member for
- *  their own; and, but for a question to explore, is filed under the team's Civicsmith, that project, or no case.
+ *  here. Each is a To-do under its caller's own sight, told to a member's session alone, and leaves
+ *  once an owner has settled it, or `aiAttention` says no more that it waits. The first three are of an account that is
+ *  on: one that its owner switched off asks nothing of them here. An item is addressed to the administrators for the
+ *  team's account, to a project's owners for the project's, and to the member for their own; and, but for a question to
+ *  explore, is filed under the team's Civicsmith, that project, or no case.
  *
  *  *A question to explore today,* one for each account asked, due by the day's end, after which it is gone. It is about
  *  the question, by its words, and filed under it; whoever may not see the question is told nothing. It leaves by

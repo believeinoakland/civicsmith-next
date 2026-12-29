@@ -38,7 +38,7 @@ Consumer: `ai-use-upkeep`, once a day while counts are shared or a project is na
 | `src/choose.ts`, `explore.ts`, `calls.ts`               | The assistant's seam: whose account pays and with what room; exploring and testing a connection; a call's going out, its count and trouble |
 | `src/limits.ts`, `estimates.ts`, `totals.ts`, `days.ts` | What is used against a limit, of a plan's free amount and of a loan; estimates; sums; the team's days                                      |
 | `src/looks.ts`, `attention.ts`                          | A member's page and what was used; what waits for a caller                                                                                 |
-| `src/items.ts`                                          | What of that is in the queue, by the same reading                                                                                          |
+| `src/items.ts`                                          | What of that is in the queue, with no use added up                                                                                         |
 | `src/counts.ts`, `upkeep.ts`                            | The counts shared and their sending; a purged project taken out                                                                            |
 | `src/standing.ts`, `owners.ts`, `serving.ts`            | A member's place and whom a call acts for; an owner's key; the AIs an account serves                                                       |
 

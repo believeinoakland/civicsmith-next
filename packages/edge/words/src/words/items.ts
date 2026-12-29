@@ -59,6 +59,7 @@ export const ITEMS = {
       estimate_money: "It is estimated to cost {amount} {currency}.",
       estimate_calls: "It is estimated to take this many calls to the AI: {calls}. What they cost can't all be told.",
       estimate_none: "There is no estimate yet of what it would take.",
+      since_unknown: "It isn't known when this was asked.",
     },
   },
   ai_account_to_reconnect: {
@@ -88,7 +89,7 @@ export const ITEMS = {
     name: "An AI of your team's own needs a name at your hosting provider",
     says: {
       name_needed:
-        "Civicsmith couldn't tell your hosting provider of “{ai}”, so no account can use it with a key. Add it there yourself, then give its name here, or remove the AI.",
+        "Civicsmith can't tell your hosting provider of “{ai}”, so no account can use it with a key. Add it there yourself, then give its name here, or remove the AI.",
       since_unknown: "It isn't known since when.",
     },
   },

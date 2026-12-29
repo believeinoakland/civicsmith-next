@@ -14,6 +14,7 @@ import {
   reconnectAccount,
   setExploring,
   setLimits,
+  switchAccount,
 } from "@civicsmith/slice-ai-accounts";
 import { type OwnerGiven, switchRetests } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -206,6 +207,10 @@ export const Cases = casesObject({
       assert.deepEqual(await told(w.fay), [["The team's", [{ to: "administrators" }], words]]);
       assert.deepEqual(await told(ann), [["The harbor's", [{ to: "owners", project }], words]]);
       assert.deepEqual(await told(bob), [["Bob's own", [{ to: "member", member: "bob" }], words]]);
+      // Switched off it can pay for nothing, so nothing is asked.
+      await w.done(w.fay, switchAccount, { account: team.account, on: false });
+      assert.deepEqual(await told(w.fay), []);
+      await w.done(w.fay, switchAccount, { account: team.account, on: true });
       const [item] = await w.queued(ann);
       assert.deepEqual(
         [item?.case, item?.deadline, item?.detail.code, item?.raised, item?.door],

@@ -1,5 +1,5 @@
 // What of an account waits for its owners in the queue: the part of what `attention.ts` derives that its reader can
-// settle by an act, and nothing else. Both go by one reading under the caller's own sight, so they never differ.
+// settle by an act, and nothing else. Both are derived alike under the caller's own sight, so they never differ.
 import type { ProjectId } from "@civicsmith/kernel-authority";
 import {
   type AnyOp,
@@ -19,10 +19,9 @@ import {
 } from "@civicsmith/slice-ai-accounts";
 import { type Estimate, removeOwnAi, saveOwnAi } from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
-import { waitsFor } from "./attention.ts";
+import { toSettle } from "./attention.ts";
 import { OPS } from "./declare.ts";
 import { askedToday } from "./explore.ts";
-import { instantOf } from "./instants.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { accept, must } from "./outcome.ts";
 import { isSession } from "./owners.ts";
@@ -54,7 +53,7 @@ const EXPLORING = kind<C.ExploringItemCode>(
   "ai_exploring_asked",
   "ai-use-1",
   [answerExploring],
-  ["explore_today", "estimate_money", "estimate_calls", "estimate_none"],
+  ["explore_today", "estimate_money", "estimate_calls", "estimate_none", "since_unknown"],
 );
 const RECONNECT = kind("ai_account_to_reconnect", "ai-use-2", [reconnectAccount, removeAccount], ["connect_again"]);
 const WARNING = kind("ai_warning_to_accept", "ai-use-3", [acceptWarning, removeAccount], ["warning_to_accept"]);
@@ -110,33 +109,32 @@ function takes(estimate: Estimate): Item<C.ExploringItemCode>["detail"] {
     : { code: "estimate_calls", values: { calls: between(estimate.calls.low, estimate.calls.high) } };
 }
 
-/** An item, the first act named being its door and the rest its options, each on one thing. */
+/** An item, the first act named being its door and the rest its options, each on one thing. It rests on what it is
+ *  about. */
 function item<K extends string>(
   of: ItemKind<K>,
   acts: readonly [AnyOp, ...AnyOp[]],
   on: ItemRef,
-  rest: Whose &
-    Pick<Item<K>, "key" | "subject" | "summary" | "raised"> &
-    Partial<Pick<Item<K>, "detail" | "deadline">> & { readonly rests?: readonly ItemRef[] },
+  rest: Whose & Pick<Item<K>, "key" | "subject" | "summary" | "raised"> & Partial<Pick<Item<K>, "detail" | "deadline">>,
 ): Item<K> {
   const [first, ...others] = acts;
-  const { rests = [on], ...told } = rest;
+  const { kind: about, id } = rest.subject;
   return {
     kind: of,
     instances: [],
     detail: rest.summary,
-    basis: { rests, derivation: null },
+    basis: { rests: [{ kind: about, id }], derivation: null },
     door: [{ op: first, on }],
     options: others.map((op) => ({ op, on })),
     deadline: null,
-    ...told,
+    ...rest,
   };
 }
 
 /** Everything the caller can settle, each by a name that it keeps for as long as it waits and that the same trouble come
  *  again doesn't take. */
 async function itemsFor(state: UseState, ctx: CallContext): Promise<readonly Item[]> {
-  const { waits, accounts, catalog, days } = await waitsFor(state, ctx);
+  const { waits, accounts, catalog } = await toSettle(state, ctx);
   const owned = new Map(accounts.map((held) => [held.account, held]));
   const items: Item[] = [];
   for (const one of waits) {
@@ -181,7 +179,8 @@ async function itemsFor(state: UseState, ctx: CallContext): Promise<readonly Ite
       continue;
     }
     const by = held === undefined ? null : whose(ctx, held.owner);
-    if (held === undefined || by === null) continue;
+    // One its owner switched off asks nothing of them: what keeps it from serving is met as it is switched on.
+    if (held === undefined || by === null || !held.on) continue;
     const { name } = held;
     if (one.about === "reconnect" || one.about === "warning_changed") {
       const { since } = one;
@@ -203,19 +202,16 @@ async function itemsFor(state: UseState, ctx: CallContext): Promise<readonly Ite
       // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
       if (words === null) continue;
       const question = { kind: "question", id: one.question } as const;
+      const at = askedToday(state, held, one.day)?.at ?? null;
       items.push(
         item(EXPLORING, [answerExploring], on, {
           addressed: by.addressed,
           case: question,
           key: `${account} ${one.day}`,
           subject: { ...question, title: words },
-          rests: [question, on],
           summary: { code: "explore_today", values: { account: name } },
           detail: takes(one.estimate),
-          // One whose moment was not kept came some time in its day.
-          raised: {
-            at: askedToday(state, held, one.day)?.at ?? instantOf(days.between(one.day, one.day).begins),
-          },
+          raised: at === null ? { at, why: "since_unknown" } : { at },
           deadline: { day: one.day },
         }),
       );
