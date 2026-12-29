@@ -6,7 +6,16 @@ import { type createProject, type memberFacts, ownFacts, roster } from "@civicsm
 import { membersByHandle } from "@civicsmith/kernel-members";
 import { expungeFromAssistant } from "@civicsmith/slice-assistant";
 import { ASSETS } from "@civicsmith/ui-assets";
-import * as feed from "@civicsmith/ui-feed";
+import {
+  type AskedSays,
+  askedOfThing,
+  expungeAskedWords,
+  forwardAsked,
+  letGoAsked,
+  markItemsDone,
+  startAssistantOn,
+  takeAsked,
+} from "@civicsmith/ui-feed";
 import {
   type AskedMemory,
   type AskedView,
@@ -355,7 +364,17 @@ test("a refusal says its condition, then what to do next, tells its facts and na
 test("a reference is checked against the op it is of", () => {
   const refs = { ownFacts: opRef<typeof ownFacts>("own_facts"), roster: opRef<typeof roster>("rooster") };
   assert.deepEqual(misnamed(refs, { ownFacts, roster }), ["roster"]);
-  const asked = { ...feed, membersByHandle, expungeFromAssistant } as unknown as Parameters<typeof misnamed>[1];
+  const asked = {
+    askedOfThing,
+    expungeAskedWords,
+    expungeFromAssistant,
+    forwardAsked,
+    letGoAsked,
+    markItemsDone,
+    membersByHandle,
+    startAssistantOn,
+    takeAsked,
+  } as unknown as Parameters<typeof misnamed>[1];
   assert.deepEqual(misnamed(ASKED_OPS, asked), []);
 });
 
@@ -380,7 +399,7 @@ test("work asked for says at its button who has it and how it stands, and offers
         memory: { askedWork: { ...NOTHING_ASKED, gone: gone as AskedMemory["gone"] } },
         remember: () => {},
       },
-      shows as readonly feed.AskedSays[],
+      shows as readonly AskedSays[],
     );
     if (view === null) return null;
     const said = keysIn(view).filter((key) => /^(item\.|screen\.shell\.)/.test(key));

@@ -10410,7 +10410,7 @@ export const SCREEN_WORDS = {
   "screen.more.purpose": { en: "The other places in Civicsmith." },
   "screen.more.says": { en: "The places that the tabs at the foot of a phone don't hold." },
   "screen.shell.asked-anothers": { en: "Another member has it." },
-  "screen.shell.asked-besides": { en: "What else was asked for about this" },
+  "screen.shell.asked-besides": { en: "Work asked for about this" },
   "screen.shell.asked-copies": {
     en: "The assistant's work for these members holds a copy: {members}. It goes a day after that work ends, and only they can remove it sooner.",
   },

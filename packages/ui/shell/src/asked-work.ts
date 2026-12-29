@@ -5,8 +5,16 @@ import { codeWord, itemKindWords } from "@civicsmith/edge-words";
 import type { membersByHandle } from "@civicsmith/kernel-members";
 import type { ExpungeGround } from "@civicsmith/kernel-store";
 import type { expungeFromAssistant } from "@civicsmith/slice-assistant";
-import type * as feed from "@civicsmith/ui-feed";
-import type { AskedShown } from "@civicsmith/ui-feed";
+import type {
+  AskedShown,
+  askedOfThing,
+  expungeAskedWords,
+  forwardAsked,
+  letGoAsked,
+  markItemsDone,
+  startAssistantOn,
+  takeAsked,
+} from "@civicsmith/ui-feed";
 import type * as C from "../contract.ts";
 import type {
   Arguments,
@@ -29,18 +37,17 @@ import { called, moment, said, together, written } from "./kit/words.ts";
 import { each, look, opRef, refreshed } from "./reach.ts";
 import { made } from "./view.ts";
 
-type Handles = Pick<
-  typeof feed,
-  | "askedOfThing"
-  | "expungeAskedWords"
-  | "forwardAsked"
-  | "letGoAsked"
-  | "markItemsDone"
-  | "startAssistantOn"
-  | "takeAsked"
-> & {
+/** Each by its name, so that no more of `ui/feed` counts for what rests on this. */
+type Handles = {
+  readonly askedOfThing: typeof askedOfThing;
+  readonly expungeAskedWords: typeof expungeAskedWords;
   readonly expungeFromAssistant: typeof expungeFromAssistant;
+  readonly forwardAsked: typeof forwardAsked;
+  readonly letGoAsked: typeof letGoAsked;
+  readonly markItemsDone: typeof markItemsDone;
   readonly membersByHandle: typeof membersByHandle;
+  readonly startAssistantOn: typeof startAssistantOn;
+  readonly takeAsked: typeof takeAsked;
 };
 /** The ops asked and pressed here, each once. */
 export const ASKED_OPS: { readonly [Name in keyof Handles]: RefOf<Handles[Name]> } = {
