@@ -1,6 +1,6 @@
 # Left
 
-- A blind reader, then the pull request (`body.md`; the unit's page is docs/engineering/slices/port/owed/br-filings-19.md).
-- Port B: `nbe4qx0x0`, as body.md says.
-- Open on slice/filings and not this unit's: `ndmzyet1e` (act-named), `n52ed6agt`, `n368fk50d`.
-- No case covers a document out of an archive, a receipt or a signature.
+- On merge: close n7j1r5m9k and n7y89bfr2 by this pull request, THEN raise copy-flaw.md (this folder) anew: `canon notice slice/filings sentLetters copy-flaw.md --kind flaw`. The canon joined it to n7j1r5m9k, whose closing would take it with it.
+- Port B: nbe4qx0x0, as body.md says. Leave it open.
+- Open on slice/filings and not this unit's: ndmzyet1e (act-named), n52ed6agt, n368fk50d.
+- No case covers a document out of an archive, a redacted copy, a receipt or a signature.

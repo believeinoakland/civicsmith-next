@@ -9,10 +9,12 @@ Mends `n7j1r5m9k` and `n7y89bfr2` of `slice/filings` (notices unit 19). By `c02x
 - one that holds a partner's signature to a text;
 - one of the same bytes as any of these, its redacted copy, or what it is the redacted copy of;
 - one that came in no other way than out of one, as an attachment. Evidence that also came in by itself is quoted as before;
-- a copy in a file of its own of what this action sent, or of an earlier version of its texts: the same words whole, and at most as much again beside them;
-- words of a reply that a letter sent before it in that action has too, as where the reply holds the letter beneath it. The office's own words in the same reply are quoted as before.
+- a copy in a file of its own of what this action sent, of what a text of any action sent, or of an earlier version of this action's texts: the same words whole, and at most as much again beside them;
+- words of a reply that a letter has too which may have come before it in that action, or which a text of another action sent, as where the reply holds the letter beneath it. The same holds of a redacted copy of the reply and of what was attached to it. A letter sent on the day of the reply counts, whichever was recorded first; one that is known to be later, and quotes the reply, doesn't. The office's own words in the same reply are quoted as before.
 
-**2. Exhibits.** A passage laid by a slip and laid anew since is no exhibit, in a text prepared before the mend too, while the statement's words stay the same. A passage that gave way is nothing to quote either. The file of an approval already given stays as it was approved.
+**2. Exhibits.** A passage laid by a slip and laid anew since is no exhibit, in a text prepared before the mend too, while the statement's words stay the same. A passage that gave way is nothing to quote either. The file of an approval already given stays as it was approved, and is what is sent. Such an approval isn't void: the page and the To-do of the member say that its basis moved, until they approve the text once more, which makes a file without that passage. What the old file gives away by it is the name of a document that may stand outside and the place in it, no words.
+
+**3. What the member is told.** The refusal in a letter now says what to do in the two new cases: where a document was recorded as sent by mistake, take that entry back and record the letter itself; where a reply repeats the letter's words, quote more of the reply (`edge/words`).
 
 **For `intake/withholding` nothing changes.** Which documents a passage may be taken out of is another question, since of a letter recorded without a text nothing is known that was filled in. It is given `lettersAsSent`, which answers as `sentLetters` did (`app/plane`, one line).
 
@@ -24,6 +26,11 @@ What Port B does next, in `src/accusing.ts`: have `quotable` answer `{ document,
 
 - A document recorded as what was sent is quoted no more though somebody else wrote it, as a news article the team passed on, or the minutes of a meeting at which a member spoke. Which words in it are whose can't be told.
 - An office that repeats the letter's very words as its own admission can't be quoted by those words alone. A longer quotation of the reply, with a word that the letter hasn't, stands.
-- What can't be told stays so: a copy, with other bytes, of a letter of another action, or a paper in the team's words that nothing in the record names as the team's.
+- What can't be told yet: a copy, with other bytes, of a letter that another action recorded without a text; and an article or minutes that repeat a sentence of the letter (a flaw report, which the canon has added to `n7j1r5m9k`; it is raised anew once that one is closed by this pull request). Nor a paper in the team's words that nothing in the record names as the team's.
+- A refusal may rest on a letter that the member can't see, of a hidden project: a document that such an action recorded as sent is refused as accusing, and nothing says why. The other way would let the team's own accusation out as a source's.
 
-Tests: one case each, in `accusing` and `stating`. Documents out of an archive, receipts and signatures are read in the code and have no case.
+Tests: one case each, in `accusing` and `stating`. Documents out of an archive, redacted copies, receipts and signatures are read in the code and have no case.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_012hdw2U9quhnYXN5Hy7uDbu

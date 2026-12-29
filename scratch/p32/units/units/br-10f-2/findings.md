@@ -14,3 +14,13 @@ Checked: check2.log (23 ran, 0 failed). Drawn dark at 1180 and light at 390: dra
 9. The forms for harm, and for whether it was put right (on main already), vanished as in 6: mended too (check3.log, 22 ran, 0 failed).
 Left as it is: a form for carrying, open on something replaced meanwhile, stands in the closed list of earlier ones; its words aren't lost and the program refuses it.
 Mends 5 to 9 have no test of their own; types and reading cover them.
+
+# Second reader (29 December 2026)
+Read: 7e7211410, 4a9dbbf96 whole; carrying.ts, successes*.ts, success-making.ts, harm.ts, figure-from.ts; success-records outcomes, expunging, words, moved, showed, for-cases (outcomes); case-checks slots and closing; case-judging determined (repeated outcomes); case-document outcomes.
+Nothing found in: the statement (judged again inside the transaction; the UI's id is the one `outcomeStands` gives); two at once and a retry (`already_carried`, in the transaction); withdrawn as an edition is published (comes to `published`); two rows of the same, one without words (only the other goes); one that fell after the case was prepared (`movedAfter`); `past` (only to who may act, only what they may see); who may act.
+Mended (51614405f):
+1. A form for a record, or a part of the harm, set out anew began with the earlier one's words; removed for good while it stood open, they were still shown and would have been recorded again. `goneForm` stands in its place.
+2. The list of words to remove left out, silently, carried words that couldn't be read: told.
+Tests added, two: a form stays when its record is replaced meanwhile, and shows no removed words (first reader's 6 and 9, and 1 here); what waits for a case on a later page of cases (first reader's 5). None for 7 and 8: their failure loses and shows nothing in a case.
+Left as it is: a carrying form open on something replaced meanwhile stands in the closed list of earlier ones; the program refuses it, and its words aren't lost.
+Checked: check4.log (5 ran, 0 failed).
