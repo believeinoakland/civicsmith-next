@@ -579,14 +579,19 @@ export const PLANE_PACKAGE: PackageDeclaration<"meaning"> = Object.freeze({
   tables: Object.freeze([]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([
+    AI_USE_PACKAGE.name,
+    ASSISTANT_PACKAGE.name,
     AUTHORITY_PACKAGE.name,
     BIAS_PACKAGE.name,
+    CONTRADICTION_PACKAGE.name,
+    CONTRADICTION_ACTS_PACKAGE.name,
     FOLLOWING_PACKAGE.name,
     IMPORT_PACKAGE.name,
     JUDGMENTS_PACKAGE.name,
     NORM_BINDING_PACKAGE.name,
     QUESTION_READING_PACKAGE.name,
     TIES_PACKAGE.name,
+    WIZARD_SCRIPTS_PACKAGE.name,
   ]),
 });
 /** Its name to the record in the projects' own scope, through which it reads what a project's bundles cite. */

@@ -8142,17 +8142,17 @@ export const SCREEN_WORDS = {
   "screen.calculation.ask-remark": { en: "Ask what this means" },
   "screen.calculation.ask-remarks": { en: "Ask what a remark means" },
   "screen.calculation.ask-remarks-says": {
-    en: "Each remark below has its own button. What you ask goes to your queue, for you to do. You must have switched on the assistant's suggestions in your settings.",
+    en: "Each remark below has its own button. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one. You must have switched on the assistant's suggestions in your settings.",
   },
   "screen.calculation.ask-says": {
-    en: "Ask which rows to count and how, from what you choose here and nothing else. What you ask goes to your queue, for you to do. You must have switched on the assistant's suggestions in your settings.",
+    en: "Ask which rows to count and how, from what you choose here and nothing else. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one. You must have switched on the assistant's suggestions in your settings.",
   },
   "screen.calculation.ask-table": { en: "A table it is worked out from" },
   "screen.calculation.ask-waits": { en: "What comes back waits for you under “What is proposed”, on the page" },
   "screen.calculation.ask-where": { en: "Not sure where the table is?" },
   "screen.calculation.ask-where-go": { en: "Ask where the table is" },
   "screen.calculation.ask-where-says": {
-    en: "Ask where the table stands in this file and what its columns are called. What you ask goes to your queue, for you to do. You must have switched on the assistant's suggestions in your settings.",
+    en: "Ask where the table stands in this file and what its columns are called. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one. You must have switched on the assistant's suggestions in your settings.",
   },
   "screen.calculation.begin": {
     en: "Read in a table from a document, then say what of it to count. Or hand in a spreadsheet of your own.",
@@ -13457,7 +13457,7 @@ export const SCREEN_WORDS = {
   "screen.matter.leave-form-means": { en: "Closes the form without recording anything." },
   "screen.matter.have-compared": { en: "Have the act compared with these rules first" },
   "screen.matter.have-compared-says": {
-    en: "A comparison sets out what each rule asks beside what was done, finds passages for its questions, and names what is still unanswered. It never says whether a rule was followed. What you ask goes to your queue, for you to do.",
+    en: "A comparison sets out what each rule asks beside what was done, finds passages for its questions, and names what is still unanswered. It never says whether a rule was followed. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one.",
   },
   "screen.matter.from-contradiction": { en: "The two that disagree" },
   "screen.matter.from-contradiction-says": {
