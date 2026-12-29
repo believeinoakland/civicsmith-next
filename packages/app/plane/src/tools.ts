@@ -316,6 +316,15 @@ const OWN_WORDS: readonly (readonly [op: unknown, parts: (args: Json, answer: Js
   ],
 ];
 
+/** What answers calculations, with the file of each that is a workbook, which it names by its digest alone: its words
+ *  are of whichever document holds that too. */
+// canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
+const WITH_WORKBOOK: readonly (readonly [op: unknown, files: (answer: Json) => readonly (string | null)[]])[] = [
+  [readWorkbook, (answer) => [textAt(answer, "capture")]],
+  [readCalculation, (answer) => [textAt(answer, "workbook")]],
+  [calculationsOf, (answer) => itemsOf(answer).map((one) => textAt(one, "workbook"))],
+];
+
 /** What looks for one thing of the registry through every document that this call may see, and at which level. By words,
  *  a run's search is no look, since the log keeps none of a run's words. */
 // canon:arfq6z — What each level's looks record
@@ -656,7 +665,8 @@ export function toolsGiven(known: Known, now: () => Instant): readonly ToolGiven
     reads: of,
     proposes: null,
   });
-  const apart = new Set([...PUBLISHED, ...OWN_WORDS.map(([op]) => op), ...LOOKS.map(([op]) => op)]);
+  const apart = new Set([...PUBLISHED, ...[...OWN_WORDS, ...WITH_WORKBOOK, ...LOOKS].map(([op]) => op)]);
+  const holding = (file: string | null) => (file === null ? [] : known.holding(file as Sha256Hex));
   const plain = new Set([...Object.values(LOOKS_OF).flat(), ...WITH_ITS_WORK].filter((op) => !apart.has(op)));
   return [
     ...[...plain].map((op) => reads(op, plainly(ofRecord))),
@@ -671,6 +681,9 @@ export function toolsGiven(known: Known, now: () => Instant): readonly ToolGiven
           look: null,
         };
       }),
+    ),
+    ...WITH_WORKBOOK.map(([op, files]) =>
+      reads(op, (args, answer) => plainly(ofRecord)(args, [answer, ...files(answer).flatMap(holding)])),
     ),
     ...LOOKS.map(([op, level]) =>
       reads(op, (args, answer) => ({
@@ -690,10 +703,7 @@ export function toolsGiven(known: Known, now: () => Instant): readonly ToolGiven
         reads: plainly(ofRecord),
         proposes: {
           ...{ ofProject, made, ...worded, open },
-          names: (sent) => {
-            const digest = file?.(sent) ?? null;
-            return ofRecord(sent, digest === null ? null : known.holding(digest as Sha256Hex));
-          },
+          names: (sent) => ofRecord(sent, holding(file?.(sent) ?? null)),
         },
       }),
     ),

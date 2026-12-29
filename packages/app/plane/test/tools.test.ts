@@ -5,6 +5,7 @@ import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { describeOp, type RunId } from "@civicsmith/kernel-ops";
 import { PART_USES, type ToolGiven } from "@civicsmith/slice-run-kinds";
 import { handOverJudge, WORK_TAKEN } from "../src/assisting.ts";
+import { counting, type IdStands } from "../src/named.ts";
 import { toolsGiven } from "../src/tools.ts";
 
 const [HELD, GONE, LATE] = ["INFO-2026-aaaaaaaaaaaaaaaa", "INFO-2026-bbbbbbbbbbbbbbbb", "INFO-2026-cccccccccccccccc"];
@@ -80,6 +81,23 @@ test("a table, by its key, and a file, by its digest, are of the documents they 
   const names = (proposal: JsonValue) => tool("propose_to_analysis").proposes?.names({ request: null, proposal });
   assert.deepEqual(names({ types: { table: TABLE, columns: [] } })?.documents, [HELD]);
   assert.deepEqual(names({ structure: { capture: FILE, extent: { whole: "file" }, header: [] } })?.documents, [HELD]);
+  // canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
+  assert.deepEqual(reads("read_workbook", { calculation: "CALC-1" }, { capture: FILE }).documents, [HELD]);
+  assert.deepEqual(reads("read_calculation", { calculation: "CALC-1" }, { workbook: FILE }).documents, [HELD]);
+});
+
+// canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
+test("of several ways to see a table, one stands for the rest only where it is open to everybody", () => {
+  const stand: { readonly [id: string]: IdStands } = { open: "open", limited: "held", gone: "gone" };
+  const way = (id: string, project: string | null = null) => ({
+    project: project as Id<string>,
+    ids: [id as Id<string>],
+  });
+  const counts = (...ways: ReturnType<typeof way>[]) => counting(ways, (id) => stand[id] ?? "gone");
+  const [open, limited, gone] = [way("open"), way("limited"), way("gone")];
+  assert.deepEqual(counts(limited, open), [open]);
+  assert.deepEqual(counts(way("open", OTHER), limited, gone), [way("open", OTHER), limited]);
+  assert.deepEqual(counts(gone), [gone]);
 });
 
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account

@@ -14,7 +14,7 @@ import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import { setTeamDescription } from "@civicsmith/kernel-instance";
 import { type CallContext, type Ops, registerAssistantGate } from "@civicsmith/kernel-ops";
 import { type Provenance, registerActReader } from "@civicsmith/kernel-provenance";
-import { heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
+import { heldAndVisible, originalsGone, type RecordHold } from "@civicsmith/kernel-record";
 import type { Clock } from "@civicsmith/kernel-store";
 import { registerRoute, type WorkKernel } from "@civicsmith/kernel-work";
 import { createAction } from "@civicsmith/slice-action";
@@ -109,7 +109,7 @@ import { OBLIGATIONS_WORK_KINDS } from "@civicsmith/substrate-obligations";
 import { ORGANISATIONS_WORK_KINDS } from "@civicsmith/substrate-organisations";
 import { THEME_PLACEMENT_WORK } from "@civicsmith/substrate-ties";
 import { TIME_WORK_KIND } from "@civicsmith/substrate-time";
-import type { Known } from "./named.ts";
+import { counting, type IdStands, type Known, type Way } from "./named.ts";
 import { ofJudging, ofRegisters } from "./tools.ts";
 
 /** A kind of work, whatever it asks and proposes, with the part of the assistant that it is. */
@@ -256,26 +256,18 @@ const HOUR = 60 * 60_000;
 /** The ids of what names no project where it is told of, though it is of one's work: an action, a text of one, and a
  *  determination. */
 const OF_A_PROJECT = /^(?:ACTN|OUTG|DETR)-/u;
-/** What tells of an id for what an answer's words are of. Of several ways to see one thing, one that is open to the team
- *  is given alone, as anybody sees the thing by it; where there is none, all that still stand are, since it isn't known
- *  by which of them it was seen. */
+/** What tells of an id for what an answer's words are of, by the ways that count (`counting`). */
 export function knownIds(read: Read): Known {
   const { record, whole, capturing, datasets, withholding, actions, filings, determinations, clock } = read;
-  type Way = { readonly project: Id<string> | null; readonly ids: readonly Id<string>[] };
-  /** The documents among some ids, each with what is known of it, `null` where it is held no longer. */
-  const factsIn = (ids: readonly Id<string>[]) => {
-    const documents = ids.filter((id) => parseId(INFORMATION_ID, id).ok);
-    return Array.from({ length: Math.ceil(documents.length / 200) }, (_, n) =>
-      documentFacts(capturing, documents.slice(n * 200, (n + 1) * 200)),
-    ).flat();
-  };
-  const isOpen = ({ project, ids }: Way) =>
-    project === null && factsIn(ids).every((facts) => facts !== null && facts.limitedTo === null);
-  const isHeldYet = ({ ids }: Way) => !factsIn(ids).includes(null);
-  /** The ways that count: one that is open to everybody, else those of which every document is held, else all. */
-  const counting = (ways: readonly Way[]): readonly Way[] => {
-    const [open, held] = [ways.find(isOpen), ways.filter(isHeldYet)];
-    return open !== undefined ? [open] : held.length > 0 ? held : ways;
+  const isHeld = (id: Id<string>): boolean => heldAndVisible(record, whole(), id).ok;
+  /** By what was read in a file that gave way nobody sees anything, and a way doesn't say in which file it was read, so
+   *  a document of which one did is never taken for open. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  const stands = (id: Id<string>): IdStands => {
+    if (!parseId(INFORMATION_ID, id).ok) return isHeld(id) ? "open" : "held";
+    const [facts = null] = documentFacts(capturing, [id]);
+    if (facts === null) return "gone";
+    return facts.limitedTo === null && originalsGone(record, id).length === 0 ? "open" : "held";
   };
   const alone = (ids: readonly Id<string>[]): Way => ({ project: null, ids });
   return {
@@ -285,13 +277,17 @@ export function knownIds(read: Read): Known {
           part.map(({ project, ids, stated }) => ({
             project,
             // Of what tells one thing, any one is enough.
-            ids: [...ids, ...stated.flatMap((told) => counting(told.map(alone)).flatMap((one) => one.ids))],
+            ids: [...ids, ...stated.flatMap((told) => counting(told.map(alone), stands).flatMap((one) => one.ids))],
           })),
+          stands,
         ),
       ),
     holding: (file) =>
-      counting(holdersOf(capturing, file).map(({ document }) => alone([document]))).flatMap(({ ids }) => ids),
-    isHeld: (id) => heldAndVisible(record, whole(), id).ok,
+      counting(
+        holdersOf(capturing, file).map(({ document }) => alone([document])),
+        stands,
+      ).flatMap(({ ids }) => ids),
+    isHeld,
     workOf: (id) => {
       if (!OF_A_PROJECT.test(id)) return null;
       const action = actionOf(actions, whole(), actionOfFiling(filings, id) ?? id);

@@ -13,11 +13,25 @@ export type Known = {
   readonly isHeld: (id: Id<string>) => boolean;
   readonly workOf: (id: Id<string>) => Id<string> | null;
   readonly goneLately: () => ReadonlySet<string>;
-  readonly behindKey: (
-    digest: Sha256Hex,
-  ) => readonly { readonly project: Id<string> | null; readonly ids: readonly Id<string>[] }[];
+  readonly behindKey: (digest: Sha256Hex) => readonly Way[];
   readonly holding: (file: Sha256Hex) => readonly Id<string>[];
 };
+
+/** One way by which a thing is seen: the project it was made in, `null` for none, and every id it takes. */
+export type Way = { readonly project: Id<string> | null; readonly ids: readonly Id<string>[] };
+/** How an id stands: a document open to everybody, with all that was ever read in it, or another thing that the record
+ *  holds, which is named and so judged by itself; one that is held otherwise, or of which that can't be told; or a
+ *  document held no more. */
+export type IdStands = "open" | "held" | "gone";
+/** The ways that count, of several to see one thing. One that is open to the team is given alone, as anybody sees the
+ *  thing by it; where there is none, all that still stand are, since it isn't known by which of them it was seen. */
+// canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
+export function counting(ways: readonly Way[], stands: (id: Id<string>) => IdStands): readonly Way[] {
+  const open = ways.find(({ project, ids }) => project === null && ids.every((id) => stands(id) === "open"));
+  if (open !== undefined) return [open];
+  const held = ways.filter(({ ids }) => ids.every((id) => stands(id) !== "gone"));
+  return held.length > 0 ? held : ways;
+}
 
 /** Any id of the record's grammar, whatever its kind. */
 const ANY_ID = /^[A-Z]{2,}-\d{4}-[a-z0-9]+(?:-[a-z0-9]+)*$/u;
