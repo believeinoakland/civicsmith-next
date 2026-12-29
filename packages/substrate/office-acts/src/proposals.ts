@@ -70,12 +70,12 @@ export async function proposeRun(
   }
 }
 
-/** What an open proposal's row proposes, where the call may see it but for its act: its project, its document as it was
+/** What a proposal's row proposes, where the call may see it but for its act: its project, its document as it was
  *  read, and its words. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 function proposedIn(ctx: CallContext, sight: Sight, row: Row | undefined): C.StatementProposal | null {
-  if (!isOpen(row)) return null;
+  if (row === undefined) return null;
   const project = textOrNull(row.project);
   if (project !== null && !seesProject(ctx, project)) return null;
   const proposal = json<C.StatementProposal | null>(row.proposal);
@@ -87,7 +87,7 @@ function proposedIn(ctx: CallContext, sight: Sight, row: Row | undefined): C.Sta
 /** The open proposal held under an id, where the call may see all it names, its act among it; else `null`. */
 async function openProposal(state: ActsState, ctx: CallContext, id: string): Promise<C.StatementProposal | null> {
   const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id}`);
-  const proposal = proposedIn(ctx, sightOf(state, ctx), row);
+  const proposal = isOpen(row) ? proposedIn(ctx, sightOf(state, ctx), row) : null;
   if (proposal === null) return null;
   return typeof (await actsThere(state, ctx)(proposal.act)) === "string" ? null : proposal;
 }
@@ -101,13 +101,13 @@ export async function openRun(
   const args = parseOpenProposalsAsked(input);
   if (!args.ok) return args;
   const { request, after, limit } = args.value;
+  const sight = sightOf(state, ctx);
   let position = 0;
   if (after !== null) {
-    const [row] = state.rows(sql`SELECT seq FROM ${PROPOSAL} WHERE id = ${after}`);
-    if (row === undefined) return refuse("position_malformed");
+    const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${after}`);
+    if (row === undefined || proposedIn(ctx, sight, row) === null) return refuse("position_malformed");
     position = Number(row.seq);
   }
-  const sight = sightOf(state, ctx);
   const there = actsThere(state, ctx);
   const items: OpenProposal<C.StatementProposal>[] = [];
   for (const row of state.rows(

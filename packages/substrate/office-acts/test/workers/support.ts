@@ -36,11 +36,14 @@ import { registerPassageReader } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
+  cascade,
   createRecord,
   declareBundleType,
+  declareMechanicalOperation,
   deleteBundle,
   expungeHistory,
   heldAndVisible,
+  type MechanicalOperation,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -49,6 +52,7 @@ import {
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
+  replaceOriginal,
 } from "@civicsmith/kernel-record";
 import {
   bindSchedulerPackage,
@@ -268,7 +272,7 @@ const documentType = value(
 /** Fakes of what the composition root gives this package, which a case changes. */
 export type Fakes = {
   /** Whether a document's text holds words: it does, until a case says otherwise. */
-  texts: (words: string) => boolean | null;
+  texts: (words: string) => boolean | null | Promise<boolean | null>;
   /** The documents whose text is kept inside the team. */
   readonly kept: Set<string>;
 };
@@ -279,7 +283,11 @@ export type World = {
   readonly acts: OfficeActs;
   readonly caller: PackageOps;
   readonly scheduler: Scheduler;
-  readonly intake: { readonly store: PackageStore; readonly hold: RecordHold };
+  readonly intake: {
+    readonly store: PackageStore;
+    readonly hold: RecordHold;
+    readonly replaces: MechanicalOperation;
+  };
   readonly ctx: Contexts;
   readonly fakes: Fakes;
 };
@@ -318,6 +326,7 @@ export async function world(state: DurableObjectState): Promise<World> {
   const dimensions = createDimensions();
   const intakeStore = value(bindPackage(store, INTAKE));
   const intakeHold = value(bindRecordPackage(kernel, stores.corpus, INTAKE, [documentType]));
+  const replaces = value(declareMechanicalOperation(intakeHold, "replace_file", ["last_updated"]));
   const provenance = value(
     startProvenance(
       value(bindPackage(store, PROVENANCE_PACKAGE)),
@@ -505,7 +514,8 @@ export async function world(state: DurableObjectState): Promise<World> {
     assistant: value(await admitCaller(ops, "assistant")),
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
-  return { clock, acts, caller, scheduler, intake: { store: intakeStore, hold: intakeHold }, ctx, fakes };
+  const intake = { store: intakeStore, hold: intakeHold, replaces };
+  return { clock, acts, caller, scheduler, intake, ctx, fakes };
 }
 
 /** Calls an op as the caller package, as the context given (Ann's by default), with arguments from outside. */
@@ -727,6 +737,22 @@ export async function expunged(w: World, bundle: string): Promise<void> {
         value(deleteBundle(docs, tx, w.ctx.ann, { bundle: of, base, reason: "It may not be held." }));
         const ground = { ground: "unlawful_to_hold" } as const;
         return expungeHistory(docs, tx, w.ctx.ann, { bundle: of, versions: "every", ground, hold });
+      }),
+    ),
+  );
+}
+
+/** Puts a copy without a passage in the place of a document's file, as follows the expunging of another document. */
+export async function givesWay(w: World, document: string, follows: string): Promise<void> {
+  const { hold: docs, store, replaces: operation } = w.intake;
+  const bundle = document as Id<string>;
+  const by = { producedBy: { component: pkg("slice-intake"), version: "1.0.0" }, actor: actor("ann") };
+  const file = { held: "large", path: "copy.bin", sha256: sha256(crypto.randomUUID()), bytes: 900 } as const;
+  await askHold(store, { form: "bundle", bundle }, (hold) =>
+    value(
+      transact(store, by, (tx) => {
+        value(replaceOriginal(docs, tx, w.ctx.ann, { bundle, follows: follows as Id<string>, file, operation, hold }));
+        return cascade(docs, tx, w.ctx.ann, { cause: "source_status", source: bundle });
       }),
     ),
   );
