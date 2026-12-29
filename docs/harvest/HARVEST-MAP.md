@@ -2088,6 +2088,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1225** [The pages of a rule, an office and a duty show and take what items 1212 and 1213 record](rulings/1225.md). 29 December, a session, under Bob's delegation
 - **1227** [What only the AI has suggested speaks against a claim is shown to the owners before they sign, and the case doesn't mention it](rulings/1227.md). 29 December, Bob
 - **1228** [A suggestion that was set aside stays visible in the project, marked and in a place of its own, and counts for nothing there](rulings/1228.md). 29 December, Bob
+- **1229** [How a suggestion that was set aside is kept, shown and taken up later](rulings/1229.md). 29 December, a session, under Bob's delegation
 - **1230** [Whether an office was part of a body on a day is answered from the lines that the record holds](rulings/1230.md). 29 December, a session, under Bob's delegation
 - **1231** [What an office's acts are measured by, and which of these numbers may leave the team](rulings/1231.md). 29 December, a session, under Bob's delegation
 - **1232** [Every kind of suggestion that is set aside stays visible in the project, a member's as well as an AI's](rulings/1232.md). 29 December, Bob
@@ -2098,6 +2099,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1237** [A placement in a theme that was set aside is proposed again only where the theme's test or the document has changed since](rulings/1237.md). 29 December, Bob
 - **1238** [Of what a member asks of the public registers for a project, only a search in their own words stays theirs alone](rulings/1238.md). 29 December, a session, under Bob's delegation
 - **1239** [Before a case is signed, an owner decides on each AI suggestion against a claim that nobody has taken up](rulings/1239.md). 29 December, Bob
+- **1241** [A power of an office has a page of its own, with the acts that used it and what documents say of each](rulings/1241.md). 29 December, a session, under Bob's delegation
+- **1244** [Before a case is signed, the owners also decide on each other answer that an AI suggested to the same question, and say whether it speaks against the claim](rulings/1244.md). 29 December, Bob
+- **1245** [In the tests of AIs, three marks that counted a right answer as wrong are put right, and two questions are made plainer](rulings/1245.md). 29 December, Bob
 
 ### Leaning, not yet firm
 
