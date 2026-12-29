@@ -1990,6 +1990,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1123** [The AI tests' results are kept in the store, the tests of all 41 jobs are confirmed, and one workflow for each model runs what is missing, from several accounts at once](rulings/1123.md). 28 December, Bob
 - **1124** [The store for the AI tests is built into the canon's own system, and its code goes on `main`](rulings/1124.md). 28 December, Bob
 - **1125** [An AI may determine that a rule was broken, as a proposed interpretation with all the evidence for and against, which a member must explicitly agree to](rulings/1125.md). 28 December, Bob
+- **1126** [Rule 14 of those every AI is told has new words, so that an AI may propose that a rule was broken, and it is told while the AI looks too](rulings/1126.md). 29 December, Bob
 
 ### Leaning, not yet firm
 

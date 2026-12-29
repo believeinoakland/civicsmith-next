@@ -67,7 +67,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - One rule for all figures: held as the source wrote them, judged when used, at the resolution asked for (714).
 - Where the better document is held, a lesser one comes in with a reason, and is never refused (715).
 - No act removes a whole follow, watch, request or sweep: its address is public (716).
-- A person is looked into like any other party; the caution is in the reporting. The 24 rules every AI is told are approved (461, 1094); new words for rule 14 wait for him (`q2wntteky`). Not decided: a watch on a person (`008bcy`).
+- A person is looked into like any other party; the caution is in the reporting. The 24 rules every AI is told are approved (461, 1094, 1126). Not decided: a watch on a person (`008bcy`).
 - A personal key with a passphrase is the ordinary way to sign; a device is advised once, never required (450, 460).
 - A contract is one file with an outline (456); one over 100 KB is split before it is built (528).
 - AI programs outside Civicsmith are not its business (330).
