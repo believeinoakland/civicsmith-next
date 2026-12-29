@@ -253,7 +253,7 @@ export const Cases = casesObject({
       const theirs = await norm(w, "LP 303", undefined, city);
       const id = await determined(w, { event: act, office, findings: [asked], norms: [{ ...theirs }] });
       const line = async (limits: object = {}) => {
-        const { document } = await bring(w, "Offices of the city: the board.", limits);
+        const { document } = await bring(w, `Offices of the city: the board. ${JSON.stringify(limits)}`, limits);
         const its = await w.done("ann", recordLine, {
           ...{ kind: "part_of", from: office, to: city, role: null, capacity: null, title: null },
           valid: { valid: { from: "2010-01-01", to: "2030-12-31", precision: "day", zone: "America/Halifax" } },
