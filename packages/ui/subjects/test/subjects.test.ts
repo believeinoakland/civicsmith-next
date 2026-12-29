@@ -2572,7 +2572,21 @@ test("work in analysis is asked for from what the member chose, and for the proj
   });
   const begun = (memory: object) => ask({ memory, readings: { projects } } as never);
   assert.deepEqual(
-    begun({ source, table: { key: other, capture: null, columns: [], rows: 0, extent: null, vintage: null, supersededBy: null, unordered: null, by: "ana", ...UNSAID } })?.args(typing("How many?", null)),
+    begun({
+      source,
+      table: {
+        key: other,
+        capture: null,
+        columns: [],
+        rows: 0,
+        extent: null,
+        vintage: null,
+        supersededBy: null,
+        unordered: null,
+        by: "ana",
+        ...UNSAID,
+      },
+    })?.args(typing("How many?", null)),
     {
       project: null,
       ask: recipe({ tables: [other], documents: ["INFO-1"] }),
