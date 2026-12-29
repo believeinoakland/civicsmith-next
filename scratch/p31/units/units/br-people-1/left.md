@@ -6,3 +6,5 @@
 5. As the paper has it, 3a: rows of a register, names in the case's own words, titles and addresses, review copies of documents nobody looked through.
 6. The second reader's mends, bbc921d45, are read by somebody else: standingAt, askedBy, gathered (renditions covering.ts), coveredText, coversOf, textCopy (case-evidence material.ts), and case-checks' three callers.
 7. The third reader's mends, eb2b7679c, are read by somebody else before the merge: withheldIn and the filter in coveredText, mayHoldPart/cellsOf (letters.ts), placesKey with the reading (covering.ts, carrying.ts), lookedAt (case-evidence material.ts, without a test). See findings-3.md, also for what 2b should begin with.
+
+8. 825e5ceec and 8e22fc7ab (a copy's text is read from its own file) are read by somebody else before the merge: see account-text.md. Points 6 and 7 are largely gone with it: what is left of them to read is placesKey, askedBy, gathered, coversOf, lookedAt.

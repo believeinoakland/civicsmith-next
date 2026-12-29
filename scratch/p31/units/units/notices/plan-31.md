@@ -1,5 +1,29 @@
 # The plan for the open notices, brought up to date
 
+**At 17:20 UTC, 29 December 2026, for Port #32; this part governs over all below, which is as it was at 14:00.** 471 notices are open. Open now, by the pages of the units:
+
+| Unit | Open | How it stands |
+|---|---|---|
+| 1 to 5, 7 | 0 | merged |
+| [6](unit-6.md) | 0 | merged, 1207 (item 1171) |
+| [8](unit-8.md) | 0 | merged, 1163 and 1201 (item 1168) |
+| [9](unit-9.md) | 1 | the thanks merged, 1216 (item 1187); `nmch2mazq` waits for the proposed determination |
+| [10](unit-10.md) | 36 | part 2a merged, 1204 (item 1172). Part 1 is 1208, to be read whole by somebody new. Then 2b, 3a, unit material-trait, unit act-named, 3b, 4 |
+| [11](unit-11.md) | 20 | with `n817c8gtv`; after unit 10 |
+| [12](unit-12.md) | 64 | with `nn6p5zymg`, before a first case |
+| [13](unit-13.md), [14](unit-14.md), [15](unit-15.md) | 33, 25, 1 | not begun |
+| [16](unit-16.md) | 0 | merged, 1192 (item 1162); its point 3 by Port B, 1196 (item 1166) |
+| [17](unit-17.md) | 0 | merged, 1206 (item 1170) |
+| [18](unit-18.md) | 0 | merged, 1213 (item 1178). What it brought up: `np97jx0rb` (asked work, claude/br-route, closed by its part 2), `nbdcscfsc` and `n6fgz3wrx` (claude/br-proposed) |
+
+- **Lists that ask about open words** (`spirit.md`, part 1) merged with 1210 (item 1174), its 18 notices closed. `np8wrzgqb` and `n3y4w6wx0` wait for part 2 of `spirit.md`.
+- **Before a first case,** besides units 10, material-trait and act-named: `nn6p5zymg` (unit 12), `njgrz556e` (with part 2b), `n0725y7e7` (with part 3a).
+- **100 are newer than the reading of 14:00** and sorted into no page, most of them from today's folds. Seen at a glance, not sorted: `ew2jnz` and `2d7jtz` (6) and the newer ones of `6mfsp9`, `k8jkfx`, `rjqgja`, `vdyj3p` belong by unit material-trait or unit 10; the flaws on `Event`, `idSpaces`, `actCalled`, `caseStating` and their like, with `s4een1`, by act-named; `nyh9e4`, `jghyy1`, `bw5c8w`, `mspk2c`, `3f5z5n`, `mhtmea` by the tests of AI models or Port B. In no unit: `n398sbkkq` (substrate/obligations), `nxm6pafvn` (slice/norm-answers).
+- **In D below,** 9b-3 and claude/br-law-ended are merged. `n0fpcbh05`, `nsjr4jfvt`, `n52ed6agt` and `nend0qhcz` are open still, for what act-named builds. 10f's first half is 1217 and closes none.
+- **In E below,** "Wait for Bob's word" is wrong: he has given it. The determination that is proposed and the reading of poor pages are built after the installer (item 1160), the report of a fault just before the first general release (1113). Only the two websites need him, since he alone can allow them (1104). `slice/plans` is being built (1211).
+
+---
+
 **Since: the check of close-now-31.md is done. 209 were closed, 198 of its 203 and 11 of Port B's; 12 came with item 1157; 440 notices are open now.** The table and the lists below are brought up to that; the rest is as it was read at 14:00.
 
 Read 29 December 2026, 14:00 UTC, on `origin/main` at da7a7e9d8 and in the canon: **637 notices were open** on 127 packages; **213 are newer than [plan.md](plan.md)** or on none of its pages. Nothing was run, closed or raised. Readings are a worker's, none of it Bob's words. The notices as fetched: `raw31/open.json`, `raw31/new.json`; the sorting as data: `raw31/sort.py`, `python3 raw31/write.py`.
