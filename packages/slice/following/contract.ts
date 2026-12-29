@@ -773,7 +773,7 @@ export type FollowWork = { readonly want: string; readonly project: string | nul
 export const FOLLOW_WORK: WorkKind<FollowWork, FollowProposal> = FOLLOW_WORKImpl;
 
 /** Takes what a member wants to be told of, and asks for a follow to be worked out, answering the request's id. It goes
- *  to the members' list of work, and nothing here starts a run. Admitted to a session of a member who holds contribute
+ *  to the member's route (`kernel/work`), and nothing here starts a run. Admitted to a session of a member who holds contribute
  *  and, where a project is named, has joined it. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export const askForFollow: Op<
