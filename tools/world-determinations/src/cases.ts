@@ -37,7 +37,7 @@ export const officeOf = (w: World, who: Who = "ann") => entity(w, "office", OFFI
 
 /** The rules with a list: `contracts`, that one over an amount is voted on first; `board`, the same of another board, by
  *  which one act can be judged beside it and come to something else; and `replies`, that a complaint is answered within
- *  ten days, and promptly, by which the evidence never shows that a rule was followed. */
+ *  ten days. */
 const LISTS = {
   contracts: "port-ellery-contracts-over-50000",
   board: "port-ellery-contracts-harbour-board",
