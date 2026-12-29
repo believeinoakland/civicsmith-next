@@ -1,0 +1,5 @@
+packages/ui/matter/src/making-from.ts:159 (waitingComparisons)  canon:dwfzth — An AI's comparison of an act against a norm never yields a breach, a verdict or a determination
+      now: An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal
+packages/ui/matter/src/making.ts:578 (askTheAssistant)  canon:dwfzth — An AI's comparison of an act against a norm never yields a breach, a verdict or a determination
+      now: An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal
+exit 0

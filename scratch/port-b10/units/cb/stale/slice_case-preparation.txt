@@ -1,0 +1,15 @@
+packages/slice/case-preparation/contract.ts:748 ((file))  canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+      now: A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+packages/slice/case-preparation/contract.ts:755 ((file))  canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+      now: A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+packages/slice/case-preparation/contract.ts:778 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/case-preparation/src/resting.ts:42 ((file))  canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+      now: A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+packages/slice/case-preparation/src/resting.ts:82 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/case-preparation/test/workers/resting.cases.ts:34 (Cases.a held case's findings can be rested on by who may see them, and whoever rests on one learns how it moved)  canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+      now: A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+packages/slice/case-preparation/test/workers/resting.cases.ts:94 (Cases.a document that a case void already states can be limited at once, though no look had written the void)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+exit 0

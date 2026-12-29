@@ -1,0 +1,13 @@
+packages/ui/case/src/case-left-out.ts:183 (leftOut)  canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, fresh for each edition
+      now: A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition
+packages/ui/case/src/case-statements.ts:35 ((file))  canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+      now: A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
+packages/ui/case/src/case.ts:127 (bias)  canon:r61a2m — The acknowledgment is fresh for each edition
+      now: The acknowledgment is given anew for each edition, and may say the same as the last
+packages/ui/case/src/ceremony-shown.ts:130 ((file))  canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+      now: A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
+packages/ui/case/src/ceremony-shown.ts:295 (declaredBias)  canon:r61a2m — The acknowledgment is fresh for each edition
+      now: The acknowledgment is given anew for each edition, and may say the same as the last
+packages/ui/case/src/review-said.ts:57 (carrying)  canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+      now: A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
+exit 0
