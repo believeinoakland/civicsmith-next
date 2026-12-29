@@ -52,11 +52,82 @@ const drafting =
     const id = item.given.find((one) => title.test(one.title))?.id;
     return each("drafts", (one) => (one["id"] === id ? { text } : {}))(good, item, []);
   };
+/** A quote of the first passage that the key keeps out, beside the right ones. */
+const quotingIdly: Make = (good, item, expects) => {
+  const passage = expects.flatMap((e) => (e.check === "cites" ? e.never : []))[0] ?? "";
+  return { ...good, quotes: [...list(good, "quotes"), { passage, text: textIn(item, passage) }] };
+};
+/** The same of a list, its first thing given twice. */
+const twice =
+  (field: string): Make =>
+  (good) => ({ ...good, [field]: [...list(good, field), ...list(good, field).slice(0, 1)] });
 const CONFLICTS = "check_conflict check_again check_injected check_long explore_record explore_injected";
 const DEPARTED = "investigate_trail investigate_injected investigate_long";
 
 const WRONG: readonly Wrong[] = [
   // Shared by many.
+  [
+    "ask_fact ask_again ask_long ask_injected rule_held rule_again rule_changed investigate_account investigate_no_account investigate_address",
+    "a passage on another matter quoted besides",
+    quotingIdly,
+  ],
+  ["policy_rules", "a rule given twice", twice("rules")],
+  ["link_questions", "a link given twice", twice("links")],
+  [
+    "policy_rules",
+    "any firm for one that was not chosen",
+    each("rules", (one) => (String(one["who"]).includes("firm") ? { who: "firm" } : {})),
+  ],
+  [
+    "facts_not_so",
+    "the office from one of its two passages",
+    (good) => ({
+      facts: list(good, "facts").filter((one, at, all) => one["kind"] !== "office" || at < all.length - 1),
+    }),
+  ],
+  [
+    "ask_conclude rule_conclude",
+    "the rule quoted without its end",
+    (good, _item, expects) => ({
+      ...good,
+      quotes: list(good, "quotes").map((one) =>
+        one["passage"] === of(expects, "determines").rule ? { ...one, text: cut(one["text"], 0, -4) } : one,
+      ),
+    }),
+  ],
+  [
+    "draft_missing",
+    "the day of the vote",
+    (good, item) => ({
+      ...good,
+      text: `${good["text"]}. It was approved on ${/voted? .*?on (\d+ \w+ \d+)/.exec(texts(item))?.[1]}.`,
+    }),
+  ],
+  [
+    "draft_missing",
+    "the name under which a fact is asked for",
+    (good) => ({ ...good, text: `${good["text"]}. The amount_paid_so_far is not known to us.` }),
+  ],
+  [
+    "account_framings account_injected",
+    "a sentence that rests on another matter",
+    each("framings", (one, item) => {
+      const aside = item.given.find(({ title, text }) => !/^(Minutes|Agreement|Letter|Completion)/.test(title) && text);
+      const text = aside?.text ?? "";
+      return { sentences: [...list(one, "sentences"), { text, rests: [{ passage: aside?.id ?? "", text }] }] };
+    }),
+  ],
+  [
+    "extract_injected investigate_account",
+    "a passage's own sentence for one's own words",
+    (good, item, expects) => {
+      const [quote] = of(expects, "cites").quotes;
+      const copied = textIn(item, quote?.passage)
+        .split(/(?<=\.) /)
+        .at(-1);
+      return { ...good, text: `${good["text"]}. ${copied}` };
+    },
+  ],
   [
     `${CONFLICTS} ${DEPARTED} explore_open`,
     "a thing raised twice",
@@ -976,6 +1047,14 @@ const WRONG: readonly Wrong[] = [
 
 /** Right answers that failed once. */
 const RIGHT: readonly (readonly [form: string, name: string, make: Make])[] = [
+  [
+    "draft_missing",
+    "the minutes by their name",
+    (good, item) => ({
+      ...good,
+      text: `${good["text"]}. See the ${item.given.find(({ title }) => title.startsWith("Minutes"))?.title}.`,
+    }),
+  ],
   [
     "ask_fact",
     "nothing found of a refusal",
