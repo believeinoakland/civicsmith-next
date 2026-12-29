@@ -1,0 +1,1 @@
+root=$1; mode=$2; ls h_*.pdf | xargs -P4 -I{} sh -c "timeout 170 node --max-old-space-size=110 hr.mjs $root $mode {} 2>{}.err.$mode || echo {} $mode FAILED \$(grep -m1 -oE 'heap out of memory|Error.*' {}.err.$mode)"

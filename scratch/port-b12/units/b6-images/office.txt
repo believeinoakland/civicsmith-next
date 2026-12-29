@@ -1,0 +1,45 @@
+attrs.docx clean: {"ok":true,"clean":false,"bytes":51581,"format":"docx","images":{"stripped":2,"unchanged":0}} 2186 ms rss 183 buffers 36
+attrs.docx find: {"ok":true,"found":[],"unread":[{"kind":"image","ref":"image 8ff889801f25","part":"8ff889801f253ecd1c2acfebf1d60cbe126402f322f7bfd67097c1caaaae73a2"},{"kind":"image","ref":"image a 784 ms rss 123 buffers 4
+attrs.docx redact: FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+manifest.odt clean: {"ok":false,"code":"not-a-cleanable-format","detail":"odf-mimetype-not-stored"} 271 ms rss 107 buffers 0
+manifest.odt find: {"ok":false,"code":"file_unreadable","detail":"damaged","place":null,"shownAt":[]} 381 ms rss 104 buffers 0
+manifest.odt redact: {"ok":false,"code":"file_unreadable","detail":"damaged","place":null,"shownAt":[]} 385 ms rss 109 buffers 0
+manifest2.odt clean: {"ok":false,"code":"not-a-cleanable-format","detail":"odf-mimetype-not-stored"} 280 ms rss 106 buffers 0
+manifest2.odt find: {"ok":false,"code":"file_unreadable","detail":"damaged","place":null,"shownAt":[]} 368 ms rss 107 buffers 0
+manifest2.odt redact: {"ok":false,"code":"file_unreadable","detail":"damaged","place":null,"shownAt":[]} 377 ms rss 106 buffers 0
+rels.docx clean: {"ok":true,"clean":false,"bytes":94508,"format":"docx","images":{"stripped":2,"unchanged":0}} 2654 ms rss 232 buffers 60
+rels.docx find: {"ok":true,"found":[],"unread":[{"kind":"image","ref":"image 8ff889801f25","part":"8ff889801f253ecd1c2acfebf1d60cbe126402f322f7bfd67097c1caaaae73a2"},{"kind":"image","ref":"image a 473 ms rss 114 buffers 2
+rels.docx redact: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+tags.docx clean: {"ok":true,"clean":false,"bytes":31644,"format":"docx","images":{"stripped":2,"unchanged":0}} 1638 ms rss 148 buffers 23
+tags.docx find: {"ok":true,"found":[],"unread":[{"kind":"image","ref":"image 8ff889801f25","part":"8ff889801f253ecd1c2acfebf1d60cbe126402f322f7bfd67097c1caaaae73a2"},{"kind":"image","ref":"image a 1731 ms rss 123 buffers 2
+tags.docx redact: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+text.docx clean: {"ok":true,"clean":false,"bytes":33218,"format":"docx","images":{"stripped":2,"unchanged":0}} 647 ms rss 170 buffers 35
+text.docx find: {"ok":true,"found":[],"unread":[{"kind":"image","ref":"image 8ff889801f25","part":"8ff889801f253ecd1c2acfebf1d60cbe126402f322f7bfd67097c1caaaae73a2"},{"kind":"image","ref":"image a 893 ms rss 174 buffers 4
+text.docx redact: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+types.docx clean: {"ok":true,"clean":false,"bytes":24300,"format":"docx","images":{"stripped":2,"unchanged":0}} 1072 ms rss 144 buffers 14
+types.docx find: {"ok":true,"found":[],"unread":[{"kind":"image","ref":"image 8ff889801f25","part":"8ff889801f253ecd1c2acfebf1d60cbe126402f322f7bfd67097c1caaaae73a2"},{"kind":"image","ref":"image a 1136 ms rss 151 buffers 14
+types.docx redact: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+cells.xlsx clean: {"ok":true,"clean":false,"bytes":64609,"format":"xlsx","images":{"stripped":1,"unchanged":0}} 1046 ms rss 151 buffers 43
+cells.xlsx find: {"ok":false,"code":"file_unreadable","detail":"damaged","place":null,"shownAt":[]} 4792 ms rss 193 buffers 37
+cells.xlsx redact: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+cells.xlsx workbook: TypeError: Cannot read properties of undefined (reading 'slice')
+merges.xlsx clean: {"ok":true,"clean":false,"bytes":51529,"format":"xlsx","images":{"stripped":1,"unchanged":0}} 1082 ms rss 139 buffers 33
+merges.xlsx find: {"ok":true,"found":[],"unread":[{"kind":"image","ref":"image 8ff889801f25","part":"8ff889801f253ecd1c2acfebf1d60cbe126402f322f7bfd67097c1caaaae73a2"}]} 1945 ms rss 123 buffers 2
+merges.xlsx redact: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+merges.xlsx workbook: TypeError: Cannot read properties of undefined (reading 'slice')
+strings.xlsx clean: {"ok":true,"clean":false,"bytes":51823,"format":"xlsx","images":{"stripped":1,"unchanged":0}} 810 ms rss 145 buffers 40
+strings.xlsx find: {"ok":true,"found":[],"unread":[{"kind":"image","ref":"image 8ff889801f25","part":"8ff889801f253ecd1c2acfebf1d60cbe126402f322f7bfd67097c1caaaae73a2"}]} 2291 ms rss 187 buffers 45
+strings.xlsx redact: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+strings.xlsx workbook: TypeError: Cannot read properties of undefined (reading 'slice')
+styles.xlsx clean: {"ok":true,"clean":false,"bytes":21327,"format":"xlsx","images":{"stripped":1,"unchanged":0}} 923 ms rss 121 buffers 19
+styles.xlsx find: {"ok":true,"found":[],"unread":[{"kind":"image","ref":"image 8ff889801f25","part":"8ff889801f253ecd1c2acfebf1d60cbe126402f322f7bfd67097c1caaaae73a2"}]} 1770 ms rss 145 buffers 17
+styles.xlsx redact: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+styles.xlsx workbook: TypeError: Cannot read properties of undefined (reading 'slice')
+repeat.ods clean: {"ok":true,"clean":false,"bytes":1929,"format":"ods","images":{"stripped":2,"unchanged":0}} 623 ms rss 108 buffers 0
+repeat.ods find: {"ok":false,"code":"file_unreadable","detail":"too_large","place":null,"shownAt":[]} 5431 ms rss 136 buffers 0
+repeat.ods redact: {"ok":false,"code":"file_unreadable","detail":"too_large","place":null,"shownAt":[]} 5400 ms rss 136 buffers 0
+repeat.ods workbook: TypeError: Cannot read properties of undefined (reading 'slice')
+rows.ods clean: {"ok":true,"clean":false,"bytes":69587,"format":"ods","images":{"stripped":2,"unchanged":0}} 1158 ms rss 142 buffers 36
+rows.ods find: {"ok":true,"found":[],"unread":[{"kind":"image","ref":"image 8ff889801f25","part":"8ff889801f253ecd1c2acfebf1d60cbe126402f322f7bfd67097c1caaaae73a2"}]} 3752 ms rss 197 buffers 37
+rows.ods redact: FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory
+rows.ods workbook: TypeError: Cannot read properties of undefined (reading 'slice')

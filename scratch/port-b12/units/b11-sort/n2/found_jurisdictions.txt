@@ -1,0 +1,63 @@
+nnnrew9xp  flaw  get  (open)
+  from: report by vm:6747 2026-12-26T20:13:21.027Z
+      What goes wrong: the closed days of the offices of the County of Alameda, the state and the districts aren't held in any built-in profile. Under Code of Civil Procedure sections 12a and 12b a day on which the office itself is closed all day moves the last day, so for these offices a deadline shows two days, the last day and the next open one, and an office of theirs counts as overdue after the later (pull request 934, point 4 of `n81025sf8`). An office closed for several open days running, such as between Christmas and New Year, has a later last day than either, and can still be called overdue too soon. The note and the words shown say "or later".
+      
+      What it breaks: nothing that is promised (`rctqk2`: overdue only after the latest day told). It leaves most deadlines of these bodies uncertain by a day.
+      
+      What to do: hold the closure list of each of these bodies in the profile, with `office_closures` naming it for its level, from primary sources only (the body's own published calendar, resolution or ordinance; the Government Code for the state's), each with its citation and the date it was read. A body whose days can't be found stays as it is.
+      
+      How sure: read in the code and in the description of pull request 934, 26 December 2026.
+
+nef7ra074  requirement  9rb3br  A fault in what Civicsmith ships is reported by a short standard description that a member sends, from just before the first general release on  (open)
+  change cthr20728: Harvest map §6 item 1113 (Bob, 28 December 2026, 04:35 UTC, on qea7gb1zf, typed in chat): a copy of Civicsmith comes to write a standardized description of a flaw, of a few thousand bytes at most, dropped in some manner to civicsmith.dev; it is added just before the first general release.
+  new entry:
+    title:
+      A fault in what Civicsmith ships is reported by a short standard description that a member sends, from just before the first general release on
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    body:
+      A team's copy writes a standardized description of a fault in a list of questions, a law or a deadline that Civicsmith ships, and it goes to civicsmith.dev. It is a few thousand bytes at most. It holds what the faulty thing is called, its version, the question or the fact it is about, and the member's own words. The copy puts in nothing of the team or of the act that was looked at.
+      
+      The member is shown the whole of it, and sends it by an act of their own. No program sends one by itself.
+      
+      It is built just before the first general release. Until then a screen shows the list, its version and where its law was read, and offers no report.
+  cited at: (nowhere in this package)
+
+ny8ssgn1b  requirement  z9ye0f  How a fault report reaches civicsmith.dev, and who reads and keeps it, is not decided  (open)
+  change cthr20728: Harvest map §6 item 1113 (Bob, 28 December 2026, 04:35 UTC, on qea7gb1zf, typed in chat): a copy of Civicsmith comes to write a standardized description of a flaw, of a few thousand bytes at most, dropped in some manner to civicsmith.dev; it is added just before the first general release.
+  new entry:
+    title:
+      How a fault report reaches civicsmith.dev, and who reads and keeps it, is not decided
+    kind:
+      rule
+    standing:
+      open
+    status:
+      current
+    body:
+      It is not decided how a report of a fault is handed over to civicsmith.dev, nor who reads the reports and keeps them. That goes with who keeps the lists of questions. Civicsmith's own website stores nothing and holds no accounts, so a report needs an exception to that or a place of its own.
+  cited at: (nowhere in this package)
+
+n7qmxmsfq  flaw  idSpaces  (open)
+  from: report by Arch #29 2026-12-29T13:55:48.697Z
+      It has no space for a contract's or purchase order's number, so the number that rv8nb9 and 4f0xx6 have a contract's entity hold as a scheme identifier can't be held: addIdentifier refuses it (s4een1). Smallest mend: the space contract, with its forms in the profiles.
+      
+      Harvest map item 1157 (Bob: a case speaks to exactly which award it refers to); the unit's page: docs/engineering/slices/port/owed/act-named.md. It is that unit's work, after part 3a of notices unit 10 and before a first case is published; 9b-3 doesn't wait for it.
+
+nqhcqgrjg  requirement  0bwqpp  What a norm turns on is asked in one published list of questions, the same for everybody  (open)
+  change cq048r35g: Harvest map §6 item 1158 (Bob, 29 December 2026, in chat, on qn1ryajyy): a case may describe a law's ambiguity and suggest that an office isn't following its spirit, which is technically not breaking the rule. The form, the limits and what a list does with such words are the session's readings, for him to overturn.
+    body before:
+      A determination uses the list of questions that Civicsmith has published for the norm, the same in every copy. It is tied to the norm's exact text. Each question quotes the words it comes from, asks only what a document can settle, such as an amount against a limit, a day against a deadline, or how a vote went, and says which document counts for the answer. Every exception has its question, one that stands in another law too. Where the words need a judgment that no binding text or court has made, the list says so, and nobody answers that question. If the outcome turns on it alone, the outcome is "no measure"; if something else that matters is missing too, it is undetermined.
+      
+      A list may ask about a part of the norm only. It then names that part, and names what it doesn't ask about. Every question that decides whether that part was followed is in it, each exception that bears on the part included, so its outcome can come out either way.
+    body now:
+      A determination uses the list of questions that Civicsmith has published for the norm, the same in every copy. It is tied to the norm's exact text. Each question quotes the words it comes from, asks only what a document can settle, such as an amount against a limit, a day against a deadline, or how a vote went, and says which document counts for the answer. Every exception has its question, one that stands in another law too.
+      
+      Where the words need a judgment that no binding text or court has made, nobody answers that. Where such words ask for one thing beside others that can be checked, as in "within ten days, and promptly", the list names them as not looked at, for which the law gives no measure. Where the whole norm turns on them, or an exception does, the list has a question for them. If the outcome turns on that alone, it is "no measure"; if something else that matters is missing too, it is undetermined.
+      
+      A list may ask about a part of the norm only. It then names that part, and names what it doesn't ask about. Every question that decides whether that part was followed is in it, each exception that bears on the part included, so its outcome can come out either way, unless an exception rests on words without a measure.
+  cited at: packages/found/jurisdictions/contract.ts (RuleListHeld), packages/found/jurisdictions/contract.ts ((file)), packages/found/jurisdictions/src/lists/held.ts ((file)), packages/found/jurisdictions/test/rule-lists.test.ts (a rule's list is found by its words, whole, in its text or a printing; its citation alone finds none)

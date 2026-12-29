@@ -1,0 +1,7 @@
+# fl22-h: findings of the blind check (40be7376)
+
+V1 (defect) packages/kernel/record/CLAUDE.md:45. The package's account of its contract still says of `expungeHistory`: "a member's act on one of the store's four grounds, of which the published scope admits a court's order and "unlawful to hold" alone". The code now refuses a court's order there with `editions_stand` (packages/kernel/record/src/expunge.ts:85, test/workers/expunge.cases.ts:325-327). store/CLAUDE.md was changed, this was not. Breaks 7jqj2r (one exception) and the task ("in the published scope a court's order reaches nothing").
+
+V2 (standard) packages/kernel/store/contract.ts:758-759 with 1523 and src/files.ts:359. `deletePublishedFile` refuses any ground but unlawful_to_hold with `ground_incomplete`, whose declaration says only "The ground names no order or demand where it needs one." An order named in full ("Order 7", test/workers/files.cases.ts:173-174) is refused with a code whose meaning is untrue of it. Breaks xh1y8s (each code's meaning is the doc comment on its own declaration).
+
+V3 (standard) packages/kernel/record-forms/contract.ts:343-346. `EditionsStand` says "that the document alone goes on it ... is for the package that owns its type to judge". 693q64 as it is now: the document alone, "but for any table or figure made from it, which goes too". The comment leaves out what was added, though the store's contract has it (contract.ts:1502, 1522). Breaks 693q64.

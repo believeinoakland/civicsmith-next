@@ -1,0 +1,65 @@
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+Done in 4.4s using pnpm v10.28.0
+(node:22955) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b5-pdftime
+> node --no-warnings tools/build-cache/src/cli.ts check packages/found/formats-pdf packages/found/runtime-limits packages/edge/words packages/found/redaction
+
+--- @civicsmith/found-formats-pdf#test
+✖ failing tests:
+
+test at test/hostile.test.ts:201:1
+✖ forms fanned out past the page ceiling are stated over it, never expanded without end (37189.535106ms)
+  AssertionError [ERR_ASSERTION]: the page is stated over its ceiling
+      at TestContext.<anonymous> (file:///home/user/sm-b5-pdftime/packages/found/formats-pdf/test/hostile.test.ts:210:10)
+      at async Test.run (node:internal/test_runner/test:1054:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 188 tasks in 5.2 minutes
+  39 had passed before (1 from the shared cache, 38 from this machine's)
+  149 ran, 1 failed
+  failed: @civicsmith/found-formats-pdf#test
+  slowest: @civicsmith/found-formats-pdf#test 207 s, @civicsmith/edge-words#test 104 s, @civicsmith/found-redaction#test 86 s, @civicsmith/intake-source-parts#typecheck 23 s, @civicsmith/substrate-money-sums#typecheck 18 s, @civicsmith/intake-safe-views#typecheck 16 s, @civicsmith/found-formats#typecheck 15 s, @civicsmith/slice-find#typecheck 15 s
+  128 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798345825598.log
+ ELIFECYCLE  Command failed with exit code 1.
+
+real	13m41.505s
+user	8m6.451s
+sys	0m42.550s
+(node:32521) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+59 key lists are what the canon says
+ M packages/edge/words/src/words/codes/found-runtime-limits.ts
+ M packages/found/formats-pdf/contract.ts
+ M packages/found/formats-pdf/src/active.ts
+ M packages/found/formats-pdf/src/content.ts
+ M packages/found/formats-pdf/src/document.ts
+ M packages/found/formats-pdf/src/facts.ts
+ M packages/found/formats-pdf/src/files.ts
+ M packages/found/formats-pdf/src/filters.ts
+ M packages/found/formats-pdf/src/fonts.ts
+ M packages/found/formats-pdf/src/images.ts
+ M packages/found/formats-pdf/src/links.ts
+ M packages/found/formats-pdf/src/object-table.ts
+ M packages/found/formats-pdf/src/pages.ts
+ M packages/found/formats-pdf/src/reading.ts
+ M packages/found/formats-pdf/src/text.ts
+ M packages/found/redaction/src/pdf/find.ts
+ M packages/found/redaction/src/pdf/redact.ts
+ M packages/found/redaction/test/find.test.ts
+ M packages/found/runtime-limits/contract.ts
+ M packages/found/runtime-limits/src/read-bounds.ts
+ M packages/found/runtime-limits/test/read-bounds.test.ts
+?? packages/found/formats-pdf/src/kept.ts
+?? packages/found/formats-pdf/test/work.test.ts

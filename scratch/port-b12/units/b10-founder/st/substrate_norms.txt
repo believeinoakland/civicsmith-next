@@ -1,0 +1,16 @@
+packages/substrate/norms/contract.ts:203 (Unbound)  canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
+      now: Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
+packages/substrate/norms/contract.ts:1310 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/norms/src/resting.ts:15 (normsResting)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/norms/test/workers/cited.cases.ts:325 (Cases.a layer's writes are refused for a member who is away: they act only in their own session)  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+packages/substrate/norms/test/workers/resting.cases.ts:39 (Cases.a norm seen outside the projects rests on a document its text, a bound or its detail names)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/norms/test/workers/resting.cases.ts:53 (Cases.a norm rests on a document by a fact recorded of it, by its row or its detail, until the fact is withdrawn)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/norms/test/workers/resting.cases.ts:85 (Cases.a policy kept to the projects leaves nothing behind, and one released to the team does)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/norms/test/workers/resting.cases.ts:96 (Cases.a fact nobody outside the projects sees, for an event it names, leaves nothing behind)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later

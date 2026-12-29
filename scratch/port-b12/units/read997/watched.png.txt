@@ -1,0 +1,98 @@
+[] [
+  'read_team_page',
+  'team_zone',
+  'due_slate',
+  'fetching_pauses',
+  'archive_saving'
+] Civicsmith
+Search
+Explanations: prompt
+Queue 3
+A
+Working · not public · seen by your team's members
+Home
+Queue
+3
+Find
+Add
+Projects
+People
+Settings
+Add › Watched addresses
+Watched addresses
+
+Every address your team's Civicsmith checks for a new version, and when it will next look.
+
+The public registers your team brings in and watches.
+See public registers
+THE WATCHING
+Watching is running.
+Administrators can pause it, and let it go on.
+
+This could not be read. This release of Civicsmith has no such act.
+This is a fault of the page, not of what you did. Reload it, and tell an administrator of your team if it happens again.
+
+EVERY WATCHED ADDRESS
+Show
+Every address
+Those being checked
+Those due now
+Those not being checked
+Those whose last look needs a member
+https://oakland.example/W-1
+Every week, as a member set it
+Never checked
+Next look December 20, 2026 at 10:00 AM UTC
+A plan or another project relies on this, so it isn't offered to be stopped here.
+https://oakland.example/W-2
+Every week, as a member set it
+Never checked
+Next look December 20, 2026 at 10:00 AM UTC
+An address that isn't being checked says why. To set how often one is checked, open it.
+WHAT IS DUE
+What should be looked at now. You can copy or save the list, and do the looking by hand when nothing else does. Each line is a quotation, never an instruction.
+
+This could not be read. This release of Civicsmith has no such act.
+This is a fault of the page, not of what you did. Reload it, and tell an administrator of your team if it happens again.
+
+SWEEPS
+There are no sweeps that you can see.
+NAMED REQUESTS
+Nothing has been asked for by name.
+Each request is for one document. One that has not been checked yet is due at the next check.
+BODIES, REGISTERS AND DATASETS FOLLOWED
+Nothing is followed yet.
+ASK FOR THIS TO BE GATHERED ON A SCHEDULE
+
+This is asked for the whole team. To ask for a project, open this page from that project.
+
+What to gather
+Which one it is, in more words
+Optional.
+Where to find it
+One address on each line, the publisher's own first. They are tried in turn until one gives the document.
+How often
+Every hour
+Every day
+Every week
+Every month
+Once
+What it is
+Fact
+Analysis
+Judgment
+How much rests on it
+Supporting
+Crucial
+What to keep
+Choose the page as a visitor sees it for one that fills itself in after it loads, such as a list of agenda items. Your team's Civicsmith then opens it in a browser, which takes longer.
+The page as the site sent it
+The page as a visitor sees it
+A copy in a public web archive
+An archive's copy helps others check yours. Asking for one tells the public that somebody is interested in this page. What your team has set could not be read just now.
+As your team has set
+Ask a web archive to save it
+Don't ask a web archive
+It is due at the next check. Each fetch is made in your name.
+DEFINE A SWEEP
+A sweep belongs to a project. To define one, open this page from that project.

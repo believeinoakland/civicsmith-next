@@ -1,0 +1,20 @@
++ Who signed the invoice?
++ Which clerk signed the invoice?
++ Did the money the mayor took come back?
++ Do you know whether the money the mayor took was paid?
+- Ask the clerk whether the money the mayor took was paid.
++ Whether the lease names the pier.
++ Does the lease name the pier?
++ Was notice required?
++ Does the lease require a bond?
++ Whether the lease requires a bond.
++ Must the council publish the lease?
++ Check whether the lease names the pier.
++ Check whether the lease covers the pier.
++ Ask the clerk what the lease of the pier is about.
++ Whether Dana Reed signed the second invoice.
++ Did Dana Reed sign the invoice?
+- Whether the money the mayor took was paid.
+- Perhaps the money the mayor took was lost.
++ Perhaps the mayor took the money.
++ Whether the mayor took the money.

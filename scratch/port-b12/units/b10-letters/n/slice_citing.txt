@@ -1,0 +1,29 @@
+nsbsawa7n  requirement  9vk4q9  Expunging is a named member's act on one of four grounds  (open)
+  change czbhz82j6: Harvest map §6 item 1084 (Bob, 27 December 2026, 15:11:03 UTC, "option 3" on q3gmgt43r): nobody may remove, for good, the reasons given in a vote on a removal while that vote is open, for the owners of a project and the administrators of a team alike.
+    body before:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+    body now:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release. On all four grounds, the reasons given in a vote to remove an owner or an administrator wait until that vote is over.
+  cited at: packages/slice/citing/contract.ts (DemandKindUnlisted), packages/slice/citing/contract.ts ((file)), packages/slice/citing/src/declare.ts ((file)), packages/slice/citing/src/expunging.ts (expungeRun)
+
+n1regzj4s  requirement  7jqj2r  An expunging reaches live state and what comes after, not past editions  (open)
+  change cpb75vxv4: Harvest map §6 item 1085, by the session under Bob's delegation (item 243), asked for by Port #29 with unit 6b-2 (ny2tzx20h): what a later edition of a case may still state once a document that showed it was removed for good. Not on main yet.
+    body before:
+      An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There is one exception, for cause. A document that is unlawful to possess is destroyed in the published edition, and the edition stays.
+      
+      Once something that came from an entry of a public source was expunged, nothing more is written by itself from that entry, even when the source changes it. Other entries are read as before, what else came from that entry stays, and a member may still record it by hand.
+    body now:
+      An expunging reaches live state, future exports and future editions. "Past published editions stand and a later edition states the correction." There is one exception, for cause. A document that is unlawful to possess is destroyed in the published edition, and the edition stays.
+      
+      A later edition states an act, a cause, an outcome, a cure or a harm addressed only while something the record still holds, and that counts in the project, shows it. Where another held document still shows it, it is stated from that one. Else it is left out, and whoever prepares the case is told that what showed it was removed for good, and to bring in another that shows it. They are never told that another member might see more.
+      
+      Once something that came from an entry of a public source was expunged, nothing more is written by itself from that entry, even when the source changes it. Other entries are read as before, what else came from that entry stays, and a member may still record it by hand.
+  cited at: packages/slice/citing/contract.ts ((file))
+
+nsn982x5t  requirement  g8fs3a  No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it  (open)
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+    body before:
+      A count takes in every act of the kind that the policy covers, by the office itself, in the period, that counts for the project. Each counts by what the evidence shows of it. Those of which that can't be told are a number beside the others, and no share is given. The period lies within the days on which that version of the policy was in force. Said with the count are the kind of act, the limits the policy states, how many such acts are held of the other days of that version, how many have no known day or lie outside the limits, and that there may be others. A policy without a published list of questions gets no count.
+    body now:
+      A count takes in every act of the kind that the policy covers, by the office itself, in the period, that counts for the project. Each counts by what the evidence shows of it, and the count names the part of the policy it speaks of and what wasn't looked at. Those of which that can't be told are a number beside the others, and no share is given. The period lies within the days on which that version of the policy was in force. Said with the count are the kind of act, the limits the policy states, how many such acts are held of the other days of that version, how many have no known day or lie outside the limits, and that there may be others. A policy without a published list of questions gets no count.
+  cited at: (nowhere in this package)

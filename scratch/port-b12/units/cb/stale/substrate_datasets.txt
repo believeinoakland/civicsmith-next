@@ -1,0 +1,47 @@
+packages/substrate/datasets/CLAUDE.md:16 (package)  canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+      now: A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+packages/substrate/datasets/CLAUDE.md:23 (package)  canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
+      now: Each row of a frozen table of acts takes its act's governing attestation's grade, and the table its weakest row's
+packages/substrate/datasets/contract.ts:1177 (FrozenUses)  canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
+      now: Each row of a frozen table of acts takes its act's governing attestation's grade, and the table its weakest row's
+packages/substrate/datasets/contract.ts:1185 ((file))  canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+      now: A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+packages/substrate/datasets/contract.ts:1374 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/datasets/contract.ts:1382 (CountedOutside)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/datasets/contract.ts:1390 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/datasets/src/resting.ts:190 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/datasets/src/resting.ts:198 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/datasets/src/state.ts:223 ((file))  canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+      now: The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+packages/substrate/datasets/src/uses.ts:91 (freezeUsesRun)  canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+      now: A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+packages/substrate/datasets/src/uses.ts:92 (freezeUsesRun)  canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
+      now: Each row of a frozen table of acts takes its act's governing attestation's grade, and the table its weakest row's
+packages/substrate/datasets/test/workers/resting.cases.ts:103 (Cases.a table goes with its document alone, and stays where another document shows it whole)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/datasets/test/workers/resting.cases.ts:115 (Cases.what a project not named made rests on the document, and what a hidden one that is named made does not)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/datasets/test/workers/resting.cases.ts:130 (Cases.a set rests on each document it holds, and a draw on its set's and on a visit's testimony and exhibits)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/datasets/test/workers/resting.cases.ts:166 (Cases.a frozen table of uses rests on each event, and nothing is told where how one stands can't be)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/datasets/test/workers/resting.cases.ts:192 (Cases.a table resolved through a crosswalk rests on the crosswalk's document)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/datasets/test/workers/resting.cases.ts:222 (Cases.a table rests on the document by which whoever sees it is told how settled it is, and not on an earlier one)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/datasets/test/workers/resting.cases.ts:244 (Cases.an ingest goes with the table it writes from, and rests with it where another project made it)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/substrate/datasets/test/workers/sets.cases.ts:389 (Cases.a member freezes the held uses of powers into a table, one row per act, each graded by its governing attestation)  canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+      now: A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+packages/substrate/datasets/test/workers/sets.cases.ts:390 (Cases.a member freezes the held uses of powers into a table, one row per act, each graded by its governing attestation)  canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
+      now: Each row of a frozen table of acts takes its act's governing attestation's grade, and the table its weakest row's
+packages/substrate/datasets/test/workers/sets.cases.ts:442 (Cases.an act that is a use of two powers is one row, drawn from as any other, and frozen again as it is graded now)  canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+      now: A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+packages/substrate/datasets/test/workers/sets.cases.ts:443 (Cases.an act that is a use of two powers is one row, drawn from as any other, and frozen again as it is graded now)  canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
+      now: Each row of a frozen table of acts takes its act's governing attestation's grade, and the table its weakest row's
+exit 0

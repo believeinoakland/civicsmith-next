@@ -1,0 +1,7 @@
+nqm1bkcbw  flaw  question  (open)
+  from: report by vm:21619 2026-12-29T14:15:13.998Z
+      Where a member cites one time that a duty falls due, the list of its times shows the state "Nothing is owed any more" without saying that what the duty rests on ended, or on what day.
+      
+      Where: `src/citing.ts`, `ofDuty`. The contract of `Derivation` (`substrate/obligation-forms`) says of `sourceEnded`: "whoever shows the state shows that with it, and the day" (`xpbt1b`, `tkkqcg`).
+      
+      What to do: beside the state, where `derivation.sourceEnded` is there, say it as `ui/subjects` does (`endedSaid`; the words `screen.subject.source-ended` and `screen.subject.source-ended-latest` of `edge/words`).

@@ -1,0 +1,55 @@
+packages/slice/action-keeping/contract.ts:578 (StatementKept)  canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/action-keeping/contract.ts:597 (OverrideGround)  canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+      now: Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason (retired)
+packages/slice/action-keeping/contract.ts:604 (OverrideShown)  canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+      now: The ground and the reason are disclosed on the action and on everything prepared from it (retired)
+packages/slice/action-keeping/contract.ts:605 (OverrideShown)  canon:mpqwbt — An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history
+      now: An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history (retired)
+packages/slice/action-keeping/contract.ts:619 (DisclosureHeld)  canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+      now: The ground and the reason are disclosed on the action and on everything prepared from it (retired)
+packages/slice/action-keeping/contract.ts:704 (ActionHeld)  canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+      now: The ground and the reason are disclosed on the action and on everything prepared from it (retired)
+packages/slice/action-keeping/contract.ts:1031 ((file))  canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/action-keeping/contract.ts:1032 ((file))  canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+      now: Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason (retired)
+packages/slice/action-keeping/contract.ts:1045 ((file))  canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/action-keeping/contract.ts:1070 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/action-keeping/contract.ts:1513 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/action-keeping/src/bundle.ts:214 ((file))  canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+      now: Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason (retired)
+packages/slice/action-keeping/src/judged.ts:30 (claimStands)  canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/action-keeping/src/judged.ts:31 (claimStands)  canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+      now: Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason (retired)
+packages/slice/action-keeping/src/judged.ts:57 (statementsCarried)  canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/action-keeping/src/outside.ts:10 (mayStandOutside)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/action-keeping/src/readers.ts:212 ((file))  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/action-keeping/src/shown.ts:53 (statementShown)  canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/action-keeping/src/shown.ts:93 (disclosed)  canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
+      now: The ground and the reason are disclosed on the action and on everything prepared from it (retired)
+packages/slice/action-keeping/src/write.ts:342 (ofEntry)  canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+      now: A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
+packages/slice/action-keeping/test/workers/claims.cases.ts:41 (Cases.a claim is carried by a live determination, and by none that fell)  canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/action-keeping/test/workers/claims.cases.ts:105 (Cases.a statement stands while the determination reads as it gave, and tells who may not see the norm nothing)  canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+      now: That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+packages/slice/action-keeping/test/workers/claims.cases.ts:207 (Cases.an override carries a claim, is disclosed, and stays when a determination carries it)  canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+      now: Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason (retired)
+packages/slice/action-keeping/test/workers/claims.cases.ts:208 (Cases.an override carries a claim, is disclosed, and stays when a determination carries it)  canon:mpqwbt — An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history
+      now: An action sent on the override grounds may join its escalation once a determination is made, the override staying in its history (retired)
+packages/slice/action-keeping/test/workers/claims.cases.ts:236 (Cases.no action that claims a breach is held without a ground)  canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
+      now: Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason (retired)
+packages/slice/action-keeping/test/workers/readers.cases.ts:94 (Cases.a letter the team sent is its own act, a reply never is, and both name their documents)  canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+      now: A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+packages/slice/action-keeping/test/workers/written.cases.ts:121 (Cases.a sending answers a reply, and a question arises from a silence or a sending as from a reply)  canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+      now: A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
+exit 0

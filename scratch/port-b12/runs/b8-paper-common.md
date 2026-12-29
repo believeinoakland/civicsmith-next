@@ -1,0 +1,9 @@
+# The contracts of like cases and held-to, on paper (Port B #8): what every worker on them reads
+
+- Arch #19 assigned this on 27 December 2026. Bob agreed to like cases "once the seven main-chain packages have landed" (item 954): so contracts alone are written now, no code, and nothing lands before then. Open no pull request.
+- The design: docs/engineering/slices/port/owed/like-cases.md and held-to.md. The rulings: docs/harvest/rulings/ 954 to 961, 973, 976, 984, and, of the rebuild since, 990, 991, 995, 1010 and 1014 to 1023: Civicsmith states an outcome, by facts and evidence; no member picks the outcome for a norm or words a breach. The designs were written before the rebuild: where one differs from it, the rebuild governs.
+- main as it is now is the ground: read each package's contract there, not from the page's figures (bytes and gaps may have changed).
+- A contract is written by docs/engineering/slices/contracts/DESIGN-BRIEF.md and BUILDERS.md rules 12 to 15, in the form of the contracts on main (Biome's format, `// canon:` cites, what each act refuses, who may see what). None may pass 100,000 bytes. Each fact has one holder.
+- A new package: write only packages/substrate/<name>/contract.ts, with what it needs to be type-checked if that is cheap (package.json, tsconfig), so that the wording is tried by the compiler. Its canon key is folded by Arch: write title, text and why, ready to send.
+- For a package on main, the change is a diff kept in the scratch folder and committed under docs/engineering/slices/contracts/ on the branch, never made in the package's contract.ts on this branch if it would break its code's type-check.
+- What is truly Bob's (his intent, two of his principles in conflict) is written as a ready question, with context, options, costs and a recommendation, ending "Do you agree, Bob?"; the coordinator raises it. Technical points you settle, each worded as a ruling with its reason.

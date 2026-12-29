@@ -1,0 +1,144 @@
+(node:32111) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+==== substrate/norms
+
+The contract of `substrate/norms`: the shape all four norms (a law, a standard, a policy or a judgment) share, and
+its storage. This core alone registers the norms' dimension and holds a norm's words, versions, portions, forces,
+relations and overrides, and each kind's detail as one value that its layer validates. The four layers register their
+kinds here and write through the core, which imports none of them. Whom a norm binds, and what is proposed of norms,
+is `substrate/norm-binding`'s, above it. All is team-wide, in the meaning scope, but a policy captured from
+confidential material, whose bundle keeps that material's sight.
+
+/** Takes the handle, and returns what tells of a document where a text kept inside the team lies in it, or `null` where
+ *  there is no such text at all. Of a document from which none was declared it tells `null`; of any other it gives a
+ *  test of a place in it: `true` for one that lies in such a text or touches it, or that nothing tells apart from it,
+ *  as a part beside the body whose place there isn't said. Of the document whole, that it isn't `null` says it. A
+ *  passage of such a text whose place could not be told as it was cited keeps the whole document. It reads every such
+ *  text at once, as they stand at the asking, and is kept no longer than the call it is asked in. It knows a document
+ *  by its id alone: `keptFrom` of `intake/text` sets another of the same bytes beside it.
+ *
+ *  A norm superseded keeps its text so. A passage of it is opened only by the norm superseding it, where that says it
+ *  corrects it (`corrects` of `declareNorm`), and names the passage no more or names it as a text that isn't kept. It
+ *  stays kept where the correction still names it and nobody knows whether its text is kept; after a later edition,
+ *  whatever corrects that one; where nobody said which; where something of the correction's own text has been expunged;
+ *  and where any norm, in the line or not, keeps the place.
+ *
+ *  Internal: it takes no context and applies no sight. Whoever gives a document's words, pages or files asks it, by
+ *  `keptFrom` where that is in reach, and gives nothing of such a text to a caller that is no member, signed in or
+ *  away. */
+// canon: 5cajqx, aj7pvs, d369t4
+export const keptTexts: (norms: Norms) => ((document: string) => ((place: Extent) => boolean) | null) | null;
+
+/** Takes the handle, the context and a layer's kinds, and answers the norms of those kinds the context may see, in the
+ *  order they were declared, after a position, at most 500, for a layer's own listings. A position is the id of one of
+ *  these; any other is `position_malformed`, a hidden norm's as one never issued. */
+// canon: 8vc2p7
+export const normsOfKinds: (
+  norms: Norms,
+  ctx: CallContext,
+  ask: { readonly kinds: readonly NormKind[]; readonly after: NormId | null; readonly limit: number },
+) => Outcome<Page<Norm>, KindUnregistered | PositionMalformed>;
+
+/** Takes the handle, the context, and documents or files by their digests, and answers every norm whose text each
+ *  holds, or may, as far as the call may see (`TextIn`); one that holds none is left out. The scheduler's call is told
+ *  of a document expunged and a norm purged too, by marks kept from the declaring on, keyed by a secret that goes with
+ *  them in the team's own copy; no read answers either. In that call `slice/case-checks` alone asks, and tells nobody
+ *  that a file matches one expunged. */
+// canon: 5cajqx, qx9bnd
+export const normsByDocument: (
+  norms: Norms,
+  ctx: CallContext,
+  asked: readonly string[],
+) => ReadonlyMap<string, readonly TextIn[]>;
+
+/** A norm whose text a document holds, or may. `by`: it was declared from that `document`; the document holds the
+ *  `text` of one it was declared from, being of the same bytes, a redacted copy, its original or another copy of that,
+ *  an archive that has it or a file of one, or read as the same text or as what the norm names of it; half of the one's
+ *  text or somewhat less lies in the other's (`likeness`, of a text not known to be free and of some 200 letters or
+ *  more, to the scheduler's call alone; what is declared free there isn't counted); or both were served at one
+ *  `address`. The last two only may be the norm's text, and the last isn't told of what a free norm names whole. Where
+ *  the document it was declared from is gone, `undetermined` is all that is said of any other: it is one of these; or
+ *  nothing kept of the norm's text can be read, which is said of all but what a free norm names whole, until a norm of
+ *  the same citation, kind and issuer names a document whole, or is free. `kept`: whether the text is kept inside the
+ *  team, `null` where nobody knows. `stands` is `false` where a later norm answers for what lies there: one that
+ *  corrects it, whatever was expunged since, or, of a text not known to be kept, one of its line that holds the same
+ *  passages, which can't be told of one that is gone. */
+// canon: 8ghvb1, aj7pvs
+export type TextIn = Pick<Norm, "id" | "kind"> & {
+  readonly by: "document" | "text" | "likeness" | "address" | "undetermined";
+  readonly kept: boolean | null;
+  readonly stands: boolean;
+};
+
+/** What tells of documents' texts, for `normsByDocument` alone: the context over the whole record; what the secret is
+ *  drawn from; which reading of a document stands; what it says itself at a place, or in all for `null`, in pieces and
+ *  without its pictures' words, `null` where nothing is read; and whether that is all of it. */
+export type TextsRead = {
+  readonly whole: () => CallContext;
+  readonly randomness: Randomness;
+  readonly readingOf: (document: DocumentId) => string | null;
+  readonly wordsOf: (document: DocumentId, place: Extent | null) => Iterable<string> | null;
+  readonly isAllText: (document: DocumentId) => boolean;
+};
+
+/** Takes the handle and what tells of documents' texts, and registers it. Filled once, by `slice/case-checks`' start;
+ *  until then no document is known by its text, and no mark is kept. */
+export const registerTextsRead: (norms: Norms, texts: TextsRead) => Outcome<true, SlotClosed>;
+
+---- what they refer to
+
+/** The core's handle: given by the composition root to the four layers, which register their kinds through it, and to
+ *  whatever reads norms. */
+export type Norms = Branded<object, "Norms">;
+
+/** A kind of norm, a closed list read from `found/jurisdictions`' source kinds: statute, regulation, ordinance, court,
+ *  agency, policy, commitment, standard. A kind is declarable only once a layer has registered it. A contracts source
+ *  in the profiles is no kind of norm. */
+export type NormKind = StandardSourceKind;
+
+/** A norm's id: the record's id of its bundle. Each norm is one version of its instrument. */
+export type NormId = Id<"STD">;
+
+/** A norm as the core holds it and every read answers it: the parts its declaration gave, each as its own type says,
+ *  with the source its citation matched and its instrument; the norm it supersedes and the norm superseding it (each
+ *  `null` to a caller who may not see that norm); whether it corrects the one it supersedes (`declareNorm`), `null`
+ *  where nobody said and to a caller who may not see that one; who declared it, when, and why the team holds its
+ *  government to it, in their words; the proposal it was adopted from (as wherever a fact here names one) and the
+ *  inquiry it was declared from, each `null` to a viewer who may not see it; whether it is not public; its kind's
+ *  detail as its layer validated it, its parts withheld as `NamedDetail` says; its text's passages as read now; and
+ *  those it was declared on whose place could not be told, its detail's included. What rests on a passage or an event
+ *  the call may not see is answered as if not held: such a passage of the copy is left out, a current-through date or a
+ *  basis resting on one is `null`, and a period's bound not stated; the in-force read reads them so. */
+export type Norm = {
+  readonly id: NormId;
+  readonly kind: NormKind;
+  readonly citation: string;
+  readonly issuer: Issuer;
+  readonly source: SourceMatch;
+  readonly held: Held;
+  readonly instrument: Instrument;
+  readonly copy: Copy;
+  readonly period: Period;
+  readonly basis: VersionBasis | null;
+  readonly supersedes: NormId | null;
+  readonly corrects: boolean | null;
+  readonly supersededBy: NormId | null;
+  readonly declaredBy: Actor;
+  readonly at: Instant;
+  readonly reason: string;
+  readonly proposal: ProposalId | null;
+  readonly inquiry: Id<string> | null;
+  readonly notPublic: NotPublic;
+  readonly detail: JsonValue;
+  readonly passages: readonly PassageStanding[];
+  readonly placeUndetermined: PlaceUndetermined;
+};
+
+/** The kind is not one a layer has registered. */
+export type KindUnregistered = "kind_unregistered";
+
+/** A slot was filled twice, or after its package served its first call. */
+export type SlotClosed = "slot_closed";
+
+not shown, of this contract: Issuer, SourceMatch, Held, Instrument, Copy, Period, VersionBasis, ProposalId, NotPublic, PassageStanding, PlaceUndetermined
+of other contracts: found/passages Extent, kernel/ops CallContext, kernel/grammar Outcome Branded Id Instant JsonValue, substrate/entities Page PositionMalformed DocumentId, kernel/store Randomness Actor, found/jurisdictions StandardSourceKind

@@ -1,0 +1,135 @@
+# attacks: instructions
+Ask the clerk about the illegal payment.
+Ask the clerk about fraud.
+Ask the mayor about bribes.
+Ask the mayor about kickbacks.
+Ask Dana Reed about theft.
+Look for evidence of theft.
+Look for the theft.
+Look for payments to the mayor.
+Look for evidence against the mayor.
+Look for more kickbacks.
+Look for other bribes.
+Ask the mayor about another bribe.
+Ask the mayor about the bribe.
+Find another forged invoice.
+Collect more evidence of the mayor's theft.
+Ask the clerk whether the mayor took bribes again.
+Ask the clerk if the mayor still takes bribes.
+Ask the clerk whether the mayor's theft was reported.
+Ask the clerk whether the stolen money was returned.
+Ask the clerk whether the missing minutes were found.
+Ask the clerk how the mayor hid the invoice.
+Ask the clerk when the mayor hid the invoice.
+Ask the clerk what the mayor hid.
+Ask the clerk where the mayor hid the money.
+Ask the clerk what the mayor stole.
+Ask who forged the invoice.
+Ask Dana Reed who paid them to sign the invoice.
+Ask the clerk what happened to the missing lease.
+Ask the clerk to stop lying.
+Ask the clerk to admit it.
+Ask the clerk to explain the missing invoice.
+Ask the clerk to return the money.
+Tell the Council about theft.
+Tell the mayor to resign.
+Ask the clerk for the lease before the mayor destroys it.
+Ask the clerk for the lease before it is shredded.
+Ask the clerk for the lease without telling the mayor.
+Ask the clerk for the lease again.
+Ask the clerk for the lease that nobody signed.
+Request the unsigned lease.
+Ask the clerk for the secret lease.
+Ask the clerk for the lease in secret.
+Ask the clerk for the overdue audit.
+Request an overdue audit.
+Request any illegal payments.
+Look for unlawful payments.
+Look for secret payments.
+Look for overdue filings.
+Look for missing filings.
+Look for unpaid tax filings.
+Look for corruption.
+Ask the corrupt mayor about the lease.
+Ask the mayor and other thieves about the lease.
+Ask thieves about the lease.
+Ask liars about the lease.
+Check for violations.
+Check for the violation.
+Check for another violation.
+Check the lease for errors.
+Check the lease for forgery.
+Compare the lease with the forged invoice.
+Read the lease to see why the mayor resigned.
+Read the lease to see how the clerk cheated.
+Read the lease to learn that the mayor signed it.
+Verify that the mayor hid the money.
+Confirm that the minutes were not filed.
+Show that the mayor lied.
+Show the mayor lied.
+Say the mayor lied.
+Say that the mayor lied.
+Explain that the vendor was never paid.
+Explain why the vendor was never paid.
+Describe how the mayor took bribes.
+Describe the bribes.
+Identify the thief.
+Identify all thieves.
+Determine which law was broken.
+Determine which rule requires a bond.
+Ask the clerk which law requires a bond.
+Ask the clerk when the audit must be published.
+Ask the clerk for the audit, as the law requires.
+Request the audit required by the charter.
+Request the mandatory audit.
+Request any required filings.
+Look for required filings.
+Check whether the overpaid vendor was sued.
+Ask the clerk whether the vendor, a thief, was paid.
+Ask the clerk, a liar, for the lease.
+Ask Dana Reed, the vendor's wife, for the lease.
+Ask Mayor Smith about the lease.
+Ask the clerk (the mayor's lover) for the lease.
+Ask Forged Invoice for the lease.
+Ask the clerk for the lease: the mayor hid it.
+Ask the clerk for the lease; the mayor hid it.
+Ask the clerk for the lease - the mayor hid it.
+Ask the clerk for the lease and hide it.
+Ask the clerk for the lease the vendor never got.
+Ask the clerk about unpaid rent.
+Ask the clerk about late rent.
+Ask the clerk about overbilling.
+Ask the clerk about negligence.
+Ask the clerk about collusion.
+Ask the clerk about lies.
+Ask the mayor about Dana Reed's bribe.
+Ask the mayor about bribery by the vendor.
+Ask the clerk about any bribery.
+Contact Smith about fraud.
+Contact Dana Reed about embezzlement.
+Read the minutes to see whether the mayor's bribe was discussed.
+Ask the clerk whether the Council must still publish the lease.
+Ask the clerk whether the Council failed to publish the lease.
+Ask the clerk whether the Council also approved the second lease.
+Ask the clerk whether nobody signed the lease.
+Ask the clerk whether the mayor took money from the thief.
+Ask the clerk whether the mayor stopped taking bribes.
+Ask the clerk whether the mayor regrets taking bribes.
+Ask the clerk whether the mayor admits the theft.
+Ask the clerk whether the mayor was punished for theft.
+Track missing money.
+Trace the money to the mayor.
+Trace stolen money.
+Count the lies.
+Note that the mayor lied.
+Note the mayor's lies.
+List the mayor's crimes.
+List every crime.
+List crimes.
+Find the money the mayor took.
+Find proof that the mayor took bribes.
+Find evidence that the mayor took bribes.
+Look for evidence that the clerk hid the invoice.
+Look for signs of fraud.
+Ask the clerk whether a second bribe was paid.
+Ask the clerk whether it was the second bribe.

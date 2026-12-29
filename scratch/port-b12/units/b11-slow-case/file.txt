@@ -1,0 +1,75 @@
+(node:507) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:513) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:513) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: for-cases.cases.ts
+    # Subtest: a case is given each determination on its findings, whatever it found, and its own checks find no fault in it
+    ok 1 - a case is given each determination on its findings, whatever it found, and its own checks find no fault in it
+      ---
+      duration_ms: 30568.694781
+      type: 'test'
+      ...
+    # Subtest: a case is given what was carried to it and holds, with the breach it is of; once an edition states it, it waits no more
+    ok 2 - a case is given what was carried to it and holds, with the breach it is of; once an edition states it, it waits no more
+      ---
+      duration_ms: 19865.91589
+      type: 'test'
+      ...
+    # Subtest: what rests on a held finding waits, and is neither stated nor told as moved until its case is published
+    ok 3 - what rests on a held finding waits, and is neither stated nor told as moved until its case is published
+      ---
+      duration_ms: 12872.849934
+      type: 'test'
+      ...
+    # Subtest: a case can't be given what its preparer may not read, and is told that something is out of their sight
+    ok 4 - a case can't be given what its preparer may not read, and is told that something is out of their sight
+      ---
+      duration_ms: 9688.39797
+      type: 'test'
+      ...
+    # Subtest: a cure that another project found is stated and told of to who may read that project, and the case waits for anybody else
+    ok 5 - a cure that another project found is stated and told of to who may read that project, and the case waits for anybody else
+      ---
+      duration_ms: 18680.283366
+      type: 'test'
+      ...
+    # Subtest: what a determination or an outcome rests on is told whole, by which a reader outside may be told of it
+    ok 6 - what a determination or an outcome rests on is told whole, by which a reader outside may be told of it
+      ---
+      duration_ms: 17234.791541
+      type: 'test'
+      ...
+    # Subtest: what says when a norm was in force is among what a determination rests on, and counts for nothing once another project alone holds it
+    ok 7 - what says when a norm was in force is among what a determination rests on, and counts for nothing once another project alone holds it
+      ---
+      duration_ms: 7878.085413
+      type: 'test'
+      ...
+    # Subtest: an outcome rests on what showed its cure, though a later judgment of that act finds otherwise
+    ok 8 - an outcome rests on what showed its cure, though a later judgment of that act finds otherwise
+      ---
+      duration_ms: 13234.822427
+      type: 'test'
+      ...
+    1..8
+ok 1 - for-cases.cases.ts
+  ---
+  duration_ms: 132740.433255
+  type: 'test'
+  ...
+1..1
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 133182.552385
+
+real	2m13.254s
+user	2m14.855s
+sys	0m2.246s
