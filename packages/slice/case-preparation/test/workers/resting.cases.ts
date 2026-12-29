@@ -1,19 +1,23 @@
-// What is told of a prepared case to those whose records rest on it, to the one that limits documents, to the one that
+// What is told of a prepared case to those whose records rest on it, to the one that keeps actions, with what a published
+// one states, to the one that limits documents, to the one that
 // keeps litigation holds and to whoever counts weeks; and what members are told by items, of whose words it carries too.
 import assert from "node:assert/strict";
 import { limitToProjects, registerRestingReader } from "@civicsmith/intake-withholding";
 import { parseActor, projectStore, transact } from "@civicsmith/kernel-store";
+import { readCaseDocument } from "@civicsmith/slice-case-document";
 import { chooseCredit } from "@civicsmith/slice-case-evidence";
 import { createCalculation } from "@civicsmith/substrate-analysis";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, DUES, SECOND, TIPS, value, type World } from "@civicsmith/world";
+import { placed, published } from "@civicsmith/world/editions";
 import { bring, capture, limit, withholdingOf } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { concludedFor } from "@civicsmith/world-stances/cases";
+import { determinedOn, RULE } from "../../../case-checks/test/workers/ruled.ts";
 import * as C from "../../contract.ts";
-import { draftReady, type Id, MINUTES, pause, prepare, readBack, ready } from "./support.ts";
-import { preparationOf, slotsOf, world } from "./world.ts";
+import { draftReady, filesOf, type Id, MINUTES, pause, prepare, publish, readBack, ready } from "./support.ts";
+import { NOTHING_DETERMINED, preparationOf, slotsOf, world } from "./world.ts";
 
 const project = TIPS as Id<string>;
 const PACKAGE = C.CASE_PREPARATION_PACKAGE;
@@ -90,6 +94,43 @@ export const Cases = casesObject({
     );
     assert.deepEqual(C.heldMovedAfter(preparing, project, next, 10), { moved: [], next });
   },
+
+  // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+  "a case states a rule while it is held, in its own project, and once published by its newest edition, for every one":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document, bytes, question, draft } = await ready(w);
+      const its = determinedOn(question);
+      slotsOf(w).determined = { ...NOTHING_DETERMINED, determinations: [its] };
+      const { preparation, as } = await prepare(w, draft);
+      const by = (of: string, norm: string = RULE) =>
+        C.rulesInCases(preparationOf(w), of as Id<string>, norm as Id<string>);
+      const [rule] = its.rules ?? [];
+      assert.ok(rule !== undefined && !("none" in rule));
+      const stated = { determination: its.determination, norm: RULE, portion: null, part: rule.part };
+      const inCase = (at: C.RuleInCase["in"]) => [{ ...stated, reads: "undetermined", in: at }];
+      assert.deepEqual([by(TIPS), by(DUES), by(TIPS, "LAW-other")], [inCase({ held: preparation }), [], []]);
+      slotsOf(w).moved.outward = Number.NaN;
+      assert.deepEqual(by(TIPS), []);
+      slotsOf(w).moved.outward = 0;
+      const { text } = await readBack(w, preparation);
+      const read = value(readCaseDocument(text ?? ""));
+      await publish(w, read, await filesOf(w, read, bytes));
+      assert.deepEqual([by(TIPS), by(DUES)], [inCase({ published: as }), inCase({ published: as })]);
+
+      // The next edition leaves the rule out, the one after states it again, and that one is withdrawn.
+      await pause();
+      const about = { project, question, papers: [{ document: document as Id<string>, bytes }] } as const;
+      await published(w, about, { of: as.case });
+      assert.deepEqual(by(TIPS), []);
+      const rests = [{ from: "this_case", finding: "lease" }] as const;
+      const third = await published(w, about, { of: as.case, over: { determinations: [{ ...its, rests }] } });
+      assert.deepEqual(by(DUES), inCase({ published: third }));
+      await placed(w, third, { kind: "withdrawal", shelf: "listed", reason: "We misread the minutes." }, null);
+      assert.deepEqual(by(DUES), []);
+    },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:4v8k5m — A held check is void as soon as anything it covered changes

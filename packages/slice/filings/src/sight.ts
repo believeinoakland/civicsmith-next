@@ -58,6 +58,14 @@ export class Eyes {
     return new Eyes(state, ctx, null, false);
   }
 
+  /** Whether the call takes part in the action's project, and not only sees it; in one of no project whoever sees it
+   *  does. */
+  takesPart(): boolean {
+    const project = this.action?.project ?? null;
+    if (project === null) return true;
+    const place = gate(this.state.given.stances, this.ctx, project);
+    return place.ok && place.value.reads === "part";
+  }
   /** Whether an act's words, or a thing the record holds, would tell this call of a source that a published case
    *  withholds. */
   // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
