@@ -5,7 +5,7 @@
 
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { LegTarget } from "@civicsmith/slice-basis";
-import type { ConflictStated, Waiting } from "@civicsmith/slice-case-check-forms";
+import type { ConflictStated, RuleOf, Waiting } from "@civicsmith/slice-case-check-forms";
 import type * as C from "../contract.ts";
 import type { Heads } from "./feeds.ts";
 import { asJson, isObject } from "./values.ts";
@@ -56,8 +56,9 @@ export type Grounds = {
   readonly mark: Sha256Hex;
 };
 export type Pins = {
-  /** 2 since each finding has its `offices`, and `concerned` stands; 3 since `measured` and `officeAct` do. */
-  readonly form: 3;
+  /** 2 since each finding has its `offices`, and `concerned` stands; 3 since `measured` and `officeAct` do; 4 since
+   *  `heldBack`, `judgedAlone`, `givenAlone`, `rules`, `named`, `rowed` and `namedTexts` do. */
+  readonly form: 4;
   /** The form of the text and the checks it was judged by: another program's case is void. */
   readonly format: string;
   readonly checks: string;
@@ -68,9 +69,23 @@ export type Pins = {
   readonly heads: Heads;
   readonly stands: readonly (readonly [string, string])[];
   readonly findings: readonly FindingPin[];
+  /** The rules that its owners had put into the draft as it was prepared, by which it is judged whatever the draft says since. */
+  // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+  readonly rules: readonly RuleOf[];
   /** `null` where each finding has a mark of its own. */
   readonly grounds: Grounds | null;
   readonly materials: readonly MaterialPin[];
+  /** Each document held back from a rule, and whether a member had limited it to named projects. The case says nothing of
+   *  one that nothing else brings: what moves it is never told as a cause, and may let the case state more. */
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+  readonly heldBack: readonly { readonly document: string; readonly limited: boolean }[];
+  /** Each document that was judged, may go and isn't carried: what shows how a rule stood, of which bodies the office is
+   *  part, a rule's words, or the act. An outcome may rest on it. */
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  readonly judgedAlone: readonly string[];
+  /** Those of them whose words the case gives all the same, as a rule's own: removed for good, they stay in no text of it. */
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  readonly givenAlone: readonly string[];
   /** The mark of which texts not known to be free its documents and archives hold, or may, and of the members' words on
    *  what can't be told (`textsMark`), `null` where that couldn't be told. */
   readonly texts: Sha256Hex | null;
@@ -143,7 +158,17 @@ export type Pins = {
   readonly grants: readonly string[];
   readonly acts: readonly string[];
   readonly determinations: readonly string[];
-  /** Those of them it states with their cause, whose words may be removed. */
+  /** The rules it names as left out though they point the other way, each by its determination, which it states no more of
+   *  and rests on all the same. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  readonly named: readonly RuleOf[];
+  /** Those of its rules beside which rows stand, since they have no list, and with them what shows each row. */
+  // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
+  readonly rowed: readonly RuleOf[];
+  /** The mark of which texts not known to be free the papers in `judgedAlone` hold, or may (`textsOfNamed`), since a rule
+   *  with one that might go only in passages isn't named; `null` where the case names none, or that couldn't be told. */
+  readonly namedTexts: Sha256Hex | null;
+  /** Those of the determinations it states with their cause, whose words may be removed. */
   readonly causes: readonly string[];
   readonly carried: readonly string[];
   /** What the case leaves out, which its owners alone are told (`CaseNotice`): how many events of its timeline; the
@@ -163,5 +188,5 @@ export const pinned = (pins: Pins): C.CasePins => asJson(pins) as C.CasePins;
 /** What a case keeps, read back; `null` for a form this program doesn't write. */
 export function pinsOf(kept: C.CasePins): Pins | null {
   const value: unknown = kept;
-  return isObject(value) && value.form === 3 ? (value as unknown as Pins) : null;
+  return isObject(value) && value.form === 4 ? (value as unknown as Pins) : null;
 }

@@ -4,7 +4,7 @@ import { daysIn, type WordsRead } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { countsHere, type Eyes, isElsewhere, toldOf } from "./counts.ts";
+import { countsHere, type Eyes, isElsewhere, isGone, toldOf } from "./counts.ts";
 import { wentAt } from "./gone.ts";
 import { datedBy } from "./laid.ts";
 import { named } from "./named.ts";
@@ -22,13 +22,10 @@ import { accept, refuse } from "./values.ts";
 
 const hasWords = (state: State, act: string): boolean =>
   state.row(sql`SELECT 1 AS one FROM ${WORDS} WHERE act = ${act}`) !== null;
-/** Whether what was left out holds a statement back from outside: a member's word alone that the reader couldn't be
- *  shown; or a document that is gone, until what would end the holding of its question is so. What the copy found itself
- *  holds nothing back. */
-function isBarred(state: State, working: WorkedOut, { one, documents, as }: Out, mayGo: (id: Id<string>) => boolean) {
+/** Whether something left out on a member's word alone is gone, and what would end the holding of its question isn't so. */
+function isOfGone(state: State, working: WorkedOut, { one, documents, as }: Out): boolean {
   const counts = (document: string) => countsHere(state, null, working.pair.project, document);
-  if (one.checked) return false;
-  if (documents.every(counts)) return !documents.every((id) => mayGo(idOf(id))) || !hasWords(state, one.act);
+  if (one.checked || documents.every(counts)) return false;
   const place = placeOf(
     working.list.list.questions.find(({ question }) => question === one.question),
     as,
@@ -41,6 +38,35 @@ function isBarred(state: State, working: WorkedOut, { one, documents, as }: Out,
     isElsewhere: (document: string) => isElsewhere(state, working.pair.project, document),
   };
   return known.length < went.length || endersOf(state, given, known).length === 0;
+}
+/** Whether what was left out holds a statement back from outside: a member's word alone that the reader couldn't be
+ *  shown; or a document that is gone, until what would end the holding of its question is so. What the copy found itself
+ *  holds nothing back. */
+function isBarred(state: State, working: WorkedOut, out: Out, mayGo: (id: Id<string>) => boolean): boolean {
+  const { one, documents } = out;
+  if (one.checked) return false;
+  if (documents.every((document) => countsHere(state, null, working.pair.project, document)))
+    return !documents.every((id) => mayGo(idOf(id))) || !hasWords(state, one.act);
+  return isOfGone(state, working, out);
+}
+/** What of the things left out holds a statement back whichever may go: the questions of which a member's reason has no
+ *  words any more; and those that a document which is gone holds, each with whether it went for good. */
+// canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+export function lackingOuts(state: State, working: WorkedOut) {
+  const outs = outsOf(state, working);
+  const counts = (document: string) => countsHere(state, null, working.pair.project, document);
+  const wordless = outs.filter(
+    ({ one, documents }) => !one.checked && documents.every(counts) && !hasWords(state, one.act),
+  );
+  return {
+    reasonsGone: [...new Set(wordless.map(({ one }) => one.question))],
+    held: outs
+      .filter((out) => isOfGone(state, working, out))
+      .map(({ one, documents }) => ({
+        question: one.question,
+        gone: documents.some((id) => !counts(id) && isGone(state, id)),
+      })),
+  };
 }
 
 // ---- whether two workings read alike ----
@@ -143,8 +169,8 @@ function isHeldBack(state: State, all: WorkedOut, outs: readonly Out[], mayGo: (
   return parts.some(({ held, unread }) => held || unread.length > 0) || isSilent || barred.length > 0;
 }
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
-export const normStatement: typeof C.normStatement = (handle, ctx, of, mayGo) => {
-  const state = State.of(handle).during(ctx);
+export const normStatement: typeof C.normStatement = (handle, ctx, of, mayGo, undated, within) => {
+  const state = State.of(handle).during(within ?? ctx);
   const read = named(state, ctx, of);
   if (!read.ok) return read;
   const { eyes, pair } = read.value;
@@ -159,7 +185,16 @@ export const normStatement: typeof C.normStatement = (handle, ctx, of, mayGo) =>
   if (isHeldBack(state, all, outs, mayGo)) return refuse("not_publishable");
   const narrowed = state.narrowed(mayGo);
   const may = workingOf(narrowed, null, pair);
-  if ("none" in may || !isActShown(may) || may.worked === null || statesOf(may) !== statesOf(all))
-    return refuse("not_publishable");
-  return accept({ states: stated(narrowed, eyes, may, outs), mark });
+  if ("none" in may || may.worked === null || statesOf(may) !== statesOf(all)) return refuse("not_publishable");
+  if (isActShown(may)) return accept({ states: stated(narrowed, eyes, may, outs), mark });
+  // Where only a paper that may not go gives the day, the outcome needs that one.
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  if (undated === undefined || (all.act.days !== null && isActShown(all))) return refuse("not_publishable");
+  // Else no reader finds the day in anything held: then none is given, and the evidence says so, while all that counts
+  // comes to the same.
+  const daylessBy = (goes: (document: Id<string>) => boolean) => state.narrowed(goes).undated();
+  const [its, whole] = [mayGo, () => true].map((goes) => workingOf(daylessBy(goes), null, pair));
+  if (its === undefined || "none" in its || its.worked === null) return refuse("not_publishable");
+  if (whole === undefined || "none" in whole || statesOf(its) !== statesOf(whole)) return refuse("not_publishable");
+  return accept({ states: stated(daylessBy(mayGo), eyes, its, outs), mark });
 };

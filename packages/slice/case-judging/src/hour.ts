@@ -479,7 +479,8 @@ function* ownOf(document: CaseDocument): Generator<Own> {
     for (const on of [one.on, one.carriedAt]) yield { text: one.says, on, at: { outcome } };
   for (const one of thinking)
     if (one.is === "question") yield { text: one.text };
-    else if (one.is !== "withheld") for (const text of [one.text, one.why]) yield { text, on: one.at };
+    else if (one.is !== "withheld")
+      for (const text of [one.text, typeof one.why === "string" ? one.why : null]) yield { text, on: one.at };
   for (const { publisherSays: text, acknowledged } of contradictions)
     yield { text, on: acknowledged.at, hour: "draft_words" };
   for (const { ties: said, at: on } of ties) for (const text of said) yield { text, on };

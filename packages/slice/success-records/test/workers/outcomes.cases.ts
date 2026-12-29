@@ -67,7 +67,7 @@ export const Cases = casesObject({
       const read = async () => {
         const named = [{ determination: its.id as Id<string> }, { carried: id }];
         const [one] = await waiting(w, its);
-        return [one?.holds, one?.removed, ...given.slot.removed(await w.as("ann"), TIPS, named)];
+        return [one?.holds, one?.removed, ...given.slot.removed(await w.as("ann"), TIPS, named, given.of.rules)];
       };
       const before = await given.read();
       assert.deepEqual([before?.determinations.length, before?.outcomes.length], [1, 1]);
@@ -76,6 +76,9 @@ export const Cases = casesObject({
       const note = [await passageGone(w, letter)];
       assert.deepEqual(await read(), [true, note, note, note]);
       assert.deepEqual(await given.read(), before);
+      // Of a rule that the case doesn't state its owner is told nothing.
+      const [one] = given.slot.removed(await w.as("ann"), TIPS, [{ determination: its.id as Id<string> }], []);
+      assert.deepEqual(one, []);
     },
 
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
@@ -113,7 +116,7 @@ export const Cases = casesObject({
     },
 
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   "a harm put right holds on the statement it was carried on, and with a cure only while the breach is found": async (
     state,
     env,
@@ -235,7 +238,7 @@ export const Cases = casesObject({
     assert.deepEqual([await holds(w, its), await why(w, its, { success })], [[false], "own_acts_unreadable"]);
     acts.own = new Set();
     assert.deepEqual(await holds(w, its), [true]);
-    const replaces = { success, why: says("Anew.") };
+    const replaces = { success, why: "Anew." };
     await w.done("ann", recordSuccess, { ...asked, replaces });
     assert.deepEqual([await holds(w, its), await why(w, its, { success })], [[false], "nothing_to_carry"]);
   },

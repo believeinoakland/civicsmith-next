@@ -74,7 +74,11 @@ export async function reachOf(w: World, draft: string, who: Who = "ann"): Promis
   const findings = (held?.parts.findings.words ?? []).flatMap(({ key, question, role }) =>
     typeof question === "string" ? [{ question: question as Id<"INQ">, entry: key, role, version: null }] : [],
   );
-  return C.reachOf(evidenceOf(w), await w.as(who), { ...hereOf(w, draft), findings } as C.ReachAsked);
+  return C.reachOf(evidenceOf(w), await w.as(who), {
+    ...hereOf(w, draft),
+    findings,
+    chosen: [],
+  } as C.ReachAsked);
 }
 /** What a prepared case of a draft would pin of its evidence and of its credits. */
 export async function pinned(w: World, draft: string, who: Who = "ann") {

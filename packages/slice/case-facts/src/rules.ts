@@ -26,11 +26,10 @@ import type {
   RuleGiven,
   RuleNamed,
   RuleReadBy,
-  RuleStated,
 } from "../contract.ts";
 import { civicsmithSays } from "./says.ts";
 
-/** That something can't be stated in the case, whatever it is: nobody is told which. */
+/** That something can't be stated in the case: what, whoever called knows by the record. */
 class NotStated extends Error {}
 
 /** Entries in an order that tells nothing of the record's, each once. */
@@ -274,13 +273,13 @@ export function stateRule(
   given: RuleGiven,
   act: Pick<ActSaid, "what" | "office">,
   listedAs: (document: string) => Sha256Hex | null,
-): RuleStated {
+): (RuleNamed & OutcomeTold) | null {
   const rule: RuleNamed = { norm, title, citedAs, portion, words, heldIn, inForce, binding };
-  if (words === null) return { ...rule, none: "not_stated" };
+  if (words === null) return null;
   try {
     return { ...rule, ...outcomeTold(given, act, listedAs) };
   } catch (error) {
-    if (error instanceof NotStated) return { ...rule, none: "not_stated" };
+    if (error instanceof NotStated) return null;
     throw error;
   }
 }

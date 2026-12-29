@@ -23,6 +23,7 @@ import { searchedIn } from "./found.ts";
 import { isListUntold, lookLaid, passageLaid, pieceRead, shownIn } from "./laid.ts";
 import { type ListHeld, listOf, ruleDocuments, standsThen } from "./list.ts";
 import { notedOf } from "./noted-row.ts";
+import { callOf } from "./once.ts";
 import { type Hold, holdOf, type Lost, lostOf } from "./removed.ts";
 import type { Pair } from "./spelling.ts";
 import { documentsLaid, isTerm, type LaidRow, laidStill, type Rows, rowsOf } from "./standing.ts";
@@ -209,7 +210,7 @@ export type Trial = (rows: Rows) => Rows;
  *  asks (`Found`); by what may go, or with what is only tried, it is another. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 export function workingOf(state: State, within: CallContext | null, pair: Pair, trial?: Trial): Working {
-  const call = within ?? state.within;
+  const call = callOf(state, within);
   const alone = state.apart();
   const own = call === null || call === state.given.whole() ? alone : state;
   if (trial !== undefined || state.mayGo !== null) return workedNow(own, within, pair, trial ?? ((rows) => rows));
@@ -223,7 +224,8 @@ function workedNow(state: State, within: CallContext | null, pair: Pair, trial: 
   const rows = trial(rowsOf(state, pair));
   const list = listOf(state, within, pair);
   if ("none" in list) return { pair, none: list.none, rows };
-  const act = actHeld(state, within, pair, list.zone);
+  const dated = actHeld(state, within, pair, list.zone);
+  const act: ActHeld = state.isUndated ? { ...dated, days: null, shownBy: [] } : dated;
   const tied = tiedTo(state, pair, list, act);
   const { questions } = list.list;
   // What is left is worked out first as though nothing held it, since that is what is compared with what was noted.

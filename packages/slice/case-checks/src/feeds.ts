@@ -6,9 +6,10 @@ import { useChangesAfter } from "@civicsmith/intake-file-safety";
 import { attributionsChanged } from "@civicsmith/intake-sources";
 import { documentsGone } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { lensMovedAfter } from "@civicsmith/slice-bias";
-import type { MoveTold } from "@civicsmith/slice-case-check-forms";
+import type { MoveTold, RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { CaseDraftId } from "@civicsmith/slice-case-drafts";
 import { evidenceMovedAfter } from "@civicsmith/slice-case-evidence";
 import { observationsChangedAfter } from "@civicsmith/slice-content";
@@ -143,11 +144,13 @@ export function readOn<F extends FeedName>(
   }
 }
 
-/** Which case a slot is asked of. */
+/** Which case a slot is asked of, with the rules that its owners put into it. */
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
 export type OfCase = {
   readonly draft: CaseDraftId;
   readonly case: Id<"CASE"> | null;
   readonly findings: readonly QuestionId[];
+  readonly rules: readonly RuleOf[];
 };
 /** How far everything stands that tells of a change, by what tells it. A slot that nothing fills, or that can't tell,
  *  has `null`: nothing is composed over it. */
@@ -157,7 +160,7 @@ export type Heads = {
   readonly determinations: string | null;
   readonly acknowledged: number;
 };
-export function headsOf(state: State, project: Id<string>, of: OfCase): Heads {
+export function headsOf(state: State, project: Id<string>, of: OfCase, within?: CallContext): Heads {
   const feeds = Object.fromEntries(
     (Object.keys(FEEDS) as FeedName[]).map((feed) => [feed, readOn(state, feed, project, null)]),
   ) as Record<FeedName, Kept>;
@@ -165,7 +168,8 @@ export function headsOf(state: State, project: Id<string>, of: OfCase): Heads {
     feeds,
     outward_acts: slotMoved(() => state.outwardActs?.movedAfter(project, of, null) ?? null)?.next ?? null,
     determinations:
-      slotMoved(() => state.determinations?.movedAfter(project, { ...of, words: [] }, null) ?? null)?.next ?? null,
+      slotMoved(() => state.determinations?.movedAfter(project, { ...of, words: [] }, null, within) ?? null)?.next ??
+      null,
     acknowledged: lastAct(state, project, of.draft),
   };
 }

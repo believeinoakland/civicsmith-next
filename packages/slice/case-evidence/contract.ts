@@ -101,6 +101,7 @@ import type {
   DraftPublished,
   DraftUnknown,
   EntryKey,
+  RuleChosen,
 } from "@civicsmith/slice-case-drafts";
 import type {
   Attestation,
@@ -336,26 +337,34 @@ export type RuleEvidence = {
   readonly findings: readonly QuestionId[];
   readonly rows: readonly PieceNamed[];
 };
-/** Answers at once, in the sight of the context given, of a project, a case and the findings its draft names, every
- *  document that an outcome could be worked out from in it, before anything is asked of whether it may go, each document
- *  once: of each live determination that rests on one of those findings, or that an outcome carried to the case names as
- *  the breach or as what cured it. For each rule that has a list these are what was laid or looked through and counts,
+/** Answers at once, in the sight of the context given, of a project, a case, the findings its draft names and the rules
+ *  that its owners put into it, every document that an outcome could be worked out from in it, before anything is asked
+ *  of whether it may go, each document once: of those rules alone whose determination is live and rests on one of those
+ *  findings, or is named by an outcome carried to the case as the breach or as what cured it. For each that has a list
+ *  these are what was laid or looked through and counts,
  *  what was left out on a member's word alone, what gives a day of the act or of a document, and what holds the rule's
  *  words; for a rule without a list, none. What that context may not see it leaves out and doesn't say; `null` is where
  *  something can't be told.
  *
  *  `reachOf` asks it twice, as it reads every leg twice: with the call's own context, and with the record's
- *  (`whole` of `CaseEvidenceStart`), which must be answered as one that may see everything. */
+ *  (`whole` of `CaseEvidenceStart`), which must be answered as one that may see everything. `within` is then the context of
+ *  the call that asks, by which alone what that call worked out is found again: it narrows and tells nothing. */
 export type RuleEvidenceReader = (
   ctx: CallContext,
   project: Id<string>,
-  of: { readonly case: Id<"CASE"> | null; readonly findings: readonly QuestionId[] },
+  of: {
+    readonly case: Id<"CASE"> | null;
+    readonly findings: readonly QuestionId[];
+    readonly rules: readonly RuleChosen[];
+  },
+  within?: CallContext,
 ) => readonly RuleEvidence[] | null;
 /** A reader is already registered. */
 export type RuleEvidenceRegistered = "rule_evidence_registered";
 /** Takes the handle and the reader, and registers it; there is one. `slice/case-checks` hands on what
  *  `slice/success-records` gives it (`registerDeterminations`). While none is registered, determinations bring nothing in
- *  and nothing is said to be unread, since no case states an outcome yet. Where the reader answers `null`, the part
+ *  and nothing is said to be unread, and no case is composed (`registerDeterminations` of `slice/case-checks`, which fills
+ *  both). Where the reader answers `null`, the part
  *  `determinations` of what a case reaches is unread. A document that it gives for the record and not for the call makes
  *  `CaseReach.withheld` so, but for one left out of what is reached (`ReachAsked.rules`). */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -366,7 +375,9 @@ export const registerRuleEvidence: (
 
 /** What a case is reached from: the draft, and its findings, each with its entry in the draft, its role and its
  *  version: `null` for the one the project stands on, as a draft's own are asked, or the one a prepared case pins,
- *  whatever the draft says by now. `rules`, what its determinations bring: `these`, as whoever composes the case found it;
+ *  whatever the draft says by now. `chosen`, the rules that the owners put into the case, as the draft or a prepared case
+ *  has them, by which `RuleEvidenceReader` is asked: nobody is asked to look through a paper of any other. `rules`, what
+ *  its determinations bring: `these`, as whoever composes the case found it;
  *  or all that they could bring, read here, `allBut` the documents held back from every rule. A document held back that
  *  nothing else brings is then in no part of the answer, `withheld` included, and no day is kept for it.
  *
@@ -374,9 +385,10 @@ export const registerRuleEvidence: (
  *  but these, as every act of this package does: so nobody is asked, told or shown anything of one, not even that
  *  something is out of their sight. `allBut` reads them too, since whoever composes must hold each back, and with it the
  *  outcome that needs it, or would read otherwise without it (`cannotCarry`). */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 // canon:cva6z9 — Publishing pins versions; a finding changed after publication becomes a new version
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
 export type ReachAsked = DraftHere & {
   readonly findings: readonly {
     readonly question: QuestionId;
@@ -384,6 +396,7 @@ export type ReachAsked = DraftHere & {
     readonly role: FindingRole;
     readonly version: string | null;
   }[];
+  readonly chosen: readonly RuleChosen[];
   readonly rules?: { readonly these: readonly RuleEvidence[] } | { readonly allBut: readonly Id<string>[] };
 };
 
@@ -455,7 +468,7 @@ export type CaseReach = {
  *  that; of one removed since, nothing. It waits for the project's stances and each chain, and for no outside service.
  *  A finding that the project concludes no longer is in it, without a version. A leg on a connection, or an occurrence,
  *  that the record gives no more brings no document in, and isn't unread: whoever states the leg says so. What
- *  determinations bring is asked of the findings that still have a version, and of the case. */
+ *  determinations bring is asked of the findings that still have a version, of the chosen rules, and of the case. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:enk06k — Only a concluded finding may be a member of a case
@@ -702,10 +715,11 @@ export const materialOf: (
  *  made of it (`no_copy`); its source is withheld and nothing shows it genuine (`source_unconfirmed`); or it is gone, or
  *  out of the call's sight (`not_told`).
  *
- *  A case that states no outcome never says why, and neither does anything a member is shown who may not see the
- *  document: they are told that none is stated, and no more. So `not_told` is told to nobody. Each other is told to the
- *  members who may see it, as every call is that gets one of them here. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+ *  A case that states no outcome tells of these no more than the kind of reason, that the team holds something it can't
+ *  publish, and neither does anything a member is shown who may not see the document. So `not_told` is told to nobody.
+ *  Each other is told to the members who may see it, as every call is that gets one of them here. */
+// canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type CannotCarry = "limited_to_projects" | "not_in_use" | "no_copy" | "source_unconfirmed" | "not_told";
 /** Takes a document as a case may tell it and returns why an outcome can't be stated by it, or `null` where it can, or
  *  could once what is wanted of it is done, or what is passing has passed: one whose copy is being made, that nobody

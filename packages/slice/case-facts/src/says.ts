@@ -166,7 +166,9 @@ const NO_DOCUMENT_FOR: Partial<Record<NotReadCode, string>> = {
 /** What it would take to tell, for one thing missing; none where its question has said it. */
 // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
 function neededWords(list: RuleList, worked: Worked, { needs, why, days, calls }: Missing): readonly string[] {
-  const act = why.includes("act_undated") ? ["Needed to tell: a document that gives the day of the act."] : [];
+  const act = why.includes("act_undated")
+    ? ["Needed to tell: the day of the act, in words that can be read surely."]
+    : [];
   if (typeof needs === "string" || "law" in needs) {
     if (act.length > 0) return act;
     if (needs === "in_force") return ["Whether the rule was in force on the day of the act isn't known."];

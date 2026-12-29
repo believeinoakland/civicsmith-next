@@ -282,6 +282,7 @@ test("a value of the right type and the wrong form is refused at its path", () =
     ["calculations[0].period.value", (facts) => Object.assign(facts["calculations"][0]["period"], { value: "soon" })],
     ["actions[0].reason", (facts) => Object.assign(facts["actions"][0], { reason: "Because" })],
     ["materials[6].travels.access", (facts) => Object.assign(facts["materials"][6]["travels"], { access: "free" })],
+    ["thinking[5].why.leftOut", (facts) => Object.assign(facts["thinking"][5]["why"], { leftOut: "it accuses" })],
     // What a leg states beside its target is that of the target's kind.
     ["chain[0].legs[5].passages", (facts) => Object.assign(facts["chain"][0]["legs"][5], { passages: [] })],
   ];

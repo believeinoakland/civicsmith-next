@@ -33,7 +33,7 @@ import {
 import { account, type Cited, citeCalled, documentCalled, findingCalled, numberOf, shown } from "./cites.ts";
 import type { Facts } from "./facts.ts";
 import { caseWhen, credited, joined, layer, line, named, sentences, when, worldTime } from "./parts.ts";
-import { isEarlier, partSaid, ruleCalled } from "./rules.ts";
+import { isEarlier, partSaid, ruleCalled, rulesLeftOutOf } from "./rules.ts";
 
 /** The parts of a case these draw, each `null` where a draft doesn't have it yet. */
 export type Some = { readonly [K in keyof Facts]?: Facts[K] | null };
@@ -133,6 +133,7 @@ export const leftOutOf = (facts: Facts): View => {
     together(
       paragraph(account(facts, facts.statements.left_out)),
       exclusionsOf(facts.exclusions),
+      rulesLeftOutOf(facts),
       layout(
         "small",
         "undetermined" in writer
@@ -450,7 +451,7 @@ function ofRules(facts: Some, one: CaseOutcome): readonly View[] {
     at: typeof one.breach,
   ) => {
     const its = facts.determinations?.[at.determination]?.rules?.[at.norm];
-    const part = its === undefined ? null : partSaid(its);
+    const part = its === undefined || "none" in its ? null : partSaid(its.part);
     return layout(
       "small",
       said({ key, values: { judged: "" } }),
@@ -615,7 +616,11 @@ export function restOf(facts: Some & Cited, printing: boolean): View {
               : line(
                   said(codeWord("case-document", one.is)),
                   written(one.text),
-                  "why" in one && one.why !== null ? written(one.why) : null,
+                  "why" in one && one.why !== null
+                    ? typeof one.why === "string"
+                      ? written(one.why)
+                      : said(codeWord("case-document", one.why.leftOut))
+                    : null,
                   "by" in one ? credited(one.by) : null,
                 ),
           ),

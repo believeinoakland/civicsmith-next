@@ -36,6 +36,9 @@ export type Foreseen = {
   readonly unread: EvidencePart | null;
 };
 
+/** What is told by a check of its own: the faults of the document and of what it states, and a list or a profile that is
+ *  shipped no more (`determination_misstated`). */
+const TOLD_APART: ReadonlySet<string> = new Set(["case_checks_failed", "rule_files_outdated"]);
 /** That something the published record would say couldn't be asked of it. */
 const UNMADE: Found = { isUnmade: true };
 /** Every document deleted as unlawful to hold that a case reaches, by the docket entry that deleted it: what it states,
@@ -63,7 +66,7 @@ export function foresee(asked: Asked, text: string | null, isNew: boolean): Fore
       foreseen: false,
       refused: unlawful,
       stated: (answer.faults ?? []).flatMap((one) => ("words" in one ? [one] : [])),
-      unread: answer.code === "case_checks_failed" ? null : answer.code === "team_differs" ? "team" : "method",
+      unread: TOLD_APART.has(answer.code) ? null : answer.code === "team_differs" ? "team" : "method",
     };
   const told = (answer.value as EditionForeseen).flatMap(({ refused: why, detail }): Found[] => {
     // A new case has no id until it is prepared.

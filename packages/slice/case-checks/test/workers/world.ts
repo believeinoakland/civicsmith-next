@@ -181,6 +181,7 @@ export const registersOf = starter("slice-registers", (w) => {
   return registers;
 });
 
+type Could = ReturnType<C.DeterminationsForCases["couldBring"]>;
 /** What the two slots answer of a case, and the project's stake as it stands, which a test may change at any moment. */
 export type Slots = {
   stake: ReturnType<C.CaseChecksStart["stake"]>;
@@ -188,6 +189,13 @@ export type Slots = {
   concerns: readonly string[];
   outward: ReturnType<C.OutwardActsReader>;
   determined: Awaited<ReturnType<C.DeterminationsForCases["read"]>>;
+  /** What is stated of a determination by how the case carries what it rests on; `null` for `determined` as it is. */
+  stating: ((stated: C.StatedInCase) => Slots["determined"]) | null;
+  /** What the rules could bring, and what they need of it as it is carried: nothing, unless a test says otherwise. */
+  could: Could | ((rules: C.RulesAsked["rules"]) => Could);
+  /** By which rules each of what the second slot answers was asked, the last of each. */
+  asked: Partial<Record<Exclude<keyof C.DeterminationsForCases, "published">, object | null>>;
+  settles: (can: C.CarriedInCase) => ReturnType<C.DeterminationsForCases["settles"]>;
   /** Whose acts these are, given how the case states its findings. */
   offices: (states: C.FindingStatedAs) => ReturnType<C.DeterminationsForCases["offices"]>;
   /** How often what each slot gives moved. */
@@ -215,6 +223,15 @@ export const NOTHING_DETERMINED: NonNullable<Slots["determined"]> = {
   carried: [],
   drafted: [],
   unseen: false,
+  otherwise: [],
+  unstated: [],
+  notGiven: [],
+  leftOut: null,
+  against: [],
+  unmentioned: [],
+  unbroken: [],
+  causeless: [],
+  shownNoMore: [],
 };
 export const slotsOf = starter(
   "the slots",
@@ -223,6 +240,10 @@ export const slotsOf = starter(
     concerns: [],
     outward: { acts: [], risk: "undetermined" },
     determined: NOTHING_DETERMINED,
+    stating: null,
+    could: [],
+    asked: {},
+    settles: () => ({ brings: [], holdBack: [] }),
     offices: () => [],
     moved: { outward: 0, determined: 0 },
     gone: false,
@@ -313,17 +334,41 @@ export const checksOf = starter("slice-case-checks", (w) => {
   value(C.registerOutwardActs(checking, { read: () => slots.outward, sees: seen, movedAfter: movedAfter("outward") }));
   value(
     C.registerDeterminations(checking, {
-      read: async () => slots.determined,
-      offices: (_ctx, _project, _of, states) => slots.offices(states),
-      sees: seen,
-      restsOn: (_project, named) => named.map(() => slots.restsOn),
-      removed: (_ctx, _project, named) => named.map(() => slots.removed),
+      couldBring: (_ctx, _project, { rules }) => {
+        slots.asked.couldBring = rules;
+        return typeof slots.could === "function" ? slots.could(rules) : slots.could;
+      },
+      settles: (_project, { rules }, _states, can) => {
+        slots.asked.settles = rules;
+        return slots.settles(can);
+      },
+      read: async (_ctx, _project, { rules }, stated) => {
+        slots.asked.read = rules;
+        return slots.stating?.(stated) ?? slots.determined;
+      },
+      offices: (_ctx, _project, { rules }, states) => {
+        slots.asked.offices = rules;
+        return slots.offices(states);
+      },
+      sees: (ctx, project, named, had) => {
+        slots.asked.sees = had;
+        return seen(ctx, project, named);
+      },
+      restsOn: (_project, named, rules) => {
+        slots.asked.restsOn = rules;
+        return named.map(() => slots.restsOn);
+      },
+      removed: (_ctx, _project, named, rules) => {
+        slots.asked.removed = rules;
+        return named.map(() => slots.removed);
+      },
       published: (project, carried, as) => {
         if (slots.isAway) throw new Error("it can't be told");
         slots.published.push([project, carried, as]);
       },
       movedAfter: (project, of, after) => {
         slots.words = of.words;
+        slots.asked.movedAfter = of.rules;
         return movedAfter("determined")(project, of, after);
       },
     }),

@@ -12,11 +12,34 @@
         "$TURBO_ROOT$/tools/world-capture/src/**",
         "$TURBO_ROOT$/tools/world-contradiction/src/**",
         "$TURBO_ROOT$/tools/world-determinations/src/**",
+        "$TURBO_ROOT$/tools/world-drafts/src/**",
         "$TURBO_ROOT$/tools/world-norms/src/**",
         "$TURBO_ROOT$/tools/world-published/src/**",
         "$TURBO_ROOT$/tools/world-questions/src/**",
         "$TURBO_ROOT$/tools/world-sources/src/**",
-        "$TURBO_ROOT$/tools/world-stances/src/**"
+        "$TURBO_ROOT$/tools/world-stances/src/**",
+        "!test/**/whole.{test,cases}.ts"
+      ]
+    },
+    "test:whole": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/tools/clock/src/**",
+        "$TURBO_ROOT$/tools/world/**",
+        "$TURBO_ROOT$/tools/world-acquisition/src/**",
+        "$TURBO_ROOT$/tools/world-analysis/src/**",
+        "$TURBO_ROOT$/tools/world-capture/src/**",
+        "$TURBO_ROOT$/tools/world-contradiction/src/**",
+        "$TURBO_ROOT$/tools/world-determinations/src/**",
+        "$TURBO_ROOT$/tools/world-drafts/src/**",
+        "$TURBO_ROOT$/tools/world-norms/src/**",
+        "$TURBO_ROOT$/tools/world-published/src/**",
+        "$TURBO_ROOT$/tools/world-questions/src/**",
+        "$TURBO_ROOT$/tools/world-sources/src/**",
+        "$TURBO_ROOT$/tools/world-stances/src/**",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{act-told,choosing,for-cases,moved,outcomes,removing,successes}.{test,cases}.ts"
       ]
     }
   }

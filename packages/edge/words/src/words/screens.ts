@@ -12033,6 +12033,12 @@ export const SCREEN_WORDS = {
   "screen.publish.first": { en: "This is the first edition of a new case." },
   "screen.publish.follows": { en: "It follows the edition published before, which stays public as it was." },
   "screen.publish.forward": { en: "A mistake is corrected by a new edition. Nothing published is erased or changed." },
+  "screen.publish.held-gone": {
+    en: "The document that showed this was removed for good. Bring in another that shows it.",
+  },
+  "screen.publish.held-not-now": {
+    en: "A document that was laid here is out of use, or limited to other projects.",
+  },
   "screen.publish.held-say": {
     en: "It can stay like this as long as your project likes. Nothing of it is public. If something it was checked against changes, it has to be prepared again.",
   },
@@ -12131,6 +12137,9 @@ export const SCREEN_WORDS = {
   "screen.publish.purpose": {
     en: "Where an owner looks a case over, signs it and publishes it. Publishing is for good.",
   },
+  "screen.publish.read-then": { en: "It said:" },
+  "screen.publish.reads-nothing": { en: "Nothing of that" },
+  "screen.publish.reads-now": { en: "This one says:" },
   "screen.publish.reason-removed-says": {
     en: "Without its reason the case can't rely on the document this way, and a case prepared with it has to be prepared again.",
   },
@@ -13486,7 +13495,7 @@ export const SCREEN_WORDS = {
   },
   "screen.matter.changed-while-open": { en: "This changed while you were reading." },
   "screen.matter.act-undated": {
-    en: "No document gives the day of this act, so no question about days can be answered. Its day is recorded on",
+    en: "No document settles the day of this act, so no question about days can be answered. Its day is recorded on",
   },
   "screen.matter.fell-from": { en: "Undetermined from" },
   "screen.matter.fell-until": { en: "until" },

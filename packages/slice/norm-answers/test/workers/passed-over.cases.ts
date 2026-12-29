@@ -9,7 +9,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
-import { leaveOut, normStatement, readBeforeLaying } from "../../contract.ts";
+import { leaveOut, normStatement, readBeforeLaying, stoodFor } from "../../contract.ts";
 import { anew, checked, hiding, onPage, reader, scan } from "./scans.ts";
 import {
   BYLAW,
@@ -141,6 +141,9 @@ export const Cases = casesObject({
       await expunge(w, other);
       await w.pass(1000);
       assert.deepEqual(await told("over_limit"), [[other, words]]);
+      // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+      const lacks = stoodFor(answersOf(w), of, null, null)?.lacks;
+      assert.deepEqual([lacks?.held, lacks?.reasonsGone], [[{ question: "over_limit", gone: true }], []]);
     },
 
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it

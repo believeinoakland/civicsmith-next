@@ -1267,7 +1267,24 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-none-overridden": {
     en: "Civicsmith states no outcome here: another rule took the place of this one that day ({by}), and the list doesn't speak of it.",
   },
-  "screen.published.rule-none-not_stated": { en: "Civicsmith states no outcome here." },
+  "screen.published.rule-none-words_unread": {
+    en: "Civicsmith states no outcome here: the rule's words couldn't be read.",
+  },
+  "screen.published.rule-none-unread": {
+    en: "Civicsmith states no outcome here: a document tied to the act hasn't been read yet.",
+  },
+  "screen.published.rule-none-removed": {
+    en: "Civicsmith states no outcome here: something was permanently removed.",
+  },
+  "screen.published.rule-none-held_back": {
+    en: "Civicsmith states no outcome here: the team holds something it can't publish.",
+  },
+  "screen.published.rule-left_out_against": {
+    en: "Left out of this case by its owners, though it points the other way: what Civicsmith states of this act by {cited_as}.",
+  },
+  "screen.published.rule-left_out_others": {
+    en: "Something that points the other way was left out of this case.",
+  },
   "screen.published.rule-requires": { en: "The rule says: {requires}" },
   "screen.published.rule-question": { en: "Asked: {asks}" },
   "screen.published.rule-quote": { en: "From the rule's words: {quoted}" },
@@ -1312,7 +1329,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.published.rule-act_day": { en: "By the documents, the act was on {first}:" },
   "screen.published.rule-act_days": { en: "By the documents, the act was on a day from {first} to {last}:" },
-  "screen.published.rule-act_undated": { en: "No document gives the day of the act." },
+  "screen.published.rule-act_undated": {
+    en: "Civicsmith couldn't read the day of the act surely in any passage that dates it here.",
+  },
   "screen.published.rule-corrected_days": {
     en: "The team corrects the calendar for these days, so nothing is counted over them: {days}",
   },

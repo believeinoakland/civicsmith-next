@@ -68,7 +68,11 @@ test("a determination by rules is read back as it was written, in each form, bes
     none("no_list", { rows }),
     none("other_body", { rows }),
     none("other_citation", { rows }),
-    none("not_stated", { words: null }),
+    none("no_list", { words: null }),
+    none("words_unread", { words: null, heldIn: [] }),
+    none("unread"),
+    none("removed", { words: null }),
+    none("held_back"),
     { ...none("no_list"), none: "overridden", overriddenBy: ["Charter, section 9"] } as ReturnType<typeof told>,
   ];
   const effect = { says: "The fund lost it", shownBy: [{ notCarried: true }] } as const;
@@ -107,9 +111,26 @@ test("a form that mixes the two, or says beside an outcome or its lack what a me
     refused(() => undefined, byRules([told({ is: "followed" }, { rows } as object)])),
     ["case_malformed", "determinations[0].rules[0].rows[0]"],
   );
+  for (const one of [
+    none("words_unread", { words: null, heldIn: [], rows }),
+    none("unread", { rows }),
+    none("removed", { rows }),
+    none("held_back", { rows }),
+    // Rows give the rule's words.
+    none("no_list", { words: null, rows }),
+  ])
+    assert.deepEqual(
+      refused(() => undefined, byRules([one])),
+      ["case_malformed", "determinations[0].rules[0].rows[0]"],
+    );
   assert.deepEqual(
-    refused(() => undefined, byRules([none("not_stated", { rows })])),
-    ["case_malformed", "determinations[0].rules[0].rows[0]"],
+    refused(() => undefined, byRules([none("words_unread")])),
+    ["case_malformed", "determinations[0].rules[0].words"],
+  );
+  // What couldn't be read is held in no passage that can be named.
+  assert.deepEqual(
+    refused(() => undefined, byRules([none("words_unread", { words: null })])),
+    ["case_malformed", "determinations[0].rules[0].heldIn[0]"],
   );
   // The record's own reason why it isn't known could tell of what is held back.
   const stands = { ...(told() as { stands: object }).stands, binds: { reads: "not_known", why: "adoption_removed" } };
@@ -129,7 +150,7 @@ test("a form that mixes the two, or says beside an outcome or its lack what a me
 
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 test("a rule named beneath a cure or a harm has the part it speaks of and what wasn't looked at, and no form lacks them", () => {
-  const determinations = [byRules([told()]), byRules([told({ is: "followed" }, { part: null }), none("not_stated")])];
+  const determinations = [byRules([told()]), byRules([told({ is: "followed" }, { part: null }), none("held_back")])];
   const page = section(caseOf({ determinations, outcomes: [harmAddressed(), cure()] }), "outcomes");
   const spoken = (key: "outcome.breach" | "outcome.cured_by") =>
     page.split("\n").flatMap((line, at, lines) => (line.includes(opening(key)) ? [lines.slice(at + 1, at + 3)] : []));
@@ -151,14 +172,24 @@ test("a rule named beneath a cure or a harm has the part it speaks of and what w
 });
 
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-test("the page of a rule of which nothing is stated holds the rule, the fixed word and nothing else", () => {
-  const page = section(holding(byRules([none("not_stated")])));
+// canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+test("the page of a rule of which no outcome is stated holds the rule, the kind of reason and nothing else", () => {
+  for (const [why, said] of [
+    ["words_unread", "the rule's words couldn't be read"],
+    ["unread", "a document tied to the act hasn't been read yet"],
+    ["removed", "something was permanently removed"],
+    ["held_back", "the team holds something it can't publish"],
+  ] as const) {
+    const lines = section(holding(byRules([none(why, { words: null, heldIn: [] })]))).split("\n");
+    assert.ok(lines.includes(`  - Civicsmith states no outcome here: ${said}.`), why);
+  }
+  const page = section(holding(byRules([none("held_back")])));
   const lines = page.split("\n");
   const from = lines.findIndex((line) => line.startsWith("- Contracts ("));
   const to = lines.findIndex((line, at) => at > from && line.startsWith("- "));
   assert.deepEqual(lines.slice(from, to), [
     `- Contracts (${named.norm}), cited as Code, section 12`,
-    "  - Civicsmith states no outcome here.",
+    "  - Civicsmith states no outcome here: the team holds something it can't publish.",
     `  - Its words: ${named.words}`,
     "  - Held in: document 1",
     "  - It was in force on the date of the act: its own text",
@@ -172,6 +203,39 @@ test("the page of a rule of which nothing is stated holds the rule, the fixed wo
     "determination.cause_not_established",
   ] as const)
     assert.ok(!page.includes(opening(key)), key);
+});
+
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+test("what was left out though it points the other way stands beneath its act and among what is left out, and nowhere as nothing", () => {
+  const { norm, title, citedAs, portion } = named;
+  const part = { key: "vote", speaksOf: "the vote", notLookedAt: ["who signed", "its price"] };
+  const against = { at: 0, norm, title, citedAs, portion, part };
+  const on = holding(byRules([told({ is: "followed" }, { portion: "(b)" })]));
+  const drawn = (rulesLeftOut: CaseDocument["rulesLeftOut"]) => {
+    const document = { ...on, exclusions: [], rulesLeftOut } as CaseDocument;
+    const text = writeCaseDocument(document);
+    const read = readCaseDocument(text);
+    return { document, text, read };
+  };
+  const { document, text, read } = drawn({ named: [against], others: true });
+  if (!read.ok) assert.fail(`refused with ${read.code} at ${read.at}`);
+  assert.deepEqual(read.value, document);
+  const said = "though it points the other way: what Civicsmith states of this act by Code, section 12.";
+  assert.equal(text.split(said).length - 1, 2);
+  assert.equal(section(document).split(said).length - 1, 1);
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  const speaks = "It speaks of the vote. Not looked at: who signed; its price.";
+  assert.equal(text.split(speaks).length - 1, 2);
+  assert.equal(text.split(words["rule.left_out_others"]).length - 1, 1);
+  assert.ok(
+    caseEvidence(document)
+      .of({ to: "determination", item: 0 })
+      ?.texts.filter((one) => one.includes(said) || one.includes(speaks)).length === 2,
+  );
+  const empty = drawn({ named: [], others: false }).read;
+  assert.ok(!empty.ok);
+  assert.deepEqual([empty.code, empty.at], ["case_malformed", "rulesLeftOut"]);
 });
 
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
@@ -227,7 +291,7 @@ test("the page of an outcome opens with Civicsmith's sentences and holds every p
 
 // canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
 // canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
-test("a finding is against an office by a rule not followed or a benchmark not met, and by nothing else", () => {
+test("a finding is against an office by a rule not followed and by nothing else, a benchmark not met included", () => {
   const compared = { is: "undetermined", missing: [], compares: "not_as_it_asks" } as const;
   const bound = (answer: "benchmark" | "undetermined") => ({ binding: { ...named.binding, answer } });
   const rules = [
@@ -236,17 +300,14 @@ test("a finding is against an office by a rule not followed or a benchmark not m
     told(compared, bound("undetermined")),
     told({ ...compared, compares: "as_it_asks" }, bound("benchmark")),
     told({ is: "followed" }),
-    none("not_stated"),
+    none("held_back"),
   ];
   const cause = "not_established";
   const document = holding(byRules([none("no_list")]), byRules(rules, { cause }));
   const stated = againstOfficeStated(document, "lease");
   assert.deepEqual(
     stated.map(({ at, criteria }) => [at, criteria.as]),
-    [
-      [{ determination: 1, norm: 0 }, "had_to_follow"],
-      [{ determination: 1, norm: 1 }, "compared_with"],
-    ],
+    [[{ determination: 1, norm: 0 }, "had_to_follow"]],
   );
   assert.deepEqual(againstOfficeStated(document, "another"), []);
   assert.deepEqual(
@@ -254,11 +315,10 @@ test("a finding is against an office by a rule not followed or a benchmark not m
     stated.map(({ at, criteria: { as } }) => ({ finding: "lease", at, as })),
   );
   const page = writeCaseDocument(document);
-  for (const key of ["against.had_to_follow", "against.compared_with"] as const)
-    assert.ok(page.includes(opening(key)), key);
+  assert.ok(page.includes(opening("against.had_to_follow")));
 });
 
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 test("no words of a member or a document begin a line of their own, where they would read as Civicsmith's", () => {
   const forged = `so it is\n\n${words["rule.reads.yes"]}\u0085The rule was followed.`;
   const one = told();
@@ -295,7 +355,7 @@ test("no words of a member or a document begin a line of their own, where they w
   }
 });
 
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 test("a finding that something is shown by can't begin a line of its own by its name", () => {
   const finding = `lease\n\n${words["rule.reads.yes"]}`;
   const cause = { says: "It was late", shownBy: [{ to: "finding", finding }] } as const;
@@ -342,7 +402,7 @@ test("a page says right after an outcome what an earlier edition read, and a for
     caseEvidence(second).of({ to: "determination", item: 0 })?.texts.includes("In edition 1 this read: not followed."),
   );
   for (const [rule, where] of [
-    [none("not_stated", was(1, "not_followed")), "before"],
+    [none("held_back", was(1, "not_followed")), "before"],
     [none("no_list", was(1, "not_followed")), "before"],
     [told({ is: "followed" }, was(1, "followed")), "before.reads"],
     [told({ is: "followed" }, was(2, "not_followed")), "before.edition"],
@@ -363,7 +423,7 @@ test("what an earlier edition is said to have read is held to the editions", () 
   const other = { determination: "DETR-2026-ffffffffffffffff" as CaseDetermination["determination"] };
   const broke = [byRules([told()])];
   const followed = (before: Partial<CaseRule> = {}) => [byRules([told({ is: "followed" }, before)])];
-  const silent = [byRules([none("not_stated")])];
+  const silent = [byRules([none("held_back")])];
 
   assert.deepEqual(judge(editions(broke, followed(was(1, "not_followed")))), right);
   assert.deepEqual(judge(editions(broke, broke)), right);
@@ -384,6 +444,14 @@ test("what an earlier edition is said to have read is held to the editions", () 
   assert.deepEqual(judge(editions([byRules([told()], other)], followed())), right);
   const both = [byRules([told()], other), byRules([told({ is: "followed" })])];
   assert.deepEqual(judge(editions(both, followed(was(1, "not_followed")))), wrong);
+  // Nor where the newest edition gave the same as now under another determination, by which nothing is said to differ.
+  const by = [byRules([told({ is: "followed" })], other)];
+  assert.deepEqual(judge(editions(broke, by, followed())), right);
+  // Though that edition calls the act otherwise, as where its day wasn't told yet.
+  const act = { ...(followed()[0] as CaseDetermination).act, what: "An act", when: null };
+  const called = by.map((one) => ({ ...one, act }));
+  assert.deepEqual(judge(editions(broke, called, followed())), right);
+  assert.deepEqual(judge(editions(broke, [byRules([told()], other)], followed())), wrong);
   // Another rule; and one whose record another took the place of, which its citation still tells.
   const broken = { is: "not_followed" } as const;
   const norm = "LAW-2026-0002-contracts" as typeof named.norm;
@@ -406,7 +474,7 @@ test("what an earlier edition is said to have read is held to the editions", () 
   assert.deepEqual(judge(editions(broke, silent), 1), right);
 });
 
-// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+// canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
 test("a sentence that cites a determination is held to what it is called by each rule, and to its passages", () => {
   const kinds = [
     { is: "followed" },
@@ -415,7 +483,7 @@ test("a sentence that cites a determination is held to what it is called by each
     { is: "asked_nothing", because: ["not_covered"] },
     { is: "no_measure", judgments: [] },
   ] as const;
-  const { of } = caseEvidence(holding(byRules([...kinds.map((one) => told(one)), none("not_stated")])));
+  const { of } = caseEvidence(holding(byRules([...kinds.map((one) => told(one)), none("held_back")])));
   const held = of({ to: "determination", item: 0 });
   assert.deepEqual(held?.determined, ["compliant", "noncompliant", "unclear"]);
   for (const said of [

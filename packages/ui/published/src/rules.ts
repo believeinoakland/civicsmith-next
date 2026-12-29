@@ -1,5 +1,5 @@
 // The acts a case sets beside rules, and what Civicsmith states of each: its sentences first, then all that they were
-// worked out from; or that it states none, and nothing of why beyond what the signed text says. Each fixed sentence here
+// worked out from; or that it states none, and nothing of why beyond the kind of reason that the signed text gives. Each fixed sentence here
 // is that of the signed text, letter for letter (the words `screen.published.*` that name it).
 
 import { codeWord } from "@civicsmith/edge-words";
@@ -7,6 +7,7 @@ import type { Extent } from "@civicsmith/found-passages";
 import type {
   DocumentLaid,
   Laid,
+  ListPart,
   QuestionRead,
   ReadThrough,
   RecordLooked,
@@ -19,6 +20,7 @@ import type {
   CaseRule,
   DeterminedOn,
   JudgedRef,
+  RulesLeftOut,
 } from "@civicsmith/slice-case-document";
 import type { OutcomeTold, QuestionAsked } from "@civicsmith/slice-case-facts";
 import type { ListCorrected } from "@civicsmith/slice-public-read";
@@ -56,7 +58,10 @@ export type Shown = JudgedRef & { readonly times: number };
  *  rule a reader was brought to. `toRule` is what brings them to one; `named`, in print, where nothing can be pressed; or
  *  `null` where the page shows no act. */
 export type Stated = {
-  readonly facts: Cited & { readonly determinations?: Facts["determinations"] | null };
+  readonly facts: Cited & {
+    readonly determinations?: Facts["determinations"] | null;
+    readonly rulesLeftOut?: RulesLeftOut | null;
+  };
   readonly corrected: readonly ListCorrected[];
   readonly gone: ReadonlySet<string>;
   readonly published: boolean;
@@ -402,17 +407,15 @@ const correctedNote = ({ by, why }: ListCorrected): View =>
 /** The part of a rule that its outcome speaks of, and what wasn't looked at; for where Civicsmith's own sentences, which
  *  say it too, don't stand. */
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
-export const partSaid = (rule: CaseRule): ViewPart =>
-  "none" in rule
-    ? null
-    : rule.part === null
-      ? said("screen.published.rule-whole")
-      : said({
-          key: "screen.published.rule-part",
-          values: { speaks_of: rule.part.speaksOf, not_looked_at: rule.part.notLookedAt.join("; ") },
-        });
+export const partSaid = (part: ListPart | null): View =>
+  part === null
+    ? said("screen.published.rule-whole")
+    : said({
+        key: "screen.published.rule-part",
+        values: { speaks_of: part.speaksOf, not_looked_at: part.notLookedAt.join("; ") },
+      });
 
-/** What Civicsmith states of a rule; or that it states nothing, by its fixed word and no more. */
+/** What Civicsmith states of a rule; or that it states nothing, by the fixed word of its reason and no more. */
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 const saysOf = (says: string): View => ending("screen.published.rule-states", {}, "says", called(says));
 const noneOf = (rule: Extract<CaseRule, { readonly none: unknown }>): View =>
@@ -562,6 +565,50 @@ function causeAndEffect(facts: Cited, { rules = [], cause, effect = null }: Case
   ];
 }
 
+/** What Civicsmith states of an act that the case's owners left out though it points the other way, by each rule. */
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+const leftOutOfAct = ({ rulesLeftOut }: Stated["facts"], act: number): readonly View[] =>
+  (rulesLeftOut?.named ?? [])
+    .filter(({ at }) => at === act)
+    .map(({ title, citedAs, portion, part }) =>
+      together(
+        paragraph(said({ key: "screen.published.rule-left_out_against", values: { cited_as: citedAs } })),
+        layout(
+          "small",
+          line(
+            called(title),
+            portion === null ? null : said({ key: "screen.published.against-portion", values: { portion } }),
+          ),
+        ),
+        layout("small", partSaid(part)),
+      ),
+    );
+/** The same among what the case leaves out, each beneath its act; and that something more was, where no more is told. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+export function rulesLeftOutOf(facts: Stated["facts"]): ViewPart {
+  const { rulesLeftOut, determinations } = facts;
+  if (rulesLeftOut == null) return null;
+  const acts = [...new Set(rulesLeftOut.named.map(({ at }) => at))];
+  return together(
+    ...acts.map((at) => {
+      const act = determinations?.[at]?.act;
+      return together(
+        paragraph(
+          strong(
+            line(
+              said({ key: "screen.published.act", values: { n: at + 1 } }),
+              act === undefined ? null : called(act.what),
+            ),
+          ),
+        ),
+        ...leftOutOfAct(facts, at),
+      );
+    }),
+    rulesLeftOut.others ? paragraph(said("screen.published.rule-left_out_others")) : null,
+  );
+}
+
 /** Whether a determination is of the earlier form, in which a member found an outcome (`restOf`). */
 export const isEarlier = ({ norms, rules }: CaseDetermination): boolean => rules === undefined && norms.length > 0;
 
@@ -587,6 +634,7 @@ function actShown(stated: Stated, one: CaseDetermination, determination: number)
         ? layout("note", said("screen.published.rule-not-drawn"))
         : together(...rules.map((rule, norm) => ruleShown(stated, rule, { determination, norm }))),
       ...causeAndEffect(facts, one),
+      ...leftOutOfAct(facts, determination),
       layout("small", sentences(credited(by), said("screen.published.rule-set_by"), when(at))),
     ),
   });

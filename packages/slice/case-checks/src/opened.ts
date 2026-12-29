@@ -3,6 +3,7 @@ import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import type { CaseDocument, OpenedThinking, TieAttestation } from "@civicsmith/slice-case-document";
 import type { Credit } from "@civicsmith/slice-case-facts";
+import { checkStated } from "@civicsmith/slice-case-judging";
 import { type ThinkingOpened, thinkingOf } from "@civicsmith/slice-project-stances";
 import { entityOf } from "@civicsmith/substrate-entities";
 import {
@@ -13,6 +14,7 @@ import {
   tieDisclosuresOf,
 } from "@civicsmith/substrate-organisations";
 import type { Making } from "./making.ts";
+import { statedParts } from "./stated.ts";
 
 const creditOfTie = ({ shownAs }: DisclosedTie): Credit =>
   "team" in shownAs
@@ -85,8 +87,6 @@ function openedOf(making: Making, one: ThinkingOpened, words: ReadonlyMap<string
   if ("questionState" in one) return { is: "question", text: one.words };
   const about = words.get(one.act) ?? null;
   if (about === null) return null;
-  const why = one.did === "concluded" ? one.comment : "why" in one ? one.why : null;
-  making.began("thinking", why?.drafted);
   const said = { text: about, by: making.creditOf(one.by), at: making.moment(one.at) };
   if (one.did === "concluded")
     return { is: "concluded", ...said, text: one.claim ?? about, why: one.comment?.words ?? null };
@@ -94,8 +94,38 @@ function openedOf(making: Making, one: ThinkingOpened, words: ReadonlyMap<string
   if (one.did === "set" && one.to === "dismissed") return { is: "ruled_out", ...said, why: one.why.words };
   return null;
 }
+/** One thing opened, with the words of the question it is on, and what marks its reason as begun by the assistant. */
+type Opened = {
+  readonly item: OpenedThinking;
+  readonly question: string;
+  readonly began: Parameters<Making["began"]>[1];
+};
+const LEFT_OUT = { leftOut: "says_of_a_rule" } as const;
+/** The same without the members' own words that say whether a rule was followed, by the very judgment that a case is held
+ *  to (`checkStated` of `slice/case-judging`): a reason is said to be left out; and where the claim itself says it, the
+ *  question's words stand for that too. Whether a rule was followed a case tells in Civicsmith's words alone, and what a
+ *  member wrote inside is theirs to have written. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
+function withoutAccusing(document: CaseDocument, opened: readonly Opened[]): readonly OpenedThinking[] {
+  const said = new Map<number, Set<string>>();
+  for (const { check, at } of checkStated(document, statedParts(document))) {
+    const [, place, field] = check === "words_accuse" ? (/^thinking\[(\d+)\]\.(\w+)$/.exec(at ?? "") ?? []) : [];
+    if (place !== undefined && field !== undefined)
+      said.set(Number(place), (said.get(Number(place)) ?? new Set()).add(field));
+  }
+  return opened.map(({ item, question }, place): OpenedThinking => {
+    const fields = said.get(place);
+    if (fields === undefined || !("why" in item)) return item;
+    return { ...item, ...(fields.has("text") ? { text: question } : {}), why: LEFT_OUT };
+  });
+}
 /** What the publisher opens to the public, given what the case withholds by the record's own digests. */
-export function thinkingStated(making: Making, withheld: readonly Sha256Hex[]): CaseDocument["thinking"] {
+export function thinkingStated(
+  making: Making,
+  withheld: readonly Sha256Hex[],
+  document: CaseDocument,
+): CaseDocument["thinking"] {
   const opened: ThinkingOpened[] = [];
   for (let after: string | null = null; ; ) {
     const page = thinkingOf(making.state.given.stances, making.project, withheld, after, 200);
@@ -111,5 +141,16 @@ export function thinkingStated(making: Making, withheld: readonly Sha256Hex[]): 
     if ("questionState" in one) question = one.words;
     else words.set(one.act, question);
   }
-  return opened.flatMap((one) => openedOf(making, one, words) ?? []);
+  const all = opened.flatMap((one): Opened[] => {
+    const item = openedOf(making, one, words);
+    if (item === null) return [];
+    const why = "did" in one ? (one.did === "concluded" ? one.comment : "why" in one ? one.why : null) : null;
+    return [{ item, question: "act" in one ? (words.get(one.act) ?? "") : "", began: why?.drafted }];
+  });
+  const thinking = withoutAccusing({ ...document, thinking: all.map(({ item }) => item) }, all);
+  // That it began as the assistant's draft is said of a reason that stays, and of no other.
+  thinking.forEach((item, place) => {
+    if ("why" in item && item.why !== LEFT_OUT) making.began("thinking", all[place]?.began);
+  });
+  return thinking;
 }
