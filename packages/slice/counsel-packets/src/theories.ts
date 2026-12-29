@@ -203,7 +203,7 @@ export async function proposeRun(state: State, ctx: CallContext, sent: Proposed<
   if (remedy !== null && !remedy.ok) return remedy;
   const why = spelled(asked.why, "why", long);
   if (!why.ok) return why;
-  const accuses = accusing(eyes, determinationsIn(about.value), [
+  const accuses = accusing(eyes, null, determinationsIn(about.value), [
     ["says", says.value],
     ["remedy", remedy?.value],
     ["why", why.value],
