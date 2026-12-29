@@ -2026,6 +2026,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1160** [`slice/plans` never waited for Bob's word, and no session says that he said what he didn't](rulings/1160.md). 29 December, Bob
 - **1161** [An AI looks by itself through members' private documents for those that bear on another project's question; for everybody else it goes by names](rulings/1161.md). 29 December, Bob
 - **1162** [A duty whose law ended first has no due day in a case, and its own page says that the law ended, and when](rulings/1162.md). 29 December, a session, under Bob's delegation
+- **1164** [Whoever pays for the AI's own look through private documents sees only the total, without names](rulings/1164.md). 29 December, Bob
 
 ### Leaning, not yet firm
 
