@@ -946,7 +946,7 @@ export type AskedRunEnded = "asked_run_ended";
  *  take. It passes on what the assistant refuses with, and the request is then as it was. Pressed again, it has the run it
  *  has. Rung: reversible, since the run can be stopped (rule: a request for work). */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-// canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+// canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
 export const startAssistantOn: Op<
   { readonly item: string },
   { readonly item: string },

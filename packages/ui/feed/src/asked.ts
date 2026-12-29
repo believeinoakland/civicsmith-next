@@ -177,7 +177,7 @@ export const runOf = async (
  *  the program stopped is found by the next look; where the assistant refuses, the note goes, and the request is as it was.
  *  Pressed again it has the run it has. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-// canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+// canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
 export async function startAssistantRun(state: State, ctx: CallContext, { item }: { readonly item: string }) {
   if (!isSession(ctx)) return refuse("not_a_session");
   const held = ownOf(state, ctx, item);
