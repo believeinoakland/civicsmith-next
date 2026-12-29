@@ -1,0 +1,13 @@
+**An outcome names the part of the rule it speaks of** (Bob's item 1114; canon `d738cc`, `0bwqpp`, `rk77wf`, `7kx8wp`, `qqqxdc`, `c4nwjv`, `vs0tsj`). A published list of questions may ask about a part of its rule. It then names the part and what isn't looked at, and every outcome says both, whichever way it comes out: "On when and where the agenda was posted: the rule was followed. Not looked at: what the agenda says of each item." A list that asks about all of its rule says that. Nothing becomes undetermined by it.
+
+- `found/rule-questions`: a list has `part`, never left out: one without the field is refused, not taken for a list of the whole rule. Words of the law that the list doesn't look at are marked so, with why.
+- The three lists of the made-up place and the eight drafts for California follow. The drafts stay unread by any person, and none is shipped.
+- `slice/case-facts` words it; `slice/norm-answers` keeps the part with each outcome a norm had; `slice/determinations` gives it in a list of determinations; `slice/breach-effects` takes a later act as a cure only where it followed the part that was broken, or all of the rule.
+
+**Decided here, for Bob to overturn:**
+1. *A list that can say "not followed" and never "followed", or the other way round, because of a question that it leaves open itself, is refused.* Where the law's own words give no measure ("promptly"), it is taken: its outcome is then "no measure", which the canon allows. *Tradeoff:* an office that did all that can be measured still doesn't read "followed" by such a list, unless the list names the unmeasured words as another part; its second reader is told to ask that. If Bob wants those refused too, `7kx8wp` should say so.
+2. *A part is told by a key of the list,* kept through its versions and in a list for another wording, while what is asked is the same. *Tradeoff:* it rests on the list's two readers.
+3. *The same outcome on another part is another outcome:* when a corrected list asks about another part, the earlier one is kept in the norm's history, and members are told that it moved. *Tradeoff:* a To-do where the word is the same.
+4. *Drafts 1 and 2 don't look at which hour and place the paper names, and draft 3 not at how promptly the person was told.* The form can't ask the first, and the second has no measure; by naming them the lists can say "followed" of the posting and of the ten days. *Tradeoff:* less is said than the drafts on paper hoped for. Drafts 4 and 8 still can't come out both ways, and are refused for it.
+
+**Text for the canon, if Bob agrees with 1:** in `7kx8wp`, after its last sentence: "Where the norm's own words give no measure, its list may come to "no measure" in the place of "followed"."

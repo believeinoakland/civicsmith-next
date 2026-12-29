@@ -16,3 +16,5 @@ Tried with git merge-tree: 6b-2-d conflicts in `packages/slice/norm-answers/CLAU
 - `slice/filings` `act_day` has the like fault: flaw notice on `BlankFilled`.
 ## Port B
 - `ui/ai` `dayOf` (src/stated.ts) can show `norm.dated.days`: told by Must act; nothing forced, nothing changed there.
+## Notices that stand in the way by `canon notices --below`
+147, nearly all requirement notices of the canon's folds on packages beneath. On these two packages the requirement notices stay open, and the flaws nnqmt961s (unit (d)) and ng2cn4z21 (`readBeforeLaying` names no paper that wasn't read whole) are not touched here.

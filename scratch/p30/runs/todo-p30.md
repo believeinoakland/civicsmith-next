@@ -7,3 +7,6 @@
 - 02:42 6b-2 DESIGN of 1vvs96, d35sdn, d738cc: §15 of case-held-answers.md on claude/br-6b2-d (f35e7642f). Parts: P1+P2 (claude/br-6b2-part from main, own PR, before E; holds notices unit 5), D first half (STARTED, reads §15 first), B2, B3 (claude/br-6b2 after C2), D second half, C3, E.
 - 02:45 C2 READ BLIND (5a813b5f9, nine mends; suites green but for D). STARTED: B2 on claude/br-6b2 (reads 5a813b5f9 first). NEXT: 8b; P1 (claude/br-6b2-part).
 - 02:46 PAGES up: state 69a1e05e (E3YnMWAPhMUqm1SyNLGpq9), map XDwzotPETp1nsg12fpCjP6; ARCH-HANDOFF's slugs to change with the handoff. Two more notices n4f4sqtx9 (case-document), ndfyzwsf0 (filings): the wrong day of an act, for br-day / 6b-2 E / 9b. STARTED: 8b on claude/br-8b. NEXT: P1.
+- 03:07 br-day WRITTEN (e2214a571, e2381e07d); reader and lander STARTED. Closes ng9bjrcz0, n3e2qxnzh. NEXT: P1 (claude/br-6b2-part, from main with br-day in).
+- 03:10 br-day READ, no fault: PR 1147, merge26 runs. STARTED: P1 on claude/br-6b2-part (on claude/br-day).
+- 03:19 1147 MERGED (the day of an act): (a) done.
