@@ -321,7 +321,7 @@ export const restingDocuments: typeof Contract.restingDocuments = (publication, 
 
 /** The cases of which anything published names one of the documents or their bytes. Which entries bring one is the
  *  docket's to say. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const casesResting: typeof Contract.casesResting = (publication, captures) => {
   const kernel = Kernel.of(publication);
   return (documents) => {

@@ -328,7 +328,7 @@ export const Cases = casesObject({
     assert.deepEqual(as("INQ-2026-0009-never-named"), []);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a case rests on a document its text names by id or by bytes, or whose bytes its docket carries, until the copy is deleted":
     async (state, env) => {
       const w = await world(state, env);
