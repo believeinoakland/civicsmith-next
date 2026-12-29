@@ -5,13 +5,12 @@ import { documentFacts } from "@civicsmith/intake-capture";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { SetAside } from "@civicsmith/kernel-work";
-import type { LegRole, LegTarget } from "@civicsmith/slice-basis";
-import { type HeldLeg, type HeldQuestion, heldQuestion } from "@civicsmith/slice-question-keeping";
+import type { LegTarget } from "@civicsmith/slice-basis";
+import { type HeldQuestion, heldQuestion } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
-import { sameThing } from "./legs.ts";
 import { State } from "./state.ts";
-import { suggestedFor } from "./suggested.ts";
+import { isConnected, legsHeld, suggestedFor } from "./suggested.ts";
 import { accept } from "./values.ts";
 
 type Against = Omit<C.WholeSuggestion, "aside"> & { readonly aside: SetAside | null };
@@ -55,24 +54,6 @@ export function documentsGone(state: State, documents: readonly Id<string>[]): R
 export const documentsIn = (legs: readonly { readonly target: LegTarget }[]): readonly Id<string>[] =>
   legs.flatMap(({ target }) => (target.kind === "content" ? [target.document] : []));
 
-/** Every leg that a question holds or held: of its live basis, its versions and those withdrawn. */
-const legsHeld = ({ live, versions, withdrawn }: HeldQuestion): readonly HeldLeg[] =>
-  [live, ...versions].flatMap(({ legs }) => legs).concat(withdrawn.map(({ leg }) => leg));
-/** Whether a member has connected that very thing on that side. */
-const isConnected = (held: readonly HeldLeg[], role: LegRole, target: LegTarget): boolean =>
-  held.some((leg) => leg.role === role && sameThing(leg, target));
-/** Whether an account taken up with these legs leaves out something that it said cuts against, and that the question holds
- *  nowhere so: then nobody has decided on that yet. */
-// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
-export const leavesAgainst = (
-  before: HeldQuestion,
-  taken: readonly HeldLeg[],
-  { legs }: { readonly legs: readonly HeldLeg[] },
-): boolean =>
-  legs.some(
-    ({ role, target }) => role === "cuts_against" && !isConnected([...legsHeld(before), ...taken], role, target),
-  );
-
 /** What an AI had read as it suggested an account; a member's own was read by none. */
 const UNREAD = { read: [], cut: false } as const;
 
@@ -89,7 +70,7 @@ function suggestedOn(state: State, ctx: CallContext, question: HeldQuestion): re
       role !== "cuts_against" || target.kind === "derived_connection" ? [] : idsOf(target).names.map(String),
     ),
   );
-  const suggested = suggestedFor(state, ctx, question.id);
+  const suggested = suggestedFor(state, ctx, question);
   const machines = suggested.filter(({ machine }) => machine).map(({ proposal }) => proposal);
   // `null` of one that rests on what the call may not see, though no leg names it: its claim and notes may tell of it.
   const had = new Map(state.given.proposalsRead(ctx, machines).map((one, at) => [machines[at], one]));
