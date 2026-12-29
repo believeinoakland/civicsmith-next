@@ -60,3 +60,12 @@
 - 19:16 BOB (by Arch): the readings of item 1207 now stand as a question on 6mfsp9 (addresses in public lists, public photos, non-public lists, put online by others, the case's own words). X goes on. Y (1204): only what no answer would change; the rest waits for his answer.
 - 19:20 PORT B #13 takes held-to / like cases (954): items 1211 slice/use-counts, 1212 norm-binding, 1213 obligation-forms+obligations, 1214 office-acts; and their screen part in ui/subjects once br-route-3 is on main: TELL IT THEN. It has plan-32.md.
 - 19:21 CLOSING (49% by Arch). BEGIN NO NEW UNIT. Workers told to come to a clean stop: route-3, act-named, 10d, X. Then: HANDOFF.md + NEXT-SESSION-PROMPT.md on claude/p32-handoff, PR, merge; save; start Port #33 (depth 27, item 1137), its id to Arch #31 and Port B #13; Bob in a line. Question open: qwxnxsvcd on 6mfsp9 (readings of item 1207). X lands first after 1237.
+- 19:23 1237 MERGED (1202), copy-flaw raised anew. 10d STOPPED at the start (a73dd6556; left.md has the design).
+- 1242 = item 1215; next free 1216. X goes ahead of 1239 if ready first.
+- 19:25 BOB answered qwxnxsvcd (item 1216; words in HANDOFF.md). Y (1204) free; photos public = item 1217, after Arch's folds. Next free 1218.
+- ARCH asked Bob in chat (19:25) whether addresses may stand in a public document; until then covered; keep it ONE RULE IN ONE PLACE in X.
+- 19:27 PORT B sorted all 407 notices: claude/port-b13-scratch, scratch/port-b13/units/b13-notices/. MET BY ITS READING, ours to check and close: n2y44kk24 nv2akrcv8 n72e5e5aw n368fk50d nsvy3k2y0 (1227); n0x0z867a n2q6tkf83 njqg6364q (1240); nzvxcxqee n53pfb02q (1234); n7j17b64z (1225); ns2ktyex1 (144), nwnyhrw3f, n25vstt7m (895), n2k2st7w5 (488). Its PR with 1199's pieces 3+4 opens now: after it ui/document is free for asked work part 3.
+- 19:29 ITEM 1218 (Bob, in Arch's chat ~19:29): 'a home address that a public document itself prints may be left in sight in the case's copy of the document.' X lands unchanged; Y lets public documents through whole. Next free 1219.
+- 19:30 ARCH: 1245 (AI modules, 1210) lands next by itself: NO CODE of ours before it. merge26 of 1242 and 1239 STOPPED. After 1245: 1242, Port B's 1244, 1239, X, as ready.
+- 19:31 act-named STOPPED half built (5ddacaaad; state in its owed page and left.md).
+- 19:33 route-3 BUILT (e10dc74c2), unread; check cut off: see HANDOFF.
