@@ -9,16 +9,18 @@ Written from its contract, by [`six-plans-contracts.md`](six-plans-contracts.md)
 - `slice/plan-replies`: `nxccyyr9q` (`flb2-foia.md`): a venue that a profile can't know has its reason in place of a name, and each venue the levels of the bodies it is for.
 - `slice/plan-replies`: of `six-plans.md`, "Owes": it fills `registerReplyFollower`, words what is its own, and arms the scheduler once an adoption has landed.
 - `app/plane`: `startPlanReplies` after `startPlans`, `registerReplyFollower`, `proposalsExpungedUnderHold`, `proposalsResting` in `RESTING`, its items, its work and its readings.
+- `app/plane`, for the assistant (`nst23x94x`, `gnxwr1`): `proposeOption` is a tool, `PLAN_WORK` is taken, by a member's request or as a reply is recorded (`AssistantStart.replies`, `registerReplyRuns`), `runInstructions` is given, `askForOptions` and `openPlan` may be offered, a draft may be made for `says` of `saveReport`, and a plan is known in what a request concerns and what an answer's words are of.
+- `slice/plan-replies`: `np89a5cy8`, `ntbeqhmkr`: the line of time tells an escalation's ending with `null` where which it was is withheld, and no outcome of a norm; `n1241vmgm`: nothing here speaks of overrides; `n34b8m740`: nothing here reads a text, so it shows no outcome of one.
 - `edge/words`: its acts, items, refusals, facts and codes; and four sentences for whoever draws the plan's page: `screen.plan.run-cut-short`, `screen.plan.legal-beside`, and the fixed disclosure on a machine's suggestion and the option adopted from it, `screen.plan.suggested`, with `screen.plan.suggested-version-unread` where the run's instructions could not be read (`mfsxfm`).
 - `slice/restore`'s test of a whole copy binds its tables, among those that keep nothing made again from others.
 
 ## Owes
 
-- `slice/assistant`, with its code: `registerReplyRuns`, and `runInstructions` in place of the `() => null` that `app/plane` gives as `instructions`. Until then a reply starts no run, and a proposal is kept with no instructions.
+- Whoever keeps the requests for members' work (`Route` of `kernel/work`, the member's own): no package in `app/plane` registers that route yet, so every request, one for options too, is refused as `route_absent`, and a reply says so for each plan (`notAsked`). What the assistant does with one stands behind it.
 
 ## Decided
 
-- The contract changed in eleven places, since what it said couldn't be built or left something out:
+- The contract changed in twelve places, since what it said couldn't be built or left something out:
   - `PlanRepliesStart.armPlans`: `adoptInto` asks whoever adopts to arm the scheduler for `slice/plans`, which only that package's own hold does; the root gives it. *Tradeoff:* one thing more at the start; a function of `slice/plans`' own would have changed that contract.
   - `PlanRepliesStart.zone`: a day on the line of time is the team's own, and nothing else given told its zone.
   - `proposeOption` refuses a member who sees the plan and may not act on it by `planAt`'s own code. *Tradeoff:* three codes more; `plan_unknown` would have been untrue of a plan they see.
@@ -30,6 +32,12 @@ Written from its contract, by [`six-plans-contracts.md`](six-plans-contracts.md)
   - What a reply came to: the rows of all the plans it reaches are written before anything is asked, so `cutShort` is also said of one whose turn never came.
   - `SupportIsHunch` is judged by what the call may see, and `SupportUnknown` says that a plan has to be an earlier one of the same project, as `OptionProposal` of `slice/plans` has it.
   - `expungeOptionProposal`: the ids of what a proposal named stay. Without them one withheld from a member was shown to them once its words were gone (`yw3b6b`).
+  - `adoptOption` takes a `reason`: why nobody is addressed yet, by the member who takes the proposal up, asked (`reason_missing`) where what is taken up says `undetermined`, and refused as malformed where it doesn't, since it would be kept nowhere. A proposal has had no such reason since `slice/plans` took it out: no AI words a member's reason (`4kb8pd`). *Tradeoff:* one line more to write before such a proposal can be taken up as it is.
+- **The assistant's part of plans.** `proposeOption` is offered with the work that asks for options alone (`parts: []`), and that work has a list of looks of its own, 28 in all, of some 28,400 bytes where 37,500 are the most: the plan, the plans before, its line of time, what the profiles set beside a legal option, and what its matters rest on. The part that checks has no room for them (37,700 already). *Tradeoff:* asked in any other way, the assistant can't read a plan.
+- What was proposed for a plan before is told to no run, since an AI's words would then bear out the next one's. *Tradeoff:* a run may propose again what stands proposed; members see both, each labeled.
+- The summary and why of a proposal are held to what was read, as free words; a role and a name to how they are printed (`named`); nothing of one is a quote, a cell or a text said again, so it has none of those. It names no project, so there is none to put in (`ofProject`).
+- The request is handed over only for a plan that isn't closed and on which the member may act, or all that the run proposes would be refused once it was paid for. No switch of the member's is asked: the one for suggestions is of analysis alone (`vq7txc`), and whoever starts the run has asked for this.
+- `states` of `writeOption` is no field a draft is made for, though `nst23x94x` named it: it may hold why nobody is addressed yet, a member's reason (`4kb8pd`). *Tradeoff:* the assistant proposes options and helps word none.
 - `withheld` of `optionProposals` is said of the plan, whichever run is asked for: a run whose proposals the call may not see then answers as one that never was.
 - A question supports no option where all that is under it is a hunch, through whatever finding it rests on. It is judged by the legs that the call may see, and the others change nothing of the answer (`tz8j21`, `m3nb22`). One with nothing under it that they see is open, and no hunch. *Tradeoff:* a question that rests on a hunch they see and on something sound that they don't is refused them as support; whoever sees both proposes it.
 - A lens is told by its id's form, `BIAS`, held or not; so `slice/bias` is a dependency.
@@ -50,4 +58,5 @@ Written from its contract, by [`six-plans-contracts.md`](six-plans-contracts.md)
 
 - `slice/plan-replies` `PlanRepliesStart` -> none: it is given `slice/breach-effects`, which keeps what a breach did since `slice/determinations` was cut in two. `app/plane` gives it here.
 - `slice/plan-replies` `PlanMoment` -> none: its comment says that a stage ahead is one that `slice/escalation` proposes to the call.
-- `slice/plan-replies` * -> none: `slice/assistant`, its one user, is a contract alone and takes `ReplyRuns` and `registerReplyRuns`, which stand as they were. No screen draws `BeforeReply` yet.
+- `slice/plan-replies` `adoptOption` -> none: it takes a `reason`; no screen calls it yet.
+- `slice/plan-replies` * -> none: `slice/assistant`, its one user, takes `ReplyRuns`, which stands as it was; `app/plane` fills `registerReplyRuns` here. No screen draws `BeforeReply` yet.

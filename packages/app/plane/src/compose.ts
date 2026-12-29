@@ -830,6 +830,7 @@ import {
   handOverJudge,
   knownIds,
   OFFERED,
+  plannedOf,
   requestConcerns,
   WORK_TAKEN,
 } from "./assisting.ts";
@@ -2696,7 +2697,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       demandKinds: profiles.demandKnown,
       concerns: requestConcerns(read),
       mayHandOver: handOverJudge(
-        ...([contradictionActs, read.record, keepAwayReader(aiCatalog), suggestionsReader(aiAccounts), plans] as const),
+        ...([contradictionActs, read.record, keepAwayReader(aiCatalog), suggestionsReader(aiAccounts)] as const),
+        plannedOf(plans),
       ),
     }),
   );

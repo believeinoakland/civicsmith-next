@@ -15,6 +15,7 @@ const [ENTITY, ACTION, STANCE] = [
   "ACTN-2026-aaaaaaaaaaaaaaaa",
   "STANCE-2026-aaaaaaaaaaaaaaaa",
 ];
+const PLAN = "PLAN-2026-aaaaaaaaaaaaaaaa";
 const [TABLE, FILE] = ["a".repeat(64), "b".repeat(64)];
 const TOOLS = toolsGiven(
   {
@@ -104,7 +105,9 @@ test("of several ways to see a table, one stands for the rest only where it is o
 test("work in analysis is handed over only by a member whose suggestions are on, and none of it looks for more than it is handed", async () => {
   const kinds = WORK_TAKEN.filter(({ kind }) => kind.receiver.name === "propose_to_analysis");
   assert.equal(kinds.length, 3);
-  const judge = handOverJudge(null as never, null as never, null as never, (member) => (member as string) === "ann");
+  const nothing = null as never;
+  const isOn = (member: string) => member === "ann";
+  const judge = handOverJudge(nothing, nothing, nothing, isOn as never, () => null);
   for (const { kind, only } of kinds) {
     const over = (caller: string) => judge({ caller } as never, { kind: kind.name, ask: {} } as never, null);
     assert.deepEqual([await over("ann"), await over("ben")], [true, false], kind.name);
@@ -114,6 +117,29 @@ test("work in analysis is handed over only by a member whose suggestions are on,
     );
     assert.ok(!finds.some((op) => (only as readonly unknown[]).includes(op)));
   }
+});
+
+// canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
+// canon:px4gjz — In a planning run the assistant drafts no letter
+test("options are looked for only in a run asked for them, for a plan not closed that the member may act on", async () => {
+  const [work, ...more] = WORK_TAKEN.filter(({ kind }) => kind.receiver.name === "propose_option");
+  assert.ok(work !== undefined && more.length === 0);
+  assert.deepEqual(tool("propose_option").parts, []);
+  assert.ok((work.only ?? []).every((op) => tool(nameOf(op)).use === "read"));
+  assert.ok((work.only ?? []).some((op) => nameOf(op) === "read_action_plan"));
+  const plans: { readonly [plan: string]: object } = {
+    open: { state: "open", acts: { may: true } },
+    paused: { state: "paused", acts: { may: true } },
+    closed: { state: "closed", acts: { may: true } },
+    theirs: { state: "open", acts: { may: false, why: "not_a_participant" } },
+  };
+  const nothing = null as never;
+  const judge = handOverJudge(nothing, nothing, nothing, nothing, (_ctx, plan) => (plans[plan] ?? null) as never);
+  const over = (plan: string) => judge(nothing, { kind: work.kind.name, ask: { plan, reply: null } } as never, null);
+  assert.deepEqual(
+    [await over("open"), await over("paused"), await over("closed"), await over("theirs"), await over("unseen")],
+    [true, true, false, false, false],
+  );
 });
 
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
@@ -247,6 +273,17 @@ test("what was sent before a stop is found among its owner's open ones by its co
     compares("diverges", "72 hours", "§ 4", ["Was it posted?"]),
   ])
     assert.equal(again(other), null);
+
+  // Options proposed are listed by their plan and the run, each with what it states.
+  const option = opens("propose_option");
+  const states = { plan: PLAN, states: { summary: "Ask the office." }, why: "It is open.", from: [] };
+  const proposed = { request: null, proposal: states };
+  assert.deepEqual(option.args(proposed, RUN, null), { plan: PLAN, run: RUN });
+  const of = (more: object) =>
+    [{ proposals: [{ proposal: "WP-1", states, run: RUN, by: "ai:ours", ...more }] }] as const;
+  assert.deepEqual(option.same(...of({}), proposed, RUN, isOurs), { as: { proposal: "WP-1" } });
+  for (const more of [{ states: { ...states, why: "It is new." } }, { states: null }, { run: "run-2" }])
+    assert.equal(option.same(...of(more), proposed, RUN, isOurs), null);
 
   // In analysis a sheet's name and headings are held without a telephone number, and a finding's sheet by another name.
   const analysis = opens("propose_to_analysis");

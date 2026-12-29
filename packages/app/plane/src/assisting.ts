@@ -93,6 +93,7 @@ import {
 } from "@civicsmith/slice-plan-replies";
 import {
   openPlan,
+  type PlanAt,
   type Plans,
   planAt,
   planReader,
@@ -404,13 +405,13 @@ export const handOverJudge =
     record: RecordHold,
     kept: KeepAwayReader,
     suggestions: SuggestionsReader,
-    plans: Plans,
+    planned: (ctx: CallContext, plan: string) => PlanAt | null,
   ): AssistantStart["mayHandOver"] =>
   async (ctx, { kind, ask }, project) => {
     if (ANALYSIS_WORK_KINDS.some(({ name }) => name === kind)) return suggestions(ctx.caller);
     if (kind === PLAN_WORK.name) {
-      const plan = planAt(plans, ctx, (ask as { readonly plan: string }).plan);
-      return plan.ok && plan.value.state !== "closed" && plan.value.acts.may;
+      const plan = planned(ctx, (ask as { readonly plan: string }).plan);
+      return plan !== null && plan.state !== "closed" && plan.acts.may;
     }
     // Where it can't be read what is kept, the assistant refuses the request itself.
     const keptAway = kept()?.projects ?? [];
@@ -440,6 +441,13 @@ type Beneath = {
   readonly standing: Standing;
   readonly planReplies: PlanReplies;
 };
+/** A plan as the call sees it, `null` for none. */
+export const plannedOf =
+  (plans: Plans) =>
+  (ctx: CallContext, plan: string): PlanAt | null => {
+    const at = planAt(plans, ctx, plan);
+    return at.ok ? at.value : null;
+  };
 /** Each slot it fills, as registrations the root makes one after another. What it removed under a hold is registered
  *  with every other package's (`holdFeeds`). */
 export const assistantReaders = (assistant: Assistant, given: Beneath) =>
