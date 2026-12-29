@@ -2,20 +2,24 @@ import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { WorkRequest } from "@civicsmith/kernel-work";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DAY } from "@civicsmith/world";
+import { DAY, DUES, TIPS } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { safetyOf } from "@civicsmith/world/intake-file-safety";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import {
   askedExpungedUnderHold,
+  askedOfThing,
   expungeAskedWords,
   FEED_ITEMS,
   FEED_PACKAGE,
+  forwardAsked,
+  letGoAsked,
   markItemsDone,
   memberRoute,
   openItems,
   recentlyResolved,
   startAssistantOn,
+  takeAsked,
   takeBackDone,
 } from "../../contract.ts";
 import { type FeedWorld, keys, world } from "./world.ts";
@@ -35,6 +39,20 @@ async function ask(
   const route = memberRoute(w.said.handle ?? assert.fail("the feed has not started"));
   const taken = await route.take(ctx, { ...request, subject: null } as never as WorkRequest);
   return taken.ok ? `feed-10:${request.id}` : String(taken.code);
+}
+/** What the others are told of work that nobody has taken: whose it is, and in which words. */
+const toTake = async (w: FeedWorld, who: string) =>
+  (await w.ofKind(who, FEED_ITEMS.workToTake)).map(({ class: of, summary, options }) => [
+    ...[of, summary.code, summary.values.by, summary.values.words],
+    options.map(({ op }) => op.name),
+  ]);
+const WAITS = ["status", "by_hypotheses", "bo", "Look at the pier's lease", ["take_asked"]];
+/** Ann owns that project, and bo and dee have joined it; cy hasn't. */
+function shared(state: DurableObjectState, env: Parameters<typeof world>[1]): FeedWorld {
+  const w = world(state, env);
+  w.here.projects.get(TIPS)?.joined.add("dee");
+  w.said.questions.set(PIER, { title: "Who let the pier?" });
+  return w;
 }
 const queue = async (w: FeedWorld, who: string) => (await w.ofKind(who, FEED_ITEMS.workAsked)).map(({ id }) => id);
 
@@ -79,6 +97,126 @@ export const Cases = casesObject({
       // Its words can still be taken out for good.
       const gone = await w.done("bo", expungeAskedWords, { item, ground: { ground: "confidential" } });
       assert.equal(gone.item, item);
+    },
+
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  // canon:8q441g — Work a member asks for stands in the queue of whoever has it until they mark it done
+  "the members of a project are told of what one asked, and the first who takes it has it until they let it go, pass it on or can act on it no more":
+    async (state, env) => {
+      const w = shared(state, env);
+      const item = await ask(w, "bo", [PIER, TIPS]);
+      const page = async (who: string) =>
+        (await w.done(who, askedOfThing, { of: { kind: "question", id: PIER } })).asked.map((one) => [
+          ...[one.item, one.by, one.taken, one.with, one.mayTake],
+        ]);
+      for (const who of ["ann", "dee"]) assert.deepEqual([await toTake(w, who), await queue(w, who)], [[WAITS], []]);
+      assert.deepEqual([await queue(w, "bo"), await toTake(w, "bo"), await toTake(w, "cy")], [[item], [], []]);
+      assert.deepEqual(await page("ann"), [[item, "bo", false, "bo", true]]);
+      const [untaken] = await w.done("ann", markItemsDone, { items: [item] });
+      assert.equal(untaken?.outcome.ok === false && untaken.outcome.code, "item_anothers");
+
+      // Two press at once: one has it, and it leaves everybody else's list.
+      const pressed = await Promise.all(["ann", "dee"].map((who) => w.ask(who, takeAsked, { item })));
+      assert.deepEqual(
+        pressed.map((one) => (one.ok ? "taken" : one.code)),
+        ["taken", "asked_taken"],
+      );
+      assert.deepEqual([await queue(w, "ann"), await queue(w, "bo"), await toTake(w, "dee")], [[item], [], []]);
+      assert.deepEqual(await page("bo"), [[item, "bo", true, "ann", false]]);
+      assert.equal(await w.refused("bo", letGoAsked, { item }), "asked_taken");
+      const [others] = await w.done("bo", markItemsDone, { items: [item] });
+      assert.equal(others?.outcome.ok === false && others.outcome.code, "item_anothers");
+
+      await w.done("ann", letGoAsked, { item });
+      assert.deepEqual([await queue(w, "bo"), await toTake(w, "ann")], [[item], [WAITS]]);
+      await w.done("bo", forwardAsked, { item, to: "dee" });
+      const [passed] = await w.ofKind("dee", FEED_ITEMS.workAsked);
+      assert.deepEqual([passed?.detail.code, passed?.detail.values.from], ["passed_on", "bo"]);
+
+      // She may no longer see one thing it names, then leaves: it is whoever asked's again, and others may take it.
+      w.said.questions.set(PIER, { title: "Who let the pier?", seenBy: ["ann", "bo"] });
+      assert.deepEqual([await queue(w, "dee"), await queue(w, "bo"), await toTake(w, "ann")], [[], [item], [WAITS]]);
+      w.said.questions.set(PIER, { title: "Who let the pier?" });
+      assert.deepEqual([await queue(w, "dee"), await queue(w, "bo")], [[item], []]);
+      w.here.members.set("dee", { ...(w.here.members.get("dee") ?? assert.fail()), active: false });
+      assert.deepEqual([await queue(w, "bo"), await toTake(w, "ann")], [[item], [WAITS]]);
+
+      // Whoever starts the assistant on it has taken it, and keeps it while the assistant has it.
+      w.said.assists = true;
+      w.said.refusing = "project_kept_away";
+      assert.equal(await w.refused("bo", startAssistantOn, { item }), "project_kept_away");
+      assert.deepEqual(await toTake(w, "ann"), [WAITS]);
+      w.said.refusing = null;
+      await w.done("bo", startAssistantOn, { item });
+      assert.deepEqual(await toTake(w, "ann"), []);
+      assert.equal(await w.refused("bo", forwardAsked, { item, to: "ann" }), "asked_with_assistant");
+      const run = "the run";
+      w.said.runs.set(item.slice("feed-10:".length), { run, stands: "ended", says: "run_nothing", proposed: 0 });
+      await w.done("bo", forwardAsked, { item, to: "ann" });
+
+      // Whoever has it marks it done, and whoever asked is told who did. What was asked is its asker's to remove.
+      await w.done("ann", markItemsDone, { items: [item] });
+      const [lately] = (await w.done("bo", recentlyResolved, {})).resolved;
+      assert.deepEqual([lately?.item, lately?.by], [item, "ann"]);
+      assert.equal(await w.refused("bo", takeBackDone, { item }), "item_anothers");
+      const ground = { ground: "unlawful_to_hold" } as const;
+      assert.equal(await w.refused("ann", expungeAskedWords, { item, ground }), "asked_unknown");
+      await w.done("bo", expungeAskedWords, { item, ground });
+      assert.deepEqual(w.keeps(FEED_PACKAGE, "Look at the pier's lease"), []);
+    },
+
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "nobody is reached who may not see all that a request names, nor by a hidden project that its asker knows nothing of":
+    async (state, env) => {
+      const w = shared(state, env);
+      w.said.questions.set(PIER, { title: "Who let the pier?", seenBy: ["ann", "bo", "cy"] });
+      const item = await ask(w, "bo", [PIER, TIPS]);
+      const of = { kind: "question", id: PIER };
+      assert.deepEqual(await toTake(w, "ann"), [WAITS]);
+      for (const who of ["dee", "cy"]) {
+        assert.deepEqual(await toTake(w, who), [], who);
+        assert.equal((await w.done(who, openItems, {})).count, 0);
+        assert.deepEqual((await w.done(who, askedOfThing, { of })).asked, []);
+        assert.equal(await w.refused(who, takeAsked, { item }), "asked_unknown");
+        assert.equal(await w.refused("bo", forwardAsked, { item, to: who }), "asked_recipient_unfit");
+      }
+      await w.done("bo", markItemsDone, { items: [item] });
+
+      // A project that draws on the question asked about, and that bo never joined.
+      w.said.drawing = [DUES];
+      const dues = w.here.projects.get(DUES) ?? assert.fail();
+      dues.hidden = true;
+      const other = await ask(w, "bo", [PIER]);
+      assert.deepEqual(await toTake(w, "cy"), []);
+      assert.equal(await w.refused("bo", forwardAsked, { item: other, to: "cy" }), "asked_not_shared");
+      dues.hidden = false;
+      assert.deepEqual(await toTake(w, "cy"), [WAITS]);
+    },
+
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  "what stays with its asker reaches nobody, and what concerns no project is told to others only on the page of what it is about":
+    async (state, env) => {
+      const w = shared(state, env);
+      const of = { kind: "question", id: PIER };
+      const page = async (who: string) => (await w.done(who, askedOfThing, { of })).asked;
+      w.said.alone = true;
+      const item = await ask(w, "bo", [PIER, TIPS]);
+      assert.deepEqual([await queue(w, "bo"), await toTake(w, "ann"), await page("ann")], [[item], [], []]);
+      assert.equal((await page("bo")).length, 1);
+      assert.equal(await w.refused("ann", takeAsked, { item }), "asked_unknown");
+      assert.equal(await w.refused("bo", forwardAsked, { item, to: "ann" }), "asked_not_shared");
+      await w.done("bo", markItemsDone, { items: [item] });
+
+      w.said.alone = false;
+      const other = await ask(w, "bo", [PIER]);
+      assert.deepEqual([await queue(w, "bo"), await toTake(w, "ann")], [[other], []]);
+      assert.deepEqual(
+        (await page("ann")).map((one) => [one.item, one.with, one.mayTake]),
+        [[other, "bo", false]],
+      );
+      assert.equal(await w.refused("ann", takeAsked, { item: other }), "asked_not_shared");
     },
 
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started

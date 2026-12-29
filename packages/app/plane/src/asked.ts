@@ -4,9 +4,10 @@
 import { type FileSafety, useOf } from "@civicsmith/intake-file-safety";
 import { READING_WORK } from "@civicsmith/intake-interpretation";
 import type { ActiveProjectReader } from "@civicsmith/kernel-authority";
+import type { AwayCredentials } from "@civicsmith/kernel-credentials";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
-import { type CallContext, call, describeOp, type PackageOps } from "@civicsmith/kernel-ops";
-import { expungedAt, heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
+import { admitCaller, type CallContext, call, describeOp, type PackageOps } from "@civicsmith/kernel-ops";
+import { expungedAt, heldAndVisible, type RecordHold, wholeRestriction } from "@civicsmith/kernel-record";
 import type { WorkKind } from "@civicsmith/kernel-work";
 import { ACTION_WORK } from "@civicsmith/slice-action-dates";
 import { actionOf, type HeldActions } from "@civicsmith/slice-action-keeping";
@@ -15,7 +16,7 @@ import { runOfRequest, runProgress } from "@civicsmith/slice-assistant";
 import { POLICY_STATEMENTS_WORK } from "@civicsmith/slice-bias";
 import { type CaseDrafts, DRAFTING_WORK, draftReached } from "@civicsmith/slice-case-drafts";
 import { VERSION_WORK } from "@civicsmith/slice-citing";
-import { readCandidate } from "@civicsmith/slice-contradiction";
+import { readCandidate, type SideShown } from "@civicsmith/slice-contradiction";
 import { JUDGMENT_WORK, type PairAsked, pairsToJudge, RECOMMENDATION_WORK } from "@civicsmith/slice-contradiction-acts";
 import { type PacketMatterAsked, THEORIES_WORK } from "@civicsmith/slice-counsel-packets";
 import { COMPARISON_WORK, type Determinations, determinationSight } from "@civicsmith/slice-determinations";
@@ -23,7 +24,7 @@ import { RESPONSE_WORK } from "@civicsmith/slice-docket-inbox";
 import { actionOfFiling, FILINGS_WORK, type Filings, textsOfAction } from "@civicsmith/slice-filings";
 import { FOLLOW_WORK } from "@civicsmith/slice-following";
 import { GUIDE_WORK_KINDS } from "@civicsmith/slice-guides";
-import { type Inquiries, type InstanceNamer, questionOf } from "@civicsmith/slice-inquiry";
+import { type Inquiries, type InstanceNamer, projectsDrawing, questionOf } from "@civicsmith/slice-inquiry";
 import { editionsOf, type Publication } from "@civicsmith/slice-publication";
 import { REGISTER_WORK } from "@civicsmith/slice-register-imports";
 import { STEP_WORK } from "@civicsmith/slice-steps";
@@ -45,7 +46,7 @@ import { OBLIGATIONS_WORK_KINDS } from "@civicsmith/substrate-obligations";
 import { ORGANISATIONS_WORK_KINDS } from "@civicsmith/substrate-organisations";
 import { THEME_PLACEMENT_WORK } from "@civicsmith/substrate-ties";
 import { TIME_WORK_KIND } from "@civicsmith/substrate-time";
-import type { AskedOver, AskedReader, AskedSays } from "@civicsmith/ui-feed";
+import type { AskedOver, AskedReader, AskedSays, MayBeAskedReader } from "@civicsmith/ui-feed";
 import { PLANE_PACKAGE } from "./own.ts";
 
 type Reads = {
@@ -78,6 +79,13 @@ type Row<Q> = {
   /** The title of what it is about, where the record gives it none. */
   readonly titled?: (reads: Reads, ctx: CallContext, ask: Q) => string | null;
   readonly words?: (ask: Q) => string;
+  /** Whether it stays with whoever asked, whatever it concerns: a search of the public registers, and what rests on a
+   *  setting of their own. */
+  readonly alone?: true;
+  /** What it names besides, that only a look tells of. */
+  readonly behind?: (reads: Reads, ctx: CallContext, ask: Q) => Promise<readonly Thing[]>;
+  /** Whether a member may see what is judged where the row says whether it can still be done. */
+  readonly seen?: (reads: Reads, ctx: CallContext, ask: Q) => boolean;
   /** Whether it can still be done, once all it names is seen; `hidden` where that shows that it is not. */
   readonly over?: (reads: Reads, ctx: CallContext, ask: Q, project: Id<string> | null) => Promise<Over> | Over;
 };
@@ -114,8 +122,9 @@ const SEES = {
   determination: ({ determinations }: Reads, ctx: CallContext, id: string) =>
     determinationSight(determinations, ctx, id) !== null,
   case: ({ publication }: Reads, _: CallContext, id: string) => editionsOf(publication, id as Id<"CASE">).length > 0,
+  /** Every member may read any, so none is asked of for one who isn't calling, for whom no op answers. */
   script: async ({ ops }: Reads, ctx: CallContext, script: string) =>
-    (await told(ops, ctx, readScript, { script, version: null })).ok,
+    ctx.away || (await told(ops, ctx, readScript, { script, version: null })).ok,
   /** Judged where the row says whether it can still be done, which tells both in one answer. */
   judged: () => true,
 } as const satisfies Record<string, (reads: Reads, ctx: CallContext, id: string) => boolean | Promise<boolean>>;
@@ -147,6 +156,8 @@ function ofSide(side: PairAsked["a"]): readonly Thing[] {
   if ("amount" in side) return [as("record")(side.amount)];
   return [as("record")(side.passage.document)];
 }
+/** The same of a side as a candidate shows it. */
+const ofShown = ({ side }: SideShown): readonly Thing[] => ofSide(side as unknown as PairAsked["a"]);
 const ofMatter = (matter: PacketMatterAsked): Thing =>
   "question" in matter ? as("record")(matter.question) : as("determination")(matter.determination);
 
@@ -187,6 +198,7 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
     ],
   }),
   analysisRow(RECIPE_WORK, {
+    alone: true,
     says: "recipe",
     names: (ask) => {
       if (!("recipe" in ask)) return [];
@@ -197,6 +209,7 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
     over: analysisOver,
   }),
   analysisRow(TABLE_WORK, {
+    alone: true,
     says: "table",
     names: (ask) => {
       if ("structure" in ask) return [as("record")(ask.structure.document)];
@@ -205,6 +218,7 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
     over: analysisOver,
   }),
   analysisRow(LINT_WORK, {
+    alone: true,
     says: "lint",
     names: (ask) => ("lint" in ask ? [as("record")(ask.lint.calculation), ...maybe("record", ask.lint.document)] : []),
     over: analysisOver,
@@ -213,6 +227,10 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
     says: "respects",
     names: ({ candidate }) => [as("judged")(candidate)],
     about: { kind: "contradiction" },
+    behind: async ({ ops }, ctx, { candidate }) => {
+      const read = await told(ops, ctx, readCandidate, { candidate });
+      return read.ok ? [...ofShown(read.value.a), ...ofShown(read.value.b)] : [];
+    },
     over: async ({ ops }, ctx, { candidate }) => {
       const read = await told(ops, ctx, readCandidate, { candidate });
       if (!read.ok) return "hidden";
@@ -233,6 +251,7 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
     says: "drafting",
     names: ({ draft, project }) => [as("judged")(draft), as("project")(project)],
     about: { kind: "case_draft" },
+    seen: ({ drafts }, ctx, { project, draft }) => draftReached(drafts, ctx, project, draft).ok,
     titled: ({ drafts }, ctx, { project, draft }) => {
       const read = draftReached(drafts, ctx, project, draft);
       return read.ok ? read.value.parts.title.words : null;
@@ -300,6 +319,7 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
   }),
   row(REGISTER_WORK, {
     says: "registers",
+    alone: true,
     names: (ask) => (ask.want === "search" ? [] : maybe("project", ask.project)),
     about: { kind: "register" },
     words: (ask) => (ask.want === "search" ? ask.words : ""),
@@ -347,19 +367,70 @@ function documentsOf(reads: Reads, ctx: CallContext, { is, id }: Thing): readonl
   return calculation.ok ? calculation.value.restsOn().flatMap(({ documents }) => documents) : [];
 }
 
+type AskedNow = Parameters<AskedReader>[1];
+const rowOf = (kind: string): Row<JsonValue> => {
+  const row = ASKED.get(kind);
+  if (row === undefined) throw new TypeError(`app/plane: nothing is told of the work ${kind}`);
+  return row;
+};
+/** What a request names, what it is about first, and what it concerns with it, which what is asked doesn't always name. */
+function namedBy(reads: Reads, ctx: CallContext, { kind, ask, subject }: AskedNow): readonly Thing[] {
+  const named = rowOf(kind).names(ask);
+  if (subject === null || named.some(({ id }) => id === subject)) return named;
+  return [...named, as(SEES.record(reads, ctx, String(subject)) ? "record" : "project")(String(subject))];
+}
+
+/** The projects a request concerns: those it names; else the one whose work it is about; else those that draw on a question
+ *  it names, and those that a question or a document it names is limited to. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+function projectsOf(reads: Reads, ctx: CallContext, things: readonly Thing[]): readonly Id<string>[] {
+  const { actions, filings, determinations, inquiries, record } = reads;
+  const named = things.flatMap(({ is, id }) => (is === "project" ? [id as Id<string>] : []));
+  if (named.length > 0) return [...new Set(named)];
+  const whose = things.flatMap(({ is, id }): readonly Id<string>[] => {
+    if (is === "determination") {
+      const seen = determinationSight(determinations, ctx, id);
+      return seen === null ? [] : [seen.gate.project];
+    }
+    if (is !== "action" && is !== "text") return [];
+    const action = actionOf(actions, ctx, is === "text" ? actionOfFiling(filings, id as Id<string>) : id);
+    return action.ok && action.value.project !== null ? [action.value.project] : [];
+  });
+  if (whose.length > 0) return [...new Set(whose)];
+  const beside = things.flatMap(({ is, id: named }) => {
+    const id = named as Id<string>;
+    if (is !== "record") return [];
+    const drawing = questionOf(inquiries, ctx, id).ok ? projectsDrawing(inquiries, id) : [];
+    return [...drawing.map(({ project }) => project), ...(wholeRestriction(record, id) ?? [])];
+  });
+  return [...new Set(beside)];
+}
+
+/** Whether a member may see all that a request names, judged by their own sight as it stands (`awayCredentials` of
+ *  `kernel/credentials`). What it names is found by the call that asks, which sees it all. One who has left sees nothing. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+export const mayBeAskedReader =
+  (reads: Reads, ops: Parameters<typeof admitCaller>[0], away: AwayCredentials): MayBeAskedReader =>
+  async (ctx, member, request) => {
+    const admitted = await admitCaller(ops, away(member));
+    if (!admitted.ok) return false;
+    const theirs = admitted.value;
+    const row = rowOf(request.kind);
+    const things = [...namedBy(reads, ctx, request), ...((await row.behind?.(reads, ctx, request.ask)) ?? [])];
+    for (const { is, id } of things) if (!(await SEES[is](reads, theirs, id))) return false;
+    return row.seen?.(reads, theirs, request.ask) ?? true;
+  };
+
 /** What a request is of, as the feed is told it for a call. */
 // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
 export const askedReader =
   (reads: Reads): AskedReader =>
-  async (ctx, { kind, ask, subject }) => {
-    const row = ASKED.get(kind);
-    if (row === undefined) throw new TypeError(`app/plane: nothing is told of the work ${kind}`);
+  async (ctx, request) => {
+    const { kind, ask, subject } = request;
+    const row = rowOf(kind);
     const { activeProject, instanceNamed, actions, filings } = reads;
-    // What it concerns is named by the request itself, and by what is asked not always.
-    const concerned = as(SEES.record(reads, ctx, String(subject)) ? "record" : "project");
-    const named = row.names(ask);
-    const things =
-      subject === null || named.some(({ id }) => id === subject) ? named : [...named, concerned(String(subject))];
+    const things = namedBy(reads, ctx, request);
     const action = things.flatMap(({ is, id }) =>
       is === "text" ? [actionOfFiling(filings, id as Id<string>)] : [],
     )[0];
@@ -369,6 +440,7 @@ export const askedReader =
     if (of === null) return null;
     const over = (await row.over?.(reads, ctx, ask, subject)) ?? null;
     if (over === "hidden") return null;
+    const besides = row.alone ? [] : ((await row.behind?.(reads, ctx, ask)) ?? []);
     // Last, once nothing more is waited for but another package's look at a script.
     for (const { is, id } of things) if (!(await SEES[is](reads, ctx, id))) return null;
     const words = row.words?.(ask) ?? "";
@@ -387,6 +459,7 @@ export const askedReader =
         const documents = things.flatMap((one) => behind(reads, ctx, one));
         return [...things.map(({ id }) => id), ...documents, ...(action == null ? [] : [action])];
       },
+      sharedWith: row.alone ? "asker" : projectsOf(reads, ctx, [...things, ...besides]),
       over: project !== null && activeProject(project as Id<string>) === false ? "project_closed" : over,
     };
 

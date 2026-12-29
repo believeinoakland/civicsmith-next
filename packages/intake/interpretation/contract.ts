@@ -1077,8 +1077,8 @@ export const proposeReading: Op<
 /** A proposed reading not yet decided: as the work kernel shapes one, with what each name earns, and the cap its chain
  *  computes, `null` for parts to interpret. Who proposed it is given for a member's; of a machine's it is given to the
  *  very run that proposed it, by which that knows its own again after a stop, and is `null` to anybody else: that a
- *  machine did is always said. The request it answers is given to who made that request (`askForReading`),
- *  and is `null` to any other. */
+ *  machine did is always said. The request it answers is given to who made that request (`askForReading`)
+ *  and to a call that asks by it, as whoever took the work has it from the feed; it is `null` to any other. */
 // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export type ReadingProposed = Omit<OpenProposal<ReadingProposal>, "by"> & {

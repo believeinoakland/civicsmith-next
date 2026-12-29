@@ -4006,8 +4006,8 @@ export const REFUSALS = {
   item_done: ["This was marked done already.", "What was lately done shows who marked it and when."],
   task_resolved: ["This was done already.", "Open it to see who did it and when."],
   asked_already: [
-    "You asked for this already, and it is still in your queue.",
-    "Do it from there, or mark it done and ask again.",
+    "You asked for this already, and it isn't done yet.",
+    "It is in your queue, unless another member has taken it. Do it from there, or mark it done and ask again.",
   ],
   asked_over: ["This can't be done now, so the assistant isn't started on it.", "Your queue says why, beside it."],
   asked_run_ended: [
@@ -4018,8 +4018,22 @@ export const REFUSALS = {
     "The assistant can't take this: it doesn't do this kind of work, or no AI account serves you for it.",
     "Do it yourself. Everything can be done without the assistant.",
   ],
+  asked_taken: ["Another member has this already.", "There is nothing more for you to do here."],
+  asked_untaken: ["You haven't taken this, so it isn't yours to give away.", "Take it first, if you want to do it."],
+  asked_not_shared: [
+    "This isn't shared: it stays with whoever asked for it, or is for a project that you haven't joined.",
+    "Ask for the same yourself, if you want to do it.",
+  ],
+  asked_with_assistant: [
+    "The assistant has this, so it stays with you for now.",
+    "Stop the assistant first, or wait until it has ended.",
+  ],
+  asked_recipient_unfit: [
+    "That member can't be given this: they are not active, may not see all of it, or haven't joined the project it is for.",
+    "Choose another member of the project.",
+  ],
   asked_unknown: [
-    "What this is about is gone, or you can't see all of it.",
+    "This isn't yours to do now, what it is about is gone, or you can't see all of it.",
     "Open the page again to see what is there now.",
   ],
   task_unknown: ["There is no such thing to do that you can see.", "Go back to your list."],
