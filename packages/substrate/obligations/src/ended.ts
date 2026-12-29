@@ -1,0 +1,146 @@
+// Whether the norm or the order that an obligation rests on has ended, and the last day it was in force. One that was
+// amended, renumbered, recodified, renewed or superseded has not ended. Practice, a dependency and a recommendation hold no
+// end; and a contract's period, past its end, takes nothing back either: what a clause asks may be due after the term, and a
+// renewal or a termination is an event that the period is read beside. It stands in the derivation.
+import type { CallContext } from "@civicsmith/kernel-ops";
+import {
+  inForce,
+  type Norm,
+  type NormId,
+  normOf,
+  normsOfKinds,
+  type Relation,
+  relationsAt,
+  roleKinds,
+} from "@civicsmith/substrate-norms";
+import { eventOf } from "@civicsmith/substrate-time";
+import type { InForceRead, ObligationFields, SourceEnded } from "../contract.ts";
+import { addDays, canonical, dayBand, LIST_MAX } from "./shapes.ts";
+import type { ObligationsState } from "./state.ts";
+
+type NormSource = Extract<ObligationFields["source"], { readonly kind: "norm" | "court" }>;
+type Answer = Extract<InForceRead, { readonly source: "norm" | "court" }>["answer"];
+
+const FIRST_DAY = "0001-01-01";
+
+/** The norms that say whether a source has ended, as the call sees them: itself, the versions of its instrument, and those
+ *  that supersede any of these. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function endingNorms(state: ObligationsState, ctx: CallContext, source: NormId): ReadonlyMap<NormId, Norm> {
+  const found = new Map<NormId, Norm>();
+  const take = (id: NormId | null): void => {
+    const norm = id === null || found.has(id) ? null : normOf(state.norms, ctx, id);
+    if (norm === null || !norm.ok) return;
+    found.set(norm.value.id, norm.value);
+    take(norm.value.supersededBy);
+  };
+  take(source);
+  const own = found.get(source);
+  if (own === undefined || !("key" in own.instrument)) return found;
+  const key = canonical(own.instrument.key);
+  for (let after: NormId | null = null; ; ) {
+    const page = normsOfKinds(state.norms, ctx, { kinds: [own.kind], after, limit: LIST_MAX });
+    if (!page.ok) return found;
+    for (const { id, instrument } of page.value.items)
+      if ("key" in instrument && canonical(instrument.key) === key) take(id);
+    if (page.value.next === null) return found;
+    after = page.value.next as NormId;
+  }
+}
+
+/** Whether a relation ends or changes the norm, the whole of it or the portion named. */
+export const actsOn = ({ to }: Relation, norm: NormId, path: NormSource["path"]): boolean =>
+  to.norm === norm && (to.path === null || to.path === path);
+
+/** Whether the answer is that the end came before the day. An override by another norm is no end. */
+const isPast = ({ answer, reason }: Answer): boolean =>
+  answer === "not_in_force" && "excludedBy" in reason && reason.excludedBy === "end";
+
+/** What answers, for one source and one call, whether it had ended before a due date's earliest day as of a day, and its
+ *  last day; `null` where it had not, or that can't be told, so that a doubt takes no duty away. `on` is what it reads on a
+ *  day. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function endReader(
+  state: ObligationsState,
+  ctx: CallContext,
+  source: ObligationFields["source"],
+  on: (day: string) => InForceRead,
+): (due: string, today: string) => SourceEnded | null {
+  if (source.kind !== "norm" && source.kind !== "court") return () => null;
+  const { norm, path } = source;
+  let beside: ReadonlyMap<NormId, Norm> | null = null;
+  const all = () => (beside ??= endingNorms(state, ctx, norm));
+  /** The source's answer on the day, and that of each norm outside its instrument that superseded it. */
+  const answersOn = (day: string): readonly Answer[] => {
+    const own = on(day);
+    if (!("answer" in own)) return [];
+    if (!isPast(own.answer)) return [own.answer];
+    const others = [...all().values()].filter((one) => one.id !== norm && !("key" in one.instrument && isSame(one)));
+    return [own.answer, ...others.map((one) => answerOf(one.id, day))];
+  };
+  const isSame = (one: Norm): boolean => canonical(one.instrument) === canonical(all().get(norm)?.instrument);
+  const answerOf = (id: NormId, date: string): Answer => {
+    const part = inForce(state.norms, ctx, { norm: id, path, date });
+    const read = part.ok ? part : inForce(state.norms, ctx, { norm: id, path: null, date });
+    return read.ok ? read.value : { answer: "undetermined", reason: { noVersionDecides: [id] }, version: null };
+  };
+  const isOver = (day: string): boolean => {
+    const answers = answersOn(day);
+    return answers.length > 0 && answers.every(isPast);
+  };
+  /** The last day before the one given, on which it is over, that it wasn't. */
+  const lastBefore = (day: string): string | null => {
+    let [over, step] = [day, 1];
+    let not = addDays(day, -1);
+    while (isOver(not)) {
+      if (not === FIRST_DAY) return null;
+      [over, step] = [not, step * 2];
+      const back = Date.parse(over) - step * 86_400_000;
+      not = back < Date.parse(FIRST_DAY) ? FIRST_DAY : addDays(over, -step);
+    }
+    for (let gap = daysBetween(not, over); gap > 1; gap = daysBetween(not, over)) {
+      const middle = addDays(not, Math.floor(gap / 2));
+      if (isOver(middle)) over = middle;
+      else not = middle;
+    }
+    return not;
+  };
+  const latestOf = (at: { readonly event: string } | { readonly date: Parameters<typeof dayBand>[0] }) => {
+    if ("date" in at) return dayBand(at.date).latest;
+    const event = eventOf(state.time, ctx, at.event);
+    return event.ok && event.value.when !== null ? dayBand(event.value.when).latest : null;
+  };
+  /** Whether it went on after the last day, otherwise or later: by a version that starts after it, or by an amendment, a
+   *  renumbering or a recodification that takes effect after it, or on no day known. */
+  const wentOn = (last: string): boolean => {
+    const { repeals } = roleKinds(state.norms);
+    const isAfter = (day: string | null): boolean => day === null || day > last;
+    return [...all().values()].some(({ id, period: { start } }) => {
+      if (start.stated && isAfter(latestOf(start))) return true;
+      const relations = relationsAt(state.norms, ctx, id, "temporal");
+      return (relations.ok ? relations.value : []).some((one) => {
+        if (one.kind === repeals || !actsOn(one, id, path)) return false;
+        const { effective } = one;
+        if (effective === null) return true;
+        return isAfter("date" in effective ? effective.date : latestOf(effective));
+      });
+    });
+  };
+  const known = new Map<string, SourceEnded | null>();
+  return (due, today) => {
+    if (!isOver(today) || !isOver(due)) return null;
+    const from = due < today ? due : today;
+    const before = known.get(from);
+    if (before !== undefined) return before;
+    const lastDay = lastBefore(from);
+    const ended =
+      lastDay === null || wentOn(lastDay)
+        ? null
+        : { lastDay, exact: answersOn(lastDay).every(({ answer }) => answer !== "undetermined") };
+    known.set(from, ended);
+    return ended;
+  };
+}
+
+const daysBetween = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
