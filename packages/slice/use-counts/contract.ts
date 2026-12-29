@@ -69,7 +69,8 @@
 // again, and the page says where they stand. A value that a document states otherwise today is one of its own.
 //
 // Where all would be joined, or this doesn't hold, the column isn't given. If nothing is public beside it, the edition
-// doesn't mention it, since that would tell of people later: only the team sees that it was kept back. Else the edition
+// doesn't mention it, since that would tell of people later: all in it is as if nobody had chosen that column, and only
+// the team sees that it was kept back. Else the edition
 // says that it isn't given, and one reason, whichever part of the rule failed. One column of people is told outside the
 // team by a count, the first that can be, since by two a group of the one within a group of the other could be worked
 // out; of each after it that is said, whether it could have been told or not.
@@ -78,8 +79,8 @@
 // can say whether it is one more person's. How many such acts there are, and what came of them, is told apart
 // (`personUnknown`). Whom a case itself names beside such a fact, with a reason (`wg6dga`), is counted as everybody is.
 //
-// Where an act that a published edition counts counts as something else today, that its numbers were counted wrongly is
-// said, whether new ones are given or not and whatever they come to; and they are taken out of what the case rests on.
+// Where an act that a published edition counts counts as something else today, or has another value by what a document
+// states, that its numbers were counted wrongly is said, whether new ones are given or not and whatever they come to; and they are taken out of what the case rests on.
 // Nothing but what is public is looked at, and nobody is told of numbers in a draft or a review copy.
 //
 // Bob's own are the ten, of each value that changed and of each number told of it, and that nobody may be singled out.
@@ -140,7 +141,7 @@ export type JoinedValues<N> = {
 /** A published edition, by its case and number. */
 export type ToldIn = { readonly case: Id<"CASE">; readonly edition: number };
 /** What a published edition told by a column of people of acts that a count has too (rule: numbers of people): the
- *  same numbers of the same acts; or others, and whether one of its acts counts as something else today (`wrong`). */
+ *  same numbers of the same acts; or others, and whether they were counted wrongly (`wrong`, as in `EarlierNumbers`). */
 export type ToldBefore = { readonly in: ToldIn } & ({ readonly same: true } | { readonly wrong: boolean });
 /** The acts counted by one column, one entry for each value (rule: what they have in common). Outside the team, and of a
  *  column of people alone: `joined` has the values told together; `personUnknown`, how many acts count as what of which
@@ -209,7 +210,8 @@ export type ActsOfNumbers = readonly {
   readonly person: string | null;
 }[];
 /** Values of a column of people as they are told outside the team: those told by themselves; those told together; and the
- *  numbers of the acts of which it isn't known who the person is, each `null` for none; or that the column isn't given (rule: numbers of people). */
+ *  numbers of the acts of which it isn't known who the person is, each `null` for none; or that the column
+ *  isn't given (rule: numbers of people). */
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
 export type GroupsTold =
   | {
@@ -235,8 +237,8 @@ export const groupsOutside: (
  *  (rule: numbers of people): where; whether the column is the same, by what it is called and what its numbers are of;
  *  its acts, as they counted there and with the values they had there, each person by the key they have today, `null`
  *  where it wasn't known there; what it tells, `null` where it says that it gives no numbers beside what was public
- *  (`beside_public`); and whether an act of these counts as something else today, which its caller has looked up
- *  (`wrong`). */
+ *  (`beside_public`); and whether an act of these counts as something else today or has another value, whatever the
+ *  numbers come to, which its caller has looked up (`wrong`). */
 export type EarlierNumbers = {
   readonly in: ToldIn;
   readonly sameColumn: boolean;
@@ -245,9 +247,9 @@ export type EarlierNumbers = {
   readonly wrong: boolean;
 };
 /** Takes numbers by a column of people as `groupsOutside` tells them, with their acts, and what every published edition
- *  tells that the rule names, none of them left out; and returns whether these may be told beside those (rule: beside
- *  what is public), with what is said of those with numbers, in the order given. What isn't told by itself isn't told here either,
- *  and whoever says that these aren't given says it as `beside_public` has it, and only where `before` has any. The
+ *  tells that the rule names, none of them left out; and returns whether these may be told beside those (rule:
+ *  numbers of people), with what is said of those with numbers, in the order given. What isn't told by itself isn't told
+ *  here either, and whoever says that these aren't given says it as `beside_public` has it, and only where `before` has any. The
  *  one place where this is judged: of a count, by `countUse`, and of a measure of what an office decided. Never
  *  throws. */
 // canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
@@ -300,7 +302,9 @@ export type PolicyNamed = Omit<RuleNamed, "inForce" | "binding" | "takenOn">;
  *  `null` for none, which is written for the case with the columns counted by alone, their persons and bodies by name,
  *  and never has how the duty stands (`state`), a reason, or a column of people; the count; the columns of that table
  *  that say something of an act and by which nobody counted, by their names; and `says`, the whole of what Civicsmith
- *  says (`useSays`).
+ *  says (`useSays`). No column of people is among those by which nobody counted, whether anybody did or not: one that is
+ *  missing there would show that it was kept back (`countUse`). For the same reason `table` and `row` are as if nobody
+ *  had chosen it.
  *
  *  That no act which counts for the project was left out is the team's word, and `says` never has that these are all.
  *  It names no member, and has no word of one: what the duty is called in the record isn't told. */

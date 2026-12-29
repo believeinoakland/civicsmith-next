@@ -33,11 +33,12 @@ function groupedBy<K, T>(all: Iterable<T>, by: (one: T) => K): Map<K, T[]> {
  * number of acts of the smallest value told by itself.
  *
  * The proof. A number can't be worked out if, among all the sets of values of which these steps tell the very same, it
- * is one thing in one set and another in another, or ten or more in one. Such sets are found here for each number of each joined value, and for
- * the whole of each, in one of three ways; and what is said of a number holds of several of one value together, too. In
- * all of them every act joined is of a person who has no other (`nobodySingledOut` finds the others a place among the
- * values told by themselves), so of those joined an act is a person. J is all the acts joined, F how many of these values have fewer than ten, M the others. As what is told by
- * itself is the same in each, it is enough to say what is joined.
+ * is one thing in one set and another in another, or ten or more in one. Such sets are found here for each number of
+ * each joined value, and for the whole of each, in one of three ways; and what is said of a number holds of several of
+ * one value together, too. In all of them every act joined is of a person who has no other (`nobodySingledOut` finds the
+ * others a place among the values told by themselves), so of those joined an act is a person. J is all the acts joined, F
+ * how many of these values have fewer than ten, M the others. As what is told by itself is the same in each, it is
+ * enough to say what is joined.
  *
  * In the first and the third way every joined value has a number from one to nine. Then each is joined for itself, these
  * steps ask this function at once of just these values, and it answers the same, since it goes by what is told.
