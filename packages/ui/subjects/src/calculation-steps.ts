@@ -92,10 +92,12 @@ function restOf(steps: Steps, one: Step): readonly ViewPart[] {
   if (one.op === "ratio" || one.op === "round") return [roundingOf(one)];
   if (one.op === "group") return [one.measure.op === "average" ? roundingOf(one.measure) : null];
   if (one.op === "sort") return [inLine(fieldSaid(steps, one.from, one.by), said(codeWord("calc", one.order)))];
+  if (one.op === "span") return [one.into === undefined || one.into === DAYS_FIELD ? null : called(`= ${one.into}`)];
   if (one.op !== "join") return [];
-  const { crosswalk } = one;
+  const { space, crosswalk } = one;
   return [
     called(`${one.left}: ${one.on.left} = ${one.right}: ${one.on.right}`),
+    space === undefined ? null : together(said("screen.calculation.matched-through"), gapless, identifier(space)),
     crosswalk === undefined ? null : called(`${crosswalk.input}: ${crosswalk.left} = ${crosswalk.right}`),
   ];
 }

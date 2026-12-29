@@ -9,3 +9,4 @@
 ## Must act
 
 - `ui/subjects` `calculation` -> none: the comment alone, which tells what the page shows now.
+- `kernel/ops` `ArgumentShape` -> none: the comment alone, which says that a shape within `orNull` has no description.

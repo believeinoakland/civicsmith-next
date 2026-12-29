@@ -45,6 +45,7 @@ import {
   type Decided,
   type Held,
   inputSaid,
+  type Memory,
   type ProposedRead,
   TYPES,
 } from "./calculation-page.ts";
@@ -234,11 +235,21 @@ const makes = (proposal: Proposal): Phrase =>
 
 // ---- deciding ----
 
-/** Those decided here, with this one: what was read beside it goes with it, since it is asked for no more. */
-function decided({ memory, readings }: CalculationView, held: Held, how: Decided["how"]): readonly Decided[] {
+/** This one as decided here: what was read beside it goes with it, since it is asked for no more. */
+function decided({ readings }: CalculationView, held: Held, how: Decided["how"]): Partial<Memory> {
   const read = atTimes(readings.proposed);
-  return [...memory.decided, { held, how, more: read?.is === "read" ? read.value.more : {} }];
+  return { [`decided-${held.id}` as const]: { held, how, more: read?.is === "read" ? read.value.more : {} } };
 }
+const decidedOf = (memory: Memory, { id }: Held): Decided | null => memory[`decided-${id}`] ?? null;
+const DECIDED = /^decided-/;
+/** All that were decided here. */
+const allDecided = (memory: Memory): readonly Held[] =>
+  Object.entries(memory).flatMap(([key, one]) =>
+    DECIDED.test(key) && one !== null ? [(one as unknown as Decided).held] : [],
+  );
+/** None of them any more, as the member turns to another page of what waits. */
+const noneDecided = (memory: Memory): Partial<Memory> =>
+  Object.fromEntries(allDecided(memory).map(({ id }) => [`decided-${id}`, null]));
 type Content = { readonly content: Proposal; readonly own?: boolean } | { readonly missing: Phrase };
 /** The same value, whatever the order of its parts. */
 const inOrder = (value: unknown): string =>
@@ -261,7 +272,7 @@ function takingUp(view: CalculationView, held: Held, changed: ((given: Given) =>
   const { memory, remember, go } = view;
   const { id, proposal } = held;
   const recipe = "recipe" in proposal ? proposal.recipe : null;
-  const isDone = memory.decided.some((one) => one.held.id === id);
+  const isDone = decidedOf(memory, held) !== null;
   return act(OPS.acceptAnalysisProposal, {
     key: changed === null ? id : `changed-${id}`,
     label: changed === null ? "screen.calculation.take-up" : "screen.calculation.take-up-changed",
@@ -298,7 +309,9 @@ function takingUp(view: CalculationView, held: Held, changed: ((given: Given) =>
       }),
     then: ({ written: { made } }) => {
       const how = changed === null ? "taken" : "changed";
-      remember({ ...cleared(memory), form: "", decided: decided(view, held, how) });
+      // What the member has open on another stays open, with what they typed.
+      const closes = made !== null || memory.proposal?.id === id;
+      remember({ ...(closes && { ...cleared(memory), form: "" }), ...decided(view, held, how) });
       if (made !== null) go("recipe" in proposal ? calculationAt(made) : tableAt(made));
     },
   });
@@ -309,7 +322,7 @@ function takingUp(view: CalculationView, held: Held, changed: ((given: Given) =>
 function settingAside(view: CalculationView, held: Held): View {
   const { memory, remember } = view;
   const { id } = held;
-  const isDone = memory.decided.some((one) => one.held.id === id);
+  const isDone = decidedOf(memory, held) !== null;
   const why = `aside-${id}`;
   return form(
     isDone
@@ -332,7 +345,7 @@ function settingAside(view: CalculationView, held: Held): View {
             : ({ proposal: id, reason: typed(why).trim() || null } as never),
         then: () =>
           remember({
-            decided: decided(view, held, "aside"),
+            ...decided(view, held, "aside"),
             ...(memory.proposal?.id === id && { proposal: null }),
           }),
       }),
@@ -473,7 +486,7 @@ function changingWords(view: CalculationView, held: Held, lint: Part<"lint">): V
 function proposedRow(view: CalculationView, held: Held, read: More): View {
   const { memory, remember } = view;
   const { id, proposal, by, machine, at: when } = held;
-  const { how = null, more = read } = memory.decided.find((one) => one.held.id === id) ?? {};
+  const { how = null, more = read } = decidedOf(memory, held) ?? {};
   const isOpen = memory.proposal?.id === id;
   const what =
     "recipe" in proposal
@@ -528,17 +541,17 @@ export function proposedOn(view: CalculationView): View {
       atTimes(readings.proposed) ?? { is: "waiting" },
       ({ given: { items, next }, more }) => {
         const listed = new Set(items.map(({ id }) => id));
-        const all = [...items, ...memory.decided.map(({ held }) => held).filter(({ id }) => !listed.has(id))];
+        const all = [...items, ...allDecided(memory).filter(({ id }) => !listed.has(id))];
         return together(
           ...all.sort((one, other) => one.at.localeCompare(other.at)).map((held) => proposedRow(view, held, more)),
           pager("proposed", memory.turnedProposed, next, (turnedProposed) =>
-            remember({ ...cleared(memory), form: "", decided: [], turnedProposed }),
+            remember({ ...cleared(memory), form: "", ...noneDecided(memory), turnedProposed }),
           ),
         );
       },
       {
         none: ({ given: { items } }) =>
-          items.length === 0 && memory.turnedProposed.length === 0 && memory.decided.length === 0,
+          items.length === 0 && memory.turnedProposed.length === 0 && allDecided(memory).length === 0,
         empty: note("screen.calculation.proposed-none"),
       },
     ),

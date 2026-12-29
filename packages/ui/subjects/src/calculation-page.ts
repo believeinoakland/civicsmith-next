@@ -107,8 +107,9 @@ export type Memory = {
   readonly draw: string | null;
   /** The proposal being taken up with changes. */
   readonly proposal: Held | null;
-  /** Those that the member decided on this page, and how, so that each keeps its receipt. */
-  readonly decided: readonly Decided[];
+  /** One that the member decided on this page, and how, by its id, so that it keeps its receipt: each by itself, since
+   *  another may be under way as it is decided. */
+  readonly [decided: `decided-${string}`]: Decided | null;
   /** The member's acceptance here, of the calculation it names. */
   readonly accepted: Acceptance | null;
   /** The account of the member's own that a visit is to rest on. */
@@ -155,7 +156,6 @@ export const BEGUN: Memory = {
   from: "",
   draw: null,
   proposal: null,
-  decided: [],
   accepted: null,
   testimony: null,
   turnedOver: [],

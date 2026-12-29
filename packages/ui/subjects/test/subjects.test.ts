@@ -2688,6 +2688,11 @@ test("what is proposed in analysis is told whole and taken up as it is, changed 
     missing: "screen.calculation.proposal-decided",
   });
   assert.equal(actOf(after, "take-up"), undefined);
+
+  // One taken up closes no form open on another, and forgets none decided while it was under way.
+  const beside = listed(remark, { proposal: counted });
+  actOf(beside, "take-up")?.then?.({ written: { made: null } });
+  assert.deepEqual(Object.keys(beside.remembered[0] ?? {}), ["decided-p2"]);
 });
 
 // canon:8ghvb1 — Undetermined is a first-class answer

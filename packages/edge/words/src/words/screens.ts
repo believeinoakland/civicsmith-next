@@ -8385,7 +8385,7 @@ export const SCREEN_WORDS = {
     en: "Taking it up makes a calculation of your own, worked out at once in this way. Your reason is kept as its note on how it was worked out.",
   },
   "screen.calculation.makes-note": {
-    en: "Taking it up records this as your note on the remark. The spreadsheet doesn’t change.",
+    en: "Taking it up records this as your note on the remark. The spreadsheet doesn't change.",
   },
   "screen.calculation.makes-table": {
     en: "Taking it up reads this part of the file in as a table, by your act. Every column is read as words.",
