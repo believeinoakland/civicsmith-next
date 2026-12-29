@@ -642,7 +642,7 @@ export const Cases = casesObject({
 
       // What such a one says goes with the version that was made of it.
       const late = await suggest("ai", "Late", leg(document, 1, "cuts_against"));
-      await without(late, "Late, without it");
+      await without(late, "Late without it");
       assert.deepEqual(await told("bo"), [[late], { suggested_version: 1, exploring: 0 }, false]);
       // Once that leg is connected too, it is decided on: it is taken up, and none of the others.
       await cited(w, question, { document, place: paragraph(1) }, { role: "cuts_against" });
@@ -650,7 +650,7 @@ export const Cases = casesObject({
       assert.deepEqual([ended?.open, ended?.others.items.map(({ id }) => id)], [[], [contrary]]);
       const asIs = { proposal: late, taken: { uptake: "as_proposed" } } as const;
       assert.equal(await w.refused("bo", acceptSuggestedVersion, asIs), "suggestion_unknown");
-      const places = [{ at: "version", version: "Late, without it" }] as const;
+      const places = [{ at: "version", version: "Late without it" }] as const;
       const ground = { ground: "confidential" } as const;
       const { seen } = await w.read(question);
       await w.done("ann", expungeFromQuestion, { question, seen, places, ground, reason: REASON });
