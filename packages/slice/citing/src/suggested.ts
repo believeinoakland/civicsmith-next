@@ -11,7 +11,7 @@ import type {
   WorkProposalId,
   WorkRequestId,
 } from "@civicsmith/kernel-work";
-import type { Author } from "@civicsmith/slice-basis";
+import type { Author, LegRole, LegTarget } from "@civicsmith/slice-basis";
 import {
   type HeldLeg,
   type HeldQuestion,
@@ -24,6 +24,7 @@ import {
 } from "@civicsmith/slice-question-keeping";
 import type { SuggestedAccount, SuggestedVersionReader } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
+import { sameThing } from "./legs.ts";
 import { runIn, type State, seesProject } from "./state.ts";
 import { SUGGESTED } from "./tables.ts";
 
@@ -51,7 +52,8 @@ export type Suggested = Account & {
   readonly at: Instant;
   readonly sent: C.VersionProposal;
   readonly aside: SetAside | null;
-  /** Of one set aside, who took it up since. */
+  /** Who took it up since it was set aside, or, of one taken up without what it said cuts against, before the question
+   *  came to hold that. */
   readonly taken: Omit<SetAside, "reason"> | null;
 };
 
@@ -119,15 +121,43 @@ export const lineOf = (
 export const isFewerSee = (one: Suggested, { limitedTo }: HeldQuestion): boolean =>
   one.isHeldTo && !(limitedTo !== null && limitedTo.every((project) => project === one.over));
 
+/** Every leg that a question holds or held: of its live basis, its versions and those withdrawn. */
+export const legsHeld = ({ live, versions, withdrawn }: HeldQuestion): readonly HeldLeg[] =>
+  [live, ...versions].flatMap(({ legs }) => legs).concat(withdrawn.map(({ leg }) => leg));
+/** Whether a member has connected that very thing on that side. */
+export const isConnected = (held: readonly HeldLeg[], role: LegRole, target: LegTarget): boolean =>
+  held.some((leg) => leg.role === role && sameThing(leg, target));
+/** Whether an account taken up with these legs leaves out something that it said cuts against, and that the question holds
+ *  nowhere so: then nobody has decided on that yet. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+export const leavesAgainst = (
+  before: HeldQuestion,
+  taken: readonly HeldLeg[],
+  { legs }: { readonly legs: readonly HeldLeg[] },
+): boolean =>
+  legs.some(
+    ({ role, target }) => role === "cuts_against" && !isConnected([...legsHeld(before), ...taken], role, target),
+  );
+/** An account as it stands on its question. One taken up without what it said cuts against stands on until the question
+ *  holds that so too; from then on it is taken up, by whoever made a version of it since it was last set aside. */
+function standing(question: HeldQuestion, one: Suggested): Suggested {
+  const made = question.versions.findLast(({ suggested }) => suggested?.proposal === one.proposal);
+  if (one.taken !== null || made === undefined || made.by.by !== "member" || leavesAgainst(question, [], one))
+    return one;
+  const isSince = one.aside === null || Date.parse(made.at) >= Date.parse(one.aside.at);
+  return isSince ? { ...one, taken: { by: made.by.member, at: made.at } } : one;
+}
+
 /** The accounts suggested for a question that the call sees and nobody took up, set aside or not, in the order they
  *  came. */
-export const suggestedFor = (state: State, ctx: CallContext, question: string): readonly Suggested[] =>
+export const suggestedFor = (state: State, ctx: CallContext, question: HeldQuestion): readonly Suggested[] =>
   allSeen(
     state,
     ctx,
     state
-      .rows(sql`SELECT * FROM ${SUGGESTED} WHERE question = ${question} AND taken_by IS NULL ORDER BY n`)
-      .map(suggestedOf),
+      .rows(sql`SELECT * FROM ${SUGGESTED} WHERE question = ${question.id} AND taken_by IS NULL ORDER BY n`)
+      .map((row) => standing(question, suggestedOf(row)))
+      .filter(({ taken }) => taken === null),
   );
 
 /** The rows kept of accounts of which a version was made: those taken up after they were set aside, which tell both acts
@@ -154,7 +184,9 @@ function keptBy(
   if (row === undefined) return null;
   const one = suggestedOf(row);
   const question = heldQuestion(state.given.held, ctx, one.question);
-  return question.ok && suggestedSeen(state, ctx, one) ? { one, question: question.value } : null;
+  return question.ok && suggestedSeen(state, ctx, one)
+    ? { one: standing(question.value, one), question: question.value }
+    : null;
 }
 
 /** Accounts of a question, or of any, no member has decided on that the call sees, or with `aside` those set aside, taken
@@ -177,10 +209,13 @@ export function* openAfter(
     const rows = state.rows(
       sql`SELECT * FROM ${SUGGESTED} WHERE proposal > ${from} AND iif(${aside ? 1 : 0}, aside_by IS NOT NULL, aside_by IS NULL) AND (${questions} IS NULL OR question IN (SELECT value FROM json_each(${questions})) OR over_project IN (SELECT value FROM json_each(${about}))) AND (${question} IS NULL OR question = ${question}) AND (${request} IS NULL OR request = ${request}) ORDER BY proposal LIMIT 50`,
     );
-    for (const one of rows.map(suggestedOf)) {
-      from = one.proposal;
-      const isQuestionSeen = heldQuestion(state.given.held, ctx, one.question).ok;
-      if (isQuestionSeen && suggestedSeen(state, ctx, one)) yield one;
+    for (const row of rows) {
+      const held = suggestedOf(row);
+      from = held.proposal;
+      const of = heldQuestion(state.given.held, ctx, held.question);
+      if (!of.ok || !suggestedSeen(state, ctx, held)) continue;
+      const one = standing(of.value, held);
+      if (aside || one.taken === null) yield one;
     }
     if (rows.length < 50) return;
   }

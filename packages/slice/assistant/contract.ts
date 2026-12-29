@@ -32,8 +32,8 @@
 //
 // Rule: whose a run is. It is its member's own, whose credential opened it; one of the team's has no member. A
 // teammate sees it where its kind is shared (`runKind` of `slice/run-kinds`), it is not over the record alone, and
-// they see now what it is over. To anybody else it is `run_absent`, as one that never was. Whatever names a run here
-// is asked this first.
+// they see now what it is over. To anybody else it is `run_absent`, as one that never was. Whatever names a run
+// asks this before anything else.
 //
 // Rule: what a call may see of a run. What each use of a tool read, and each proposal names, is kept beside it as
 // `WordsOf` of `slice/run-kinds`, and is judged by the call's own sight as it is then, at every showing and in every
@@ -1113,7 +1113,7 @@ export const assistantExpungedUnderHold: (
 ) => ReturnType<RemovedUnderHoldSource> = assistantExpungedUnderHoldImpl;
 
 /** Takes the handle and a draft's id, and answers when it was made, for whom, for what field and the digest of its
- *  words, `null` once expunged here, or `null` for none made here: for a package that would know a `DraftMark` true. */
+ *  words, `null` once expunged here, or `null` for none made here: for a package to know a `DraftMark` true. */
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export const draftMade: (
@@ -1129,10 +1129,10 @@ export const draftMade: (
 // ---- what it finds for a question ----
 
 /** How a find bears on a question, as the machine judges it: a signal, labeled, with how it was worked out and how
- *  often the AI that judged it was measured to raise a false alarm. It is no grade, orders and hides nothing, and is
- *  never of a person or of whether a rule was followed. How it was worked out is an AI's words, checked
- *  as what is proposed is (`checkProposed` of `slice/answer-check`); it is `null` once expunged, and where the call may
- *  not see something it may quote, or that can't be told, as in a team's copy put back. */
+ *  often the AI that judged it was measured to raise a false alarm. It is no grade or score, orders and hides nothing,
+ *  and is never of a person, of whether a rule was followed or of a norm's question. `how` is an AI's words, checked as
+ *  what is proposed is (`checkProposed` of `slice/answer-check`), and `null` once expunged, and where the call may not
+ *  see something it may quote, or that can't be told, as in a copy put back. */
 // canon:1e657q — Signal
 // canon:zq7qze — The system's judgment of a find is a labeled signal, never a grade, a stored score or a ranking
 // canon:v4jmhb — No single confidence score, no ranking by density of connections, and a proposed connection is never presented as a connection
@@ -1153,9 +1153,9 @@ export type Find = {
   readonly at: Instant;
   readonly setAside: SetAside | null;
 };
-/** What an AI had read, by ids, and whether some of that went or isn't kept. */
+/** What an AI had read, by ids, and whether some went or isn't kept. */
 type HadRead = { readonly read: readonly Id<string>[]; readonly cut: boolean };
-/** Takes 1 to 200 questions, whether of those set aside or of the others, a position (or `null`) and a limit, and
+/** Takes 1 to 200 questions, whether those set aside or the others, a position (or `null`) and a limit, and
  *  answers what exploring found for them, newest first, whichever way it bears: one for a question and a thing found,
  *  so exploring again raises none anew. One whose question or thing the call may not see is in no list, item or count. */
 // canon:qr7tsf — The system, the AI included, takes steps, explores where switched on, has its own hunches and leads, judges finds and offers them
@@ -1172,9 +1172,9 @@ export const finds: Op<
 > = findsImpl;
 /** No find of that id is held that the call may see. */
 export type FindAbsent = "find_absent";
-/** Takes a find and why, or `null`, and sets it aside: it is kept apart. A member uses one, set aside or not, by citing
- *  what was found, holding a hypothesis or planning a step. Admitted to a member's session that sees the question. Rung:
- *  reversible. */
+/** Takes a find and why, or `null`, and sets it aside: it is kept apart, and offered to nobody again. A member may
+ *  still use one, by citing what was found, holding a hypothesis or planning a step. Admitted to a session of a member
+ *  who sees the question. Rung: reversible. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const setFindAside: Op<
   { readonly find: string; readonly why: string | null },
@@ -1182,8 +1182,8 @@ export const setFindAside: Op<
   ArgumentsMalformed | NotASession | FindAbsent | WordsMalformed,
   "authored"
 > = setFindAsideImpl;
-/** Takes the handle, and answers the finds that cut against questions, set aside or not, for `slice/citing`
- *  (`FindAgainst`): none that rests on what the call may not see. */
+/** Takes the handle, and answers `slice/citing` (`FindAgainst`) the finds that cut against questions, set aside or not:
+ *  none that rests on what the call may not see. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export const findsAgainst: (assistant: Assistant) => (
   ctx: CallContext,
@@ -1192,8 +1192,8 @@ export const findsAgainst: (assistant: Assistant) => (
   readonly how: string | null;
   readonly aside: SetAside | null;
 } & HadRead)[] = findsAgainstImpl;
-/** Takes the handle, and answers, for `slice/citing` (`ProposalsReadReader`), what its run had read as each proposal went
- *  out; `null` where the call may not see it all. */
+/** The same, for its `ProposalsReadReader`: what its run had read as each proposal went out; `null` where the call may
+ *  not see all of it and what the run is over. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export const proposalsRead: (
   assistant: Assistant,

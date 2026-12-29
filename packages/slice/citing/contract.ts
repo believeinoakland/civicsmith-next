@@ -227,9 +227,10 @@ export type Citing = Branded<object, "Citing">;
 
 /** What it is given at startup: its store handle; its holds on ops, the scheduler, work, bound with `VERSION_WORK`,
  *  and items, bound with `CITING_ITEMS`; the two handles of `slice/question-keeping`, and those of `slice/inquiry`
- *  and `slice/question-reading`; what exploring found against a question (`FindsAgainstReader`), and what an AI had read as
- *  it proposed a version (`ProposalsReadReader`), which may be bound after the start and are asked of only by a call; the handles by which a passage, a newer copy, a reading and a lens are read, and by
- *  which what is cited is interpreted; authority's readers, with whether a project is hidden; the kinds of lawful
+ *  and `slice/question-reading`; what exploring found against a question (`FindsAgainstReader`), and what an AI had
+ *  read as it proposed a version (`ProposalsReadReader`), which may be bound after the start and are asked of only by a
+ *  call; the handles by which a passage, a newer copy, a reading and a lens are read, and by which what is cited is
+ *  interpreted; authority's readers, with whether a project is hidden; the kinds of lawful
  *  demand; the place by whose language a member's words are read (`accusingUnlessGiven` of `found/rule-questions`); the
  *  clock and the randomness; and the scheduler's own context, admitted by the composition root once the
  *  whole Durable Object is started, under which nothing is written in a member's name and nothing read is shown to
@@ -914,10 +915,11 @@ export const setAsideSuggestedVersion: Op<
 // where the question doesn't hold the thing as cutting against already: in its live basis, withdrawn from it, or in a
 // version of it, since a member has connected that; a find on a document is held where such a leg is on any part of it. A
 // thing held as support alone is no answer to it, so it stays to be decided on. It is open while no member
-// has decided on it, and then taken up, which ends it here where the version holds each such leg of it, or set aside. Of the open ones only an AI's are told, since a
-// member's own holds nothing up. A question that the call may not see is left out, and so, without a word or a number, is
-// a suggestion that rests on anything the call may not see: a thing it names, a hidden project that it was made for, or
-// what its AI had read as it made it, of which its words may tell though no leg names it; and so is one that rests on a document expunged since.
+// has decided on it, and then taken up, which ends it here once the question holds each such leg of it, or set aside.
+// Of the open ones only an AI's are told, since a member's own holds nothing up. A question that the call may not see is
+// left out, and so, without a word or a number, is a suggestion that rests on anything the call may not see: a thing it
+// names, a hidden project that it was made for, or what its AI had read as it made it, or was at work on, of which its
+// words may tell though no leg names it; and so is one that rests on a document expunged since.
 
 /** What exploring found that cuts against a question, as its owner tells the call: the find; the question; the thing
  *  found; how it was judged, or `null` where those words went; what the AI had read as it judged it, any of which those
@@ -940,7 +942,7 @@ export type FindsAgainstReader = (ctx: CallContext, questions: readonly Question
 
 /** Answers of each suggested version, by its proposal's id and in turn, all that its AI had read as it proposed it, any of
  *  which its claim and notes may quote, with `cut` where that is not kept or some of it gave way since; or `null` where
- *  the call may not see all of it. Given at the start, as `FindsAgainstReader` is. */
+ *  the call may not see all of it, or what that AI was at work on. Given at the start, as `FindsAgainstReader` is. */
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export type ProposalsReadReader = (
   ctx: CallContext,
