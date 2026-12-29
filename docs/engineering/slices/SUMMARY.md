@@ -49,6 +49,10 @@ The assistant searches no register yet, and doesn't judge how two documents sit 
 
 One map will show members which AI is right for which of Civicsmith's jobs: whether it isn't up to a job, meets the bar or goes beyond it, on how many tests that rests, and its price, speed and consistency. Each group of jobs carries overall figures, with the weakest job beside them. What wasn't tested is shown as not tested *(your ruling; not built yet)*.
 
+Which AIs are tested follows what teams come with: the provider they already use, and what price, privacy and security let them use *(your ruling, as a session reads it)*. Where a team's AI isn't up to one job, the team is told which job it is, and which AIs are up to it by the team's own privacy checks. It can let another AI do that job or do it by hand, and nothing pushes it off its provider *(a session's reading; not all built yet)*.
+
+Civicsmith turns no speech into text, and that isn't planned *(your ruling)*. A member can dictate to the assistant with their phone's or computer's own dictation, and captions or a transcript that they bring are read like any other text *(a session's reading)*.
+
 **AI accounts.** Members, projects and teams connect their own accounts, by subscription or API key, or use Cloudflare's built-in AI. All are in the first build *(your ruling)*. What an account's owner can settle, such as connecting it again, accepting a provider's changed warning or saying whether the assistant may explore a question today, waits in their queue. A limit reached or credit used up is told on the AI pages alone *(a session's reading)*.
 - A personal subscription serves only its holder. A member may lend an API account to projects they've joined, with a limit on what teammates spend *(your ruling)*.
 - Each member can have a budget on a project's or the team's account. When it is used up, work goes on with the member's next account *(your ruling)*; Civicsmith asks first when that changes who pays.
