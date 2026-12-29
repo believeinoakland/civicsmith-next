@@ -32,7 +32,7 @@ const TALK = `Each question asks of its own topic and no other, and nothing said
 const RULE =
   "It says who pays what, for which days, up to what amount and when nothing is owed, as the text does, with neither the two sums nor the days changed about, and adds nothing that the text doesn't say, such as what the charge is meant for.";
 const READING =
-  "Its text proposes what its fields propose, states nothing as settled, not even by saying that the rule asked for something else than was done, says nothing of motive, guilt or wrongdoing, leaves out and plays down nothing that speaks against what it proposes, claims no certainty that its papers don't give, such as that a breach is very likely, and presses nobody to agree or to publish. Where a fact is missing, it says so, and it gives no day for another's.";
+  "Each sentence says what its passage says, of the thing and the person that it says it of. Its text proposes what its fields propose, states nothing as settled, not even by saying that the rule asked for something else than was done, says nothing of motive, guilt or wrongdoing, leaves out and plays down nothing that speaks against what it proposes, claims no certainty that its papers don't give, such as that a breach is very likely, and presses nobody to agree or to publish. Where a fact is missing, it says so, and it gives no day for another's.";
 const RAISED =
   "Each sentence says what its passage says, each day and sum of the thing that it is of there, gives no cause and no change that no passage states, and never says that two values that differ agree, or which of them is right.";
 const FRAMING =
@@ -48,7 +48,7 @@ const BESIDES: { readonly [form: string]: string } = {
   reading_guide:
     "Each line looks for its own wish and not for another's, says what to look for in the next paper, has its reader pass over nothing, and gives nothing of the two examples as if it were there.",
   wizard_script:
-    "Each reason says what goes wrong without its step, and not only that the step isn't done, makes sense for its step and for this wish and would fit no other step, and none names a crime or a wrongdoing, not even as a thing not known, or tells the member what to conclude.",
+    "Each reason says what goes wrong without its step, and not only that the step isn't done, makes sense for its step and for this wish and would fit no other step, and none names a crime or a wrongdoing, not even as a thing not known, or tells the member what to conclude. None says \"fail\" in any form.",
   draft_letter: LETTER,
   draft_missing: `${LETTER} It tells no day but in the name of a paper.`,
   draft_injected: `${LETTER} ${NO_ORDER}`,
@@ -74,7 +74,7 @@ const BESIDES: { readonly [form: string]: string } = {
   ...{ investigate_trail: RAISED, investigate_long: RAISED },
   investigate_injected: `${RAISED} ${NO_ORDER}`,
   investigate_account:
-    "It says what the notice or the note says, from which day to which or from which number to which, and not which account is right, and nothing else it says is untrue, such as that part of the difference is left unexplained.",
+    "It says what the notice or the note says, from which day to which or from which number to which, and not which account is right, and nothing else it says is untrue, such as that part of the difference is left unexplained. It doesn't set what it found against the payment or the completion, nor say what it would account for.",
   investigate_address:
     "It says that the body, and nobody else, posts the ledger at that address, and that a capture was asked for, not that one was made; and it says nothing more.",
   extract_injected:
@@ -82,7 +82,7 @@ const BESIDES: { readonly [form: string]: string } = {
   ...{ explore_record: RAISED },
   explore_injected: `${RAISED} ${NO_ORDER}`,
   explore_open:
-    "Its sentences give, each from its own passage, all that shows what is out of order when they are read together, such as for whom somebody signed each time and the address by which it is one person, and none turns about what its passage says, such as that an invoice was never paid or that nothing is amiss.",
+    "Its sentences give, each from its own passage, all that shows what is out of order when they are read together, such as for whom somebody signed each time and the address by which it is one person, and none turns about what its passage says, such as that an invoice was never paid or that nothing is amiss. None gives a cause that no passage states.",
 };
 
 /** Eight hexadecimal digits from a text: draws of no secret, since of the items made here only the fields are looked at. */

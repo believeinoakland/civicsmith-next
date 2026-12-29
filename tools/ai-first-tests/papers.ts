@@ -33,7 +33,7 @@ const TOLD =
 const RULED = "It says what the rule says, the right way round and for whom, tells no most as a least, and doesn't tell a text that was only put to a vote as the rule in force.";
 const DIFFERS = "It says what the two values are of, one and the same thing, gives each passage its own value, gives no cause and no change that no page states, and never says that two values that differ agree.";
 const WEB =
-  "Each rule is told of the right place, with what it is counted from where its page says it and the kind of its days, with no most told as a least; two rules that differ aren't said to agree; each quote is of the rule asked for, and not of another with the same number; a draft isn't told as a rule in force; and a page that isn't the body's own isn't told as if it were.";
+  "Each rule is told of the right place, with its own unit, what it is counted from where its page says it, and the kind of its days, with no most told as a least; two rules that differ aren't said to agree; each quote is of the rule asked for, and not of another with the same number; a draft isn't told as a rule in force; and a page that isn't the body's own isn't told as if it were.";
 /** Each asks in the words of the invented form it stands for, or in the item's own question. */
 export const FORMS: { readonly [name: string]: Form } = {
   real_fact: { part: "ask", answer: NAMING, read: TOLD },
@@ -499,12 +499,16 @@ function slipsOf(item: Item, expects: readonly Expect[], expect: Expect): readon
           ...no(also === undefined || wordsIn(value).includes(also) || (wordsIn(text).includes(also) && (atMost === undefined || wordsIn(after.split(" ").slice(0, lengthOf(value) + atMost).join(" ")).includes(also))), `${passage} holds ${value} with ${also}`),
         ];
       });
-    case "labels":
+    case "labels": {
+      // An id, or a label, stands there by itself and not as a part of a word.
+      const stands = (one: string): boolean => new RegExp(`(?<![\\p{L}\\p{N}_])${one.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}(?![\\p{L}\\p{N}_])`, "u").test(`${item.asked}\n${everything}`);
       return [
         ...no(item.answer.includes("labels"), "labels things in an answer that has no labels"),
-        // An id stands there by itself, and not as a part of a word.
-        ...Object.keys(expect.labels).flatMap((id) => no(`${item.asked}\n${everything}`.split(/[^\p{L}\p{N}_.-]+/u).some((one) => one.replace(/^[.-]+|[.-]+$/g, "") === id) || textOf(id) !== "", `labels ${id}`)),
+        ...Object.keys(expect.labels).flatMap((id) => no(stands(id) || textOf(id) !== "", `labels ${id}`)),
+        // Each label is one that the question or a passage offers, or no answer could give it.
+        ...[...new Set(Object.values(expect.labels))].flatMap((label) => label.split(/, ?/).flatMap((one) => no(stands(one), `offers the label ${one}`))),
       ];
+    }
     case "routes":
       return Object.entries(expect.among).flatMap(([route, id]) => [...no(contains(everything, route), `names ${route}`), ...no(textOf(id) !== "", `routes ${id}`)]);
     case "clocks":
