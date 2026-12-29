@@ -30,7 +30,7 @@ import { misnamed } from "@civicsmith/ui-shell";
 import { inItsPlace } from "../src/again.ts";
 import { daysOf } from "../src/dates.ts";
 import type { Open } from "../src/laying-seen.ts";
-import { emptyRow, type Making, NOTHING_YET, namedByRules } from "../src/making-seen.ts";
+import { emptyRow, type Making, NOTHING_YET, namedByEvents, namedByRules } from "../src/making-seen.ts";
 import { matter } from "../src/matter.ts";
 import { alsoKnown, keepingOpened, type Memory, namedByHarm, namedByJudged } from "../src/matter-seen.ts";
 import { OPS } from "../src/ops.ts";
@@ -912,6 +912,24 @@ test("a cure says which of the two it is, and an act that the office undid is no
   const gone = matterOn({ curedBy: [cure(UNDONE, { stands: false, because: "document_gone" })] });
   assert.ok(gone.says("screen.matter.cure-stands-no-more"));
   assert.ok(gone.says("screen.matter.link-cure"));
+});
+
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+test("an act is told by what it concerned, with its number, and not by its office again; and two of one day are told apart before one is chosen", () => {
+  const { text } = matterOn({});
+  assert.ok(text.includes("screen.matter.concerning") && text.includes("Coliseum lease (2024-17)"));
+  assert.ok(!text.includes("screen.matter.concerned-untold"));
+  const award = (id: string, concerns: readonly string[]) => ({
+    ...{ id, kind: "award", concerns: ["ENT-1", ...concerns], participants: [], within: null, putOff: false },
+    when: { value: "2024-03-12", precision: "day", zone: "America/Los_Angeles" },
+  });
+  const items = [award("EVT-7", ["ENT-3"]), award("EVT-8", ["ENT-2"]), award("EVT-9", [])];
+  const office = { id: "ENT-1", shown: { is: "text", text: "Oakland" } };
+  const making = { ...NOTHING_YET, project: "PROJ-1", office, inPlaceOf: "DETR-1" };
+  const events = whole({ items, next: null }, namedByEvents);
+  const offered = matterOn({}, OWN, { making }, HARM, { events });
+  for (const name of ["Coliseum lease", "Edward Reiskin", "screen.matter.concerned-untold"])
+    assert.ok(offered.text.includes(name), name);
 });
 
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act

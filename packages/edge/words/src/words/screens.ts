@@ -13392,6 +13392,11 @@ export const SCREEN_WORDS = {
   "screen.matter.look-office": { en: "Look for the office or body whose act this is" },
   "screen.matter.office-needed": { en: "Choose the office whose act this is." },
   "screen.matter.which-event": { en: "What happened" },
+  "screen.matter.concerning": { en: "concerning" },
+  "screen.matter.concerned-untold": { en: "what it concerned isn't known here" },
+  "screen.matter.with-party": { en: "with" },
+  "screen.matter.within-event": { en: "within" },
+  "screen.matter.and-more": { en: "{count} more" },
   "screen.matter.no-event": {
     en: "The record holds no event of this office yet. Record the act on the timeline first, with its date, and then choose it here.",
   },

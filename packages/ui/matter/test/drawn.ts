@@ -119,6 +119,15 @@ export const whole = <T>(given: unknown, namedBy: (answer: T) => Named, answers:
         );
         return yes({ of, is: { given, each } });
       }
+      if (of === "about") {
+        const given = THINGS.read_event?.({ event: id }) as { readonly concerns: readonly string[] };
+        const { concerns: ids } = given;
+        const each = [
+          yes({ of: "labels", is: THINGS.labels_of?.({ ids }) }),
+          ...ids.map((entity) => yes({ of: "entity", is: THINGS.read_entity?.({ entity }) })),
+        ];
+        return yes({ of, is: { given, each } });
+      }
       if (of === "answers") return yes({ of, is: answers });
       if (of === "piece") return yes({ of, is: THINGS.read_content?.({ document: id, address }) });
       const [op, argument] = TELLS[of] ?? ["", ""];

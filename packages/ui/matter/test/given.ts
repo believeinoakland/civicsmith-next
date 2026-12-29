@@ -224,9 +224,13 @@ export const THINGS: Readonly<Record<string, (args: Readonly<Record<string, unkn
   labels_of: ({ ids }) =>
     (ids as readonly string[]).map((id) => ({
       id,
-      label: { "ENT-1": "City of Oakland", "ENT-2": "Edward Reiskin" }[id] ?? null,
+      label: { "ENT-1": "City of Oakland", "ENT-2": "Edward Reiskin", "ENT-3": "Coliseum lease" }[id] ?? null,
       kind: "office",
     })),
+  read_entity: ({ entity: id }) => ({
+    id,
+    identifiers: id === "ENT-3" ? [{ space: "contract", value: "2024-17" }] : [],
+  }),
   read_text: () => ({
     items: [
       {
@@ -256,6 +260,9 @@ export const THINGS: Readonly<Record<string, (args: Readonly<Record<string, unkn
             },
     putOff: false,
     status: event === "EVT-4" ? "canceled" : "held",
+    concerns: ["ENT-1", "ENT-3"],
+    participants: [],
+    within: null,
     attestations: [{ id: "a1", by: { datedFact: "DF-1", passage: null } }],
   }),
   read_norm: ({ norm: id }) => ({

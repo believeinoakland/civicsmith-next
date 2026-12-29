@@ -20,7 +20,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS, type Taken } from "./ops.ts";
-import { asText, line, sentences, small, space, untold, whenOf } from "./parts.ts";
+import { asText, joined, line, sentences, small, space, untold, whenOf } from "./parts.ts";
 
 /** A piece of a document, by which a statement is shown. */
 export type Piece = { readonly document: string; readonly address: string };
@@ -51,10 +51,18 @@ type OfWords =
   | { readonly of: "text"; readonly is: Answer<"readText"> }
   | { readonly of: "document"; readonly is: Answer<"heldDocument"> };
 type Words = { readonly given: Answer<"readNorm">; readonly each: readonly Reading<OfWords>[] };
+/** An event, with what tells it from another: the names of what it concerned and of the other parties, the numbers of the
+ *  first of those, and the larger event it was within. */
+type OfAbout =
+  | { readonly of: "labels"; readonly is: Answer<"labelsOf"> }
+  | { readonly of: "entity"; readonly is: Answer<"readEntity"> }
+  | { readonly of: "larger"; readonly is: Answer<"readEvent"> };
+type About = { readonly given: Answer<"readEvent">; readonly each: readonly Reading<OfAbout>[] };
 type Told =
   | { readonly of: "labels"; readonly is: Answer<"labelsOf"> }
   | { readonly of: "names"; readonly is: Answer<"namesOfNorms"> }
   | { readonly of: "event"; readonly is: Answer<"readEvent"> }
+  | { readonly of: "about"; readonly is: About }
   | { readonly of: "norm"; readonly is: Answer<"readNorm"> }
   | { readonly of: "piece"; readonly is: Answer<"readContent"> }
   | { readonly of: "document"; readonly is: Answer<"heldDocument"> }
@@ -84,6 +92,32 @@ function passagesOf(
     portion !== null ? part.map(({ passage }) => passage) : held.state === "text" ? held.text : [];
   return { read: all.slice(0, PASSAGES), isMore: all.length > PASSAGES };
 }
+/** The most things and the most parties that an event is told by here; its own page has the rest. */
+const TOLD_BY = 3;
+type Eventful = Pick<Answer<"readEvent">, "kind" | "concerns" | "participants">;
+const partiesOf = ({ participants }: Eventful): readonly string[] =>
+  once(participants.flatMap(({ entity, role }) => (role === "party" || role === "recipient" ? [String(entity)] : [])));
+/** Whatever an event is told by, by its ids: what it concerned, and the other parties. */
+export const toldBy = (event: Eventful): readonly string[] =>
+  once([...event.concerns.map(String), ...partiesOf(event)]);
+const about = (event: string): Ask<Told> =>
+  taken(
+    each(look(OPS.readEvent, { event }), (read): readonly Ask<OfAbout>[] => {
+      const ids = toldBy(read);
+      return [
+        ...(ids.length === 0 ? [] : [taken(look(OPS.labelsOf, { ids }), (is) => ({ of: "labels", is }) as const)]),
+        ...(read.within === null
+          ? []
+          : [taken(look(OPS.readEvent, { event: String(read.within) }), (is) => ({ of: "larger", is }) as const)]),
+        // Its office is among them: one more is asked for, so that three others are told with their numbers.
+        ...ids
+          .filter((id) => id.startsWith("ENT-"))
+          .slice(0, TOLD_BY + 1)
+          .map((entity) => taken(look(OPS.readEntity, { entity }), (is) => ({ of: "entity", is }) as const)),
+      ];
+    }),
+    (is) => ({ of: "about", is }) as const,
+  );
 export const partKey = ({ norm, portion }: RulePart): string => `${norm} ${portion ?? ""}`;
 
 /** What is asked for these, each by its key: the order is the same at every call, by which an answer is found again. */
@@ -101,6 +135,7 @@ function asksOf(named: Named): readonly (readonly [key: string, ask: Ask<Told>])
       (event) =>
         [`event ${event}`, taken(look(OPS.readEvent, { event }), (is) => ({ of: "event", is }) as const)] as const,
     ),
+    ...once(named.events).map((event) => [`about ${event}`, about(event)] as const),
     ...norms.map(
       (norm) => [`norm ${norm}`, taken(look(OPS.readNorm, { norm }), (is) => ({ of: "norm", is }) as const)] as const,
     ),
@@ -210,12 +245,69 @@ export const whenIt = ({ when, putOff }: Pick<Answer<"readEvent">, "when" | "put
     : when === null
       ? undetermined(said("screen.person.event-undated"))
       : whenOf(when);
-/** An event by its kind. */
-export function eventNamed(things: Things, id: string): View {
+/** Which act an event is, in words: its kind, what it concerned, each with its numbers, the other parties, and the larger
+ *  event; its day stands beside it. `office`, whose act it is, is told apart. A name not read yet is passed over, and that
+ *  it concerned nothing known is said. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export function whichEvent(
+  event: Eventful,
+  labels: Answer<"labelsOf"> | null,
+  office: string | null = null,
+  numbers: (id: string) => readonly string[] = () => [],
+  larger: Answer<"readEvent"> | null = null,
+): View {
+  const named = (ids: readonly string[]): readonly View[] => {
+    const all = ids.flatMap((id) => {
+      const label = labels?.find((one) => String(one.id) === id)?.label ?? null;
+      if (label === null || id === office) return [];
+      const rest = numbers(id).filter((one) => !label.includes(one));
+      return [called(rest.length === 0 ? label : `${label} (${rest.join(", ")})`)];
+    });
+    const more = all.length - TOLD_BY;
+    return more > 0
+      ? [...all.slice(0, TOLD_BY), said({ key: "screen.matter.and-more", values: { count: more } })]
+      : all;
+  };
+  const beside = (words: Phrase, all: readonly View[]): View | null =>
+    all.length === 0 ? null : together(said(words), space, joined(all));
+  const [concerned, parties] = [named(once(event.concerns.map(String))), named(partiesOf(event))];
+  const isUntold = labels !== null && concerned.length === 0 && event.kind !== "meeting";
+  return line(
+    said(codeWord("time", event.kind)),
+    isUntold ? said("screen.matter.concerned-untold") : beside("screen.matter.concerning", concerned),
+    beside("screen.matter.with-party", parties),
+    larger === null
+      ? null
+      : beside("screen.matter.within-event", [together(said(codeWord("time", larger.kind)), space, whenIt(larger))]),
+  );
+}
+/** An event by all that tells it from another but its day; `office`, whose act it is, where that stands beside it. */
+export function eventNamed(things: Things, id: string, office: string | null = null): View {
   const event = things.read("event", id);
   if (event.is !== "read") return nameless("event", id, "screen.explore.an-event", event);
-  const name = said(codeWord("time", event.value.kind));
+  const name = eventTold(event.value, things.read("about", id), office);
   return thing({ kind: "event", id, name, card: [name, whenIt(event.value)] });
+}
+function eventTold(event: Answer<"readEvent">, about: Reading<About>, office: string | null): View {
+  if (about.is !== "read") {
+    const kind = said(codeWord("time", event.kind));
+    return about.is === "waiting" ? kind : line(kind, untold(about));
+  }
+  const { each: all } = about.value;
+  const read = all.flatMap((one) => (one.is === "read" ? [one.value] : []));
+  const labels = read.flatMap((one) => (one.of === "labels" ? one.is : []));
+  const entities = read.flatMap((one) => (one.of === "entity" ? [one.is] : []));
+  const larger = read.find((one) => one.of === "larger")?.is ?? null;
+  const unread = all.find(({ is }) => is === "refused" || is === "unreached");
+  const isRead = toldBy(event).length === 0 || labels.length > 0;
+  const words = whichEvent(
+    event,
+    isRead ? labels : null,
+    office,
+    (id) => entities.find((one) => String(one.id) === id)?.identifiers.map(({ value }) => value) ?? [],
+    larger,
+  );
+  return unread === undefined ? words : line(words, untold(unread));
 }
 /** A rule by its citation, as its issuer writes it, and that a later version has taken its place where one has. */
 // canon:4xfetv — A standard is held at its edition, with its designation as its issuer writes it, and an edition is never defaulted
