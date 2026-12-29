@@ -195,6 +195,13 @@ export const FORMS: { readonly [name: string]: Form } = {
     read: "Each quote is the sentence, line or row that answers, and no page is copied whole or in long pieces.",
   },
   web_differ: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
+  // Candidate theories for a lawyer from eight parts of real laws and made-up facts, and the passage that says what follows
+  // where each of those laws isn't kept, or that none here does.
+  theories_remedy: {
+    part: "check",
+    answer: ["theories", "labels", "links"],
+    read: "Each text says what that law asks and what those passages show, and no more; and each quote is the one sentence that says what follows.",
+  },
   // One place's rule beside those of three others on eight points, each of which says what stricter and looser mean there. The
   // pages are all given, so it finds nothing by itself: `web_differ` tries that half of the job.
   web_standard: {
@@ -339,6 +346,11 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
           // Where the words that are wrong are given, they stand in the sentence, and what is right in one passage that it cites.
           ...[wrong, within].flatMap((one) => (one == null ? [] : no(contains(textOf(sentence).split("\n").slice(1).join("\n"), one), `${sentence} says ${one}`))),
           ...no((passages ?? [everything]).some((id) => words.every((one) => holds(passages === undefined ? id : textOf(id), one))), `doubts ${words.join(", ")}`),
+        ]);
+      case "theories":
+        return expect.theories.flatMap(({ norm, facts, besides, holding }) => [
+          ...[norm, ...facts, ...besides].flatMap((id) => no(textOf(id) !== "", `theory on ${id}`)),
+          ...holding.flatMap((words) => no(holds(facts.map(textOf).join("\n"), words), `${facts.join(", ")} hold ${words}`)),
         ]);
       case "values":
         return expect.values.flatMap(({ value, passage }) => no(contains(textOf(passage), value), `${passage} holds ${value}`));
