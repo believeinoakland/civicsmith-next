@@ -4,6 +4,18 @@
 import { closeSync, existsSync, fsyncSync, openSync, readFileSync, rmSync, writeSync } from "node:fs";
 import { CEILINGS, MODEL, MOST_BYTES, MOST_WRITTEN, modelOf, PICTURE, type Prices, type Provider } from "./settings.ts";
 
+/** How long is waited for a ledger that another program has. One thing done with it takes some thousandths of a second. */
+const LOCK_MS = 3_000;
+/** Takes the lock, or fails where it stands there for longer than that. Nothing else goes on meanwhile. */
+function lockAt(lock: string): void {
+  for (const until = performance.now() + LOCK_MS; ; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5))
+    try {
+      return closeSync(openSync(lock, "wx"));
+    } catch (failure) {
+      if ((failure as { readonly code?: unknown }).code !== "EEXIST" || performance.now() > until) throw failure;
+    }
+}
+
 /** A price for a million tokens, as billionths of a dollar for one. */
 const each = (price: string): number => Math.ceil(Number(price) * 1000);
 /** The prices that hold for a call that sends so many tokens. */
@@ -279,10 +291,10 @@ export function guard({ ledger, stop, model = MODEL, ceilings = CEILINGS, mostWr
   const form = FORMS[modelOf(model).provider];
   const lock = `${ledger}.lock`;
   let made = 0;
-  /** Does one thing with the ledger while no other program does. A lock left by one that was stopped is a person's to take
-   *  away, once they have looked. */
+  /** Does one thing with the ledger while no other program does, and waits a little where one does. A lock left by one that
+   *  was stopped is a person's to take away, once they have looked. */
   function alone<T>(work: (lines: readonly Line[], add: (line: Line) => void) => T): T {
-    closeSync(openSync(lock, "wx"));
+    lockAt(lock);
     try {
       const text = readFileSync(ledger, "utf8");
       const lines = text.split("\n").filter((line) => line !== "").map((line): unknown => JSON.parse(line));

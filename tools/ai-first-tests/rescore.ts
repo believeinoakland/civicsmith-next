@@ -178,9 +178,10 @@ async function keep({ file, whole, about, keyed, failed }: Scored): Promise<void
   if (about === null || whole.run === undefined) return void not.push(`${file}: the file lacks what the store says of it; fetch it by --test and --to`);
   const at = `${test.name}@${test.version}`;
   const stands = await standsAt(`${at} ${about.model}`);
-  // An item on papers is the same one each time, and asked in two runs it would count twice. An invented one is drawn anew.
-  const names = [`${whole.run} ${whole.id}`, ...(whole.drawn === null ? [`${about.protocol} ${whole.id}`] : [])];
-  if (about.version === test.version || names.some((name) => stands.has(name))) return void (there += 1);
+  // An item counts once, so one whose number was asked under this version already isn't stored beside that. Of two runs before
+  // it an invented item was drawn anew, and both are stored; one on papers is the same one, and the latest answer will do.
+  const [own, number] = [`${whole.run} ${whole.id}`, `${about.protocol} ${whole.id}`];
+  if (about.version === test.version || stands.has(own) || stands.has(number)) return void (there += 1);
   const { cost, ms, model: of, protocol } = about;
   const again: Whole & { readonly gate: string } = { ...whole, asked_as: whole.asked_as ?? `${about.test}@${about.version}`, gate: GATE_VERSION, scoring: scoringState(), failed, expects: keyed.expects };
   const path = join(scratch, `answer-${file}`);
@@ -189,7 +190,8 @@ async function keep({ file, whole, about, keyed, failed }: Scored): Promise<void
   writeFileSync(path, JSON.stringify({ test: at, model: of, protocol, item: whole.id, run: `${whole.run}-again-${test.version}-scored-${scoringState().slice(0, 8)}`, failed: failed.map((one) => inWords([one])), cost: cost === null ? null : cost / 1e9, ms }), { mode: 0o600 });
   try {
     await ask("answer", path, `${path}.whole`);
-    for (const name of names) stands.add(name);
+    stands.add(own);
+    if (whole.drawn === null) stands.add(number);
     kept += 1;
   } catch (failure) {
     if (!(failure instanceof Refused)) throw failure;

@@ -1,9 +1,10 @@
 // The guard by itself, over ledgers that are whole, gone, broken, locked, spent or stopped.
 import assert from "node:assert/strict";
-import { chmodSync, readFileSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { chmodSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { guard, newLedger, statedCost } from "./guard.ts";
-import { overHttps } from "./send.ts";
+import { overHttps, sent } from "./send.ts";
 import { FULL_TRIAL, lowered, MODEL, MODELS } from "./settings.ts";
 
 const body = (more: object = {}) => JSON.stringify({ model: MODEL, input: "chairs", max_output_tokens: 1000, ...more });
@@ -28,7 +29,14 @@ export function checkGuard(folder: string, say: (line: string) => void): void {
   }
   const locked = fresh();
   writeFileSync(`${locked.ledger}.lock`, "");
+  const since = performance.now();
   assert.match(why(locked.guard.hold("A", body())), /can't be used/);
+  assert.ok(performance.now() - since < 10_000, "it is waited for a few seconds");
+  // Another program has the ledger for a moment.
+  const busy = fresh();
+  writeFileSync(`${busy.ledger}.lock`, "");
+  spawn("sh", ["-c", 'sleep 0.4; rm "$0"', `${busy.ledger}.lock`], { stdio: "ignore" });
+  assert.equal(why(busy.guard.hold("A", body())), "sent");
   // One that can be read and not written. Root may write anything, so where the tests run as root it is tried as nobody.
   const sealed = fresh();
   chmodSync(sealed.ledger, 0o444);
@@ -273,6 +281,28 @@ export function checkGuard(folder: string, say: (line: string) => void): void {
   ] as const)
     assert.equal(turned(answer, status), null, JSON.stringify(answer));
   say("the chat form of Google's AIs is held to as strictly, and what the AI thought counts as written");
+}
+
+/** An answer that comes while the ledger can't be written: it is paid for and kept, and all that was held for it counts. */
+export async function checkKept(folder: string, say: (line: string) => void): Promise<void> {
+  const ledger = join(folder, "guard-kept");
+  newLedger(ledger);
+  const held = guard({ ledger, stop: `${ledger}.stop` });
+  const told: string[] = [];
+  const call = { step: "A", provider: "openai", endpoint: "responses", headers: {}, query: JSON.parse(body()) };
+  const said = JSON.stringify({ usage: { input_tokens: 10, output_tokens: 10 } });
+  let holds = 0;
+  const answer = await sent(held, async () => {
+    holds = held.spent();
+    writeFileSync(`${ledger}.lock`, "");
+    return new Response(said);
+  }, call, (line) => told.push(line));
+  rmSync(`${ledger}.lock`);
+  assert.equal(await answer.text(), said);
+  assert.match(told.join("\n"), /^sent: status 200, its cost can't be written down \(EEXIST.*\), all it could counts$/);
+  assert.ok(holds > 500_000);
+  assert.equal(held.spent(), holds);
+  say("a ledger that another program has is waited for a little, and an answer whose cost can't be written is kept and counts whole");
 }
 
 /** What goes out by HTTPS, with nothing let out: each provider's one door, and no header but those named. */

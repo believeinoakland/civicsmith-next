@@ -1,6 +1,6 @@
 // `model.ts` and `rescore.ts` over a store on this machine, which is the real one's own code, with a stand-in for the model:
 // claiming, waiting, being broken off and going on, and scoring again. No model is asked, and nothing leaves this machine.
-//   node --no-warnings tools/ai-first-tests/model-checks.ts [--store=<path of canon.mjs>] [--part=<1-21>]
+//   node --no-warnings tools/ai-first-tests/model-checks.ts [--store=<path of canon.mjs>] [--part=<1-23>]
 // Without `--part` all of it is run, two parts at a time.
 import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
@@ -434,6 +434,13 @@ async function passesOver(): Promise<void> {
   areWhole(not, ["page_clear"]);
   assert.equal(answersIn(not).length, 10);
   says(some, /not asked: check_tier: its words are of another question or scoring/, /not asked: draft_note: its sentences are to be read/, /not asked: real_fact: its papers have the form in 2 folders, (old, new|new, old)/);
+  // What was set aside is missing too.
+  const { id } = store(not, "one", "task", "ask", "--test", "check_tier", "--model", MODEL);
+  store(not, "one", "claim", id);
+  store(not, "one", "done", id, "--set-aside", "--note", file("aside", "Not capable."));
+  const aside = await model(not, ["--only=page_clear,check_tier"]).over;
+  assert.equal(aside.code, 4, aside.out);
+  says(aside, /0 tests to ask, 0 that can't be, 1 that have all/, /set aside: check_tier: Not capable\./);
   says(await begin("model.ts", not, ["--model=claude-haiku-5-5", "--drafts", "--only=page_clear", "--dry"]).over, /1 tests to ask/);
   console.log("a test of another scoring, one stored as if code could judge it, and one whose form stands in two folders aren't asked, and it is said why");
 }
@@ -759,6 +766,11 @@ async function isRefused(): Promise<void> {
   assert.equal(answersIn(refused).length, 10);
   assert.ok(answersIn(refused).every(({ failed }) => failed !== "[]"));
 
+  // Where each call is turned away as too fast, calls went out, whatever the lines of the provider's message.
+  const turned = await model(storeWith(["check_tier", "page_clear", "policy_rules"]), [], "one", "too_fast").over;
+  assert.equal(turned.code, 1, turned.out);
+  says(turned, /stopped: the provider answered nothing to several items in a row: .*too fast/, /policy_rules@1 .*not reached/);
+
   // Two tests that lack only an item that never comes don't keep a run from the one after them.
   const db = storeWith(["check_pairs", "check_sides"]);
   assert.equal((await model(db, [], "one", "gone:-0$").over).code, 4);
@@ -901,6 +913,13 @@ async function goesOnAfterThem(): Promise<void> {
   assert.equal(refused.code, 4, refused.out);
   says(refused, /page_worn@1 .*10 missing: the provider refuses the form of the request/);
   areWhole(db, ["table_roles"]);
+  // One item's request alone is refused: the others are asked.
+  const one = storeWith(["check_tier"]);
+  const but = await model(one, [], "one", "form:-0$").over;
+  assert.equal(but.code, 4, but.out);
+  says(but, /check_tier@1 .*1 missing: passed over: check_tier-0: the provider refuses the form of the request/);
+  assert.equal(answersIn(one).length, 9, but.out);
+  areSettled(one);
   // A form that every test is refused for is another matter.
   const names = [...invented.keys()].filter((name) => /^check_/.test(name)).slice(0, 9);
   const every = await model(storeWith(names), [], "one", "form:.").over;
@@ -1005,7 +1024,53 @@ async function findsItsTask(): Promise<void> {
   console.log("a test that was queued before is asked, whatever else stands in the queue, and those that were tried least come first");
 }
 
-const PARTS = [asksAndGoesOn, isKilled, waitsForOthers, areTwo, meetsRefusals, passesOver, scoresAgain, keepsPapersOnce, keepsToProtocol, losesItsClaim, settlesWhatIsLeft, meetsProviders, goesOnWithoutThem, isRefused, agrees, tellsOfChange, stopsInTime, goesOnAfterThem, findsItsTask, triesAgain, stopsItOnce];
+/** An item that has two answers counts once, whether it was asked twice or an earlier version's answer was taken over. */
+async function countsItemsOnce(): Promise<void> {
+  const db = storeWith(["check_tier"]);
+  const five = async (version: number): Promise<void> => {
+    const came = await trial(db, [`--forms=check_tier@${version}`, "--each=10", "--items=0,1,2,3,4"]).over;
+    assert.equal(came.code, 0, came.out);
+  };
+  await five(1);
+  register(db, "check_tier", { text: (text) => `${text}\nA new version.` });
+  await five(2);
+  says(await begin("rescore.ts", db, ["--test=check_tier", "--keep"]).over, /0 answers are stored under their test's present version; 10 stood there already/);
+  // Ten answers, to five items.
+  await five(2);
+  says(await model(db, ["--dry"]).over, /1 tests to ask/, /5 items of 1 tests/);
+  const low = await model(db, ["--most=0.0001"]).over;
+  assert.equal(low.code, 4, low.out);
+  says(low, /check_tier@2 .*5 missing: the money doesn't fit/);
+  const came = await model(db).over;
+  assert.equal(came.code, 0, came.out);
+  says(came, /check_tier@2 +5 +5 /);
+  const items = answersIn(db).filter(({ version }) => version === 2).map(({ item }) => item);
+  assert.deepEqual([items.length, new Set(items).size], [15, 10]);
+  says(await model(db).over, /0 tests to ask, 0 that can't be, 1 that have all their answers/);
+  areSettled(db);
+  console.log("an item that has two answers counts once, and those that have none are asked");
+}
+
+/** However often a provider was waited for, a place that another session has is waited for as long as ever. */
+async function waitsApart(): Promise<void> {
+  const names = [...invented.keys()].filter((name) => /^check_/.test(name)).slice(0, 9);
+  const db = storeWith([...names, "page_clear"]);
+  const other = store(db, "other", "task", "ask", "--test", "page_clear", "--model", MODEL);
+  store(db, "other", "claim", other.id);
+  // Two waits for each test, 0.4 s each: with the seventh they come to more than the 5 s for a place.
+  const run = model(db, [`--only=${names}`], "one", `each_fast:${join(scratch, "count")}`);
+  await comesToSay(run.child, /(^ {2}check_\w+@1: [^]*){7}/m);
+  store(db, "bob", "limit", "openai", "20", "--at-once", "1");
+  await comesToSay(run.child, /waiting: as many ask openai already|stopped: /);
+  store(db, "other", "release", other.id);
+  const came = await run.over;
+  assert.equal(came.code, 0, came.out);
+  says(came, /waiting: .*too fast/, /waiting: as many ask openai already/);
+  areWhole(db, names);
+  console.log("what a provider was waited for isn't taken from the time for a place or for money");
+}
+
+const PARTS = [asksAndGoesOn, isKilled, waitsForOthers, areTwo, meetsRefusals, passesOver, scoresAgain, keepsPapersOnce, keepsToProtocol, losesItsClaim, settlesWhatIsLeft, meetsProviders, goesOnWithoutThem, isRefused, agrees, tellsOfChange, stopsInTime, goesOnAfterThem, findsItsTask, triesAgain, stopsItOnce, countsItemsOnce, waitsApart];
 const part = option("part");
 try {
   if (part !== undefined) await (PARTS[Number(part) - 1] ?? assert.fail(`there is no part ${part}`))();

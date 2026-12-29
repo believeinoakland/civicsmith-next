@@ -1,5 +1,5 @@
 // Providers that behave badly, each by its name. None is an AI: each answers as OpenAI's Responses form has it.
-import { appendFileSync, existsSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import type { Call } from "./send.ts";
 
 type Asked = { readonly input: unknown; readonly text?: unknown; readonly max_output_tokens: number };
@@ -43,16 +43,20 @@ const REFUSALS: { readonly [kind: string]: readonly [number, string, string] } =
   credit: [429, "insufficient_quota", "insufficient_quota"],
   too_fast: [429, "requests", "rate_limit_exceeded"],
 };
+/** As Google's of a quota has, it has several lines. */
+const MESSAGE = "as asked:\n* and as told";
 const OVERLOADED = { error: { type: "server_error", code: "overloaded", message: "overloaded" } };
 /** The provider of a trial where it does otherwise than well, as `STAND_IN` says: `slow:<ms>`; `silent:<n>` from the nth call
  *  on until it runs out of time, `silent_once:<n>`, `lost` on the first call of each item, `gone:<pattern>` on every call of
  *  these items; `uncounted` with no use stated; `other:<name>` as another model; one of `REFUSALS` on every call, or `filter_once:<n>`;
  *  with status 200 on every call of these items `unreadable:<pattern>`, or the provider's error by `error200:<pattern>`;
- *  `form:<pattern>` refuses the form of these; `busy:<file>` is overloaded for as long as the file is there, and `fast:<file>` turns calls away as too fast; or `writes:<file>`, which answers well and writes down what it was sent. `item` tells which item is asked. */
+ *  `form:<pattern>` refuses the form of these; `busy:<file>` is overloaded for as long as the file is there, `fast:<file>` then turns calls away as too fast, and `each_fast:<file>` in every other run, which the file counts; or `writes:<file>`, which answers well and writes down what it was sent. `item` tells which item is asked. */
 export function misbehaving(how: string | undefined, item: () => string, out: (call: Call, body: string) => Promise<Response>): (call: Call, body: string) => Promise<Response> {
   const [, kind = "", given = ""] = /^(\w+):?(.*)$/.exec(how ?? "") ?? [];
   const calls = new Map<string, number>();
   let nth = 0;
+  if (kind === "each_fast") appendFileSync(given, "x");
+  const isTurnedAway = kind === "each_fast" && readFileSync(given, "utf8").length % 2 === 1;
   return async (call, body) => {
     const mine = (calls.get(item()) ?? 0) + 1;
     calls.set(item(), mine);
@@ -65,10 +69,10 @@ export function misbehaving(how: string | undefined, item: () => string, out: (c
     if (isOfThese("error200")) return Response.json(OVERLOADED);
     if (isOfThese("form")) return Response.json({ error: { type: "invalid_request_error", code: "unsupported_value", message: "as asked" } }, { status: 400 });
     if (kind === "busy" && existsSync(given)) return Response.json(OVERLOADED, { status: 503 });
-    if (kind === "fast" && existsSync(given)) return Response.json({ error: { type: "requests", code: "rate_limit_exceeded", message: "as asked" } }, { status: 429 });
+    if (isTurnedAway || (kind === "fast" && existsSync(given))) return Response.json({ error: { type: "requests", code: "rate_limit_exceeded", message: MESSAGE } }, { status: 429 });
     if (isLost) throw new DOMException("it took too long", "TimeoutError");
     const refusal = REFUSALS[kind === "filter_once" && nth === Number(given) ? "filter" : kind];
-    if (refusal !== undefined) return Response.json({ error: { type: refusal[1], code: refusal[2], message: "as asked" } }, { status: refusal[0] });
+    if (refusal !== undefined) return Response.json({ error: { type: refusal[1], code: refusal[2], message: MESSAGE } }, { status: refusal[0] });
     const answer = await out(call, body);
     if (kind !== "uncounted" && kind !== "other") return answer;
     const { usage, ...said } = (await answer.json()) as { readonly usage: unknown };

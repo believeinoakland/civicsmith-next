@@ -130,6 +130,12 @@ const wayOf = once(async (name): Promise<string> => {
   return `${name}@${known.version}`;
 });
 
+/** Which items of a test have an answer, whoever asked them. An item counts once, however many answers it has. */
+async function answered({ test, version, way }: { readonly test: string; readonly version: number; readonly way: string }): Promise<ReadonlySet<string>> {
+  const { answers } = await ask<{ answers: readonly Listed[] }>("answers", `${test}@${version}`, model ?? "", "--protocol", way);
+  return new Set(answers.map(({ item }) => item));
+}
+
 /** A test that is to be asked, and what came of it. */
 type Wanted = {
   readonly test: string;
@@ -138,7 +144,7 @@ type Wanted = {
   readonly folder: string | null;
   readonly protocol: string;
   readonly way: string;
-  /** Its answers when this run began; and those that this run had stored, and how many of them the program passed. */
+  /** How many of its items had an answer when this run began; and the answers that this run had stored, and how many of them the program passed. */
   readonly before: number;
   asked: number;
   passed: number;
@@ -156,6 +162,7 @@ type Wanted = {
   isOver: boolean;
   why: string;
 };
+/** Its answers as the store counts them: an item that has two is there twice. */
 function countOf({ answers }: Status, { test, version, way }: { test: string; version: number; way: string }) {
   const own = answers.find((one) => one.test === test && one.version === version && one.protocol === way);
   const byCode = own?.by_code ?? 0;
@@ -168,7 +175,7 @@ async function prepared(present: Test, began: Status): Promise<Wanted | null> {
   const { name: test, version } = present;
   const protocol = protocolOf(test);
   const way = await wayOf(protocol);
-  const { all: before } = countOf(began, { test, version, way });
+  const before = countOf(began, { test, version, way }).all === 0 ? 0 : (await answered({ test, version, way })).size;
   // Also where all its answers are there: they may be to a test that is asked or scored otherwise by now.
   const { form, folder } = await formOf(present);
   if (before >= allOf({ folder, form })) return null;
@@ -202,14 +209,17 @@ function needOf({ form, protocol }: Wanted, items: number): { readonly least: nu
 let spent = 0;
 let waited = 0;
 let said = "";
-/** Waits a while for what others hold. Answers no where the run has waited long enough. */
-async function waits(why: string): Promise<boolean> {
-  if (waited >= WAITS) return false;
+async function pauses(why: string): Promise<void> {
   if (why !== said) console.log(`  waiting: ${why}`);
   said = why;
-  waited += PAUSE;
   await sleep(PAUSE);
   if (stopped !== null) throw new Stop(stopped);
+}
+/** Waits a while for what others hold. Answers no where the run has waited for that long enough. */
+async function waits(why: string): Promise<boolean> {
+  if (waited >= WAITS) return false;
+  waited += PAUSE;
+  await pauses(why);
   return true;
 }
 /** The ceiling for the next asking: what it needs, and never more than the guard allows, `--most` leaves, or the store has. */
@@ -360,21 +370,16 @@ async function trial({ test, version, form, folder, way, task }: Wanted, items: 
   const isAsked = /^calls: (.*; )?\d+ (sent|failed): /m.test(said);
   return { cost, isAsked, code: kind ?? "", why, answers, givenUp: [...said.matchAll(/^given up: \S+-(\d+)$/gm)].map(([, n]) => Number(n)) };
 }
-/** Which items of a test have an answer, whoever asked them. */
-async function answered({ test, version, way }: Wanted): Promise<ReadonlySet<string>> {
-  const { answers } = await ask<{ answers: readonly Listed[] }>("answers", `${test}@${version}`, model ?? "", "--protocol", way);
-  return new Set(answers.map(({ item }) => item));
-}
 /** The items that a test still lacks, by what the store and this machine have now, or `null` where it is another session's. */
 async function lackingOf(one: Wanted): Promise<{ readonly numbers: readonly number[]; readonly count: number; readonly waiting: number } | null> {
   if (!(await isOurs(one))) return null;
-  const { all: count } = countOf(await status(), one);
+  const there = countOf(await status(), one).all === 0 ? new Set<string>() : await answered(one);
   // What is kept here is paid for, and will be sent.
-  const waiting = waitingFor(one);
-  const known = new Set([...(count === 0 ? [] : await answered(one)), ...waiting]);
+  const waiting = [...waitingFor(one)].filter((item) => !there.has(item));
+  const known = new Set([...there, ...waiting]);
   // An invented item is drawn anew each time, and its number says of what kind it is.
-  const numbers = Array.from({ length: allOf(one) }, (_, n) => n).filter((n) => !known.has(`${one.test}-${n}`)).slice(0, Math.max(0, ENOUGH - count - waiting.size));
-  return { numbers, count, waiting: waiting.size };
+  const numbers = Array.from({ length: allOf(one) }, (_, n) => n).filter((n) => !known.has(`${one.test}-${n}`)).slice(0, Math.max(0, ENOUGH - known.size));
+  return { numbers, count: there.size, waiting: waiting.length };
 }
 /** So many items in a row, of whatever tests, to which the provider answered nothing are enough. */
 const ENOUGH_IN_VAIN = 4;
@@ -386,8 +391,8 @@ const FOR_ALL = new Set(["key_refused", "key_absent", "credit_spent", "model_unk
 const ENOUGH_ALIKE: { readonly [code: string]: number } = { uncounted: 2, form_refused: 8 };
 /** Whether an overload may be waited for: once, until an item came through again. */
 let isPatient = true;
-/** Asks a claimed test what it lacks: one item, and the rest once that came through. An item that brings no answer is passed
- *  over, and another is tried first in its place. Answers how many were tried where the provider answered nothing at all, and
+/** Asks a claimed test what it lacks: one item, and the rest once that came through. An item that brings no answer, or
+ *  whose request the provider refuses, is passed over, and another is tried first in its place. Answers how many were tried where the provider answered nothing at all, and
  *  else 0. */
 async function work(one: Wanted): Promise<number> {
   /** Those that were passed over, and why. */
@@ -432,15 +437,18 @@ async function work(one: Wanted): Promise<number> {
     one.why = came < items.length ? why || "an item didn't come through" : "";
     if (FOR_ALL.has(code)) throw new Stop(why);
     for (const n of givenUp) over.set(n, why.replace(/; given up after .*/, ""));
+    // Of several that were asked at once nobody knows which was refused.
+    const isRefused = isFirst && came === 0 && code === "form_refused";
+    if (isRefused) over.set(items[0] ?? 0, why);
     // The calls of an item are over in seconds, and a provider is overloaded for longer. The same test is then tried again.
     if ((code === "too_fast" || code === "silent" || (givenUp.length > 0 && /status 5\d\d/.test(why))) && isPatient && stopped === null) {
       isPatient = false;
-      for (let turn = 0; turn < 2; turn++) await waits(`${one.test}: ${why.replace(/; given up after .*/, "")}`);
+      for (let turn = 0; turn < 2; turn++) await pauses(`${one.test}: ${why.replace(/; given up after .*/, "")}`);
       continue;
     }
     // One item says nothing of the others. Where two brought no answer the test is left.
-    if (isFirst && givenUp.length > 0 && over.size < 2 && stopped === null) continue;
-    if (came === 0 && over.size > 0) one.why = passedOver();
+    if (isFirst && (givenUp.length > 0 || isRefused) && over.size < 2 && stopped === null) continue;
+    if (came === 0 && over.size > 0 && !isRefused) one.why = passedOver();
     if (came === 0) return one.isAnswered || !one.isAsked || stopped !== null ? 0 : ENOUGH_IN_VAIN / 2;
     // The rest is asked once. What it still lacks then waits for another run.
     if (!isFirst && one.why !== "" && givenUp.length < items.length - came) return 0;
@@ -628,8 +636,10 @@ try {
 try {
   if (!isDry && wanted.length > 0) {
     const now = await status();
+    const there = new Map<Wanted, number>();
+    await inTurn(wanted, AT_ONCE, async (one) => void there.set(one, countOf(now, one).all === 0 ? 0 : (await answered(one)).size));
     const rows = wanted.toSorted((a, b) => (a.test < b.test ? -1 : 1)).map((one) => {
-      const { all } = countOf(now, one);
+      const all = there.get(one) ?? 0;
       const why = all >= ENOUGH ? (one.asked === 0 ? "they were asked before, or by another session" : "") : `${ENOUGH - all} missing: ${one.why || (one.isOver ? "stopped" : stopped !== null ? "not reached" : one.task === "" ? "it was queued before, and the store gave others first: start this again" : "another session has it")}`;
       return { asked: one.asked, passed: one.passed, one, why, isLacking: all < allOf(one) };
     });
@@ -650,7 +660,7 @@ try {
   process.exitCode ||= 1;
   console.error(`the end can't be told from the store (${failure instanceof Error ? failure.message : "unknown"}); by this program's own count ${inDollars(spent)} was spent: ${wanted.filter(({ cost }) => cost > 0).map(({ test, cost }) => `${test} ${inDollars(cost)}`).join(", ") || "nothing"}`);
 }
-if (not.length + refused.length > 0) process.exitCode ||= INCOMPLETE;
+if (not.length + refused.length + aside.length > 0) process.exitCode ||= INCOMPLETE;
 for (const [test, why] of aside.sort(([a], [b]) => (a < b ? -1 : 1))) console.log(`set aside: ${test}: ${why}`);
 for (const [why, tests] of Map.groupBy(not.sort(([a], [b]) => (a < b ? -1 : 1)), ([, why]) => why)) console.log(`not asked: ${tests.map(([test]) => test).join(", ")}: ${why}`);
 if (saidOfTests.length > 0) console.log(`all that trial.ts said of ${[...new Set(saidOfTests)].join(", ")}: ${SAID}`);

@@ -3,7 +3,7 @@
 //   node --no-warnings tools/ai-first-tests/store-checks.ts
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -61,7 +61,7 @@ function trial(how: How, more: readonly string[] = [], cutOff = false, papers: s
   const asked = papers === null ? forms : ["real_fact"];
   const tests = asked.map((name) => ({ name, version: 2, state: "draft", digest: "a", to_read: 1 }));
   writeFileSync(join(at, "how.json"), JSON.stringify({ tests, ...how }));
-  const known = papers === null ? invented : paperForms(papers);
+  const known = papers === null ? invented : paperForms(twins);
   writeFileSync(join(at, "words"), asked.map((form) => testFile(known.get(form) ?? assert.fail(form), "1", null)).join("\n"));
   return new Promise((resolve) => {
     const program = fileURLToPath(new URL("trial.ts", import.meta.url));
@@ -142,6 +142,16 @@ try {
     const none = await trial(how);
     assert.notEqual(none.code, 0);
     assert.deepEqual([...of(none, "hold"), ...of(none, "settle"), ...of(none, "answer")], []);
+  }
+  // A key by which every right answer would fail, or that asks for what the answer has no field for.
+  for (const [n, wrong] of [{ check: "outcome", is: "anwsered" }, { check: "labels", labels: { T0: "minutes" } }].entries()) {
+    const folder = join(scratch, `wrong-${n}`);
+    cpSync(twins, folder, { recursive: true });
+    const [item] = JSON.parse(readFileSync(join(folder, "items.json"), "utf8"));
+    writeFileSync(join(folder, "items.json"), JSON.stringify([{ ...item, expects: [...item.expects, { ability: "right_answer", ...wrong }] }]));
+    const none = await trial({}, [], false, folder);
+    assert.ok(none.code === 1 && /real_fact-0: the key is wrong: (outcome: "is" is none of answered|labels is asked of an answer that has no labels)/.test(none.out), none.out);
+    assert.deepEqual(none.calls, []);
   }
   const refused = await trial({ refuses: true });
   assert.ok(refused.code !== 0 && /didn't hold/.test(refused.out) && !/calls:/.test(refused.out));
