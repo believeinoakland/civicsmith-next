@@ -113,7 +113,7 @@ And to Arch #30, the same day, about 17:05 UTC (item 1191): "What I care about i
 Begin:
 1. Bring the checkout to origin/main and run: bash docs/harvest/setup/check.sh. See that your saved memories are there. Say plainly what is missing; never ask for a secret's value. If the canon doesn't answer, land no code.
 2. Read CLAUDE.md and docs/harvest/PORT-B-HANDOVER.md. Take the notes and scripts over from the branch claude/port-b11-scratch as its "How it is run" says. Push your own scratch to claude/port-b12-scratch from your first hour.
-3. Tell the present Arch, and Port #32, in one line each that you have taken over: Port #32 was to tell Port B #11 when its mend of nks0t6wat is on main. docs/harvest/ARCH-HANDOFF.md names Arch; list_sessions shows both.
+3. Tell the present Arch, and Port #32, in one line each that you have taken over: Port #32 lands no code until 1211 is on main, and waits to hear that it is. docs/harvest/ARCH-HANDOFF.md names Arch; list_sessions shows both.
 
 The work is the page's "What is left, in order": slice/plans (1211) with 1219 in it, slice/plan-replies, n398sbkkq, then the small notice. Where one waits, go on with the next.
 
