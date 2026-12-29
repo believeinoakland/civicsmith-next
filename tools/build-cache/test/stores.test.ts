@@ -4,11 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { MOST_BYTES } from "../src/artifacts.ts";
+import { patiently } from "../src/patience.ts";
 import { startRelay } from "../src/relay.ts";
 import { machineStore, type Store, storeOf } from "../src/stores.ts";
 import { NOW, storeIn, tokenOf } from "./support.ts";
 
 const HASH = "0123456789abcdef";
+/** A pass as Turborepo's begin. */
+const PASS = new Uint8Array([0x28, 0xb5, 0x2f, 0xfd, 1]);
 const FREE = { barred: () => false, changed: () => false };
 const CI = {
   GITHUB_ACTIONS: "true",
@@ -27,7 +30,7 @@ test("a run that outlasts its token asks GitHub for a new one, and no sooner", a
       return Response.json({ value: await tokenOf({ exp: now / 1000 + 300, jti: String(made) }) });
     }
     shown.push(new Headers(init.headers).get("authorization") ?? "");
-    return new Response("a pass");
+    return new Response("passed");
   }) as typeof fetch;
   const store = storeOf(CI, send, () => now) as Store;
   await Promise.all([store.read(HASH), store.read(HASH)]);
@@ -114,11 +117,65 @@ test("a cache that fails now and then, or leaves lookups unanswered, is left alo
   };
   const busy = await ask({ name: "late", read: late, keep: async () => {} }, () => now, 30);
   assert.deepEqual([asked, busy.trouble()], [30, null]);
-  const relay = await startRelay(storeIn(new Map()), { name: "late", read: late, keep: async () => {} }, FREE);
+  const shared = { name: "late", read: late, keep: async () => {} };
+  const relay = await startRelay(storeIn(new Map()), shared, FREE);
   const headers = { authorization: `Bearer ${relay.env.TURBO_TOKEN}` };
-  assert.equal(await relay.holds(HASH), false);
+  assert.deepEqual([...(await relay.lookUp([HASH], shared, true)).lacking], [HASH]);
   assert.equal((await fetch(`${relay.env.TURBO_API}/v8/artifacts/${HASH}`, { headers })).status, 404);
   assert.equal(asked, 31);
+  await relay.stop();
+});
+
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+test("a lookup that wasn't answered is made again and never taken for a test that hasn't passed, and one wait serves for all", async () => {
+  const pass = PASS;
+  const [held, lacks, never] = [HASH, "0000000000000001", "0000000000000002"];
+  let [now, asked, said] = [0, 0, 0];
+  const limits = { quietMs: 90_000, mostMs: 600_000 };
+  const patient = (answer: (hash: string) => Uint8Array<ArrayBuffer> | null) =>
+    patiently(
+      {
+        name: "slow",
+        read: async (hash, ms = 0) => {
+          asked += 1;
+          await null;
+          try {
+            return answer(hash);
+          } catch (error) {
+            now += ms;
+            throw error;
+          }
+        },
+        keep: async () => {},
+      },
+      limits,
+      () => (said += 1),
+      () => now,
+      async (ms) => void (now += ms),
+    );
+  const times = new Map<string, number>();
+  const slow = patient((hash) => {
+    times.set(hash, (times.get(hash) ?? 0) + 1);
+    if ((times.get(hash) ?? 0) < 3) throw new Error("aborted due to timeout");
+    return hash === held ? pass : null;
+  });
+  const machine = new Map<string, Uint8Array<ArrayBuffer>>();
+  const relay = await startRelay(storeIn(machine), slow, FREE);
+  const looked = await relay.lookUp([held], slow);
+  assert.deepEqual([looked.lacking.size, looked.unanswered.size, machine.get(held)], [0, 0, pass]);
+  assert.deepEqual([slow.gaveUp(), said], [null, 1]);
+
+  [now, asked] = [0, 0];
+  const down = patient(() => {
+    throw new Error("fetch failed");
+  });
+  const none = await relay.lookUp([held, lacks, never], down);
+  assert.deepEqual([[...none.lacking], [...none.unanswered]], [[], [lacks, never]], "this machine holds the first");
+  assert.equal(down.gaveUp(), "fetch failed");
+  assert.ok(now <= 200_000, `given up after ${now} ms`);
+  const before = asked;
+  await assert.rejects(down.read(held), /fetch failed/);
+  assert.equal(asked, before, "asked nothing more");
   await relay.stop();
 });
 
@@ -234,6 +291,22 @@ test("the relay serves only the run it was started for, finds and keeps nothing 
 });
 
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+test("an answer that holds no pass is no answer, whatever its status", async () => {
+  const store = (body: string) =>
+    storeOf({ CLOUDFLARE_ACCOUNT_ID: "a1" }, (async () => new Response(body)) as typeof fetch) as Store;
+  for (const body of ["", "<html>", "passed "]) {
+    await assert.rejects(store(body).read(HASH), /no pass/);
+    await assert.rejects(store(body).keep(HASH, PASS), /no pass/, "it doesn't hold one already");
+  }
+  const relay = await startRelay(storeIn(new Map()), null, FREE);
+  for (const its of [store("<html>"), store("passed")]) {
+    const { lacking, unanswered } = await relay.lookUp([HASH], its);
+    assert.deepEqual([lacking.size, [...unanswered]], [0, [HASH]], "no suite's");
+  }
+  await relay.stop();
+});
+
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 test("the first pass kept under a hash stands, on this machine and by Cloudflare's API, which would overwrite it", async (t) => {
   const folder = mkdtempSync(join(tmpdir(), "build-cache-"));
   t.after(() => rmSync(folder, { recursive: true, force: true }));
@@ -245,9 +318,9 @@ test("the first pass kept under a hash stands, on this machine and by Cloudflare
   }) as typeof fetch;
   for (const store of [machineStore(folder), storeOf({ CLOUDFLARE_ACCOUNT_ID: "a1" }, send) as Store]) {
     assert.equal(await store.read(HASH), null);
-    await store.keep(HASH, new Uint8Array([1]));
-    await store.keep(HASH, new Uint8Array([2]));
-    assert.deepEqual(await store.read(HASH), new Uint8Array([1]), store.name);
+    await store.keep(HASH, PASS);
+    await store.keep(HASH, new TextEncoder().encode("passed"));
+    assert.deepEqual(await store.read(HASH), PASS, store.name);
   }
   const large = storeOf({ CLOUDFLARE_ACCOUNT_ID: "a1" }, send) as Store;
   await assert.rejects(large.keep("0000000000000001", new Uint8Array(MOST_BYTES + 1)), /more than it takes/);

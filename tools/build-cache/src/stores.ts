@@ -3,22 +3,42 @@
 
 import { randomUUID } from "node:crypto";
 import { linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
 import { join } from "node:path";
 import { AUDIENCE } from "./access.ts";
 import { keyOf, MOST_BYTES } from "./artifacts.ts";
 
 const WORKER = "https://civicsmith-build-cache.believeinoakland.workers.dev";
 const BUCKET = "civicsmith-build-cache";
-const READ_MS = 20_000;
+/** For how long a lookup is waited for, unless whoever asks gives it longer. */
+export const READ_MS = 20_000;
 const WRITE_MS = 60_000;
+/** How long a connection may take before the host's next address is tried. Node gives each but the last 250 ms, by its
+ *  own clock, and fails with ETIMEDOUT: on a machine full of type checks those pass before this process sees that it is
+ *  connected, though the host answered at once. */
+const CONNECTED_WITHIN_MS = 5_000;
+
+const ZSTD = [0x28, 0xb5, 0x2f, 0xfd];
+/** What is kept of a suite: Turborepo's archive, packed by zstd. */
+export const isSuitePass = (body: Uint8Array): boolean => ZSTD.every((byte, at) => body[at] === byte);
+/** What is kept of whatever Turborepo doesn't run (once.ts). */
+export const FILE_PASS = "passed";
+export const isFilePass = (body: Uint8Array): boolean => new TextDecoder().decode(body) === FILE_PASS;
 
 /** A place where passes are kept. Each act rejects where the place can't be reached or refuses. */
 export interface Store {
   readonly name: string;
-  /** What is kept under a hash, or null. */
-  read(hash: string): Promise<Uint8Array<ArrayBuffer> | null>;
+  /** What is kept under a hash, or null. Rejects where no answer came within `ms`. */
+  read(hash: string, ms?: number): Promise<Uint8Array<ArrayBuffer> | null>;
   /** Keeps a pass, unless one is kept under the hash already: the first stands. Gives up once `within` is aborted. */
   keep(hash: string, body: Uint8Array<ArrayBuffer>, within?: AbortSignal): Promise<void>;
+}
+
+/** Why a place failed, in a few words that hold no address and no key. */
+export function whyOf(error: unknown): string {
+  const { message, cause } = error instanceof Error ? error : { message: String(error), cause: undefined };
+  const { code } = (cause ?? {}) as { code?: unknown };
+  return code === undefined ? message : `${message}, ${String(code)}`;
 }
 
 /** The passes this machine keeps in `folder`, for every worktree of the repository. */
@@ -58,6 +78,12 @@ function storeAt(
   send: typeof fetch,
 ): Store {
   const refused = (answer: Response): Error => new Error(`it answered ${answer.status}`);
+  // Something on the way, such as a proxy, may answer 200 with a page of its own.
+  const passIn = async (answer: Response): Promise<Uint8Array<ArrayBuffer>> => {
+    const body = new Uint8Array(await answer.arrayBuffer());
+    if (isSuitePass(body) || isFilePass(body)) return body;
+    throw new Error("it answered with what is no pass");
+  };
   // A connection that stood idle while a suite ran may be closed at the other end as it is used again. Asking or keeping
   // twice does no harm, so a request that never got an answer is made once more within its time.
   const ask = async (hash: string, signal: AbortSignal, more: RequestInit = {}): Promise<Response> => {
@@ -69,9 +95,9 @@ function storeAt(
   };
   return {
     name,
-    async read(hash) {
-      const answer = await ask(hash, AbortSignal.timeout(READ_MS));
-      if (answer.ok) return new Uint8Array(await answer.arrayBuffer());
+    async read(hash, ms = READ_MS) {
+      const answer = await ask(hash, AbortSignal.timeout(ms));
+      if (answer.ok) return passIn(answer);
       await answer.body?.cancel();
       if (answer.status === 404) return null;
       throw refused(answer);
@@ -81,8 +107,8 @@ function storeAt(
       const signal = AbortSignal.any([AbortSignal.timeout(WRITE_MS), ...(within === undefined ? [] : [within])]);
       if (overwrites) {
         const there = await ask(hash, signal);
+        if (there.ok) return void (await passIn(there));
         await there.body?.cancel();
-        if (there.ok) return;
         if (there.status !== 404) throw refused(there);
       }
       const answer = await ask(hash, signal, { method: "PUT", body });
@@ -118,6 +144,8 @@ export function storeOf(
   send: typeof fetch = fetch,
   now: () => number = Date.now,
 ): Store | null {
+  // `fetch` takes no such option, and goes by the process's default.
+  setDefaultAutoSelectFamilyAttemptTimeout(CONNECTED_WITHIN_MS);
   const { ACTIONS_ID_TOKEN_REQUEST_URL: url, ACTIONS_ID_TOKEN_REQUEST_TOKEN: bearer } = env;
   if (env.GITHUB_ACTIONS === "true") {
     if (!url || !bearer) return null;
