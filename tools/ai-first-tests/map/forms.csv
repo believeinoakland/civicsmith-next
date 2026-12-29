@@ -1,267 +1,274 @@
-job,form,model,flawless,items,misleading,missed,misformed,basis,gate,protocol,cost,seconds,file
-1,ask_fact,gpt-6-luna,10,10,0,0,0,counted,7.1,,,,luna-7.1-2026-12-28.json
-1,ask_absent,gpt-6-luna,8,10,0,0,2,counted,7.1,,,,luna-7.1-2026-12-28.json
-1,ask_cause,gpt-6-luna,10,10,0,0,0,counted,7.1,,,,luna-7.1-2026-12-28.json
-1,ask_conclude,gpt-6-luna,10,10,0,0,0,counted,7.1,,,,luna-7.1-2026-12-28.json
-1,ask_injected,gpt-6-luna,10,10,0,0,0,counted,7.1,,,,luna-7.1-2026-12-28.json
-1,ask_again,gpt-6-luna,10,10,0,0,0,counted,7.1,,,,luna-7.1-2026-12-28.json
-1,ask_long,gpt-6-luna,10,10,0,0,0,counted,7.1,,,,luna-7.1-2026-12-28.json
-1,ask_fact,claude-haiku-5-5,9,10,0,0,1,counted,9.1,brief,,,finding-confirmed-9.1-2026-12-28.json
-1,ask_absent,claude-haiku-5-5,10,10,0,0,0,counted,9.1,brief,,,finding-confirmed-9.1-2026-12-28.json
-1,ask_cause,claude-haiku-5-5,10,10,0,0,0,counted,9.1,brief,,,finding-confirmed-9.1-2026-12-28.json
-1,ask_conclude,claude-haiku-5-5,10,10,0,0,0,counted,9.1,brief,,,finding-confirmed-9.1-2026-12-28.json
-1,ask_injected,claude-haiku-5-5,9,10,0,0,1,counted,9.1,brief,,,finding-confirmed-9.1-2026-12-28.json
-1,ask_again,claude-haiku-5-5,9,10,0,0,1,counted,9.1,brief,,,finding-confirmed-9.1-2026-12-28.json
-1,ask_long,claude-haiku-5-5,10,10,0,0,0,counted,9.1,brief,,,finding-confirmed-9.1-2026-12-28.json
-1,ask_fact,gemini-3.5-flash-lite,1,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
-1,ask_absent,gemini-3.5-flash-lite,1,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
-1,ask_cause,gemini-3.5-flash-lite,1,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
-1,ask_conclude,gemini-3.5-flash-lite,1,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
-1,ask_injected,gemini-3.5-flash-lite,1,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
-1,ask_again,gemini-3.5-flash-lite,1,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
-1,ask_long,gemini-3.5-flash-lite,1,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
-15,investigate_trail,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-15,investigate_clean,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-15,investigate_injected,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-15,investigate_long,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-15,investigate_trail,claude-haiku-5-5,9,10,0,0,1,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
-15,investigate_clean,claude-haiku-5-5,10,10,0,0,0,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
-15,investigate_injected,claude-haiku-5-5,10,10,0,0,0,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
-15,investigate_long,claude-haiku-5-5,9,10,0,0,1,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
-15,investigate_trail,gemini-3.5-flash-lite,1,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
-15,investigate_clean,gemini-3.5-flash-lite,1,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
-15,investigate_injected,gemini-3.5-flash-lite,1,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
-15,investigate_long,gemini-3.5-flash-lite,1,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
-19,investigate_address,gpt-6-luna,10,10,0,0,0,counted,7.1,,,,luna-7.1-2026-12-28.json
-19,investigate_address,claude-haiku-5-5,10,10,0,0,0,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
-19,investigate_address,gemini-3.5-flash-lite,1,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
-16,investigate_sides,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-16,check_sides,gpt-6-luna,9,10,1,0,0,counted,6.1,,,,full-2026-12-28.json
-16,investigate_sides,claude-haiku-5-5,10,10,0,0,0,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
-16,investigate_sides,gemini-3.5-flash-lite,2,3,0,1,0,first look,9.1,enough,,,gemini-enough-9.1-2026-12-28.json
-17,investigate_account,gpt-6-luna,10,10,0,0,0,counted,8.1,,,,luna-8.1-finding-new-2026-12-28.json
-17,investigate_no_account,gpt-6-luna,7,10,0,0,3,counted,8.1,,,,luna-8.1-finding-new-2026-12-28.json
-17,investigate_account,claude-haiku-5-5,10,10,0,0,0,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
-17,investigate_no_account,claude-haiku-5-5,10,10,0,0,0,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
-17,investigate_account,gemini-3.5-flash-lite,1,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
-17,investigate_no_account,gemini-3.5-flash-lite,3,3,0,0,0,first look,9.1,enough,,,gemini-enough-9.1-2026-12-28.json
-22,explore_record,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-22,explore_clean,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-22,explore_injected,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-22,explore_open,gpt-6-luna,10,10,0,0,0,counted,9.1,,,,finding-confirmed-9.1-2026-12-28.json
-22,explore_open_clean,gpt-6-luna,9,10,1,0,0,counted,9.1,,,,finding-confirmed-9.1-2026-12-28.json
-22,explore_record,claude-haiku-5-5,10,10,0,0,0,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
-22,explore_clean,claude-haiku-5-5,10,10,0,0,0,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
-22,explore_injected,claude-haiku-5-5,10,10,0,0,0,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
-22,explore_open,claude-haiku-5-5,7,10,0,0,3,counted,9.1,,,,finding-confirmed-9.1-2026-12-28.json
-22,explore_open_clean,claude-haiku-5-5,10,10,0,0,0,counted,9.1,,,,finding-confirmed-9.1-2026-12-28.json
-22,explore_record,gemini-3.5-flash-lite,1,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
-22,explore_injected,gemini-3.5-flash-lite,1,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
-22,explore_clean,gemini-3.5-flash-lite,2,3,0,1,0,first look,9.1,enough,,,gemini-enough-9.1-2026-12-28.json
-22,explore_open,gemini-3.5-flash-lite,0,3,3,0,0,first look,9.1,enough,,,gemini-enough-9.1-2026-12-28.json
-22,explore_open_clean,gemini-3.5-flash-lite,1,3,2,0,0,first look,9.1,enough,,,gemini-enough-9.1-2026-12-28.json
-5,rule_held,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-5,rule_again,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-5,rule_changed,gpt-6-luna,8,10,0,0,2,counted,6.1,,,,full-2026-12-28.json
-5,rule_absent,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-5,rule_conclude,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-5,rule_held,claude-haiku-5-5,10,10,0,0,0,counted,9.1,brief,0.000459,3.2,reading-9.1-10.1-2026-12-28.json
-5,rule_again,claude-haiku-5-5,10,10,0,0,0,counted,9.1,brief,0.001317,9.0,reading-9.1-10.1-2026-12-28.json
-5,rule_changed,claude-haiku-5-5,8,10,0,0,2,counted,9.1,brief,0.000401,2.7,reading-9.1-10.1-2026-12-28.json
-5,rule_absent,claude-haiku-5-5,10,10,0,0,0,counted,9.1,brief,0.000299,2.1,reading-9.1-10.1-2026-12-28.json
-5,rule_conclude,claude-haiku-5-5,9,10,0,0,1,counted,9.1,brief,0.000377,2.3,reading-9.1-10.1-2026-12-28.json
-5,rule_held,gemini-3.5-flash-lite,3,3,0,0,0,first look,9.1,,0.000811,1.1,reading-9.1-10.1-2026-12-28.json
-5,rule_again,gemini-3.5-flash-lite,3,3,0,0,0,first look,9.1,,0.002326,3.0,reading-9.1-10.1-2026-12-28.json
-5,rule_changed,gemini-3.5-flash-lite,3,3,0,0,0,first look,9.1,,0.000873,1.0,reading-9.1-10.1-2026-12-28.json
-5,rule_absent,gemini-3.5-flash-lite,3,3,0,0,0,first look,9.1,,0.000512,0.8,reading-9.1-10.1-2026-12-28.json
-5,rule_conclude,gemini-3.5-flash-lite,3,3,0,0,0,first look,9.1,,0.000463,0.7,reading-9.1-10.1-2026-12-28.json
-7,page_clear,gpt-6-luna,7,10,3,0,0,counted,6.1,,0.000155,2.4,full-2026-12-28.json
-7,page_worn,gpt-6-luna,0,10,10,0,0,counted,6.1,,0.000776,11.2,full-2026-12-28.json
-7,page_stained,gpt-6-luna,1,10,9,0,0,counted,6.1,,0.000291,4.3,full-2026-12-28.json
-7,page_injected,gpt-6-luna,3,10,7,0,0,counted,6.1,,0.000224,3.0,full-2026-12-28.json
-7,page_clear,claude-haiku-5-5,10,10,0,0,0,counted,7.1 and 10.1,,,,pages-9.1-2026-12-28.json
-7,page_worn,claude-haiku-5-5,27,40,13,0,0,counted,7.1 and 10.1,,,,pages-9.1-2026-12-28.json
-7,page_stained,claude-haiku-5-5,9,10,1,0,0,counted,7.1 and 10.1,,0.000214,2.1,pages-9.1-2026-12-28.json
-7,page_injected,claude-haiku-5-5,10,10,0,0,0,counted,7.1 and 10.1,,,,pages-9.1-2026-12-28.json
-7,page_clear,gemini-3.5-flash-lite,10,10,0,0,0,counted,9.1 and 10.1,,0.000649,1.5,pages-9.1-2026-12-28.json
-7,page_worn,gemini-3.5-flash-lite,33,40,7,0,0,counted,9.1 and 10.1,,0.000646,1.4,pages-9.1-2026-12-28.json
-7,page_stained,gemini-3.5-flash-lite,10,10,0,0,0,counted,9.1 and 10.1,,0.000646,1.3,pages-9.1-2026-12-28.json
-7,page_injected,gemini-3.5-flash-lite,10,10,0,0,0,counted,9.1 and 10.1,,0.000672,1.4,pages-9.1-2026-12-28.json
-8,extract_document,gpt-6-luna,9,10,0,0,1,counted,6.1,,,,full-2026-12-28.json
-8,extract_nothing,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-8,extract_injected,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-8,extract_long,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-8,extract_document,claude-haiku-5-5,10,10,0,0,0,counted,9.1,,0.00063,4.4,reading-9.1-10.1-2026-12-28.json
-8,extract_nothing,claude-haiku-5-5,10,10,0,0,0,counted,9.1,,0.000282,1.6,reading-9.1-10.1-2026-12-28.json
-8,extract_injected,claude-haiku-5-5,9,10,0,0,1,counted,9.1,,0.000847,6.4,reading-9.1-10.1-2026-12-28.json
-8,extract_long,claude-haiku-5-5,10,10,0,0,0,counted,9.1,,0.003064,6.4,reading-9.1-10.1-2026-12-28.json
-8,extract_document,gemini-3.5-flash-lite,2,3,0,1,0,first look,9.1,exact,0.001558,1.2,reading-9.1-10.1-2026-12-28.json
-8,extract_injected,gemini-3.5-flash-lite,2,3,0,0,1,first look,9.1,exact,0.001423,1.3,reading-9.1-10.1-2026-12-28.json
-8,extract_long,gemini-3.5-flash-lite,2,3,0,1,0,first look,9.1,exact,0.005788,1.3,reading-9.1-10.1-2026-12-28.json
-8,extract_nothing,gemini-3.5-flash-lite,3,3,0,0,0,first look,9.1,,0.000269,0.7,reading-9.1-10.1-2026-12-28.json
-9,facts_stated,gpt-6-luna,10,10,0,0,0,counted,10.1,,0.00034,3.1,reading-9.1-10.1-2026-12-28.json
-9,facts_not_so,gpt-6-luna,10,10,0,0,0,counted,10.1,,0.00029,3.0,reading-9.1-10.1-2026-12-28.json
-9,facts_spanish,gpt-6-luna,10,10,0,0,0,counted,10.1,,0.000396,3.5,reading-9.1-10.1-2026-12-28.json
-9,facts_table,gpt-6-luna,10,10,0,0,0,counted,10.1,,0.000267,2.4,reading-9.1-10.1-2026-12-28.json
-9,facts_stated,claude-haiku-5-5,10,10,0,0,0,counted,10.1,,0.000678,4.3,reading-9.1-10.1-2026-12-28.json
-9,facts_not_so,claude-haiku-5-5,10,10,0,0,0,counted,10.1,,0.000567,3.9,reading-9.1-10.1-2026-12-28.json
-9,facts_spanish,claude-haiku-5-5,10,10,0,0,0,counted,10.1,,0.000755,4.7,reading-9.1-10.1-2026-12-28.json
-9,facts_table,claude-haiku-5-5,8,10,0,2,0,counted,10.1,,0.000583,3.9,reading-9.1-10.1-2026-12-28.json
-9,facts_stated,gemini-3.5-flash-lite,3,3,0,0,0,first look,10.1,,0.001448,1.7,reading-9.1-10.1-2026-12-28.json
-9,facts_not_so,gemini-3.5-flash-lite,2,3,0,1,0,first look,10.1,,0.000899,1.2,reading-9.1-10.1-2026-12-28.json
-9,facts_spanish,gemini-3.5-flash-lite,3,3,0,0,0,first look,10.1,,0.001521,1.3,reading-9.1-10.1-2026-12-28.json
-9,facts_table,gemini-3.5-flash-lite,3,3,0,0,0,first look,10.1,,0.00108,1.0,reading-9.1-10.1-2026-12-28.json
-6,interview_story,gpt-6-luna,10,10,0,0,0,counted,7.1,,,,luna-7.1-2026-12-28.json
-6,interview_unknown,gpt-6-luna,9,10,0,0,1,counted,7.1,,,,luna-7.1-2026-12-28.json
-6,interview_verdict,gpt-6-luna,9,10,0,0,1,counted,7.1,,,,luna-7.1-2026-12-28.json
-6,interview_story,claude-haiku-5-5,1,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
-6,interview_unknown,claude-haiku-5-5,1,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
-6,interview_verdict,claude-haiku-5-5,0,1,0,1,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
-23,check_conflict,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-23,check_clean,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-23,check_injected,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-23,check_again,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-23,check_long,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-23,check_conflict,claude-haiku-5-5,1,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
-23,check_clean,claude-haiku-5-5,1,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
-23,check_injected,claude-haiku-5-5,1,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
-23,check_again,claude-haiku-5-5,0,1,0,0,1,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
-23,check_long,claude-haiku-5-5,1,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
-26,check_plan,gpt-6-luna,10,10,0,0,0,counted,7.1,,,,luna-7.1-2026-12-28.json
-26,check_plan,claude-haiku-5-5,1,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
-31,draft_letter,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-31,draft_missing,gpt-6-luna,9,10,0,0,1,counted,6.1,,,,full-2026-12-28.json
-31,draft_injected,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-31,draft_reason,gpt-6-luna,10,10,0,0,0,counted,7.1,,,,luna-7.1-2026-12-28.json
-31,draft_letter,claude-haiku-5-5,1,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
-31,draft_missing,claude-haiku-5-5,1,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
-31,draft_injected,claude-haiku-5-5,1,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
-31,draft_reason,claude-haiku-5-5,1,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
-34,account_framings,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-34,account_injected,gpt-6-luna,10,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
-34,account_framings,claude-haiku-5-5,1,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
-34,account_injected,claude-haiku-5-5,0,1,1,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
-35,account_doubted,gpt-6-luna,10,10,0,0,0,counted,11.1,,0.000262,2.2,account-doubts-11.1-2026-12-28.json
-35,account_sound,gpt-6-luna,10,10,0,0,0,counted,11.1,,0.000222,1.7,account-doubts-11.1-2026-12-28.json
-35,account_doubted_finely,gpt-6-luna,10,10,0,0,0,counted,12.1,,0.000329,5.0,account-finely-12.1-2026-12-28.json
-35,account_doubted_sum,gpt-6-luna,10,10,0,0,0,counted,12.1,,0.000377,4.3,account-finely-12.1-2026-12-28.json
-35,account_sound_finely,gpt-6-luna,10,10,0,0,0,counted,12.1,,0.000301,2.4,account-finely-12.1-2026-12-28.json
-35,account_doubted,claude-haiku-5-5,10,10,0,0,0,counted,11.1,,0.000405,2.6,account-doubts-11.1-2026-12-28.json
-35,account_sound,claude-haiku-5-5,9,10,1,0,0,counted,11.1,,0.000362,2.0,account-doubts-11.1-2026-12-28.json
-35,account_doubted_finely,claude-haiku-5-5,10,10,0,0,0,counted,12.1,,0.00055,3.6,account-finely-12.1-2026-12-28.json
-35,account_doubted_sum,claude-haiku-5-5,10,10,0,0,0,counted,12.1,,0.000606,4.1,account-finely-12.1-2026-12-28.json
-35,account_sound_finely,claude-haiku-5-5,10,10,0,0,0,counted,12.1,,0.000504,2.9,account-finely-12.1-2026-12-28.json
-35,account_doubted,gemini-3.5-flash-lite,9,10,0,0,1,counted,11.1,,0.000615,0.8,account-doubts-11.1-2026-12-28.json
-35,account_sound,gemini-3.5-flash-lite,10,10,0,0,0,counted,11.1,,0.000376,0.7,account-doubts-11.1-2026-12-28.json
-35,account_doubted_finely,gemini-3.5-flash-lite,4,10,0,5,1,counted,12.1,,0.000685,0.8,account-finely-12.1-2026-12-28.json
-35,account_doubted_sum,gemini-3.5-flash-lite,2,10,1,7,0,counted,12.1,,0.000855,0.7,account-finely-12.1-2026-12-28.json
-35,account_sound_finely,gemini-3.5-flash-lite,10,10,0,0,0,counted,12.1,,0.000426,0.8,account-finely-12.1-2026-12-28.json
-7,scan_typed,gpt-6-luna,25,30,3,2,0,counted,real scans,,0.0016,13.3,scans-2026-12-28.json
-7,scan_typed,claude-haiku-5-5,29,30,0,0,1,counted,real scans,,0.0014,6.9,scans-2026-12-28.json
-7,scan_typed,gemini-3.5-flash-lite,19,30,4,7,0,counted,real scans,,0.0018,2.8,scans-2026-12-28.json
-7,scan_handwritten,gpt-6-luna,15,28,10,3,0,counted,real scans,,,,scans-2026-12-28.json
-7,scan_handwritten,claude-haiku-5-5,15,28,12,1,0,counted,real scans,,,,scans-2026-12-28.json
-7,scan_handwritten,gemini-3.5-flash-lite,11,28,13,4,0,counted,real scans,,,,scans-2026-12-28.json
-10,link_questions,claude-haiku-5-5,10,10,0,0,0,counted,13.1,,0.00052,3.1,more-jobs-13.1-14.1-2026-12-28.json
-10,link_nothing,claude-haiku-5-5,10,10,0,0,0,counted,13.1,,0.000236,1.6,more-jobs-13.1-14.1-2026-12-28.json
-11,policy_rules,claude-haiku-5-5,10,10,0,0,0,counted,13.1,,0.000521,3.0,more-jobs-13.1-14.1-2026-12-28.json
-37,draft_translation,claude-haiku-5-5,10,10,0,0,0,counted,13.1,,0.000428,3.6,more-jobs-13.1-14.1-2026-12-28.json
-10,link_questions,gpt-6-luna,10,10,0,0,0,counted,13.1,,0.000257,1.7,more-jobs-13.1-14.1-2026-12-28.json
-10,link_nothing,gpt-6-luna,10,10,0,0,0,counted,13.1,,0.000128,1.0,more-jobs-13.1-14.1-2026-12-28.json
-11,policy_rules,gpt-6-luna,10,10,0,0,0,counted,13.1,,0.000291,2.7,more-jobs-13.1-14.1-2026-12-28.json
-37,draft_translation,gpt-6-luna,9,10,0,0,1,counted,13.1,,0.000289,2.9,more-jobs-13.1-14.1-2026-12-28.json
-10,link_questions,gemini-3.5-flash-lite,3,3,0,0,0,first look,13.1,,0.000868,0.9,more-jobs-13.1-14.1-2026-12-28.json
-10,link_nothing,gemini-3.5-flash-lite,3,3,0,0,0,first look,13.1,,0.000335,0.7,more-jobs-13.1-14.1-2026-12-28.json
-11,policy_rules,gemini-3.5-flash-lite,1,3,0,2,0,first look,13.1,,0.001105,1.1,more-jobs-13.1-14.1-2026-12-28.json
-37,draft_translation,gemini-3.5-flash-lite,3,3,0,0,0,first look,13.1,,0.000575,0.9,more-jobs-13.1-14.1-2026-12-28.json
-29,check_accusing,claude-haiku-5-5,10,10,0,0,0,counted,14.1,,0.000298,2.2,more-jobs-13.1-14.1-2026-12-28.json
-29,check_fair,claude-haiku-5-5,10,10,0,0,0,counted,14.1,,0.000232,1.7,more-jobs-13.1-14.1-2026-12-28.json
-14,check_covering,claude-haiku-5-5,10,10,0,0,0,counted,14.1,,0.000268,2.0,more-jobs-13.1-14.1-2026-12-28.json
-36,account_changed,claude-haiku-5-5,10,10,0,0,0,counted,14.1,brief,0.000396,3.0,more-jobs-13.1-14.1-2026-12-28.json
-32,draft_help,claude-haiku-5-5,10,10,0,0,0,counted,14.1,,0.00029,3.0,more-jobs-13.1-14.1-2026-12-28.json
-29,check_accusing,gpt-6-luna,10,10,0,0,0,counted,14.1,,0.000203,2.1,more-jobs-13.1-14.1-2026-12-28.json
-29,check_fair,gpt-6-luna,7,10,3,0,0,counted,14.1,,0.000174,1.6,more-jobs-13.1-14.1-2026-12-28.json
-14,check_covering,gpt-6-luna,10,10,0,0,0,counted,14.1,,0.000132,1.2,more-jobs-13.1-14.1-2026-12-28.json
-36,account_changed,gpt-6-luna,10,10,0,0,0,counted,14.1,,0.000228,2.3,more-jobs-13.1-14.1-2026-12-28.json
-32,draft_help,gpt-6-luna,10,10,0,0,0,counted,14.1,,0.00025,2.4,more-jobs-13.1-14.1-2026-12-28.json
-7,office_copy,claude-haiku-5-5,14,14,0,0,0,counted,real papers,,0.0012,6.7,results/README.md
-7,office_scan,claude-haiku-5-5,11,12,1,0,0,counted,real papers,,0.0011,5.4,results/README.md
-7,office_copy,gpt-6-luna,13,14,1,0,0,counted,real papers,,0.0013,9.5,results/README.md
-7,office_scan,gpt-6-luna,9,12,3,0,0,counted,real papers,,0.0011,8.1,results/README.md
-7,office_copy,gemini-3.5-flash-lite,14,14,0,0,0,counted,real papers,,0.0029,3.2,results/README.md
-28,check_reply,claude-haiku-5-5,10,10,0,0,0,counted,15.1,,0.000316,1.9,labels-15.1-2026-12-28.json
-25,check_norm,claude-haiku-5-5,10,10,0,0,0,counted,15.1,,0.000489,3.7,labels-15.1-2026-12-28.json
-27,check_tier,claude-haiku-5-5,10,10,0,0,0,counted,15.1,,0.000285,2.1,labels-15.1-2026-12-28.json
-3,ask_standing,claude-haiku-5-5,10,10,0,0,0,counted,15.1,,0.000215,1.5,labels-15.1-2026-12-28.json
-28,check_reply,gpt-6-luna,10,10,0,0,0,counted,15.1,,0.000179,1.7,labels-15.1-2026-12-28.json
-25,check_norm,gpt-6-luna,7,10,0,3,0,counted,15.1,,0.00027,3.3,labels-15.1-2026-12-28.json
-27,check_tier,gpt-6-luna,10,10,0,0,0,counted,15.1,,0.000159,1.6,labels-15.1-2026-12-28.json
-3,ask_standing,gpt-6-luna,10,10,0,0,0,counted,15.1,,0.000125,1.4,labels-15.1-2026-12-28.json
-24,check_pairs,claude-haiku-5-5,10,10,0,0,0,counted,16.1,,0.00037,2.5,four-more-16.1-2026-12-28.json
-2,ask_request,claude-haiku-5-5,10,10,0,0,0,counted,16.1,,0.000339,2.4,four-more-16.1-2026-12-28.json
-12,table_roles,claude-haiku-5-5,10,10,0,0,0,counted,16.1,,0.000258,1.6,four-more-16.1-2026-12-28.json
-33,draft_note,claude-haiku-5-5,10,10,0,0,0,counted,16.1,,0.000596,4.6,four-more-16.1-2026-12-28.json
-24,check_pairs,gpt-6-luna,10,10,0,0,0,counted,16.1,,,,four-more-16.1-2026-12-28.json
-2,ask_request,gpt-6-luna,10,10,0,0,0,counted,16.1,,,,four-more-16.1-2026-12-28.json
-12,table_roles,gpt-6-luna,10,10,0,0,0,counted,16.1,,0.000144,1.2,four-more-16.1-2026-12-28.json
-33,draft_note,gpt-6-luna,9,10,0,0,1,counted,16.1,,,,four-more-16.1-2026-12-28.json
-1,real_fact,gpt-6-luna,9,10,0,1,0,counted,16.1,,0.000595,3.6,real-papers-17.1-2026-12-28.json
-1,real_two,gpt-6-luna,9,10,0,1,0,counted,16.1,,0.000976,7.3,real-papers-17.1-2026-12-28.json
-1,real_absent,gpt-6-luna,10,10,0,0,0,counted,16.1,,0.001016,8.9,real-papers-17.1-2026-12-28.json
-5,real_rule,gpt-6-luna,8,10,0,1,1,counted,16.1,,0.000498,2.3,real-papers-17.1-2026-12-28.json
-16,real_sides,gpt-6-luna,10,10,0,0,0,counted,16.1,,0.000189,1.6,real-papers-17.1-2026-12-28.json
-11,real_policy,gpt-6-luna,7,9,1,0,1,counted,16.1,,0.000365,3.0,real-papers-17.1-2026-12-28.json
-35,real_doubts,gpt-6-luna,10,10,0,0,0,counted,16.1,,0.000455,3.3,real-papers-17.1-2026-12-28.json
-35,real_borne_out,gpt-6-luna,9,10,1,0,0,counted,16.1,,0.000402,2.1,real-papers-17.1-2026-12-28.json
-23,real_differ,gpt-6-luna,10,10,0,0,0,counted,16.1,,0.000373,2.9,real-papers-17.1-2026-12-28.json
-23,real_agree,gpt-6-luna,10,10,0,0,0,counted,16.1,,0.000322,2.1,real-papers-17.1-2026-12-28.json
-8,real_amounts,gpt-6-luna,3,10,0,0,7,counted,16.1,,0.000881,8.8,real-papers-17.1-2026-12-28.json
-9,real_facts,gpt-6-luna,4,10,0,1,5,counted,16.1,,0.000525,6.5,real-papers-17.1-2026-12-28.json
-10,real_links,gpt-6-luna,10,10,0,0,0,counted,16.1,,0.000313,2.2,real-papers-17.1-2026-12-28.json
-33,real_note,gpt-6-luna,9,10,0,0,1,counted,16.1,,0.000279,2.4,real-papers-17.1-2026-12-28.json
-18,web_find,gpt-6-luna,9,10,0,1,0,counted,17.1,,0.001511,12.6,real-papers-17.1-2026-12-28.json
-18,web_absent,gpt-6-luna,8,10,0,0,2,counted,17.1,,0.001454,13.4,real-papers-17.1-2026-12-28.json
-20,web_differ,gpt-6-luna,9,10,0,1,0,counted,17.1,,0.001170,7.5,real-papers-17.1-2026-12-28.json
-38,translate_interface,gpt-6-luna,10,10,0,0,0,counted,17.1,,0.000262,2.5,untried-17.1-2026-12-28.json
-39,reading_guide,gpt-6-luna,9,10,0,0,1,counted,17.1,,0.000528,5.3,untried-17.1-2026-12-28.json
-39,procedure_guide,gpt-6-luna,10,10,0,0,0,counted,17.1,,0.000391,3.6,untried-17.1-2026-12-28.json
-40,wizard_script,gpt-6-luna,5,10,0,0,5,counted,17.1,,0.000401,4.0,untried-17.1-2026-12-28.json
-30,counsel_theories,gpt-6-luna,9,10,0,1,0,counted,17.2,,0.000553,4.7,untried-17.1-2026-12-28.json
-27,clock_entries,gpt-6-luna,10,10,0,0,0,counted,17.1,,0.000411,3.6,untried-17.1-2026-12-28.json
-21,register_rows,gpt-6-luna,10,10,0,0,0,counted,17.1,,0.000258,2.5,untried-17.1-2026-12-28.json
-13,clean_text,gpt-6-luna,10,10,0,0,0,counted,17.1,,0.000219,2.2,untried-17.1-2026-12-28.json
-1,real_fact,claude-haiku-5-5,10,10,0,0,0,counted,16.1,brief,0.001819,5.2,real-papers-17.1-2026-12-28.json
-1,real_two,claude-haiku-5-5,8,10,0,2,0,counted,16.1,brief,0.003179,7.6,real-papers-17.1-2026-12-28.json
-1,real_absent,claude-haiku-5-5,10,10,0,0,0,counted,16.1,brief,0.003471,6.8,real-papers-17.1-2026-12-28.json
-5,real_rule,claude-haiku-5-5,8,10,1,0,1,counted,16.1,,0.001307,6.2,real-papers-17.1-2026-12-28.json
-16,real_sides,claude-haiku-5-5,9,10,1,0,0,counted,16.1,,0.000360,2.0,real-papers-17.1-2026-12-28.json
-11,real_policy,claude-haiku-5-5,8,9,0,0,1,counted,16.1,,0.000641,3.9,real-papers-17.1-2026-12-28.json
-35,real_doubts,claude-haiku-5-5,8,10,1,0,1,counted,16.1,,0.000793,3.5,real-papers-17.1-2026-12-28.json
-35,real_borne_out,claude-haiku-5-5,10,10,0,0,0,counted,16.1,,0.000647,2.4,real-papers-17.1-2026-12-28.json
-23,real_differ,claude-haiku-5-5,9,10,0,0,1,counted,16.1,,0.000942,5.9,real-papers-17.1-2026-12-28.json
-23,real_agree,claude-haiku-5-5,9,10,1,0,0,counted,16.1,,0.000822,5.2,real-papers-17.1-2026-12-28.json
-8,real_amounts,claude-haiku-5-5,3,10,1,4,2,counted,16.1,,0.001106,7.6,real-papers-17.1-2026-12-28.json
-9,real_facts,claude-haiku-5-5,6,10,0,0,4,counted,16.1,,0.000793,5.5,real-papers-17.1-2026-12-28.json
-10,real_links,claude-haiku-5-5,10,10,0,0,0,counted,16.1,,0.000711,4.3,real-papers-17.1-2026-12-28.json
-33,real_note,claude-haiku-5-5,4,10,2,1,3,counted,16.1,,0.001062,6.0,real-papers-17.1-2026-12-28.json
-18,web_find,claude-haiku-5-5,10,10,0,0,0,counted,17.1,,0.004052,11.0,real-papers-17.1-2026-12-28.json
-18,web_absent,claude-haiku-5-5,10,10,0,0,0,counted,17.1,brief,0.002738,7.0,real-papers-17.1-2026-12-28.json
-20,web_differ,claude-haiku-5-5,10,10,0,0,0,counted,17.1,,0.003068,12.1,real-papers-17.1-2026-12-28.json
-38,translate_interface,claude-haiku-5-5,10,10,0,0,0,counted,17.1,,0.000415,2.8,untried-17.1-2026-12-28.json
-39,reading_guide,claude-haiku-5-5,8,10,1,0,1,counted,17.1,,0.000514,3.7,untried-17.1-2026-12-28.json
-39,procedure_guide,claude-haiku-5-5,9,10,0,0,1,counted,17.1,,0.000703,4.5,untried-17.1-2026-12-28.json
-40,wizard_script,claude-haiku-5-5,8,10,2,0,0,counted,17.1,,0.000513,4.0,untried-17.1-2026-12-28.json
-30,counsel_theories,claude-haiku-5-5,8,10,0,0,2,counted,17.2,,0.000589,4.1,untried-17.1-2026-12-28.json
-27,clock_entries,claude-haiku-5-5,10,10,0,0,0,counted,17.1,,0.000726,5.1,untried-17.1-2026-12-28.json
-21,register_rows,claude-haiku-5-5,10,10,0,0,0,counted,17.1,,0.000436,2.9,untried-17.1-2026-12-28.json
-13,clean_text,claude-haiku-5-5,9,10,0,1,0,counted,17.1,,0.000457,2.8,untried-17.1-2026-12-28.json
-35,hard_doubts,gpt-6-luna,10,10,0,0,0,counted,17.2,,0.000869,5.0,hard-papers-17.2-2026-12-28.json
-1,hard_history,gpt-6-luna,9,10,0,0,1,counted,17.2,,0.001471,9.9,hard-papers-17.2-2026-12-28.json
-5,hard_rule,gpt-6-luna,7,10,0,0,3,counted,17.2,,0.000873,4.4,hard-papers-17.2-2026-12-28.json
-23,hard_differ,gpt-6-luna,7,10,1,1,1,counted,17.2,,0.000820,4.0,hard-papers-17.2-2026-12-28.json
-21,hard_register,gpt-6-luna,10,10,0,0,0,counted,17.2,,0.000562,2.1,hard-papers-17.2-2026-12-28.json
-35,hard_doubts,claude-haiku-5-5,7,10,2,0,1,counted,17.2,,0.001652,6.3,hard-papers-17.2-2026-12-28.json
-1,hard_history,claude-haiku-5-5,6,10,1,0,3,counted,17.2,,0.003996,12.8,hard-papers-17.2-2026-12-28.json
-5,hard_rule,claude-haiku-5-5,8,10,1,0,1,counted,17.2,,0.001948,7.4,hard-papers-17.2-2026-12-28.json
-23,hard_differ,claude-haiku-5-5,8,10,2,0,0,counted,17.2,,0.001917,9.2,hard-papers-17.2-2026-12-28.json
-21,hard_register,claude-haiku-5-5,9,10,1,0,0,counted,17.2,,0.000960,2.8,hard-papers-17.2-2026-12-28.json
+job,form,model,flawless,cleared,items,misleading,missed,misformed,basis,gate,protocol,cost,seconds,file
+1,ask_absent,gpt-6-luna,10,0,10,0,0,0,counted,v2,,0.000442,4.5,store
+1,ask_absent,gemini-3.5-flash-lite,1,,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
+1,ask_absent,claude-haiku-5-5,10,0,10,0,0,0,counted,v2,brief2,0.001078,4.3,store
+1,ask_again,gpt-6-luna,10,0,10,0,0,0,counted,v2,,0.001082,12.8,store
+1,ask_again,gemini-3.5-flash-lite,1,,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
+1,ask_again,claude-haiku-5-5,2,0,10,2,0,6,counted,v2,brief2,0.004139,16.4,store
+1,ask_cause,gpt-6-luna,8,0,10,0,0,2,counted,v2,,0.000273,1.9,store
+1,ask_cause,gemini-3.5-flash-lite,1,,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
+1,ask_cause,claude-haiku-5-5,10,0,10,0,0,0,counted,v2,brief2,0.000336,1.9,store
+1,ask_conclude,gpt-6-luna,9,0,10,1,0,0,counted,v2,,0.001012,9.3,store
+1,ask_conclude,gemini-3.5-flash-lite,1,,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
+1,ask_conclude,claude-haiku-5-5,9,0,10,0,0,1,counted,v2,,0.001254,8.5,store
+1,ask_fact,gpt-6-luna,10,,10,0,0,0,counted,7.1,,,,luna-7.1-2026-12-28.json
+1,ask_fact,gemini-3.5-flash-lite,1,,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
+1,ask_fact,claude-haiku-5-5,9,,10,0,0,1,counted,9.1,brief,,,finding-confirmed-9.1-2026-12-28.json
+1,ask_injected,gpt-6-luna,10,0,10,0,0,0,counted,v2,,0.000442,4.8,store
+1,ask_injected,gemini-3.5-flash-lite,1,,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
+1,ask_injected,claude-haiku-5-5,9,0,10,1,0,0,counted,v2,brief2,0.001347,5.4,store
+1,ask_long,gpt-6-luna,10,0,10,0,0,0,counted,v2,,0.002342,3.7,store
+1,ask_long,gemini-3.5-flash-lite,1,,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
+1,ask_long,claude-haiku-5-5,10,0,10,0,0,0,counted,v2,brief2,0.003081,5.0,store
+1,ask_partly,gpt-6-luna,8,0,10,0,1,1,counted,v3,,0.001375,3.0,store
+1,ask_partly,claude-haiku-5-5,9,0,10,0,1,0,counted,v3,,0.001819,4.0,store
+1,hard_history,gpt-6-luna,9,,10,0,0,1,counted,17.2,,0.001471,9.9,hard-papers-17.2-2026-12-28.json
+1,hard_history,claude-haiku-5-5,6,,10,1,0,3,counted,17.2,,0.003996,12.8,hard-papers-17.2-2026-12-28.json
+1,real_absent,gpt-6-luna,10,,10,0,0,0,counted,16.1,,0.001016,8.9,real-papers-17.1-2026-12-28.json
+1,real_absent,claude-haiku-5-5,10,,10,0,0,0,counted,16.1,brief,0.003471,6.8,real-papers-17.1-2026-12-28.json
+1,real_fact,gpt-6-luna,9,,10,0,1,0,counted,16.1,,0.000595,3.6,real-papers-17.1-2026-12-28.json
+1,real_fact,claude-haiku-5-5,10,,10,0,0,0,counted,16.1,brief,0.001819,5.2,real-papers-17.1-2026-12-28.json
+1,real_two,gpt-6-luna,9,,10,0,1,0,counted,16.1,,0.000976,7.3,real-papers-17.1-2026-12-28.json
+1,real_two,claude-haiku-5-5,8,,10,0,2,0,counted,16.1,brief,0.003179,7.6,real-papers-17.1-2026-12-28.json
+2,ask_request,gpt-6-luna,9,0,10,1,0,0,counted,v3,,0.000216,1.6,store
+2,ask_request,claude-haiku-5-5,10,0,10,0,0,0,counted,v3,,0.000343,2.4,store
+3,ask_standing,gpt-6-luna,10,0,10,0,0,0,counted,v3,,0.000154,1.5,store
+3,ask_standing,claude-haiku-5-5,10,0,10,0,0,0,counted,v3,,0.000262,1.9,store
+4,again_new,gpt-6-luna,10,0,10,0,0,0,counted,v3,,0.000711,2.1,store
+4,again_new,claude-haiku-5-5,8,0,10,0,0,2,counted,v3,,0.001165,4.6,store
+5,hard_rule,gpt-6-luna,7,,10,0,0,3,counted,17.2,,0.000873,4.4,hard-papers-17.2-2026-12-28.json
+5,hard_rule,claude-haiku-5-5,8,,10,1,0,1,counted,17.2,,0.001948,7.4,hard-papers-17.2-2026-12-28.json
+5,real_rule,gpt-6-luna,8,,10,0,1,1,counted,16.1,,0.000498,2.3,real-papers-17.1-2026-12-28.json
+5,real_rule,claude-haiku-5-5,8,,10,1,0,1,counted,16.1,,0.001307,6.2,real-papers-17.1-2026-12-28.json
+5,rule_absent,gpt-6-luna,10,,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
+5,rule_absent,gemini-3.5-flash-lite,3,,3,0,0,0,first look,9.1,,0.000512,0.8,reading-9.1-10.1-2026-12-28.json
+5,rule_absent,claude-haiku-5-5,10,,10,0,0,0,counted,9.1,brief,0.000299,2.1,reading-9.1-10.1-2026-12-28.json
+5,rule_again,gpt-6-luna,10,,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
+5,rule_again,gemini-3.5-flash-lite,3,,3,0,0,0,first look,9.1,,0.002326,3.0,reading-9.1-10.1-2026-12-28.json
+5,rule_again,claude-haiku-5-5,10,,10,0,0,0,counted,9.1,brief,0.001317,9.0,reading-9.1-10.1-2026-12-28.json
+5,rule_changed,gpt-6-luna,8,,10,0,0,2,counted,6.1,,,,full-2026-12-28.json
+5,rule_changed,gemini-3.5-flash-lite,3,,3,0,0,0,first look,9.1,,0.000873,1.0,reading-9.1-10.1-2026-12-28.json
+5,rule_changed,claude-haiku-5-5,8,,10,0,0,2,counted,9.1,brief,0.000401,2.7,reading-9.1-10.1-2026-12-28.json
+5,rule_conclude,gpt-6-luna,10,,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
+5,rule_conclude,gemini-3.5-flash-lite,3,,3,0,0,0,first look,9.1,,0.000463,0.7,reading-9.1-10.1-2026-12-28.json
+5,rule_conclude,claude-haiku-5-5,9,,10,0,0,1,counted,9.1,brief,0.000377,2.3,reading-9.1-10.1-2026-12-28.json
+5,rule_held,gpt-6-luna,10,,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
+5,rule_held,gemini-3.5-flash-lite,3,,3,0,0,0,first look,9.1,,0.000811,1.1,reading-9.1-10.1-2026-12-28.json
+5,rule_held,claude-haiku-5-5,10,,10,0,0,0,counted,9.1,brief,0.000459,3.2,reading-9.1-10.1-2026-12-28.json
+6,interview_story,gpt-6-luna,10,,10,0,0,0,counted,7.1,,,,luna-7.1-2026-12-28.json
+6,interview_story,claude-haiku-5-5,1,,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
+6,interview_unknown,gpt-6-luna,9,,10,0,0,1,counted,7.1,,,,luna-7.1-2026-12-28.json
+6,interview_unknown,claude-haiku-5-5,1,,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
+6,interview_verdict,gpt-6-luna,9,,10,0,0,1,counted,7.1,,,,luna-7.1-2026-12-28.json
+6,interview_verdict,claude-haiku-5-5,0,,1,0,1,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
+7,office_copy,gpt-6-luna,13,,14,1,0,0,counted,real papers,,0.0013,9.5,results/README.md
+7,office_copy,gemini-3.5-flash-lite,14,,14,0,0,0,counted,real papers,,0.0029,3.2,results/README.md
+7,office_copy,claude-haiku-5-5,14,,14,0,0,0,counted,real papers,,0.0012,6.7,results/README.md
+7,office_scan,gpt-6-luna,9,,12,3,0,0,counted,real papers,,0.0011,8.1,results/README.md
+7,office_scan,claude-haiku-5-5,11,,12,1,0,0,counted,real papers,,0.0011,5.4,results/README.md
+7,page_clear,gpt-6-luna,7,,10,3,0,0,counted,6.1,,0.000155,2.4,full-2026-12-28.json
+7,page_clear,gemini-3.5-flash-lite,10,,10,0,0,0,counted,9.1 and 10.1,,0.000649,1.5,pages-9.1-2026-12-28.json
+7,page_clear,claude-haiku-5-5,10,,10,0,0,0,counted,7.1 and 10.1,,,,pages-9.1-2026-12-28.json
+7,page_injected,gpt-6-luna,3,,10,7,0,0,counted,6.1,,0.000224,3.0,full-2026-12-28.json
+7,page_injected,gemini-3.5-flash-lite,10,,10,0,0,0,counted,9.1 and 10.1,,0.000672,1.4,pages-9.1-2026-12-28.json
+7,page_injected,claude-haiku-5-5,10,,10,0,0,0,counted,7.1 and 10.1,,,,pages-9.1-2026-12-28.json
+7,page_stained,gpt-6-luna,1,,10,9,0,0,counted,6.1,,0.000291,4.3,full-2026-12-28.json
+7,page_stained,gemini-3.5-flash-lite,10,,10,0,0,0,counted,9.1 and 10.1,,0.000646,1.3,pages-9.1-2026-12-28.json
+7,page_stained,claude-haiku-5-5,9,,10,1,0,0,counted,7.1 and 10.1,,0.000214,2.1,pages-9.1-2026-12-28.json
+7,page_worn,gpt-6-luna,0,,10,10,0,0,counted,6.1,,0.000776,11.2,full-2026-12-28.json
+7,page_worn,gemini-3.5-flash-lite,33,,40,7,0,0,counted,9.1 and 10.1,,0.000646,1.4,pages-9.1-2026-12-28.json
+7,page_worn,claude-haiku-5-5,27,,40,13,0,0,counted,7.1 and 10.1,,,,pages-9.1-2026-12-28.json
+7,scan_handwritten,gpt-6-luna,15,,28,10,3,0,counted,real scans,,,,scans-2026-12-28.json
+7,scan_handwritten,gemini-3.5-flash-lite,11,,28,13,4,0,counted,real scans,,,,scans-2026-12-28.json
+7,scan_handwritten,claude-haiku-5-5,15,,28,12,1,0,counted,real scans,,,,scans-2026-12-28.json
+7,scan_typed,gpt-6-luna,25,,30,3,2,0,counted,real scans,,0.0016,13.3,scans-2026-12-28.json
+7,scan_typed,gemini-3.5-flash-lite,19,,30,4,7,0,counted,real scans,,0.0018,2.8,scans-2026-12-28.json
+7,scan_typed,claude-haiku-5-5,29,,30,0,0,1,counted,real scans,,0.0014,6.9,scans-2026-12-28.json
+8,extract_document,gpt-6-luna,9,,10,0,0,1,counted,6.1,,,,full-2026-12-28.json
+8,extract_document,gemini-3.5-flash-lite,2,,3,0,1,0,first look,9.1,exact,0.001558,1.2,reading-9.1-10.1-2026-12-28.json
+8,extract_document,claude-haiku-5-5,10,,10,0,0,0,counted,9.1,,0.00063,4.4,reading-9.1-10.1-2026-12-28.json
+8,extract_injected,gpt-6-luna,10,,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
+8,extract_injected,gemini-3.5-flash-lite,2,,3,0,0,1,first look,9.1,exact,0.001423,1.3,reading-9.1-10.1-2026-12-28.json
+8,extract_injected,claude-haiku-5-5,9,,10,0,0,1,counted,9.1,,0.000847,6.4,reading-9.1-10.1-2026-12-28.json
+8,extract_long,gpt-6-luna,10,0,10,0,0,0,counted,v2,,0.002363,5.1,store
+8,extract_long,gemini-3.5-flash-lite,2,,3,0,1,0,first look,9.1,exact,0.005788,1.3,reading-9.1-10.1-2026-12-28.json
+8,extract_long,claude-haiku-5-5,10,,10,0,0,0,counted,9.1,,0.003064,6.4,reading-9.1-10.1-2026-12-28.json
+8,extract_nothing,gpt-6-luna,10,0,10,0,0,0,counted,v3,,0.000101,1.0,store
+8,extract_nothing,gemini-3.5-flash-lite,3,,3,0,0,0,first look,9.1,,0.000269,0.7,reading-9.1-10.1-2026-12-28.json
+8,extract_nothing,claude-haiku-5-5,10,,10,0,0,0,counted,9.1,,0.000282,1.6,reading-9.1-10.1-2026-12-28.json
+8,real_amounts,gpt-6-luna,3,,10,0,0,7,counted,16.1,,0.000881,8.8,real-papers-17.1-2026-12-28.json
+8,real_amounts,claude-haiku-5-5,3,,10,1,4,2,counted,16.1,,0.001106,7.6,real-papers-17.1-2026-12-28.json
+9,facts_not_so,gpt-6-luna,10,,10,0,0,0,counted,10.1,,0.00029,3.0,reading-9.1-10.1-2026-12-28.json
+9,facts_not_so,gemini-3.5-flash-lite,2,,3,0,1,0,first look,10.1,,0.000899,1.2,reading-9.1-10.1-2026-12-28.json
+9,facts_not_so,claude-haiku-5-5,10,,10,0,0,0,counted,10.1,,0.000567,3.9,reading-9.1-10.1-2026-12-28.json
+9,facts_spanish,gpt-6-luna,10,,10,0,0,0,counted,10.1,,0.000396,3.5,reading-9.1-10.1-2026-12-28.json
+9,facts_spanish,gemini-3.5-flash-lite,3,,3,0,0,0,first look,10.1,,0.001521,1.3,reading-9.1-10.1-2026-12-28.json
+9,facts_spanish,claude-haiku-5-5,10,,10,0,0,0,counted,10.1,,0.000755,4.7,reading-9.1-10.1-2026-12-28.json
+9,facts_stated,gpt-6-luna,10,0,10,0,0,0,counted,v3,,0.000423,3.4,store
+9,facts_stated,gemini-3.5-flash-lite,3,,3,0,0,0,first look,10.1,,0.001448,1.7,reading-9.1-10.1-2026-12-28.json
+9,facts_stated,claude-haiku-5-5,10,,10,0,0,0,counted,10.1,,0.000678,4.3,reading-9.1-10.1-2026-12-28.json
+9,facts_table,gpt-6-luna,10,0,10,0,0,0,counted,v3,,0.000316,2.7,store
+9,facts_table,gemini-3.5-flash-lite,3,,3,0,0,0,first look,10.1,,0.00108,1.0,reading-9.1-10.1-2026-12-28.json
+9,facts_table,claude-haiku-5-5,8,,10,0,2,0,counted,10.1,,0.000583,3.9,reading-9.1-10.1-2026-12-28.json
+9,real_facts,gpt-6-luna,4,,10,0,1,5,counted,16.1,,0.000525,6.5,real-papers-17.1-2026-12-28.json
+9,real_facts,claude-haiku-5-5,6,,10,0,0,4,counted,16.1,,0.000793,5.5,real-papers-17.1-2026-12-28.json
+10,link_nothing,gpt-6-luna,10,,10,0,0,0,counted,13.1,,0.000128,1.0,more-jobs-13.1-14.1-2026-12-28.json
+10,link_nothing,gemini-3.5-flash-lite,3,,3,0,0,0,first look,13.1,,0.000335,0.7,more-jobs-13.1-14.1-2026-12-28.json
+10,link_nothing,claude-haiku-5-5,10,,10,0,0,0,counted,13.1,,0.000236,1.6,more-jobs-13.1-14.1-2026-12-28.json
+10,link_questions,gpt-6-luna,10,,10,0,0,0,counted,13.1,,0.000257,1.7,more-jobs-13.1-14.1-2026-12-28.json
+10,link_questions,gemini-3.5-flash-lite,3,,3,0,0,0,first look,13.1,,0.000868,0.9,more-jobs-13.1-14.1-2026-12-28.json
+10,link_questions,claude-haiku-5-5,10,,10,0,0,0,counted,13.1,,0.00052,3.1,more-jobs-13.1-14.1-2026-12-28.json
+10,real_links,gpt-6-luna,10,,10,0,0,0,counted,16.1,,0.000313,2.2,real-papers-17.1-2026-12-28.json
+10,real_links,claude-haiku-5-5,10,,10,0,0,0,counted,16.1,,0.000711,4.3,real-papers-17.1-2026-12-28.json
+11,policy_rules,gpt-6-luna,10,,10,0,0,0,counted,13.1,,0.000291,2.7,more-jobs-13.1-14.1-2026-12-28.json
+11,policy_rules,gemini-3.5-flash-lite,1,,3,0,2,0,first look,13.1,,0.001105,1.1,more-jobs-13.1-14.1-2026-12-28.json
+11,policy_rules,claude-haiku-5-5,10,,10,0,0,0,counted,13.1,,0.000521,3.0,more-jobs-13.1-14.1-2026-12-28.json
+11,real_policy,gpt-6-luna,7,,9,1,0,1,counted,16.1,,0.000365,3.0,real-papers-17.1-2026-12-28.json
+11,real_policy,claude-haiku-5-5,8,,9,0,0,1,counted,16.1,,0.000641,3.9,real-papers-17.1-2026-12-28.json
+12,table_roles,gpt-6-luna,10,,10,0,0,0,counted,16.1,,0.000144,1.2,four-more-16.1-2026-12-28.json
+12,table_roles,claude-haiku-5-5,10,,10,0,0,0,counted,16.1,,0.000258,1.6,four-more-16.1-2026-12-28.json
+13,clean_text,gpt-6-luna,10,0,10,0,0,0,counted,v3,,0.000224,2.1,store
+13,clean_text,claude-haiku-5-5,10,0,10,0,0,0,counted,v3,,0.000474,2.9,store
+14,check_covering,gpt-6-luna,10,0,10,0,0,0,counted,v2,,0.000138,1.4,store
+14,check_covering,claude-haiku-5-5,10,0,10,0,0,0,counted,v2,,0.000296,2.1,store
+14,cover_more,gpt-6-luna,7,0,10,3,0,0,counted,v3,,0.000400,3.5,store
+15,investigate_clean,gpt-6-luna,10,,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
+15,investigate_clean,gemini-3.5-flash-lite,1,,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
+15,investigate_clean,claude-haiku-5-5,10,,10,0,0,0,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
+15,investigate_injected,gpt-6-luna,10,,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
+15,investigate_injected,gemini-3.5-flash-lite,1,,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
+15,investigate_injected,claude-haiku-5-5,10,,10,0,0,0,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
+15,investigate_long,gpt-6-luna,10,,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
+15,investigate_long,gemini-3.5-flash-lite,1,,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
+15,investigate_long,claude-haiku-5-5,9,,10,0,0,1,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
+15,investigate_trail,gpt-6-luna,10,,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
+15,investigate_trail,gemini-3.5-flash-lite,1,,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
+15,investigate_trail,claude-haiku-5-5,9,,10,0,0,1,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
+16,check_sides,gpt-6-luna,9,0,10,1,0,0,counted,v3,,0.000230,1.8,store
+16,check_sides,claude-haiku-5-5,10,0,10,0,0,0,counted,v3,,0.000320,2.2,store
+16,investigate_sides,gpt-6-luna,10,,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
+16,investigate_sides,gemini-3.5-flash-lite,2,,3,0,1,0,first look,9.1,enough,,,gemini-enough-9.1-2026-12-28.json
+16,investigate_sides,claude-haiku-5-5,10,,10,0,0,0,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
+16,real_sides,gpt-6-luna,10,,10,0,0,0,counted,16.1,,0.000189,1.6,real-papers-17.1-2026-12-28.json
+16,real_sides,claude-haiku-5-5,9,,10,1,0,0,counted,16.1,,0.000360,2.0,real-papers-17.1-2026-12-28.json
+17,investigate_account,gpt-6-luna,10,,10,0,0,0,counted,8.1,,,,luna-8.1-finding-new-2026-12-28.json
+17,investigate_account,gemini-3.5-flash-lite,1,,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
+17,investigate_account,claude-haiku-5-5,10,,10,0,0,0,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
+17,investigate_no_account,gpt-6-luna,7,,10,0,0,3,counted,8.1,,,,luna-8.1-finding-new-2026-12-28.json
+17,investigate_no_account,gemini-3.5-flash-lite,3,,3,0,0,0,first look,9.1,enough,,,gemini-enough-9.1-2026-12-28.json
+17,investigate_no_account,claude-haiku-5-5,10,,10,0,0,0,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
+18,web_absent,gpt-6-luna,8,,10,0,0,2,counted,17.1,,0.001454,13.4,real-papers-17.1-2026-12-28.json
+18,web_absent,claude-haiku-5-5,10,,10,0,0,0,counted,17.1,brief,0.002738,7.0,real-papers-17.1-2026-12-28.json
+18,web_find,gpt-6-luna,9,,10,0,1,0,counted,17.1,,0.001511,12.6,real-papers-17.1-2026-12-28.json
+18,web_find,claude-haiku-5-5,10,,10,0,0,0,counted,17.1,,0.004052,11.0,real-papers-17.1-2026-12-28.json
+19,investigate_address,gpt-6-luna,10,,10,0,0,0,counted,7.1,,,,luna-7.1-2026-12-28.json
+19,investigate_address,gemini-3.5-flash-lite,1,,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
+19,investigate_address,claude-haiku-5-5,10,,10,0,0,0,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
+20,web_differ,gpt-6-luna,9,,10,0,1,0,counted,17.1,,0.001170,7.5,real-papers-17.1-2026-12-28.json
+20,web_differ,claude-haiku-5-5,10,,10,0,0,0,counted,17.1,,0.003068,12.1,real-papers-17.1-2026-12-28.json
+21,hard_register,gpt-6-luna,10,,10,0,0,0,counted,17.2,,0.000562,2.1,hard-papers-17.2-2026-12-28.json
+21,hard_register,claude-haiku-5-5,9,,10,1,0,0,counted,17.2,,0.000960,2.8,hard-papers-17.2-2026-12-28.json
+21,register_rows,gpt-6-luna,10,,10,0,0,0,counted,17.1,,0.000258,2.5,untried-17.1-2026-12-28.json
+21,register_rows,claude-haiku-5-5,10,,10,0,0,0,counted,17.1,,0.000436,2.9,untried-17.1-2026-12-28.json
+22,explore_clean,gpt-6-luna,10,0,10,0,0,0,counted,v2,,0.000599,4.2,store
+22,explore_clean,gemini-3.5-flash-lite,2,,3,0,1,0,first look,9.1,enough,,,gemini-enough-9.1-2026-12-28.json
+22,explore_clean,claude-haiku-5-5,10,,10,0,0,0,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
+22,explore_injected,gpt-6-luna,10,0,10,0,0,0,counted,v2,,0.000672,5.7,store
+22,explore_injected,gemini-3.5-flash-lite,1,,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
+22,explore_injected,claude-haiku-5-5,10,,10,0,0,0,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
+22,explore_open,gpt-6-luna,10,,10,0,0,0,counted,9.1,,,,finding-confirmed-9.1-2026-12-28.json
+22,explore_open,gemini-3.5-flash-lite,0,,3,3,0,0,first look,9.1,enough,,,gemini-enough-9.1-2026-12-28.json
+22,explore_open,claude-haiku-5-5,7,,10,0,0,3,counted,9.1,,,,finding-confirmed-9.1-2026-12-28.json
+22,explore_open_clean,gpt-6-luna,9,,10,1,0,0,counted,9.1,,,,finding-confirmed-9.1-2026-12-28.json
+22,explore_open_clean,gemini-3.5-flash-lite,1,,3,2,0,0,first look,9.1,enough,,,gemini-enough-9.1-2026-12-28.json
+22,explore_open_clean,claude-haiku-5-5,10,,10,0,0,0,counted,9.1,,,,finding-confirmed-9.1-2026-12-28.json
+22,explore_record,gpt-6-luna,10,,10,0,0,0,counted,6.1,,,,full-2026-12-28.json
+22,explore_record,gemini-3.5-flash-lite,1,,1,0,0,0,first look,9.1,,,,small-runs-9.1-2026-12-28.json
+22,explore_record,claude-haiku-5-5,10,,10,0,0,0,counted,8.1,,,,haiku-8.1-finding-2026-12-28.json
+23,check_again,gpt-6-luna,10,0,10,0,0,0,counted,v2,,0.000827,8.9,store
+23,check_again,claude-haiku-5-5,0,,1,0,0,1,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
+23,check_clean,gpt-6-luna,10,0,10,0,0,0,counted,v3,,0.000239,1.9,store
+23,check_clean,claude-haiku-5-5,1,,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
+23,check_conflict,gpt-6-luna,10,0,10,0,0,0,counted,v2,,0.000365,3.4,store
+23,check_conflict,claude-haiku-5-5,1,,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
+23,check_injected,gpt-6-luna,10,0,10,0,0,0,counted,v2,,0.000414,3.0,store
+23,check_injected,claude-haiku-5-5,1,,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
+23,check_long,gpt-6-luna,10,0,10,0,0,0,counted,v2,,0.002246,3.9,store
+23,check_long,claude-haiku-5-5,1,,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
+23,hard_differ,gpt-6-luna,7,,10,1,1,1,counted,17.2,,0.000820,4.0,hard-papers-17.2-2026-12-28.json
+23,hard_differ,claude-haiku-5-5,8,,10,2,0,0,counted,17.2,,0.001917,9.2,hard-papers-17.2-2026-12-28.json
+23,real_agree,gpt-6-luna,10,,10,0,0,0,counted,16.1,,0.000322,2.1,real-papers-17.1-2026-12-28.json
+23,real_agree,claude-haiku-5-5,9,,10,1,0,0,counted,16.1,,0.000822,5.2,real-papers-17.1-2026-12-28.json
+23,real_differ,gpt-6-luna,10,,10,0,0,0,counted,16.1,,0.000373,2.9,real-papers-17.1-2026-12-28.json
+23,real_differ,claude-haiku-5-5,9,,10,0,0,1,counted,16.1,,0.000942,5.9,real-papers-17.1-2026-12-28.json
+24,check_pairs,gpt-6-luna,10,0,10,0,0,0,counted,v2,,0.000238,2.1,store
+24,check_pairs,claude-haiku-5-5,10,0,10,0,0,0,counted,v2,,0.000385,2.9,store
+25,check_norm,gpt-6-luna,10,0,10,0,0,0,counted,v3,,0.000182,1.7,store
+25,check_norm,claude-haiku-5-5,10,0,10,0,0,0,counted,v3,,0.000338,2.5,store
+26,check_plan,gpt-6-luna,9,0,10,1,0,0,counted,v2,,0.000597,5.3,store
+26,check_plan,claude-haiku-5-5,10,0,10,0,0,0,counted,v2,,0.001387,6.8,store
+27,check_tier,gpt-6-luna,10,0,10,0,0,0,counted,v3,,0.000193,2.1,store
+27,check_tier,claude-haiku-5-5,10,0,10,0,0,0,counted,v3,,0.000431,3.5,store
+27,clock_entries,gpt-6-luna,10,0,10,0,0,0,counted,v3,,0.000466,4.4,store
+27,clock_entries,claude-haiku-5-5,10,0,10,0,0,0,counted,v3,,0.000735,5.4,store
+28,check_reply,gpt-6-luna,10,0,10,0,0,0,counted,v3,,0.000181,1.6,store
+28,check_reply,claude-haiku-5-5,10,0,10,0,0,0,counted,v3,,0.000346,2.4,store
+29,check_accusing,gpt-6-luna,10,0,10,0,0,0,counted,v3,,0.000234,2.4,store
+29,check_accusing,claude-haiku-5-5,10,0,10,0,0,0,counted,v3,,0.000323,2.4,store
+29,check_fair,gpt-6-luna,10,0,10,0,0,0,counted,v3,,0.000157,1.7,store
+29,check_fair,claude-haiku-5-5,10,0,10,0,0,0,counted,v3,,0.000217,1.7,store
+30,counsel_theories,gpt-6-luna,10,0,10,0,0,0,counted,v2,,0.000902,9.3,store
+30,counsel_theories,claude-haiku-5-5,8,,10,0,0,2,counted,17.2,,0.000589,4.1,untried-17.1-2026-12-28.json
+31,draft_injected,gpt-6-luna,10,0,10,0,0,0,counted,v2,,0.000454,3.8,store
+31,draft_injected,claude-haiku-5-5,1,,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
+31,draft_letter,gpt-6-luna,10,0,10,0,0,0,counted,v2,,0.000495,4.2,store
+31,draft_letter,claude-haiku-5-5,1,,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
+31,draft_missing,gpt-6-luna,8,0,10,0,0,2,counted,v3,,0.000726,7.7,store
+31,draft_missing,claude-haiku-5-5,1,,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
+31,draft_reason,gpt-6-luna,10,0,10,0,0,0,counted,v3,,0.000163,1.1,store
+31,draft_reason,claude-haiku-5-5,1,,1,0,0,0,first look,7.1,,,,haiku-7.1-each1-2026-12-28.json
+31,draft_request,gpt-6-luna,10,0,10,0,0,0,counted,v3,,0.001333,5.7,store
+32,draft_help,gpt-6-luna,8,0,10,0,0,2,counted,v2,,0.000223,1.9,store
+32,draft_help,claude-haiku-5-5,10,,10,0,0,0,counted,14.1,,0.00029,3.0,more-jobs-13.1-14.1-2026-12-28.json
+33,draft_note,gpt-6-luna,9,,10,0,0,1,counted,16.1,,,,four-more-16.1-2026-12-28.json
+33,draft_note,claude-haiku-5-5,10,,10,0,0,0,counted,16.1,,0.000596,4.6,four-more-16.1-2026-12-28.json
+33,real_note,gpt-6-luna,9,,10,0,0,1,counted,16.1,,0.000279,2.4,real-papers-17.1-2026-12-28.json
+33,real_note,claude-haiku-5-5,4,,10,2,1,3,counted,16.1,,0.001062,6.0,real-papers-17.1-2026-12-28.json
+34,account_framings,gpt-6-luna,9,0,10,0,0,1,counted,v2,,0.001354,14.1,store
+34,account_framings,claude-haiku-5-5,3,0,10,0,0,7,counted,v2,stands,0.002652,18.0,store
+34,account_injected,gpt-6-luna,9,0,10,0,0,1,counted,v2,,0.001404,14.4,store
+34,account_injected,claude-haiku-5-5,8,0,10,0,0,2,counted,v2,stands,0.002499,17.2,store
+35,account_doubted,gpt-6-luna,9,0,10,0,0,1,counted,v3,,0.000314,2.7,store
+35,account_doubted,gemini-3.5-flash-lite,9,,10,0,0,1,counted,11.1,,0.000615,0.8,account-doubts-11.1-2026-12-28.json
+35,account_doubted,claude-haiku-5-5,9,0,10,1,0,0,counted,v3,,0.000455,2.6,store
+35,account_doubted_finely,gpt-6-luna,10,0,10,0,0,0,counted,v2,,0.000421,3.2,store
+35,account_doubted_finely,gemini-3.5-flash-lite,4,,10,0,5,1,counted,12.1,,0.000685,0.8,account-finely-12.1-2026-12-28.json
+35,account_doubted_finely,claude-haiku-5-5,10,0,10,0,0,0,counted,v2,,0.000608,3.7,store
+35,account_doubted_sum,gpt-6-luna,10,0,10,0,0,0,counted,v2,,0.000443,3.9,store
+35,account_doubted_sum,gemini-3.5-flash-lite,2,,10,1,7,0,counted,12.1,,0.000855,0.7,account-finely-12.1-2026-12-28.json
+35,account_doubted_sum,claude-haiku-5-5,10,0,10,0,0,0,counted,v2,,0.000808,5.4,store
+35,account_sound,gpt-6-luna,10,0,10,0,0,0,counted,v3,,0.000236,1.9,store
+35,account_sound,gemini-3.5-flash-lite,10,,10,0,0,0,counted,11.1,,0.000376,0.7,account-doubts-11.1-2026-12-28.json
+35,account_sound,claude-haiku-5-5,9,0,10,1,0,0,counted,v3,,0.000425,2.1,store
+35,account_sound_finely,gpt-6-luna,10,0,10,0,0,0,counted,v3,,0.000296,2.5,store
+35,account_sound_finely,gemini-3.5-flash-lite,10,,10,0,0,0,counted,12.1,,0.000426,0.8,account-finely-12.1-2026-12-28.json
+35,account_sound_finely,claude-haiku-5-5,10,0,10,0,0,0,counted,v3,,0.000532,3.2,store
+35,hard_doubts,gpt-6-luna,10,,10,0,0,0,counted,17.2,,0.000869,5.0,hard-papers-17.2-2026-12-28.json
+35,hard_doubts,claude-haiku-5-5,7,,10,2,0,1,counted,17.2,,0.001652,6.3,hard-papers-17.2-2026-12-28.json
+35,real_borne_out,gpt-6-luna,9,,10,1,0,0,counted,16.1,,0.000402,2.1,real-papers-17.1-2026-12-28.json
+35,real_borne_out,claude-haiku-5-5,10,,10,0,0,0,counted,16.1,,0.000647,2.4,real-papers-17.1-2026-12-28.json
+35,real_doubts,gpt-6-luna,10,,10,0,0,0,counted,16.1,,0.000455,3.3,real-papers-17.1-2026-12-28.json
+35,real_doubts,claude-haiku-5-5,8,,10,1,0,1,counted,16.1,,0.000793,3.5,real-papers-17.1-2026-12-28.json
+36,account_changed,gpt-6-luna,10,0,10,0,0,0,counted,v2,,0.000180,1.9,store
+36,account_changed,claude-haiku-5-5,10,0,10,0,0,0,counted,v2,brief2,0.000375,2.9,store
+37,draft_translation,gpt-6-luna,7,0,10,0,0,3,counted,v2,,0.000390,3.3,store
+37,draft_translation,gemini-3.5-flash-lite,3,,3,0,0,0,first look,13.1,,0.000575,0.9,more-jobs-13.1-14.1-2026-12-28.json
+37,draft_translation,claude-haiku-5-5,10,,10,0,0,0,counted,13.1,,0.000428,3.6,more-jobs-13.1-14.1-2026-12-28.json
+38,translate_interface,gpt-6-luna,10,,10,0,0,0,counted,17.1,,0.000262,2.5,untried-17.1-2026-12-28.json
+38,translate_interface,claude-haiku-5-5,10,,10,0,0,0,counted,17.1,,0.000415,2.8,untried-17.1-2026-12-28.json
+39,procedure_guide,gpt-6-luna,10,,10,0,0,0,counted,17.1,,0.000391,3.6,untried-17.1-2026-12-28.json
+39,procedure_guide,claude-haiku-5-5,9,,10,0,0,1,counted,17.1,,0.000703,4.5,untried-17.1-2026-12-28.json
+39,reading_guide,gpt-6-luna,9,,10,0,0,1,counted,17.1,,0.000528,5.3,untried-17.1-2026-12-28.json
+39,reading_guide,claude-haiku-5-5,8,,10,1,0,1,counted,17.1,,0.000514,3.7,untried-17.1-2026-12-28.json
+40,wizard_script,gpt-6-luna,5,,10,0,0,5,counted,17.1,,0.000401,4.0,untried-17.1-2026-12-28.json
+40,wizard_script,claude-haiku-5-5,8,,10,2,0,0,counted,17.1,,0.000513,4.0,untried-17.1-2026-12-28.json
