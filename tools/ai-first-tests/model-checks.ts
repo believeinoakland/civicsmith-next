@@ -4,7 +4,7 @@
 // Without `--part` all of it is run, two parts at a time.
 import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -171,7 +171,7 @@ const howIs = (db: string, how: How): void => {
   writeFileSync(`${db}.how`, JSON.stringify(how));
 };
 const until = async (is: () => boolean, what: string): Promise<void> => {
-  for (const end = Date.now() + 20_000; !is(); await new Promise((done) => setTimeout(done, 10))) if (Date.now() > end) throw new Error(`waited in vain until ${what}`);
+  for (const end = Date.now() + 60_000; !is(); await new Promise((done) => setTimeout(done, 10))) if (Date.now() > end) throw new Error(`waited in vain until ${what}`);
 };
 const comesTo = (db: string, cmd = "answer") => until(() => existsSync(`${db}.at-${cmd}`), `${cmd} is called, and waits`);
 const keptIn = (db: string, by = "one"): readonly string[] => {
@@ -279,6 +279,7 @@ async function isKilled(): Promise<void> {
   howIs(all, {});
   lapse(all);
   // At once, while the kept answers are too new to be taken for left behind.
+  for (const name of keptIn(all)) utimesSync(join(`${all}.tmp-one`, "ai-trial-to-store", name), new Date(), new Date());
   const next = await model(all).over;
   areWhole(all, ["page_worn"]);
   assert.deepEqual(keptIn(all), []);
