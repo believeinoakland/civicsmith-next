@@ -11,7 +11,18 @@ import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { askHold, type ExpungeGround, expunge, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { WorkRequestId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
-import { DAY, heldOf, ITEM, isAskedAlready, requestOf, runOf, stillSo, toldOf, writeLine } from "./asked-whose.ts";
+import {
+  DAY,
+  heldOf,
+  ITEM,
+  isAskedAlready,
+  isNamed,
+  requestOf,
+  runOf,
+  stillSo,
+  toldOf,
+  writeLine,
+} from "./asked-whose.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { isSession, keep, runIn, State } from "./state.ts";
 import { ASKED, ASKED_HANDED, ASKED_LINE, ASKED_OF, ASKED_WHAT, EXPUNGED } from "./tables.ts";
@@ -244,7 +255,9 @@ export const askedConsumer = (state: State): ConsumerSpec => {
 
 /** Removes the words of a request that the caller asked, whoever has it, and the request with them: they are the asker's
  *  own, and nobody else's to remove. They belong to no document or project by which a hold could be asked of them alone.
- *  Another member's run, which holds a copy, is that member's to clear, so who they are is told. */
+ *  Another member's run, which holds a copy, is that member's to clear, so who they are is told, where they are named to
+ *  the caller at all: one who had it by a hidden project that the caller isn't in is left out. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export async function expungeAskedRun(
@@ -271,7 +284,7 @@ export async function expungeAskedRun(
         return refuse(code);
       }
       remove(tx, [request]);
-      const others = held.handedBy.filter((member) => member !== ctx.caller);
+      const others = held.handedBy.filter((member) => member !== ctx.caller && isNamed(state, ctx, told, member));
       return accept({ item, expunged: true as const, run: run?.run ?? null, others });
     }),
   );

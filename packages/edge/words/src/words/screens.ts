@@ -10412,10 +10412,13 @@ export const SCREEN_WORDS = {
   "screen.shell.asked-anothers": { en: "Another member has it." },
   "screen.shell.asked-besides": { en: "Work asked for about this" },
   "screen.shell.asked-copies": {
-    en: "The assistant's work for these members holds a copy: {members}. It goes a day after that work ends, and only they can remove it sooner.",
+    en: "As far as you can be told, the assistant's work for these members holds a copy: {members}.",
   },
   "screen.shell.asked-copy": {
     en: "The assistant's work on it holds a copy of what you asked. It goes a day after that work ends. To remove it now:",
+  },
+  "screen.shell.asked-copy-others": {
+    en: "If another member gave it to the assistant, that work holds a copy too. It goes a day after the work ends, and only that member can remove it sooner.",
   },
   "screen.shell.asked-gone": { en: "What you asked was removed for good." },
   "screen.shell.asked-handed": { en: "They gave it to the assistant." },

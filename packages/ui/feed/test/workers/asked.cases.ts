@@ -162,6 +162,8 @@ export const Cases = casesObject({
       w.said.runs.set(item.slice("feed-10:".length), { run, stands: "ended", says: "run_nothing", proposed: 0 });
       await w.done("bo", forwardAsked, { item, to: "ann" });
 
+      await w.done("ann", startAssistantOn, { item });
+
       // Whoever has it marks it done, and whoever asked is told who did. What was asked is its asker's to remove.
       await w.done("ann", markItemsDone, { items: [item] });
       const [lately] = (await w.done("bo", recentlyResolved, {})).resolved;
@@ -169,7 +171,7 @@ export const Cases = casesObject({
       assert.equal(await w.refused("bo", takeBackDone, { item }), "item_anothers");
       const ground = { ground: "unlawful_to_hold" } as const;
       assert.equal(await w.refused("ann", expungeAskedWords, { item, ground }), "asked_unknown");
-      await w.done("bo", expungeAskedWords, { item, ground });
+      assert.deepEqual((await w.done("bo", expungeAskedWords, { item, ground })).others, ["ann"]);
       assert.deepEqual(w.keeps(FEED_PACKAGE, "Look at the pier's lease"), []);
     },
 
@@ -223,12 +225,17 @@ export const Cases = casesObject({
       assert.deepEqual([await queue(w, "cy"), await queue(w, "bo")], [[], [other]]);
       // What cy did while bo was in it names cy to him no more once he isn't.
       dues.joined.add("bo");
+      w.said.assists = true;
+      await w.done("cy", startAssistantOn, { item: other });
       await w.done("cy", markItemsDone, { items: [other] });
       const lately = async () => (await w.done("bo", recentlyResolved, {})).resolved.map(({ by }) => by);
       assert.deepEqual(await lately(), ["cy", "bo"]);
       dues.joined.delete("bo");
       assert.deepEqual(await lately(), ["bo"]);
       assert.equal(await w.refused("dee", takeAsked, { item: other }), "asked_unknown");
+      // Nor does removing its words tell him that cy's run holds a copy.
+      const ground = { ground: "unlawful_to_hold" } as const;
+      assert.deepEqual((await w.done("bo", expungeAskedWords, { item: other, ground })).others, []);
     },
 
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started

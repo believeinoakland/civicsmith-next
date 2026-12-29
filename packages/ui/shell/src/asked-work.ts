@@ -212,7 +212,9 @@ function removing(here: AskedView, { item, says }: AskedShown): View {
   );
 }
 /** That it was removed, and where a copy of it stands yet: in the assistant's work for the reader, which they remove too,
- *  or in that of others, each of whom alone can. */
+ *  or in that of others, each of whom alone can. That others may hold one is said every time, since who does is told only
+ *  as far as the reader may know of them. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 function removed(here: AskedView, gone: NonNullable<AskedMemory["gone"]>): View {
   const { run, others } = gone;
   const of = "asked-copy";
@@ -237,6 +239,7 @@ function removed(here: AskedView, gone: NonNullable<AskedMemory["gone"]>): View 
               }),
           }),
         ),
+    layout("small", said("screen.shell.asked-copy-others")),
     others.length === 0
       ? null
       : layout("small", said({ key: "screen.shell.asked-copies", values: { members: others.join(", ") } })),

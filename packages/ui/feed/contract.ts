@@ -1089,7 +1089,9 @@ export const startAssistantOn: Op<
  *  ground, and removes for good what it asked, a member's words among it, and the request with that, whoever has it; a
  *  tombstone stays. Where the assistant had it from the caller, `run` names the run, which keeps what was asked for a time
  *  of its own: it is removed there by `expunge_from_assistant`. `others` are the members who gave it to the assistant
- *  besides, each of whom alone can remove it from theirs. It asks for the password. */
+ *  besides, each of whom alone can remove it from theirs: only those are named who are in a project it concerns together with
+ *  the caller. Whoever shows this says every time that there may be more, since to say it only where there are would tell
+ *  of a project hidden from the caller. It asks for the password. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const expungeAskedWords: Op<

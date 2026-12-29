@@ -193,7 +193,7 @@ export const mayTake = ({ caller }: CallContext, { held: of, isTaken, shared, pr
  *  concerns together with the caller. Of any other it is said at most that somebody has it: their name would tell of a
  *  project that the caller isn't in, and who is. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-const isNamed = (state: State, { caller }: CallContext, { held: of, shared }: Whose, member: Actor): boolean =>
+export const isNamed = (state: State, { caller }: CallContext, { held: of, shared }: Whose, member: Actor): boolean =>
   member === caller ||
   member === of.asker ||
   shared.some((project) => state.given.joined(project, caller) && state.given.joined(project, member));

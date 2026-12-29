@@ -480,7 +480,12 @@ test("work asked for says at its button who has it and how it stands, and offers
     [
       "removed, with copies left",
       drawn(null, { gone: { says: "hypotheses", run, others: ["bo"] } }),
-      [["asked-gone", "asked-copy", "asked-copies"], ["expunge_from_assistant"]],
+      [["asked-gone", "asked-copy", "asked-copy-others", "asked-copies"], ["expunge_from_assistant"]],
+    ],
+    [
+      "removed, with no copy that the reader is told of",
+      drawn(null, { gone: { says: "hypotheses", run: null, others: [] } }),
+      [["asked-gone", "asked-copy-others"], []],
     ],
   ];
   for (const [state, came, expected] of states) assert.deepEqual(came, expected, state);

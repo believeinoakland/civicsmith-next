@@ -7,7 +7,7 @@ The paper is [`asked-work.md`](../../contracts/asked-work.md); this unit built i
 - `slice/plan-replies` (Port B): once both are on `main`, `PLAN_WORK` has a row in `packages/app/plane/src/asked.ts`: it is there since 1231, with `plan_closed` for a plan closed since.
 - `ui/case`: a draft and the docket show the work asked for about them by `askedHere` of `ui/shell`: the memory and the reading `askedWork`, `askAsked({ kind, id }, …)`, and beside the button that asks `["drafting"]` (`case_draft`) or `["responses"]` (`case`), outside any `form`.
 - `ui/projects`, `ui/find` and the screens of plans, registers and wizards: the same, once each has the button that asks. A request for something to follow, for a gathering or for a wizard that names no project is found by its kind's name, as `ui/settings` finds one for a policy; until then nobody but its asker meets it.
-- `ui/ai` (Port B): nothing offers `expunge_from_assistant` but the place where the asker has just removed what they asked. A member whose run holds a copy of what another asked, whom `expunge_asked_words` names to that other, has no button for it. The copy goes by itself a day after the run ends.
+- `ui/ai` (Port B): nothing offers `expunge_from_assistant` but the place where the asker has just removed what they asked. A member whose run holds a copy of what another asked, whom `expunge_asked_words` may name to that other, has no button for it. The copy goes by itself a day after the run ends.
 
 ## For the canon
 
