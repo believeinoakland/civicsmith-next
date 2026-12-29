@@ -18,12 +18,16 @@
 4. Where it isn't known whether a body is part of an office that is outside, it isn't known whether it is outside; never "not binding on".
 5. Two grounds that both leave it unknown give the first's reason: the norm's own first, then a norm that incorporates it. *Why:* the reason of one that incorporates would differ with the way it was reached by.
 6. An adoption by a body above whose letter gave way is told as gone at the office too. *Why:* a removal is never silent. *Cost:* one more note there.
-7. That a line was recorded and withdrawn again between two looks at a determination is told to nobody, since nothing says who may hear of it; the mark by which a prepared case ends goes by it. *Cost:* whoever looks isn't told of such a line.
+7. That a line was recorded and withdrawn again between two looks at a determination is told to nobody, since nothing says who may hear of it; the mark by which a prepared case ends goes by it. The same goes for such a record that an office is outside all of a body: nothing says any more which kinds of rule it was of. *Cost:* whoever looks isn't told of either.
 8. A commitment that a body issued holds for its parts as its policies do. *Why:* the canon has a body's own commitment as a policy (`yzqey6`). *Cost:* a pledge of the city is held against its departments.
 9. In what a case would publish, a rule that the office is outside of is compared with nothing. *Why:* ruling 2 of the owed page.
 
-**Contract changes beyond the drawings:** `BindingTurnsOn.lines` has the lines to an office above that is outside too; the reason's order; `removed` tells of an adoption above; `AnalysisStart.lineSeenBy`, since analysis can't ask `substrate/organisations`; `NormShown.changed` (ruling 7).
+10. That an office is outside all of a body bears on a rule which that body only adopted by that adoption: who may not hear of it, or a project where its paper doesn't count, isn't told by the record of the office. *Why:* it would say that the body adopted the rule.
+
+**Contract changes beyond the drawings:** `BindingFact.allOf`, and among the facts of `bindingTurnsOn` each adoption by a body all of whose rules an office is outside of, though no line leads there; `BindingTurnsOn.lines` has the lines to an office above that is outside too; the reason's order; `removed` tells of an adoption above; `AnalysisStart.lineSeenBy`, since analysis can't ask `substrate/organisations`; `NormShown.changed` (ruling 7).
 
 **For Arch when it lands:** the last line of `3va9ag` ("Not built yet...") goes.
+
+**Also:** the page of a rule says who isn't recorded as having adopted it, no longer that nothing says whom it binds, which was untrue beside a reliance. A test of norm-binding searched whole rows for "1987", which a random id may hold; it searches for words now.
 
 **Checks:** see left.md.

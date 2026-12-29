@@ -11,6 +11,7 @@ out="""# Like cases and what a government is held to: tables of what offices did
 Units 3, 4 and 8a, with small repairs, of [like cases](docs/engineering/slices/port/owed/like-cases.md) and [held to](docs/engineering/slices/port/owed/held-to.md) (items 1221, 1230, 1231 and 1238; Bob's item 954). Both lie low in the tiers, so they land together and the suites above run once. Each contract was read blind on paper before its code, each unit's code by somebody other than its writer, and the readers' own mends by somebody else again.
 """
 for u,t in parts: out+=part(u+'/pr.md',t)
+out+="\n# slice/plan-replies, its tests alone\n\nEach call of a case first stores what was written before it, as in `slice/plans` and `slice/escalation`: the first run of ci ended a case of 57 seconds, since the platform allows one storage operation thirty.\n"
 out+=open(S+"b14-joint/canon.md").read()
 out+="\n"+foot+"(https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_012hdw2UL1qonL8zuvEqXisu\n"
 os.makedirs(S+'b14-joint',exist_ok=True); open(S+'b14-joint/pr.md','w').write(out)

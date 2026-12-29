@@ -51,3 +51,7 @@ Tue Dec 29 21:25:01 UTC 2026
 - 2a mended a364c663f, code done, needs: part 1 passed -> merge, 6 packages' runs, reader of a364c663f (assistant's shortened comments too). 2b builder on claude/sm-b14-aside-slices (from signing)
 - 8b (1240) BUILT but case-checks 2f89d7d6a; reader going; case-checks waits for Port's material-trait + photos (left.md, two patches)
 - 5a+5b (1241) BUILT ca8c084e7 (sm-b14-acts), blind reader going; lands after 1271
+- 8b READ sound but case-checks (9c4ab32fd, c2a284b0c, 63c8b4161: whoever writes case-checks reads these three first). 5d + n6fm377m1: contract being drawn on claude/sm-b14-duties (from acts), p19/b14-duties
+- 2b: 10 of 14 built untested; second builder going (operations, register-imports, contradiction+acts; reads the ten)
+- 1271: ci failed once (plan-replies' case > 30 s in one storage operation on a slow runner; mended by `apart`), pushed again, lander runs
+- aside part 1 BUILT + TESTED e10995428; reader going. acts READ sound 17a70393e (to be read by me/another). 2a: reader+runner going. n2qxdsb3z stays open for slices/screens

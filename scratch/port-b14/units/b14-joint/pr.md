@@ -127,6 +127,10 @@ Stacked on `claude/sm-b13-tables` (unit 3, item 1221), which lands first. Item 1
 
 Ran, the reader's changes included: `slice/determinations`, `slice/norm-answers` and `edge/words` whole, `app/plane` test/tools.test.ts; all passed.
 
+# slice/plan-replies, its tests alone
+
+Each call of a case first stores what was written before it, as in `slice/plans` and `slice/escalation`: the first run of ci ended a case of 57 seconds, since the platform allows one storage operation thirty.
+
 # For the canon: rh116q
 
 Its last paragraph takes this clause (asked of Arch): how often reasons are repeated is told outside only where the acts whose reason is another's too, and the rest, are each none or of ten different people or more; and beside another such share of any of the same acts or people, only the very same one.

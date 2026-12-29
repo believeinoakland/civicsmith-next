@@ -14,7 +14,7 @@ The screens and the project's list of all that was set aside come after this, an
 
 **Flaws mended.** Why a proposal was set aside outlived the expunging of the document that the reason may quote, in six packages: nc3z7gtnm (money), nbby0r7wr (time), n1f4w6qp7 (organisations), nn05smy29 (obligations), n440f7q8s (norm-binding), n810dmn92 (analysis-proposals). Each has one case of its own, since each has a statement of its own.
 
-**Decided, as rulings (item ITEM)**
+**Decided, as rulings (item 1229)**
 1. Taking one up later is the accepting act itself; nothing puts one back among the open. *Why:* one accepting act covers every kind (`b386fv`). *Cost:* it is judged anew, so one whose ground has gone since is refused, though it is still shown.
 2. One taken up since is still answered among those set aside, with both acts, and no count takes it for one that is set aside. *Why:* item 1236. *Cost:* whoever counts leaves out those with `taken`.
 3. Where two members decide at once, one setting it aside and the other taking it up, the taking up holds, whichever came first. *Why:* anybody may take up what another set aside. *Cost:* the one who set it aside may find it taken up at once.
@@ -35,7 +35,7 @@ The screens and the project's list of all that was set aside come after this, an
 
 **For Arch when it lands:** in `y3drm9` the last sentence goes ("Not built yet: a placement that was set aside is never proposed there again, and can't be taken up."); in `b386fv` "nothing set aside can be taken up later" holds of the packages of `slice/` alone from then on.
 
-**How tested.** TESTED
+**How tested.** `pnpm check`, each package's own tests: `kernel/work`, `intake/review`, `intake/interpretation`, `substrate/analysis-proposals`, `money`, `norm-binding`, `obligations`, `office-acts`, `organisations`, `ties`, `time`, `edge/words`, `ui/projects` and `app/plane` pass. Every package above them type-checks (`pnpm typecheck`); their suites are `ci`'s. Each package has its case that one set aside can't be taken up turned round: set aside, it leaves the open ones and stands in the others with who, when and why, not for a member who can't see what it names; taken up, it stands there with both acts.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
