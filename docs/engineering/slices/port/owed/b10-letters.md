@@ -16,4 +16,4 @@
 ## Must act
 
 - `slice/assistant` `AssistantStart` -> none: `record` is new, and `app/plane`, the only one that starts it, gives it here.
-- `slice/assistant` * -> none: the head's table, the comment of the consumer `assistant-forgetting` and that of `RunOwn` say what goes with a letter's old file. No type of theirs changed, and `ui/ai`, which will show a run, isn't on `main`.
+- `slice/assistant` * -> none: the head's table, the comment of the consumer `assistant-forgetting` and that of `RunOwn` say what goes with a letter's old file. No type of theirs changed. `ui/ai` shows what it is answered, and an address it isn't told of it leaves out as before.
