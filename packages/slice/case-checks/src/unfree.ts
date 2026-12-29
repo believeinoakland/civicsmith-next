@@ -653,16 +653,16 @@ export function textsMark(state: State, { project, materials, editions, case: of
   const beside = texts.heldBeside(materials, publicOf(state, of, last));
   return markOf(state, project, { texts, beside }, materials);
 }
-/** The same of the papers that the case was judged by and doesn't carry, where it names a rule as left out; `null` where it
- *  names none. */
+/** The same of the papers that the case was judged by and doesn't carry, with what it carries, beside which they were
+ *  counted, where it names a rule as left out; `null` where it names none. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export function textsOfNamed(state: State, pins: Omit<Pins, "namedTexts">): Sha256Hex | null {
   if (pins.named.length === 0) return null;
-  const materials = pins.judgedAlone.map((one) => ({
+  const alone = pins.judgedAlone.map((one) => ({
     ...asHeld(state, one),
     behind: materialBehind(state.given.evidencing, one as Id<string>),
   }));
-  return textsMark(state, { ...pins, materials });
+  return textsMark(state, { ...pins, materials: [...pins.materials, ...alone] });
 }
 
 /** What of a document goes along as it travels: its own file, a copy, or nothing but a fingerprint or rows. Of one that

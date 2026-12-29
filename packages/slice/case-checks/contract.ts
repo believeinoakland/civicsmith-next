@@ -554,7 +554,7 @@ export type CaseMoved = {
  *  - *Something of a document that was judged and may go, and that the case doesn't carry* (any feed, alike):
  *    `untold` too, since an outcome may rest on what can go no more, as where one is found to hold a text that is sold
  *    while the case names a rule as left out; and `determination_changed` where it was itself
- *    removed, is out of use or was limited to projects since; `expunged` with it where it was removed and the case gives
+ *    removed, is out of use, was limited to projects or was deleted for cause from what is public since; `expunged` with it where it was removed and the case gives
  *    words of it, as a rule's own.
  *  - *A determination* that waits for a held case to be published is no change (`DeterminationsForCases`).
  *

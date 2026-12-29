@@ -11,6 +11,7 @@ import { draftHeld } from "@civicsmith/slice-case-drafts";
 import { type EvidenceLapsed, evidenceStill, materialBehind } from "@civicsmith/slice-case-evidence";
 import { passagesNow, tensionsOn } from "@civicsmith/slice-contradiction";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
+import { unlawfulOver } from "@civicsmith/slice-public-docket";
 import { editionsOfFinding } from "@civicsmith/slice-publication";
 import { originsMark } from "@civicsmith/slice-question-reading";
 import { standingMark } from "@civicsmith/substrate-analysis";
@@ -111,6 +112,13 @@ class Looking {
     }
   }
 }
+
+/** Whether a document, or one that stands behind it, was deleted from what is public as unlawful to hold. */
+// canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
+const isUnlawful = ({ given }: State, id: string): boolean =>
+  [id as Id<string>, ...materialBehind(given.evidencing, id as Id<string>)].some(
+    (one) => unlawfulOver(given.docket, one) !== null,
+  );
 
 // ---- the feeds ----
 
@@ -511,6 +519,9 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
 
   // As things stand now.
   for (const one of looking.ask(() => pins.judgedAlone.filter((id) => isLimited(state, id)), []))
+    judgedMoved(looking, state, of, one, true);
+  // One deleted for cause from another published case holds an outcome back, and no feed tells of that either.
+  for (const one of looking.ask(() => pins.judgedAlone.filter((id) => isUnlawful(state, id)), []))
     judgedMoved(looking, state, of, one, true);
   // That a member limited one held back, or opened it since, no feed tells.
   const limitedIn = (is: (one: Pins["heldBack"][number]) => boolean) => JSON.stringify(pins.heldBack.map(is));

@@ -4,12 +4,13 @@
 import assert from "node:assert/strict";
 import { recordGiver } from "@civicsmith/intake-sources";
 import { limitToProjects, openToTeam } from "@civicsmith/intake-withholding";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import { checkHomeDetails, homeDetails } from "@civicsmith/slice-case-evidence";
 import { drawCaseId } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, SECOND, TIPS, value, type World } from "@civicsmith/world";
+import { placed, published } from "@civicsmith/world/editions";
 import { arrivedAt, bring, capture } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { publicationOf } from "@civicsmith/world/slice-publication";
@@ -280,6 +281,36 @@ export const Cases = casesObject({
       assert.deepEqual(look(), [[], false]);
       await normIn(w, code, standard());
       assert.deepEqual(look(), [[], true]);
+    },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
+  "a prepared case is moved once a paper that it was only judged by is deleted for cause from another published case":
+    async (state, env) => {
+      const w = world(state, env);
+      const { question, draft } = await begun(w);
+      const { document: code, bytes } = await capture(w, "https://port.example.gov/notice", CODE);
+      const slots = slotsOf(w);
+      slots.settles = (can) => {
+        assert.equal(can.mayGo(code, CHOSEN), true);
+        return { brings: [], holdBack: [] };
+      };
+      slots.determined = { ...NOTHING_DETERMINED, determinations: [determinedOn(question)] };
+      const made = await composed(w, draft, asNew(w), "ann", choosing([CHOSEN], worded(question)));
+      assert.deepEqual(pinned(made).judgedAlone, [code]);
+      const look = () => {
+        const { causes, untold } = C.whatMoved(checksOf(w), kept(made), null);
+        return [causes, untold];
+      };
+      const other = await finding(w, [code]);
+      const elsewhere = await published(w, { project: TIPS, question: other, papers: [{ document: code, bytes }] });
+      assert.deepEqual(look(), [[], false]);
+      const deletion = {
+        ...{ kind: "document_deletion", shelf: "listed", material: sha256(bytes) },
+        ...{ ground: { is: "unlawful_to_hold" }, reason: "It names a child." },
+      } as const;
+      await placed(w, elsewhere, deletion as never, null);
+      assert.deepEqual(look(), [["determination_changed"], true]);
     },
 
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal
