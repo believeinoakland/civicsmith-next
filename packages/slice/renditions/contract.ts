@@ -893,7 +893,7 @@ export type CoveredCopy = {
   readonly unsought: readonly ToCover[];
   readonly unread: readonly AsData<Extent>[];
   /** Of a page of a PDF, the addresses covered of which the page still shows how wide they were, so that whoever knows
-   *  one for one of a few could measure which: those right after which words stay on the line, and those on a line that
+   *  one for one of a few could measure which: those right after which words or a drawing stay on the line, and those on a line that
    *  isn't level. Whoever checks the copy may mark a larger area there by hand, over the words after it too. A telephone
    *  number isn't told so, since nearly every font sets all figures equally wide. */
   readonly followed: readonly ToCover[];

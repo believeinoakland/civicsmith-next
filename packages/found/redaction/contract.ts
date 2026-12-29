@@ -124,9 +124,9 @@ export type LeftOut =
  *
  * `followed` lists, by their index, the places of a PDF given by a rectangle of the page's own space by which the page
  * still shows how wide the words were, so that whoever knows them for one of a few could measure which: those right after
- * which a letter, or a drawing no larger than one, stays on the line, less than about two letters' width on, to the left
- * where a script written from the right stays; and those on a line that isn't level, over which the black is the higher the
- * longer they were. Not one after which a column of the lines beside it begins, since the gap ends where the column does. A
+ * which a letter, or a drawing no higher than a few lines, begins on the line, less than about two letters' width on, to
+ * the left where a script written from the right stays; and those on a line that isn't level, over which the black is the
+ * higher the longer they were. One that nearly fills its column is among them, though the next may begin there anyway. A
  * larger area drawn there by hand hides it. Of any other file it is empty.
  *
  * Not looked for: a passage of one word, or of fewer than eight letters or digits, where it is run on to another word
@@ -140,8 +140,9 @@ export type LeftOut =
  * Not proved, since no reading of the copy can tell: that a person cannot work out what was removed from what is left,
  * such as a total beside the other figures, a sentence about it, the place of a row in a list sorted by it, or, on a
  * page of a PDF, the width of the gap before a letter that stays (`followed` says where), or where the words before it
- * stand in a line set to the right, to the middle or to both edges, and of a column as wide as its longest cell. Where no
- * letter follows, the page says nothing of how many went, where each stood or how far they reached. Nor do the fonts
+ * stand in a line set to the right, to the middle or to both edges, and of a column or a box of several lines as wide as
+ * the longest of them. Where no letter follows, the page says nothing of how many went, where each stood or how far they
+ * reached. Nor do the fonts
  * tell which letters went, or in which order they first came; nor a PNG's rows, by how they are written, what they
  * showed; nor an office file, by its runs, the marks of its spelling checker and of languages, the widths that a program
  * fits to a cell or a box, a column's filter, and where a removed cell's link leads.

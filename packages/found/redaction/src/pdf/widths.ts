@@ -1,19 +1,16 @@
-// What a page of a PDF would tell of how wide the words were that an area takes out: by the black drawn over them, which
-// goes on to what stays beside it, whatever words went; and by what stays close behind them, or by a line that isn't
-// level, which is told.
+// What a page of a PDF would tell of how wide the words were that an area takes out. The black drawn over them goes on to
+// what stays beside it, whatever words went. Whatever stays close behind them, or a line that isn't level, still shows it,
+// and is told: with no exception for what may stand there by chance, since telling too often costs a look, and too seldom
+// an address.
 import { type Area, alongOf, isFittedTo, type Letter, meets, type Rect, Shown, Walk, walkContent } from "./content.ts";
 import type { Graph } from "./graph.ts";
 import { annotationsOf, contentOf, type Sheet } from "./redact.ts";
 
 const SAME = [1, 0, 0, 1, 0, 0] as const;
-/** How near a letter follows, in heights of a capital: about two letters' widths. A column's cells stand further apart. */
+/** How near what follows words is held to stand where they ended, in heights of a capital: about two letters' widths. */
 const NEAR = 1.5;
-/** How far off a line beside another may stand, in the same. */
-const BESIDE = 4;
-/** How wide a blank between two words is at most, in the same: no column begins so close behind words. */
-const BLANK = 0.6;
-/** How many letters are asked whether a column begins with them. */
-const ASKED = 50;
+/** How high a drawing on a line of words is at most, in the same: a higher one is a page's or a table's own. */
+const LOW = 3;
 
 /** Which way a letter's line goes on along an axis of the page: as the pen does; where letters stand one beneath another,
  *  down as the letter stands; and the other way in a script written from the right. */
@@ -55,7 +52,7 @@ export async function withBlack(
   const stays = (box: Rect): boolean => !areas.some(({ rect }) => meets(box, rect));
   const kept = letters.filter(({ box }) => stays(box));
   const shapes = drawn.filter((box) => stays(box) && !lines.some((l, i) => l && isFittedTo(box, areas[i]!.rect, l)));
-  const others = [...kept.map(({ box }) => box), ...shapes, ...laid.filter(stays)];
+  const beside = [...shapes, ...laid.filter(stays)];
   const followed: number[] = [];
   const all = areas.map((area, i): Area => {
     const line = lines[i];
@@ -64,13 +61,13 @@ export async function withBlack(
     const { along, goes, gone } = line;
     let [from, to] = [Math.min(sheet.box[along], rect[along]), Math.max(sheet.box[along + 2]!, rect[along + 2]!)];
     const band: Rect = along === 0 ? [-1e9, rect[1], 1e9, rect[3]] : [rect[0], -1e9, rect[2], 1e9];
-    for (const one of others) {
-      if (!meets(one, band)) continue;
+    const onLine = kept.filter(({ box }) => isOnLine(box, rect, along));
+    for (const one of [...onLine.map(({ box }) => box), ...beside.filter((box) => meets(box, band))]) {
       // One that reaches a hair into the area stands beside it all the same.
       if (one[along] < rect[along]) from = Math.max(from, Math.min(one[along + 2]!, rect[along]));
       else to = Math.min(to, Math.max(one[along]!, rect[along + 2]!));
     }
-    if (isSlanted(rect, along, gone) || isFollowed(rect, line, kept, shapes, letters)) followed.push(area.place);
+    if (isSlanted(rect, along, gone) || isFollowed(rect, line, onLine, shapes)) followed.push(area.place);
     const black: Rect = along === 0 ? [from, rect[1], to, rect[3]] : [rect[0], from, rect[2], to];
     return { ...area, line: { along, goes, black } };
   });
@@ -88,46 +85,33 @@ function isSlanted(rect: Rect, along: 0 | 1, gone: readonly Letter[]): boolean {
   return rise > high / 20 || Math.abs(first.box[across] - last.box[across]) > high / 4;
 }
 
-/** Whether a letter of its line, or a drawing no larger than one, stays close behind an area; but not where it begins as a
- *  column of the lines beside does, since the gap then ends where the column begins. */
+/** Whether a letter stands on the line of an area, not on one set so close that the two reach into each other. */
+function isOnLine(box: Rect, rect: Rect, along: 0 | 1): boolean {
+  const across = along === 0 ? 1 : 0;
+  const [low, high] = [Math.max(box[across], rect[across]), Math.min(box[across + 2]!, rect[across + 2]!)];
+  return high - low > Math.min(box[across + 2]! - box[across], rect[across + 2]! - rect[across]) / 2;
+}
+
+/** Whether a letter of its line, or a low drawing on it or by it, begins close behind an area. */
 function isFollowed(
   rect: Rect,
   { along, goes: own }: { readonly along: 0 | 1; readonly goes: 1 | -1 },
-  kept: readonly Letter[],
+  onLine: readonly Letter[],
   shapes: readonly Rect[],
-  letters: readonly Letter[],
 ): boolean {
   const across = along === 0 ? 1 : 0;
   const high = rect[across + 2]! - rect[across];
-  const isOnLine = (a: Rect, b: Rect): boolean =>
-    Math.min(a[across + 2]!, b[across + 2]!) - Math.max(a[across], b[across]) > high / 2;
-  const isSmall = (one: Rect): boolean =>
-    one[across + 2]! - one[across] < 2 * high &&
-    one[along + 2]! - one[along] < 2 * high &&
-    one[along + 2]! - one[along] > high / 4;
+  const isBehind = (box: Rect, goes: 1 | -1): boolean => {
+    const gap = goes > 0 ? box[along] - rect[along + 2]! : rect[along] - box[along + 2]!;
+    return gap > -high / 20 && gap < NEAR * high;
+  };
+  const isLow = (box: Rect): boolean =>
+    box[across] < rect[across + 2]! + high &&
+    box[across + 2]! > rect[across] - high &&
+    box[across + 2]! - box[across] <= LOW * high;
   // A letter goes by its own way: words written from the right stand to the left of a street's name that they follow.
-  const beside = [
-    ...kept.map((one) => ({ box: one.box, goes: goesOf(one, along) })),
-    ...shapes.filter(isSmall).map((box) => ({ box, goes: own })),
-  ].filter(({ box }) => isOnLine(box, rect));
-  return ([1, -1] as const).some((goes) => {
-    const starts = (r: Rect): number => (goes > 0 ? r[along] : -r[along + 2]!);
-    const ends = (r: Rect): number => (goes > 0 ? r[along + 2]! : -r[along]);
-    const isNear = (one: Rect, before: Rect): boolean =>
-      starts(one) > starts(before) && starts(one) - ends(before) < NEAR * high;
-    const next = beside
-      .filter((one) => one.goes === goes && starts(one.box) >= ends(rect) - high / 2 && isNear(one.box, rect))
-      .reduce<Rect | null>((first, { box }) => (first === null || starts(box) < starts(first) ? box : first), null);
-    if (next === null) return false;
-    if (starts(next) - ends(rect) < BLANK * high) return true;
-    return !letters
-      .filter(
-        ({ box }) =>
-          Math.abs(starts(box) - starts(next)) < high / 5 &&
-          !isOnLine(box, rect) &&
-          Math.abs(box[across] - next[across]) < BESIDE * high,
-      )
-      .slice(0, ASKED)
-      .some(({ box }) => !letters.some((before) => isOnLine(before.box, box) && isNear(box, before.box)));
-  });
+  return (
+    onLine.some((one) => isBehind(one.box, goesOf(one, along))) ||
+    shapes.some((box) => isLow(box) && isBehind(box, own))
+  );
 }
