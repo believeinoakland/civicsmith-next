@@ -1013,9 +1013,10 @@ function photo({ readings }: DocumentView, { document, mediaType }: HeldDocument
                           said({ key: "screen.document.photo-withdrawn", values: { member: withdrawn.by } }),
                           written(withdrawn.reason),
                         )
-                      : mine
-                        ? said("screen.document.photo-yours")
-                        : null,
+                      : sentences(
+                          areas.length === 0 ? null : saysOf(one),
+                          mine ? said("screen.document.photo-yours") : null,
+                        ),
                   ...(withdrawn === null && {
                     end: act(OPS.withdrawMark, {
                       on: mark,
@@ -1041,17 +1042,19 @@ function photo({ readings }: DocumentView, { document, mediaType }: HeldDocument
                     }),
                   ]),
               // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-              field({
-                name: "photo-lists",
-                label: "screen.document.photo-lists",
-                takes: {
-                  one: [
-                    { value: "yes", words: said("screen.document.photo-lists-yes") },
-                    { value: "no", words: said("screen.case.home-lists-no") },
-                  ],
-                },
-                choices: "plain",
-              }),
+              checked !== "unchecked"
+                ? null
+                : field({
+                    name: "photo-lists",
+                    label: "screen.document.photo-lists",
+                    takes: {
+                      one: [
+                        { value: "yes", words: said("screen.document.photo-lists-yes") },
+                        { value: "no", words: said("screen.case.home-lists-no") },
+                      ],
+                    },
+                    choices: "plain",
+                  }),
               fold(
                 "photo-anybody",
                 "screen.document.photo-anybody",

@@ -264,7 +264,8 @@ export async function markPhoto(
       ],
     });
   if (publicAt !== null && "address" in publicAt && !isWebAddress(publicAt.address)) return refuse("address_malformed");
-  if (publicAt === null && given.lists === null) return refuse("lists_unsaid");
+  if (publicAt === null && given.lists === null && photoNow(state, seen.document).lists === null)
+    return refuse("lists_unsaid");
   const refused = areasRefused(areas);
   if (refused !== null) return refuse(refused);
   const size = await sizeOf(state, ctx, seen);

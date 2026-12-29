@@ -58,7 +58,7 @@ With the draft (`slice/case-drafts`): one entry a kind, with the reason, who and
 
 - `intake/capture` Arrived, arrivalsOf, arrivalsUntold -> none: each arrival says too whether its address was cut back; of the other two the comment alone is shorter.
 - `slice/renditions` Carried, carry, markPhoto, PhotoCopyStands, PhotoMark, PhotoShown -> none: `private_list` is a new way to travel, taken by all who read it; a mark says too whether the photo lists private persons, or where anybody can get it, and one on a photo that was public by the record is refused.
-- `slice/case-evidence` checkHomeDetails, CoversHere, DetailStands, HomeDetailsShown -> none: the look asks of a document that wasn't public where anybody can get it, or whether it lists private persons.
+- `slice/case-evidence` checkHomeDetails, CoversHere, DetailStands, homeDetails, HomeDetailsShown -> none: the look asks of a document that wasn't public where anybody can get it, or whether it lists private persons.
 - `slice/case-facts` Travels, Material -> none: a case may state `private_list`, and an origin that says a private link isn't given.
 - `slice/case-judging` DocumentCheck, RecordCheck -> none: `private_list_told` is a new check, and what a public document prints is no fault of `home_detail_told`.
 - `slice/case-check-forms` CaseNotice, CHECKED, DocumentShown, Wanted -> none: `public_by_word` is a new notice, which names nobody of a photo, and each document says what holds of it as a photo.

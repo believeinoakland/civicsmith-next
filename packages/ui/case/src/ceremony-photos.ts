@@ -111,9 +111,7 @@ function markRow(view: CeremonyView, one: Shown["marks"][number]): View {
             said({ key: "screen.document.photo-withdrawn", values: { member: withdrawn.by } }),
             written(withdrawn.reason),
           )
-        : mine
-          ? said("screen.document.photo-yours")
-          : null,
+        : sentences(areas.length === 0 ? null : saysOf(one), mine ? said("screen.document.photo-yours") : null),
     ...(withdrawn === null &&
       contributes(view) && {
         end: act(OPS.withdrawMark, {
@@ -159,7 +157,7 @@ function opened(view: CeremonyView, document: string): View {
 }
 
 /** Marking a photo that wasn't public, and what is asked of it besides. */
-function marking(view: CeremonyView, document: string, of: string, { marks }: Shown): View {
+function marking(view: CeremonyView, document: string, of: string, { checked, marks }: Shown): View {
   const hasMark = marks.some(({ withdrawn }) => withdrawn === null);
   const areaFields = [
     field({
@@ -195,17 +193,19 @@ function marking(view: CeremonyView, document: string, of: string, { marks }: Sh
           }),
         ]),
     // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-    field({
-      name: `${of}-lists`,
-      label: "screen.document.photo-lists",
-      takes: {
-        one: [
-          { value: "yes", words: said("screen.document.photo-lists-yes") },
-          { value: "no", words: said("screen.case.home-lists-no") },
-        ],
-      },
-      choices: "plain",
-    }),
+    checked !== "unchecked"
+      ? null
+      : field({
+          name: `${of}-lists`,
+          label: "screen.document.photo-lists",
+          takes: {
+            one: [
+              { value: "yes", words: said("screen.document.photo-lists-yes") },
+              { value: "no", words: said("screen.case.home-lists-no") },
+            ],
+          },
+          choices: "plain",
+        }),
     fold(
       `photo-anybody-${document}`,
       "screen.document.photo-anybody",

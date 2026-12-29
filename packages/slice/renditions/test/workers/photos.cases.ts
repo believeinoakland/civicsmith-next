@@ -53,6 +53,9 @@ export const Cases = casesObject({
       const again = await saying({ lists: false });
       assert.deepEqual([again.checked, await by()], ["marked", true]);
 
+      // It isn't asked twice.
+      assert.equal((await saying({ areas: [] })).checked, "marked");
+
       const list = await saying({ lists: true });
       assert.deepEqual([list.checked, list.copy.is, await by()], ["private_list", "private_list", "private_list"]);
       await offMark(list);

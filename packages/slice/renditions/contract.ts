@@ -481,8 +481,8 @@ export const photoMarks: Op<
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
 export type PhotoWasPublic = "photo_was_public";
 
-/** It was said neither whether the photo shows a list of private persons by race or the like, nor where anybody can get
- *  it. */
+/** It was said neither whether the photo shows a list of private persons by race or the like, now or by a mark that
+ *  stands, nor where anybody can get it. */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 export type ListsUnsaid = "lists_unsaid";
 
@@ -491,7 +491,8 @@ export type AddressMalformed = "address_malformed";
 
 /** Takes a photo that wasn't public by the record, the areas to cover, none meaning that the member looked and there is
  *  nothing to obscure, and one thing more, which no program judges and nothing presumes: `lists`, whether it shows a
- *  list of private persons with their race, ethnicity, sex, age or the like, or, in its place, `publicAt`, where anybody
+ *  list of private persons with their race, ethnicity, sex, age or the like, `null` where a mark that stands says so
+ *  already, or, in its place, `publicAt`, where anybody
  *  can get it, beside which `lists` is passed over and no area is covered. It records the mark, and makes the copy anew from every mark that stands before it answers. A mark adds to those before it and
  *  changes none. It is recorded, and answered, as **After waiting** at the head has it. Refused, it has recorded
  *  nothing, unless the call lost sight of the photo while the copy was made, which reads `document_unknown`;
