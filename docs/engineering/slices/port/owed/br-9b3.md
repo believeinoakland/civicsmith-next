@@ -4,9 +4,11 @@
 
 ## Owes
 
-- Another team's accepted case serves no letter yet. It waits for the unit by which a published case says exactly which act it speaks of (`qy34mxaqn`). It then comes in where `cases` is given (`casesStating` of `app/plane`) and where the act is judged (`caseStating` of `slice/action-keeping`), and nowhere else.
+- Another team's accepted case serves no letter yet: unit [`act-named`](act-named.md) builds that (item 1157). It then comes in where `cases` is given (`casesStating` of `app/plane`) and where the act is judged (`caseStating` of `slice/action-keeping`).
 
 ## Must act
 
 - `slice/case-preparation` `rulesInCases`, `RuleInCase` -> none: new; `app/plane` gives it to `slice/action-keeping` as `cases` in the same pull request.
 - `slice/case-preparation` * -> none: a comment alone.
+- `slice/filings` `StatementPlaced` -> none: its form is as it was; to a call that takes no part in the project a held case is as none, and `withheld` says so.
+- `slice/filings` * -> none: a comment alone.
