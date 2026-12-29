@@ -24,7 +24,7 @@ The contract is 88,769 bytes on `main`, and not the 95,055 that [`like-cases.md`
 | Every type but those of the start and the slots, beneath, as organisations' | some 57 | the same | More room than anything asks for, and each act's answer would stand apart from it. It can be done later, type by type |
 | Unit 3's forms into `substrate/office-acts` or `substrate/obligation-forms` | some 95 | nobody | No new package, but a table's columns would stand with who can't know what a table is |
 | The freezing of acts, above, in `substrate/like-cases` | some 90 | `substrate/analysis`' tests, `edge/words`, `app/plane` | That package holds recipes and nothing else (item [956](../../../harvest/rulings/956.md)); the rows would stay here, so writing and sight would need promises of their own, and one table would have two owners |
-| Frozen sets, draws, visits and the estimate, above | some 88 | `substrate/analysis`, `analysis-proposals`, `ui/document`, `ui/find`, `edge/words`, `app/plane`; four tables | The clean line of the subject, and the next cut. A draw from a table's rows, `countedOf`, `countedThrough` and the readers of limiting would be asked in two places |
+| Frozen sets, draws, visits and the estimate, above | some 88 | `substrate/analysis`, `ui/subjects`, `edge/words`, `app/plane`; the tables of sets, draws and visits | The clean line of the subject, and the next cut. A draw from a table's rows, `countedOf`, `countedThrough` and the readers of limiting would be asked in two places |
 
 ## What goes
 
@@ -38,7 +38,7 @@ The contract is 88,769 bytes on `main`, and not the 95,055 that [`like-cases.md`
 
 | Package | Lines | What |
 |---|---|---|
-| `substrate/dataset-forms`, new | 330 | `contract.ts`, `CLAUDE.md`, `package.json`, `tsconfig.json`; no `src/`, no tests |
+| `substrate/dataset-forms`, new | 285 | `contract.ts`, `CLAUDE.md`, `package.json`, `tsconfig.json`; no `src/`, no tests |
 | `substrate/datasets` | 50 in, 190 out | the contract, `CLAUDE.md`, one dependency, one reference; no file of `src/` or `test/` |
 | `edge/words` | 11 in, 12 out | one dependency, one reference, `test/read.ts`. No word and no key of a word |
 | `app/plane` | 1 | `test/names.test.ts`, the packages that aren't started |
