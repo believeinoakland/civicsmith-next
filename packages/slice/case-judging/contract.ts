@@ -74,7 +74,7 @@ export type SentenceFactNotCited = "sentence_fact_not_cited";
  *  nothing of what was; a denial in other words is not. Or it says that an act complied, or did not, where no determination it cites is called so by any rule, and nothing else it cites says so: told of `compliant`, `complied` and
  *  their denials, and not where the sentence says it as open, as another's word or of a later time. The refusal is
  *  final. */
-// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+// canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
 export type SentenceContradicted = "sentence_contradicted";
 
 /** One fault of one sentence, by its place from zero. */
@@ -90,7 +90,7 @@ export type SentenceFault = {
  *  to what it cites, as a fact is: calling a statement an opinion does not carry a fact past the check. A sentence
  *  with no fault states nothing the cited evidence lacks; it is not thereby shown to be true or well argued. It
  *  reads English. Never throws. */
-// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+// canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 export const checkSentences: (sentences: readonly Sentence[], evidence: SentenceEvidence) => readonly SentenceFault[] =
@@ -319,8 +319,11 @@ export type DocumentCheck =
    *  the case does not have; or the cause by nothing the case carries. Of what came of it the same is asked as of the
    *  cause, and of a rule: it is blank in its title, its citation, its words or what its force or binding rests on; two
    *  are of one norm and portion; one is overridden by nothing, or by a rule left blank; a question is answered, or a
-   *  document left out of it, that `questions` doesn't tell, or one is told twice; one with no outcome has neither rows
-   *  nor `not_stated`; or a row is blank, or what was done there is shown by nothing. */
+   *  document left out of it, that `questions` doesn't tell, or one is told twice; one whose words are given has neither an
+   *  outcome, nor rows, nor a reason of `WhyUntold`, of which nobody but the team's record can say that it is the right
+   *  one; or a row is blank, or what was done there is shown by nothing. Or something is said to be left out though it
+   *  points the other way (`RulesLeftOut`) than a determination that states no rule as followed or not followed, or that
+   *  states that very rule; or it is said twice, or with the rule left blank. */
   // canon:zx7qjw — A determination rests on published, held or accepted findings
   // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
   // canon:nh6ewp — The published form of an obligation-against-act finding
@@ -425,7 +428,7 @@ export type DocumentCheck =
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   | "previous_edition_missing"
   /** A statement is empty; the fault names it. What changed is asked from the second edition on. */
-  // canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, fresh for each edition
+  // canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   // canon:1m777p — The acknowledgment is authored by the publisher, never prefilled
   | "statement_missing"
@@ -498,8 +501,8 @@ export type RecordCheck =
   // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
   | "acceptance_lapsed"
   /** What was left out, or the acknowledgment, is the last edition's words again. */
-  // canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, fresh for each edition
-  // canon:r61a2m — The acknowledgment is fresh for each edition
+  // canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition
+  // canon:r61a2m — The acknowledgment is given anew for each edition, and may say the same as the last
   | "statement_repeated"
   /** The marks on a carried photo changed since its copy was made; a copy said to be of a file that held nothing to
    *  clean is of one that did; or what is stated as a sealed fingerprint, a workbook's among them, is not the one the
@@ -568,10 +571,11 @@ export type RecordCheck =
   // canon:htx6k7 — A confidential act is seen inside the team and never in anything published
   // canon:11j3g7 — The risk classification is included in the evidence package's metadata
   | "actions_misstated"
-  /** What is stated of an act and its rules is not what the record gives now: a determination of the project's on a finding of this
-   *  case, published before, is left out though it stands and waits for no publication; one is stated otherwise than it
-   *  is, that something shows it which the case does carry included; or one stated reads undetermined, or was
-   *  superseded. */
+  /** What is stated of an act and its rules is not what the record gives now: one is stated otherwise than it is, that
+   *  something shows it which the case does carry included; one stated reads undetermined, or was superseded; or what is
+   *  said to be left out though it points the other way (`RulesLeftOut`) isn't what comes out now. That a rule was left
+   *  out otherwise is its owners' choice, and no fault. */
+  // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
   // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   | "determination_misstated"
@@ -617,7 +621,7 @@ export type StatedCheck =
    *  none, than the last on which its copy may have been taken. Or words are given as a document's that are another's.
    *  All but the days and that is told by stating it anew (`stateRule`), what an earlier edition read left aside. */
   // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   | "determination_overstated"
   /** The rule's words are not those of the list, nor of a printing it gives (`sameRuleText`); or a passage said to hold
    *  them doesn't; or a piece of a rule set beside what was done doesn't stand in its words. */

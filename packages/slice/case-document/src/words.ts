@@ -368,7 +368,13 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
     "Civicsmith states no outcome here: the citation given here doesn't lead to its list of questions for these words.",
   "rule.none.overridden":
     "Civicsmith states no outcome here: another rule took the place of this one that day ({by}), and the list doesn't speak of it.",
-  "rule.none.not_stated": "Civicsmith states no outcome here.",
+  "rule.none.words_unread": "Civicsmith states no outcome here: the rule's words couldn't be read.",
+  "rule.none.unread": "Civicsmith states no outcome here: a document tied to the act hasn't been read yet.",
+  "rule.none.removed": "Civicsmith states no outcome here: something was permanently removed.",
+  "rule.none.held_back": "Civicsmith states no outcome here: the team holds something it can't publish.",
+  "rule.left_out_against":
+    "Left out of this case by its owners, though it points the other way: what Civicsmith states of this act by {cited_as}.",
+  "rule.left_out_others": "Something that points the other way was left out of this case.",
   "rule.requires": "The rule says: {requires}",
   "rule.question": "Asked: {asks}",
   "rule.quote": "From the rule's words: {quoted}",

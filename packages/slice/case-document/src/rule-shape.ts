@@ -36,18 +36,21 @@ import {
   type RuleReadBy,
   type StandardBinding,
   type WhyNoneStated,
+  type WhyUntold,
 } from "@civicsmith/slice-case-facts";
-import type { CaseRule, JudgedRef, ReadBefore, RuleRow, SaidAndShown } from "../contract.ts";
+import type { CaseRule, JudgedRef, ReadBefore, RuleRow, RulesLeftOut, SaidAndShown } from "../contract.ts";
 import {
   chosen,
   count,
   day,
   digest,
   type Fields,
+  flag,
   id,
   isRow,
   list,
   matching,
+  none as nothingGiven,
   object,
   oneOf,
   ordinal,
@@ -312,13 +315,19 @@ export function ruleShape(
   };
   const rows: Shape<readonly RuleRow[]> = list(object({ requires: text, did: orNull(saidAndShown) }));
   // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
+  // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+  const untold = (why: WhyUntold, words = named.words): Shape<unknown> =>
+    object({ ...named, words, none: word(why), rows: nothing });
   const none: Readonly<Record<WhyNoneStated, Shape<unknown>>> = {
     no_list: object({ ...named, none: word("no_list"), rows }),
     other_wording: object({ ...named, none: word("other_wording"), rows }),
     other_body: object({ ...named, none: word("other_body"), rows }),
     other_citation: object({ ...named, none: word("other_citation"), rows }),
     overridden: object({ ...named, none: word("overridden"), overriddenBy: list(text), rows }),
-    not_stated: object({ ...named, none: word("not_stated"), rows: nothing }),
+    words_unread: untold("words_unread", nothingGiven),
+    unread: untold("unread"),
+    removed: untold("removed"),
+    held_back: untold("held_back"),
   };
   const stated: Shape<unknown> = object({ ...named, ...outcome, rows: nothing });
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
@@ -335,8 +344,23 @@ export function ruleShape(
     if (!isRow(value)) return at;
     if (!has(value, "none")) return (has(value, "before") ? otherwise : stated)(value, at);
     const code = value["none"];
-    return typeof code === "string" && Object.hasOwn(none, code)
-      ? none[code as WhyNoneStated](value, at)
-      : `${at}.none`;
+    if (typeof code !== "string" || !Object.hasOwn(none, code)) return `${at}.none`;
+    // A row gives words of the rule, and so none stands where they aren't given.
+    return (
+      none[code as WhyNoneStated](value, at) ?? (value["words"] === null ? nothing(value["rows"], `${at}.rows`) : null)
+    );
   };
 }
+
+const leftOutNamed: Shape<RulesLeftOut> = object<RulesLeftOut>({
+  named: list(object({ at: count, norm: id<string>(), title: text, citedAs: text, portion: orNull(text) })),
+  others: flag,
+});
+/** The shape of what was left out though it points the other way: something, or it isn't there. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+export const rulesLeftOut: Shape<RulesLeftOut> = (value, at) => {
+  const bad = leftOutNamed(value, at);
+  if (bad !== null) return bad;
+  const { named, others } = value as RulesLeftOut;
+  return named.length === 0 && !others ? at : null;
+};

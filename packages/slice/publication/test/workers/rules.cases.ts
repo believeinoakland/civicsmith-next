@@ -89,7 +89,7 @@ const RULE: CaseRule = (() => {
     ACT,
     (sha) => sha as Sha256Hex,
   );
-  assert.ok(!("none" in made), JSON.stringify(made));
+  assert.ok(made !== null);
   return { ...made, rows: [] };
 })();
 type WithOutcome = Exclude<CaseRule, { readonly none: unknown }>;

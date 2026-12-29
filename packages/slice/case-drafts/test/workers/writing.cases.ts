@@ -500,7 +500,7 @@ export const Cases = casesObject({
     assert.deepEqual([lastChange.what, lastChange.by, lastChange.at], ["words", { member: "bo" }, parts.area.at]);
   },
 
-  // canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+  // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
   "a case carries only comments on this draft that still have their words": async (state, env) => {
     const w = await world(state, env);
     const [draft, other] = [await w.start(), await w.start()];

@@ -23,7 +23,7 @@ import type { DebtStands } from "@civicsmith/slice-bias";
 import type { FindingRole, MachineDraft } from "@civicsmith/slice-case-document";
 import type { EntryKey } from "@civicsmith/slice-case-drafts";
 import type { AsShown, CannotCarry, CreditedFor, Lacking, LeavesOut } from "@civicsmith/slice-case-evidence";
-import type { CaseDay, HomeDetail, ShownGenuine, StandardAccess } from "@civicsmith/slice-case-facts";
+import type { CaseDay, HomeDetail, ShownGenuine, StandardAccess, WhyNoneStated } from "@civicsmith/slice-case-facts";
 import type {
   CheckFault,
   DocumentCheck,
@@ -268,7 +268,7 @@ export type Wanted =
   // canon:8ghvb1 — Undetermined is a first-class answer
   | { readonly want: "readable"; readonly part: EvidencePart }
   /** The draft holds commentary or narrative, or a sentence framed under a declared bias, which no case carries. */
-  // canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+  // canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
   // canon:vkwbhb — Framing under a bias statement stays in drafts and working products
   | { readonly want: "factual_only" }
   /** The team has no public address yet, which every case gives as its point of contact. */
@@ -577,9 +577,9 @@ export type RestsOnLeft =
   | { readonly timelineOf: EntityId }
   | Waiting;
 
-/** Why a rule stands `not_stated` in the case, for its owners alone, who may see all that is named; the first that holds.
- *  - `words_unread`: the rule's words can't be read inside the team either; `words_not_given`: they may not be published,
- *    or are too long to give.
+/** What stands behind the reason that a case gives for stating no outcome of a rule (`rule_held_by`), for those of its
+ *  owners who may see all that is named; the first that holds.
+ *  - `words_unread`: the rule's words can't be read inside the team either; `words_not_given`: they may not be published.
  *  - `reason_gone`: the words of a reason for leaving something out of these questions were expunged. It is laid again and
  *    left out anew.
  *  - `not_publishable`: what is stated inside can't be published. `cannotGo` has each document that counts for this rule
@@ -758,18 +758,38 @@ export type CaseNotice =
   | { readonly notice: "determination_left_out"; readonly determination: Id<string> }
   /** An outcome that a member carried to this case is left out, by the act that carried it: it holds no more (`over`),
    *  until whoever carried it withdraws it or it holds again; or the case doesn't state that the rule was not followed, or,
-   *  of a cure, that the later act followed it (`breach_not_stated`), and it stays carried. That what showed it was removed
-   *  for good is told by `shown_no_more`. */
+   *  of a cure, that the later act followed it (`breach_not_stated`), and it stays carried: so it is too where the owners
+   *  put that rule into no case, since an outcome brings none in by itself. That what showed it was removed for good is
+   *  told by `shown_no_more`. */
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
   | { readonly notice: "outcome_left_out"; readonly carried: string; readonly why: "over" | "breach_not_stated" }
-  /** Of this rule the case says that Civicsmith states no outcome, and no more; and why that is, which the case never says:
-   *  `null` where something stands in the way that this call may not see, or couldn't have seen as it went, and then no
-   *  more is told, not even that. One that only waits for something wanted has none. */
+  /** Of this rule the case says that no outcome is stated, and gives this reason, which could point to a source; or it has
+   *  no list, and the case says that its words are not given, which they may not be. The owners publish with it, or take
+   *  the rule out of the draft and publish the facts alone. It is told alike to each of them, and never what is behind it,
+   *  nor that anything is out of sight. One that only waits for something wanted has none. */
+  // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+  | ({ readonly notice: "rule_not_stated"; readonly none: WhyNoneStated } & RuleOf)
+  /** What stands behind that reason, for who may see all of it, as it went too. To any other nothing is told, not even that
+   *  there is more. */
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-  | ({ readonly notice: "rule_not_stated" } & RuleOf & { readonly why: RuleUnstated | null })
+  | ({ readonly notice: "rule_held_by"; readonly why: RuleUnstated } & RuleOf)
+  /** A rule that the owners put into the case isn't in it: another determination took this one's place, and is chosen in
+   *  its stead if that is to be said (`replaced`); or it rests on no finding that this case or an earlier edition states
+   *  and no outcome carried names it, or the determination sets the act beside no such rule (`not_of_case`). */
+  // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+  | ({ readonly notice: "rule_not_given"; readonly why: "replaced" | "not_of_case" } & RuleOf)
+  /** The case says that something which points the other way was left out, and not what: that can't be published, and the
+   *  sentence could point to a source. It is told alike to each owner, and names no rule. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  | { readonly notice: "left_out_others" }
+  /** A rule that the owners left out though it points the other way: named in the case (`named`), or behind the sentence
+   *  that something was left out. The second is told only to who may see all that its outcome was worked out from. */
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  | ({ readonly notice: "left_out_against"; readonly named: boolean } & RuleOf)
   /** The newest earlier edition that stated an outcome of this rule and act gave another: which edition, what it said, and
-   *  what this one says, `null` for no outcome. Where both say one the page tells it (`before` of `CaseRule` of
-   *  `slice/case-document`); where this one says none it doesn't, and whoever reads both will see it. */
+   *  what this one says, `null` for no outcome, as where the owners left the rule out; the determination is then the one
+   *  that edition names. Where both say one the page tells it (`before` of `CaseRule` of `slice/case-document`); where
+   *  this one says none it doesn't, and whoever reads both will see it. */
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   | ({
       readonly notice: "rule_reads_otherwise";

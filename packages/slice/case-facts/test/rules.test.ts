@@ -9,7 +9,7 @@ import {
   civicsmithSays,
   type OutcomeTold,
   type RuleGiven,
-  type RuleStated,
+  type RuleNamed,
   stateRule,
 } from "../contract.ts";
 import {
@@ -29,14 +29,13 @@ import {
   rule,
 } from "./rules-support.ts";
 
-const state = (one: RuleGiven, ...without: readonly string[]): RuleStated =>
-  stateRule(rule, one, ACT, listing(...without));
-function told(stated: RuleStated): OutcomeTold {
-  assert.ok(!("none" in stated), "an outcome is stated");
+type Stated = (RuleNamed & OutcomeTold) | null;
+const state = (one: RuleGiven, ...without: readonly string[]): Stated => stateRule(rule, one, ACT, listing(...without));
+function told(stated: Stated): OutcomeTold {
+  assert.ok(stated !== null, "an outcome is stated");
   return stated;
 }
 const silent = answer("vote", { looks: [look("b")] });
-const NOT_STATED = { ...rule, none: "not_stated" };
 
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
@@ -205,7 +204,7 @@ test("whatever stands in the way, the case says the same and no more", () => {
   const out = { question: "vote", document: "memo", says: "it is on another lease", checked: false } as const;
   const other = given("not_followed", whole, { leftOut: [{ ...out, why: "another_act" }] });
   const kind = given("not_followed", whole, { leftOut: [{ ...out, why: "other_kind" }] });
-  const cases: readonly (readonly [string, RuleStated])[] = [
+  const cases: readonly (readonly [string, Stated])[] = [
     ["a document laid can't be listed", state(given("not_followed", whole), "contract")],
     ["nor one looked through", state(given("not_followed", whole), "minutes 2026-02-10")],
     [
@@ -219,7 +218,7 @@ test("whatever stands in the way, the case says the same and no more", () => {
     ["what is covered makes it read otherwise", state(given("asked_nothing", whole))],
     ["a question is answered twice", state(given("not_followed", [...whole, silent]))],
   ];
-  for (const [why, one] of cases) assert.deepEqual(one, NOT_STATED, why);
+  for (const [why, one] of cases) assert.equal(one, null, why);
   const why = (code: string) => {
     const untold = { reads: "not_known", why: code } as const;
     const stands = { inForce: { reads: "yes" }, binds: untold, overriding: [], laws: { charter: untold } } as const;
@@ -227,10 +226,7 @@ test("whatever stands in the way, the case says the same and no more", () => {
   };
   assert.deepEqual(told(why("adoption_removed")).stands, told(why("not_recorded")).stands);
   assert.deepEqual(told(why("adoption_removed")).stands.laws, {});
-  assert.deepEqual(stateRule({ ...rule, words: null }, given("not_followed", whole), ACT, listing()), {
-    ...NOT_STATED,
-    words: null,
-  });
+  assert.equal(stateRule({ ...rule, words: null }, given("not_followed", whole), ACT, listing()), null);
 });
 
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
@@ -277,8 +273,8 @@ test("the same evidence gives the same bytes in whatever order, by whomever and 
     }),
   ]);
   const stated = told(state(one));
-  const bytes = (of: RuleStated) => canonicalJson(of as unknown as JsonValue);
-  assert.equal(bytes(state(other)), bytes(stated as RuleStated));
+  const bytes = (of: Stated) => canonicalJson(of as unknown as JsonValue);
+  assert.equal(bytes(state(other)), bytes(stated as Stated));
   assert.deepEqual(
     stated.answers.map((a) => [...a.laid.map((l) => l.laid), ...a.looks.map((l) => l.looked)]),
     [
@@ -286,7 +282,7 @@ test("the same evidence gives the same bytes in whatever order, by whomever and 
       ["looked-1", "looked-2"],
     ],
   );
-  const again = workOut(askedAgain(JSON.parse(bytes(stated as RuleStated)), contracts, place));
+  const again = workOut(askedAgain(JSON.parse(bytes(stated as Stated)), contracts, place));
   assert.ok(again.ok);
   assert.deepEqual(again.worked, stated.worked);
 });

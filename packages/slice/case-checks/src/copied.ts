@@ -105,7 +105,7 @@ function isQuestionOpen({ given }: State, project: string, question: string): bo
 /** Whether all that a copy was drawn from is held and may still be shown so, to a reader outside too. A document whose source may be
  *  told otherwise since counts as one that may not, since only a member's session can be told how. */
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function standsStill(state: State, rests: JsonValue): boolean {
   if (!isObject(rests) || !Array.isArray(rests.quoted) || !Array.isArray(rests.free)) return false;
   const { on, pins: kept, evidencePins, opens, at, quoted, free } = rests as unknown as Rests;

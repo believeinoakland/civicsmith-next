@@ -755,7 +755,7 @@ const acted = (rules: readonly object[] | undefined, over: object = {}) => ({
 const RULE_KEY = /^screen\.published\.(?:act|rule|against|list-corrected)/;
 
 // canon:bas156 — Published case
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:nh6ewp — The published form of an obligation-against-act finding
 test("a rule stands with Civicsmith's statement, what each question rests on and the team's word, and leads there from its finding", () => {
   const { againstOffice: _, ...found } = stated().chain[0] as unknown as Record<string, unknown>;
@@ -792,7 +792,7 @@ test("a rule stands with Civicsmith's statement, what each question rests on and
 
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-test("a rule of which nothing is stated says so by its fixed word, and one that is not stated tells nothing more", () => {
+test("a rule of which no outcome is stated says why by its fixed word, and one held back tells nothing more", () => {
   const of = (none: string, over: object = {}) =>
     page(paged(bare({ determinations: [acted([{ ...NAMED, none, ...over }])] }))).keys.filter((key) =>
       RULE_KEY.test(key),
@@ -804,23 +804,38 @@ test("a rule of which nothing is stated says so by its fixed word, and one that 
     ["other_body", {}],
     ["other_citation", {}],
     ["overridden", { overriddenBy: ["Charter, section 3"] }],
+    ["words_unread", { words: null }],
+    ["unread", {}],
+    ["removed", {}],
   ] as const)
     assert.ok(of(none, over).includes(`screen.published.rule-none-${none}`), none);
   assert.deepEqual(
-    of("not_stated").map((key) => key.replace("screen.published.", "")),
+    of("held_back").map((key) => key.replace("screen.published.", "")),
     [
       "acts",
       "rule-of_rules",
       "act",
       "rule-acted_by",
       "rule",
-      "rule-none-not_stated",
+      "rule-none-held_back",
       "rule-words",
       "rule-force-in_force",
       "rule-binding-binds",
       "rule-set_by",
     ],
   );
+});
+
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+test("what was left out though it points the other way stands beneath its act and among what the case leaves out", () => {
+  const { norm, title, citedAs, portion } = NAMED;
+  const drawnBy = (rulesLeftOut: object) =>
+    page(paged(bare({ determinations: [acted([ruled()])], rulesLeftOut }))).keys.filter((key) => /left_out_/.test(key));
+  const against = "screen.published.rule-left_out_against";
+  const others = "screen.published.rule-left_out_others";
+  assert.deepEqual(drawnBy({ named: [{ at: 0, norm, title, citedAs, portion }], others: false }), [against, against]);
+  assert.deepEqual(drawnBy({ named: [], others: true }), [others]);
 });
 
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule

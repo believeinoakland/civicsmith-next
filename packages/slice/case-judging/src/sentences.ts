@@ -203,7 +203,7 @@ function outcomesIn(own: string): ReadonlySet<Outcome> {
 
 /** Of what a sentence cites, each determination that it says found what none of them found, by its place. Where
  *  anything else it cites says so, it may be of that. */
-// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+// canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 function misstated(own: string, cited: readonly Evidence[]): readonly number[] {
   const found = new Set(cited.flatMap(({ determined }) => determined ?? []));
@@ -248,7 +248,7 @@ type Reading = {
 };
 
 /** Whether a sentence says other than what it cites holds. */
-// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+// canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
 function contradicts({ said, establishes, supports }: Own, { claim, role }: Reading): boolean {
   if (claim === "not_adopted" ? establishes : claim !== null && said.some((one, i) => denies(one, claim[i] as Claim)))
     return true;

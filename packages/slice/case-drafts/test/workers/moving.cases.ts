@@ -108,7 +108,7 @@ export const Cases = casesObject({
   },
 
   // canon:krb8v7 — A published case is revised only as a new edition
-  // canon:qpfzb5 — Why the acknowledgment is checked for freshness and the manifest is not
+  // canon:qpfzb5 — Why the acknowledgment is given anew for each edition and the manifest is not
   // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
   "the next edition's draft begins with the last one's findings, title, addressee, area, works and scope alone": async (
     state,

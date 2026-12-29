@@ -240,7 +240,7 @@ const COMPARED = {
     "Compared with what the rule asks, the act was not as it asks. That is a comparison, and not that the office had to follow the rule.",
 } as const;
 
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:xkhh58 — Neutral on policy: Civicsmith's words take no position and never characterize a person or office
 export function civicsmithSays(list: RuleList, worked: Worked, act: ActSaid): string {
   if (worked.list !== list.list || worked.version !== list.version)

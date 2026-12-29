@@ -22,7 +22,7 @@ function restsOn(shelf: Shelf, draft: string, documents: ReadonlySet<string>): b
   return cites.some((cite) => cite.to === "material" && documents.has(cite.document));
 }
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const draftsResting = (drafts: C.CaseDrafts): RestingReader => {
   const state = DraftsState.of(drafts);
   return (documents, within) => {

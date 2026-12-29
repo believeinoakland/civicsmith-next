@@ -1220,7 +1220,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-checks": {
     starting: ["DeterminationsRegistered", "OutwardActsRegistered", "RegistrationRefused"],
-    between_packages: ["CarriedInCase", "FindingStatedAs", "StatedInCase"],
+    between_packages: ["CarriedInCase", "DeterminationsForCases", "FindingStatedAs", "StatedInCase"],
   },
   "slice/case-document": {
     between_packages: ["CaseFormatUnknown", "CaseMalformed", "CaseMethodUnknown", "CasePageDiffers", "CaseTooLarge"],

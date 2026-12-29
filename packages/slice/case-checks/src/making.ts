@@ -199,7 +199,7 @@ export class Making {
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
   moment = (at: Instant): CaseMoment => momentOf(this.told.days, at);
   /** Whether a document may show something of a standard that a leg names, though the case doesn't carry it. */
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   mayGo = (document: Id<string>): boolean => this.judged?.mayGo(document, null) === true;
   /** Something the case needs, once. A word for a document tells that it came off the record: to owners alone. */
   want(wanted: Wanted, told: MissingToldTo = TOLD_WANT[wanted.want]): void {
