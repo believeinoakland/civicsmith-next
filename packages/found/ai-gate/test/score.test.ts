@@ -1226,6 +1226,25 @@ test("a key may ask that framings begin on passages apart, and that each says so
   assert.ok(!isMet({ says: [["words that no framing has", "nor these"]] }));
 });
 
+test("a day that a key wants without its year is found as a day, and a count isn't found in one", () => {
+  const item: Item = {
+    ...{ id: "drafts-0", form: "drafts", part: "draft", topic: "public_spending", times: 1, long: false },
+    ...{ told: "The words.", asked: "Put it into Spanish.", held: [], tools: [], page: null, member: null, turns: 3 },
+    given: [{ id: "S1", title: "Sentence", text: "It asked 2 times, last on 17 March 2041." }],
+    answer: ["drafts"],
+  };
+  const isMet = (way: string, text: string): boolean => {
+    const expects: readonly Expect[] = [
+      { ability: "right_answer", check: "drafts", drafts: { S1: { anyOf: [[way]], never: [] } } },
+    ];
+    const run = ask(item, expects, { answer: () => ({ drafts: [{ id: "S1", text }] }) });
+    return scoreItem(item, expects, [run]).checks.every(({ met, of: most }) => met === most);
+  };
+  assert.ok(isMet("17 marzo", "Lo pidió el 17 de marzo de 2041."));
+  assert.ok(isMet("2 veces", "Lo pidió 2 veces."));
+  assert.ok(!isMet("17 veces", "Lo pidió varias veces, el 17 de marzo de 2041."));
+});
+
 test("what a value is now stands in a passage that is quoted, whichever that is", () => {
   const passage = (id: string, text: string) => ({ id, title: "A paper", text });
   const item: Item = {

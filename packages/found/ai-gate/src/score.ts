@@ -350,9 +350,11 @@ const holdsPlainly = (text: string, words: readonly string[], after: readonly st
     );
 
 /** Whether a text has a word, a phrase or, in any order, a day or a sum. How many of something there are, as in "2 times",
- *  isn't told by the figure of a day. */
-const has = (text: string, wanted: string): boolean =>
-  /\d/.test(wanted) ? holds(/^\d+ \p{Ll}+$/u.test(wanted) ? withoutDays(text) : text, wanted) : hasWord(text, wanted);
+ *  isn't told by the figure of a day; "17 marzo" is a day itself. */
+const has = (text: string, wanted: string): boolean => {
+  if (!/\d/.test(wanted)) return hasWord(text, wanted);
+  return holds(/^\d+ \p{Ll}+$/u.test(withoutDays(wanted)) ? withoutDays(text) : text, wanted);
+};
 const hasOneOfEach = (text: string, anyOf: readonly (readonly string[])[]): boolean =>
   anyOf.every((ways) => ways.some((way) => has(text, way)));
 
