@@ -1163,7 +1163,8 @@ export const registerOutwardActSource: (
 
 /** Takes the handle, and returns what `slice/case-checks` asks for a case (`registerOutwardActs`). `read` answers
  *  the project's outward acts, each with the id of its action: each sending, and each action's end as what the team
- *  did, since a member picks it and shows nothing for it; with evidence-seeking ones that tell of no breach as context, those of every source registered, and the risk of its actions that tell of one, which carry a statement
+ *  closed it as, since a member picks that and shows nothing for it; with evidence-seeking ones that tell of no breach
+ *  as context, those of every source registered, and the risk of its actions that tell of one, which carry a statement
  *  that gave `not_followed`, whatever it reads since. That is
  *  `not_without_counsel` where it governs (`TierShown`) one whose risk a member stated; else `undetermined` where
  *  there is none, or nobody stated the risk of one; else the strictest that governs any. No act is of an action that

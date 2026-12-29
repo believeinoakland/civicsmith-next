@@ -46,16 +46,17 @@ const KINDS: Readonly<Record<string, string>> = {
 };
 const STAGES: Readonly<Record<string, string>> = {
   fee_waiver_request: "a request to waive the fees of our",
-  reconsideration: "a request to reconsider the answer to our",
+  // It is sent about a silence too, so no answer of the office is told of.
+  reconsideration: "a request for reconsideration of our",
 };
-/** How an action ended, as what the team did. A member picks it and shows nothing for it, so it is never told as what the
- *  office did or answered. */
+/** How an action ended, as what the team closed it as. A member picks it and shows nothing for it, so it is told neither
+ *  as what the office did or answered, nor as anything else that the team did. */
 // canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
 const ENDED: Readonly<Record<Resolution, string>> = {
   complied: "we closed it as answered",
   denied: "we closed it as denied",
-  escalated: "we took the matter further",
-  withdrawn: "we withdrew it",
+  escalated: "we closed it as taken further",
+  withdrawn: "we closed it as withdrawn",
   completed: "we closed it as done",
 };
 /** Whom an action spoke to, by the label the record has: `""` where it names nobody, and `null` where it can't be read. A

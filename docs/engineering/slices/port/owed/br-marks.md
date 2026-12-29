@@ -7,11 +7,12 @@
 
 ## Owed by others
 
-- `slice/filings` `ResolutionAsked`, and the reason by which an approval is taken back: the same flaw, for unit 9b.
+- `slice/filings` `ResolutionAsked` (`n7amcpcek`), and the reason by which an approval is taken back: the same flaw, for unit 9b.
+- `slice/success-records` `SuccessAsked.replaces.why` (`n25qmzy15`) and `slice/plans`' own reasons (`n35xa0x9b`): the same flaw.
 
 ## Must act
 
-- `slice/action` `AddresseeAsked` -> `slice/plans`: why nobody is addressed yet is a member's reason and takes no draft's mark, so an option taken up from a machine's proposal gives it bare.
+- `slice/action` `AddresseeAsked` -> `slice/plans`: why nobody is addressed yet is a member's reason and takes no draft's mark, so a machine's proposal of an option (`OptionProposal`) gives none, and a member who takes one up with nobody to address writes it.
 - `slice/action` * -> none: `Reason` is new, and its users give none of these reasons a mark.
 - `slice/action-dates` * -> none: the reasons of `settleClock` and `acceptForAction` are given bare, as all who call them do; an action's end is told in a case in other words.
 - `slice/action-keeping` * -> none: `why` of `ActionWrite` is a `Reason`, which `slice/action` alone gives; of `Resolution` the comment alone changed.
