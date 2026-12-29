@@ -1412,6 +1412,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused"],
     names: ["SweepsConsumer"],
   },
+  "slice/use-counts": {
+    between_packages: ["ActCounts", "CountMalformed", "GroupsTold"],
+    // Its own `useSays` words them, in the text that a case carries.
+    quote: ["SharedCounted", "SharedValue", "UseLimit"],
+  },
   "slice/watches": {
     starting: ["MarkableKindTaken"],
     names: ["WatchesConsumer"],
@@ -1695,6 +1700,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "substrate/obligations": {
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
     between_packages: ["ObligationChanged", "SightNotWhole"],
+  },
+  "substrate/office-acts": {
+    starting: ["RegistrationRefused", "SlotClosed"],
   },
   "substrate/organisation-forms": {
     between_packages: ["ExpungedDespiteHold", "LineExpunged", "SignatoriesUnread"],

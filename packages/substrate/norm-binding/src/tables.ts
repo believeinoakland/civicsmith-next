@@ -1,5 +1,5 @@
-// This package's tables, in the meaning scope under no project: adoptions, impositions and benchmark declarations, each a
-// row keyed by its `NBF` id, a withdrawal being a row beside it and never an edit; proposals, held apart in a table of
+// This package's tables, in the meaning scope under no project: adoptions, impositions, reliances, offices recorded as
+// outside and benchmark declarations, each a row keyed by its `NBF` id, a withdrawal being a row beside it and never an edit; proposals, held apart in a table of
 // their own; and one feed, which tells what was done to each and finds a fact by its id. The passage of a fact read from
 // a document since expunged, or in a file of it that gave way since, is that document's id with no extent, by which
 // nobody sees the fact (`src/expunged.ts`).
@@ -45,6 +45,35 @@ export const IMPOSITION = table(
   created((t) => [
     sql`CREATE TABLE ${t} (id TEXT NOT NULL, norm TEXT NOT NULL, body TEXT NOT NULL, by_norm TEXT NOT NULL, by_path TEXT, cites TEXT NOT NULL, proposal TEXT, author TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_norm ON ${t} (norm, body)`,
+  ]),
+);
+
+/** Offices' reliance on a policy or a commitment for one of their decisions, an event. */
+// canon:eznhp2 — An office that relied on a policy for one decision is held to it in its others
+export const RELIANCE = table(
+  "reliance",
+  "exported",
+  "append-only",
+  ["id"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (id TEXT NOT NULL, norm TEXT NOT NULL, body TEXT NOT NULL, decision TEXT NOT NULL, cites TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_norm ON ${t} (norm, body)`,
+  ]),
+);
+
+/** Offices outside a norm, or outside all that a body issues, passes and adopts: `norm` or `all_of`, the other `null`,
+ *  and with `all_of` the kinds of norm as JSON, `null` for every one; and the days it is so, each `null` where the
+ *  passage states none, and `{}` once what it states was taken out, which is no "every day". */
+// canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+export const OUTSIDE = table(
+  "outside",
+  "exported",
+  "append-only",
+  ["id"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (id TEXT NOT NULL, norm TEXT, all_of TEXT, kinds TEXT, body TEXT NOT NULL, cites TEXT NOT NULL, first_day TEXT, last_day TEXT, by TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_norm ON ${t} (norm, body)`,
+    sql`CREATE INDEX ${t}_by_all_of ON ${t} (all_of, body)`,
   ]),
 );
 
@@ -105,8 +134,8 @@ export const PLACE_UNDETERMINED = table(
   ]),
 );
 
-/** What was done to adoptions, impositions and benchmark declarations, in order: the fact's id, what it is, the norms it
- *  names, the one it is of first, what was done and when. */
+/** What was done to each kind of fact, in order: the fact's id, what it is, the norms it names, the one it is of first,
+ *  what was done and when. Its body, and the one all of whose norms an office is outside of, are read from its own row. */
 export const CHANGE = table(
   "change",
   "exported",
@@ -126,12 +155,16 @@ export const EXPUNGED = declareExpungedTables();
 export const TABLE_OF: Readonly<Record<BindingChanged["is"], TableDeclaration>> = {
   adoption: ADOPTION,
   imposition: IMPOSITION,
+  reliance: RELIANCE,
+  outside: OUTSIDE,
   benchmark: BENCHMARK,
 };
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ADOPTION,
   IMPOSITION,
+  RELIANCE,
+  OUTSIDE,
   BENCHMARK,
   WITHDRAWAL,
   PROPOSAL,

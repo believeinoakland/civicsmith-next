@@ -3,6 +3,7 @@
 // portion, clause, passage, money fact, the obligor, the trigger, the due date's rule, the reported statuses, the
 // matter). Written at one site, so the rules the record's gate keeps for a bundle are kept here for a row: one obligation
 // object, no amount held.
+import { type Figure, relate } from "@civicsmith/found-calc";
 import { expandRecurrence, localDay } from "@civicsmith/found-civil-time";
 import type { Id, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
@@ -10,12 +11,26 @@ import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
 import { clauseAt } from "@civicsmith/substrate-contracts";
 import { entityOf, type Page, type Removed } from "@civicsmith/substrate-entities";
-import { factOf } from "@civicsmith/substrate-money";
+import { factOf, STAGE_FAMILIES } from "@civicsmith/substrate-money";
 import { type BindingRead, binds } from "@civicsmith/substrate-norm-binding";
 import { type Norm, type NormKind, normOf, portionOf } from "@civicsmith/substrate-norms";
-import { amountNamed, namedIn, readFields, statedDayStands } from "@civicsmith/substrate-obligation-forms";
+import {
+  amountNamed,
+  moneyFactsIn,
+  namedIn,
+  readFields,
+  statedDayStands,
+} from "@civicsmith/substrate-obligation-forms";
 import { type Line, linesOf, sectorRemovedFor, sectorsOf } from "@civicsmith/substrate-organisations";
-import type { DueBasis, Matter, ObligationFields, ObligationSource, ProposedSource } from "../contract.ts";
+import type {
+  DueBasis,
+  Matter,
+  ObligationFields,
+  ObligationSource,
+  ProposedSource,
+  TriggerCondition,
+} from "../contract.ts";
+import { conditionOf } from "./condition-read.ts";
 import { oneEach } from "./matched.ts";
 import { accept, refuse } from "./outcome.ts";
 import { canonical, idText, isObject, LIST_MAX, stringsIn } from "./shapes.ts";
@@ -38,6 +53,7 @@ export type FieldCode =
   | "passage_unknown"
   | "fact_unknown"
   | "amount_held"
+  | "condition_refused"
   | "recurrence_malformed"
   | "rule_unknown"
   | "stated_day_refused"
@@ -177,7 +193,7 @@ function judgeHeld(
 export function judgeStanding(state: ObligationsState, ctx: CallContext, fields: ObligationFields): FieldCode | null {
   const held = judgeHeld(state, ctx, fields);
   if (held !== null) return held;
-  for (const fact of fields.performance.moneyFacts) if (!factOf(state.money, ctx, fact).ok) return "fact_unknown";
+  for (const fact of moneyFactsIn(fields)) if (!factOf(state.money, ctx, fact).ok) return "fact_unknown";
   return fields.matter === null ? null : judgeMatter(state, ctx, fields.matter);
 }
 
@@ -367,10 +383,40 @@ export type FieldsJudged = {
   readonly removed: readonly RemovedNote[];
 };
 
+/** The refusal of a condition by whose limits nothing can be judged, with the facts it is of, none for a stage that no
+ *  amount of the kind or the phase has; `null` where it stands. */
+// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
+// canon:0ek1dp — A commitment's amount is a money fact that an obligation cites; an obligation never holds an amount
+function judgeCondition(
+  state: ObligationsState,
+  ctx: CallContext,
+  { from, upTo, of }: TriggerCondition,
+): Refused<"condition_refused", OffendingItems> | null {
+  const { kind, phase, stage } = of;
+  if (stage !== null && ((phase ?? "actual") !== "actual" || (kind !== null && !STAGE_FAMILIES[kind].includes(stage))))
+    return refuse("condition_refused");
+  const figures: Figure[] = [];
+  for (const one of [from, upTo]) {
+    if (one === null) continue;
+    const read = factOf(state.money, ctx, one.limit);
+    const fact = read.ok && read.value.withdrawn === null && read.value.adjusts === null ? read.value : null;
+    const figure = fact?.figure;
+    if (figure === undefined || figure.precision !== "exact" || figure.currency === undefined)
+      return refuse("condition_refused", { items: [one.limit] });
+    figures.push(figure as unknown as Figure);
+  }
+  const [lower, upper] = figures;
+  if (from === null || upTo === null || lower === undefined || upper === undefined) return null;
+  const related = relate(lower, upper);
+  if (related === "lower" || (related === "equal" && from.including && upTo.including)) return null;
+  return refuse("condition_refused", { items: [...new Set([from.limit, upTo.limit])] });
+}
+
 /** Judges an obligation's fields from outside, as a declaration or a revision holds them: no hypothesis and no amount
  *  anywhere in them; their shape; what they rest on, as the call may see it; the obligor; the trigger; the due date's
- *  rule; the money facts cited; the reported statuses; and the matter. A due date's rule and an answer quoted that the
- *  version before (`before`) holds already aren't asked of the profiles' lists again, which may have dropped them. */
+ *  rule; the money facts cited; the limits of the trigger's condition; the reported statuses; and the matter. A due date's
+ *  rule and an answer quoted that the version before (`before`) holds already aren't asked of the profiles' lists again,
+ *  which may have dropped them; nor are the limits of a condition that stands as it was judged again. */
 // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
 // canon:0ek1dp — A commitment's amount is a money fact that an obligation cites; an obligation never holds an amount
 // canon:t9agf2 — Law, courts and time attach to an obligation without a new object; money and events supply facts it cites or is matched to
@@ -390,8 +436,13 @@ export async function judgeFields(
   const gaveWay = state.filesOf(namedIn(fields).passages.map(({ document }) => document));
   const held = judgeHeld(state, ctx, fields);
   if (held !== null) return refuse(held);
-  for (const fact of fields.performance.moneyFacts)
-    if (!factOf(state.money, ctx, fact).ok) return refuse("fact_unknown");
+  for (const fact of moneyFactsIn(fields)) if (!factOf(state.money, ctx, fact).ok) return refuse("fact_unknown");
+  const condition = conditionOf(fields);
+  const stood = before === null ? null : conditionOf(before);
+  if (condition !== null && canonical(condition) !== canonical(stood)) {
+    const refused = judgeCondition(state, ctx, condition);
+    if (refused !== null) return refused;
+  }
   const obligor = await judgeObligor(state, ctx, fields);
   if (!obligor.ok) return obligor;
   if (fields.trigger.kind === "recurrence") {

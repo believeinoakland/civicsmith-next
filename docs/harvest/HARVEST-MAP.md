@@ -2038,6 +2038,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1172** [What finds the columns that tell who is on a list of private persons by race or the like is built, and nothing uses it yet](rulings/1172.md). 29 December, a session, under Bob's delegation
 - **1173** [Private material is matched to questions by every name but a government's](rulings/1173.md). 29 December, a session, under Bob's delegation
 - **1174** [A list of questions names words that the law gives no measure for as not looked at, beside what can be checked](rulings/1174.md). 29 December, a session, under Bob's delegation
+- **1175** [What a case covers of a home address, a telephone number or a member's mark is gone from the copy's file and from its text](rulings/1175.md). 29 December, a session, under Bob's delegation
 - **1176** [Which AI models Civicsmith learns and tests follows what teams come with](rulings/1176.md). 29 December, Bob
 - **1177** [A plan is built: its matters, options, scenarios and replies, and what it shows follows the evidence](rulings/1177.md). 29 December, a session, under Bob's delegation
 - **1178** [A member can ask for the assistant's work in analysis, and the assistant can ask the program for a due date](rulings/1178.md). 29 December, a session, under Bob's delegation
@@ -2076,6 +2077,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1218** [A home address that a public document itself prints may stay in sight in the case's copy](rulings/1218.md). 29 December, Bob
 - **1219** [What was asked for stands on the page where it was asked, and the assistant can be started again from the queue](rulings/1219.md). 29 December, a session, under Bob's delegation
 - **1220** [What the parts of a table are is a package of its own](rulings/1220.md). 29 December, a session, under Bob's delegation
+- **1222** [What decides whether tests run again after a change of code is the package, and nothing finer](rulings/1222.md). 29 December, Bob
 
 ### Leaning, not yet firm
 

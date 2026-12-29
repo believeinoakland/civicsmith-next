@@ -1,5 +1,5 @@
-// To whom a recorded change of an occurrence is told. What its source says can differ by the project that a document of it
-// is limited to, so a reader goes by the reading of the projects they are in, and each change is kept with those readings
+// To whom a recorded change of an occurrence is told. What its source says, and which amounts are held of its event, can
+// differ by the project that a document of these is limited to, so a reader goes by the reading of the projects they are in, and each change is kept with those readings
 // that it is told to (`Told`). Who is told is so settled as the change is recorded, and no later correction of the source
 // alters it.
 import type { Id } from "@civicsmith/kernel-grammar";
@@ -22,20 +22,20 @@ import { canonical } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
 /** The readings a change is told to, each by the projects that whoever has it is in: of `projects`, those that a document
- *  telling of the source was limited to, or that an earlier change of the occurrence names, the first ones first.
- *  `joint` holds each limit of a document to several of these, and `on` the documents and norms that the source's answer
- *  turned on for each of `sets`, in their order. */
+ *  telling of the source, or of an amount that its trigger's condition goes by, was limited to, or that an earlier change of
+ *  the occurrence names, the first ones first. `joint` holds each limit of a document to several of these, and `on` the
+ *  documents and norms that what is told turned on for each of `sets`, in their order. */
 export type Told = {
   readonly projects: readonly string[];
   readonly sets: readonly (readonly string[])[];
   readonly joint?: readonly (readonly string[])[];
   readonly on: readonly (readonly string[])[];
 };
-/** The readings of an occurrence's source, before what is recorded is told to some of them. */
+/** The readings of an occurrence, before what is recorded is told to some of them. */
 type Readings = Omit<Told, "on">;
 
 /** How many projects are told apart one by one: each more doubles the readings. Whoever sees more of them, and not all,
- *  goes by what the first of them show, so that they may be told less than they see, and never more. */
+ *  goes by what the first of them show, so that they may be told otherwise than they read, and never by a document that they can't see. */
 const APART_MAX = 4;
 
 /** The reading, of the projects given, that a call has. One of these that is kept from it (`Sight.keptAway`) counts as
@@ -52,6 +52,11 @@ function readingOf({ projects, joint = [] }: Omit<Readings, "sets">, { sight }: 
   );
   return mine.length === projects.length ? mine : mine.filter((one) => projects.indexOf(one) < APART_MAX);
 }
+
+/** Whom a recorded change is told to, `null` where to all: kept beside what the change rests on, and before that was so
+ *  with what it says of its source. */
+export const toldIn = ({ told, force }: { readonly told?: Told; readonly force?: ForceRests | null }): Told | null =>
+  told ?? force?.told ?? null;
 
 /** The change as it is told still: to no reading that turned on a document purged since, unless it is told to who is in no
  *  project too, and so to everybody who reads the same. */
@@ -77,19 +82,25 @@ function setsOf(projects: readonly string[]): readonly (readonly string[])[] {
   return [...apart, ...(projects.length > APART_MAX ? [projects] : [])].sort((a, b) => a.length - b.length);
 }
 
-/** Every reading of an occurrence's source, by whom the documents that may tell of it are limited to and by its changes
- *  before, the oldest first, whose projects stay the first ones. */
-export function readingsBy(state: ObligationsState, limits: LimitedTo, earlier: readonly ForceRests[]): Readings {
+/** Every reading of an occurrence, by whom the documents that may tell of its source, and then those of the amounts held of
+ *  its event, are limited to (`limits`, in that order), and by its changes before, the oldest first, whose projects stay the
+ *  first ones. */
+export function readingsBy(
+  state: ObligationsState,
+  limits: readonly LimitedTo[],
+  earlier: readonly Parameters<typeof toldIn>[0][],
+): Readings {
   // One of before readings were kept names what it turned on, which says still whom it was limited to.
-  const before = earlier.flatMap(({ told, to, by, events }): LimitedTo[] => {
-    if (told !== undefined)
-      return [[...told.projects.map((one) => [one]), ...(told.joint ?? [])] as unknown as LimitedTo];
-    if (to === undefined) return [];
+  const before = earlier.flatMap((one): LimitedTo[] => {
+    const told = toldIn(one);
+    if (told !== null) return [[...told.projects.map((one) => [one]), ...(told.joint ?? [])] as unknown as LimitedTo];
+    if (one.force?.to === undefined) return [];
+    const { by, events } = one.force;
     const beside = events.flatMap(({ governing, putOffBy }) => [governing, putOffBy]).filter((one) => one !== null);
     return [[...by, ...beside].flatMap((id) => limitedTo(state.time, id as Id<string>))];
   });
-  const projects = [...new Set([...before.flat(2), ...limits.flat().sort()])];
-  const several = [...before.flat(), ...limits].filter((one) => one.length > 1);
+  const projects = [...new Set([...before.flat(2), ...limits.flatMap((one) => one.flat().sort())])];
+  const several = [...before.flat(), ...limits.flat()].filter((one) => one.length > 1);
   const joint = [...new Map(several.map((one) => [canonical(one), one])).values()];
   return { projects, sets: setsOf(projects), ...(joint.length === 0 ? {} : { joint }) };
 }

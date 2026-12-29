@@ -1,5 +1,5 @@
-// What this package tells of an adoption or an imposition that it read in a letter whose file gave way since, or in a document that is gone itself: that one
-// went from what binds a body, or from whom a norm binds, and the day. `kernel/passages` judges who is told and says it.
+// What this package tells of a fact that it read in a letter whose file gave way since, or in a document that is gone
+// itself: that one went from what binds a body, from whom a norm binds, or from what an office is outside of, and the day. `kernel/passages` judges who is told and says it.
 // Each row keeps its document, what else it names and its instant once its passage is taken out, so the rows themselves
 // are handed over. One that was withdrawn is missed by nobody.
 import type { Id } from "@civicsmith/kernel-grammar";
@@ -7,12 +7,12 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type KeepsNotes, type ReadThen, type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { NormId } from "@civicsmith/substrate-norms";
+import type { Norm, NormId } from "@civicsmith/substrate-norms";
 import { eventAttestedOnce, eventsRemoved } from "@civicsmith/substrate-time";
 import { namedBy, rowSeen } from "./facts.ts";
 import type { FactKind } from "./feed.ts";
-import { text } from "./shapes.ts";
-import type { BindingState } from "./state.ts";
+import { json, text } from "./shapes.ts";
+import { type BindingState, isDecision } from "./state.ts";
 import { EXPUNGED, TABLE_OF, WITHDRAWAL } from "./tables.ts";
 
 /** The kinds of fact that are read in a document. */
@@ -35,6 +35,31 @@ export function held(state: BindingState, kind: FactKind, norm: string, isBody: 
   return isBody === null ? rows : rows.filter((row) => isBody(text(row.body)));
 }
 
+/** The rows that say what an office is outside of, but those withdrawn, oldest first. */
+export const outsideHeldOf = (state: BindingState, isOffice: (body: string) => boolean): readonly Row[] =>
+  state
+    .rows(
+      sql`SELECT t.* FROM ${TABLE_OF.outside} t WHERE NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = t.id) ORDER BY t.write_order`,
+    )
+    .filter((row) => isOffice(text(row.body)));
+
+/** The rows of the offices outside a norm, or outside all, of its kind, of one of the bodies meant, but those withdrawn,
+ *  oldest first. */
+export const outsideHeldAt = (
+  state: BindingState,
+  { id, kind }: Pick<Norm, "id" | "kind">,
+  isMeant: (body: string) => boolean,
+): readonly Row[] =>
+  state
+    .rows(
+      sql`SELECT t.* FROM ${TABLE_OF.outside} t WHERE (t.norm = ${id} OR t.all_of IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = t.id) ORDER BY t.write_order`,
+    )
+    .filter((row) => {
+      if (row.all_of === null) return true;
+      const isOfKind = row.kinds === null ? !isDecision(kind) : json<readonly string[]>(row.kinds).includes(kind);
+      return isOfKind && isMeant(text(row.all_of));
+    });
+
 /** What a fact was read in, and what else it takes to see it, as `rowSeen` judges: each norm and event that it names. */
 function readThen(kind: CitingKind, row: Row): ReadThen {
   const { passages, norms, events, at } = namedBy(kind, row);
@@ -56,17 +81,19 @@ function asRead(state: BindingState, ctx: CallContext, { readIn, seenBy, at }: R
   return each.map((documents) => ({ readIn: [...new Set(documents)], seenBy: others, at }));
 }
 
-/** What the call is told went from the adoptions of a norm, or from its impositions. */
+/** What the call is told went from the facts of a kind listed of a norm (`other`), or of an office (`party`): of the rows
+ *  that would stand there, whoever may see each. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const listRemoved = (
   state: BindingState,
   ctx: CallContext,
   kind: CitingKind,
-  norm: NormId,
+  { of, about }: { readonly of: Id<string>; readonly about: "other" | "party" },
+  rows: () => readonly Row[],
 ): readonly RemovedNote[] => {
   if (bundlesGaveWay(state.given.record, ctx).size === 0) return [];
-  const rests = held(state, kind, norm, null).flatMap((row) => asRead(state, ctx, readThen(kind, row)));
-  return removedNotes(keeps(state), ctx, { of: norm, field: kind }, { holds: "several", rests, about: "other" });
+  const rests = rows().flatMap((row) => asRead(state, ctx, readThen(kind, row)));
+  return removedNotes(keeps(state), ctx, { of, field: kind }, { holds: "several", rests, about });
 };
 
 /** What the call is told went from the answer whether a norm binds a body, worked out by the norms that lead to it: of

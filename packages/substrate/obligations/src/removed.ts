@@ -31,6 +31,7 @@ import { datedBeside, type EventBeside, entityIds, eventSeen, forceOf, idsIn, ty
 import { canonical, json, text, textOrNull } from "./shapes.ts";
 import { type ObligationsState, seesProject } from "./state.ts";
 import { EXPUNGED, MATCH, OBLIGATION, PROPOSAL, TRANSITION, VERSION } from "./tables.ts";
+import { toldIn } from "./whom.ts";
 
 /** The letters of which a file ever gave way and the documents expunged whole, as JSON, by which only what rests on them
  *  is read; `null` for none. */
@@ -149,16 +150,16 @@ const occurrencesNoted = (obligation: unknown): NotePlace => ({
   field: "occurrences",
 });
 /** What a recorded change was read in, and what else it takes to see it, as `restsSeen` judges: what a match names and is
- *  dated by, the calculation that counted, what the in-force answer names and turned on where only whoever sees that is told, and what set the occurrence running: an item
+ *  dated by, the calculation that counted, what the in-force answer names and turned on, and the amounts, where only whoever sees these is told, and what set the occurrence running: an item
  *  of a trigger source, or an event, but where whoever sees the documents sees it by them, since it may have gone with
  *  the one that went (`eventBeside`). A document that is a text the obligation was adopted from takes nothing with it. */
 function changeRead(row: Row, texts: ReadonlySet<string>): ReadThen {
   const documents = row.documents === null ? [] : json<readonly string[]>(row.documents);
-  const { triggerSource, concerning = null, match, evidence, dated, ...rests } = json<Rests>(row.rests);
+  const { triggerSource, concerning = null, match, evidence, dated, amounts, ...rests } = json<Rests>(row.rests);
   const trigger = json<OccurrenceTrigger>(row.trigger);
   const { sourceInForce } = json<{ readonly sourceInForce: unknown }>(row.derivation);
   const force = forceOf(row);
-  const isToSome = force?.told !== undefined && !force.told.sets.some((set) => set.length === 0);
+  const isToSome = toldIn(rests)?.sets.every((set) => set.length > 0) === true;
   const turnedOn = force?.to === "seers" || isToSome ? force : null;
   const { eventBeside: beside = { entity: concerning, governing: null, status: null } } = rests;
   return {
@@ -172,6 +173,7 @@ function changeRead(row: Row, texts: ReadonlySet<string>): ReadThen {
       ...(force === null || turnedOn !== null ? idsIn(sourceInForce) : []),
       ...(turnedOn?.by ?? []).filter((one) => !documents.includes(one)),
       ...(turnedOn?.events ?? []).map((one) => needed({ event: one.event, ...datedBeside(one) })),
+      ...((isToSome ? amounts?.by : undefined) ?? []),
       ...(trigger.kind === "event" && beside !== null ? [needed({ event: trigger.ref, ...beside })] : []),
       ...(trigger.kind === "source"
         ? [needed({ obligation: text(row.obligation), source: triggerSource ?? "", item: trigger.ref })]
