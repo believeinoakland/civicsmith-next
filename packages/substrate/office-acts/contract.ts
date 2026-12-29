@@ -29,7 +29,7 @@
 // said of the one, and after a split it stays with the event that keeps the id. Two offices that each decide, or one that
 // grants a thing and denies another, are two acts, each with its event. Asked by a power, an act is there while the
 // event is linked to that power as its use; an occurrence, while the obligation gives it, which it doesn't of a day on
-// which its source is known not to have been in force. What was said of an act that is there no more is kept, answered to nobody meanwhile, and answered again once it is back.
+// which its source is known not to have been in force, nor of an event that lies outside its limits. What was said of an act that is there no more is kept, answered to nobody meanwhile, and answered again once it is back.
 //
 // Rule: how a part of an act stands. Its parts are the reason, the decision, and a waiver's scope, conditions and end.
 // Each is worked out at the read, from the statements that stand and that the call may see:
@@ -192,7 +192,7 @@ export declare const officeActsExpungedUnderHold: (
  *  acts a standing statement was read in one of them, or is said to have none there, since outside them the part reads
  *  otherwise from then on. What was withdrawn or only proposed rests on nothing. The composition root gives it to
  *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export declare const officeActsResting: (acts: OfficeActs) => RestingReader;
 
 // ---- the slot this package declares ----
@@ -491,9 +491,11 @@ export type StatementProposal = {
  *  from the assistant it can't have read, so a passage of such a text is refused to it as `passage_unknown`; and words of
  *  its own finding that the text doesn't hold are `words_not_there` (rule: whose words they are). A `why` that
  *  a member gives in their own session and that begins with a web address is `text_malformed`; the assistant's own is
- *  taken. A proposal is in no read above, and counts for nothing: a part of which something is only proposed is
+ *  taken. One of the assistant's is told, taken up and set aside only by a call that sees the project its run is over. A
+ *  proposal is in no read above, and counts for nothing: a part of which something is only proposed is
  *  `not_looked_for`. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export declare const proposeToOfficeActs: Op<
   Proposed<StatementProposal>,

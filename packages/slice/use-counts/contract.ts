@@ -16,7 +16,10 @@
 // | `followed` | followed |
 // | `not_followed` | not followed |
 // | `asked_nothing`, as of a contract under the limit, one an exception holds for, or one of an office that the policy didn't bind that day | none of the uses, and told apart |
-// | `undetermined`, `no_measure`, none stated, or nobody set it beside the policy | `not_told`: it can't be told, and that is said wherever the others are |
+// | `undetermined`, `no_measure`, none stated, one of another part of the policy, or nobody set it beside the policy | `not_told`: it can't be told, and that is said wherever the others are |
+//
+// Only Civicsmith's own outcomes are counted. A reading that somebody proposed and a member agreed to is none, so an act
+// that has nothing else is `not_told`.
 //
 // So whoever sets beside the policy only the acts in which it wasn't followed gets a count that says of how many it
 // can't be told. No share or percentage is given, since what isn't told would vanish in it.
@@ -51,15 +54,31 @@
 // too, the first by its text of two alike, and so on. Where all would be joined, the column isn't given, and that is
 // said. Nothing is ever told as fewer than ten that isn't.
 //
-// Rule: once in public. Two tellings by such a column over acts of which one is the same could together tell of a
-// person: the one less the other is a small number. So once a published edition of the team, of this case or of any
-// other, whichever project's, has told of an act by such a column, no other tells of it by one, but by the very same
-// numbers of the very same acts. The page then says that they are given there, and leads to it (`notGiven`).
-// canon:8g2s0y — Numbers by race, ethnicity, sex, age or the like count one act in public only once
-// Open: a question to Bob stands on canon:8g2s0y (qcg4d7rms), whether a later edition may give the right numbers where
-// published ones prove wrong and the right ones single nobody out. Until he answers, what is written here stands.
+// One column of people is told outside the team by a count, the first given that can be: by two, a group of the one
+// within a group of the other could be worked out.
+//
+// Rule: beside what is public. Two tellings by such a column over acts of which one is the same could together tell of a
+// person, by what the one has more than the other. So before a count is told outside the team, its numbers are set
+// beside those of every published edition of the team, of this case or of any other, whichever project's, that tells of
+// one of its acts by such a column (`besideEarlier`), each by itself:
+//
+// | Beside one that is public | Its numbers |
+// |---|---|
+// | are the very same, of the very same acts and column | are given, and the page says where they are given too |
+// | are of the same column, with the same values joined and marked as fewer than ten; every value that changed has ten acts more or fewer, and so has each number told of it that isn't none in both; and no number has all its change in one value | are given |
+// | are anything else, as of another column or of other values joined | aren't, and the page says why |
+//
+// Where the acts that a published edition counts come to other numbers today, by an answer corrected since, that it was
+// wrong is said, whether new numbers are given or not; and its numbers are taken out of what the case rests on. Nothing
+// but what is public is looked at, and nobody is told of numbers in a draft or a review copy.
+// canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
+//
+// Rule: which part of the policy. Where the policy's list asks about a part of it only, the count is of that part. It
+// names the part and what wasn't looked at wherever a number of it stands, and never says that the policy was followed
+// without them. An act whose outcome speaks of another part, as by a list before this one, is `not_told`.
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 
-import type { OutcomeKind } from "@civicsmith/found-rule-questions";
+import type { ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { RuleNamed } from "@civicsmith/slice-case-facts";
 import type { EventKind } from "@civicsmith/substrate-time";
@@ -67,10 +86,15 @@ import type { EventKind } from "@civicsmith/substrate-time";
 /** How one act counts (rule: how an act counts). */
 // canon:xq8p37 — A finding may rest on the uneven use of a policy alone
 export type ActCounts = "followed" | "not_followed" | "asked_nothing" | "not_told";
-/** Takes what the evidence shows of an act, `null` where no outcome is stated or nobody set the act beside the policy,
- *  and returns how it counts. */
+/** Takes what the evidence shows of an act and the part of the policy that this speaks of, `null` for both where no
+ *  outcome is stated or nobody set the act beside the policy; and the part that the count is of, `null` for all of it;
+ *  and returns how the act counts (rules: how an act counts; which part of the policy). */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
-export declare const countsAs: (outcome: OutcomeKind | null) => ActCounts;
+export declare const countsAs: (
+  outcome: { readonly reads: OutcomeKind; readonly part: ListPart | null } | null,
+  of: ListPart | null,
+) => ActCounts;
 
 /** How many acts count as what. Their sum is the number of acts. */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -89,27 +113,31 @@ export type SharedValue = { readonly value: string } | { readonly none: "not_sta
  *  words or Civicsmith's and never a member's; and whether it says of people their race, ethnicity, sex, age or the
  *  like (rule: groups of people). */
 export type SharedColumn = { readonly column: number; readonly called: string; readonly ofPeople: boolean };
+/** Values of a column of people that are told together, with the numbers of all of them, and of each whether it has fewer
+ *  than ten acts. */
+export type JoinedValues<N> = {
+  readonly values: readonly { readonly is: SharedValue; readonly fewerThanTen: boolean }[];
+  readonly of: N;
+};
+/** A published edition, by its case and number. */
+export type ToldIn = { readonly case: Id<"CASE">; readonly edition: number };
+/** What a published edition told by a column of people of acts that a count has too (rule: beside what is public): the
+ *  same numbers of the same acts; or others, and whether its own acts come to other numbers today (`wrong`). */
+export type ToldBefore = { readonly in: ToldIn } & ({ readonly same: true } | { readonly wrong: boolean });
 /** The acts counted by one column, one entry for each value (rule: what they have in common). `joined` has, outside the
- *  team and of a column of people alone, the values told together, `null` for none. Such a column may be `notGiven`:
- *  since it would tell of one person, or since that published edition told of one of the acts by such a column (rule:
- *  once in public); `countUse` answers the first alone. */
+ *  team and of a column of people alone, the values told together, `null` for none; and `before`, what is public already,
+ *  oldest first, none for any other column, inside the team, and as `countUse` answers it. Outside the team a column of
+ *  people may be `notGiven`: since it would tell of one person; since another such column is told by this count; or since
+ *  one could be told by it and what is public side by side, which `besideEarlier` finds and `countUse` never answers. */
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
-// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both
-// canon:8g2s0y — Numbers by race, ethnicity, sex, age or the like count one act in public only once
-export type SharedCounted = SharedColumn &
-  (
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+// canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
+export type SharedCounted = SharedColumn & { readonly before: readonly ToldBefore[] } & (
     | {
         readonly groups: readonly { readonly is: SharedValue; readonly of: Tally }[];
-        readonly joined: {
-          readonly values: readonly { readonly is: SharedValue; readonly fewerThanTen: boolean }[];
-          readonly of: Tally;
-        } | null;
+        readonly joined: JoinedValues<Tally> | null;
       }
-    | {
-        readonly notGiven:
-          | "tells_of_one"
-          | { readonly givenIn: { readonly case: Id<"CASE">; readonly edition: number } };
-      }
+    | { readonly notGiven: "tells_of_one" | "another_told" | "beside_public" }
   );
 
 /** A count: over all its acts, whether the use was uneven, and by each column. */
@@ -142,10 +170,7 @@ export type GroupNumbers = { readonly is: SharedValue; readonly of: readonly num
 export type GroupsTold =
   | {
       readonly groups: readonly GroupNumbers[];
-      readonly joined: {
-        readonly values: readonly { readonly is: SharedValue; readonly fewerThanTen: boolean }[];
-        readonly of: readonly number[];
-      } | null;
+      readonly joined: JoinedValues<readonly number[]> | null;
     }
   | { readonly notGiven: "tells_of_one" };
 /** Takes every value of one column of people, "not stated" and "can't be told" among them, each with as many numbers in
@@ -153,11 +178,31 @@ export type GroupsTold =
  *  in any order give the same. `countUse` asks it, and so does whoever prints a measure of `substrate/like-cases` by
  *  such a column. A figure `within` one value of such a column is told only where this tells that value by itself.
  *  Never throws. */
-// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 // canon:rh116q — Outside the team, a group of fewer than ten people is given as "fewer than ten"
 export declare const groupsOutside: (
   values: readonly GroupNumbers[],
 ) => { readonly ok: true; readonly told: GroupsTold } | { readonly ok: false; readonly code: CountMalformed };
+
+/** What a published edition tells by a column of people, of acts of which some are those now counted: where; whether the
+ *  column is the same, by what it is called and what its numbers are of; whether the acts are the very same; what it
+ *  tells; and whether its acts come to other numbers today, which its caller has counted (`wrong`). */
+export type EarlierNumbers = {
+  readonly in: ToldIn;
+  readonly sameColumn: boolean;
+  readonly sameActs: boolean;
+  readonly told: Extract<GroupsTold, { readonly groups: unknown }>;
+  readonly wrong: boolean;
+};
+/** Takes the numbers by a column of people as `groupsOutside` tells them, and what every published edition tells of any of
+ *  the same acts by such a column, none of them left out; and returns whether these may be told beside each of those
+ *  (rule: beside what is public), with what is said of them, in the order given. The one place where this is judged: of a
+ *  count, and of a measure of what an office decided. Never throws. */
+// canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
+export declare const besideEarlier: (
+  now: EarlierNumbers["told"],
+  earlier: readonly EarlierNumbers[],
+) => { readonly told: boolean; readonly before: readonly ToldBefore[] };
 
 /** Takes the name of a column of a frozen table of acts (`actsOfTable` of `substrate/datasets`), and returns what
  *  Civicsmith calls it, in the page's words, "kind of act" or "who decided"; `null` for one that is called by its
@@ -197,8 +242,8 @@ export type UseOver = {
 export type UseAct = { readonly determination: number; readonly norm: number; readonly row: number | null };
 /** The policy as a case names it, but how it stood on one day: that is each act's. */
 export type PolicyNamed = Omit<RuleNamed, "inForce" | "binding" | "takenOn">;
-/** How often an office followed a policy, as a case states it: the finding, by its key; the policy, with its words; the
- *  office; which acts it takes in and what it leaves out; every act counted, each stated in this case, in the order of
+/** How often an office followed a policy, as a case states it: the finding, by its key; the policy, with its words, and
+ *  the part of it that its list asks about, `null` for all of it; the office; which acts it takes in and what it leaves out; every act counted, each stated in this case, in the order of
  *  its place; the table that the columns are of, by the digest of the file the case carries (`CalculationInput`),
  *  `null` for none, which is written for the case with the columns counted by alone, their persons and bodies by name,
  *  and never has how the duty stands (`state`), a reason, or a column of people; the count; the columns of that table
@@ -209,10 +254,11 @@ export type PolicyNamed = Omit<RuleNamed, "inForce" | "binding" | "takenOn">;
  *  It names no member, and has no word of one: what the duty is called in the record isn't told. */
 // canon:xq8p37 — A finding may rest on the uneven use of a policy alone
 // canon:nh6ewp — The published form of an obligation-against-act finding
-// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 export type UseStated = {
   readonly finding: string;
   readonly policy: PolicyNamed;
+  readonly part: ListPart | null;
   readonly office: string;
   readonly over: UseOver;
   readonly acts: readonly UseAct[];
@@ -225,16 +271,19 @@ export type UseStated = {
 /** Takes a statement but for its words, and returns the whole of what Civicsmith says, the one place where a count is
  *  worded, so a page and a case say the same, and no letter carries it: "Counted are 26 awards from 1 January to 31
  *  December 2025 in which the team's record names this office. The policy was followed in 14 of them and not followed
- *  in 6. It asked nothing of 2. Of 4 it can't be told whether it was followed."; then the days on which this version of
+ *  in 6. It asked nothing of 2. Of 4 it can't be told whether it was followed."; where the list asks about a part, "On when and
+ *  where the contract was posted, the policy was followed in 14", and after these numbers "Not looked at:" with each such
+ *  thing; then the days on which this version of
  *  the policy stood; then, where there are any, how many more there are on its other days, how many have no known day,
  *  and how many aren't counted since their amount is under or over what the policy states, with that figure; and always
  *  "There may be others that this count doesn't have."; then each column: "By district: District 7: followed in 2, not
- *  followed in 5, can't be told of 1.", those joined after the others, and of one not given that it isn't, and why,
- *  with the edition that gave it, by its case and number. Of each number that is none, but followed and not followed,
+ *  followed in 5, can't be told of 1.", those joined after the others, and of one not given that it isn't, and why;
+ *  and of what is public already, by its case and number, that the same numbers stand there, or that those there were
+ *  wrong. Of each number that is none, but followed and not followed,
  *  nothing is said. The names of the office, a column and a value stand in quotation marks and are joined to no
  *  sentence, as `civicsmithSays` of `slice/case-facts` has it. It never says uneven, unlawful, often or why, nor that
  *  these are all the acts, or all that the record holds. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:98nbyw — A body found noncompliant with its own policy has not thereby acted unlawfully
 // canon:y30j5f — Repeated reasons are a measured quantity, never called boilerplate, and no result says why a pattern exists
 // canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it

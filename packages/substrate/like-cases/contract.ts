@@ -95,7 +95,7 @@
 // told by `groupsOutside` of `slice/use-counts` alone, which whoever prints a case puts them through; nothing here says
 // how.
 // canon:1q03pn — People may be compared by race, ethnicity, sex, age or the like, inside the team
-// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 
 import type { Recipe } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
@@ -320,7 +320,7 @@ export type ToldBy = { readonly states: boolean; readonly people: boolean };
  *  case, a letter, a filing or a review copy leaves out one of states, saying so to the member (rule: how an act
  *  ended), and gives one of people only as the rule on them has it. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
-// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 // canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
 export declare const whatItTells: (
   likeCases: LikeCases,

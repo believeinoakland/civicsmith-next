@@ -279,7 +279,7 @@ export type TableNotOfActs = "table_not_of_acts";
  *  or was counted by such a one. The refusal tells which (`reason`: `none_such`, `not_shared`, `names_persons` or
  *  `people_twice`). */
 // canon:q9592d — A person outside any official, professional or public role is identified only where their documented act, tie or interest bears on the finding
-// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 export type ColumnRefused = "column_refused";
 /** Takes a count, a table of its acts and the columns of it to count by, none to count by no column, and counts by
  *  these from then on, in the place of any before. The other columns are named beside what is told. Rung: reversible.
@@ -403,8 +403,8 @@ export declare const useStands: (uses: PolicyUse, mark: UseMark) => "same" | "un
 /** Takes the handle and determinations, whichever project's, and returns the event of each, in their order, `null` for
  *  one that is held no more. By it whoever prepares a case knows of which acts a published edition told (`registerUses`
  *  of `slice/case-checks`). It answers at once. Internal: it applies no sight, and nobody is told what it answers. */
-// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both
-// canon:8g2s0y — Numbers by race, ethnicity, sex, age or the like count one act in public only once
+// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
+// canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
 export declare const eventsDetermined: (
   uses: PolicyUse,
   determinations: readonly DeterminationId[],
