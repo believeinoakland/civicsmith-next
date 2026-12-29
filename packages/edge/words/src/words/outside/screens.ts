@@ -1329,7 +1329,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.published.rule-act_day": { en: "By the documents, the act was on {first}:" },
   "screen.published.rule-act_days": { en: "By the documents, the act was on a day from {first} to {last}:" },
-  "screen.published.rule-act_undated": { en: "No document gives the day of the act." },
+  "screen.published.rule-act_undated": {
+    en: "Civicsmith couldn't read the day of the act surely in any passage that dates it here.",
+  },
   "screen.published.rule-corrected_days": {
     en: "The team corrects the calendar for these days, so nothing is counted over them: {days}",
   },

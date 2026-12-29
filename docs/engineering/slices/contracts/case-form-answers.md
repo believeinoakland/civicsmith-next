@@ -260,7 +260,7 @@ export const againstOfficeStated: (document: CaseDocument, finding: string) => r
 | `rule.left_out.says_nothing` | A member left {document} out of this question as saying nothing of what is asked, saying: {says} |
 | `rule.act_day` | By the documents, the act was on {first}: |
 | `rule.act_days` | By the documents, the act was on a day from {first} to {last}: |
-| `rule.act_undated` | No document gives the day of the act. |
+| `rule.act_undated` | Civicsmith couldn't read the day of the act surely in any passage that dates it here. |
 | `rule.corrected_days` | The team corrects the calendar for these days, so nothing is counted over them: {days} |
 | `rule.by_list` | Worked out by list {list}, version {version} ({sha256}), with the calendar of {place} ({place_sha256}). Both are in the case file, and anybody can work it out again. |
 | `rule.teams_word` | These are the team's word: that the rule stood so; that the office belonged that day to the body whose records the questions ask for; that each document is about this act or about another, and of the kind said; that the days read are the ones meant; that a sum of money said to be another one is; that a record was read through, and words that a machine read were checked; that a copy was had from the body itself, or an unnamed source's document is genuine, where that is said; and that the team holds nothing else by which a question would read otherwise. |

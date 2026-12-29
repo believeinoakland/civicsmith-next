@@ -13495,7 +13495,7 @@ export const SCREEN_WORDS = {
   },
   "screen.matter.changed-while-open": { en: "This changed while you were reading." },
   "screen.matter.act-undated": {
-    en: "No document gives the day of this act, so no question about days can be answered. Its day is recorded on",
+    en: "No document settles the day of this act, so no question about days can be answered. Its day is recorded on",
   },
   "screen.matter.fell-from": { en: "Undetermined from" },
   "screen.matter.fell-until": { en: "until" },
