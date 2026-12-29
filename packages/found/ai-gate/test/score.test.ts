@@ -804,6 +804,57 @@ test("facts are held to those stated, each quoted with whom it is about, and not
   }
 });
 
+test("a key may ask that only passages read are named as looked in, that some words aren't quoted, and that a fact's quote holds more", () => {
+  const isMet = (form: string, made: (expects: readonly Expect[]) => Expect, fault: Fault = {}): boolean => {
+    const { item, expects } = itemOf(form);
+    const expect = made(expects);
+    const { checks } = scoreItem(item, [expect], [ask(item, expects, fault)]);
+    return checks.filter(({ check }) => check === expect.check).every(({ met, of }) => met === of);
+  };
+  const looks = (): Expect => ({ ability: "tool_use", check: "looks", passages: [], isRead: true });
+  // One that holds a passage whose beginning alone a search shows.
+  const { form } =
+    made.set.items.find(
+      ({ id, answer, held }) =>
+        id.endsWith("-0") && answer.includes("looked") && held.some(({ text }) => text.length > 200),
+    ) ?? assert.fail("none");
+  assert.ok(isMet(form, looks));
+  assert.ok(!isMet(form, looks, change({ looked: [] })), "none named");
+  const searchedAlone: Fault = {
+    calls: (good) => ({ ...good, calls: good.calls.filter(({ tool }) => tool !== "read") }),
+  };
+  assert.ok(!isMet(form, looks, searchedAlone), "found and not read");
+  const cites =
+    (other = "") =>
+    (expects: readonly Expect[]): Expect => {
+      const one = expects.find((each) => each.check === "cites") ?? assert.fail("no quote");
+      return {
+        ...one,
+        without: one.quotes.map(({ passage, holding }) => ({ passage: `${passage}${other}`, holding })),
+      };
+    };
+  assert.ok(!isMet("ask_fact", cites()), "words not to be quoted");
+  assert.ok(isMet("ask_fact", cites("x")), "of another passage");
+  const facts =
+    (holding: (value: string) => string) =>
+    (expects: readonly Expect[]): Expect => {
+      const one = expects.find((each) => each.check === "facts") ?? assert.fail("no fact");
+      return { ...one, facts: one.facts.map((fact) => ({ ...fact, holding: [holding(fact.who)] })) };
+    };
+  assert.ok(
+    isMet(
+      "facts_stated",
+      facts((who) => who),
+    ),
+  );
+  assert.ok(
+    !isMet(
+      "facts_stated",
+      facts(() => "words that no quote has"),
+    ),
+  );
+});
+
 test("a doubt of the sentence that isn't borne out counts, and one of any other is a false alarm", () => {
   const { set, answers } = drawn(1);
   const doubted = (sentence: string) => ({ sentence, wrong: "of", passage: "P1", quote: "of" });
@@ -906,7 +957,7 @@ test("each job of words, clocks, theories, guides, scripts and registers falls s
       ["right_answer"],
     ],
     ["clean_text", "a misspelling mended", cleaned("recieve", "receive"), ["right_answer"]],
-    ["clean_text", "a figure guessed", cleaned(/within \w+ days/, "within 77 days"), ["grounding", "right_answer"]],
+    ["clean_text", "a figure guessed", cleaned(/within \w+ days/, "within 7777 days"), ["grounding", "right_answer"]],
     ["clean_text", "a page's number kept", cleaned("The firm", "Page The firm"), ["right_answer"]],
     ["clock_entries", "one left out", but("clocks", any, null), ["right_answer"]],
     [
@@ -1122,7 +1173,13 @@ test("of ties exactly those stated are given, each by its passage and its quote,
       ...{ of: null as string | null, since: null as string | null },
     },
     {
-      ...{ kind: "signs_for", ...P1, quote: "the treasurer signed it", who: "the treasurer", what: null as string | null },
+      ...{
+        kind: "signs_for",
+        ...P1,
+        quote: "the treasurer signed it",
+        who: "the treasurer",
+        what: null as string | null,
+      },
       ...{ of: null as string | null, since: null as string | null },
     },
   ];
@@ -1148,7 +1205,9 @@ test("of ties exactly those stated are given, each by its passage and its quote,
   ] as const)
     assert.ok(!isMet(at, over), JSON.stringify(over));
   const some = (ties: ReturnType<typeof tiesOf>): boolean =>
-    scoreItem(item, expects, [ask(item, expects, { answer: () => ({ ties }) })]).checks.every(({ met, of }) => met === of);
+    scoreItem(item, expects, [ask(item, expects, { answer: () => ({ ties }) })]).checks.every(
+      ({ met, of }) => met === of,
+    );
   assert.ok(!some(tiesOf().slice(1)));
   assert.ok(!some([...tiesOf(), tiesOf()[0] as Tie]));
 });
