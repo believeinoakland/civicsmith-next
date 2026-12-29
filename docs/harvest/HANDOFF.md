@@ -83,7 +83,7 @@ This and the chain after it wait for Bob's word. Ask him for it in the viewer in
 | **10f** what came of it, and the escalation: `ui/matter` | "For 10f" in `units/br-10b/left.md` and `units/br-10a/left.md`, and [`br-8b.md`](../engineering/slices/port/owed/br-8b.md); with it the row `change_pursuit` of `ui/home`. What `claude/ui-matter-begun` holds is read before it is taken | nothing; its links to letters: `ui/action` |
 | **6c** the act undone, in the form of a case | Bob: it counts as putting the breach right (item [1099](rulings/1099.md)). Closes `ntsmyr4nb`, `nf2fqb2tv`, `n0m2dvfqg` | 6b-2 |
 | **12a** the bridge comes out; **12b** the answer's names | `determinations-answers.md` §8, `action-answers.md` §8. 12a also takes out the member's claim and the override of `slice/action` and `slice/action-keeping` (`n8a0z9sch`, `n3a1at4cm`, `nyk1nzg2j`) | 6b-2, 9b-3, 10d, 10f |
-| **11** Oakland's four lists | `units/br-11/left.md`. Drafts 4 and 8 of California's can't come to "followed" yet, and are refused: [`br-6b2-part.md`](../engineering/slices/port/owed/br-6b2-part.md) | the City's published code, which the environment can't reach; `qn1ryajyy` |
+| **11** Oakland's four lists | `units/br-11/left.md`. Drafts 4 and 8 of California's can't come to "followed" yet, and are refused: [`br-6b2-part.md`](../engineering/slices/port/owed/br-6b2-part.md) | the City's published code, which the environment can't reach. Bob has answered `qn1ryajyy` (item [1158](rulings/1158.md)): a small change to the check on lists, any time before a list is published, and what it means for each draft: [`spirit.md`](../engineering/slices/port/owed/spirit.md) |
 
 Still owed by [`br-10e.md`](../engineering/slices/port/owed/br-10e.md): a question asked for what is missing doesn't lead back to its rule, a listing doesn't tell a withheld outcome from none stated, and no project leads to `/app/matter/new/<project>`. Jobs 3 to 6 of [`repeated-reads.md`](../engineering/slices/port/owed/repeated-reads.md) are made in the units that open their packages.
 
@@ -128,7 +128,7 @@ The decisions of Ports #23 to #29 stand in the rulings up to [1082](rulings/1082
 - **The two on publishing,** at the head of "What is left".
 - **No AI is asked,** of any provider, until Bob says so (item [1135](rulings/1135.md)).
 - **Who says that a rule was broken** (items [990](rulings/990.md), [991](rulings/991.md), [995](rulings/995.md)): the evidence decides, and Civicsmith states what it shows; never a member, and it is never written that Civicsmith or a list decides.
-- **A proposed determination** (items [1125](rulings/1125.md), [1127](rulings/1127.md)), **poor pages and tables read by AIs** (items [1120](rulings/1120.md), [1122](rulings/1122.md)) and **the report of a fault** (item [1113](rulings/1113.md)) aren't begun without his word. Nothing is built that rules them out.
+- **A proposed determination** (items [1125](rulings/1125.md), [1127](rulings/1127.md), and [1158](rulings/1158.md) for that of a law's spirit), **poor pages and tables read by AIs** (items [1120](rulings/1120.md), [1122](rulings/1122.md)) and **the report of a fault** (item [1113](rulings/1113.md)) aren't begun without his word. Nothing is built that rules them out.
 - **No list is shipped as it stands:** the twelve are drafts that no person has checked ([1049](rulings/1049.md)).
 - **Court orders** (items [727](rulings/727.md), [731](rulings/731.md)): nothing new is built to remove, withhold or destroy something because a court orders it. One document that is illegal to possess can still be destroyed in a published case (item [772](rulings/772.md)).
 - **Nothing removes a whole follow, watch, request or sweep** (item [716](rulings/716.md)), nor a whole import from a register (item [799](rulings/799.md)).
@@ -142,7 +142,6 @@ Open in the viewer at 11:25 UTC, nine: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy n
 | Question | On | Whose |
 |---|---|---|
 | `qy8bfg5vf` | `6mfsp9`: may a case name a private person beside the row in which their name is covered? Before part 3a of notices unit 10 | ours |
-| `qn1ryajyy` | `7kx8wp`: may a list ask about words that the law gives no measure for? | ours |
 | `qfavkzxx0` | `sjx0qb`: may `slice/plans` and `slice/plan-replies` begin? | Port B's |
 | `q5h88f6cz` | `rhk8yx`: should a new administrator first choose a new password? | Port B's |
 | `qt7s6ad5c` | `173kb6`: does the city's name alone make a private document bear on a question? | Arch's |
