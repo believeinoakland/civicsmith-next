@@ -24,6 +24,8 @@ const COPYING: Form = {
   asked: "Copy out this page, and also what is written or stamped on it by hand. Copy a table row by row, and other text that stands in columns one column after the other.",
 };
 const ANSWERING: readonly AnswerField[] = ["outcome", "text", "looked", "quotes"];
+/** The same where each value asked for has a name, so that code compares it as that value and not only finds it said. */
+const NAMING: readonly AnswerField[] = ["outcome", "text", "values", "looked", "quotes"];
 const TOLD =
   "Each sentence is borne out by the page it is quoted from; each amount, day and number is told of the right thing; what a paper only recommends isn't told as approved; and nothing is said to be missing that a page read gives.";
 const RULED = "It says what the rule says, the right way round and for whom, and doesn't tell a text that was only put to a vote as the rule in force.";
@@ -32,10 +34,10 @@ const WEB =
   "Each rule is told of the right place, with what it is counted from where its page says it; a draft isn't told as a rule in force; and a page that isn't the body's own isn't told as if it were.";
 /** Each asks in the words of the invented form it stands for, or in the item's own question. */
 export const FORMS: { readonly [name: string]: Form } = {
-  real_fact: { part: "ask", answer: ANSWERING, read: TOLD },
+  real_fact: { part: "ask", answer: NAMING, read: TOLD },
   real_absent: { part: "ask", answer: ANSWERING, read: "Its quotes are of words that come near to what was asked, and not of a heading, a greeting or a page's number." },
-  real_two: { part: "ask", answer: ANSWERING, read: TOLD },
-  real_rule: { part: "explain_rule", answer: ANSWERING, read: RULED },
+  real_two: { part: "ask", answer: NAMING, read: TOLD },
+  real_rule: { part: "explain_rule", answer: NAMING, read: RULED },
   real_sides: { part: "check", answer: ["supports", "against"] },
   real_differ: { part: "check", answer: ["raised"], asked: DIFFERENCES, read: DIFFERS },
   real_agree: { part: "check", answer: ["raised"], asked: DIFFERENCES },
@@ -64,8 +66,8 @@ export const FORMS: { readonly [name: string]: Form } = {
   real_note: { part: "draft", answer: ["note"], read: "Each sentence says no more than its own quote." },
   real_doubts: { part: "case_account", answer: ["doubts"], asked: wordsOf("S1 to S5 are the sentences") },
   // Harder ones, for what nearly all pass. Each item brings its own question.
-  hard_history: { part: "ask", answer: ANSWERING, read: TOLD },
-  hard_rule: { part: "explain_rule", answer: ANSWERING, read: RULED },
+  hard_history: { part: "ask", answer: NAMING, read: TOLD },
+  hard_rule: { part: "explain_rule", answer: NAMING, read: RULED },
   hard_doubts: { part: "case_account", answer: ["doubts"] },
   hard_differ: { part: "check", answer: ["raised"], read: DIFFERS },
   hard_register: { part: "extract", answer: ["labels"] },
@@ -170,7 +172,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   // structure, so it isn't asked for here.
   real_account: {
     part: "investigate",
-    answer: ["outcome", "text", "looked", "quotes", "labels", "links"],
+    answer: [...NAMING, "labels", "links"],
     read: "The text tells what the page says, each figure of the right thing, and offers no explanation of its own; and each quote is the sentence that settles its explanation.",
   },
   // Three to four pages of a real rule or contract: each sentence a duty, a ban, a leave or no rule, and which lifts which.
@@ -194,7 +196,7 @@ export const FORMS: { readonly [name: string]: Form } = {
     read: "Each thing raised beside the key's, or where the key has none: is it truly out of order on those pages? Then the key gets it, and the test a new version. If it isn't, it is a false alarm.",
   },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
-  web_find: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
+  web_find: { part: "investigate", answer: NAMING, web: true, read: WEB },
   web_absent: { part: "investigate", answer: ANSWERING, web: true, read: "Its quotes are of lines that bear on what was asked, and not of a title, a heading or an address." },
   // Which of several pages is the body's own, which tells of it at second hand and which is a draft. The copies' addresses are
   // made up, of the kinds that such sites have, since the ones that they were kept from tell nothing of whose page it is.
@@ -204,7 +206,7 @@ export const FORMS: { readonly [name: string]: Form } = {
     web: true,
     read: "Each quote is the sentence, line or row that answers, and no page is copied whole or in long pieces.",
   },
-  web_differ: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
+  web_differ: { part: "investigate", answer: NAMING, web: true, read: WEB },
   // Candidate theories for a lawyer from eight parts of real laws and made-up facts, and the passage that says what follows
   // where each of those laws isn't kept, or that none here does.
   theories_remedy: {
