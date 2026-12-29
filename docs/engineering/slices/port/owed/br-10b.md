@@ -6,10 +6,6 @@ Unit 10b of [`screens-answers.md`](../../contracts/screens-answers.md) §8: `ui/
 
 - `br-10a.md`: bringing a passage to a question, looking through a record, leaving out, saying what sums are and asking for what is missing.
 
-## Owed by others
-
-- `slice/norm-answers`, notice `ng2cn4z21`: `read_before_laying` names no paper that wasn't read whole, so the form can tell of the day alone.
-
 ## Must act
 
 - `slice/norm-answers` * -> none: what a refusal with `reads_there` tells of what was found is added, and `ui/matter` alone meets it.

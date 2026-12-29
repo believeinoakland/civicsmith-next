@@ -137,6 +137,7 @@ export const norm = (reads: string, change: object = {}) => ({
   portion: "7.2",
   reads,
   shows: shows(reads),
+  dated: { zone: "America/Los_Angeles", days: { first: "2024-03-12", last: "2024-03-12" } },
   says: SAYS,
   had: [],
   answers: [question(reads === "undetermined" ? "not_known" : "yes")],
@@ -156,7 +157,7 @@ export const none = (code: string, change: object = {}) =>
     reads: null,
     shows: { none: code },
     says: null,
-    ...(code === "no_list" && { list: null, answers: [], rows: ROWS }),
+    ...(code === "no_list" && { list: null, dated: null, answers: [], rows: ROWS }),
     ...change,
   });
 const ROWS = [
@@ -243,9 +244,14 @@ export const THINGS: Readonly<Record<string, (args: Readonly<Record<string, unkn
   read_event: ({ event }) => ({
     id: event,
     kind: "signing",
-    when: { value: "2024-03-12", precision: "day" },
+    when:
+      event === "EVT-2"
+        ? null
+        : event === "EVT-3"
+          ? { value: "2024-03-13T02:00", precision: "minute", zone: "UTC" }
+          : { value: "2024-03-12", precision: "day", zone: "America/Los_Angeles" },
     putOff: false,
-    status: "held",
+    status: event === "EVT-4" ? "canceled" : "held",
     attestations: [{ id: "a1", by: { datedFact: "DF-1", passage: null } }],
   }),
   read_norm: ({ norm: id }) => ({

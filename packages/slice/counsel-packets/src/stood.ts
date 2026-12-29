@@ -11,7 +11,7 @@ import { type NormId, normOf, versionInForce } from "@civicsmith/substrate-norms
 import { datedFactOf, dateGiven, type Event, eventDocuments, eventOf } from "@civicsmith/substrate-time";
 import type { Eyes, Named } from "./eyes.ts";
 import type { State } from "./state.ts";
-import { statesOf } from "./stated.ts";
+import { laidFor, statesOf } from "./stated.ts";
 import { keyOf } from "./values.ts";
 
 /** One part of how a thing stands: which part, a digest of how it is under this copy's secret, since a day may come from
@@ -96,6 +96,7 @@ export async function standingOf(eyes: Eyes, ctx: CallContext, named: Named): Pr
       if (!held.ok) return null;
       const { standing, norms, curedBy, withheld } = held.value;
       const states = statesOf(state, ctx, held.value);
+      const laid = laidFor(held.value, states);
       return {
         // A statement may be kept from a call that nothing else of the determination is.
         whole: !withheld && states.every(({ why }) => why !== "withheld"),
@@ -103,9 +104,10 @@ export async function standingOf(eyes: Eyes, ctx: CallContext, named: Named): Pr
           partOf("itself", { ...standing, because: null }),
           ...("because" in standing ? standing.because.map((why) => partOf(`because ${why}`, true, null)) : []),
           ...norms.map(({ norm, portion, reads }) => partOf(`reads ${keyOf([norm, portion])}`, reads, null)),
-          // Its words can change while the outcome stays, and there may come to be none that can stand outside.
-          ...states.map(({ norm, portion, says, why }) =>
-            partOf(`stated ${keyOf([norm, portion])}`, [says, why], null),
+          // Its words, or the papers and passages it was worked out from, can change while the outcome stays, and there may
+          // come to be none that can stand outside.
+          ...states.map(({ norm, portion, says, from, why }, n) =>
+            partOf(`stated ${keyOf([norm, portion])}`, [says, from, laid[n], why], null),
           ),
           ...curedBy.map(({ cure }) => partOf(`cure ${cure}`, true, null)),
         ],
