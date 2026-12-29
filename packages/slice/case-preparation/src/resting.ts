@@ -39,7 +39,7 @@ export const heldStateOf: typeof C.heldStateOf = (preparing, project, preparatio
   return held === null ? null : lastingOf(state, held);
 };
 
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
 export const heldMovedAfter: typeof C.heldMovedAfter = (preparing, project, after, limit) => {
   const moved = State.of(preparing)
@@ -79,7 +79,7 @@ function* stating(state: State, [documents, within, projects]: Asked): Generator
 /** The reader is asked within the transaction that limits documents, so it writes nothing: a void found by how things
  *  stand at this instant alone reads undetermined, and the case counts as resting on what it states until a look has
  *  written it. Its `look`, asked before such a transaction, does. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export const preparationsResting: typeof C.preparationsResting = (preparing) => {
   const state = State.of(preparing);

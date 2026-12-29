@@ -31,7 +31,7 @@ const itemsOf = async (w: World, who: string) =>
 
 export const Cases = casesObject({
   // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   "a held case's findings can be rested on by who may see them, and whoever rests on one learns how it moved": async (
     state,
@@ -91,7 +91,7 @@ export const Cases = casesObject({
     assert.deepEqual(C.heldMovedAfter(preparing, project, next, 10), { moved: [], next });
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "a document that a case void already states can be limited at once, though no look had written the void": async (
     state,
