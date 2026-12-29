@@ -1,3 +1,10 @@
+# SOUND: 1187 at e3eb3111f, read against item 1160 on origin/main
+
+b11-words.diff is the branch's whole difference from main. Every changed sentence holds against 1160: reading (3) goes before reading (4) of 1137; what stays held is reading (4); the quotation is his of 14:04:42, whole from "You were told" on; `qfavkzxx0` is settled by reading (1). "That Bob named" became "on its list", as reading (5) asks. The network setting of 1104 stays with him in the table; like cases still wait for the main chain (954). The two faults below are gone.
+No faults, for whoever edits next: a bare "1160" elsewhere on the page is the pull request, not the item (the item is linked each time); the row of `link-told` says "Not begun", which its landing overtakes.
+
+---- the first reading, of 3cc0a5d96 ----
+
 # 1187 read (head 3cc0a5d96, against origin/main 6dd192d05)
 
 **Not sound yet: two faults, both in lines that it rewrites.** Nothing that an item reserves to Bob was lost.
