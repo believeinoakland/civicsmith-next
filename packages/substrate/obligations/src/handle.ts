@@ -252,15 +252,6 @@ export const overdueNow: typeof C.overdueNow = (obligations, ctx, ask) =>
 export const everyDutyMet: typeof C.everyDutyMet = (obligations, ctx, ask) =>
   allMet(ObligationsState.of(obligations).serve(), ctx, ask);
 
-export function heldUses(
-  obligations: Obligations,
-  ctx: CallContext,
-  ask: {
-    readonly office: EntityId | null;
-    readonly from: string | null;
-    readonly to: string | null;
-    readonly limit: number;
-  },
-) {
+export function heldUses(obligations: Obligations, ctx: CallContext, ask: Parameters<typeof heldUsesRead>[2]) {
   return heldUsesRead(ObligationsState.of(obligations).serve(), ctx, ask);
 }

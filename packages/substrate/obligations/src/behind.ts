@@ -7,7 +7,7 @@ import { bundleHeld } from "@civicsmith/kernel-record";
 import { type ClauseRef, type ContractRead, clauseAt, readContract } from "@civicsmith/substrate-contracts";
 import { factOf } from "@civicsmith/substrate-money";
 import { normOf, portionOf } from "@civicsmith/substrate-norms";
-import { namedIn } from "@civicsmith/substrate-obligation-forms";
+import { moneyFactsIn, namedIn } from "@civicsmith/substrate-obligation-forms";
 import { type AttestationId, datedFactOf, eventOf, type LimitedTo } from "@civicsmith/substrate-time";
 import type { ObligationFields, Occurrence, ProposedSource } from "../contract.ts";
 import { itemOf } from "./named.ts";
@@ -92,7 +92,7 @@ export function behindOf(
   { fields, texts }: { readonly fields: ObligationFields; readonly texts: readonly string[] },
   version: number,
 ): readonly Behind[] {
-  const { source, performance } = fields;
+  const { source } = fields;
   const clause = source.kind === "clause" ? { named: clauseKey(source.clause) } : {};
   return [
     ...clauseBehind(state, ctx, source).map((document) => ({ version, document, by: "text" as const, ...clause })),
@@ -101,7 +101,7 @@ export function behindOf(
       document,
       by: "text" as const,
     })),
-    ...[...new Set(performance.moneyFacts)].flatMap((named) =>
+    ...moneyFactsIn(fields).flatMap((named) =>
       factIn(state, ctx, named).map((document) => ({ version, document, by: "fact" as const, named })),
     ),
   ];

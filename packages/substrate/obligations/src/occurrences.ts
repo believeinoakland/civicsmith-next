@@ -38,6 +38,7 @@ import type {
   Derivation,
   DueBasis,
   DueRead,
+  EventOutside,
   Match,
   MeasuredEvidence,
   NotOwed,
@@ -52,6 +53,7 @@ import type {
   Transition,
   UndeterminedReason,
 } from "../contract.ts";
+import { heldAgainst, type Lies, liesOf } from "./condition-read.ts";
 import { type Days as Band, type ForceReader, forceReader } from "./force.ts";
 import { fieldsOf, type Held } from "./held.ts";
 import { matchesRemoved, oneEach } from "./matched.ts";
@@ -127,13 +129,14 @@ function eventsByWindow(
 }
 
 /** What an event's occurrence rests on beside its date: the attestation that governs its when; its status with the
- *  attestation stating it; whether it was put off with no new day known; and what the call is told went from it. Each is
- *  as the call reads the event. */
+ *  attestation stating it; whether it was put off with no new day known; the ids of what was merged into it; and what the
+ *  call is told went from it. Each is as the call reads the event. */
 export type EventRests = {
   readonly governing: AttestationId | null;
   readonly status: EventStatus | null;
   readonly statusBy: AttestationId | null;
   readonly putOff: boolean;
+  readonly aliases: Event["aliases"];
   readonly removed: Event["removed"];
 };
 
@@ -158,6 +161,7 @@ export const eventRests = (event: Event): EventRests => ({
   status: event.status,
   statusBy: event.statusBy,
   putOff: event.putOff,
+  aliases: event.aliases,
   removed: event.removed,
 });
 
@@ -627,8 +631,9 @@ const leastOf = (days: readonly (string | null)[]): string | null =>
  *  it had ended before what that starts is due. */
 export type SourceForce = ForceReader;
 
-/** Whether what a trigger gives is known to be no occurrence, the obligation's source not having been in force on the day
- *  that would set it off. */
+/** Whether what a trigger gives is known to be no occurrence: its event lies outside the condition, or the obligation's
+ *  source wasn't in force on the day that would set it off. */
+// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 export function isNotOwed(
   state: ObligationsState,
@@ -638,15 +643,32 @@ export function isNotOwed(
   resting: EventRests | null,
   force: SourceForce,
 ): boolean {
+  if (liesOf(state, ctx, fields, trigger, resting)?.lies === "outside") return true;
   if (fields.source.kind !== "norm" && fields.source.kind !== "court") return false;
   const days = setOffOn(trigger, dueOf(state, ctx, fields, trigger, resting).due);
   return days !== null && force(days).holds === "no";
 }
 
-/** One occurrence as of the instant, and the sources that could not be read while deriving it. Where its source is known
- *  not to have been in force on the day that sets it off it is none (`isOwed`), and what is derived says that nothing is
- *  owed. Where that can't be told it stands as its dates and what met it say, and its derivation says beside it that it
- *  can't, with why: a deadline is never dropped for want of a record of its source, since "overdue" only asks. Where the
+/** How what a trigger gave stands, by one reading of the obligation's source and of the amounts held of its event: why it
+ *  is no occurrence, where it is none (`none`: its event lies outside the condition, or the source wasn't in force on the
+ *  day); the state that its dates and what met it give, or that its amount can't be told (`byAmount`); whether the source
+ *  had ended before it was due; and what the source answered of the day. */
+export type Standing = {
+  readonly none: "outside" | "source" | null;
+  readonly stands: OccurrenceState;
+  readonly reason: UndeterminedReason | null;
+  readonly byAmount: boolean;
+  readonly sourceEnded: SourceEnded | null;
+  readonly inForce: ReturnType<SourceForce>["read"];
+  readonly holds: ReturnType<SourceForce>["holds"];
+};
+
+/** One occurrence as of the instant, and the sources that could not be read while deriving it. Where its event lies
+ *  outside the trigger's condition, or else its source is known not to have been in force on the day that sets it off, it
+ *  is none (`none`), and what is derived says that nothing is owed. Where it can't be told how its event lies it is
+ *  undetermined, whatever met it, unless nothing is owed either way: its event was canceled, or its source ended first.
+ *  Where it can't be told whether the source was in force that day it stands as its dates and what met it say, and its
+ *  derivation says beside it that it can't, with why: a deadline is never dropped for want of a record of its source, since "overdue" only asks. Where the
  *  source is known to have ended before the due date, on every day that this may be, and by the instant, nothing is owed
  *  any more, and the derivation says the last day it was in force; but what was met stays met. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
@@ -664,11 +686,11 @@ export function deriveOccurrence(
   resting: EventRests | null,
 ): {
   readonly occurrence: Occurrence;
-  readonly isOwed: boolean;
-  /** The state that its dates and what met it give, whatever its source. */
-  readonly stands: OccurrenceState;
-  /** What a reading of the source tells of its having ended before this was due, where that would change how it stands. */
-  readonly endBy: (force: SourceForce) => SourceEnded | null;
+  readonly none: Standing["none"];
+  /** How its event lies to its trigger's condition, as the call sees the amounts held of it. */
+  readonly lies: Lies | null;
+  /** How it stands by another reading of the source and of its event's amounts. */
+  readonly by: (force: SourceForce, lies: Lies | null) => Standing;
   readonly unread: readonly SourceUnread[];
   readonly rests: Rests;
 } {
@@ -724,16 +746,27 @@ export function deriveOccurrence(
   }
   const today = dayOf(state, asOf);
   const days = setOffOn(trigger, due);
-  const { read: inForce, holds } = force(days ?? { earliest: today, latest: today });
-  const isOwed = days === null || holds !== "no";
-  const stands = state_.state;
   const dueFrom = dueDays(due)?.earliest ?? null;
-  const endedBy = (by: SourceForce): SourceEnded | null =>
-    dueFrom === null || stands === "met" ? null : by.ended(dueFrom, today);
-  // One that an exception excused says that its source ended too, and stands no otherwise for it.
-  const endBy = (by: SourceForce): SourceEnded | null => (stands === "discharged" ? null : endedBy(by));
-  const sourceEnded = isOwed ? endedBy(force) : null;
-  if (!isOwed || sourceEnded !== null) state_ = { state: "discharged", reason: null };
+  const dates = state_;
+  // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
+  const by = (reader: SourceForce, lies: Lies | null): Standing => {
+    const { read: inForce, holds: held } = reader(days ?? { earliest: today, latest: today });
+    const holds = days === null ? "yes" : held;
+    const none = lies?.lies === "outside" ? "outside" : holds === "no" ? "source" : null;
+    const why = lies?.lies === "undetermined" && !("nothingOwed" in due) ? lies.why : null;
+    return {
+      none,
+      stands: why === null ? dates.state : "undetermined",
+      reason: why ?? dates.reason,
+      byAmount: why !== null,
+      // What was met in time stays so, or would be so, if its amount were told to lie within.
+      sourceEnded: none !== null || dueFrom === null || dates.state === "met" ? null : reader.ended(dueFrom, today),
+      ...{ inForce, holds },
+    };
+  };
+  const lies = liesOf(state, ctx, fields, trigger, resting);
+  const { none, stands, reason, sourceEnded, inForce, holds } = by(force, lies);
+  state_ = none !== null || sourceEnded !== null ? { state: "discharged", reason: null } : { state: stands, reason };
   if (state_.state !== "met" && state_.state !== "met_late") met = null;
   const dueAt = dueValue(due);
   const derivation: Derivation = {
@@ -746,6 +779,7 @@ export function deriveOccurrence(
     level: "meaning",
     evidenceRead: read,
     ...(sourceEnded === null ? {} : { sourceEnded }),
+    ...(lies === null ? {} : { heldAgainst: heldAgainst(lies) }),
   };
   return {
     occurrence: {
@@ -763,9 +797,9 @@ export function deriveOccurrence(
       derivation,
       transitions: transitionsFor(state, ctx, obligation, key),
     },
-    isOwed,
-    stands,
-    endBy,
+    none,
+    lies,
+    by,
     unread,
     rests: {
       triggerSource: fields.trigger.kind === "source" ? fields.trigger.source : null,
@@ -803,8 +837,9 @@ export function afterWithdrawal(
   return comes === null || comes > Date.parse(withdrawnAt);
 }
 
-/** The occurrences that what a held obligation's trigger gave started, as of the instant; and apart, of what is none for
- *  its source not having been in force, what was recorded of it all the same. */
+/** The occurrences that what a held obligation's trigger gave started, as of the instant; apart, each event that its
+ *  condition leaves out; and, of what is none for its source not having been in force, what was recorded of it all the
+ *  same. */
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 export function deriveAll(
   state: ObligationsState,
@@ -814,6 +849,7 @@ export function deriveAll(
   asOf: Instant,
 ): {
   readonly occurrences: readonly Occurrence[];
+  readonly outside: readonly EventOutside[];
   readonly notOwed: readonly NotOwed[];
   readonly unread: readonly SourceUnread[];
   /** Whether every instance of the trigger was read, whatever evidence was not. */
@@ -825,6 +861,7 @@ export function deriveAll(
   const force = forceReader(state, ctx, fields);
   const withdrawnAt = textOrNull(held.row.withdrawn_at);
   const occurrences: Occurrence[] = [];
+  const outside: EventOutside[] = [];
   const notOwed: NotOwed[] = [];
   const unreadAll: SourceUnread[] = [...unread];
   const seen = new Set<string>();
@@ -834,7 +871,11 @@ export function deriveAll(
     const one = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, force, rests);
     if (seen.has(one.occurrence.key)) continue;
     seen.add(one.occurrence.key);
-    if (!one.isOwed) {
+    if (one.none === "outside") {
+      outside.push(outsideOf(one.occurrence));
+      continue;
+    }
+    if (one.none !== null) {
       const { match, matchRemoved, transitions } = one.occurrence;
       if (match !== null || matchRemoved.length + transitions.length > 0) notOwed.push(notOwedOf(one.occurrence));
       continue;
@@ -842,19 +883,27 @@ export function deriveAll(
     occurrences.push(one.occurrence);
     for (const u of one.unread) if (!unreadAll.some((x) => x.source === u.source && x.why === u.why)) unreadAll.push(u);
   }
-  return { occurrences, notOwed, unread: unreadAll, whole: unread.length === 0 };
+  return { occurrences, outside, notOwed, unread: unreadAll, whole: unread.length === 0 };
 }
 
-/** What is told of a trigger that gives no occurrence, its source not having been in force: what was recorded of it. */
+/** What was recorded of a trigger that gives no occurrence. */
 // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
-export const notOwedOf = (one: Occurrence): NotOwed => ({
+const recordedOfNone = (one: Occurrence): Omit<NotOwed, "sourceInForce"> => ({
   key: one.key,
   trigger: one.trigger,
   triggerRemoved: one.triggerRemoved,
   matchRemoved: one.matchRemoved,
   match: one.match,
-  sourceInForce: one.derivation.sourceInForce,
   transitions: one.transitions,
+});
+/** What is told of one that is none for its source not having been in force; and for its event lying outside. */
+export const notOwedOf = (one: Occurrence): NotOwed => ({
+  ...recordedOfNone(one),
+  sourceInForce: one.derivation.sourceInForce,
+});
+export const outsideOf = (one: Occurrence): EventOutside => ({
+  ...recordedOfNone(one),
+  heldAgainst: one.derivation.heldAgainst?.facts ?? [],
 });
 
 /** The default window's first day, for a window that ends on the day given: a year before the obligation's adoption. A
