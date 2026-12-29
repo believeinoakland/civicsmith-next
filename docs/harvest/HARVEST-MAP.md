@@ -2018,6 +2018,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1152** [The reason of a voter who left stays while the vote on a removal is open](rulings/1152.md). 29 December, a session, under Bob's delegation
 - **1153** [A letter never says in the team's own words whether a rule was followed, and an act's day in it is the place's own](rulings/1153.md). 29 December, a session, under Bob's delegation
 - **1154** [An outcome names the part of the rule it speaks of, and what was not looked at: how it was built](rulings/1154.md). 29 December, a session, under Bob's delegation
+- **1155** [A letter or a filing carries Civicsmith's own statement whole or not at all, and "not followed" waits for a case that says so](rulings/1155.md). 29 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
