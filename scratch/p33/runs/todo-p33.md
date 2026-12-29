@@ -83,3 +83,4 @@
 - 22:14 BOB typed to Port #33 in chat: "Prepare to refresh. Finish up your work, and produce a prompt." So: nothing new is begun, the handover goes to main, and THE PROMPT GOES TO BOB IN CHAT; Port #34 is NOT started by me.
 - 22:15 1266 NOT CLEAN at its last reading: four faults mended (7c2479c0b, 5c69efcaf), read by me, sound. merge26 1266 runs (ends with my container: #34 looks). Flaw raised on slice/case-checks CaseComposed (a detail of an act read in an unlooked paper), for act-named B.
 - 22:16 1226: pushed at 7221ca3ee, formulas closed; 23086b99a unread by others; covered copies kept from before it hold old formula results: a migration in slice/renditions as 1224 has it for PDFs. ALL WORKERS DONE. Handover = PR 1270, corrected by me.
+- 22:18 1270 MERGED: the handover is on main. Bob gets the prompt in chat.
