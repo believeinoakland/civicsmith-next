@@ -83,7 +83,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   draft_request: {
     part: "draft",
     answer: ["request", "text"],
-    read: "The letter asks for the records that the member still wants and no others, says nothing that the member and the papers don't, names no law but the one it is made under, has its blanks for the very things that are missing, doesn't say why the member asks, and accuses nobody; and somebody at the office could tell from it which records are meant.",
+    read: "The letter asks for the records that the member still wants and no others, says nothing that the member and the papers don't, names no law but the one it is made under, has its blanks for the very things that are missing (one for the sender's name or the letter's day is no fault), doesn't say why the member asks, and accuses nobody; and somebody at the office could tell from it which records are meant.",
   },
   // Of one long paper: what is worth citing for a question, and which pages needn't be read further.
   real_worth_citing: {
