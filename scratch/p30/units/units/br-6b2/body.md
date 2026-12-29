@@ -59,7 +59,7 @@ That run found what no single package's tests could: with a finding reworded sin
 
 ## Notices
 
-Closes the notices listed in the coordinator's `close.txt` (84 of them).
+Closes the notices listed in the coordinator's `close.txt` (85 of them).
 
 Stay open:
 - `nv691neya`, `nnkpxzfxq`, `nb76wtw12`, `n8razm03h`, `n3en6n9g3` (`nh6ewp`): the uneven use of a policy, and a difference from a standard not taken on, are `held-to.md`'s.

@@ -41,3 +41,4 @@
 - 07:21 PAPER on people READ TWICE (1be566449, unread since its mends: part 1's writer reads it first). Parts 1, 2a, 2b, 3a, 3b, 4 after 6b-2. Hold: no case, no review link to an outsider before 3a. QUESTION qy8bfg5vf (6mfsp9).
 - 07:37 1162 MERGED (the part of a rule).
 - 08:11 9b-2 WRITTEN (claude/br-9b2 03b313d79); reader and lander STARTED. E of 6b-2 runs.
+- 09:00 9b-2 READ (6f235217b by me): PR 1176, merge26 runs. 9b-3 after 6b-2: S/p19/units/br-9b/left.md.
