@@ -2606,6 +2606,90 @@ test("work in analysis is asked for from what the member chose, and for the proj
   assert.deepEqual(where({})?.args(typing("", null)), { missing: "screen.calculation.document-waiting" });
 });
 
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+test("what is proposed in analysis is told whole and taken up as it is, changed or in the member's own words, or set aside", () => {
+  const recipe = {
+    question: "How many reports?",
+    kind: "count",
+    period: { value: "2025", precision: "year", zone: "America/Los_Angeles" },
+    terms: { counts: "every report", population: null, definition: null, measuresOn: null },
+    inputs: [{ name: "rows", ref: { table: "a".repeat(64) } }],
+    recipe: {
+      method: "bio-calc/1",
+      inputs: [{ name: "rows", kind: "table" }],
+      steps: [{ as: "result", op: "count", from: "rows" }],
+      output: "result",
+    },
+  };
+  const lint = {
+    calculation: "CALC-1",
+    kind: "range_short",
+    sheet: "Totals",
+    cell: "D41",
+    words: "Row 40 is left out.",
+  };
+  const held = (id: string, proposal: object, machine: boolean) => ({
+    id,
+    request: null,
+    proposal,
+    by: machine ? "ai:1" : "ana",
+    machine,
+    at: "2026-12-29T10:00:00.000Z",
+  });
+  const listed = (one: object, memory: object = {}) =>
+    drawn(calculation, { memory, readings: { proposed: yes({ given: page(one), more: {} }) } });
+  const writing = (fields: Readonly<Record<string, string>>, ticked: readonly string[] = []) => ({
+    typed: (name: string) => fields[name] ?? "",
+    chosen: () => null,
+    ticked: () => ticked,
+    reason: "I checked it",
+  });
+  const actOf = ({ view }: ReturnType<typeof drawn>, label: string) =>
+    offered(view).find(({ options }) => options.label === `screen.calculation.${label}`)?.options;
+  const sent = (
+    given: ReturnType<typeof drawn>,
+    fields: Readonly<Record<string, string>>,
+    ticked?: readonly string[],
+  ) => actOf(given, "take-up-changed")?.args(writing(fields, ticked));
+
+  const [counted, remark] = [held("p1", { recipe }, true), held("p2", { lint }, false)];
+  const asked = listed(counted);
+  for (const told of ["How many reports?", "every report", "cs-machinework"])
+    assert.ok(asked.text.includes(told), told);
+  assert.ok(!listed(remark).text.includes("cs-machinework"));
+  const reason = "I checked it";
+  const asIs = { proposal: "p1", taken: { uptake: "as_proposed" }, reason };
+  assert.deepEqual(actOf(asked, "take-up")?.args(writing({})), asIs);
+  const open = listed(counted, { proposal: counted });
+  const same = { "question-0": recipe.question, "counts-0": "every report" };
+  assert.deepEqual(sent(open, same), asIs, "nothing was changed");
+  const changed = sent(open, { ...same, "counts-0": "closed reports" }) as {
+    taken: { uptake: string; content: object };
+  };
+  assert.equal(changed.taken.uptake, "edited");
+  assert.deepEqual(
+    Object.keys((changed.taken.content as { recipe: object }).recipe).sort(),
+    Object.keys(recipe).sort(),
+  );
+  const own = sent(listed(remark, { proposal: remark }), { "words-0": "Row 40 is a subtotal." }, ["own"]);
+  const content = { lint: { ...lint, words: "Row 40 is a subtotal." } };
+  assert.deepEqual(own, { proposal: "p2", taken: { uptake: "own_words", content }, reason });
+  assert.deepEqual(asked.act(OPS.setAsideAnalysisProposal)?.args(writing({ "aside-p1": " " })), {
+    proposal: "p1",
+    reason: null,
+  });
+
+  // Decided, it stands for its receipt with nothing more to send, though it is listed no more.
+  asked.act(OPS.setAsideAnalysisProposal)?.then?.({ written: {} });
+  const [memory] = asked.remembered;
+  const after = drawn(calculation, { memory: memory ?? {}, readings: { proposed: yes({ given: page(), more: {} }) } });
+  assert.deepEqual(after.act(OPS.setAsideAnalysisProposal)?.args(writing({})), {
+    missing: "screen.calculation.proposal-decided",
+  });
+  assert.equal(actOf(after, "take-up"), undefined);
+});
+
 // canon:8ghvb1 — Undetermined is a first-class answer
 test("a number is read as its column writes figures, and one that could be two numbers is not read", () => {
   const read = (typed: string) =>

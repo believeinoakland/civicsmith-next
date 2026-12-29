@@ -9,4 +9,3 @@ A member asks for the assistant's work in analysis (`askForAnalysis` of `substra
 ## Owed by others
 
 - `kernel/work` (notice raised on `registerRoute`): nothing registers the member's route, so every request by which a package asks for work is refused with `route_absent`, these among them.
-- `substrate/analysis-proposals` (notice raised on `acceptAnalysisProposal`): no screen shows what is proposed in analysis or lets a member decide it. `ui/subjects` is to have it on Calculation, beside the buttons.
