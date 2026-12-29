@@ -13,7 +13,7 @@ type Asked = { readonly proposals: readonly string[]; readonly ground: ExpungeGr
 type Removing = { readonly plan: PlanId; readonly project: string | null; readonly held: readonly Held[] };
 
 /** What the member may remove of what they named, plan by plan. One whose words are its option's has none here, but
- *  why it had been set aside before. */
+ *  why it had been set aside before, where a reason was given. */
 function judged(state: State, ctx: CallContext, proposals: readonly string[]) {
   const byPlan = new Map<PlanId, Removing>();
   const missing: string[] = [];
@@ -23,7 +23,7 @@ function judged(state: State, ctx: CallContext, proposals: readonly string[]) {
     if (
       held === null ||
       at === null ||
-      (held.option !== null && held.aside === null) ||
+      (held.option !== null && (held.aside?.reason ?? null) === null) ||
       shown(state, ctx, at, held) === null
     ) {
       missing.push(proposal);
