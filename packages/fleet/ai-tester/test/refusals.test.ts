@@ -194,6 +194,20 @@ test("an AI that writes less at most is let less, for the rest of the test", asy
   assert.ok(heard.slice(3).every(({ most }) => most === 4_096));
 });
 
+test("one text too long with the room to write, in Anthropic's words, lets the AI write no less in the others", async () => {
+  let long = "";
+  const { found, heard } = trying((one, call) => {
+    if (call === 1) long = one.said[0] ?? "";
+    if (call === 0 || one.said[0] !== long) return plain(one, call);
+    const message = `input length and \`max_tokens\` exceed context limit: 199000 + ${one.most} > 200000`;
+    return refusal(400, { type: "invalid_request_error", message });
+  }, "anthropic-messages");
+  const { holds, measure } = await found();
+  assert.equal(holds?.runs[0]?.cut, "too_long");
+  assert.equal(measure.parts.case_account?.unfinished, 0);
+  assert.ok(heard.every((one) => one.said[0] === long || one.most === 16_384));
+});
+
 test("an AI that takes no pictures is not judged on them, and the other parts go on", async () => {
   const { found } = trying(
     (heard, call) =>
@@ -225,6 +239,30 @@ for (const [form, status, error] of FILTERS)
     assert.equal(holds?.runs[0]?.replies[0]?.stopped, "refused");
     assert.deepEqual([measure.parts.case_account?.unfinished, endedEarly, holds?.leftOut], [0, null, []]);
   });
+
+test("what a filter stops within a streamed answer is the AI's refusal, after one call", async () => {
+  const events = (...given: readonly object[]) =>
+    new Response(given.map((one) => `data: ${JSON.stringify(one)}\n\n`).join(""), {
+      headers: { "content-type": "text/event-stream" },
+    });
+  const limited = { code: "invalid_prompt", message: "Invalid prompt: we've limited access for safety reasons." };
+  const blocked = { type: "api_error", message: "Output blocked by content filtering policy" };
+  const stopped: readonly (readonly [AdapterName, () => Response])[] = [
+    [
+      "openai-responses",
+      () => events({ type: "response.failed", response: { status: "failed", error: limited, output: [] } }),
+    ],
+    ["anthropic-messages", () => events({ type: "error", error: blocked })],
+  ];
+  for (const [form, answer] of stopped) {
+    const { found, heard, pauses } = trying((one, call) => (call === 1 ? answer() : plain(one, call)), form);
+    const { holds, measure, spent } = await found();
+    assert.equal(holds?.runs[0]?.replies[0]?.stopped, "refused", form);
+    assert.deepEqual([measure.parts.case_account?.unfinished, pauses], [0, []], form);
+    // It may have been charged, and what it took nobody said.
+    assert.deepEqual([spent.calls, spent.callsWithoutMoney], [heard.length, 1], form);
+  }
+});
 
 test("one asking refused in words nobody knows leaves the rest of its part as it was answered, unrated", async () => {
   let words = "";
