@@ -887,7 +887,7 @@ export const Cases = casesObject({
         counted: { amount: 5, units: "days", days: "business", direction: "forward" },
         on: "2026-12-21",
         stands: "on_the_day",
-        longer: { due: "2027-01-04", stands: "before" },
+        longer: { due: "2027-01-04", counted: { amount: 14, days: "calendar" }, stands: "before" },
         calendar: answered.calendar,
         notes: answered.notes,
         why: null,
@@ -915,10 +915,32 @@ export const Cases = casesObject({
         ["2026-12-15", "after"],
       ])
         assert.equal(await stood({ from: span.id, on }), stands, on);
+      const open = await event(w, "meeting", {
+        value: "2026-12-11/..",
+        precision: "edtf",
+        zone: "America/Los_Angeles",
+      });
+      const unended = await told({ from: open.id, on: "2026-12-10" });
+      assert.deepEqual([unended.due, unended.stands, unended.why], [null, "before", "due_open_end"]);
       const canceled = await event(w);
       const attestation = testimony("The notice says so.");
       await wrote(w, setStatus, { event: canceled.id, status: "canceled", attestation });
       for (const rule of ["minutes_due", null]) assert.equal(await stood({ from: canceled.id, rule }), "nothing_owed");
+      // An extension that can't be counted is one all the same.
+      w.setJurisdiction(
+        jurisdiction({
+          ...HARBOR,
+          deadlines: [
+            HARBOR.deadlines[0],
+            { ...HARBOR.deadlines[1], extension: { days: 900, count: "business", when: "by notice" } },
+          ],
+        }),
+      );
+      assert.deepEqual((await told({ rule: "records_answer" })).longer, {
+        due: null,
+        counted: null,
+        stands: "undetermined",
+      });
       const refused = [
         [{ from: "2026-02-30" }, "date_malformed"],
         [{ on: "tomorrow" }, "date_malformed"],

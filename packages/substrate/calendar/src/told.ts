@@ -56,6 +56,20 @@ function standing([first, last]: Span, on: string | null): C.DayStanding {
   return first !== null && first === last ? "on_the_day" : "undetermined";
 }
 
+/** The same with the extension that the rule allows; `null` where it allows none, and not where its day can't be told. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function longerOf(answer: C.DueDate, on: string | null): C.DeadlineTold["longer"] {
+  const extended = "trace" in answer && "extension" in answer.trace ? answer.trace.extension : undefined;
+  const longer = "extension" in answer ? answer.extension : undefined;
+  if (extended === undefined && longer === undefined) return null;
+  const days: Span = longer === undefined ? [null, null] : spanOf(longer.due);
+  const counted =
+    extended === undefined || "undetermined" in extended
+      ? null
+      : ({ amount: extended.days, days: extended.count === "business" ? "business" : "calendar" } as const);
+  return { due: told(days), counted, stands: standing(days, on) };
+}
+
 /** The due date by the rule, or the day itself where none is named. */
 function counted(state: CalendarState, ctx: CallContext, { from, rule, office }: C.DeadlineAsked) {
   const event = eventIdOf(from);
@@ -110,9 +124,7 @@ export async function workOutDeadlineRun(state: CalendarState, ctx: CallContext,
   const [at] = candidatesOf(due);
   const isTimed = at !== undefined && !("candidates" in due) && at.precision !== "day" && at.precision !== "edtf";
   const trace = "trace" in answer && "amount" in answer.trace ? answer.trace : null;
-  const extension = "extension" in answer ? answer.extension : undefined;
   const days = spanOf(due);
-  const longer = extension === undefined ? null : spanOf(extension.due);
   return accept(
     asJson({
       due: told(days),
@@ -127,12 +139,12 @@ export async function workOutDeadlineRun(state: CalendarState, ctx: CallContext,
               days: trace.count === "business" || trace.units.startsWith("business") ? "business" : "calendar",
               direction: trace.direction,
             },
-      longer: longer === null ? null : { due: told(longer), stands: standing(longer, on) },
+      longer: longerOf(answer, on),
       calendar: [...new Set((trace?.calendar?.entries ?? []).map(({ status }) => status))],
       notes: [...new Set([...(trace?.notes ?? []), ...(trace?.calendar?.notes ?? [])].map(({ code }) => code))],
       ...common,
       stands: standing(days, on),
-      why: null,
+      why: told(days) === null ? "due_open_end" : null,
     }),
   );
 }

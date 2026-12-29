@@ -975,11 +975,15 @@ export type DayStanding = "before" | "on_the_day" | "after" | "nothing_owed" | "
  *  - `counted`: how much, in which units, whether of every day (`calendar`) or of those the office is open (`business`),
  *    and which way.
  *  - `on` and `stands`: the day it is judged on (`null` where no zone tells which day it is), and how the two stand.
- *  - `longer`: the same with the extension that the rule allows, `null` where it allows none: whether one was taken isn't
- *    known here.
+ *  - `longer`: the same with the extension that the rule allows, and how many days that is and of which kind (`null` where
+ *    that can't be counted, and then `due` is too); `null` where the rule allows none. Whether one was taken isn't known
+ *    here.
  *  - `calendar`: how each calendar entry that the count read stands (`FactStatus` of `found/civil-time`), each once;
  *    `notes`: the codes of what the count noted (`NoteCode` there); `why`: the code of why it can't be told, or `null`.
- *  - `removed`: as `DueProposed` has it. */
+ *  - `removed`: as `DueProposed` has it.
+ *
+ *  What an office was seen to practice beside the rule (`Observed` of `found/civil-time`) isn't told: `proposeDeadline`
+ *  has it. */
 // canon:7m3k4f — Dates are computed in the office's local day
 // canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
 // canon:tnxf4b — The removal of cited material is never silent
@@ -995,7 +999,11 @@ export type DeadlineTold = {
   } | null;
   readonly on: string | null;
   readonly stands: DayStanding;
-  readonly longer: { readonly due: DaysTold | null; readonly stands: DayStanding } | null;
+  readonly longer: {
+    readonly due: DaysTold | null;
+    readonly counted: { readonly amount: number; readonly days: "calendar" | "business" } | null;
+    readonly stands: DayStanding;
+  } | null;
   readonly calendar: readonly string[];
   readonly notes: readonly string[];
   readonly why: string | null;

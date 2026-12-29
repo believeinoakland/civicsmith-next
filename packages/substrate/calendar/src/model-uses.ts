@@ -90,12 +90,12 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   },
   work_out_deadline: {
     purpose:
-      "Work out when something falls due, and how a day stands to that. Never count or compare days yourself. `stands`: `on` is before the day due, on_the_day, or after it; nothing_owed; or undetermined. after doesn't say that anything was late. Two days in `due` are the first and last it may be. `longer` is with the rule's extension. Say so where `calendar` isn't confirmed or `removed` names a document.",
+      "Work out when something falls due, and how a day stands to that. Never count or compare days yourself. `stands`: `on` is before the day due, on_the_day, or after it; nothing_owed; or undetermined. after doesn't say that anything was late. Give with it `on`, `countedFrom` and what was `counted`. Two days in `due` are the first and last it may be; it ends at `hour`. `longer` is with the rule's extension. Say so where `calendar` isn't confirmed or `removed` names a document.",
     args: record("The deadline.", {
       from: text("The day (YYYY-MM-DD) or event id it is counted from; with no rule, the day due."),
-      rule: orNull(text("The rule's key; null for none.")),
+      rule: orNull(text("The rule's key.")),
       office: orNull(text("The id of the office whose calendar counts.")),
-      on: orNull(text("The day judged, YYYY-MM-DD; null for today.")),
+      on: orNull(text("The day judged; null for today.")),
     }),
   },
   local_fact: {

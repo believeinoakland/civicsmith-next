@@ -82,6 +82,8 @@ export const Cases = casesObject({
     const book = await workbook(w);
     const waiting = captured(w);
     w.fakes.notInUse.add(waiting);
+    const back = value(await table(w, "office\r\nClerk\r\n", [column("office")])).written;
+    w.fakes.notInUse.add(documentOf(w, back.capture as string) ?? assert.fail("it came from a document"));
     const lint = { calculation: book.calculation, kind: "error_value", sheet: "M", cell: "A1" };
     for (const [ask, code] of [
       [recipe(), "nothing_chosen"],
@@ -93,6 +95,7 @@ export const Cases = casesObject({
       [recipe({ documents: [book.calculation] }), "input_unknown"],
       [recipe({ documents: [waiting] }), "document_not_in_use"],
       [{ types: { table: sha256("x") } }, "table_unknown"],
+      [{ types: { table: back.key } }, "document_not_in_use"],
       [{ structure: { capture: sha256("x") } }, "capture_unknown"],
       [{ lint: { ...lint, calculation: "CALC-2026-9999" } }, "workbook_unknown"],
       [{ lint: { ...lint, sheet: "N" } }, "finding_unknown"],

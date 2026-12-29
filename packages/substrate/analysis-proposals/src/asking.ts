@@ -62,7 +62,10 @@ async function workOf(state: ProposalsState, ctx: CallContext, ask: C.AnalysisAs
   if ("types" in ask) {
     const { table } = ask.types;
     const held = countedOf(state.datasets, ctx, { table });
-    return held.ok ? accept({ types: { table, document: held.value.document } }) : refused("table_unknown");
+    if (!held.ok) return refused("table_unknown");
+    const { document } = held.value;
+    // Nothing could be made of what is proposed: its file is read again as it is taken up.
+    return (document === null ? null : heldOutOfUse(state, ctx, document)) ?? accept({ types: { table, document } });
   }
   if ("structure" in ask) {
     const { capture } = ask.structure;

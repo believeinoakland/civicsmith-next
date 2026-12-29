@@ -1,9 +1,10 @@
 // The contract of `substrate/analysis-proposals`: what is proposed in the analysis dimension, and how a member takes it
 // up or sets it aside. A proposal is a recipe for a member's question, a table's column types, a table's structure, or an
 // explanation of a finding of lint. A member asks here for one to be made (`askForAnalysis`). It is held apart in the
-// meaning scope, labeled with who proposed it, and carries no figure of its own; nothing beneath this package reads one. What a proposal makes once it is taken up is kept beneath:
-// a calculation and a note against lint in `substrate/analysis`, which judges a recipe and makes what a member takes up,
-// and a table in `substrate/datasets`. The reader of what rests on a document about to be limited to some projects is
+// meaning scope, labeled with who proposed it, and carries no figure of its own; nothing beneath this package reads one.
+// What a proposal makes once it is taken up is kept beneath: a calculation and a note against lint in
+// `substrate/analysis`, which judges a recipe and makes what a member takes up, and a table in `substrate/datasets`. The
+// reader of what rests on a document about to be limited to some projects is
 // told of no proposal: whoever may not see that document from then on is not told of the proposal either.
 //
 // Rule: the states of a proposal. It is open until a member decides it, once and for good: taken up, or set aside. The
@@ -169,8 +170,8 @@ export const analysisProposalsExpungedUnderHold: (
   readonly next: AnalysisProposalsUnderHold | null;
 } = expunged.analysisProposalsExpungedUnderHold;
 
-/** The three kinds of work asked for here (`askForAnalysis`), each received by `proposeToAnalysis`: a recipe for a member's question, a
- *  table's types or structure, and an explanation of lint. Taking one up never has a member vouch for a legal or
+/** The three kinds of work asked for here (`askForAnalysis`), each received by `proposeToAnalysis`: a recipe for a
+ *  member's question, a table's types or structure, and an explanation of lint. Taking one up never has a member vouch for a legal or
  *  authored statement. The composition root binds them to `kernel/work` with this package's hold. */
 // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
 export const ANALYSIS_WORK_KINDS: readonly [
@@ -227,7 +228,8 @@ export type AnalysisProposal =
     };
 
 /** Which text a refusal here calls wrong, told under `field` in its facts: a reason, an explanation of lint, a source's
- *  words, or the question a recipe is asked for. What the act beneath refuses it tells by its own (`RefusedPart` of `substrate/analysis`). */
+ *  words, or the question a recipe is asked for. What the act beneath refuses it tells by its own (`RefusedPart` of
+ *  `substrate/analysis`). */
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 export type ProposalPart = "reason" | "note" | "words" | "question";
 
@@ -288,9 +290,11 @@ export type OutOfReach = "out_of_reach";
 /** Takes what is asked and the project it is for (`null` for none), and asks for that work, answering the request's id.
  *  It writes nothing: the request goes to the member, who does the work or starts the assistant on it. Refused where the
  *  member's suggestions are off, where the call may not see something chosen or it is held out of use, and where a run
- *  over that project, or over the team's record alone, could not. A document, a money fact or a calculation that isn't
- *  there is `input_unknown`, named in the items. Of a finding of lint only its workbook and sheet are looked up: whether
- *  it is reported is judged as a note is taken up. Admitted to a member's own session. Rung: reversible. */
+ *  over that project, or over the team's record alone, could not. What is limited to a project whose material is kept
+ *  from AI is refused only as it is handed over, since a member may do the work themselves. A document, a money fact or
+ *  a calculation that isn't there is `input_unknown`, named in the items. Of a finding of lint only its workbook and
+ *  sheet are looked up: whether it is reported is judged as a note is taken up. Admitted to a member's own session.
+ *  Rung: reversible. */
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
