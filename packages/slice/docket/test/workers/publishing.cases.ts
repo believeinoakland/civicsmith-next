@@ -205,8 +205,9 @@ export const Cases = casesObject({
   "an entry states of a document what goes: as it was sent, the copy a case would carry, or its fingerprint alone":
     async (state, env) => {
       const w = await world(state, env);
-      const document = async (text: string, by: "read" | "fetched", saved = false) => {
-        const its = by === "read" ? await w.read(text) : await w.fetched(`page-${sha256(bytesOf(text))}`, text, saved);
+      const document = async (text: string, by: "read" | "fetched", saved = false, key = "") => {
+        const path = `page-${sha256(bytesOf(text))}${key}`;
+        const its = by === "read" ? await w.read(text) : await w.fetched(path, text, saved);
         return { document: its, sha256: sha256(bytesOf(text)), bytes: bytesOf(text).length };
       };
       const sent = await document(w.letter(), "read");
@@ -263,20 +264,23 @@ export const Cases = casesObject({
       assert.deepEqual([captured.sealed, captured.sha256, captured.carried], [true, shows.fingerprint, true]);
       assert.deepEqual([file.sha256, file.sha256 === sha256(PHOTO)], [captured.copy.copy, false]);
 
-      // Of a reaction nothing goes; one that tells of a person, or may, is named by a sealed fingerprint alone.
+      // Of a reaction nothing goes; one that wasn't public and tells of a person, or may, is named by a sealed fingerprint
+      // alone, and by no link that opens it.
       const words = { words: "A neighbor writes of the lease.", drafted: null };
-      const reaction = async (text: string) => {
-        const { document: on, sha256: its } = await document(text, "fetched", true);
+      const reaction = async (text: string, key = "") => {
+        const { document: on, sha256: its } = await document(text, "fetched", true, key);
         const { filing } = await w.file(w.states("reaction", { summary: words }), w.on(on));
         const answer = goes(await judge(w, { filing, as: "whole" }));
         assert.equal(answer.file, null);
         assert.deepEqual([answer.captured?.carried, answer.captured?.copy], [false, null]);
         assert.match(answer.captured?.archived ?? "", /^https:\/\/web\.archive\.org\//);
         assert.equal(answer.captured?.sealed, answer.captured?.sha256 !== its);
+        assert.equal(answer.captured?.origin.includes("a private link"), answer.captured?.sealed);
         return answer.captured?.sealed;
       };
       assert.equal(await reaction("The lease was never put to a vote, a neighbor writes.\n"), false);
-      assert.equal(await reaction("Call Kim Lee at home, (510) 555-0143, she says.\n"), true);
+      assert.equal(await reaction("Call Kim Lee at home, (510) 555-0143, she says.\n"), false);
+      assert.equal(await reaction("Call Kim Lee at her home, (510) 555-0143.\n", "?sig=1"), true);
 
       // Read in a member's own browser, signed in, it may hold a key to that session, and so may its copy.
       const { ticket } = await w.done("ann", beginOwnBrowserFetch, {
