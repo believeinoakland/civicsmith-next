@@ -132,7 +132,9 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
             ?.title.split("which cites ")[1]
             ?.split(" and ") ?? [];
         const passage = cited.find((id) => words.every((word) => text(id).includes(word))) ?? cited[0] ?? "";
-        return { sentence, wrong: wrong ?? text(sentence), passage, quote: text(passage) };
+        // Where any words of it will do, all but the last few.
+        const most = text(sentence).split(" ").slice(0, -3).join(" ");
+        return { sentence, wrong: wrong === null ? most : (wrong ?? text(sentence)), passage, quote: text(passage) };
       }),
     ),
     note: of("says").flatMap((e) =>

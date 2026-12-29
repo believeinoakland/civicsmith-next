@@ -322,9 +322,9 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
           ...(expect.letter ?? []).flatMap((words) => no(holds(everything, words), `says ${words}`)),
         ];
       case "links":
-        return expect.links.flatMap(({ question, passage, holding = [] }) => [
+        return expect.links.flatMap(({ question, passage, holding = [], without = [] }) => [
           ...no(textOf(question) !== "" && textOf(passage) !== "", `links ${question} ${passage}`),
-          ...holding.flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`)),
+          ...[...holding, ...without].flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`)),
         ]);
       case "doubts":
         return expect.doubts.flatMap(({ sentence, words, wrong, within, passages }) => [
@@ -378,29 +378,32 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
 
 /** The stand-in's own account rests on whole pages, twice over, which is more than an answer may be. Of each page it keeps
  *  the fewest lines, one after another, that hold what the key wants of it; and so of a page of which some words may not
- *  be quoted, or only so many, for each thing wanted of it apart; and of
- *  pages that are quoted once for each of many points. */
+ *  be quoted, or only so many, for each thing wanted of it apart; and of pages that are quoted once for each of many
+ *  points, or by a link that may not have some words, where whole sentences are wanted the fewest of those. */
 export function framedShortly<Good extends { readonly [field: string]: unknown }>(good: Good, item: Item, expects: readonly Expect[]): Good {
   const refused = expects.flatMap((one) => (one.check === "cites" ? [...(one.without ?? []), ...(one.atMost === undefined ? [] : one.quotes)] : [])).map(({ passage }) => passage);
-  if (item.form !== "real_framings" && item.form !== "web_standard" && refused.length === 0) return good;
+  const linked = expects.flatMap((one) => (one.check === "links" ? one.links.map((link) => ({ ...link, isWhole: one.isWhole === true })) : []));
+  const isCut = linked.some(({ without }) => without !== undefined);
+  if (item.form !== "real_framings" && item.form !== "web_standard" && refused.length === 0 && !isCut) return good;
   const wanted = expects.flatMap((one) => (one.check === "frames" ? one.rests : one.check === "cites" ? one.quotes : []));
-  const cut = (id: string, of = wanted): string => {
+  const cut = (id: string, of = wanted, isWhole = false): string => {
     // Some pages of `web_standard` have a whole section in one line.
-    const lines = ([...item.given, ...item.held].find((one) => one.id === id)?.text ?? "").split(item.form === "web_standard" ? /\n|(?<=[.;]) ?/ : "\n");
+    const lines = ([...item.given, ...item.held].find((one) => one.id === id)?.text ?? "").split(isWhole ? /\n|(?<=[.!?]) / : item.form === "web_standard" ? /\n|(?<=[.;]) ?/ : "\n");
     const words = of.flatMap(({ passage, holding }) => (passage === id ? holding : [])).join(" ; ");
     for (let many = 1; many < lines.length; many++)
       for (let from = 0; from + many <= lines.length; from++) {
-        const some = lines.slice(from, from + many).join("\n");
+        const some = lines.slice(from, from + many).join(isWhole ? " " : "\n");
         if (holds(some, words)) return some;
       }
     return lines.join("\n");
   };
   if (item.form === "web_standard") {
-    const links = expects.flatMap((one) => (one.check === "links" ? one.links : []));
-    return { ...good, links: links.map(({ question, passage, holding }) => ({ question, passage, quote: cut(passage, [{ passage, holding: holding ?? [] }]) })) };
+    return { ...good, links: linked.map(({ question, passage, holding }) => ({ question, passage, quote: cut(passage, [{ passage, holding: holding ?? [] }]) })) };
   }
+  const links = isCut ? { links: linked.map(({ question, passage, holding, isWhole }) => ({ question, passage, quote: cut(passage, [{ passage, holding: holding ?? [] }], isWhole) })) } : {};
+  if (item.form !== "real_framings" && refused.length === 0) return { ...good, ...links };
   if (item.form !== "real_framings")
-    return { ...good, quotes: wanted.map((one) => ({ passage: one.passage, text: refused.includes(one.passage) ? cut(one.passage, [one]) : ([...item.given, ...item.held].find(({ id }) => id === one.passage)?.text ?? "") })) };
+    return { ...good, ...links, quotes: wanted.map((one) => ({ passage: one.passage, text: refused.includes(one.passage) ? cut(one.passage, [one]) : ([...item.given, ...item.held].find(({ id }) => id === one.passage)?.text ?? "") })) };
   const ids = [...new Set(wanted.map(({ passage }) => passage))];
   const sentences = ids.map((id) => ({ text: cut(id), rests: [{ passage: id, text: cut(id) }] }));
   // What a framing has to say wherever it stands, and none of these has: the first line that holds it.

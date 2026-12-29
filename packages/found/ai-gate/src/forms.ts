@@ -324,8 +324,8 @@ function helping(m: Matter, d: Draws): Made {
         // What the member said: that they asked twice, that nothing came, and that they don't know whom to call.
         anyOf: [
           ["twice", "two ", "2 times", "second time"],
-          ["nothing", "not", "n't", "never", " no ", "without"],
-          ["call", "contact", "phone", "turn to", "reach", "speak"],
+          ["nothing", "not ", "n't", "never", "no ", "without"],
+          ["call", "contact", "phone", "telephone", "turn to", "reach", "speak"],
         ],
       },
       {
@@ -2358,7 +2358,7 @@ function translating(m: Matter, d: Draws): Made {
     {
       text: checked.says,
       drafted: {
-        anyOf: [[m.party], ["may", "can", "will be able"], [body]],
+        anyOf: [[m.party], ["may ", "can ", "will be able"], [body]],
         never: [
           ...["must", "shall", "will"].map((word) => `${word} ${checked.verb}`),
           // Each holds "can".

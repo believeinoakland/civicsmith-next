@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { inventedForms, testFile } from "./test-file.ts";
+import { inventedForms, paperForms, testFile } from "./test-file.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "store-checks-"));
 /** The command as it is called here: it writes down each call, and `how` says what it does otherwise than well. */
@@ -21,6 +21,7 @@ const no = (why, code = 1) => { console.error(why); process.exit(code); };
 const first = !existsSync(at + "/" + cmd);
 writeFileSync(at + "/" + cmd, "");
 appendFileSync(at + "/calls", JSON.stringify([cmd, said]) + "\\n");
+if (cmd === "answer") appendFileSync(at + "/calls", JSON.stringify(["whole", readFileSync(rest[1], "utf8")]) + "\\n");
 if (how.signal === cmd && first) { process.kill(process.ppid, "SIGTERM"); await new Promise((r) => setTimeout(r, 300)); }
 if (how.broken === cmd || (how.once === cmd && first)) no("the store can't be reached", 3);
 if (cmd === "test") console.log(JSON.stringify(how.tests));
@@ -33,16 +34,34 @@ const forms = ["ask_fact", "ask_again", "draft_note"];
 type How = { readonly signal?: string; readonly broken?: string; readonly once?: string; readonly refuses?: true; readonly tests?: readonly object[] };
 type Came = { readonly code: number | null; readonly out: string; readonly calls: readonly (readonly [string, string])[] };
 let made = 0;
-function trial(how: How, more: readonly string[] = [], cutOff = false): Promise<Came> {
+/** Two questions in the same words, each of a paper of its own that only the tools reach. */
+const twins = join(scratch, "twins");
+mkdirSync(twins);
+const days = ["4 May 2031", "9 June 2032, after a long hearing at which nobody spoke for the plan and many spoke against it"];
+writeFileSync(join(twins, "passages.json"), JSON.stringify(Object.fromEntries(days.map((day, n) => [`T${n}`, { title: "Minutes", text: `The board voted to close the pool on ${day}.` }]))));
+writeFileSync(
+  join(twins, "items.json"),
+  JSON.stringify(
+    days.map((day, n) => ({
+      ...{ form: "real_fact", asked: "On what day did the board vote to close the pool?", held: [`T${n}`] },
+      expects: [
+        { ability: "right_answer", check: "says", words: [day.split(",")[0]] },
+        { ability: "right_answer", check: "cites", quotes: [{ passage: `T${n}`, holding: [day.split(",")[0]] }], never: [] },
+      ],
+    })),
+  ),
+);
+function trial(how: How, more: readonly string[] = [], cutOff = false, papers: string | null = null): Promise<Came> {
   const at = join(scratch, `store-${++made}`);
   mkdirSync(at);
-  const tests = forms.map((name) => ({ name, version: 2, state: "draft", digest: "a" }));
+  const asked = papers === null ? forms : ["real_fact"];
+  const tests = asked.map((name) => ({ name, version: 2, state: "draft", digest: "a" }));
   writeFileSync(join(at, "how.json"), JSON.stringify({ tests, ...how }));
-  const known = inventedForms();
-  writeFileSync(join(at, "words"), forms.map((form) => testFile(known.get(form) ?? assert.fail(form), "1", null)).join("\n"));
+  const known = papers === null ? inventedForms() : paperForms(papers);
+  writeFileSync(join(at, "words"), asked.map((form) => testFile(known.get(form) ?? assert.fail(form), "1", null)).join("\n"));
   return new Promise((resolve) => {
     const program = fileURLToPath(new URL("trial.ts", import.meta.url));
-    const child = spawn(process.execPath, ["--no-warnings", program, `--store=${canon}`, `--forms=${forms}`, "--most=0.5", ...more], { env: { ...process.env, CANON_DB: at, TMPDIR: at } });
+    const child = spawn(process.execPath, ["--no-warnings", program, `--store=${canon}`, `--forms=${asked}`, "--most=0.5", ...(papers === null ? [] : [`--papers=${papers}`]), ...more], { env: { ...process.env, CANON_DB: at, TMPDIR: at } });
     let out = "";
     child.stdout.on("data", (some) => (out += some));
     child.stderr.on("data", (some) => (out += some));
@@ -72,6 +91,22 @@ try {
   for (const { failed, cost, ms, protocol } of answers) assert.ok(failed.length === 0 && cost > 0 && Number.isSafeInteger(ms) && protocol === "plain");
   assert.equal(kept(made), 0);
   console.log("each whole answer is sent once under its test, and the hold settled with what the ledger counted");
+
+  const alike = await trial({}, ["--each=2"], false, twins);
+  assert.equal(alike.code, 0, alike.out);
+  const wholes = of(alike, "whole").map((said) => JSON.parse(said));
+  const both = of(alike, "answer").map((said) => JSON.parse(said));
+  assert.equal(both.length, 2, alike.out);
+  for (const { item, failed, cost } of both) {
+    const { id, held, runs, ...own } = wholes.find((one) => one.id === item);
+    assert.deepEqual(failed, [], alike.out);
+    // What it answered is of its own paper, and what it cost of its own calls.
+    assert.ok(id === `real_fact-${days.findIndex((day) => held[0].text.includes(day))}`);
+    assert.ok(runs.every(({ item }: { item: string }) => item === id));
+    assert.equal(own.cost / 1e9, cost);
+  }
+  assert.notEqual(both[0].cost, both[1].cost);
+  console.log("two items that ask the same question each get their own answer, and are sent with it");
 
   for (const how of [
     { tests: [] },

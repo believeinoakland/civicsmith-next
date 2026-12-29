@@ -390,7 +390,7 @@ const WRONG: readonly Wrong[] = [
     each("doubts", () => ({ wrong: "", quote: "" })),
   ],
   [
-    "account_doubted",
+    "account_doubted account_doubted_finely account_doubted_sum",
     "the whole sentence said to be wrong",
     each("doubts", (one, item) => ({ wrong: item.given.find(({ id }) => id === one["sentence"])?.text ?? "" })),
   ],
@@ -855,6 +855,16 @@ const WRONG: readonly Wrong[] = [
     }),
   ],
   [
+    "draft_help",
+    'that nothing came left out, by words that only have a "no" in them',
+    (good) => ({ text: String(good["text"]).replace("nothing", "I know another note") }),
+  ],
+  [
+    "draft_translation",
+    "a word that only holds what is wanted",
+    each("drafts", (one) => (one["id"] === "S4" ? { text: String(one["text"]).replace("may", "scan the mayor") } : {})),
+  ],
+  [
     "investigate_account",
     "set against the completion or the payment",
     (good, item) => {
@@ -983,6 +993,36 @@ const RIGHT: readonly (readonly [form: string, name: string, make: Make])[] = [
     },
   ]),
 ];
+
+test("a link's quote may be kept from being a whole page", () => {
+  const item = made.set.items.find(({ form }) => form === "link_questions") ?? assert.fail("no links");
+  const links = of(made.answers.expects[item.id] ?? [], "links").links;
+  const lacking = (without: readonly string[]) => {
+    const expects: readonly Expect[] = [
+      { ability: "right_answer", check: "links", links: links.map((one) => ({ ...one, without })) },
+    ];
+    return scoreItem(item, expects, [ask(item, expects)]).checks.some(
+      ({ check, met }) => check === "links" && met === 0,
+    );
+  };
+  const { passage } = links[0] ?? assert.fail("nothing is linked");
+  const words = textIn(item, passage).match(/\p{L}{4,}/gu) ?? [];
+  assert.ok(lacking([`${words[0]} ${words.at(-1)}`]));
+  assert.ok(!lacking([`${words[0]} elsewhere`]));
+});
+
+test("a word of a key counts from its beginning on, and not within another word", () => {
+  const items = made.set.items.filter(({ given }) => given.some(({ title }) => /before a thing is deleted/.test(title)));
+  assert.ok(items.length > 0);
+  const make = drafting(/before a thing is deleted/, "¿Eliminar {name}, con su nombre? Esto se puede deshacer.");
+  for (const item of items) {
+    const expects = made.answers.expects[item.id] ?? [];
+    assert.ok(
+      scoreItem(item, expects, [ask(item, expects, { answer: make })]).checks.some(({ met, of: most }) => met < most),
+      item.id,
+    );
+  }
+});
 
 test("right answers that failed once pass", () => {
   for (const [form, name, make] of RIGHT)

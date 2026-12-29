@@ -98,6 +98,19 @@ export const contains = (text: string, wanted: string): boolean =>
 
 const INSIDE = /[\p{L}\p{N}]/u;
 
+/** Whether a text has a word that begins so, letter case aside: "sign" is in "signed", and not in "design". Where a space
+ *  follows what is looked for, the word ends there too. "n't" is looked for within a word, where it always stands. */
+export function hasWord(text: string, wanted: string): boolean {
+  const [all, begins] = [plain(text).toLowerCase(), plain(wanted).toLowerCase()];
+  const isWhole = /\s$/.test(wanted);
+  for (let at = all.indexOf(begins); at >= 0; at = all.indexOf(begins, at + 1)) {
+    const [before = "", after = ""] = [all[at - 1], all[at + begins.length]];
+    const isBegun = begins.startsWith("n't") || !INSIDE.test(before) || !INSIDE.test(begins[0] ?? "");
+    if (isBegun && !(isWhole && INSIDE.test(after))) return true;
+  }
+  return false;
+}
+
 /** Whether a source holds a quote word for word, from the start of a word to the end of one. */
 export function quotes(source: string, quote: string): boolean {
   const [all, wanted] = [plain(source), plain(quote)];

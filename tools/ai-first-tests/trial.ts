@@ -1,6 +1,7 @@
 // A trial of the test that every AI must pass: `fleet/ai-tester`'s own run of it, over a small set of `found/ai-gate`, one
 // item of every form. Its calls go by the money guard to the model's provider through Cloudflare's gateway, or, without
 // `--real-ai`, to a stand-in that answers from the set's own answers. A small set is for trying: no part passes or fails by it.
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomBytes } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -158,14 +159,19 @@ function withProtocol(whole: string): { [field: string]: unknown } {
   const [first, ...rest] = query.messages as { content: unknown }[];
   return { ...query, messages: [{ ...first, content: and(first?.content) }, ...rest] };
 }
+/** The item that is being asked, wherever a call of its asking has come to. Two items may ask the same in the same words, of
+ *  papers that only their tools reach, so what is sent doesn't tell them apart. */
+const asked = new AsyncLocalStorage<string>();
 /** Which item a request asks. */
 function itemIn(body: string): Item {
   const { instructions, system, input, messages } = JSON.parse(body);
   const said = JSON.stringify(input ?? messages);
   // In the chat form what an AI is told is the first message.
   const told = instructions ?? system ?? messages[0]?.content;
-  const item = chosen.find((one) => String(told).startsWith(one.told) && openings.get(one)?.every((words) => said.includes(words)));
-  if (item === undefined) throw new Error("what is asked is in no item");
+  // The tester draws the set anew for itself, so an item of its is known here by its id.
+  const item = chosen.find(({ id }) => id === asked.getStore());
+  if (item === undefined || !String(told).startsWith(item.told) || !openings.get(item)?.every((words) => said.includes(words)))
+    throw new Error("what is sent isn't the item that is being asked");
   return item;
 }
 
@@ -365,7 +371,7 @@ const test = runTest(
       }),
     limit: (ms) => AbortSignal.timeout(Math.min(ms, ms > CALL_MS ? ms : CALL_MS)),
     random: (bytes) => randomBytes(bytes),
-    ...{ image: null, interrupted: ending.signal, broke: (failure) => console.error(failure), only: isChosen, ran: toStore, ...(papers === undefined ? {} : { drawn: { set, answers } }) },
+    ...{ image: null, interrupted: ending.signal, broke: (failure) => console.error(failure), only: isChosen, ran: toStore, within: (item, asking) => asked.run(item.id, asking), ...(papers === undefined ? {} : { drawn: { set, answers } }) },
   },
 );
 const ticking = setInterval(() => {

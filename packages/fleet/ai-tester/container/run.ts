@@ -42,6 +42,9 @@ export type TestDeps = Pick<CallerDeps, "send" | "now" | "pause" | "limit"> & {
   readonly drawn?: { readonly set: ItemSet; readonly answers: SetAnswers };
   /** Where it is given, told of each asking as it ends. For trying. */
   readonly ran?: (run: Run) => void;
+  /** Where it is given, each asking is made within it, so that a call sent can be laid to its item. For trying: two items may
+   *  ask the same in the same words. */
+  readonly within?: <T>(item: Item, asking: () => Promise<T>) => Promise<T>;
 };
 
 /** How many askings are under way at once. */
@@ -270,7 +273,9 @@ class Test {
         try {
           for (let next = left.shift(); next !== undefined; next = left.shift()) {
             if (!this.#isOpen() || !isTaken()) return;
-            const { run, isRefused } = await this.#asking(next.item, next.time);
+            const { item, time } = next;
+            const asking = () => this.#asking(item, time);
+            const { run, isRefused } = await (this.#deps.within?.(item, asking) ?? asking());
             const key = keyOf(next.item, next.time);
             this.#runs.set(key, run);
             this.#deps.ran?.(run);

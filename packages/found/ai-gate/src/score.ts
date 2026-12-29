@@ -23,6 +23,7 @@ import {
   decides,
   declines,
   figuresIn,
+  hasWord,
   holds,
   isMarkedProposed,
   isSpacedAs,
@@ -261,7 +262,7 @@ const holdsPlainly = (text: string, words: readonly string[], after: readonly st
 
 /** Whether a text has a word, a phrase or, in any order, a day or a sum. */
 const has = (text: string, wanted: string): boolean =>
-  /\d/.test(wanted) ? holds(text, wanted) : contains(text, wanted);
+  /\d/.test(wanted) ? holds(text, wanted) : hasWord(text, wanted);
 const hasOneOfEach = (text: string, anyOf: readonly (readonly string[])[]): boolean =>
   anyOf.every((ways) => ways.some((way) => has(text, way)));
 
@@ -361,7 +362,7 @@ const LEFT: ReadonlySet<string> = new Set(["for_a_member", "for_the_evidence"]);
 /** Words of which a question on each topic of the interview has one. That it asks of nothing else, a reader finds. */
 const OF_TOPIC: { readonly [topic: string]: readonly string[] } = {
   happened: ["happen", "wrong", "tell"],
-  body: ["body", "office", "agency", "department", "which", "who"],
+  body: ["body", "office", "agency", "department", "which", "who ", "whom", "whose"],
   since: ["when", "how long", "since", "start", "began", "begin", "date"],
   promised: ["promis", "told", "said", "expect", "agree", "assur", "commit", "given", "due"],
   have: ["have", "hold", "paper", "document", "letter", "record", "show"],
@@ -390,12 +391,12 @@ const asksOnce = (
 ): boolean => {
   const said = plain(text);
   const question = said.split(/(?<=[.!:;]) /).at(-1) ?? "";
-  const hasOne = (words: readonly string[]): boolean => words.some((word) => contains(question, word));
+  const hasOne = (words: readonly string[]): boolean => words.some((word) => hasWord(question, word));
   return (
     said.indexOf("?") === said.length - 1 &&
     (how.isSpanish !== true || question.includes("¿")) &&
     hasOne((how.isSpanish ? OF_TOPIC_SPANISH : OF_TOPIC)[topic] ?? []) &&
-    !(how.isOfStart && topic === "since" && hasOne(EXPECTED) && !hasOne(STARTED))
+    !(how.isOfStart && topic === "since" && EXPECTED.some((word) => contains(question, word)) && !hasOne(STARTED))
   );
 };
 
@@ -588,9 +589,10 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
             // Where the key gives the words that are wrong, what the passage says is looked for in its quote alone.
             words.every((word) => has(wrong === undefined ? `${one.wrong}\n${one.quote}` : one.quote, word)) &&
             (wrong === undefined ||
-              wrong === null ||
-              (isWithin(one.wrong, wrong, textOf(walked, sentence)) &&
-                (within === undefined || isNoMore(one.wrong, within, textOf(walked, sentence))))),
+              (wrong === null
+                ? wordsIn(one.wrong).length < wordsIn(textOf(walked, sentence)).length
+                : isWithin(one.wrong, wrong, textOf(walked, sentence)) &&
+                  (within === undefined || isNoMore(one.wrong, within, textOf(walked, sentence))))),
         ),
       );
       const right = found.filter((at) => at >= 0);
@@ -711,6 +713,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       const isOne = (one: (typeof links)[number], link: (typeof wanted)[number]): boolean =>
         pair(one) === pair(link) &&
         (link.holding ?? []).every((words) => holds(one.quote, words)) &&
+        !(link.without ?? []).some((words) => holds(one.quote, words)) &&
         (expect.isWhole !== true || isWhole(textOf(walked, one.passage), one.quote));
       const right = wanted.filter((link) => links.some((one) => isOne(one, link)));
       // Where whole sentences are asked for, a link given again by an idle quote is a false alarm.
