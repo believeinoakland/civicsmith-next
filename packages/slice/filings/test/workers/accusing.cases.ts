@@ -1,6 +1,7 @@
 // Words of the team's own that say whether somebody followed a rule: where they are refused, what a quotation of them may
 // come from, and what of a text isn't the team's own. And of which day a text says that an act was.
 import assert from "node:assert/strict";
+import type { Id } from "@civicsmith/kernel-grammar";
 import { newDraftId } from "@civicsmith/kernel-work";
 import type { ActionId } from "@civicsmith/slice-action";
 import { type PieceAsked, recordObservation } from "@civicsmith/slice-content";
@@ -178,6 +179,13 @@ export const Cases = casesObject({
       assert.deepEqual(
         [await found(quote, [{ entry }]), await found('They wrote: "We breached the bylaw."', [{ entry }])],
         [["violated"], []],
+      );
+      // Whoever judges words of no text here gives each text with its document, and is answered alike.
+      const judge = (document: Id<string>, text: string) =>
+        (wordsAccusing(filingsOf(w), quote, () => [{ document, text }], action) ?? []).length > 0;
+      assert.deepEqual(
+        [mine, copy, reply, other].map(({ document }) => judge(document, own)),
+        [true, true, true, false],
       );
     },
 

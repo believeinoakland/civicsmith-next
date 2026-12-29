@@ -1477,11 +1477,14 @@ export const statementOutside: (
 /** Takes the handle, words that the team wrote, and what gives the texts that a member may be quoting in them, asked once at
  *  most; and returns the words that accuse, by where they stand (rule: words that accuse), those by which it gives itself
  *  out as Civicsmith's among them; `null` where none of these is found and no list of accusing words is held for the
- *  language of the team's place. Which texts may be quoted is the caller's to say, as a packet for the team's defense
- *  quotes what the team itself said. For `slice/counsel-packets`. */
+ *  language of the team's place. A text given alone is quoted on the caller's word, as a packet for the team's defense
+ *  quotes what the team itself said. One given with its document is judged as in a letter, by the action where one is
+ *  given: a letter of the team's own, a copy of one, a member's own account and what a reply has from a letter it answers
+ *  are quoted as nobody's. For `slice/counsel-packets`. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 export const wordsAccusing: (
   filings: Filings,
   text: string,
-  quotable: () => readonly string[],
+  quotable: () => readonly (string | { readonly document: Id<string>; readonly text: string })[],
+  action?: ActionId | null,
 ) => readonly Accusing[] | null = wordsAccusingImpl;

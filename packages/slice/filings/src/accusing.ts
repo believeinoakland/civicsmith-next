@@ -5,7 +5,7 @@ import { type Accusing, accusingUnlessGiven, accusingWords } from "@civicsmith/f
 import { INFORMATION_ID } from "@civicsmith/intake-capture";
 import { passageParts } from "@civicsmith/intake-text";
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
-import { entryOf } from "@civicsmith/slice-action";
+import { type ActionId, entryOf } from "@civicsmith/slice-action";
 import { contentNamed, type PieceNamed } from "@civicsmith/slice-content";
 import {
   type DeterminationHeld,
@@ -52,9 +52,55 @@ const forgedIn = (words: string): readonly Accusing[] =>
 
 // ---- what may be quoted ----
 
+type Place = Parameters<typeof accusingUnlessGiven>[1];
+/** Words that may be quoted, and the document they are of, `null` where whoever gives them answers for whose they are. */
+type Given = { readonly document: Id<string> | null; readonly text: string };
+/** Whether a document's words are somebody else's: not a member's own account, nor a letter of the team's, nor a copy of
+ *  one of an action. */
+function isOthers(state: State, document: Id<string>, action: ActionId | null): boolean {
+  // An observation has an id of its own kind.
+  if (!parseId(INFORMATION_ID, document).ok || isOwnLetter(state, document)) return false;
+  return action === null || !isCopyOfLetter(state, action, document);
+}
+/** What accuses in words and isn't given: no text has it, or a reply alone, that has it from a letter it answers, which is
+ *  then named to `from`. `null` where no list of accusing words is held. `given` is asked once at most. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+function notGiven(
+  state: State,
+  words: string,
+  place: Place,
+  given: () => readonly Given[],
+  from: (letter: Id<string>) => void,
+): readonly Accusing[] | null {
+  const unless = (texts: readonly string[]) => accusingUnlessGiven(words, place, () => texts) ?? [];
+  const isIn = (all: readonly Accusing[], one: Accusing) =>
+    all.some(({ start, end }) => start === one.start && end === one.end);
+  let replies: readonly { readonly text: string; readonly letters: ReturnType<typeof lettersAnswered> }[] = [];
+  let left = accusingUnlessGiven(words, place, () => {
+    const all = given().map(({ document, text }) => ({
+      text,
+      letters: document === null ? [] : lettersAnswered(state, document),
+    }));
+    replies = all.filter(({ letters }) => letters.length > 0);
+    return all.flatMap(({ letters, text }) => (letters.length === 0 ? [text] : []));
+  });
+  for (const { letters, text } of replies) {
+    if (left === null || left.length === 0) break;
+    const missing = unless([text]);
+    const read = letters.map((letter) => ({ ...letter, missing: unless([letter.words]) }));
+    left = left.filter((one) => {
+      if (isIn(missing, one)) return true;
+      const holding = read.filter((letter) => !isIn(letter.missing, one));
+      for (const { document } of holding) if (document !== null) from(document);
+      return holding.length > 0;
+    });
+  }
+  return left;
+}
+
 /** What one sentence may quote, gathered for a call: `untold`, whether some of it is kept from that call. */
 class Quotable {
-  private readonly given: { readonly document: Id<string>; readonly text: string }[] = [];
+  private readonly given: Given[] = [];
   private readonly eyes: Eyes;
   constructor(eyes: Eyes) {
     const { state, ctx, action } = eyes;
@@ -64,36 +110,18 @@ class Quotable {
   get untold(): boolean {
     return this.eyes.withheld;
   }
-  /** Whether a document's words are somebody else's: not a member's own account, nor a letter of the team's or a copy of
-   *  one. */
-  private isOthers(document: Id<string>): boolean {
-    const { state, action } = this.eyes;
-    // An observation has an id of its own kind.
-    if (!parseId(INFORMATION_ID, document).ok || isOwnLetter(state, document)) return false;
-    return action === null || !isCopyOfLetter(state, action.action, document);
-  }
-  /** What accuses in words and isn't given: no text has it, or a reply alone, that has it from the letter it answers. */
-  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
-  notGiven(words: string, place: Parameters<typeof accusingUnlessGiven>[1]): readonly Accusing[] {
+  /** What accuses in words and is given by nothing gathered here, and by what `gather` adds where it is needed. */
+  notGiven(words: string, place: Place, gather: () => void = () => {}): readonly Accusing[] {
     const { state } = this.eyes;
-    const unless = (texts: readonly string[]) => accusingUnlessGiven(words, place, () => texts) ?? [];
-    const isIn = (all: readonly Accusing[], one: Accusing) =>
-      all.some(({ start, end }) => start === one.start && end === one.end);
-    const answers = this.given.map((one) => ({ ...one, letters: lettersAnswered(state, one.document) }));
-    let left = unless(answers.flatMap(({ letters, text }) => (letters.length === 0 ? [text] : [])));
-    for (const { letters, text } of answers) {
-      if (left.length === 0 || letters.length === 0) continue;
-      const missing = unless([text]);
-      const read = letters.map((letter) => ({ ...letter, missing: unless([letter.words]) }));
-      left = left.filter((one) => {
-        if (isIn(missing, one)) return true;
-        const from = read.filter((letter) => !isIn(letter.missing, one));
-        // Whoever may not see that letter is told that it can't be told.
-        for (const { document } of from) if (document !== null) this.eyes.sees(document);
-        return from.length > 0;
-      });
-    }
-    return left;
+    const given = () => {
+      gather();
+      return this.given;
+    };
+    // Whoever may not see the letter that a reply has the words from is told that it can't be told.
+    return notGiven(state, words, place, given, (letter) => this.eyes.sees(letter)) ?? [];
+  }
+  private isOthers(document: Id<string>): boolean {
+    return isOthers(this.eyes.state, document, this.eyes.action?.action ?? null);
   }
   /** A passage, in the document's own words: a reviewer's comment or a header isn't among them, nor what is hidden. */
   passage(piece: PieceNamed): void {
@@ -290,19 +318,23 @@ function quotableIn(
 export function accusedBeside(eyes: Eyes, words: string): Accuses {
   const place = eyes.state.given.jurisdiction();
   const quotable = new Quotable(eyes);
-  let found = accusingUnlessGiven(words, place, () => []) ?? [];
-  if (found.length > 0 && eyes.action !== null) {
-    quotable.norms(determinationsUnder(actionWhole(eyes.state, eyes.action.action)));
-    found = quotable.notGiven(words, place);
-  }
+  const found = quotable.notGiven(words, place, () => {
+    if (eyes.action !== null) quotable.norms(determinationsUnder(actionWhole(eyes.state, eyes.action.action)));
+  });
   const own = [...(accusingWords(words, place) ?? []), ...forgedIn(words)];
   if (own.length === 0 && quotable.untold && found.length > 0) return null;
   return [...new Set([...found, ...own].map((one) => one.words))];
 }
 
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
-export const wordsAccusing: typeof C.wordsAccusing = (handle, text, quotable) => {
-  const listed = accusingUnlessGiven(text, State.of(handle).given.jurisdiction(), quotable);
+export const wordsAccusing: typeof C.wordsAccusing = (handle, text, quotable, action = null) => {
+  const state = State.of(handle);
+  const given = () =>
+    quotable().flatMap((one): readonly Given[] => {
+      if (typeof one === "string") return [{ document: null, text: one }];
+      return isOthers(state, one.document, action) ? [one] : [];
+    });
+  const listed = notGiven(state, text, state.given.jurisdiction(), given, () => {});
   const forged = forgedIn(text);
   if (forged.length === 0) return listed;
   return [...(listed ?? []), ...forged].sort((one, other) => one.start - other.start || one.end - other.end);
