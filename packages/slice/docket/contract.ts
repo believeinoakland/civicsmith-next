@@ -1521,5 +1521,5 @@ export const docketExpungedUnderHold: (
  *  documents about to be limited to some projects: each filing on one, or that was on one before a redacted copy took
  *  its place, that no member has taken back, since limiting its document would take it out of everybody else's sight,
  *  the subject's own response too. What the published record carries is `slice/publication`'s to say. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const restingReader: (docket: Docket) => RestingReader = restingReaderImpl;

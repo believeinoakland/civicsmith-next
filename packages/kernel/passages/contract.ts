@@ -229,7 +229,7 @@ export const readPassage: (
 
 /** What a package that keeps facts drawn from documents is asked before some of them are restricted: the documents, the
  *  projects they are to be restricted to, and every project of the team, whose scopes may hold what cites a fact. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type LimitAsked = {
   readonly documents: readonly Id<string>[];
   readonly within: readonly Id<string>[];
@@ -239,7 +239,7 @@ export type LimitAsked = {
 /** Answers the ids of what of a package's own, or what cites it, rests on any of the documents by no edge to them and is
  *  seen by somebody who sees none of the projects named; or `null` when that can't be told. It judges no sight, awaits
  *  nothing, and is asked before the restriction is written. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type RestingReader = (
   documents: LimitAsked["documents"],
   within: LimitAsked["within"],
@@ -254,13 +254,13 @@ export type RestingReader = (
  *  Who removes what rests on a document that is gone already asks the same, naming that document and no project. Nothing
  *  is restricted then, so nothing is `hidden`, and `goes` and `loses` say alone that something rests on it. What is gone
  *  itself, though a hold may keep its row, stands as `goneOutside` says. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type StandsOutside = "apart" | "loses" | "goes" | "hidden";
 
 /** Takes a package's hold and what is asked, and returns how any bundle stands by its own sight: `goes` for one of the
  *  documents, `hidden` for one restricted already to none but the projects named or recorded in the scope of one of
  *  them, and `apart` for any other, one not held included. Internal: it applies no sight. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const documentOutside: (hold: RecordHold, asked: LimitAsked) => (bundle: Id<string>) => StandsOutside =
   documentOutsideImpl;
 
@@ -278,7 +278,7 @@ export const goneOutside: (hold: RecordHold, asked: LimitAsked) => (went: readon
 
 /** Answers, of what is asked, how whatever an id names stands with whoever sees none of the projects named: `null` where
  *  that can't be told. A package that keeps rows offers one for its own. It applies no sight. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type OutsideReader = (asked: LimitAsked) => (id: Id<string>) => StandsOutside | null;
 
 /** Takes a package's hold and the readers of how rows stand, each under the prefix of the registered row kind it answers
@@ -287,7 +287,7 @@ export type OutsideReader = (asked: LimitAsked) => (id: Id<string>) => StandsOut
  *  the record holds, given by the composition root. Each is begun as it is first asked, so that one may itself ask what
  *  this returns. A prefix of no registered row kind is a defect and throws when the
  *  reader is asked. Internal: it applies no sight. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const standsOutside: (hold: RecordHold, rows: Readonly<Record<string, OutsideReader>>) => OutsideReader =
   standsOutsideImpl;
 
@@ -305,7 +305,7 @@ export type KeptOnDocuments = { readonly id: Id<string>; readonly on: readonly S
  *  cites it by an edge that is not severed and is seen by somebody who sees none of those projects. What is `hidden`
  *  already counts for nothing. Edges are read in each team-wide scope and in that of each project asked, as
  *  `restrictBundles` reads them, and in the caller's open transaction where there is one. Internal: it applies no sight. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const restingOutside: (
   hold: RecordHold,
   asked: LimitAsked,

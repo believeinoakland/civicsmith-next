@@ -440,6 +440,11 @@ test("an administrator is voted out and not deactivated, and only the last can't
   const two = administered([FOUNDER, inTeam("ana", { administrator: true })], { memory: { leaving: "ana" } });
   assert.ok(has(two, OPS.voteAdministratorRemoval) && has(two, OPS.stepDown));
   assert.ok(!has(two, OPS.deactivateMember));
+  // canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+  assert.equal(two.says("screen.members.reset-other"), 1, "of the other's link, and not of one's own");
+  // canon:6gpj97 — Removing an administrator takes a majority of all administrators
+  const founder = administered([FOUNDER, inTeam("ana", { administrator: true, founder: true })]);
+  assert.ok(!has(founder, OPS.voteAdministratorRemoval) && founder.says("screen.members.founder-stays"));
   const alone = administered([FOUNDER, inTeam("ben", { administrator: true, active: false })]);
   assert.ok(!has(alone, OPS.stepDown) && !has(alone, OPS.voteAdministratorRemoval));
   assert.equal(alone.says("screen.members.last-administrator"), 1);

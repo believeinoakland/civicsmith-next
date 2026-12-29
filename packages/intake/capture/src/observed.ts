@@ -52,7 +52,7 @@ const isHttp = (address: string): boolean => /^\s*http:/i.test(address);
 
 // canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function howItCame(observed: Observation, transport: C.Transport | null): HowItCame {
   const came = cameBy(observed);
   const address = addressOf(observed);

@@ -78,7 +78,7 @@ const personFact = (w: World, person: string, doc: string) =>
 const reason = "Read wrongly.";
 
 export const Cases = casesObject({
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a claim or a person fact naming nothing else goes with the document, and rests on it only by what cites it": async (
     s,
   ) => {
@@ -98,7 +98,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, doc), citing);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a standing claim naming the document, or a line that goes with it, beside something else is left behind": async (
     s,
   ) => {
@@ -116,7 +116,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, doc), [corroborated.id]);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "a line since expunged is not itself left behind, and hides the claim it corroborated from whom it was hidden":
     async (s) => {
@@ -148,7 +148,7 @@ export const Cases = casesObject({
       assert.deepEqual([beside, left, already].map(stands), ["goes", "goes", "hidden"]);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a claim that a line's event hides already is not left behind as the line's own document goes, expunged or held":
     async (s) => {
       const w = await world(s);
@@ -165,7 +165,7 @@ export const Cases = casesObject({
       assert.deepEqual(resting(w, doc), []);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "how a claim or a person fact stands is told by all it names, withdrawn or not": async (s) => {
     const w = await world(s);
     const [doc, elsewhere, hidden] = [document(w), document(w), document(w, true)];

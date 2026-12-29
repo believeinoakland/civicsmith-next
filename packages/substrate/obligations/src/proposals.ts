@@ -276,7 +276,7 @@ export async function openObligationsProposalsRun(
 
 /** Takes a proposal up as the member's own adoption, as proposed, edited or in their own words, checked as a
  *  declaration is checked, the proposal and how it was taken up kept beside the obligation. */
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
 // canon:843ch5 — Who does what with obligations: the member, the system and the assistant
 export async function acceptRun(

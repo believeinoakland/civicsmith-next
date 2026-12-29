@@ -56,7 +56,7 @@ const secret = (w: World, text = "closed session minutes", observed: Observation
   capture(w, digest(text), observed, { restrictedTo: [ANNS] });
 
 export const Cases = casesObject({
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   "a home restricted to projects is told of only to a caller who sees one of them": async (s) => {
     const w = await world(s);

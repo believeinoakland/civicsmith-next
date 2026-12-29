@@ -94,7 +94,7 @@ export const Cases = casesObject({
 
   // canon:047g5p — Re-capturing a held document creates an observation, not a new document
   // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "the same bytes are a second sighting where both are open, or limited alike and brought by one member": async (
     state,
     env,
@@ -117,7 +117,7 @@ export const Cases = casesObject({
     assert.equal(codeOf(gradeOf(w.capturing, cy, mine.document)), "document_unknown");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "bytes the team holds openly are never limited: it is refused, or answered with no arrival": async (state, env) => {
     const w = await started(state, env);
     const open = await w.captured("bo", "a flyer", given());
@@ -143,7 +143,7 @@ export const Cases = casesObject({
     assert.deepEqual([codeOf(within), within.items], ["held_openly", [zip.document]]);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "what is cut or made from a limited document is limited as it is, and held by whoever holds that one": async (
     state,
     env,

@@ -353,7 +353,7 @@ export const rowPlaces: typeof C.rowPlaces = (registers) => {
 
 /** What rests on a document that is to be limited to projects: the kept files with rows taken from it, which are the
  *  whole team's, and what is being kept of it, named by the document it comes from. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const registersResting: typeof C.registersResting = (registers) => {
   const state = State.of(registers);
   return (documents) => {

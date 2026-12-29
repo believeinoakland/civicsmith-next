@@ -1196,6 +1196,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "RegroupUnattributed",
       "RowMalformed",
       "RowOrphaned",
+      "Support",
       "VersionOriginRefused",
       "VersionUndescribed",
     ],

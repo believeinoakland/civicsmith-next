@@ -244,7 +244,7 @@ test("a roster printed surname first throughout is a roster, its names given as 
 });
 
 // canon:8ghvb1 — Undetermined is a first-class answer
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 test("every line of a mixed roster is told in its place: divided, whole, or unread, and so are a chart's and a directory's", () => {
   const j = heldJurisdiction("test-port-ellery");
   const lines = [
@@ -357,7 +357,7 @@ test("a heading that lists what a department does names the organization, and a 
   for (const h of ["Birch, Bo", "Van Dyke, Dick", "Garcia Lopez, Maria"]) assert.equal(organization(h), null, h);
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 test("a line kept whole or unread tells no street or telephone number, and where it may be a street its place alone", () => {
   const lines = [
     "1234 Broadway",
@@ -479,7 +479,7 @@ test("a chart's units and posts are read as labels, a name beside a post only on
   assert.ok(!s.posts.some((x) => x.name === "John Roe"));
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 test("neither reader reads or emits a phone number, street address or e-mail address; a row carrying one is read without it", () => {
   const text = [
     "Staff Roster",
@@ -568,7 +568,7 @@ test("two roster readings compare by row: the real revision's departures, arriva
 });
 
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 test("a header's columns are named from the jurisdiction's header words, contact columns as contact, and no row is read", () => {
   const r = cols(rosterColumns(["Full Name", "Organization", "Terms"], FIRST));
   assert.equal(r.roster, true);
@@ -621,7 +621,7 @@ test("a header's columns are named from the jurisdiction's header words, contact
 });
 
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 test("a held roster table is read through its columns' roles in place: a contact or unnamed column is never read", () => {
   const t = readRosterTable(
     {
@@ -650,7 +650,7 @@ test("a held roster table is read through its columns' roles in place: a contact
 });
 
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 test("of a roster's address its town, postal code, neighborhood and district are kept, and nothing of the street", () => {
   const t = readRosterTable(
     {
@@ -683,7 +683,7 @@ test("of a roster's address its town, postal code, neighborhood and district are
   assert.doesNotMatch(JSON.stringify(t.rows), /quay|oak lane|apt|1234/i);
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 test("a roster's cells keep no telephone number or street address in any of the writings the view's finder knows", () => {
   const written = ["(510) 555\u20130100", "510 - 555 - 0101", "510-555-0107/0108", "123 1/2 Main St", "9 elm street"];
   const rows = written.map((w) => ["Ann Lee", `Analyst ${w}`]);
@@ -731,7 +731,7 @@ test("a row with no name and no employee id gives nothing, and an object row is 
   ]);
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 test("a phone number in any numbering plan is left unread, in a roster line, a table cell and a directory line", () => {
   const phones = ["+44 20 7946 0958", "555 1234", "(510) 555 1234", "+1-510-555-0101", "+33 1 42 68 53 00"];
   const r = roster(synth(phones.map((p, i) => `Jane${"abcde"[i]}a Doe${"abcde"[i]}b ${p}`).join("\n")));

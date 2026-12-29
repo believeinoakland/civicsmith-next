@@ -249,7 +249,7 @@ export async function openMoneyProposalsRun(
 /** Takes a proposal up as the member's own act, as proposed, edited, or in the member's own words: a fact through the
  *  checks `recordFact` makes, read by a machine and marked so; an inclusion through `actInSet`'s; the act and
  *  the uptake in one transaction. */
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 // canon:j63jg6 — Who does what in money: the member, the system and the assistant
 export async function acceptMoneyProposalRun(
   state: MoneyState,

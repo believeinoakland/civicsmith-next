@@ -962,7 +962,7 @@ export const ACTS = {
   give_copy_part: ["Give a part of the list of contents", "It is taken in and compared with the fingerprint you gave."],
   judge_copy: ["Check the whole copy", "You are told whether anything is missing or was changed."],
   let_first_in: [
-    "Let the first administrator in",
+    "Let an administrator in",
     "A link is made with which this administrator sets a password. It is shown once.",
   ],
   write_copy_page: ["Put back a page", "Its rows are written as they were."],
@@ -1559,7 +1559,7 @@ export const WARNED_ACTS = {
   ],
   expunge_member_words: [
     "Remove what was written about this member for good",
-    "The reasons given each time they were deactivated or removed as an administrator, and with each vote to remove them, are destroyed. What was done, by whom and when, stays. This can never be undone.",
+    "The reasons given each time they were deactivated or removed as an administrator, and with each vote to remove them, are destroyed. The reasons given in a vote that is still open stay until it is over. What was done, by whom and when, stays. This can never be undone.",
   ],
   expunge_words: [
     "Remove these words for good",

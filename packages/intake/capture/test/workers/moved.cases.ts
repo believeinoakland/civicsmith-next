@@ -257,7 +257,7 @@ export const Cases = casesObject({
     value(did.move(page.document, "verified"));
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "documents are limited all or none, and never what was public or what others rest on": async (state, env) => {
     const w = await started(state, env);
     const ann = await w.as("ann");
@@ -294,7 +294,7 @@ export const Cases = casesObject({
     assert.throws(() => did.pass(actor("ann"), other.document), TypeError);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a file cut from a public archive can't be limited once that archive is gone either": async (state, env) => {
     const w = await started(state, env);
     const ann = await w.as("ann");
@@ -314,7 +314,7 @@ export const Cases = casesObject({
     assert.equal(codeOf(acting(w, ann).limit([copy.document], [TIPS])), "public_not_limited");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "an open redacted copy is limited with its original, whoever holds the copy": async (state, env) => {
     const w = await started(state, env);
     const [ann, bo] = [acting(w, await w.as("ann")), acting(w, await w.as("bo"))];

@@ -688,7 +688,7 @@ export const Cases = casesObject({
     },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "an amount in a table's row goes with the document the table was read from, and is in it": async (state, env) => {
     const w = await world(state, env);
     const { one } = await w.apart();
@@ -918,7 +918,7 @@ export const Cases = casesObject({
     assert.deepEqual(w.keeps(LEAK), []);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a document that a member's conflict stands on cannot be limited to some; one that a machine alone found can": async (
     state,
     env,
