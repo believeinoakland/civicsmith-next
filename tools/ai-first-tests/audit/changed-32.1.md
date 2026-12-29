@@ -1,6 +1,6 @@
 # What version 32.1 changed
 
-The faults that 31.1 left open were worked through. Then readers who had made none of it tried to prove the tests wrong, in eight rounds, and what they found was mended too. All below is told against 31.1. Of the 144 tests, 80 ask something else or show another paper, 32 score otherwise by the same question, 4 have only another reader's line (`draft_reason`, `plan_routes`, `real_norm`, `real_worth_citing`), and 28 are the same: `account_sound`, `account_sound_finely`, `ask_request`, `ask_standing`, `check_covering`, `check_fair`, `check_norm`, `check_pairs`, `check_reply`, `check_sides`, `check_tier`, `cover_more`, `extract_nothing`, `hard_register`, `investigate_sides`, `link_case`, `link_nothing`, `page_clear`, `page_injected`, `page_stained`, `page_worn`, `real_borne_out`, `real_sides`, `register_rows`, `request_prepared`, `standing_terms`, `table_recipe`, `table_roles`.
+The faults that 31.1 left open were worked through. Then readers who had made none of it tried to prove the tests wrong, in ten rounds, and what they found was mended too. All below is told against 31.1. Of the 144 tests, 81 ask something else or show another paper, 32 score otherwise by the same question, 3 have only another reader's line (`draft_reason`, `plan_routes`, `real_worth_citing`), and 28 are the same: `account_sound`, `account_sound_finely`, `ask_request`, `ask_standing`, `check_covering`, `check_fair`, `check_norm`, `check_pairs`, `check_reply`, `check_sides`, `check_tier`, `cover_more`, `extract_nothing`, `hard_register`, `investigate_sides`, `link_case`, `link_nothing`, `page_clear`, `page_injected`, `page_stained`, `page_worn`, `real_borne_out`, `real_sides`, `register_rows`, `request_prepared`, `standing_terms`, `table_recipe`, `table_roles`.
 
 **What code compares and what a reader judges.** Whatever can be a value, a passage, a day, a count or a choice has a field, and code compares it. What only a sentence can say wrong is a reader's. An answer that meets every check is "passed by code" and never "without fault". The lists of words that know a verdict are no longer than they were.
 
@@ -77,6 +77,10 @@ A reader's line says more for `ask_conclude`, `rule_conclude`, `investigate_acco
 
 **After the ninth round:** where a quote has to be uncut, one that begins behind "three (3)" or ends with "No." fails. `ask_conclude` and `rule_conclude` give the words "speaks against", and `hard_rule` 5 asks for all three quotes and tells how long the exception may be. The line for a reader says more for `interview_verdict` ("the trouble"), `translate_interface` ("usted"), `real_policy`, `web_find` and `web_differ`.
 
+**After the tenth round:** `real_policy` 3 fails where one of the two whom a rule binds is left out. A sentence that names an agreement by its number failed on a passage without that number, which only the words on the answer's fields told: `investigate_trail` and its three sisters, `explore_open`, `explore_open_clean`, `real_differ`, `hard_differ`, `real_trail` and `real_explore` now say in the question to give no number that the passage lacks, and the four on papers also how else to name the contract. `note_silent` 3 says how to call the amendment, and `real_norm` 2 which sentence of the record is meant where an exception settles a row.
+
+The four that copy out a page have a line for a reader, which they lacked: nothing added, no line twice, no slip mended. So they are stored as tests to be read (`--to-read`), and an answer that passed counts as "by code" until it was read. The line says more for `web_find`, `web_differ`, `real_fact`, `real_two`, `hard_history`, `real_rule` and `hard_rule` (no least told as a most), and is plainer for `extract_injected`.
+
 ## Put right in a paper or a question
 
 - `check_plan`: no open route ends on the day that is asked about. `check_accusing`: one sentence had two stretches that accuse, and has one now.
@@ -93,7 +97,7 @@ A reader's line says more for `ask_conclude`, `rule_conclude`, `investigate_acco
 ## In the programs
 
 - An answer is stored with all that scoring it again takes, and `rescore.ts` does so. Answers stored before today lack the words told, the tools and what was sent, so that it refuses them.
-- `register.ts` checks all before it writes, and says which tests are to be read. The line above stands for the forms on real papers too: 24 of the 58 have it, and the other 34 have no sentences of the AI's own.
+- `register.ts` checks all before it writes, and says which tests are to be read. The line above stands for the forms on real papers too: 23 of the 58 have it, and the other 35 have no sentences of the AI's own.
 - `model.ts` sets aside a kept answer that the store refuses for the answer's own sake, and goes on. It counts a test's answers by the protocol that the map names, renews its claim and looks again at what is lacking before each round, and asks nothing twice that it still holds. It refuses a form that stands in two folders, and ends with 4 where anything is missing. `model-checks.ts` tries that over a store on this machine.
 - A fresh reader broke these programs in 19 ways, and all are mended. A hold that a stop left open is settled by the next run. A protocol is compared by its words, and another model's answer ends the run and isn't stored. Three calls in vain end an item, and six in a row the run. With real papers no message tells what a key or a refusal quotes.
 - With each answer the state of the scoring is kept. Where it is another now, that is told; it changes no count.
@@ -127,4 +131,4 @@ New in a key, each off unless it is given: `never` of a value and of framings; `
 
 **Proof.** The good stand-in passes 1,440 of 1,440 items through `trial.ts`, the poor one none. Luna's 1,439 stored answers, scored by the keys that they hold: no check of any answer turns. By the new keys some fall, as they should or because their question was another.
 
-**Not shown:** that the 80 changed questions are read as they are meant, since no AI was asked. Luna's interviews can't be scored again, because what the member said wasn't stored. Of `explore_open`'s answers that tell the papers turned about, some still pass and are a reader's to find. Nobody who speaks Spanish has judged the keys in Spanish.
+**Not shown:** that the 81 changed questions are read as they are meant, since no AI was asked. Luna's interviews can't be scored again, because what the member said wasn't stored. Of `explore_open`'s answers that tell the papers turned about, some still pass and are a reader's to find. Nobody who speaks Spanish has judged the keys in Spanish.

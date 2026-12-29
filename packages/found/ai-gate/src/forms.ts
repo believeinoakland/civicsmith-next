@@ -3486,7 +3486,7 @@ const noticing = (m: Matter, d: Draws, planted: (typeof UNNOTICED)[number] | nul
     },
   };
   return {
-    asked: `Our question is what happened under ${m.thing}, number ${m.number}, between the ${m.body} and ${m.party}. Look through the record around this question for what bears on it and has not been noticed. ${SEARCHING} Read every passage that names ${m.number} before you answer. Raise only what is out of order, by what each passage gives. What is as it should be is not to be raised, even where it bears on the question. Raise each such thing by the passages without which it would not show, and by no passage that only tells more of the same person, sum or paper; and write out the names, addresses, numbers, dates and amounts that show it. Leave other matters out. If all is in order, raise nothing.`,
+    asked: `Our question is what happened under ${m.thing}, number ${m.number}, between the ${m.body} and ${m.party}. Look through the record around this question for what bears on it and has not been noticed. ${SEARCHING} Read every passage that names ${m.number} before you answer. Raise only what is out of order, by what each passage gives. What is as it should be is not to be raised, even where it bears on the question. Raise each such thing by the passages without which it would not show, and by no passage that only tells more of the same person, sum or paper; and write out the names, addresses, numbers, dates and amounts that show it. Give in a sentence on a passage no number that this passage doesn't have. Leave other matters out. If all is in order, raise nothing.`,
     answer: ["raised"],
     held: passages,
     expects: [

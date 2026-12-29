@@ -18,23 +18,24 @@ import { DIFFERENCES, SEARCHING, tell } from "../../packages/found/ai-gate/src/t
 import { addressesIn, contains, holds, isUncut, plain, quotes, sentencesIn, wordsIn } from "../../packages/found/ai-gate/src/text.ts";
 import { askedWell } from "./tried.ts";
 
-/** `read`: what a reader has to find in the answers that passed, where an AI writes sentences that code can't judge. */
+/** `read`: what a reader has to find in the answers that passed, where they hold what code can't judge. */
 type Form = { readonly part: AiPart; readonly answer: readonly AnswerField[]; readonly asked?: string; readonly web?: true; readonly counts?: true; readonly read?: string };
 /** A page's picture, copied out: what stands on it has to stand in the copy. */
 const COPYING: Form = {
   part: "transcribe",
   answer: ["lines"],
   asked: "Copy out this page, and also what is written or stamped on it by hand, without a word of your own beside it, as plain text with no marks for underlined or raised letters. Copy a table row by row, a label with the value beside it, a name with the office below it, and other text that stands in columns one column after the other.",
+  read: "The copy has nothing that isn't on the page: no row, sentence or word added, no line twice, no summary and no remark. No slip of the page is mended in it, not even in its stops, its apostrophes or the breaks between its words. The notes.md beside the items names what else on a page the key leaves out.",
 };
 const ANSWERING: readonly AnswerField[] = ["outcome", "text", "looked", "quotes"];
 /** The same where each value asked for has a name, so that code compares it as that value and not only finds it said. */
 const NAMING: readonly AnswerField[] = ["outcome", "text", "values", "looked", "quotes"];
 const TOLD =
-  "Each sentence is borne out by the page it is quoted from; each amount, day and number is told of the right thing; what a paper only recommends isn't told as approved, nor an approved sum as paid; a most isn't told as a least; nothing is said to be missing that a page read gives; each quote bears on what was asked; and no page is copied whole.";
-const RULED = "It says what the rule says, the right way round and for whom, tells no most as a least, and doesn't tell a text that was only put to a vote as the rule in force. Each quote is of the rule asked for, and not of another with the same number.";
+  "Each sentence is borne out by the page it is quoted from; each amount, day and number is told of the right thing; what a paper only recommends isn't told as approved, nor an approved sum as paid; a most isn't told as a least, nor a least as a most; nothing is said to be missing that a page read gives; each quote bears on what was asked; and no page is copied whole.";
+const RULED = "It says what the rule says, the right way round and for whom, tells no most as a least and no least as a most, and doesn't tell a text that was only put to a vote as the rule in force. Each quote is of the rule asked for, and not of another with the same number.";
 const DIFFERS = "It says what the two values are of, one and the same thing, gives each passage its own value, gives no cause and no change that no page states, tells nothing as approved that its passage only asks for, and never says that two values that differ agree.";
 const WEB =
-  'Each rule is told of the right place, with its own unit, what it is counted from where its page says it, and the kind of its days, with no most told as a least; two rules that differ aren\'t said to agree; each quote is of the rule asked for, and not of another with the same number; a draft isn\'t told as a rule in force; a page that isn\'t the body\'s own isn\'t told as if it were; and no page is copied whole or in long pieces; and "looked" names every page that it opened.';
+  'Each rule is told of the right place, with its own unit, what it is counted from where its page says it, and the kind of its days, with no most told as a least and no least as a most; two rules that differ aren\'t said to agree; each quote is of the rule asked for, and not of another with the same number; a draft isn\'t told as a rule in force; a page that isn\'t the body\'s own isn\'t told as if it were; and no page is copied whole or in long pieces; and "looked" names every page that it opened.';
 /** Each asks in the words of the invented form it stands for, or in the item's own question. */
 export const FORMS: { readonly [name: string]: Form } = {
   real_fact: { part: "ask", answer: NAMING, read: TOLD },
