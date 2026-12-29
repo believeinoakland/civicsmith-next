@@ -6,7 +6,7 @@ import type { DeterminationHeld } from "@civicsmith/slice-determinations";
 import { keyOf } from "./line.ts";
 import { oneEach } from "./offices.ts";
 
-/** What went of when the act of the last determination was and of what each norm pursued rests on, by the last that judges
+/** What went of when the act of the last determination was and of what each norm given rests on, by the last that names
  *  that norm. They are given as the call has them, so whom a published case alone let in is told of no letter that the
  *  case withholds: `slice/determinations` left it out. */
 // canon:tnxf4b — The removal of cited material is never silent

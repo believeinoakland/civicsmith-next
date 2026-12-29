@@ -16,9 +16,9 @@ import { markOf, note } from "./noted.ts";
 import { eachNotedOf, notedOf } from "./noted-row.ts";
 import { onceHeld } from "./once.ts";
 import { outcomeOf, workingOf } from "./outcome.ts";
-import { bearingOnAny, normShown } from "./reading.ts";
+import { bearingOnAny, documentsHad, normShown } from "./reading.ts";
 import { type Pair, pairNamed, pairNow, spellingsOf } from "./spelling.ts";
-import { State } from "./state.ts";
+import { idOf, State } from "./state.ts";
 import { HAD } from "./tables.ts";
 import { type ActDay, actDay, documentsIn, normTold, zoneOf } from "./then.ts";
 import { accept, refuse } from "./values.ts";
@@ -58,6 +58,12 @@ export const keepNorms: typeof C.keepNorms = (handle, tx, of) => {
     const pair = pairFrom(state, one);
     if (notedOf(state, pair) === null) note(state, own, pair, { by: null, did: false });
   }
+};
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+export const noteNorms: typeof C.noteNorms = (handle, tx, of) => {
+  const state = State.of(handle);
+  const own = joinTransaction(tx, state.given.store);
+  for (const one of of) note(state, own, pairFrom(state, one), { by: null, did: false });
 };
 
 /** Whether a norm may be named in a project by the documents its words lie in; one of which only the citation is held
@@ -118,10 +124,14 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
     const pair = pairFrom(state, one);
     const working = workingOf(state, within, pair);
     const reads = outcomeOf(working);
+    const rests = [...new Set([pair.norm, ...bearingOnAny(working)])];
     return {
       reads,
       wasBroken: reads === BROKEN || wasBroken(state, pair),
-      toldToAll: tellsProject(state, pair.project, [pair.norm, ...bearingOnAny(working)]),
+      noted: eachNotedOf(state, pair).map(({ outcome }) => outcome as C.NormHeld["noted"][number]),
+      rests: rests.map(idOf),
+      rested: documentsHad(state, working).map(idOf),
+      toldToAll: tellsProject(state, pair.project, rests),
       mark: markOf(state, working),
     };
   };
