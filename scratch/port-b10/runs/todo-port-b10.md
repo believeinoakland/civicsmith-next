@@ -13,3 +13,7 @@
 - 1154 (analysis tool): 1a0bcab50 read by me, sound; reader resumed: no search/list for recipe work (vq7txc). Then read that commit, land with n1jr9mq6e
 - 1155 (unit 3) READ, 627cfe85f read by me; lands behind 1152 (land-1155.log). Design 7 STARTED -> p19/b10-sharing/design.md; then another reads it
 - 1154 READ (8d27bec22 by me), lands behind 1155 (land-1154.log)
+- design 7 WRITTEN; reader STARTED -> p19/b10-sharing/read.md. 7a builds after 1150 and unit 2 are on main
+- packets-b = 1158 READ by me, sound; lands behind 1154 (land-packets.log)
+- unit 2 built 6697f3024, PR opened, reader STARTED -> p19/b10-reset-link/read.md; question on ordinary member made admin: to raise in viewer
+- q5h88f6cz raised (rhk8yx). Design 7 READ; 7a builder STARTED (sm-b10-sharing on top of reset-link); 7b after it, in slice/watches
