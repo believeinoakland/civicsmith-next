@@ -48,3 +48,4 @@
 - Bob 29 Dec: refresh cleanly. Closing: third worker told to stop; handover PR; successor Port B #12
 - handover PR opened, reader STARTED; then merge, save, start #12, tell Arch + Port #32, stop
 - 1211 PUSHED with 1228 (mend) + 1219 inside; 1219 closed; ci runs; ids in b11-plans/ids.txt
+- 1230 READ, lands
