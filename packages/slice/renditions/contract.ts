@@ -635,6 +635,8 @@ export const soldTextAskable: (renditions: Renditions, ctx: CallContext, documen
 //                       as fetched, meanwhile                           document then asks
 //   standing          the same, once it stands                        none: made anew, cleaned or not, when next asked
 //                                                                       for; what a case stated of it lapses
+//   standing          it was made before its text was read from its   what a case stated of it lapses, and another is
+//                       own file                                        made when next asked for
 //   any               its document goes out of use, or is expunged,   as any other copy, above
 //                       or a team's copy is put back
 
@@ -755,7 +757,8 @@ export type CarriageStated = {
 };
 
 /** Takes the handle, what a prepared case states of its documents and the instant it was prepared, and returns those of
- *  which that no longer holds: whose copy now is another, or stands no more, or was another at any time since, a mark
+ *  which that no longer holds: whose copy now is another, or stands no more, or is a covered one from before its text
+ *  was read from its own file, or was another at any time since, a mark
  *  having been made or withdrawn though the copy is again the one stated; whose archive is stated and may not travel
  *  now; that are out of use or are held no more; or of which it cannot be told, as that of an archive nobody was told
  *  may travel (`carry`). Whether what a case covers was decided anew since is for whoever keeps those decisions. It is

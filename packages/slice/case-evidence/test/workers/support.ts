@@ -137,16 +137,24 @@ export async function lookThrough(w: World, draft: string, document: string, not
   });
 }
 
-/** Leaves the look through a document as the release before kept one in which an area was marked, and brings the looks to
- *  what this one keeps. */
-export function markedByAreaBefore(w: World, document: string): void {
+/** Leaves the look through a document as the release before kept one in which an area was marked, or a place on a PDF's
+ *  page covered, and brings the looks to what this one keeps. */
+export function lookedBefore(w: World, document: string, is: "area" | "page"): void {
   const { name } = C.CASE_EVIDENCE_PACKAGE;
   const by = { producedBy: { component: name, version: "0.0.1" }, actor: actor("ann") } as Attribution;
-  const area = JSON.stringify([{ what: "phone_number", place: { at: "area", page: 0, box: [0, 0, 90, 20] } }]);
+  const area = [{ what: "phone_number", place: { at: "area", page: 0, box: [0, 0, 90, 20] } }];
+  const extent = { kind: "pdf-page", ref: "page 1", page: 0, rect: [0, 0, 90, 20] };
+  const covers = JSON.stringify(is === "area" ? area : [{ what: "phone_number", place: { at: "extent", extent } }]);
+  const marked = JSON.stringify(is === "area" ? area : []);
   const store = projectStore(w.holds(C.CASE_EVIDENCE_PACKAGE).store, TIPS);
   value(
     transact(store, by, (tx) => {
-      value(run(tx, sql`UPDATE ${LOOK} SET marked = ${area} WHERE project = ${TIPS} AND document = ${document}`));
+      value(
+        run(
+          tx,
+          sql`UPDATE ${LOOK} SET marked = ${marked}, covers = ${covers} WHERE project = ${TIPS} AND document = ${document}`,
+        ),
+      );
       for (const statement of LOOK.migrations[1]?.statements(LOOK as never) ?? []) value(run(tx, statement));
       return { ok: true, value: true } as const;
     }),

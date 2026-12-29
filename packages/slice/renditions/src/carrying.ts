@@ -9,6 +9,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { CONTENT_PAGE_MAX, materialHeld } from "@civicsmith/slice-content";
 import type { CarriageStated, Carried, ContainerCarried, CoverUnmade, Renditions, ToCover } from "../contract.ts";
 import { copyOf } from "./copies.ts";
+import { hasText } from "./covered-text.ts";
 import { coverUnlessRegister, placesKey } from "./covering.ts";
 import { archivesOf, captureOf, type FileIs, fileIs, isSupplied, isUsed, lookAt } from "./kinds.ts";
 import { isMarkedSince, standsAt } from "./marks.ts";
@@ -378,7 +379,11 @@ function isLapsed(state: RenditionsState, { document, copy, container }: Carriag
   const is = fileIs(state, document);
   if (is === null) return true;
   if (is === "photo" && isMarkedSince(state, document, since)) return true;
-  if (copy !== null) return container !== null || copyOf(state, document, { digest: copy }) === null;
+  if (copy !== null) {
+    const stands = copyOf(state, document, { digest: copy });
+    // A covered copy from before its text was read from its file may hold what is covered: another is made in its place.
+    return container !== null || stands === null || (stands.is === "covered" && !hasText(state, document, copy));
+  }
   if (is === "photo" || isSupplied(state, document)) return true;
   return container !== null && !mayTravel(state, document, container);
 }

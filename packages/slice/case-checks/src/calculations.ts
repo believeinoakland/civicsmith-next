@@ -270,9 +270,9 @@ function inputStated(
 }
 /** Whether the case shows, of a document a table was read from, all that the table tells. Of a copy in which something
  *  is covered it does where the cells of each row stand together in one line of the copy's own text, but for what the
- *  table left out itself; and where more of the line is covered than that, a short number of the row isn't told by the
- *  same number in the line, which may be another cell's: a house number that is somebody's age too. Of one that still
- *  waits for something, how it will travel isn't known, and it does not. */
+ *  table left out itself; and where more of a line is covered than that, which may be the row's, a short word or number of
+ *  the row isn't told by the same in that line or another, which may be another cell's: a house number that is somebody's
+ *  age too. Of one that still waits for something, how it will travel isn't known, and it does not. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 function showsRows(making: Making, document: Id<string>, table: TableInput): boolean {
@@ -284,21 +284,26 @@ function showsRows(making: Making, document: Id<string>, table: TableInput): boo
   const read = coveredText(making.state.given.renditions, making.ctx, document, travels.copy);
   if (!read.ok) return false;
   const lines = read.value.units.flatMap(({ text }) => text.split("\n"));
-  const rows = table.rows as readonly Readonly<Record<string, unknown>>[];
-  return rows.every((row) => {
-    const told = Object.values(row).flatMap((cell): readonly unknown[] =>
-      typeof cell === "string" ? piecesOf(cell) : [cell],
-    );
-    const [leftOut, hasShort] = [told.length - Object.values(row).length, told.some(isShort)];
-    return lines.some(
-      (line) =>
-        told.every((piece) => piece === null || line.includes(String(piece))) &&
-        !(hasShort && line.split(COVERED_MARK).length - 1 > leftOut),
-    );
+  const rows = (table.rows as readonly Readonly<Record<string, unknown>>[]).map((row) => {
+    const cells = Object.values(row);
+    const told = cells.flatMap((cell): readonly unknown[] => (typeof cell === "string" ? piecesOf(cell) : [cell]));
+    return { told: told.filter((piece) => piece !== null).map(String), leftOut: told.length - cells.length };
+  });
+  const most = rows.reduce((n, { leftOut }) => Math.max(n, leftOut), 0);
+  const marksIn = (line: string): number => line.split(COVERED_MARK).length - 1;
+  const covered = lines.filter((line) => marksIn(line) > most);
+  return rows.every(({ told, leftOut }) => {
+    const long = told.filter((piece) => !isShort(piece));
+    const hasShort = long.length < told.length;
+    if (hasShort && covered.some((line) => long.every((piece) => line.includes(piece)))) return false;
+    return lines.some((line) => told.every((piece) => line.includes(piece)) && !(hasShort && marksIn(line) > leftOut));
   });
 }
-/** Whether it is a number so short that others may be the same: a house number, or an extension. */
-const isShort = (piece: unknown): boolean => /^\d{1,6}[a-z]?$/i.test(String(piece).trim());
+/** Whether it is so short that others may be the same: a house number, a unit or an extension. */
+function isShort(piece: string): boolean {
+  const { length } = piece.replace(/[^\p{L}\p{N}]/gu, "");
+  return length > 0 && (length <= 2 || (length <= 6 && /\d/.test(piece)));
+}
 /** What a cell says around a number or an address that was left out of it. */
 const piecesOf = (cell: string): readonly string[] =>
   cell.split(PHONE_LEFT_OUT).flatMap((part) => part.split(ADDRESS_LEFT_OUT));

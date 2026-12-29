@@ -304,10 +304,31 @@ function placeIn(m: GlyphMap, letters: string | null): number | undefined {
   return m.platform === 0 || m.encoding !== 0 ? one.codePointAt(0) : undefined;
 }
 
-/** Whether a program's place is that of another code, for other letters, in a font that names none: what stands there may
+/** By each code shown before, the place in one of a program's maps where a reader finds its letter: by its name, where the
+ *  font names it and the map has it, and else by the code; null for one that another of the maps has by its name. */
+type Homes = ReadonlyMap<number, number | null>;
+function homesIn(use: Cut, maps: readonly GlyphMap[], m: GlyphMap, isNamed: boolean): Homes {
+  const named = (one: GlyphMap, letters: string | null): number | null => {
+    const place = isNamed ? placeIn(one, letters) : undefined;
+    return place !== undefined && one.glyphs.has(place) ? place : null;
+  };
+  return new Map(
+    [...use.before].map(([code, { letters }]) => {
+      const isElsewhere = maps.some((one) => named(one, letters) !== null);
+      return [code, named(m, letters) ?? (isElsewhere ? null : code)];
+    }),
+  );
+}
+/** Whether a map's place is where a reader finds the letters of another code, and not this one's: what stands there may
  *  be a letter that went, and the copy's program would still tell of it. */
-const isAnothers = (use: Cut, place: number, code: number, isNamed: boolean): boolean =>
-  !isNamed && use.before.has(place) && use.before.get(place)!.letters !== use.before.get(code)!.letters;
+const isAnothers = (use: Cut, homes: Homes, place: number, code: number): boolean =>
+  place !== homes.get(code) &&
+  [...homes].some(
+    ([other, home]) =>
+      home !== null &&
+      (home === place || home + 0xf000 === place) &&
+      use.before.get(other)!.letters !== use.before.get(code)!.letters,
+  );
 
 // The maps of a simple font's program by the codes its letters have now, and the glyphs they lead to, by their letters.
 // A font that names its letters is read by these names, and by its codes where a map has none of them; any other by its
@@ -320,12 +341,13 @@ function mapsBy(
   const glyphs: number[] = [];
   const maps = parts.maps.map((m) => {
     const now = new Map<number, number>();
+    const homes = homesIn(use, parts.maps, m, isNamed);
     const put = (at: number, glyph: number | undefined): void => {
       if (glyph !== undefined && !now.has(at)) now.set(at, glyph);
     };
     const places = [...use.after].map((code) => {
       const place = placeIn(m, use.before.get(code)!.letters);
-      const isIts = place !== undefined && !isAnothers(use, place, code, isNamed);
+      const isIts = place !== undefined && !isAnothers(use, homes, place, code);
       return { code, place, glyph: isIts ? m.glyphs.get(place) : undefined };
     });
     const byName = (): void => {
@@ -336,7 +358,7 @@ function mapsBy(
     for (const { code, place, glyph } of places) {
       if (isNamed && glyph !== undefined) continue;
       for (const past of [0, 0xf000]) {
-        const own = m.glyphs.get(past + code);
+        const own = isAnothers(use, homes, past + code, code) ? undefined : m.glyphs.get(past + code);
         put(past + use.to(code), own);
         // A letter that only its code told may be named now.
         if (isNamed && use.isRenumbered && place !== undefined) put(place, own);
@@ -376,13 +398,15 @@ async function cutSimple(
       return;
     }
     const kept = new Set<number>();
-    for (const code of use.after) {
-      const { letters } = use.before.get(code)!;
-      for (const m of parts.maps)
+    for (const m of parts.maps) {
+      const homes = homesIn(use, parts.maps, m, isNamed);
+      for (const code of use.after) {
+        const { letters } = use.before.get(code)!;
         for (const c of [code, 0xf000 + code, oneOf(letters ?? "")?.codePointAt(0), placeIn(m, letters)]) {
-          const glyph = c === undefined || isAnothers(use, c, code, isNamed) ? undefined : m.glyphs.get(c);
+          const glyph = c === undefined || isAnothers(use, homes, c, code) ? undefined : m.glyphs.get(c);
           if (glyph !== undefined) kept.add(glyph);
         }
+      }
     }
     const cut = emptyGlyphs(parts, kept);
     next.FontFile2 = ref(g.add(await compressed({ ...file.dict, Length1: cut.length }, cut)));

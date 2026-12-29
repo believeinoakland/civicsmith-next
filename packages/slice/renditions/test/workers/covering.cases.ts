@@ -560,6 +560,12 @@ export const Cases = casesObject({
       const states = (copy: Sha256Hex | null) => [{ document: id(second), copy, container: null }];
       assert.deepEqual(carriageLapsed(w.renditions, states(covered.copy.digest), since), []);
       assert.deepEqual(carriageLapsed(w.renditions, states(sha256("another")), since), [second]);
+      // One from before a copy's text was read from its file has none.
+      const texts = w.state.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%slice_renditions%_covered_text'")
+        .one();
+      w.state.storage.sql.exec(`DELETE FROM "${texts.name}" WHERE document = ?`, second);
+      assert.deepEqual(carriageLapsed(w.renditions, states(covered.copy.digest), since), [second]);
       w.files.down = true;
       const page: ToCover = {
         what: "home_address",

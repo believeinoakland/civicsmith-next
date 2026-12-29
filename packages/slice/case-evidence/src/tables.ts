@@ -116,7 +116,8 @@ export const KNOWS_WORDS = table("knows_words", ["project", "act"], (t) => [
 /** `reading` is the reading of the document the member looked at; `not_personal` the keys of what they said is no
  *  person's, `marked` the places they covered besides, and `covers` every place the case covers by this look. A
  *  look from before each number and address that a machine read asked for an area of its own may leave one readable where
- *  an area was marked: it lost its `reading`, so that it counts no more, and the document is looked through again. */
+ *  an area was marked, or where the same was covered in the words of a PDF's page, whose picture may show it once more:
+ *  it lost its `reading`, so that it counts no more, and the document is looked through again. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const LOOK = table(
   "look",
@@ -125,7 +126,14 @@ export const LOOK = table(
     sql`CREATE TABLE ${t} (project TEXT NOT NULL, act INTEGER NOT NULL, draft TEXT NOT NULL, document TEXT NOT NULL, reading TEXT NOT NULL, not_personal TEXT NOT NULL, marked TEXT NOT NULL, covers TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (project, act)) WITHOUT ROWID`,
   ],
   {
-    migrations: [{ step: 2, statements: (t) => [sql`UPDATE ${t} SET reading = '' WHERE marked LIKE '%"at":"area"%'`] }],
+    migrations: [
+      {
+        step: 2,
+        statements: (t) => [
+          sql`UPDATE ${t} SET reading = '' WHERE marked LIKE '%"at":"area"%' OR covers LIKE '%"kind":"pdf-page"%'`,
+        ],
+      },
+    ],
   },
 );
 /** `form` is over what a timestamp was asked: the file's `own` digest or the `sealed` one; `due` is when one that was

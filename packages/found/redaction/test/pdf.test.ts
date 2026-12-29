@@ -1076,6 +1076,14 @@ test("a letter that went is in no program of a font that names none, though its 
   assert.deepEqual(await squaresAt(kept.bytes, [0x21, 0x22, 0x23]), [0, 0, 4]);
 });
 
+test("a letter that went is in no program of a font that names its letters, though its place is the code of one that stays", async () => {
+  // In the Macintosh's encoding the accented letter that went stands where Windows' has the quote mark that stays.
+  const content = "BT /F1 10 Tf 131.1 700 Td (J\\355) Tj 0 -100 Td (A\\222\\351) Tj ET";
+  const fonts = own("/WinAnsiEncoding", squares(1, 0, [0x41, 0x4a, 0x92, 0xd5, 0x8e]));
+  const r = copied(await redactFile(pages([{ content }], fonts), [NAME]));
+  assert.deepEqual(await squaresAt(r.bytes, [0x41, 0x4a, 0x92, 0xd5, 0x8e]), [2, 0, 0, 5, 6]);
+});
+
 test("a font numbered anew names the letters that its encoding had by their codes alone, and a joined letter keeps its glyph", async () => {
   // The name is of codes 1 and 2, and "AB" and a joined "fi" follow, so that all came in the order of their codes.
   const encoding = "<</Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [1 /J /K 150 /fi]>>";

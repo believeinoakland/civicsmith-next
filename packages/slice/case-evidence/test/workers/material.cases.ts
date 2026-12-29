@@ -19,7 +19,7 @@ import { analysisOf } from "@civicsmith/world/substrate-analysis";
 import { draftOn, findingsOf } from "@civicsmith/world-drafts";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import * as C from "../../contract.ts";
-import { account, finding, lapsed, lookThrough, markedByAreaBefore, on, pinned, reachOf } from "./support.ts";
+import { account, finding, lapsed, lookedBefore, lookThrough, on, pinned, reachOf } from "./support.ts";
 import { evidenceOf, world } from "./world.ts";
 
 type Told = Extract<C.MaterialHere, { readonly own: Sha256Hex }>;
@@ -143,20 +143,25 @@ export const Cases = casesObject({
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-  "a look from before each number asked for an area of its own counts no more where an area was marked, and any other does":
+  "a look from before each number asked for an area of its own counts no more where an area was marked or a PDF's words covered, and any other does":
     async (state, env) => {
       const w = world(state, env);
-      const [marked, plain] = [
+      const [marked, paged, plain] = [
         (await capture(w, "https://port.example/one", HOME)).document,
         (await capture(w, "https://port.example/two", `${HOME}\n\nShe lives by the lake.`)).document,
+        (await capture(w, "https://port.example/three", `${HOME}\n\nShe lives by the hill.`)).document,
       ];
-      const draft = await draftOn(w, [{ question: await finding(w, [marked, plain]) }]);
-      for (const document of [marked, plain]) await lookThrough(w, draft, document, "none");
+      const draft = await draftOn(w, [{ question: await finding(w, [marked, paged, plain]) }]);
+      for (const document of [marked, paged, plain]) await lookThrough(w, draft, document, "none");
       const { pins } = await pinned(w, draft);
-      markedByAreaBefore(w, marked);
-      assert.deepEqual(await lapsed(w, draft, pins), ["cover_changed"]);
+      lookedBefore(w, marked, "area");
+      lookedBefore(w, paged, "page");
+      assert.deepEqual(await lapsed(w, draft, pins), ["cover_changed", "cover_changed"]);
       const travels = async (document: string) => (await told(w, draft, document)).travels.as;
-      assert.deepEqual([await travels(marked), await travels(plain)], ["unchecked", "covered_copy"]);
+      assert.deepEqual(
+        [await travels(marked), await travels(paged), await travels(plain)],
+        ["unchecked", "unchecked", "covered_copy"],
+      );
     },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing

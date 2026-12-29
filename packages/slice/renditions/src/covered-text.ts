@@ -48,6 +48,11 @@ function keptText(state: RenditionsState, document: Id<string>, digest: Sha256He
   return parts.length === 0 ? null : json<CopyText>(parts.map(({ says }) => String(says)).join(""));
 }
 
+/** Whether a copy has its text, as each has that was made since the text is read from its file. */
+export const hasText = (state: RenditionsState, document: Id<string>, digest: Sha256Hex): boolean =>
+  state.row(sql`SELECT 1 AS kept FROM ${COVERED_TEXT} WHERE document = ${document} AND digest = ${digest} LIMIT 1`) !==
+  null;
+
 // ---- what a case is given ----
 
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
