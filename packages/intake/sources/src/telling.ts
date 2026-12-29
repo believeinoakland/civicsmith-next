@@ -88,7 +88,7 @@ function givenByThoseLearnedOf(state: SourcesState, document: string): readonly 
     .flatMap(({ source }) => documentsOf(state, String(source)));
 }
 
-/** Reads which documents came again, or were limited or opened, from where that was last read: what each may have been
+/** Reads which documents came again, or were limited, shared or opened, from where that was last read: what each may have been
  *  made from beside what is known, and that what it stands on changed, unless every arrival of it, the earlier among
  *  them, came from no person; and the same of what stands on a source of whom a public detail was learned from it.
  *  Answers whether it was read to the end. */

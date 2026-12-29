@@ -93,7 +93,7 @@ function broughtIn(own: Transaction, row: Row): unknown {
 }
 
 // Whether a home's row is of the sight given: open to the team now, as the document registering is; or limited now, to
-// the same projects, and brought in by the same member.
+// the same projects, those it was shared with since among them, and brought in by the same member.
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 function ofSight(
   kernel: Kernel,
