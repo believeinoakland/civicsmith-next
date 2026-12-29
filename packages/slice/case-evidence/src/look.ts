@@ -187,7 +187,7 @@ export async function checkRun(
   if (strange >= 0)
     return refuseFor("detail_unknown", { name: "field", code: "not_personal" }, { name: "place", value: strange });
   // Before a copy is made: what is said of a list and what is covered as one must agree.
-  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
   if ((args.lists.is === "covered") !== args.marked.some(({ what }) => what === "listed_person"))
     return refuse("list_uncovered");
   const covers = coversOf(read.told, args.notPersonal, args.marked);

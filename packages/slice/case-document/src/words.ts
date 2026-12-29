@@ -61,9 +61,10 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "copy.covered.home_address": "Covered: the house number and street of a person's home. A case does not publish them.",
   "copy.covered.phone_number":
     "Covered: a person's telephone number. This team's cases do not publish a person's telephone number.",
-  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
-  "copy.covered.listed_person":
-    "Covered: what tells who the private persons listed here are, since the document gives their race, ethnicity, sex, age or the like. That itself is left readable where it stands apart from them, so that the figures can be checked.",
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
+  "copy.covered.listed_person": "Covered: what tells, or could help to tell, who the private persons listed here are.",
+  "copy.covered.person_fact":
+    "Covered: their race, ethnicity, sex, age or the like, which isn't material to this case.",
   "copy.own_text":
     "The text carried with it is the copy's, with a mark where something is covered. A part of it that might still tell what is covered is left out.",
   "copy.no_text":

@@ -34,6 +34,7 @@
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { CleanCode, CleanFormat, CoverCode, CropCode, PixelsRefusal, StripCode } from "@civicsmith/found-images";
+import type { PersonHeading } from "@civicsmith/found-jurisdictions";
 import type { Extent } from "@civicsmith/found-passages";
 import type { RedactableFormat, RedactRefusal } from "@civicsmith/found-redaction";
 import type {
@@ -733,7 +734,7 @@ export const howItTravels: Op<
  *  covers in each, and returns how each travels, in the order asked, `null` for one the call may not see or that has no
  *  capture; more than that is a defect and throws. `covers` is asked of each document that is no photo, and of each
  *  file of an archive that one was cut from: it answers what is to be covered there, none where a member looked and
- *  there is nothing, and `null` where nobody looked. A covered copy that is not made yet is made, and what an archive
+ *  there is nothing, and `null` where nobody looked; and `lists` what goes there of a list, `null` or left out for none. A covered copy that is not made yet is made, and what an archive
  *  holds is kept, as **After waiting** at the head has it. None of it says whether a document may be published. It is
  *  for the package that prepares a case, which asks again until none waits. What an archive holds is told only to a
  *  member's session and to the assistant (`archiveEntries` of `intake/gathering`), so in any other call it reads
@@ -744,6 +745,7 @@ export const carry: (
   ctx: CallContext,
   documents: readonly Id<string>[],
   covers: (document: Id<string>) => readonly ToCover[] | null,
+  lists?: (document: Id<string>) => ListedCover | null,
 ) => Promise<readonly (Carried | null)[]> = carryImpl;
 
 /** One document as a prepared case states that it travels: the copy, `null` for one carried whole; and the archive that
@@ -815,7 +817,7 @@ export const readCopy: (
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type PrintedDetail = {
   readonly key: string;
-  readonly what: Exclude<HomeDetail, "listed_person">;
+  readonly what: Exclude<HomeDetail, "listed_person" | "person_fact">;
   readonly words: string;
   readonly stands: readonly { readonly at: Extent; readonly places: readonly RemovalPlace[] }[];
 };
@@ -824,13 +826,47 @@ export type PrintedDetail = {
  *  and where the document shows something that could not be looked through: a page with a picture, or a picture, and
  *  whether a machine has read all its words, in which case they were looked through too; what it read of the others
  *  was, and more may stand there. Somebody must look there before the document is published. `unheaded` is where a
- *  number may be left that nothing told of: each place of `HeadingUnread`, once. */
+ *  number may be left that nothing told of: each place of `HeadingUnread`, once. `hidden` is where an office file holds
+ *  words that it shows to nobody who reads it as it is, the first 100, and `hiddenMore` counts the rest: they are looked
+ *  through as its other words are, but a name that a member covers by eye alone, in a picture, may stand there unseen.
+ *
+ *  `tables` are the tables of the document whose columns a program can tell, at most 200 and of 2,000 columns, those first of which a
+ *  heading says that it is over people's race, sex, age or the like; `tablesMore` counts the rest. `readsHeadings` is
+ *  `false` where the place's language has no words by which a heading is read: then none says anything. */
+// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
 export type PrintedDetails = {
   readonly details: readonly PrintedDetail[];
   readonly readsStreets: boolean;
+  readonly readsHeadings: boolean;
+  readonly tables: readonly PrintedTable[];
+  readonly tablesMore: number;
+  readonly hidden: readonly Extent[];
+  readonly hiddenMore: number;
   readonly unread: readonly { readonly at: Extent; readonly machineRead: boolean }[];
   readonly unheaded: readonly HeadingUnread[];
+};
+
+/** One column of a table: its key; its heading, empty where it has none, or none of the table's rows was read as one; what
+ *  that says of people (`personHeading` of `found/jurisdictions`), `null` for nothing it knows, which says nothing of what
+ *  stands there: a guess, to propose by and never to decide by; how many cells are filled beneath it; and the first five
+ *  of them, cut at 80 characters. */
+export type PrintedColumn = {
+  readonly key: string;
+  readonly heading: string;
+  readonly says: PersonHeading | null;
+  readonly filled: number;
+  readonly first: readonly string[];
+};
+/** One table of a delimited file, a workbook, a web page, a word-processing document, a slide, or a text whose lines are
+ *  parted alike: where it begins; what stands above its headings and stays when its columns go, a title or a group's
+ *  name; and its columns. Its keys are the same each time the document is looked through. A page of a PDF, a scan and
+ *  running text tell no columns. */
+export type PrintedTable = {
+  readonly key: string;
+  readonly at: Extent;
+  readonly above: readonly string[];
+  readonly columns: readonly PrintedColumn[];
 };
 
 /** Where a document shows figures that may be telephone numbers, though nothing beside them says so, because no reading
@@ -872,13 +908,46 @@ export const printedDetails: (
 > = printedDetailsImpl;
 
 /** One place to be covered, and what of a person stands there. What tells who a private person listed by race or the like
- *  is (`listed_person`) nothing here finds: a member marks each place of it, and it is covered as what they mark is. */
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+ *  is (`listed_person`), and their race or the like (`person_fact`), go by the columns of a list and by words
+ *  (`ListedCover`), or a member marks each place of them. */
+// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
 export type ToCover = { readonly what: HomeDetail; readonly place: RemovalPlace };
+
+/** What goes of the lists in a document, as a member said it.
+ *
+ *  `tables` are those that list private persons by race or the like, by their keys. Of each, **every column goes but
+ *  those said otherwise**, and with it every row but that of its headings and those above it: as `person_fact` where the
+ *  heading says a fact, as both where it says both, else as `listed_person`. A column that `stays` is left, and so is one
+ *  that is `material`; of a material one whose heading says both, "Name/Race", the names go within its cells and the
+ *  rest stays, but in a workbook and a delimited file a cell goes whole, and so does a cell in which no name is found.
+ *  `everywhere` goes, and its cells are looked for in the rest of the document as those are whose heading says who
+ *  somebody is.
+ *
+ *  `names` are words that go wherever they stand, and `visible` words that stay wherever they stand, such as an
+ *  official's name: a cell of nothing else stays too, but never a fact. Words are found whole, in any order, with
+ *  no more than a sign or an initial between them.
+ *
+ *  Looked for in the rest of the document, and covered there, hidden rows, sheets, notes and comments among them: each
+ *  of `names`, each cell of those columns that has two words or more, or a number of five digits, and the cells of a
+ *  row that stand beside each other there, together. A single word of a name is told and stays (`CoveredCopy`). */
+// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
+export type ListedCover = {
+  readonly tables: readonly {
+    readonly key: string;
+    readonly columns: readonly { readonly key: string; readonly is: "stays" | "material" | "everywhere" }[];
+  }[];
+  readonly names: readonly string[];
+  readonly visible: readonly string[];
+};
 
 /** The copy of a document in which something is covered: the digest and size of its file; its format; what is covered,
  *  each kind once; what it leaves out besides, that nobody marked; the places covered of which some words were not
- *  looked for in the rest of it; and where it may show words that could not be read, so that a member must look. It is
+ *  looked for in the rest of it; and where it may show words that could not be read, so that a member must look. Of a
+ *  list, for the team alone and never for a reader, `elsewhere` gives the words that stand outside its columns, each with
+ *  the first five places and how many times: names covered there too, and single words of names that stand still. And
+ *  `followed` gives, of a PDF, the rest of each line that goes on right after what is covered, where the gap shows how
+ *  wide the words were, so that somebody with a list of names could find which it was; given as places too, those go.
+ *  Of each the first 100, with a count of the rest. It is
  *  a file of its own, never a capture, never graded or cited, and of a document a member supplied it is cleaned too.
  *  The document itself stays as it is. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
@@ -891,11 +960,21 @@ export type CoveredCopy = {
   readonly leftOut: readonly LeftOutOfCopy[];
   readonly unsought: readonly ToCover[];
   readonly unread: readonly AsData<Extent>[];
+  readonly elsewhere: readonly {
+    readonly words: string;
+    readonly covered: boolean;
+    readonly at: readonly AsData<Extent>[];
+    readonly times: number;
+  }[];
+  readonly elsewhereMore: number;
+  readonly followed: readonly AsData<Extent>[];
+  readonly followedMore: number;
 };
 
 /** Why no covered copy can be made: `found/redaction`'s refusal, with the place it concerns, and where what was to be
  *  covered still stands, which a member marks too; or why the copy can't be cleaned; or that, read again once cleaned,
- *  it still showed something covered. */
+ *  it still showed something covered; or that what was said of a list names, by its index, a table or a column that the
+ *  document hasn't, or words that stand nowhere in it. */
 // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
 export type CoverUnmade =
   | {
@@ -905,12 +984,19 @@ export type CoverUnmade =
       readonly place: ToCover | null;
       readonly shownAt: readonly AsData<Extent>[];
     }
-  | { readonly by: "cleaning"; readonly code: CleanCode | "still_shown" };
+  | { readonly by: "cleaning"; readonly code: CleanCode | "still_shown" }
+  | {
+      readonly by: "list";
+      readonly code: "list_unknown";
+      readonly field: "tables" | "names" | "visible";
+      readonly index: number;
+    };
 
 /** No covered copy can be made; the detail says why. */
 export type CoverRefused = "cover_refused";
 
-/** Takes the handle, the call's context, a document that is no photo and the places to cover, at least one, and makes
+/** Takes the handle, the call's context, a document that is no photo, the places to cover, and what goes of its lists (`null`
+ *  for none), at least one of the two, and makes
  *  the copy in which they are covered, or finds the one that stands of the same places, and returns it; or refuses. One
  *  made before the document came to count as a member's, or as fetched, stands no more, and is made anew, cleaned or
  *  not as the document now asks. What is covered is gone from the copy, not laid over: it is made by `found/redaction`
@@ -925,6 +1011,7 @@ export const coverDocument: (
   ctx: CallContext,
   document: Id<string>,
   cover: readonly ToCover[],
+  lists?: ListedCover | null,
 ) => Promise<
   Outcome<
     CoveredCopy,

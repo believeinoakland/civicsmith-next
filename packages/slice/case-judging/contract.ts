@@ -519,7 +519,7 @@ export type RecordCheck =
   /** No member looked, for this case, through a document it carries, or one that an archive it carries holds, for a
    *  person's home address or telephone number and for a list of private persons by race, sex, age or the like; or what
    *  is covered in the copy is not what members decided. */
-  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   | "home_details_unchecked"
   /** The case tells what one of its copies covers: the same address or number stands anywhere else in what it states or

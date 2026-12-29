@@ -298,7 +298,7 @@ test("what was found of where a person lives says that it stays covered, and wha
   for (const one of ["home-say", "home-unchecked", "home-no-place", "home-no-streets", "home-unheaded"])
     assert.ok(open.says(`screen.case.${one}`), one);
   assert.ok(!open.says("screen.case.home-moved"));
-  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
   // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
   // Whether it is such a list is said by the button that saves; where nothing can be covered, a list can't be saved.
   assert.equal(count(open.acts, "check_home_details"), 2);

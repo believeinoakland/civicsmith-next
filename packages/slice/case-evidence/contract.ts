@@ -1091,7 +1091,7 @@ export type ShownMoved = "shown_moved";
 /** What a member says of a document: that it doesn't list private persons beside their race, ethnicity, sex, age or the
  *  like so that a reader can tell who they are, as where it lists officials alone, or gives no names; or that it does,
  *  and what tells who they are is covered, which is what they marked as `listed_person`. */
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
 export type ListsSaid = { readonly is: "none" } | { readonly is: "covered" };
 
 /** What of a person was found in one document of a case, and what the case does with it: each address and number found,

@@ -155,6 +155,36 @@ export const charted = (rows: readonly (readonly string[])[]): Uint8Array<ArrayB
   });
 };
 
+/** A workbook of sheets by their names, every one after the first hidden. */
+export const sheets = (all: Readonly<Record<string, readonly (readonly string[])[]>>): Uint8Array<ArrayBuffer> => {
+  const type = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+  const names = Object.keys(all);
+  const related = (more: string) =>
+    `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${more}</Relationships>`;
+  const cell = (words: string, row: number, column: number) =>
+    `<c r="${"ABCDEF"[column]}${row + 1}" t="inlineStr"><is><t>${words}</t></is></c>`;
+  return container({
+    "[Content_Types].xml": `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${type}.sheet.main+xml"/>${names.map((_, n) => `<Override PartName="/xl/worksheets/sheet${n + 1}.xml" ContentType="${type}.worksheet+xml"/>`).join("")}</Types>`,
+    "_rels/.rels": related(`<Relationship Id="rId1" Type="${RELS}/officeDocument" Target="xl/workbook.xml"/>`),
+    "xl/workbook.xml": `${XML}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${RELS}"><sheets>${names.map((name, n) => `<sheet name="${name}" sheetId="${n + 1}"${n === 0 ? "" : ' state="hidden"'} r:id="rId${n + 1}"/>`).join("")}</sheets></workbook>`,
+    "xl/_rels/workbook.xml.rels": related(
+      names
+        .map(
+          (_, n) => `<Relationship Id="rId${n + 1}" Type="${RELS}/worksheet" Target="worksheets/sheet${n + 1}.xml"/>`,
+        )
+        .join(""),
+    ),
+    ...Object.fromEntries(
+      Object.values(all).map((rows, n) => [
+        `xl/worksheets/sheet${n + 1}.xml`,
+        `${XML}<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows
+          .map((row, at) => `<row r="${at + 1}">${row.map((words, column) => cell(words, at, column)).join("")}</row>`)
+          .join("")}</sheetData></worksheet>`,
+      ]),
+    ),
+  });
+};
+
 /** A word-processing document of paragraphs, a table of cells, a picture among them where one is given, and a page
  *  header where one is. `written` is the markup of a paragraph given by a name in it. */
 export const docx = (

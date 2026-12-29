@@ -195,7 +195,7 @@ function lastLook(state: State, { project, draft }: C.DraftHere, document: Id<st
   return { row, stands };
 }
 /** The look through a document that counts for a draft; `null` for nobody. */
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 export function lookOf(state: State, draft: C.DraftHere, document: Id<string>): Look | null {
   const { row, stands } = lastLook(state, draft, document);

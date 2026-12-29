@@ -401,7 +401,7 @@ test("a font whose widths run over numbers past what can be told apart, or over 
     assert.deepEqual(refs(await found(file(widths))), [["page 1", "12 Quay Street"]]);
 });
 
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
 test("each cell is told with its table, its row and its column, and what an office file hides is told of", async () => {
   const cellsOf = async (file: Uint8Array, declaredType: string) => {
     const said: string[] = [];

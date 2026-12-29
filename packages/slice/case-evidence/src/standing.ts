@@ -103,7 +103,7 @@ export const confirmStands = standing(CONFIRM_TABLE);
  *  always asked. */
 export type LookFacts = { readonly over: string | null; readonly now: string; readonly saysOfLists: boolean };
 export type LookStands = "nobody" | "looked" | "lists_unsaid" | "read_otherwise";
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 export const LOOK_TABLE: readonly Row<LookStands, LookFacts>[] = [
   { reads: "nobody", when: ({ over }) => over === null, next: [{ by: "checkHomeDetails", to: ["looked"] }] },

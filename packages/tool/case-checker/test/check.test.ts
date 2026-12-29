@@ -515,7 +515,7 @@ test("a case with an unnamed source recreates, its file its own copy, and an ear
 });
 
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 test("a document with something covered is held to its copy and that copy's own text, under a fingerprint that is sealed", async () => {
   const on = (over: object = {}) =>
@@ -527,7 +527,7 @@ test("a document with something covered is held to its copy and that copy's own 
             travels: {
               as: "covered_copy",
               copy: PHOTO_COPY,
-              covered: ["home_address", "listed_person"],
+              covered: ["home_address", "listed_person", "person_fact"],
               leftOut: ["links"],
             },
             sealed: true,

@@ -1087,7 +1087,7 @@ export type PersonHeading = "fact" | "who" | "both";
  *  that counts ("Number of applicants", "% Black"), and what is told of a name or a number and isn't it ("ID type").
  *  Where a person's word says whose the fact beside it is, the heading is a fact: "Victim/Suspect Race". A person's
  *  word alone, "Applicant", is `who`. Neither throws. */
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
 export const personHeading: (view: View) => ((heading: string) => PersonHeading | null) | null = personHeadingImpl;
 
 /** Takes a text, and returns it with every sign that may stand between the digits of one number written as the

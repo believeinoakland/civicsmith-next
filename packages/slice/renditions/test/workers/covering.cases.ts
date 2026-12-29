@@ -13,16 +13,18 @@ import {
   coverDocument,
   coveredText,
   howItTravels,
+  type ListedCover,
   originalSeal,
   originalShown,
   type PrintedDetails,
+  type PrintedTable,
   printedDetails,
   readCopy,
   type ToCover,
   tellsCovered,
 } from "../../contract.ts";
 import { authored, latin, photo } from "./images.ts";
-import { charted, container, docx, pdf, SCAN } from "./made.ts";
+import { charted, container, docx, pdf, SCAN, sheets } from "./made.ts";
 import { at, DAY, fakeOcr, id, MINUTE, value, type World, world } from "./support.ts";
 
 const look = async (w: World, document: string): Promise<PrintedDetails> =>
@@ -35,6 +37,17 @@ const allOf = ({ details }: PrintedDetails, holding = ""): readonly ToCover[] =>
     .flatMap(({ what, stands }) => stands.flatMap(({ places }) => places.map((place) => ({ what, place }))));
 const cover = async (w: World, document: string, places: readonly ToCover[]) =>
   coverDocument(w.renditions, await w.as("ann"), id(document), places);
+type Said = Readonly<Record<string, ListedCover["tables"][number]["columns"][number]["is"]>>;
+/** What a member says of a table by its columns' headings; whatever isn't named goes. */
+const said = ({ key, columns }: PrintedTable, how: Said = {}): ListedCover["tables"][number] => ({
+  key,
+  columns: columns.flatMap(({ key: column, heading }) => {
+    const is = how[heading];
+    return is === undefined ? [] : [{ key: column, is }];
+  }),
+});
+const coverList = async (w: World, document: string, lists: Partial<ListedCover>) =>
+  coverDocument(w.renditions, await w.as("ann"), id(document), [], { tables: [], names: [], visible: [], ...lists });
 const bytes = async (w: World, document: string, { digest }: CoveredCopy): Promise<Uint8Array> =>
   value(await readCopy(w.renditions, await w.as("ann"), id(document), digest, { offset: 0, length: 1_000_000 })).bytes;
 const textOf = async (w: World, document: string, copy: CoveredCopy) =>
@@ -221,7 +234,7 @@ export const Cases = casesObject({
       assert.match(file, /612 345 678,2024[^]*2025,,ext 7,5550199/);
     },
 
-  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
   "a listed person's name marked in the very cell where a number was found is in neither the copy nor its text": async (
     state,
     env,
@@ -265,7 +278,7 @@ export const Cases = casesObject({
       }
     },
 
-  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
   // canon:pzyr5w — Text from the envelope is never presented as the document's own text
   "a name marked by hand is in no text, though a chart repeats it, words struck out tell it, or its place is told otherwise":
     async (state, env) => {
@@ -308,6 +321,150 @@ export const Cases = casesObject({
       }
     },
 
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
+  "every column of a list goes but those said to stay, and its names wherever else they stand": async (state, env) => {
+    const w = await world(state, env);
+    const rows = [
+      "Name,Zip,Employer,Officer name,Race,Outcome",
+      "James Black,94607,Dreyer's,Tom Davis,Black,denied",
+      '"Doe, Jane A.",94601,Port of Oakland,Tom Davis,White,granted',
+      "Lee Po,94601,,Ann Roe,Black,Black mold found; Jane Doe complained",
+    ];
+    const document = await w.fetched("ann", "list.csv", `${rows.join("\n")}\n`, "text/csv");
+    const found = await look(w, document);
+    const [table] = found.tables;
+    assert.ok(table !== undefined && found.readsHeadings);
+    assert.deepEqual(
+      table.columns.map(({ heading, says, filled }) => [heading, says, filled]),
+      [
+        ["Name", "who", 3],
+        ["Zip", null, 3],
+        ["Employer", null, 2],
+        ["Officer name", null, 3],
+        ["Race", "fact", 3],
+        ["Outcome", null, 3],
+      ],
+    );
+    assert.deepEqual(table.columns[0]?.first, ["James Black", "Doe, Jane A.", "Lee Po"]);
+    const file = async (lists: Partial<ListedCover>) => {
+      const copy = value(await coverList(w, document, lists));
+      const text = new TextDecoder().decode(await bytes(w, document, copy));
+      return {
+        copy,
+        lines: text
+          .trim()
+          .split("\n")
+          .map((line) => line.replaceAll(COVERED_MARK, "x")),
+      };
+    };
+    // Nothing said of a column: it goes, and nobody's race is told.
+    const none = await file({ tables: [said(table)] });
+    assert.deepEqual(none.lines, [rows[0], "x,x,x,x,x,x", "x,x,x,x,x,x", "x,x,,x,x,x"]);
+    assert.deepEqual(none.copy.covered, ["listed_person", "person_fact"]);
+    // The race is material, and the outcome stays but for a name in it; the "Black" of James Black goes, and no other.
+    const some = await file({ tables: [said(table, { Race: "material", Outcome: "stays" })] });
+    assert.deepEqual(some.lines, [rows[0], "x,x,x,x,Black,denied", "x,x,x,x,White,granted", "x,x,,x,Black,x"]);
+    assert.deepEqual(some.copy.covered, ["listed_person"]);
+    assert.deepEqual(
+      some.copy.elsewhere.map(({ words, covered }) => [words, covered]),
+      [["Jane Doe", true]],
+    );
+    // An official named for what they did stays, in a column that goes.
+    const davis = await file({ tables: [said(table, { Outcome: "stays" })], visible: ["Davis, Tom"] });
+    assert.deepEqual(davis.lines.slice(1), ["x,x,x,Tom Davis,x,denied", "x,x,x,Tom Davis,x,granted", "x,x,,x,x,x"]);
+    const { units } = await textOf(w, document, none.copy);
+    assert.doesNotMatch(units.map(({ text }) => text).join("\n"), /Doe|Black|94601|Davis/);
+    for (const [lists, field] of [
+      [{ tables: [said(table)], names: ["Lee Po", "Mary Poe"] }, "names"],
+      [{ tables: [{ key: "another", columns: [] }] }, "tables"],
+      [{ tables: [said(table)], visible: ["Chief Moe"] }, "visible"],
+    ] as const) {
+      const refused = await coverList(w, document, lists);
+      assert.ok(!refused.ok && refused.code === "cover_refused");
+      assert.deepEqual(refused.why, { by: "list", code: "list_unknown", field, index: field === "names" ? 1 : 0 });
+    }
+  },
+
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
+  "a list on a web page, and in a workbook with a hidden sheet, goes with the names that stand beside it": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const table = (rows: readonly (readonly string[])[]) =>
+      `<table>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("")}</table>`;
+    const list = table([
+      ["Last", "First", "Zip", "Name/Race"],
+      ["Doe", "Jane", "94601", "Jane Doe / Black"],
+      ["Lee", "James", "94607", "nobody known"],
+    ]);
+    const page = `<!doctype html><html><body><main><h1>Permits refused in May</h1>${list}<p>The clerk wrote to Doe, Jane A. in June, and Doe did not answer; she had lost sleep. Black mold was found.</p></main></body></html>`;
+    const web = await w.fetched("ann", "list.html", page, "text/html");
+    const [one] = (await look(w, web)).tables;
+    assert.ok(one !== undefined);
+    assert.deepEqual(
+      one.columns.map(({ says }) => says),
+      ["who", "who", null, "both"],
+    );
+    const copy = value(await coverList(w, web, { tables: [said(one, { "Name/Race": "material" })] }));
+    const text = (await textOf(w, web, copy)).units.map((unit) => unit.text.replaceAll(COVERED_MARK, "x"));
+    assert.deepEqual(text, [
+      "Permits refused in May",
+      "Last\tFirst\tZip\tName/Race",
+      // The race stays where its name was found, and a cell in which none was goes whole.
+      "x\tx\tx\tx / Black",
+      "x\tx\tx\tx",
+      "The clerk wrote to x in June, and Doe did not answer; she had lost sleep. Black mold was found.",
+    ]);
+    assert.deepEqual(
+      copy.elsewhere.map(({ words, covered }) => [words, covered]),
+      [
+        ["Doe", false],
+        ["Jane Doe", true],
+        ["Doe, Jane A.", true],
+      ],
+    );
+
+    const type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    const book = sheets({
+      List: [
+        ["Name", "Race"],
+        ["Jane Doe", "Black"],
+        ["Ann Lee", "White"],
+      ],
+      "Notes of June": [["Lee, Ann called"], ["Nothing else"]],
+    });
+    const workbook = await w.fetched("ann", "list.xlsx", book, type);
+    const told = await look(w, workbook);
+    assert.deepEqual([told.tables.length, told.hidden.length > 0], [2, true]);
+    const its = value(await coverList(w, workbook, { tables: [said(told.tables[0] as PrintedTable)] }));
+    const words = (await textOf(w, workbook, its)).units.map((unit) => unit.text).join("\n");
+    assert.doesNotMatch(words, /Jane|Ann|Black|White/);
+    assert.match(words, /Nothing else/);
+  },
+
+  // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+  "names given for a page of a PDF go wherever they stand, and the lines that go on after them are told": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const file = pdf([{ text: ["Refused in May: Jane Doe, 34, who came twice", "Seen by DOE, JANE"] }, SCAN]);
+    const document = await w.fetched("ann", "list.pdf", file, "application/pdf");
+    assert.deepEqual((await look(w, document)).tables, []);
+    const copy = value(await coverList(w, document, { names: ["Jane Doe"] }));
+    const text = (await textOf(w, document, copy)).units.map((unit) => unit.text).join("\n");
+    assert.doesNotMatch(text, /doe|jane/i);
+    assert.deepEqual([copy.followed.length, copy.followedMore], [1, 0]);
+    const rest = copy.followed.map(
+      (extent): ToCover => ({ what: "listed_person", place: { at: "extent", extent: extent as never } }),
+    );
+    const lists = { tables: [], names: ["Jane Doe"], visible: [] };
+    const closed = value(await coverDocument(w.renditions, await w.as("ann"), id(document), rest, lists));
+    assert.deepEqual(closed.followed, []);
+    assert.doesNotMatch((await textOf(w, document, closed)).units.map((unit) => unit.text).join("\n"), /34|twice/);
+  },
+
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   "a page covered whole and read anew covers the number that is read there now": async (state, env) => {
     const ocr = fakeOcr();
@@ -325,7 +482,7 @@ export const Cases = casesObject({
     assert.deepEqual(await tells(), [true]);
   },
 
-  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
   "a name covered by eye on a scan is not in the copy's file as words beneath the picture either": async (
     state,
     env,

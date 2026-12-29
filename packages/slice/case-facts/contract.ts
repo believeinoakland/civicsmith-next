@@ -726,18 +726,17 @@ export type RegisterExtract = {
   readonly useLimit: UseLimit | null;
 };
 
-/** What a document may tell of a person that a case doesn't publish: the house number and street of their home, with the
- *  unit; their telephone number; or, in a document that lists private persons with their race, ethnicity, sex, age or
- *  the like, what tells who one of them is: a name, a full date of birth, a number by which another paper names them,
- *  whatever else. The race, the age or the like is never such, nor is an official named there for what they did. Nor is
- *  a town, a postal code or a neighborhood, the address or the number of an office or an organization, or the address
- *  of a place that is nobody's home. No member leaves any of these visible in what a case carries; but a number written
- *  as a figure is, with nothing beside it that says what it is, is not found by itself, and what tells who a listed
- *  person is never is: each may stand there unless a member covered it. */
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+/** What of a person a copy covers. `home_address`: the house number and street of their home, with the unit.
+ *  `phone_number`: their telephone number. And in a document that lists private persons with their race, ethnicity, sex,
+ *  age or the like, `listed_person`: whatever tells, or could help to tell, who one of them is, a name, a full date of
+ *  birth, a number, an employer or a postal code; and `person_fact`: such a race, age or the like, where nobody said that
+ *  it is material to the case. An official named there for what they did is neither, and elsewhere a town or a postal code
+ *  is no address, nor is that of an office or of a place that is nobody's home. No member leaves any of these visible in
+ *  what a case carries. A member looks for them, since not each is found by itself. */
+// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-export type HomeDetail = "home_address" | "phone_number" | "listed_person";
+export type HomeDetail = "home_address" | "phone_number" | "listed_person" | "person_fact";
 
 /** What a copy in which something is covered leaves out besides, that nobody marked, since it could hold what is covered
  *  out of a reader's sight; as `found/redaction` tells it. */

@@ -306,7 +306,7 @@ function copySaid({ copy, cannot }: Shown): View | null {
 }
 
 /** The question whose answer is which button saves: nothing is chosen before, and no program says what it found. */
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 const listed = (isCovering: boolean): View =>
   layout(

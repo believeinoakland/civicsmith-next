@@ -7,9 +7,17 @@ import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { CONTENT_PAGE_MAX, materialHeld } from "@civicsmith/slice-content";
-import type { CarriageStated, Carried, ContainerCarried, CoverUnmade, Renditions, ToCover } from "../contract.ts";
+import type {
+  CarriageStated,
+  Carried,
+  ContainerCarried,
+  CoverUnmade,
+  ListedCover,
+  Renditions,
+  ToCover,
+} from "../contract.ts";
 import { copyOf } from "./copies.ts";
-import { coverUnlessRegister, placesKey } from "./covering.ts";
+import { type Covering, coverUnlessRegister, isNothing, listedOf, NOTHING, placesKey } from "./covering.ts";
 import { archivesOf, captureOf, type FileIs, fileIs, isSupplied, isUsed, lookAt } from "./kinds.ts";
 import { isMarkedSince, standsAt } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -24,7 +32,7 @@ import { inUse, isObservationId, isObservationSeen, isRegisterFile, type Seen, s
 // from what the call may see and what stands by then (`carriedNow`).
 
 /** What a case covers in a document: `null` where nobody looked through it for that case. */
-type Covers = (document: Id<string>) => readonly ToCover[] | null;
+type Covers = (document: Id<string>) => Covering | null;
 /** What keeps an archive here, and whether that passes by itself. */
 type Kept = Pick<Extract<ContainerCarried, { travels: false }>, "why" | "passes">;
 /** Of what an archive holds, `null` where all of it is known, or else whether all that is not passes by itself. */
@@ -197,7 +205,7 @@ function archiveRefused(asked: Asked, archive: Id<string>): Kept | null {
   if (unknown !== null) kept.push({ why: "contents_unknown", passes: unknown });
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   const covered = covers === null ? [] : files.filter((file) => fileIs(state, file) !== "archive").map(covers);
-  const isCovered = covered.some((cover) => cover !== null && cover.length > 0);
+  const isCovered = covered.some((cover) => cover !== null && !isNothing(cover));
   if (isCovered) kept.push({ why: "holds_covered", passes: false });
   const told = kept.find(({ passes }) => !passes) ?? kept[0];
   if (told !== undefined) return told;
@@ -213,9 +221,9 @@ async function prepare(asked: Asked, document: Id<string>): Promise<void> {
   if (!usable.ok || isRegisterFile(state, document)) return;
   const is = await kindOf(asked, usable.value);
   if (is === null || is === "photo") return;
-  const cover = covers === null ? [] : covers(document);
+  const cover = covers === null ? NOTHING : covers(document);
   if (cover === null) return;
-  if (cover.length > 0) return coverNow(asked, document, cover);
+  if (!isNothing(cover)) return coverNow(asked, document, cover);
   if (isSupplied(state, document)) return;
   for (const archive of archivesAbout(asked, document, is)) await readInside(asked, archive);
 }
@@ -238,9 +246,9 @@ function isPrepared(asked: Asked, document: Id<string>): boolean {
   const is = kindIn(asked, document);
   if (is === undefined) return false;
   if (is === null || is === "photo") return true;
-  const cover = covers === null ? [] : covers(document);
+  const cover = covers === null ? NOTHING : covers(document);
   if (cover === null) return true;
-  if (cover.length > 0)
+  if (!isNothing(cover))
     return uncovered.has(document) || copyOf(state, document, { covering: placesKey(state, document, cover) }) !== null;
   if (isSupplied(state, document)) return true;
   return archivesAbout(asked, document, is).every((archive) => {
@@ -267,7 +275,7 @@ async function readInside(asked: Asked, archive: Id<string>): Promise<void> {
 }
 
 /** Makes a document's covered copy where none stands yet; one that can't be made now is waited for. */
-async function coverNow({ state, ctx, uncovered }: Asked, document: Id<string>, cover: readonly ToCover[]) {
+async function coverNow({ state, ctx, uncovered }: Asked, document: Id<string>, cover: Covering) {
   const copy = await coverUnlessRegister(state, ctx, document, cover);
   if (copy !== null && !copy.ok) uncovered.set(document, copy.code === "cover_refused" ? (copy.why ?? null) : null);
 }
@@ -288,7 +296,7 @@ function carriedNow(asked: Asked, seen: Seen): Carried | null {
   if (is !== null && covers !== null) {
     const cover = covers(document);
     if (cover === null) return { as: "unchecked", is: "document" };
-    if (cover.length > 0) {
+    if (!isNothing(cover)) {
       const stands = copyOf(state, document, { covering: placesKey(state, document, cover) });
       const why = uncovered.get(document) ?? null;
       if (stands !== null) return { as: "covered_copy", copy: stands.copy };
@@ -350,12 +358,16 @@ export async function carry(
   renditions: Renditions,
   ctx: CallContext,
   documents: readonly Id<string>[],
-  covers: Covers,
+  covers: (document: Id<string>) => readonly ToCover[] | null,
+  lists: (document: Id<string>) => ListedCover | null = () => null,
 ): Promise<readonly (Carried | null)[]> {
   if (documents.length > CONTENT_PAGE_MAX)
     throw new TypeError(`renditions: ${documents.length} documents were asked for at once, over ${CONTENT_PAGE_MAX}`);
   const state = RenditionsState.of(renditions);
-  const asked = new Asked(state, ctx, covers);
+  const asked = new Asked(state, ctx, (document) => {
+    const places = covers(document);
+    return places === null ? null : { places, listed: listedOf(lists(document)) };
+  });
   return oncePrepared(asked, documents, () =>
     documents.map((document) => {
       if (isObservationId(document))

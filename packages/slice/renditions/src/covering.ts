@@ -3,7 +3,7 @@
 import { detectFormat, officeFlavours } from "@civicsmith/found-formats";
 import { openPdf } from "@civicsmith/found-formats-pdf";
 import { cleanDocument } from "@civicsmith/found-images";
-import { type ContactFinder, contactFinder, headingLabel } from "@civicsmith/found-jurisdictions";
+import { type ContactFinder, contactFinder, headingLabel, personHeading } from "@civicsmith/found-jurisdictions";
 import { canonicalExtent, type Extent, extentCovers } from "@civicsmith/found-passages";
 import {
   type CellBeside,
@@ -17,6 +17,7 @@ import {
 } from "@civicsmith/found-redaction";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { FilesUnavailable } from "@civicsmith/intake-capture";
+import type { AsData } from "@civicsmith/intake-file-safety";
 import { citedFacts, passageParts } from "@civicsmith/intake-text";
 import type { RemovalPlace } from "@civicsmith/intake-withholding";
 import { type Id, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
@@ -30,6 +31,7 @@ import { keepText } from "./covered-text.ts";
 import { Unheaded } from "./figures.ts";
 import { isSupplied, lookAt } from "./kinds.ts";
 import { bare } from "./letters.ts";
+import { type ListedPlaces, listedPlaces, Tables, TOLD_MOST, tablesTold } from "./listed.ts";
 import { accept, refuse } from "./outcome.ts";
 import { RenditionsState, runIn } from "./state.ts";
 import { COVERED } from "./tables.ts";
@@ -178,6 +180,7 @@ const looked = async (
   file: Uint8Array | null,
   declaredType: string | null,
   unheaded: Unheaded | null = null,
+  tables: Tables | null = null,
 ): Promise<PlacesFound<Found> | RedactRefusal> => {
   if (file === null) return TOO_LARGE;
   const read = unheaded === null ? null : await detectFormat(file, declaredType);
@@ -187,7 +190,16 @@ const looked = async (
     isText: format === "text",
     isData: format === "json" || format === "xml",
   };
-  return findPlaces(file, lookingBy(finder, gathering), { declaredType });
+  const looking = lookingBy(finder, gathering);
+  return findPlaces(
+    file,
+    (text, of, beside, at, cell) => {
+      // What a page's markup says again beside its passages is of no place, and was told with them.
+      if (cell !== null && of === "passage" && at.kind !== "document") tables?.add(text, at, cell);
+      return looking(text, of, beside, at);
+    },
+    { declaredType },
+  );
 };
 
 /** What a machine read of a picture: its text, `null` where it read none, and whether that is all that stands there. */
@@ -263,15 +275,38 @@ export const printedDetails: typeof C.printedDetails = async (renditions, ctx, d
   const finder = finderOf(state);
   const { readsStreets } = finder;
   const { isPhoto, file } = opened.value;
-  if (isPhoto) return accept({ details: [], readsStreets, unread: [{ at: WHOLE, machineRead: false }], unheaded: [] });
+  const headingSays = personHeading(state.given.jurisdiction().view);
+  const readsHeadings = headingSays !== null;
+  if (isPhoto)
+    return accept({
+      details: [],
+      readsStreets,
+      readsHeadings,
+      tables: [],
+      tablesMore: 0,
+      unread: [{ at: WHOLE, machineRead: false }],
+      unheaded: [],
+      hidden: [],
+      hiddenMore: 0,
+    });
   const gathering = new Unheaded(finder);
-  const found = await looked(finder, file, usable.value.held.mediaType, gathering);
+  const tables = new Tables();
+  const found = await looked(finder, file, usable.value.held.mediaType, gathering, tables);
   const still = inUse(state, ctx, document);
   if (!still.ok) return still;
   if (!found.ok) return refuse("not_looked_through", { why: found.detail });
   const { details, unread } = gathered(state, ctx, document, finder, found, gathering);
   const unheaded = gathering.without([...details.values()].map(({ words }) => words));
-  return accept({ details: [...details].map(([key, one]) => ({ key, ...one })), readsStreets, unread, unheaded });
+  return accept({
+    details: [...details].map(([key, one]) => ({ key, ...one })),
+    readsStreets,
+    readsHeadings,
+    ...tablesTold(tables.read(headingSays)),
+    unread,
+    unheaded,
+    hidden: found.hidden.slice(0, TOLD_MOST),
+    hiddenMore: Math.max(0, found.hidden.length - TOLD_MOST),
+  });
 };
 
 // ---- covering ----
@@ -284,17 +319,28 @@ function placeKey(place: RemovalPlace): string {
   return written(Object.entries(fields).sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
+/** What a case covers in a document: the places a member marked or let stand as found, and what they said of lists. */
+export type Covering = { readonly places: readonly C.ToCover[]; readonly listed: C.ListedCover | null };
+export const NOTHING: Covering = { places: [], listed: null };
+export const isNothing = ({ places, listed }: Covering): boolean => places.length === 0 && listed === null;
+/** What was said of lists, `null` where nothing goes by it. */
+export const listedOf = (listed: C.ListedCover | null): C.ListedCover | null =>
+  listed !== null && (listed.tables.length > 0 || listed.names.length > 0) ? listed : null;
+
 /** The places a copy is made of, each once, in an order of their own, by what each is found by. */
 const askedBy = (cover: readonly C.ToCover[]): readonly (readonly [key: string, one: C.ToCover])[] =>
   [...new Map(cover.map((one) => [`${one.what} ${placeKey(one.place)}`, one] as const))].sort(([a], [b]) =>
     a < b ? -1 : 1,
   );
 /** What a covered copy is found by: the places it was made of, and the reading by which it is known what stood there: of
- *  the same page, read anew, a machine may have read another number, which the copy covers as well. */
-export function placesKey(state: RenditionsState, document: Id<string>, cover: readonly C.ToCover[]): string {
+ *  the same page, read anew, a machine may have read another number, which the copy covers as well; and what was said of
+ *  its lists. */
+export function placesKey(state: RenditionsState, document: Id<string>, { places, listed }: Covering): string {
   const facts = citedFacts(state.given.text, document);
   const reading = facts.ok ? String(facts.value.reading) : facts.code;
-  return sha256(written([reading, ...askedBy(cover).map(([key]) => key)]));
+  return sha256(
+    written([reading, ...askedBy(places).map(([key]) => key), ...(listed === null ? [] : [written(listed)])]),
+  );
 }
 
 type Unmade = { readonly why: C.CoverUnmade };
@@ -307,12 +353,20 @@ async function makeCover(
   { held }: Usable,
   asked: readonly C.ToCover[],
   byHand: readonly RemovalPlace[],
+  list: ListedPlaces | null,
   toClean: { readonly finder: ContactFinder; readonly letters: readonly string[] } | null,
 ): Promise<Made | Unmade> {
-  const places = asked.map(({ place }) => place as Place);
+  const own = new Set(asked.map(({ place }) => placeKey(place)));
+  const ofList = new Map((list?.places ?? []).map((one) => [placeKey(one.place), one] as const));
+  // What was marked or found by its shape is looked for everywhere, also where a list's column holds it.
+  const all = [...asked, ...[...ofList].flatMap(([key, one]) => (own.has(key) ? [] : [one]))];
+  const places = all.map(({ place }) => place as Place);
+  // The words of a column may stand elsewhere, as a race may that is somebody's name; whole names were looked for there.
+  const mayStand = all.flatMap(({ what }, at) => (at >= asked.length || what === "person_fact" ? [at] : []));
   // What a member marked by eye may lie on a scan, whose words the page can hold again unseen.
   const bySight = asked.flatMap(({ place }, at) => (byHand.includes(place) ? [at] : []));
-  const made = file === null ? TOO_LARGE : await redactFile(file, places, { declaredType: held.mediaType, bySight });
+  const options = { declaredType: held.mediaType, shownElsewhere: "refuse_others", mayStand, bySight } as const;
+  const made = file === null ? TOO_LARGE : await redactFile(file, places, options);
   if (!made.ok)
     return {
       why: {
@@ -324,12 +378,18 @@ async function makeCover(
       },
     };
   const { format, leftOut, unread } = made;
+  // The letters of a telephone number are all as wide.
+  const followed = made.followed.flatMap(({ place, rest }) => (all[place]?.what === "phone_number" ? [] : [rest]));
   const copy = {
     format,
-    covered: [...new Set(asked.map(({ what }) => what))].sort(),
+    covered: [...new Set([...asked, ...(list?.places ?? [])].map(({ what }) => what))].sort(),
     leftOut,
     unsought: made.unsought.flatMap((at) => asked[at] ?? []),
     unread,
+    elsewhere: list?.elsewhere ?? [],
+    elsewhereMore: list?.elsewhereMore ?? 0,
+    followed: followed.slice(0, TOLD_MOST) as unknown as C.CoveredCopy["followed"],
+    followedMore: Math.max(0, followed.length - TOLD_MOST),
   };
   if (toClean === null) return { ...copy, file: made.bytes };
   const cleaned = await cleanDocument(made.bytes, { openPdf, flavours: officeFlavours });
@@ -377,6 +437,49 @@ function pageAt(place: RemovalPlace): number | null {
 const pagesOf = (places: readonly RemovalPlace[]): ReadonlySet<number> =>
   new Set(places.flatMap((place) => pageAt(place) ?? []));
 
+const stillShown = (at: readonly Extent[]): Unmade => ({
+  why: {
+    by: "redaction",
+    code: "removal_unproven",
+    rests: "still_shown",
+    place: null,
+    shownAt: at.slice(0, TOLD_MOST) as unknown as readonly AsData<Extent>[],
+  },
+});
+/** What tells the copy's kind to whoever reads it, for the kinds that their bytes don't tell. */
+const DECLARED: Partial<Record<C.CoveredCopy["format"], string>> = {
+  delimited: "text/csv",
+  json: "application/json",
+  xml: "application/xml",
+  html: "text/html",
+  text: "text/plain",
+};
+
+/** What goes of the lists in a file by what a member said of them, or why it can't: a name stands in a picture or in a
+ *  web page's menus, where no place takes it out and the member marked nothing. */
+async function listIn(
+  state: RenditionsState,
+  ctx: CallContext,
+  { document, held }: Usable,
+  file: Uint8Array,
+  tables: Tables,
+  listed: C.ListedCover,
+  unread: readonly Extent[],
+  asked: readonly C.ToCover[],
+): Promise<ListedPlaces | Unmade> {
+  const { view } = state.given.jurisdiction();
+  const pictures = unread.flatMap((at) => {
+    const { text } = readIn(state, ctx, document, at);
+    return text === null ? [] : [{ at, text }];
+  });
+  const list = await listedPlaces(file, held.mediaType, view, tables.read(personHeading(view)), listed, pictures);
+  if ("by" in list) return { why: list };
+  if ("ok" in list) return { why: refusedAs(list) };
+  const marked = pagesOf(asked.map(({ place }) => place));
+  const left = list.unplaced.filter((at) => at.kind !== "pdf-page" || !marked.has(at.page));
+  return left.length > 0 ? stillShown(left) : list;
+}
+
 /** The text of a copy made of a file, or that the copy can't be shown to say what it should. */
 async function readBack(
   file: Uint8Array | null,
@@ -384,7 +487,13 @@ async function readBack(
   made: Made,
   asked: readonly C.ToCover[],
   byHand: readonly RemovalPlace[],
+  list: ListedPlaces | null,
 ): Promise<CopyText | Unmade> {
+  // A whole name that stands there still stood where nothing found it before.
+  const again =
+    list === null ? null : await findPlaces(made.file, list.namesIn, { declaredType: DECLARED[made.format] ?? null });
+  if (again !== null && (!again.ok || again.found.length > 0))
+    return stillShown(again.ok ? again.found.map(({ at }) => at) : []);
   const unread = pagesOf(made.unread.map((extent) => ({ at: "extent", extent })));
   const charset = /;\s*charset\s*=\s*"?([^\s;"]+)/i.exec(held.mediaType ?? "")?.[1] ?? null;
   const text =
@@ -412,31 +521,38 @@ async function coverOnce(
   state: RenditionsState,
   ctx: CallContext,
   usable: Usable,
-  asked: readonly C.ToCover[],
+  covering: Covering,
 ): Promise<Uncovered | null> {
   const { document } = usable;
-  const of = placesKey(state, document, asked);
+  const { listed } = covering;
+  const asked = askedBy(covering.places).map(([, one]) => one);
+  const of = placesKey(state, document, covering);
   const opened = await openedFor(state, ctx, usable);
   if (!opened.ok) return opened;
   const { isPhoto, file } = opened.value;
   if (isPhoto) throw new TypeError("renditions: what a photo covers is its marks'");
   const finder = finderOf(state);
-  const found = await looked(finder, file, usable.held.mediaType);
+  const tables = new Tables();
+  const found = await looked(finder, file, usable.held.mediaType, null, tables);
   if (!found.ok) return refuse("cover_refused", { why: refusedAs(found) });
   const { letters, byHand } = standingAt(gathered(state, ctx, document, finder, found).details, asked);
+  const list = listed && file && (await listIn(state, ctx, usable, file, tables, listed, found.unread, asked));
+  if (list !== null && "why" in list) return refuse("cover_refused", list);
   const isCleaned = isSupplied(state, document);
   const isChanged = (): boolean =>
     isRegisterFile(state, document) ||
     isSupplied(state, document) !== isCleaned ||
-    placesKey(state, document, asked) !== of;
+    placesKey(state, document, covering) !== of;
   const toClean = isCleaned ? { finder, letters } : null;
-  const made = await makeCover(file, usable, asked, byHand, toClean);
+  const made = await makeCover(file, usable, asked, byHand, list, toClean);
   if (!inUse(state, ctx, document).ok || isChanged()) return null;
   if ("why" in made) return refuse("cover_refused", made);
-  const text = await readBack(file, usable, made, asked, byHand);
+  const places = [...asked, ...(list?.places ?? [])];
+  const text = await readBack(file, usable, made, places, byHand, list);
   if (!inUse(state, ctx, document).ok || isChanged()) return null;
   if ("why" in text) return refuse("cover_refused", text);
-  const { file: bytes, ...said } = made;
+  const { file: bytes, elsewhere, elsewhereMore, followed, followedMore, ...said } = made;
+  const beside = { elsewhere, elsewhereMore, followed, followedMore };
   const digest = sha256(bytes);
   if (!(await keepFile(state, digest, bytes))) return refuse("files_unavailable", {});
   if (!inUse(state, ctx, document).ok || isChanged() || copyOf(state, document, { covering: of }) !== null) return null;
@@ -445,15 +561,16 @@ async function coverOnce(
     if (!nameFile(state, tx, digest)) return;
     runIn(
       tx,
-      sql`INSERT OR REPLACE INTO ${COVERED} (document, of, digest, bytes, format, cleaned, covered, left_out, unsought, unread, letters) VALUES (${document}, ${of}, ${digest}, ${bytes.length}, ${said.format}, ${bit(isCleaned)}, ${written(said.covered)}, ${written(said.leftOut)}, ${written(said.unsought)}, ${written(said.unread)}, ${written(letters.map((one) => ({ letters: one })))})`,
+      sql`INSERT OR REPLACE INTO ${COVERED} (document, of, digest, bytes, format, cleaned, covered, left_out, unsought, unread, letters, listed, beside) VALUES (${document}, ${of}, ${digest}, ${bytes.length}, ${said.format}, ${bit(isCleaned)}, ${written(said.covered)}, ${written(said.leftOut)}, ${written(said.unsought)}, ${written(said.unread)}, ${written(letters.map((one) => ({ letters: one })))}, ${listed === null ? null : written(listed)}, ${written(beside)})`,
     );
     keepText(tx, document, digest, text);
   });
   return null;
 }
 
-export const coverDocument: typeof C.coverDocument = async (renditions, ctx, document, cover) => {
-  if (cover.length === 0) throw new TypeError("renditions: a covered copy covers something");
+export const coverDocument: typeof C.coverDocument = async (renditions, ctx, document, places, lists = null) => {
+  const cover = { places, listed: listedOf(lists) };
+  if (isNothing(cover)) throw new TypeError("renditions: a covered copy covers something");
   const copy = await coverUnlessRegister(RenditionsState.of(renditions), ctx, document, cover);
   if (copy === null) throw new TypeError("renditions: a register's kept file has no copy");
   return copy;
@@ -466,7 +583,7 @@ export async function coverUnlessRegister(
   state: RenditionsState,
   ctx: CallContext,
   document: Id<string>,
-  cover: readonly C.ToCover[],
+  cover: Covering,
 ): Promise<Awaited<ReturnType<typeof C.coverDocument>> | null> {
   for (;;) {
     const covering = placesKey(state, document, cover);
@@ -475,12 +592,7 @@ export async function coverUnlessRegister(
     if (isRegisterFile(state, document)) return null;
     const stands = copyOf(state, document, { covering });
     if (stands !== null) return accept(stands.copy);
-    const refused = await coverOnce(
-      state,
-      ctx,
-      usable.value,
-      askedBy(cover).map(([, one]) => one),
-    );
+    const refused = await coverOnce(state, ctx, usable.value, cover);
     // A file that was put and then not named, or that the copy it stands in place of named, is the consumer's to clear.
     await state.arm();
     if (refused !== null) {

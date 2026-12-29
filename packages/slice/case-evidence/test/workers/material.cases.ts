@@ -109,7 +109,7 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", C.homeDetails, asked), "not_in_the_case");
   },
 
-  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   "an area covers one number that was found without a place, and one marked for a listed person's name none": async (
     state,
@@ -143,7 +143,7 @@ export const Cases = casesObject({
     }
   },
 
-  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "whoever looks says whether it lists private persons, as they covered it, and a look from before that was asked counts for nothing":
     async (state, env) => {

@@ -71,7 +71,7 @@ test("what confirms a document is shown, waited for, asked for in vain, or not a
   });
 });
 
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 test("a look through a document counts until the document is read otherwise, and only where it says of lists", () => {
   const all = ([null, "first", "second"] as const).flatMap((over) =>

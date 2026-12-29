@@ -167,7 +167,7 @@ export type Wanted =
   | { readonly want: "photo_check"; readonly document: Id<string> }
   /** No member looked through the document, as it stands, for this case, for a person's home address or telephone number
    *  and for a list of private persons by race, sex, age or the like (`checkHomeDetails` of `slice/case-evidence`). */
-  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   | { readonly want: "home_details_check"; readonly document: Id<string> }
   /** Civicsmith can't tell whether a standard that is sold stands in this file, whose words aren't all read, or which has
