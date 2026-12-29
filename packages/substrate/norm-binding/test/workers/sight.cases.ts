@@ -85,7 +85,7 @@ export const Cases = casesObject({
         held: { state: "text", text: [whole(doc)] },
       });
       const from = { date: "2025-03-04" };
-      const adopting = { norm: code.id, body: null, act: { norm: law.id }, from, detail: { edition: "1987" } };
+      const adopting = { norm: code.id, body: null, act: { norm: law.id }, from, detail: { edition: "1987 edition" } };
       const adopted = async () => wrote(w, recordAdoption, { ...adopting, cites: page(doc, 6), reason: "It passed." });
       const [adoption, wrong] = [await adopted(), await adopted()];
       await wrote(w, withdrawBinding, { fact: wrong.id, reason: "Read twice." });
@@ -105,7 +105,7 @@ export const Cases = casesObject({
           .map(({ name }) => String(name))
           .filter((name) => name.includes("substrate_norm_binding"))
           .filter((name) => JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes(words));
-      const words = ["page 7", "page 8", "page 9", "2025-03-04", "1987", "Clause 88"];
+      const words = ["page 7", "page 8", "page 9", "2025-03-04", "1987 edition", "Clause 88"];
       const reads = async () => ({
         binds: value(binds(w.bindings, w.ctx.ann, { norm: code.id, body: board, date: "2026-06-01" })).answer,
         whom: value(await act(w, whomItBinds, { norm: code.id })),
