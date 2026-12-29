@@ -3819,7 +3819,11 @@ const noneSaid = { is: "none_stated", read: [{ id: "ST-2", act: {}, part: "reaso
 // canon:xp48ts — What an office decided in a case is never told as whether a rule was followed
 test("a reason that nobody looked for, one that a document states none of and one that another reports are three things", () => {
   const decided = {
-    decision: { is: "stated", decided: "denied", statements: [said({ part: "decision", decided: "denied" })] },
+    decision: {
+      is: "stated",
+      decided: "denied",
+      statements: [said({ id: "ST-3", part: "decision", decided: "denied" })],
+    },
   };
   const keys = (reason: object) => powerWith([{ one: actOf(reason, decided) }]).keys;
   const told = [keysIn(gap("nobody"))[0], "office-acts.none_stated", "office-acts.reported"] as const;
