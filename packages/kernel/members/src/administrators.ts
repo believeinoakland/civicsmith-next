@@ -109,8 +109,8 @@ function judgeCandidate(auth: Members, candidate: Candidate) {
   return member.administrator ? refuse("already_administrator") : null;
 }
 
-/** The votes cast to remove an administrator, still open, by administrators as they stand. Of the founder and of the last
- *  administrator there are none, whatever is written: nobody votes them out, so a vote once cast on them is over. */
+/** The votes cast to remove an administrator, still open, by administrators as they stand. On the founder there are none,
+ *  whatever is written, so a vote once cast on them is over; nor on the last administrator, for as long as they are it. */
 // canon:2yqzb2 — Only the last administrator may not step down
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
 export const openVotes = (auth: Members, target: string) => {

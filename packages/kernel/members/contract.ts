@@ -1039,11 +1039,13 @@ export type RemovalStanding = {
 /** Takes the administrator to remove and a reason, and records the caller's vote; the removal takes effect once more than
  *  half of all administrators have voted for it, the one concerned counted and voting like any other, a tie not
  *  removing; so of two administrators both must. Only the votes of administrators as they stand count. The team's last
- *  administrator can't be removed, and neither can its founder, who counts and votes on others like any other: a vote on
- *  either that was once open is over, so it is told to nobody and never carries. The person stays a member, and the deciders and the reason are recorded. One who
- *  voted already carries a removal that has its majority by voting again; the reason given then is recorded only where
- *  no voter's earlier one is still held. While the vote is open every administrator is told of it, with the reason of
- *  the first vote that counts (`AdministratorRemoval`). Admitted to an administrator's session, whose password it asks
+ *  administrator can't be removed, and a vote they once cast on themself is not open while they are the last: it is told
+ *  to nobody, and counts again once there is another. Its founder can never be removed, but counts and votes on others
+ *  like any other: a vote on them that was once open is over, so it is told to nobody and never carries. The person
+ *  stays a member, and the deciders and the reason are recorded. One who voted already carries a removal that has its
+ *  majority by voting again; the reason given then is recorded only where no voter's earlier one is still held. While
+ *  the vote is open every administrator is told of it, with the reason of the first vote that counts
+ *  (`AdministratorRemoval`). Admitted to an administrator's session, whose password it asks
  *  for; the operator's class is refused, by name. */
 // canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
@@ -1404,8 +1406,9 @@ export type MemberWordsExpungedPosition = Branded<number, "MemberWordsExpungedPo
  *
  *  While a vote to remove the member as an administrator is open, the reasons given in it stay, whoever asks and on
  *  whatever ground. The member's other words go, and `waiting` then says that those reasons stayed, to be asked for again
- *  once the vote is over; where nothing but them is held, the act is refused. A vote on the founder or on the last
- *  administrator is never open (`voteAdministratorRemoval`).
+ *  once the vote is over; where nothing but them is held, the act is refused. The vote of one who administers no more is
+ *  no part of it, and its reason goes with the other words. A vote on the founder, or on whoever is the last
+ *  administrator, is not open (`voteAdministratorRemoval`).
  *
  *  Admitted to the session of an administrator, who holds contribute always. It asks for the member's password. While
  *  any litigation hold stands in the team, or it can't be told whether one does, the confidential ground is refused

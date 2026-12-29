@@ -7575,7 +7575,7 @@ export const SCREEN_WORDS = {
   "screen.project.uninvite-means": { en: "They can no longer join until an owner invites them again." },
   "screen.project.votes-words": { en: "Reasons given with a vote that still waits" },
   "screen.project.votes-words-says": {
-    en: "Of a vote to remove an owner, every owner sees the reason of the first vote that still counts, the one concerned too. Any other reason is shown to nobody while the vote is open, unless the votes before it fall away. If a reason may not be held, remove those about that member here. The votes still count.",
+    en: "Of a vote to remove an owner, every owner sees the reason of the first vote that still counts, the one concerned too. Any other reason is shown to nobody while the vote is open, unless the votes before it fall away. The reasons given with the other votes about a member can be removed here, if one may not be held. The votes still count.",
   },
   "screen.project.votes-words-wait": {
     en: "A vote to remove an owner is open. Until it is over, nobody can remove the reasons given in it.",
