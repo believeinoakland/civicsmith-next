@@ -1306,6 +1306,7 @@ test("work that waits says for what, one moment at a time, with each way on and 
       ["screen.assistant.login-at", "screen.assistant.login-add"],
       0,
     ],
+    [{ for: "login", address: null, directed: null }, ["screen.assistant.login-address-gone"], 0],
     [{ for: "paused" }, ["screen.assistant.by-itself"], 0],
   ];
   const readings = DECIDE;

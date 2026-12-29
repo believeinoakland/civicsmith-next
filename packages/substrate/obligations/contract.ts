@@ -1011,7 +1011,9 @@ export const matchOccurrence: Op<
  *  public document because a hidden project captured it. Whether its source was in force
  *  then has two answers, as all of the record says and as everybody reads it, of no project; where they part, whoever sees all
  *  that the first turns on is told each change that it gives, and everybody else each that the other gives, and neither
- *  that the other is told anything, nor the same again when the answers agree once more. Whoever may not see what an answer
+ *  that the other is told anything, nor the same again when the answers agree once more. One who saw a part of what had
+ *  parted them, and not the rest, is told what both give only where what they read of the source themselves gives it, and
+ *  keeps until then what they were told last. Whoever may not see what an answer
  *  turned on is told beside the change what they read of the source themselves, though by that nothing were owed. The same holds for `stateKnownOn`, `overdueNoticed`,
  *  `liveDeadlines` and an occurrence's `transitions`. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
