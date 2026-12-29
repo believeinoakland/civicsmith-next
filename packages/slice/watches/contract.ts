@@ -92,6 +92,7 @@ import { linksSeen as linksSeenImpl } from "./src/links.ts";
 import { marksReader as marksReaderImpl } from "./src/marks.ts";
 import { WATCHES_READINGS as WATCHES_READINGSImpl, watchesRebuild as watchesRebuildImpl } from "./src/readings.ts";
 import {
+  registerGovernmentReader as registerGovernmentReaderImpl,
   registerMarkable as registerMarkableImpl,
   registerPlanReader as registerPlanReaderImpl,
   registerStandingQuestions as registerStandingQuestionsImpl,
@@ -704,6 +705,18 @@ export type SubjectsReader = (
 export const registerSubjectsReader: (watches: Watches, reader: SubjectsReader) => Outcome<true, SlotFilled> =
   registerSubjectsReaderImpl;
 
+/** Whether an institution is a government: takes the call's context and an entity of kind `institution`, and answers
+ *  `true` for one that is, by what the call may see. The city is one and so is any other; a company, a nonprofit and a
+ *  court are none, nor is one of which nothing tells. */
+// canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
+export type GovernmentReader = (ctx: CallContext, institution: EntityId) => Promise<boolean>;
+
+/** Takes the handle and the reader, and registers it; there is one. Until it is, no institution is known to be a
+ *  government, and the name of each counts for `LIMITED_BEARS`. */
+// canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
+export const registerGovernmentReader: (watches: Watches, reader: GovernmentReader) => Outcome<true, SlotFilled> =
+  registerGovernmentReaderImpl;
+
 // ---- for the packages below and above ----
 
 /** Takes the handle, a member and a duty, and answers from when that member is no longer told of it, because they
@@ -851,10 +864,11 @@ export type LimitedBearsCode = "bears_on" | "bears_on_first" | "named_there" | "
  *  even to a holder who is in it.
  *
  *  Material bears on a question, open or concluded, where a leg of the question rests on it, or where it names, by a name
- *  the registry holds or a reference resolved in it, an entity the question is about; an institution, such as the city
- *  itself, counts only where the question is about nothing narrower. No AI judges it, and the holder decides whether it
- *  is of use. A question tied to no entity, and a name written as the registry doesn't hold it, are missed. Names are
- *  looked for once a day, so one in material just brought in may be told the day after.
+ *  the registry holds or a reference resolved in it, an entity the question is about. The name of a company, a nonprofit
+ *  or a court counts always; that of a government (`GovernmentReader`), such as the city itself, only where the question
+ *  is about nothing narrower. No AI judges it, and the holder decides whether it is of use. A question tied to no entity,
+ *  and a name written as the registry doesn't hold it, are missed. Names are looked for once a day, so one in material
+ *  just brought in may be told the day after.
  *
  *  Nobody else is told: not who else reads the material, nor an administrator, nor anybody in those projects, whether or
  *  not the holder shares it. It is worked out as it is read and written nowhere. That a project has closed or concluded

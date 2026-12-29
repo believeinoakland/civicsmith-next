@@ -4673,6 +4673,9 @@ importers:
       '@civicsmith/kernel-members':
         specifier: workspace:*
         version: link:../../kernel/members
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../../kernel/notice
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
@@ -7832,6 +7835,9 @@ importers:
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../looks
+      '@civicsmith/slice-norm-answers':
+        specifier: workspace:*
+        version: link:../norm-answers
       '@civicsmith/slice-reevaluation':
         specifier: workspace:*
         version: link:../reevaluation

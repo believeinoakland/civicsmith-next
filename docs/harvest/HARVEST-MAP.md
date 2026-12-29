@@ -2031,6 +2031,10 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1165** [A packet for the team's lawyer carries Civicsmith's own statement whole, or says why there is none](rulings/1165.md). 29 December, a session, under Bob's delegation
 - **1166** [An answer keeps what still stands when a document goes, and a change to a duty is told to who sees only a part by their own reading](rulings/1166.md). 29 December, a session, under Bob's delegation
 - **1167** [An administrator agrees to make a member one too on Members alone, where the links used on that account are told first](rulings/1167.md). 29 December, a session, under Bob's delegation
+- **1168** [When a law that an action goes under ends, its later dates go, and whoever answers for the action is told once](rulings/1168.md). 29 December, a session, under Bob's delegation
+- **1169** [The papers that Civicsmith's own statement was worked out from are exhibits of a packet for the team's lawyer](rulings/1169.md). 29 December, a session, under Bob's delegation
+- **1170** [The page on an act says which days an outcome goes by, and which papers of a search weren't read whole or checked](rulings/1170.md). 29 December, a session, under Bob's delegation
+- **1171** [What waits for the owner of an AI account, and an act of theirs can settle, is in their queue](rulings/1171.md). 29 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

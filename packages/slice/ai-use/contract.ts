@@ -22,6 +22,7 @@ import type {
 } from "@civicsmith/kernel-authority";
 import type { ForTeam, SealKeyMissing, SecretUnreadable } from "@civicsmith/kernel-credentials";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
@@ -84,6 +85,7 @@ import type {
   UseTotals,
 } from "@civicsmith/slice-ai-catalog";
 import { AI_USE_PACKAGE as AI_USE_PACKAGEImpl, OPS } from "./src/declare.ts";
+import { AI_USE_ITEMS as AI_USE_ITEMSImpl } from "./src/items.ts";
 import { AI_USE_READINGS as AI_USE_READINGSImpl } from "./src/readings.ts";
 import { accountsForWork as accountsForWorkImpl, startAiUse as startAiUseImpl } from "./src/start.ts";
 
@@ -101,27 +103,34 @@ export const AI_USE_READINGS: OwnerReadings = AI_USE_READINGSImpl;
 /** This package's hold for the composition root. Held by it alone. */
 export type AiUseRoot = Branded<object, "AiUseRoot">;
 
+/** Answers a question's words, or `null` where the call may not see it. The composition root makes it, since the
+ *  packages that keep questions stand above this one. */
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+export type QuestionWordsReader = (ctx: CallContext, question: Id<string>) => Promise<string | null>;
+
 /** What starting this package takes: the holds of `slice/ai-catalog` and of `slice/ai-accounts`, whose slot for the use
- *  it fills; its store handle, ops hold and scheduler hold; the clock and randomness; what sends Civicsmith the counts
- *  a team chose to share, `null` where this copy has none; and the readers of who has joined a project, of which are
- *  hidden and of a project's owners. */
+ *  it fills; its store handle, its holds on ops, the scheduler and items, bound with `AI_USE_ITEMS`; the clock and
+ *  randomness; what sends Civicsmith the counts a team chose to share, `null` where this copy has none; the readers of
+ *  who has joined a project, of which are hidden and of a project's owners; and the reader of a question's words. */
 export type AiUseStart = {
   readonly catalog: AiCatalogRoot;
   readonly accounts: AiAccountsRoot;
   readonly store: PackageStore;
   readonly ops: PackageOps;
   readonly scheduler: SchedulerHold;
+  readonly items: ItemHold;
   readonly clock: Clock;
   readonly randomness: Randomness;
   readonly send: SendToService | null;
   readonly joined: JoinedReader;
   readonly hidden: HiddenReader;
   readonly projects: ProjectReader;
+  readonly questionWords: QuestionWordsReader;
 };
 
 /** Takes what the package is given; provides every op below; registers what is used of accounts
- *  (`registerUseOfAccounts` of `slice/ai-accounts`) and a consumer with `kernel/scheduler`; and returns the hold, or
- *  refuses.
+ *  (`registerUseOfAccounts` of `slice/ai-accounts`), a consumer with `kernel/scheduler` and the producer of its items
+ *  (`AI_USE_ITEMS`); and returns the hold, or refuses.
  *
  *  `ai-use-upkeep` sends, once a day, the counts a team chose to share, each UTC day's until the service received it
  *  and not after; and it does away with what names a project that was purged, but for the calls its members made, which
@@ -368,6 +377,57 @@ export const markAttentionSeen: Op<
   ArgumentsMalformed | NotASession,
   "authored"
 > = OPS.markAttentionSeen.op;
+
+// ---- what of it is in the queue ----
+
+/** What an item of a question to explore says: that it waits for today's answer; and what it would take: money that can
+ *  be told whole, in one currency; else the calls; or that there is no estimate yet; and, of one asked before that was
+ *  kept, that it isn't known when. */
+export type ExploringItemCode =
+  "explore_today" | "estimate_money" | "estimate_calls" | "estimate_none" | "since_unknown";
+/** What an item of an account that stopped says: which it is, where it is the team's or the reader's own to know; or
+ *  only that it is another owner's. */
+export type StoppedItemCode = "account_stopped" | "another_owners_stopped";
+/** What an item of an AI with no name at the gateway says: that it needs one; and that since when isn't known. */
+export type GatewayNameItemCode = "name_needed" | "since_unknown";
+
+/** What of `aiAttention` is put in the queue: of all that waits, what the caller can settle by an act, and nothing else.
+ *  A limit reached, credit used up, an ending, a term or an old list is shown where the AI's settings are, and never
+ *  here. Each is a To-do under its caller's own sight, told to a member's session alone, and leaves
+ *  once an owner has settled it, or `aiAttention` says no more that it waits. The first three are of an account that is
+ *  on: one that its owner switched off asks nothing of them here. An item is addressed to the administrators for the
+ *  team's account, to a project's owners for the project's, and to the member for their own; and, but for a question to
+ *  explore, is filed under the team's Civicsmith, that project, or no case.
+ *
+ *  *A question to explore today,* one for each account asked, due by the day's end, after which it is gone. It is about
+ *  the question, by its words, and filed under it; whoever may not see the question is told nothing. It leaves by
+ *  `answerExploring`.
+ *
+ *  *An account to connect again.* It leaves once what the account presents is taken again, by `reconnectAccount`, or once
+ *  the account is removed.
+ *
+ *  *A warning to accept,* changed or new, of an account that was in use. It leaves by `acceptWarning`, or once the
+ *  account is removed.
+ *
+ *  *An account that was stopped,* to administrators alone, who alone let it go on (`clearStop`). Of another owner's it
+ *  says neither its name nor whether it is a member's or a project's; its own owner, who can do nothing about it, is told
+ *  by `aiAttention`.
+ *
+ *  *An AI of the team's own that has no name at the gateway,* to administrators. It leaves by `saveOwnAi`, or once the AI
+ *  is removed. */
+// canon:h6zan6 — Anything can reach a member through the one queue; a member does not learn three inboxes
+// canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+// canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
+// canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
+// canon:m8v6tg — A refusal never names a project the caller cannot see
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+export const AI_USE_ITEMS: readonly [
+  exploring: ItemKind<ExploringItemCode>,
+  reconnect: ItemKind<"connect_again">,
+  warning: ItemKind<"warning_to_accept">,
+  stopped: ItemKind<StoppedItemCode>,
+  gatewayName: ItemKind<GatewayNameItemCode>,
+] = AI_USE_ITEMSImpl;
 
 // ---- counts sent to Civicsmith ----
 

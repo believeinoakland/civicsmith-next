@@ -3,7 +3,7 @@
 // names it gives at each place say which texts that place is. A place can then never be taken for another by a count
 // that differs from the reader's. Cells are found by their address (`cells.ts`).
 
-import { readSheets } from "@civicsmith/found-formats";
+import { readSheets, unitKinds } from "@civicsmith/found-formats";
 import { corePropertiesPart } from "@civicsmith/found-formats-container";
 import {
   type CanonicalExtent,
@@ -577,6 +577,9 @@ const isInText = (extent: Extent): boolean =>
   !["envelope", "document", "sheet-cell", "sheet-range"].includes(extent.kind) &&
   !(extent.kind === "image" && extent.part !== undefined);
 
+/** Whether the document shows a text to none that reads it as it is: a remark, a deletion, a note, what is hidden. */
+const isAside = ({ kind, hidden }: Piece): boolean => hidden || unitKinds[kind].says === "envelope";
+
 /** A redacted copy of an office or OpenDocument package, proved. */
 export async function redactOffice(
   bytes: Uint8Array,
@@ -604,14 +607,16 @@ export async function redactOffice(
   };
   const hold = async (p: Piece): Promise<void> => {
     copied.push(p.kind);
-    if (passages.inShown(p.text)) {
+    // What may stand in sight may not in a comment, a deleted text or a hidden sheet.
+    const isTold = isAside(p) ? passages.isIn(p.text) : passages.inShown(p.text);
+    if (isTold) {
       whole.take(TAKEN_WEIGHT);
       shownAt.push(p.place);
-      if (allow) {
-        const text = fold(p.text);
-        whole.take(3 * text.letters.length);
-        shown.push(text);
-      }
+    }
+    if (isTold ? allow : passages.inAllowed(p.text)) {
+      const text = fold(p.text);
+      whole.take(3 * text.letters.length);
+      shown.push(text);
     }
     if (!isKept(p)) return;
     while (said[next] === null || (isGone(next) && !p.text.includes(MARK))) next++;
@@ -1541,7 +1546,9 @@ function* hiddenOf(
         yield { says, figures: false, at: () => [{ from: t.from, to: t.to, instead: "" }] };
       continue;
     }
-    const g = m.elements.at(above.groupOf(t.in)) ?? null;
+    // A workbook's remark is no paragraph, and its words may be in several runs all the same.
+    const run = above.paragraphOf(t.in) < 0 ? t.in?.parent : null;
+    const g = run?.local === "r" ? run.parent : (m.elements.at(above.groupOf(t.in)) ?? null);
     for (let last = open.at(-1); last?.g && last.g.to <= t.from; last = open.at(-1)) yield joined(open.pop()!);
     // It is of the innermost, which are two at most: what a cell shows of one, and what it doesn't.
     const own = open.slice(-2).find((one) => one.g?.index === g?.index && one.isCells === isCells);
