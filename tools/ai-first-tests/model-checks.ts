@@ -89,11 +89,37 @@ function storeWith(names: readonly string[], limit = 20, atOnce = 2): string {
 }
 /** Looks into the store's own tables, or ages a claim there as time would. */
 function inside<Row>(db: string, sql: string): readonly Row[] {
+  // It takes its turn as the commands do: a store on this machine that is read while it writes says that it is done, and
+  // loses what it wrote.
+  const turn = `${db}.turn`;
+  /** Who has the turn, or nobody by the time it is looked at. */
+  const holder = (): string | null => {
+    try {
+      return readFileSync(turn, "utf8") || null;
+    } catch {
+      return null;
+    }
+  };
+  for (const end = Date.now() + 20_000; ; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3)) {
+    try {
+      writeFileSync(turn, `${process.pid}`, { flag: "wx" });
+      break;
+    } catch (failure) {
+      if (Date.now() > end) throw failure;
+      // Left by one that was killed, where the same one still has it a moment later.
+      const pid = holder();
+      if (pid !== null && !existsSync(`/proc/${pid}`)) {
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+        if (holder() === pid) rmSync(turn, { force: true });
+      }
+    }
+  }
   const base = new DatabaseSync(db, { timeout: 5_000 });
   try {
     return base.prepare(sql).all() as Row[];
   } finally {
     base.close();
+    rmSync(turn, { force: true });
   }
 }
 const lapse = (db: string): unknown => inside(db, "UPDATE ai_task SET claimed_until = '2020-01-01T00:00:00.000Z' WHERE claimed_until IS NOT NULL");
