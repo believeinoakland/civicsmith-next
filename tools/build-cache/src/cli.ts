@@ -9,7 +9,7 @@
 //   cli.ts all                       typecheck and test every package, each on all the code beneath it as it stands
 //   cli.ts walk [--anyway]           walk the whole program, once that is due (walk.ts), or without waiting for it
 //   cli.ts carry [commit ...]        carry the passes of earlier commits over to today's hashes, and run nothing (carry.ts)
-//   cli.ts canon                     the canon tool's own tests, which aren't Turborepo's
+//   cli.ts canon [commit]            the canon tool's own tests, which aren't Turborepo's, if they changed since a commit
 //   cli.ts [run] <turbo's own arguments>
 // On a worker's machine nothing runs while the record of passes can't be reached, once it failed on the very same code,
 // or while main has changed what it rests on. For the rare case that somebody means it, with any of these commands:
@@ -23,7 +23,7 @@ import { programsBehind, suitesBehind } from "./behind.ts";
 import { beneathOf, writeBeneath } from "./beneath.ts";
 import { carryOver, commitsBefore, inCommit, isOfOldForm } from "./carry.ts";
 import { watchOf } from "./changes.ts";
-import { type Failure, failuresOn, filesFailedIn, isFailure } from "./failures.ts";
+import { type Failure, failuresOn, filesFailedIn, isFailure, saysFailed } from "./failures.ts";
 import { environment, hostOf, settingsChanged, toolchainOf } from "./machine.ts";
 import { hashOf, isHeld, ownPasses, runOnce } from "./once.ts";
 import { partsOf } from "./parts.ts";
@@ -66,35 +66,47 @@ const PATIENCE = letting.includes(WITHOUT_RECORD)
 const patientStore = (store: Store | null): Patient | null =>
   store === null ? null : patiently(store, PATIENCE, (line) => console.error(line));
 
-/** Why what is due may not run on this machine now, in lines; none where it may. `unanswered` is why the record of
- *  passes left a lookup unanswered, and `behind` names what rests on something that main has changed. */
+/** Which of what is due may not run on this machine now, by name, and why, in lines. `unanswered` is why the record of
+ *  passes left a lookup unanswered, and `behind` tells of the others which rest on something that main has changed. What
+ *  failed on this very code is left out alone; the rest stops everything. */
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 async function whyNot(
   due: readonly { readonly name: string; readonly failure: Failure | null }[],
   unanswered: string | null,
-  behind: () => Promise<readonly string[]>,
-): Promise<string[]> {
-  if (inCi) return [];
+  behind: (names: readonly string[]) => Promise<readonly string[]>,
+): Promise<{ readonly lines: readonly string[]; readonly isStopped: boolean; readonly out: ReadonlySet<string> }> {
+  const all = new Set(due.map(({ name }) => name));
+  if (inCi) return { lines: [], isStopped: false, out: new Set() };
   if (unanswered !== null && !letting.includes(WITHOUT_RECORD))
-    return [
-      `STOPPED before anything ran: the record of passes can't be reached (${unanswered}), so what passed elsewhere isn't known. To run without it: ${WITHOUT_RECORD}`,
-    ];
-  const failed = due.flatMap(({ name, failure }) =>
-    failure === null ? [] : [`  ${name}, at ${failure.at}: ${failure.log}`],
-  );
-  if (failed.length > 0 && reason === "")
-    return [
-      "STOPPED before anything ran: it failed on exactly this code: find the cause and mend it. What it said:",
-      ...failed,
-      `For a cause outside the code (a machine cut off, a service gone): ${AGAIN}"<the cause>"`,
-    ];
-  const names = due.length === 0 || letting.includes(BEHIND_MAIN) ? [] : await behind();
-  return names.length === 0
-    ? []
-    : [
-        `STOPPED before anything ran: main has changed what these rest on, so they would run again: ${names.join(", ")}`,
-        `Take main in first: git merge origin/main. To test what stands here all the same: ${BEHIND_MAIN}`,
-      ];
+    return {
+      lines: [
+        `STOPPED before anything ran: the record of passes can't be reached (${unanswered}), so what passed elsewhere isn't known. To run without it: ${WITHOUT_RECORD}`,
+      ],
+      isStopped: true,
+      out: all,
+    };
+  const failed = reason === "" ? due.filter(({ failure }) => failure !== null) : [];
+  const out = new Set(failed.map(({ name }) => name));
+  const lines =
+    failed.length === 0
+      ? []
+      : [
+          "NOT RUN, since it failed on exactly this code: find the cause and mend it. What it said:",
+          ...failed.map(({ name, failure }) => `  ${name}, at ${failure?.at}: ${failure?.log}`),
+          `For a cause outside the code (a machine cut off, a service gone): ${AGAIN}"<the cause>"`,
+        ];
+  const others = [...all].filter((name) => !out.has(name));
+  const names = others.length === 0 || letting.includes(BEHIND_MAIN) ? [] : await behind(others);
+  if (names.length === 0) return { lines, isStopped: false, out };
+  return {
+    lines: [
+      ...lines,
+      `STOPPED before anything ran: main has changed what these rest on, so they would run again: ${names.join(", ")}`,
+      `Take main in first: git merge origin/main. To test what stands here all the same: ${BEHIND_MAIN}`,
+    ],
+    isStopped: true,
+    out: all,
+  };
 }
 /** What the totals say of a test that ran again on the code it had failed on. */
 const againLine = (names: readonly string[]): string =>
@@ -189,7 +201,7 @@ async function once(turbo: string, words: readonly string[]): Promise<number> {
   const stores = [ownPasses(ROOT), ...(shared === null ? [] : [shared])];
   const failures = failuresOn(ROOT);
   /** The failure of its package's whole suite in which a test file failed. */
-  const withSuite = new Map<string, Failure>();
+  const withSuite = new Map<string, { readonly hash: string; readonly file: string; readonly failure: Failure }>();
   let again: string[] = [];
   // pnpm runs this from the root, and says where it was asked for.
   const code = await runSingly(ROOT, process.env.INIT_CWD ?? process.cwd(), words, {
@@ -197,16 +209,28 @@ async function once(turbo: string, words: readonly string[]): Promise<number> {
     withAll: async (folder, file) => {
       const hash = suiteHash(turbo, folder, file);
       const failure = hash === undefined ? null : failures.of(hash);
-      if (failure?.files?.includes(file)) withSuite.set(join(ROOT, folder, file), failure);
-      return hash !== undefined && isHeld(hash, stores);
+      if (hash !== undefined && failure?.files?.includes(file))
+        withSuite.set(join(ROOT, folder, file), { hash, file, failure });
+      return hash !== undefined && isHeld(hash, stores, folder !== CANON);
     },
-    stops: (due) => {
+    stops: async (due) => {
       const its = due.map(({ name, file, hash }) => ({
         name,
-        failure: failures.of(hash) ?? withSuite.get(file) ?? null,
+        failure: failures.of(hash) ?? withSuite.get(file)?.failure ?? null,
       }));
       again = its.flatMap(({ name, failure }) => (failure === null ? [] : [name]));
-      return whyNot(its, shared?.gaveUp() ?? null, () => programsBehind(ROOT, due));
+      const { lines, out } = await whyNot(its, shared?.gaveUp() ?? null, (names) =>
+        programsBehind(
+          ROOT,
+          due.filter(({ name }) => names.includes(name)),
+        ),
+      );
+      return { lines, out: due.filter(({ name }) => out.has(name)) };
+    },
+    passed: ({ hash, file }) => {
+      failures.forget(hash);
+      const suite = withSuite.get(file);
+      if (suite !== undefined) failures.forget(suite.hash, suite.file);
     },
     failed: ({ hash }, log) => failures.keep(hash, { at: new Date().toISOString(), log }),
   });
@@ -214,9 +238,15 @@ async function once(turbo: string, words: readonly string[]): Promise<number> {
   return code;
 }
 
-/** Runs the canon tool's tests, which have their own lockfile and modules, unless they passed on the same code. They count
- *  the machine's programs, so they are `ci`'s to run. */
-async function checkCanon(): Promise<number> {
+/** Runs the canon tool's tests, which have their own lockfile and modules, unless they passed on the same code, or nothing
+ *  that they rest on has changed since the commit `base`. They count the machine's programs, so they are `ci`'s to run. */
+async function checkCanon(base = ""): Promise<number> {
+  const isSame = (...places: string[]): boolean =>
+    spawnSync("git", ["diff", "--quiet", base, "--", ...places], { cwd: ROOT, stdio: "ignore" }).status === 0;
+  if (hasCommit(base) && isSame(CANON, ".node-version") && !settingsChanged(ROOT, base)) {
+    console.log("The canon tool's tests did not run: nothing they rest on has changed.");
+    return 0;
+  }
   const shared = patientStore(storeOf(process.env));
   const stores = [ownPasses(ROOT), ...(shared === null ? [] : [shared])];
   if (!inCi && !(await isHeld(canonHash(), stores))) {
@@ -246,7 +276,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
     console.error(`Say the cause outside the code: ${AGAIN}"<the cause>"`);
     return 1;
   }
-  if (verb === "canon") return checkCanon();
+  if (verb === "canon") return checkCanon(rest[0]);
   const turbo = join(ROOT, "node_modules/.bin/turbo");
   if (verb === "once") {
     return areInstalled() ? once(turbo, rest) : 1;
@@ -378,20 +408,28 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   const failures = failuresOn(ROOT);
   const suites = toRun.filter((it) => isTest(it.task));
   const its = suites.map(({ taskId, hash }) => ({ name: taskId, failure: failures.of(hash) }));
-  const lines = await whyNot(
+  const { lines, isStopped, out } = await whyNot(
     its,
     toRun.some(({ hash }) => looked.unanswered.has(hash)) ? (patient?.gaveUp() ?? "no answer") : null,
-    async () => (relyingOnNone ? [] : suitesBehind(ROOT, turbo, suites)),
+    async (names) =>
+      relyingOnNone
+        ? []
+        : suitesBehind(
+            ROOT,
+            turbo,
+            suites.filter(({ taskId }) => names.includes(taskId)),
+          ),
   );
-  const going = planned.filter((it) => !left.includes(it));
-  if (lines.length > 0 || going.length === 0) {
+  const going = planned.filter((it) => !left.includes(it) && !out.has(it.taskId));
+  for (const line of lines) console.error(line);
+  if (isStopped || going.length === 0) {
     await relay.stop();
-    for (const line of lines) console.error(line);
     if (left.length > 0) console.log(leftLine);
-    if (lines.length === 0) console.log("Nothing else to run.");
-    return lines.length > 0 ? 1 : 0;
+    if (!isStopped) console.log("Nothing else to run.");
+    return isStopped || out.size > 0 ? 1 : 0;
   }
-  if (left.length > 0) args.splice(0, args.length, ...going.map(({ taskId }) => taskId), ...flagsOf(args));
+  if (left.length > 0 || out.size > 0)
+    args.splice(0, args.length, ...going.map(({ taskId }) => taskId), ...flagsOf(args));
 
   const log = join(ROOT, ".turbo", `check-${start}.log`);
   mkdirSync(dirname(log), { recursive: true });
@@ -430,7 +468,13 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   await relay.stop();
   file.end();
 
-  const ending: Ending = { code: status, planned: going.length, fromMachine: relay.fromMachine, signal };
+  const ending: Ending = {
+    code: status,
+    planned: going.length,
+    fromMachine: relay.fromMachine,
+    signal,
+    hasFailedApart: out.size > 0,
+  };
   const written = said.match(/^\s*Summary:\s+(\S+\.json)\s*$/m)?.[1];
   if (written === undefined) {
     process.stdout.write(said);
@@ -445,9 +489,10 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   if (!inCi && signal === null && !changed())
     for (const { taskId, hash, cache, execution, logFile } of summary.tasks)
       if (isTest(taskId.split("#")[1] ?? "") && cache.status !== "HIT" && !barred.has(hash)) {
+        if (execution?.exitCode === 0) failures.forget(hash);
         if (!isFailure(execution?.exitCode ?? null)) continue;
-        const files = filesFailedIn(readFileSync(join(ROOT, logFile), "utf8"));
-        failures.keep(hash, { at: new Date().toISOString(), log, files });
+        const text = readFileSync(join(ROOT, logFile), "utf8");
+        if (saysFailed(text)) failures.keep(hash, { at: new Date().toISOString(), log, files: filesFailedIn(text) });
       }
 
   const { kept, withheld } = relay.counts;
@@ -461,7 +506,8 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   if (withheld > 0)
     notes.push(`${withheld} passes not kept: the code changed while they ran, or they rest on something undeclared`);
   if (left.length > 0) notes.push(leftLine);
-  const again = its.flatMap(({ name, failure }) => (failure === null ? [] : [name]));
+  if (out.size > 0) notes.push(`not run, since it had failed on exactly this code (above): ${[...out].join(", ")}`);
+  const again = reason === "" ? [] : its.flatMap(({ name, failure }) => (failure === null ? [] : [name]));
   if (again.length > 0 && !inCi) notes.push(againLine(again));
   if (missed > 0) notes.push(unknownLine);
   if (relay.trouble() !== null)

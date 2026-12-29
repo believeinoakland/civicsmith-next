@@ -24,7 +24,7 @@ test("a program runs once for each state of what it rests on, and only a pass on
     const code = await runSingly(root, root, ["tools/ai/check.ts", ".turbo-count"], {
       stores: [storeIn(held)],
       withAll: async () => false,
-      stops: async () => (isStopped ? ["not now"] : []),
+      stops: async (due) => (isStopped ? { lines: ["not now"], out: due } : { lines: [], out: [] }),
       failed: ({ name }, log) => failed.push(`${name}: ${readFileSync(log, "utf8")}`),
     });
     return [code, readFileSync(count, "utf8").length];

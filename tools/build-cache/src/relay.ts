@@ -18,7 +18,7 @@ import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { HASH } from "./artifacts.ts";
-import { type Store, whyOf } from "./stores.ts";
+import { isSuitePass, type Store, whyOf } from "./stores.ts";
 
 /** The shared cache is left alone until the run ends after this many failures in a row, or this many in all, or once
  *  lookups that failed took this long together. */
@@ -206,14 +206,14 @@ export async function startRelay(
       const look = async (): Promise<void> => {
         for (let hash = left.shift(); hash !== undefined; hash = left.shift()) {
           if (barred(hash)) none.add(hash);
-          else if ((await machine.read(hash)) !== null) fromMachine.add(hash);
+          else if (isSuitePass((await machine.read(hash)) ?? new Uint8Array())) fromMachine.add(hash);
           else {
             const found = asked === null ? null : await asked.read(hash).catch(() => "failed" as const);
-            if (found === "failed") unanswered.add(hash);
-            else if (found === null) {
+            if (found === null) {
               none.add(hash);
               if (isAlone) lacking.add(hash);
-            } else {
+            } else if (found === "failed" || !isSuitePass(found)) unanswered.add(hash);
+            else {
               await machine.keep(hash, found);
               fetched.add(hash);
             }
