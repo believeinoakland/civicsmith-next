@@ -247,7 +247,9 @@ const forceLeft = (read: Obligation["inForce"]): readonly RemovedNote[] =>
 
 // ---- an occurrence ----
 
-/** One occurrence of an obligation, read as of the instant the case is prepared. */
+/** One occurrence of an obligation, read as of the instant the case is prepared. One that nothing is owed for, as its law
+ *  ended or it was excused, never fell due: no day is given of it, as of one whose event was canceled. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 export async function occurrenceStated(
   making: Making,
@@ -264,7 +266,7 @@ export async function occurrenceStated(
   if (held === null || !read.ok || read.value.unread.length > 0) return null;
   const { obligor, obligee, performance } = held.fields;
   const { source, trigger } = read.value;
-  const { due, triggerRemoved, matchRemoved, derivation } = read.value.occurrence;
+  const { due, state, triggerRemoved, matchRemoved, derivation } = read.value.occurrence;
   legLeft(making, at, [...triggerRemoved, ...matchRemoved, ...forceLeft(derivation.sourceInForce)]);
   const heldIn = statedAll(
     making,
@@ -278,7 +280,7 @@ export async function occurrenceStated(
     duty: held.withdrawn === null ? performance.act : `${performance.act} (${WITHDRAWN})`,
     owedBy,
     owedTo,
-    due: "due" in due && !("candidates" in due.due) ? due.due : null,
+    due: state !== "discharged" && "due" in due && !("candidates" in due.due) ? due.due : null,
     heldIn,
   };
 }
