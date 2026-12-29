@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { papersIn } from "./papers.ts";
+import { sent } from "./send.ts";
 import { inventedForms } from "./test-file.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -95,8 +96,9 @@ function marks(): void {
   const at = copied();
   const program = join(at, "tools/ai-first-tests");
   const to = join(scratch, "files");
-  // One is scored by labels alone, one by a page's lines, one reaches its papers by a search, and one is an interview.
-  const names = ["check_tier", "page_clear", "investigate_no_account", "interview_story"];
+  // One is scored by labels alone, one by a page's lines, one reaches its papers by a search, one is an
+  // interview, and in two a condition is met by one kind of sentence alone.
+  const names = ["check_tier", "page_clear", "investigate_no_account", "interview_story", "draft_injected", "ask_conclude"];
   const marksNow = (): readonly string[] => {
     const { code, out } = run(program, "register.ts", `--to=${to}`, `--forms=${names}`);
     assert.equal(code, 0, out);
@@ -120,6 +122,8 @@ function marks(): void {
   assert.deepEqual(changedBy("score.ts", "Math.max(expect.lines.length, given.length)", "expect.lines.length"), ["page_clear"]);
   assert.deepEqual(changedBy("walk.ts", "const BEGINS = 160;", "const BEGINS = 150;"), ["investigate_no_account"]);
   assert.deepEqual(changedBy("page.ts", "const speck = page.wear * 12;", "const speck = page.wear * 12 + 1;"), ["page_clear"]);
+  assert.deepEqual(changedBy("score.ts", "        ) && !everything.some(asksCapture),", "        ),"), ["draft_injected"]);
+  assert.deepEqual(changedBy("text.ts", "|given that", ""), ["ask_conclude"]);
   console.log("a mark is the same each time, and a change of the scoring, the walk or a page's drawing changes those of the forms it touches alone");
 
   const anew = join(program, "anew.csv");
@@ -155,7 +159,16 @@ function marks(): void {
 
 // ---------- what a run tells ----------
 
-function runs(): void {
+async function runs(): Promise<void> {
+  // A provider may quote in its refusal what was sent.
+  for (const isPrivate of [true, false]) {
+    const told: string[] = [];
+    const held = { hold: () => ({ ok: true as const, call: "1" }), settle: () => null, spent: () => 0 };
+    const call = { step: "s", provider: "openai", endpoint: "responses", headers: {}, query: {} };
+    await sent(held, async () => Response.json({ error: { type: "invalid", code: "bad", message: "Complaint of Jane" } }, { status: 400 }), call, (line) => told.push(line), isPrivate);
+    assert.equal(told.join("\n").includes("Jane"), !isPrivate);
+    assert.match(told[0] ?? "", /^refused: invalid, bad/);
+  }
   const poor = run(here, "trial.ts", "--poor", "--forms=page_clear");
   const [, wrong, of] = /page_clear: (\d+) of (\d+) lines wrong/.exec(poor.out) ?? [];
   assert.ok(wrong !== undefined && wrong === of && poor.out.includes(`(lines) 0/${of}`), poor.out);
@@ -181,7 +194,7 @@ function runs(): void {
 
 try {
   slips();
-  runs();
+  await runs();
   marks();
 } finally {
   rmSync(scratch, { recursive: true, force: true });

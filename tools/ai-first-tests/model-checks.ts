@@ -465,6 +465,11 @@ async function scoresAgain(): Promise<void> {
   says(turned, /12 of 15 answers scored again; passed before 11, now 11/, /turned: check_tier-0, .*: right_answer \(labels\) 0\/1 -> passes/, new RegExp(`turned: check_tier-1, .*${flawed}.*: passes -> .*labels`), /!!! under the mark that they still have, answers turned of: check_tier\. Make these anew/, /5 were scored by another state of the scoring/);
   says(turned, /1 of them: it was asked otherwise than now, in asked/, /1 of them: its page would be drawn otherwise now, or its tools answer otherwise/, /1 of them: it was stored without told, tools, shown/);
 
+  // Whoever goes on, or changes a test, is told of them without asking.
+  const others = /5 stored answers of 1 tests were scored by another state of the scoring than this program's: check_tier@1/;
+  says(await model(db, ["--dry"]).over, others);
+  says(await begin("register.ts", db, [`--to=${db}.files`, "--forms=check_tier"]).over, others);
+
   register(db, "check_tier", { text: (text) => `${text}\nA new version.` });
   const keeps = () => begin("rescore.ts", db, ["--test=check_tier", "--keep"]).over;
   const kept = await keeps();

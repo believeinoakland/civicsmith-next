@@ -137,6 +137,7 @@ try {
     { broken: "test" },
     // Its sentences are to be read, and the store has it as one that code can judge.
     { tests: forms.map((name) => ({ name, version: 1, state: "draft", digest: "a", to_read: 0 })) },
+    { tests: forms.map((name) => ({ name, version: 1, state: "draft", digest: "a" })) },
   ]) {
     const none = await trial(how);
     assert.notEqual(none.code, 0);
