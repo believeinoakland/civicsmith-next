@@ -1,5 +1,6 @@
 // Frozen tables of the acts that one duty or prohibition covers: every dated event that sets it running, with how the
 // duty stood to it, as obligations derives that, and never whether the duty was followed.
+import { compare, type DateTime } from "@civicsmith/found-civil-time";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { bundlesGaveWay, originalsGone } from "@civicsmith/kernel-record";
@@ -8,6 +9,7 @@ import {
   type ObligationId,
   type Occurrence,
   type OccurrenceKey,
+  obligationOf,
   occurrenceAt,
   occurrencesFor,
   standsOn,
@@ -22,6 +24,7 @@ import {
   type Composed,
   daysOf,
   eventCells,
+  forceOf,
   holdActs,
   provisionOf,
   saidReader,
@@ -34,7 +37,6 @@ import { about, over } from "./refusals.ts";
 import { idText } from "./shapes.ts";
 import { type DatasetsState, isMember } from "./state.ts";
 import { idsOf, powersRest, restsSeen, Stated } from "./stated.ts";
-import { obligationReader } from "./uses.ts";
 
 export type OccurrencesAsked = {
   readonly obligation: string;
@@ -111,9 +113,9 @@ type Derived = {
 
 /** The events that set a duty running, as the call sees them now, or why they can't be read. */
 function eventsOf(state: DatasetsState, ctx: CallContext, asked: OccurrencesAsked) {
-  const read = obligationReader(state, ctx)(asked.obligation, state.now().slice(0, 10));
-  if (read === null) return refuse("obligation_unknown");
-  const { modality, trigger } = read.fields;
+  const read = obligationOf(state.obligations, ctx, asked.obligation, state.now().slice(0, 10));
+  if (!read.ok) return refuse("obligation_unknown");
+  const { modality, trigger } = read.value.fields;
   if (modality === "power" || trigger.kind !== "event") return refuse("duty_without_acts");
   const of = (window: { from: string; to: string } | { undated: true }) =>
     eventsConcerning(state.time, ctx, trigger.entity, [trigger.eventKind], EVENTS_CONCERNING_MAX, window);
@@ -123,7 +125,7 @@ function eventsOf(state: DatasetsState, ctx: CallContext, asked: OccurrencesAske
   if (dated.value.truncated || undated.value.truncated) return over("table_over", null, ACTS_MAX);
   const events = [...new Map([...dated.value.events, ...undated.value.events].map((one) => [one.id, one])).values()];
   if (events.length > ACTS_MAX) return over("table_over", events.length, ACTS_MAX);
-  return accept({ duty: read, events });
+  return accept({ duty: read.value, events });
 }
 
 /** What obligations derives of the acts: their occurrences; and which events lie outside its condition, or set off none
@@ -153,8 +155,23 @@ async function derived(
   for (const { trigger } of read.value.outside) stands(trigger.ref, "outside");
   for (const one of read.value.occurrences) stands(one.trigger.ref, one);
   const undated = new Set<string>(read.value.undated.map(({ trigger }) => trigger.ref));
-  for (const id of given.keys()) {
+  const { id: duty, withdrawn } = first.value.duty;
+  for (const [id, event] of given) {
     if (stood.has(id) || undated.has(id)) continue;
+    const when = dateGiven(event) as DateTime | null;
+    // The duty asked nothing of one from after it was withdrawn.
+    if (withdrawn !== null && when !== null && compare(when, withdrawn.at) === "after") continue;
+    const { on, sourceInForce } = standsOn(state.obligations, ctx, {
+      obligation: duty,
+      days: daysOf(event),
+      occurrence: null,
+    });
+    if (sourceInForce !== null && forceOf(sourceInForce) === "no") {
+      stood.set(id, { as: "not_owed", on });
+      continue;
+    }
+    // Any other lies at an end of the days, which its own zone puts outside them. Each is looked for among all that set
+    // the duty running, so it is asked by its key only where nothing else tells.
     const occurrence = occurrenceKeyOf(obligation as ObligationId, "event", id);
     const one = await occurrenceAt(state.obligations, ctx, { obligation, occurrence, asOf });
     if (one.ok) {

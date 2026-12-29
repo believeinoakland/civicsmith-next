@@ -1,6 +1,6 @@
 // What both freezings of acts share: the columns, how one act becomes a row with why a cell of it is empty, and how the
 // table is held. What each cell rests on is gathered as the cell is filled (`Stated`), so none is told without it.
-import { bounds } from "@civicsmith/found-civil-time";
+import { isCalendarDate, parseEdtf } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
 import type { Grade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type Instant, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
@@ -82,12 +82,17 @@ export const joined = (values: Iterable<string>): string => [...new Set(values)]
 
 const NOT_SETTLED = { why: "not_settled" } as const;
 
-/** The local days an event's date may be, each `null` where it is open. */
+/** The local days an event's date may be, in its own zone, each `null` where it is open: days, as a source is asked of
+ *  them, and never the instants that they begin and end with. */
 export function daysOf(event: Event): { readonly earliest: string | null; readonly latest: string | null } {
   const when = dateGiven(event);
   if (when === null) return { earliest: null, latest: null };
-  const band = bounds(when);
-  return "refused" in band ? { earliest: null, latest: null } : { earliest: band.earliest, latest: band.latest };
+  if (when.precision === "edtf") {
+    const band = parseEdtf(when.value);
+    return "refused" in band ? { earliest: null, latest: null } : { earliest: band.earliest, latest: band.latest };
+  }
+  const day = when.value.slice(0, 10);
+  return isCalendarDate(day) ? { earliest: day, latest: day } : { earliest: null, latest: null };
 }
 
 /** The id of what a provision is, at its version. */

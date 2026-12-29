@@ -288,7 +288,7 @@ export type ClassBy =
  *  the days. Of a duty: its id, the version read, the instant it was read as of, and the days; which acts lie within
  *  its condition, and which powers an act used, are told by what stood as it was frozen. And apart from the rows, each
  *  act once, by the first of these that holds: of a duty, how many lie outside its condition (`outside`), of the days
- *  asked or of no known day; how many were canceled (`canceled`); and how many have no known day, so that they may lie
+ *  asked or of no known day; how many were canceled, on whatever day (`canceled`); and how many have no known day, so that they may lie
  *  in the days asked or not (`undated`). Of uses besides, how many acts of a kind that uses a power, of these days and
  *  by the office asked for, or else by one whose powers these are, are linked to no power of that office that the
  *  member saw (`unlinked`):

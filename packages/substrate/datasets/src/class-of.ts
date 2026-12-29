@@ -95,10 +95,15 @@ function fromRecord(
   if (by === "kind") return kindOf;
   if (by === "sector")
     return (subject) => {
-      const last = sectorsFor(state.organisations, ctx, subject).at(-1);
-      if (last === undefined) return null;
-      if (last.basis !== null) stated.by(last.basis.document);
-      return last.sector;
+      // The latest set governs, and is answered first.
+      const [governs] = sectorsFor(state.organisations, ctx, subject);
+      if (governs === undefined) return null;
+      const { basis, sector } = governs;
+      if (basis !== null) {
+        stated.by(basis.document);
+        places.push({ document: basis.document, extent: basis.extent as unknown as Place["extent"] });
+      }
+      return sector;
     };
   return (subject, event) => {
     const [facts = []] = localitiesFor(state.people, ctx, [subject]);
@@ -106,7 +111,7 @@ function fromRecord(
     const told = held.length > 0 ? held : unsure;
     for (const value of new Set(told.map((fact) => fact.value)))
       stated.byAny(told.filter((fact) => fact.value === value).map(({ cites }) => [cites.document]));
-    for (const { cites } of held)
+    for (const { cites } of told)
       places.push({ document: cites.document, extent: cites.extent as unknown as Place["extent"] });
     // A town, a postal code and a neighborhood are facts apart, which their kind doesn't tell from each other: all are told.
     return held.length > 0 ? joined(held.map((fact) => fact.value)) : unsure.length > 0 ? NOT_SETTLED : null;

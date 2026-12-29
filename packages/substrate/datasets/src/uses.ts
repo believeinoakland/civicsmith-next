@@ -3,14 +3,7 @@
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { EntityId } from "@civicsmith/substrate-entities";
-import {
-  type HeldUse,
-  heldUses,
-  type Obligation,
-  type ObligationId,
-  obligationOf,
-  standsOn,
-} from "@civicsmith/substrate-obligations";
+import { type HeldUse, heldUses, type ObligationId, obligationOf, standsOn } from "@civicsmith/substrate-obligations";
 import type { ActHeld } from "@civicsmith/substrate-office-acts";
 import {
   dateGiven,
@@ -49,22 +42,8 @@ const USE_KINDS: readonly EventKind[] = ["discretion", "waiver", "assessment"];
 
 type UsesAsked = Pick<Extract<FrozenOf, { readonly of: "uses" }>, "powers" | "office" | "from" | "to" | "classBy">;
 
-/** An obligation as it is read on a day, each once. */
-export function obligationReader(state: DatasetsState, ctx: CallContext) {
-  const read = new Map<string, Obligation | null>();
-  return (id: string, day: string): Obligation | null => {
-    const key = `${id} ${day}`;
-    if (!read.has(key)) {
-      const one = obligationOf(state.obligations, ctx, id, day);
-      read.set(key, one.ok ? one.value : null);
-    }
-    return read.get(key) ?? null;
-  };
-}
-
 /** How the powers an act used stood on its day: one that was in force is enough, and else one of which that can't be
- *  told. Of a date that may be one of several days, only what both ends say of one version is said. What each answer
- *  turned on is held with it. */
+ *  told. What each answer turned on is held with it. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 export function coveredBy(
   stood: readonly { readonly holds: "yes" | "no" | "not_told"; readonly on: readonly string[] }[],
@@ -98,12 +77,17 @@ export function composeUses(
 > {
   const { office, from, to, classBy } = asked;
   const powers = asked.powers === null ? null : ([...new Set(asked.powers)].sort() as ObligationId[]);
-  const readAt = obligationReader(state, ctx);
-  const today = state.now().slice(0, 10);
+  // Each power once: to read one is to count its uses, and an act's own day is asked of its source alone (`standsOn`).
+  const read = new Map<string, ReturnType<typeof obligationOf>>();
+  const fieldsOf = (power: string) => {
+    const one = read.get(power) ?? obligationOf(state.obligations, ctx, power, state.now().slice(0, 10));
+    read.set(power, one);
+    return one.ok ? one.value.fields : null;
+  };
   const stated = new Stated(state, ctx);
   const places: Place[] = [];
   for (const power of powers ?? []) {
-    if (readAt(power, today)?.fields.modality !== "power") return refuse("obligation_unknown");
+    if (fieldsOf(power)?.modality !== "power") return refuse("obligation_unknown");
     // Its id is told in what the table was asked for, whether or not it has a use.
     stated.by(power);
   }
@@ -156,16 +140,12 @@ export function composeUses(
     const { earliest, latest } = daysOf(event);
     const days = { earliest, latest };
     const stood = used.map((obligation) => {
-      const ends = [earliest, latest].map((day) => (day === null ? null : readAt(obligation, day)?.inForce));
-      const [first, last] = ends;
-      const isOne =
-        first != null && last != null && forceOf(first) === forceOf(last) && versionIn(first) === versionIn(last);
-      const { on } = standsOn(state.obligations, ctx, { obligation, days, occurrence: null });
-      return { holds: isOne ? forceOf(first) : ("not_told" as const), on };
+      const { on, sourceInForce } = standsOn(state.obligations, ctx, { obligation, days, occurrence: null });
+      return { holds: sourceInForce === null ? ("not_told" as const) : forceOf(sourceInForce), on };
     });
     const provisions = used.flatMap((power) => {
-      const read = readAt(power, latest ?? today);
-      return read === null ? [] : [provisionOf(power, read.fields.source)];
+      const fields = fieldsOf(power);
+      return fields === null ? [] : [provisionOf(power, fields.source)];
     });
     const more: Cells = {
       provision: joined(provisions),
@@ -185,8 +165,6 @@ export function composeUses(
     powers: powersRest(state, ctx, [...(powers ?? []), ...held.value.uses.map(({ power }) => power)]),
   });
 }
-
-const versionIn = (read: Obligation["inForce"]): string | null => ("answer" in read ? read.answer.version : null);
 
 /** The dated acts of a kind that uses a power, by the office asked for or by those whose powers these are, that are
  *  linked to no power of its own that the call sees; `null` where they can't all be read. One that was only done to the office is none

@@ -14,5 +14,8 @@ Unit 3 of [`like-cases.md`](like-cases.md) (item 1221), on the cut of item 1220.
 - `substrate/datasets` `freezeOccurrences`, `frozenStands`, `Table` -> none: no screen freezes acts before unit 5 of `like-cases.md`, which notice `nk11dd1v5` tells.
 - `substrate/datasets` `actsOfTable` -> none: new. `slice/use-counts` words its columns as they stand here, and `slice/policy-use` is on paper alone.
 - `substrate/datasets` `CellWhy`, `RefusedPart` -> none: `edge/words` has their words here, and the screens take them from there.
+- `substrate/dataset-forms` `CellWhy`, `ClassBy`, `Column`, `FrozenOf` -> none: `substrate/datasets` alone takes them from there, and follows here.
+- `substrate/datasets` `bindingResolver`, `CountedFacts`, `CountedGradeWhy`, `datasetsResting`, `FrozenUses`, `recordDraw`, `RecordedDraw`, `tablesHeld`, `TableSourcesReader`, `tablesRemoved`, `TableTaking`, `TableUnknown` -> none: comments.
+- `substrate/obligations` `standsOn` -> none: it answers how the source stood on those days too (`sourceInForce`), which `substrate/datasets` takes here.
 - `substrate/analysis` `gradeFactsOf`, `InputDocuments` -> none: comments.
 - `substrate/people` `localitiesFor` -> none: new.

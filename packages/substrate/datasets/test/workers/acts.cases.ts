@@ -10,7 +10,7 @@ import { recordFact } from "@civicsmith/substrate-money";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { declareObligation, linkUse, matchOccurrence, occurrencesOf } from "@civicsmith/substrate-obligations";
 import { stateNoneOfAct, stateOfAct } from "@civicsmith/substrate-office-acts";
-import { recordLine } from "@civicsmith/substrate-organisations";
+import { recordLine, setSector } from "@civicsmith/substrate-organisations";
 import { recordPersonFact } from "@civicsmith/substrate-people";
 import { addParticipant, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -175,6 +175,7 @@ export const Cases = casesObject({
 
       const reasoned = await used(REASONED);
       assert.deepEqual(await told(REASONED, "reason_said"), ["not_looked_for", true]);
+      assert.deepEqual(await told(REASONED, "covered"), ["yes", true]);
       await states(w, reasoned.of, REASON, "Hardship.", captured(w, true));
       assert.deepEqual(await told(REASONED, "reason"), ["Hardship.", false]);
       const letter = captured(w);
@@ -210,6 +211,17 @@ export const Cases = casesObject({
       const lives = { person: other, kind: "locality", value: "Harbor Town", valid: EVER };
       await wrote(w, recordPersonFact, { ...lives, cites: page(captured(w, true)) });
       assert.deepEqual(await told(LIVES, "subject_class", { classBy }), ["Harbor Town", false]);
+
+      const vessel = await entity(w, "institution", "Quill Marine");
+      const [SECTORED, classed] = ["2026-02-14", { classBy: { by: "sector" } }];
+      const done = await event(w, "waiver", SECTORED, [clerk]);
+      const to = { event: done.id, attestation: done.attestations[0]?.id, vote: null };
+      await wrote(w, addParticipant, { ...to, entity: vessel, role: "subject" });
+      await wrote(w, linkUse, { obligation: power, event: done.id, linked: true, reason: "it cites § 12" });
+      await wrote(w, setSector, { entity: vessel, sector: "company", basis: null });
+      assert.deepEqual(await told(SECTORED, "subject_class", classed), ["company", true]);
+      await wrote(w, setSector, { entity: vessel, sector: "nonprofit", basis: page(captured(w, true)) });
+      assert.deepEqual(await told(SECTORED, "subject_class", classed), ["nonprofit", false], "the latest governs");
 
       // An act that nobody linked to a power is counted beside, and a hidden document states that the office did it.
       const beside = async () => {
@@ -376,8 +388,9 @@ export const Cases = casesObject({
     const w = await world(s);
     const office = await entity(w);
     const id = await dutyOn(w, office, await overFifty(w, office), "2026-02-01");
-    // One that the law asked nothing of is asked for by itself, after the others were answered.
-    const asksAgain = await event(w, "award", "2026-01-10", [office]);
+    // One of the last day here, and of the next as its own zone writes it, is asked for by itself, after the others.
+    const night = { value: "2026-03-09T02:00", precision: "minute", zone: "UTC" };
+    const asksAgain = await event(w, "award", night, [office]);
     await amount(w, "$60,000", [asksAgain.id]);
     const award = await event(w, "award", "2026-02-10", [office]);
     const { document } = await amount(w, "$60,000", [award.id]);
@@ -423,7 +436,7 @@ export const Cases = casesObject({
         await used("2026-02-10", [one.power], "V-100"),
         await used("2026-02-11", [one.power], "V-200"),
         await used("2026-02-12", [one.power, two.power], "V-300"),
-        await used("2026-02-13", [one.power, two.power], null),
+        await used("2026-02-28", [one.power, two.power], null),
       ];
       const says = (event: string, words: string, power = one.power, said = "by_office") =>
         states(w, { power, event }, REASON, words, captured(w), said);
@@ -456,6 +469,7 @@ export const Cases = casesObject({
       const cells = (id: string, ...names: readonly string[]) => names.map((name) => rows.get(id)?.[name]);
       const REASONS = ["reason_said", "reason"];
       const DECISIONS = ["decision_said", "decision"];
+      assert.deepEqual(cells(apart, "month", "year"), ["2026-02", "2026"]);
       assert.deepEqual(cells(own, ...REASONS, ...DECISIONS), ["stated", "Hardship.", "stated", "granted"]);
       assert.deepEqual(cells(reported, ...REASONS, ...DECISIONS), ["reported", "It was a favor.", "stated", null]);
       assert.deepEqual(cells(same, ...REASONS), ["stated", "Hardship."]);

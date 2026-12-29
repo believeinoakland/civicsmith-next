@@ -69,6 +69,7 @@ The new contract type-checks. So does the diff; of the code of `substrate/datase
 33. **An act from after the duty was withdrawn is in no number.** The duty never asked anything of it. `frozenStands` answers of a withdrawn duty as of any other, by what is held.
 34. **A table whose state a calculation or a money fact of a table gave goes with that.** `tablesRemoved` doesn't tell of it on the document, since only that fact's own package knows which document it was; that package tells it.
 35. **A decision that was read in a text kept inside the team keeps the table whole,** as a reason does: `substrate/office-acts` asks it of whoever shows any of it.
+36. **How a source stood on an act's day is told by `standsOn` of `substrate/obligations`** (`sourceInForce`), for uses and for a duty's acts alike, over every day that the act may be of. *Why:* to read the power anew for each day counts all its uses each time, and to ask for an occurrence by its key goes through all that sets the duty running, so a table of thousands of acts wouldn't end. An act is asked for by its key only where its own zone puts it a day outside those asked for.
 
 ## Unit 4: rulings
 

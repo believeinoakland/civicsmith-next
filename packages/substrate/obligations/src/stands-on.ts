@@ -24,9 +24,9 @@ export function standsOnRead(
   state: ObligationsState,
   ctx: CallContext,
   { obligation, days, occurrence, event: outside = null }: Parameters<typeof standsOn>[2],
-): { readonly on: readonly Id<string>[] } {
+): ReturnType<typeof standsOn> {
   const held = seenHeld(state, ctx, obligation);
-  if (held === null) return { on: [obligation] };
+  if (held === null) return { on: [obligation as Id<string>], sourceInForce: null };
   const fields = fieldsOf(held);
   const { source, trigger: set } = fields;
   const on = new Set<string>();
@@ -79,5 +79,5 @@ export function standsOnRead(
       if (counted !== undefined) take([counted.calculation]);
     }
   }
-  return { on: [...on].sort() as Id<string>[] };
+  return { on: [...on].sort() as Id<string>[], sourceInForce };
 }
