@@ -31,6 +31,7 @@ import {
   PLANS_PAGE_MAX,
   parser,
   parserOf,
+  reason,
   shaped,
   text,
   wording,
@@ -162,7 +163,7 @@ const addressee: Check = either(
   shaped({ is: oneOf("press"), role: text, outlet: text, name: orNull(text) }),
   shaped({ is: oneOf("organization", "civic_team"), role: text, of: text }),
   shaped({ is: oneOf("audience"), described: wording }),
-  shaped({ is: oneOf("undetermined"), why: wording }),
+  shaped({ is: oneOf("undetermined"), why: reason }),
 );
 const optionAsked: Check = shaped({
   summary: wording,
@@ -177,21 +178,24 @@ const optionAsked: Check = shaped({
 });
 /** What an action states but for its project, which is the plan's, and a claim that a norm was broken, which no start of
  *  an option makes. */
-const actionAsked: Check = shaped({
-  kind: text,
-  name: wording,
-  asks: orNull(wording),
-  to: addressee,
-  rests: listOf(
-    shaped({
-      on: either(...["determination", "success", "question", "document"].map((on) => shaped({ [on]: text }))),
-      as: oneOf("rests_on", "advances"),
-    }),
-  ),
-  replyOwed: orNull(flag),
-  follows: orNull(shaped({ action: text, entry: orNull(text) })),
-  forStep: orNull(text),
-});
+const actionAsked: Check = shaped(
+  {
+    kind: text,
+    name: wording,
+    asks: orNull(wording),
+    to: addressee,
+    rests: listOf(
+      shaped({
+        on: either(...["determination", "success", "question", "document"].map((on) => shaped({ [on]: text }))),
+        as: oneOf("rests_on", "advances"),
+      }),
+    ),
+    replyOwed: orNull(flag),
+    follows: orNull(shaped({ action: text, entry: orNull(text) })),
+    forStep: orNull(text),
+  },
+  { states: listOf(shaped({ determination: text, norm: text, portion: orNull(text) })) },
+);
 
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
@@ -204,18 +208,18 @@ export const PARSE = {
     plan: text,
     seen: text,
     change: either(...Object.entries(CHANGES).map(([set, fields]) => shaped({ set: oneOf(set), ...fields }))),
-    reason: orNull(wording),
+    reason: orNull(reason),
   }),
   writeOption: parser<ArgsOf<typeof C.writeOption>>({
     ...{ plan: text, seen: text, option: orNull(text) },
-    ...{ states: optionAsked, reason: orNull(wording) },
+    ...{ states: optionAsked, reason: orNull(reason) },
   }),
   decideOptions: parser<ArgsOf<typeof C.decideOptions>>({
     plan: text,
     seen: text,
     options: listOf(text, 1),
     as: oneOf("open", "chosen", "declined", "done", "blocked"),
-    why: orNull(wording),
+    why: orNull(reason),
     remind: listOf(shaped({ option: text, date: text, on: text })),
   }),
   remindMeOfOption: parser<ArgsOf<typeof C.remindMeOfOption>>({
@@ -223,7 +227,7 @@ export const PARSE = {
   }),
   beforeStartingOption: parser<ArgsOf<typeof C.beforeStartingOption>>({ plan: text, option: text }),
   startOption: parser<ArgsOf<typeof C.startOption>>({
-    ...{ plan: text, seen: text, option: text, states: actionAsked, whyFirst: orNull(wording) },
+    ...{ plan: text, seen: text, option: text, states: actionAsked, whyFirst: orNull(reason) },
   }),
   layOutScenario: parser<ArgsOf<typeof C.layOutScenario>>({
     ...{ plan: text, seen: text, scenario: orNull(text), name: wording },
@@ -231,13 +235,13 @@ export const PARSE = {
     phases: listOf(anything),
   }),
   setScenarioAside: parser<ArgsOf<typeof C.setScenarioAside>>({
-    ...{ plan: text, scenario: text, aside: flag, reason: wording },
+    ...{ plan: text, scenario: text, aside: flag, reason },
   }),
   judgeCheckpoint: parser<ArgsOf<typeof C.judgeCheckpoint>>({
     ...{ plan: text, seen: text, scenario: text, phase: text, met: flag, note: orNull(wording) },
   }),
   closePlan: parser<ArgsOf<typeof C.closePlan>>({
-    ...{ plan: text, seen: text, reason: wording, differently: orNull(wording) },
+    ...{ plan: text, seen: text, reason, differently: orNull(wording) },
   }),
   prepareOption: parserOf<ArgsOf<typeof C.prepareOption>>(
     either(

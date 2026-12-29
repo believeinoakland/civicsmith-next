@@ -122,6 +122,12 @@ export const ACT = { what: "the signing of contract 24-118", office: "the Town C
 const rule = held.holds as unknown as { readonly rule: { readonly text: string } };
 /** The rule as a case states it, by the one way there is. */
 export function stated(given: Partial<RuleGiven> = {}, act = ACT): CaseRule {
+  const made = statedIfSo(given, act);
+  assert.ok(made !== null, "an outcome is stated");
+  return made;
+}
+/** The same, and `null` where the outcome given isn't what comes out. */
+export function statedIfSo(given: Partial<RuleGiven> = {}, act = ACT): CaseRule | null {
   const made = stateRule(
     {
       norm: "LAW-2026-0001-contracts" as Id<string>,
@@ -156,7 +162,7 @@ export function stated(given: Partial<RuleGiven> = {}, act = ACT): CaseRule {
     act,
     (sha) => sha as Sha256Hex,
   );
-  return { ...made, rows: [] };
+  return made === null ? null : { ...made, rows: [] };
 }
 
 const paper = (of: Named, over: Parameters<typeof document>[2] = {}): Material =>

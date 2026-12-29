@@ -1,6 +1,6 @@
 // What was concluded: by the project the question was opened from, or, where it was opened as the team's, outside any
-// project. It is shown as it was made, with what would overturn it and what its member answered of an office, and is
-// taken back here. Beneath it stands all that the project decided on the question before.
+// project. It is shown as it was made, with what would overturn it, and is taken back here. Beneath it stands all that the
+// project decided on the question before.
 
 import { codeWord } from "@civicsmith/edge-words";
 import {
@@ -9,6 +9,7 @@ import {
   changed,
   fold,
   layout,
+  link,
   moment,
   quiet,
   row,
@@ -23,16 +24,14 @@ import {
 } from "@civicsmith/ui-shell";
 import { courtOver, told } from "./acting.ts";
 import { reopening } from "./changing.ts";
-import { officeKept } from "./office.ts";
 import { OPS } from "./ops.ts";
-import { byWhom, line, space, valueIn } from "./parts.ts";
+import { byWhom, line, matterFrom, space, valueIn } from "./parts.ts";
 import {
   claimsWith,
   conclusionSides,
   headKnown,
   knownOfVersion,
   type Naming,
-  officeKeptIn,
   type Question,
   type QuestionView,
   readOf,
@@ -41,8 +40,7 @@ import {
   sidesOfConclusion,
   stanceIn,
 } from "./seen.ts";
-import { effectShown, legNamed } from "./strength.ts";
-import { labelsAsk, toldOf } from "./targets.ts";
+import { effectShown, legNamed, supportShown } from "./strength.ts";
 import { marksBeside, tensionsOn } from "./tension.ts";
 
 type Own = NonNullable<Question["conclusion"]>;
@@ -67,31 +65,6 @@ function overturns(falsifier: Own["falsifier"] | Projects["falsifier"], drafted:
         : null
       : written(`“${falsifier.stated}”`),
     drafted === null ? null : together(space, said("screen.question.drafted")),
-  );
-}
-
-/** What its member answered when asked whether it is a finding against an office, with what the office and each leg it
- *  names are called. */
-function ofOffice(view: QuestionView, question: Naming<Question>, conclusion: Own | Projects): View | null {
-  const { address, memory, readings } = view;
-  const project = address.within;
-  const kept = conclusion.againstOffice;
-  const each = project === null ? null : (valueIn(readings.stance)?.each ?? []);
-  const version =
-    each === null
-      ? valueIn(valueIn(readings.ownConclusion)?.each[0])
-      : ([...readOf(each, "version"), ...readOf(each, "before")].find(
-          (one) => one.version.given.name === conclusion.version,
-        )?.version ?? null);
-  const labels =
-    each === null
-      ? toldOf(headKnown(view, question), labelsAsk(officeKeptIn(kept)).key, "labels")?.labels
-      : readOf(each, "office")[0]?.labels;
-  const id = question.given.question;
-  const cited =
-    version === null ? null : { basis: version.given.basis, known: knownOfVersion(version, id, memory.every, project) };
-  return officeKept(kept, labels ?? [], (leg) =>
-    cited === null ? said("screen.question.something-cited") : legNamed(cited, leg, id),
   );
 }
 
@@ -130,7 +103,6 @@ function entrySays(view: QuestionView, question: Naming<Question>, entry: Entry)
         "stack",
         layout("small", entry.claim === null ? said("screen.question.claim-removed") : written(`“${entry.claim}”`)),
         layout("small", overturns(entry.falsifier, entry.falsifierDrafted)),
-        ofOffice(view, question, entry),
         commentShown(entry.comment),
       );
     case "applied":
@@ -162,7 +134,7 @@ const entryDid = (entry: Entry): View =>
     : said(codeWord("project-stances.stance-entry.did", entry.did));
 
 /** All that the project decided on the question, the newest first: each conclusion with its claim, what would overturn it,
- *  what was answered of an office and what was said beside it; and what was taken back. */
+ *  and what was said beside it; and what was taken back. */
 // canon:vcecev — Question
 export function decidedBefore(view: QuestionView, question: Naming<Question>): View | null {
   const stance = stanceIn(view);
@@ -235,6 +207,46 @@ function marksOfProject(view: QuestionView, question: string, project: string, v
   );
 }
 
+/** Whether nothing for what was concluded counts, as whoever concluded reads it now, and which of the things cited are
+ *  why: worked out at each reading, and the conclusion stands all the same. A project that has since stood on another
+ *  reading is told nothing here, since what is read for it is that one and not what it concluded on. */
+// canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+function supportOfConclusion(
+  view: QuestionView,
+  naming: Naming<Question>,
+  own: Own | null,
+  version: Projects["version"],
+): View | null {
+  const { question, basis } = naming.given;
+  const stance = valueIn(view.readings.stance);
+  const stoodOn = own === null ? (readOf(stance?.each ?? [], "version")[0]?.version ?? null) : null;
+  const cited =
+    stoodOn === null
+      ? { basis, known: headKnown(view, naming) }
+      : {
+          basis: stoodOn.given.basis,
+          known: knownOfVersion(stoodOn, question, view.memory.every, view.address.within),
+        };
+  const named = (leg: string): View | null =>
+    cited.basis.legs.some((one) => one.leg === leg) ? legNamed(cited, leg, question) : null;
+  // Of the question's own conclusion no more is told than whether, and what is why: something may be withheld besides.
+  if (own !== null) return supportShown({ support: own.support, axes: null, withheld: true }, named);
+  if (stance === null || stance.given.reading.version !== version) return null;
+  return supportShown({ ...stance.given.reading, axes: stance.given.axes }, named);
+}
+
+/** The way to where an act of an office is set beside a rule, with what the evidence does there. It stands with every
+ *  conclusion alike: nobody is asked whether this one is about an office. */
+// canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+const besideARule = (question: string): View =>
+  layout(
+    "note",
+    said("screen.question.matter-says"),
+    space,
+    link(matterFrom(question), withIcon("standard", said("screen.matter.new-title"))),
+  );
+
 /** A conclusion that stands, `null` where there is none. */
 // canon:gt4ndz — Question and finding are one object
 export function concluded(view: QuestionView, naming: Naming<Question>): View | null {
@@ -248,41 +260,44 @@ export function concluded(view: QuestionView, naming: Naming<Question>): View | 
   const drafted = own?.drafted ?? theirs?.falsifierDrafted ?? null;
   return section(
     "screen.question.concluded",
-    layout(
-      "sheet",
-      row({
-        key: "concluded",
-        mark: withIcon("accepted", called("")),
-        words: [
-          strong(
-            together(said("screen.question.concluded-by"), space, byWhom(conclusion.by, conclusion.at), called(": ")),
-          ),
-          conclusion.claim === null ? said("screen.question.claim-removed") : written(`“${conclusion.claim}”`),
-        ],
-        beneath: line(
-          together(said("screen.question.reading"), space, called(conclusion.version)),
-          own?.adopted === false ? said("screen.question.claim-changed") : null,
-        ),
-        says: layout(
-          "stack",
-          ...(own === null ? [] : marksOfOwn(view, naming, own)),
-          project === null ? null : marksOfProject(view, question.question, project, conclusion.version),
-          layout("small", overturns(conclusion.falsifier, drafted)),
-          ofOffice(view, naming, conclusion),
-          commentShown(theirs?.comment ?? null),
-          ...(own?.conditions ?? []).flatMap(({ conditions }) =>
-            conditions.map(({ what, since }) =>
-              changed(codeWord("question-reading", what), since === null ? null : moment(since)),
+    together(
+      layout(
+        "sheet",
+        row({
+          key: "concluded",
+          mark: withIcon("accepted", called("")),
+          words: [
+            strong(
+              together(said("screen.question.concluded-by"), space, byWhom(conclusion.by, conclusion.at), called(": ")),
             ),
+            conclusion.claim === null ? said("screen.question.claim-removed") : written(`“${conclusion.claim}”`),
+          ],
+          beneath: line(
+            together(said("screen.question.reading"), space, called(conclusion.version)),
+            own?.adopted === false ? said("screen.question.claim-changed") : null,
           ),
-          project === null || stance === null
-            ? together(courtOver(view, OPS.reopenQuestion), reopening(view, question))
-            : together(
-                courtOver(view, OPS.withdrawConclusion),
-                layout("acts", takingBack(view, project, question.question, stance.act)),
+          says: layout(
+            "stack",
+            ...(own === null ? [] : marksOfOwn(view, naming, own)),
+            project === null ? null : marksOfProject(view, question.question, project, conclusion.version),
+            layout("small", overturns(conclusion.falsifier, drafted)),
+            commentShown(theirs?.comment ?? null),
+            supportOfConclusion(view, naming, own, conclusion.version),
+            ...(own?.conditions ?? []).flatMap(({ conditions }) =>
+              conditions.map(({ what, since }) =>
+                changed(codeWord("question-reading", what), since === null ? null : moment(since)),
               ),
-        ),
-      }),
+            ),
+            project === null || stance === null
+              ? together(courtOver(view, OPS.reopenQuestion), reopening(view, question))
+              : together(
+                  courtOver(view, OPS.withdrawConclusion),
+                  layout("acts", takingBack(view, project, question.question, stance.act)),
+                ),
+          ),
+        }),
+      ),
+      besideARule(question.question),
     ),
     {
       means: project === null ? "screen.question.concluded-means" : "screen.question.concluded-here-means",

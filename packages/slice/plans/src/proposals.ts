@@ -15,7 +15,8 @@ import { State } from "./state.ts";
 import { OPTION, OPTION_VERSION, WORDS } from "./tables.ts";
 import { heldAt } from "./words.ts";
 
-type Names = Pick<C.OptionAsked, "serves" | "to" | "lobbies"> & {
+type Names = Pick<C.OptionAsked, "serves" | "lobbies"> & {
+  readonly to: C.OptionAsked["to"] | C.OptionProposal["states"]["to"];
   readonly dates: readonly { readonly basis: unknown }[];
 };
 /** Whether eyes see a thing, or it is held no more, so that nobody does. */

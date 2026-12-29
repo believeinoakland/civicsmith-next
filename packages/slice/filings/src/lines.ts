@@ -13,6 +13,7 @@ import { kindIn } from "./profile.ts";
 import { findingsUnder } from "./rests.ts";
 import type { Eyes } from "./sight.ts";
 import type { State } from "./state.ts";
+import { placedIn } from "./statement.ts";
 import { asJson } from "./values.ts";
 import { standardOf, venueSeen } from "./venue.ts";
 
@@ -64,7 +65,6 @@ const mayBeQuoted = (eyes: Eyes, action: ActionHeld, purpose: C.TextPurpose): bo
   toTheOffice(purpose) || kindNow(eyes.state.given.actions, action.kind)?.own === "request_for_comment";
 
 /** Everything printed with a version, in its order, and its exhibits with the standard they stand beside. */
-// canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 // canon:0zcpjb — Press terms are noted on each press action
 // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
 export function printedWith(eyes: Eyes, of: VersionOf) {
@@ -72,7 +72,10 @@ export function printedWith(eyes: Eyes, of: VersionOf) {
   if (action === null) throw new TypeError("filings: a text is printed for an action");
   const { press } = action;
   const cites: readonly CiteHeld[] = citesUnder(eyes, of).map(({ on }) => on);
-  const { exhibits, standard } = exhibitsSeen(eyes, standardOf(eyes), piecesUnder(eyes, cites));
+  const { exhibits, standard } = exhibitsSeen(eyes, standardOf(eyes), [
+    ...placedIn(eyes.state, of.version).flatMap((one) => one.pieces),
+    ...piecesUnder(eyes, cites),
+  ]);
   const contestable = exhibits.filter((one) => one.atVenue === "contestable").map(({ piece }) => piece);
   const lines: readonly C.FaceLine[] = [
     ...stake(eyes, action),

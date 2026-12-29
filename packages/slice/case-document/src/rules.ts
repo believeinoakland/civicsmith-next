@@ -1,10 +1,11 @@
 // What a case says of one rule set beside an act: Civicsmith's own sentences first, then all that they were worked out
-// from, so that a reader follows it with no list at hand; or that none is stated, and nothing of why beyond its code.
+// from, so that a reader follows it with no list at hand; or that none is stated, and nothing of why beyond its kind.
 
 import type { Extent } from "@civicsmith/found-passages";
 import type {
   DocumentLaid,
   Laid,
+  ListPart,
   QuestionRead,
   ReadThrough,
   RecordLooked,
@@ -12,7 +13,7 @@ import type {
 } from "@civicsmith/found-rule-questions";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { OutcomeTold, QuestionAsked, RuleReadBy } from "@civicsmith/slice-case-facts";
-import type { AgainstOfficeStated, CaseRule, ShownBy } from "../contract.ts";
+import type { AgainstOfficeStated, CaseRule, RulesLeftOut, ShownBy } from "../contract.ts";
 import { type Block, type Item, item, list, listed, paragraph } from "./blocks.ts";
 import type { Say } from "./words.ts";
 
@@ -232,15 +233,40 @@ function outcomeLines(teller: RuleTeller, told: OutcomeTold): readonly (string |
   ];
 }
 
+type Named = RulesLeftOut["named"][number];
+/** A rule by its title, its id, how it is cited, and its portion. */
+function calledBy(
+  say: Say,
+  { norm, title, citedAs, portion }: Pick<CaseRule, "norm" | "title" | "citedAs" | "portion">,
+) {
+  const named = { norm, title, cited_as: citedAs };
+  return portion === null ? say("rule.named", named) : say("rule.named_portion", { ...named, portion });
+}
+/** That the owners left out what Civicsmith states of an act by a rule, though it points the other way; the rule; and the
+ *  part of it that the outcome speaks of. */
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+export const leftOutItem = (say: Say, rule: Named): Item =>
+  item(say("rule.left_out_against", { cited_as: rule.citedAs }), [
+    paragraph(calledBy(say, rule)),
+    paragraph(partLine(say, rule.part)),
+  ]);
+/** The part of a rule that its outcome speaks of, with what wasn't looked at, or that it speaks of all of it; for where the
+ *  outcome is told of and Civicsmith's own sentences, which say it too, don't stand. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export const partLine = (say: Say, part: ListPart | null): string =>
+  part === null
+    ? say("rule.whole")
+    : say("rule.part", { speaks_of: part.speaksOf, not_looked_at: part.notLookedAt.join("; ") });
+
 /** One rule of a determination. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 export function ruleItem(teller: RuleTeller, rule: CaseRule): Item {
   const { say } = teller;
-  const { norm, title, citedAs, portion, words, heldIn, inForce, binding, rows } = rule;
-  const named = { norm, title, cited_as: citedAs };
+  const { words, heldIn, inForce, binding, rows } = rule;
   const held = [...new Set(heldIn.map((one) => one.document))].map(teller.document);
-  return item(portion === null ? say("rule.named", named) : say("rule.named_portion", { ...named, portion }), [
+  return item(calledBy(say, rule), [
     list([
       "none" in rule
         ? rule.none === "overridden"

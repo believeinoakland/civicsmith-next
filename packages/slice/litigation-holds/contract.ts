@@ -448,6 +448,11 @@ export type LitigationHold = {
   readonly withheld: boolean;
 };
 
+/** A member's reason for an act, as the act is given it: words with no mark, since no machine drafts one. Any mark is
+ *  refused (`arguments_malformed`). A reason kept from before one was refused is read with it (`Written`). */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export type HoldReason = Wording & { readonly drafted: null };
+
 /** Takes what to hold, why, and what prompted it or `null`, and places the hold, at once and alone. What it covers
  *  is the first table of the head (rule: what a hold reaches): what it is on, with what belongs to that; what
  *  prompted it, with its document, wherever it came; and the notices recorded as sent about it. While it stands,
@@ -469,7 +474,7 @@ export type LitigationHold = {
 // canon:84qp3v — Discarded knocks go to an archive cleared on a short schedule, except while a litigation hold is in place
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const placeHold: Op<
-  { readonly on: HoldOnAsked; readonly why: Wording; readonly from: HoldFromAsked | null },
+  { readonly on: HoldOnAsked; readonly why: HoldReason; readonly from: HoldFromAsked | null },
   { readonly hold: LitigationHold },
   | ArgumentsMalformed
   | NotASession
@@ -534,7 +539,7 @@ export const beforeReleasing: Op<
  *  for good. */
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 export const releaseLitigationHold: Op<
-  { readonly hold: string; readonly why: Wording },
+  { readonly hold: string; readonly why: HoldReason },
   { readonly hold: LitigationHold },
   ArgumentsMalformed | NotASession | LitigationHoldUnknown | HoldReleased | TextMalformed,
   "authored"
@@ -547,7 +552,7 @@ export type NoHoldToDecline = "no_hold_to_decline";
  *  may still be placed later. Where both are done at once the hold stands. Rung: reasoned. */
 // canon:7vkb7r — Litigation hold
 export const sayNoHoldNeeded: Op<
-  { readonly from: HoldFromAsked; readonly why: Wording },
+  { readonly from: HoldFromAsked; readonly why: HoldReason },
   { readonly said: true },
   ArgumentsMalformed | NotASession | PressureUnknown | NoHoldToDecline | TextMalformed,
   "authored"
@@ -674,7 +679,7 @@ export const publishingHeld: (
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
  *  some projects (`registerRestingReader`): the pressure recorded outside any action, and the holds by a notice
  *  recorded as sent, seen by somebody outside those projects, that name one of the documents. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const holdsResting: (holds: LitigationHolds) => RestingReader = holdsRestingImpl;
 
 // ---- what was removed under a hold ----

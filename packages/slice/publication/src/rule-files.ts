@@ -92,7 +92,7 @@ const isMisplaced = (rule: CaseRule): boolean =>
 
 /** What the case states of its rules, and in its members' own words, that isn't so, by files of which none is outdated. */
 // canon:36t8tj — The checks before signing
-// canon:c02xkd — A member's own words never say that an office or an official broke a rule
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 export function statedFaults(document: CaseDocument, files: RuleFiles): readonly StatedFault[] {
   // A list named with another place's calendar and language may not be readable by them at all, and what isn't read is
   // passed over: so it is a fault by itself, and is not what the parts are read by.

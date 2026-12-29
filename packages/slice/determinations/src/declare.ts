@@ -41,7 +41,7 @@ export const DETERMINATIONS_PACKAGE: PackageDeclaration<MeaningScope> = Object.f
       )
       .concat(["substrate-analysis"])
       .concat(
-        ["content", "contradiction-acts", "import", "inquiry", "citing", "publication", "reevaluation"].map(
+        ["content", "contradiction-acts", "import", "inquiry", "norm-answers", "publication", "reevaluation"].map(
           (name) => `slice-${name}`,
         ),
       )

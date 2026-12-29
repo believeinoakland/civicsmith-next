@@ -15,7 +15,6 @@ import {
   either,
   everyMeeting,
   is,
-  judgment,
   law,
   lawText,
   MINUTES,
@@ -71,6 +70,15 @@ export const aSchoolDistrictsBudget: rq.RuleList = {
   ...NOT_YET_READ,
   list: "ca-a-school-districts-budget",
   rule: lawText("Cal. Educ. Code § 42127(a)(1), (2)(A)", "A school district's budget, by 1 July", BUDGET, "2024-01-01"),
+  part: {
+    key: "days",
+    speaksOf: "when the budget was heard, adopted and filed, and when the hearing's agenda was posted",
+    notLookedAt: [
+      "how the hearing was conducted",
+      "how the budget was prepared",
+      "whether the agenda names where the budget can be seen",
+    ],
+  },
   laws: [
     {
       law: HEARING,
@@ -258,31 +266,6 @@ export const aSchoolDistrictsBudget: rq.RuleList = {
       ],
       [yes("On 16 June 2027 a second public hearing on the budget was held.")],
     ),
-    open(
-      "place_of_inspection",
-      "Does it name where the budget can be seen?",
-      [rule("shall include the location where the budget will be available for public inspection")],
-      "form",
-      ["the place that an agenda names, or that it names none"],
-      "Whether the agenda names where the budget can be seen is not asked here.",
-    ),
-    // "Needs a judgment"
-    judgment(
-      "conducted_so",
-      "Was the hearing “conducted in accordance with Section 42103”?",
-      [rule("conducted in accordance with Section 42103")],
-      "The law asks that the hearing be “conducted in accordance with Section 42103”, which no one paper settles.",
-      ["hearing"],
-    ),
-    // "Elsewhere": § 42126, which the drafts' readers didn't read.
-    open(
-      "the_rest",
-      "Was the budget prepared as Section 42126 asks?",
-      [rule("The budget to be adopted shall be prepared in accordance with Section 42126.")],
-      "form",
-      ["what form that section asks for, which wasn't read"],
-      "Whether the budget was prepared as § 42126 asks is not asked here.",
-    ),
     // S1
     s1.question,
   ],
@@ -293,27 +276,22 @@ export const aSchoolDistrictsBudget: rq.RuleList = {
     is("by_1_july"),
     is("filed"),
     any(is("agenda_posted"), is("another_hearing")),
-    is("place_of_inspection"),
-    is("conducted_so"),
-    is("the_rest"),
   ),
   excepted: [s1.excepted],
   parts: [
     ...parts("rule", BUDGET, [
       ["(a) On or before July 1", { by: ["district_board", "by_1_july"] }],
       ["(1) Hold a public hearing ", { by: ["hearing", "hearing_first"] }],
-      ["conducted in accordance with Section 42103", { judgment: "conducted_so" }],
+      ["conducted in accordance with Section 42103", { other: "It is how the hearing was conducted, and not when." }],
       [" on the budget to be adopted", { by: ["hearing", "adopted"] }],
-      ["The budget to be adopted shall be prepared", { by: ["the_rest"] }],
-      ["The agenda for that hearing", { by: ["agenda_posted", "another_hearing", "place_of_inspection"] }],
+      ["The budget to be adopted shall be prepared", { other: "It is how the budget was prepared." }],
+      ["The agenda for that hearing", { by: ["agenda_posted", "another_hearing"] }],
+      ["and shall include the location", { other: "It is what the agenda says, and not when it was posted." }],
       ["(2) (A) Adopt a budget.", { by: ["adopted"] }],
       ["Not later than five days", { by: ["filed", "by_1_july"] }],
     ]),
     ...parts({ law: HEARING }, BUDGET_HEARING, [
-      [
-        "(b) The public hearing",
-        { nothing: "It says when a hearing may be concluded, a part of how one is conducted." },
-      ],
+      ["(b) The public hearing", { other: "It says when a hearing may be concluded, a part of how one is conducted." }],
       ["The budget shall not be finally adopted", { by: ["hearing_first"] }],
     ]),
     ...parts({ law: COUNTY }, BUDGET_COUNTY_BOARD, [["(i) Any school district", { by: ["district_board"] }]]),
@@ -321,7 +299,7 @@ export const aSchoolDistrictsBudget: rq.RuleList = {
   ],
   examples: [
     {
-      says: "The agenda posted on 5 June 2027, the hearing on 9 June, the budget adopted on 23 June, the county office's receipt of 25 June. The rest of what the text asks is left open here.",
+      says: "The agenda posted on 5 June 2027, the hearing on 9 June, the budget adopted on 23 June, the county office's receipt of 25 June. Whether each was done by 1 July is left open here.",
       reads: ordinary,
       comes: "undetermined",
     },

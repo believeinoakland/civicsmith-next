@@ -4,12 +4,11 @@
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type ClockHeld, courseOf } from "@civicsmith/slice-action-dates";
-import { escalationsOf } from "@civicsmith/slice-escalation";
 import { holdsOver, litigationHoldOf } from "@civicsmith/slice-litigation-holds";
 import { linksSeen, planWatches, type WatchLink } from "@civicsmith/slice-watches";
 import type * as C from "../contract.ts";
 import type { DoneAbout, StandsBy } from "./answers.ts";
-import { doneFor, standsOf } from "./done.ts";
+import { doneFor, isUntold, standsOf } from "./done.ts";
 import { daysOfDue } from "./option-dates.ts";
 import { phasesOf } from "./phases.ts";
 import type { MatterHeld, Named, ScenarioHeld } from "./rows.ts";
@@ -150,7 +149,7 @@ export async function gathered(door: Door): Promise<StoodHeld> {
   return {
     asOf,
     matters: stood.map(({ matter: { matter }, about: { done, untold, escalation } }) => {
-      if (untold.action || untold.escalation) withheld.note();
+      if (isUntold(untold)) withheld.note();
       return {
         ...{ matter, done, untold },
         actions: rows.options
@@ -181,13 +180,13 @@ export async function gathered(door: Door): Promise<StoodHeld> {
 
 // ---- told ----
 
-/** Whether the call sees the escalation a matter had. */
-const seesEscalation = (eyes: Eyes, { about }: MatterHeld, { escalation }: Escalation): boolean =>
-  "determination" in about &&
-  !eyes.tellsOfSource(escalation) &&
-  escalationsOf(eyes.state.given.escalations, eyes.ctx, about.determination as never).some(
-    (one) => one.escalation === escalation,
-  );
+/** The escalation a matter had, as the call may be told it: `null` where it doesn't see that it pursued the matter, and
+ *  without how it ended where how a norm of it reads is withheld, since an ending tells that of each. */
+function escalationFor(eyes: Eyes, { about }: MatterHeld, held: Escalation | null): Escalation | null {
+  if (held === null || !("determination" in about)) return null;
+  const its = eyes.escalations(about).find(({ escalation }) => escalation === held.escalation);
+  return its === undefined ? null : its.breach === null ? { ...held, ended: null } : held;
+}
 /** What a word on a matter turned on, for a call that sees the matter: a cure it may not see is left out, and nothing
  *  says so; anything else it may not see keeps the word from being told. */
 function standsFor(
@@ -197,13 +196,14 @@ function standsFor(
 ): StandsBy & { readonly escalation: Escalation | null } {
   const seen = done.filter(({ by }) => eyes.sees(by, rows));
   const isKept = done.some((one) => one.did !== "cured" && !seen.includes(one));
-  const its = escalation !== null && seesEscalation(eyes, matter, escalation) ? escalation : null;
+  const its = escalationFor(eyes, matter, escalation);
   return {
     done: seen,
     escalation: its,
     untold: {
       action: untold.action || isKept || actions.some((action) => eyes.action(action) === null),
-      escalation: untold.escalation || its !== escalation,
+      escalation: untold.escalation || (its === null && escalation !== null),
+      reads: untold.reads || ("determination" in matter.about && !eyes.tellsReading(matter.about)),
     },
   };
 }
@@ -219,7 +219,7 @@ export function standsTold(door: Door, held: StoodHeld, plan: Withheld = new Wit
     const matter = rows.matter(one.matter);
     if (matter === null || !eyes.seesMatter(matter)) return withheld.without();
     const by = standsFor(door, matter, one);
-    if (by.untold.action || by.untold.escalation) withheld.note();
+    if (isUntold(by.untold)) withheld.note();
     return [{ matter: one.matter, by }];
   });
   const escalations = new Map(matters.flatMap(({ by: { escalation: its } }) => (its ? [[its.escalation, its]] : [])));

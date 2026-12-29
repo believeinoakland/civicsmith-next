@@ -130,6 +130,10 @@ export const OUTSIDE_REFUSALS = {
     "That didn't work: the handle, the code or both aren't right, or the code was already used.",
     "Check them and try again, or ask an administrator for a link.",
   ],
+  reset_browser_unknown: [
+    "This link is for an administrator, and doesn't open in this browser. It opens only in one where they have signed in before, and, if somebody else made it for them, never in one where that person has.",
+    "The link is not used up: open it in such a browser. Without one, use a recovery code, or ask whoever holds your team's hosting account to let you in.",
+  ],
   reset_expired: ["This link has run out.", "Ask an administrator for a new one."],
   reset_unknown: [
     "This link does not work.",
@@ -364,7 +368,9 @@ export const REFUSED_WORDS = {
   "refusal.fact.ground": "Reasons",
   "refusal.fact.side": "Which of the two",
   "refusal.fact.respect": "How they may differ",
-  "refusal.fact.words": "Words asked for",
+  "refusal.fact.words": "Words",
+  "refusal.fact.read_by": "Read by",
+  "refusal.fact.in": "In",
   "refusal.fact.act": "Act",
   "refusal.fact.bar": "What keeps it back",
   "refusal.fact.case": "Case",
@@ -410,6 +416,9 @@ export const REFUSED_WORDS = {
   "refusal.fact.chosen": "Chosen",
   "refusal.fact.more": "More such figures, not named here",
   "refusal.fact.cause": "What moved, by its own id",
+  "refusal.fact.changed": "Not as you were shown it",
+  "refusal.fact.bound_of": "What the limit is on",
+  "refusal.fact.most": "The most it may be",
   // What stands in the way of a case.
   "refusal.fact.check": "Check that fails",
   "refusal.fact.want": "Still needed",

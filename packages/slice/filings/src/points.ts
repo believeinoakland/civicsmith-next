@@ -20,6 +20,7 @@ import type { GivenFor, NoticesFor } from "./given.ts";
 import { campaignRules, legalFactsOf } from "./profile.ts";
 import { actionWhole, claimOf, determinationRead, determinationWhole, importedKey, restsOf } from "./rests.ts";
 import { actionSeen, type Eyes } from "./sight.ts";
+import { hasUnnamedSource, statedTo } from "./statement.ts";
 import { asJson, must } from "./values.ts";
 import { standardOf } from "./venue.ts";
 
@@ -72,11 +73,20 @@ class Account {
       return required.map(({ words, grade }) => this.point("norm", `${cited}: ${words}`, grade));
     });
   }
+  /** What Civicsmith states of the two, where that can be given outside: whole, as a letter would have it. */
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+  statements(): readonly Point[] {
+    const { determination, norms } = this.held;
+    return norms.flatMap(({ norm, portion }) => {
+      const now = statedTo(this.eyes.state, this.eyes.ctx, { determination, norm, portion });
+      return "says" in now ? [this.point("statement", now.says)] : [];
+    });
+  }
   /** How the two sit: what the comparison notes and quotes, and what the findings beneath it claim. */
   findings(): readonly Point[] {
     const rows = this.held.norms
+      .filter((one) => !isOpen(one))
       .flatMap((one) => one.rows)
-      .filter((row) => row.reading !== "open")
       .flatMap(({ did, note }): readonly Point[] => {
         const said = did !== null && "piece" in did ? this.quoted(did.piece) : null;
         const words = [note?.words ?? null, said?.words ?? null].filter((one) => one !== null);
@@ -93,7 +103,8 @@ class Account {
           : claimOf(this.eyes.state, rests);
     return claim === null ? [] : [{ point: "finding", says: claim, cites: [{ finding: rests }], grade: null }];
   }
-  /** What the breach did, and what of that isn't known. */
+  /** What the breaches that stand did, and what of that isn't known. What was recorded of one that the evidence doesn't
+   *  show any more is no harm that anybody did. */
   async consequences(): Promise<readonly Point[]> {
     const read = await call(this.given.ops, this.eyes.ctx, consequencesOf, { determination: this.held.determination });
     const { parts } = must(read, "what a determination's breaches did");
@@ -103,7 +114,8 @@ class Account {
       return all !== null && (!all.ok || this.eyes.keeps(one, all.value));
     };
     if (parts.some(isKept)) this.eyes.withheld = true;
-    return parts.filter((one) => one.replacedBy === null).flatMap((one) => this.consequence(one) ?? []);
+    const stand = parts.filter((one) => one.replacedBy === null && one.breachReads === "not_followed");
+    return stand.flatMap((one) => this.consequence(one) ?? []);
   }
   private consequence({ affected, extent, measure }: ConsequenceShown): Point | null {
     const reached = "says" in affected ? affected.says.words : null;
@@ -119,19 +131,21 @@ class Account {
   }
   /** What is still uncertain: the questions that a norm's outcome waits on, and what the record doesn't show. */
   uncertain(): readonly Point[] {
-    return this.held.norms.flatMap(({ questions, rows }) => [
+    return this.held.norms.flatMap(({ reads, questions, rows }) => [
       ...questions.flatMap((question) => {
         const held = questionOf(this.given.inquiries, this.eyes.ctx, question);
         return held.ok ? [this.point("uncertain", held.value.words)] : [];
       }),
-      ...rows.flatMap(({ reading, note, requires }) => {
-        if (reading !== "open") return [];
+      ...(isOpen({ reads }) ? rows : []).flatMap(({ note, requires }) => {
         const words = note?.words ?? this.quoted(requires)?.words ?? null;
         return words === null ? [] : [this.point("uncertain", words)];
       }),
     ]);
   }
 }
+/** Whether it isn't told how a norm reads, so that what it asks is still uncertain. */
+const isOpen = ({ reads }: Pick<DeterminationShown["norms"][number], "reads">): boolean =>
+  reads === null || reads === "undetermined";
 const once = (pieces: readonly PieceNamed[]): readonly PieceNamed[] => [
   ...new Map(pieces.map((one) => [canonicalJson(asJson(one)), one] as const)).values(),
 ];
@@ -151,7 +165,7 @@ export async function accountOfDetermination(eyes: Eyes, id: string, claims: Rea
   if (held.value.withheld && eyes.keeps(determinationRead(state, ctx, id), determinationWhole(state, id)))
     eyes.withheld = true;
   const account = new Account(eyes, held.value, claims);
-  const points = [...account.acts(), ...account.norms(), ...account.findings()];
+  const points = [...account.acts(), ...account.norms(), ...account.statements(), ...account.findings()];
   points.push(...(await account.consequences()), ...account.uncertain());
   return { held: held.value, points };
 }
@@ -197,7 +211,7 @@ export const givenFor: GivenFor = async (eyes) => {
   return { blanks: blanksGiven(eyes, claims), points, ...exhibits, responsible: responsibleIn(eyes) };
 };
 
-export const noticesFor: NoticesFor = (eyes, { namesBallot, profiles }) => {
+export const noticesFor: NoticesFor = (eyes, { namesBallot, profiles, version }) => {
   const { state, action } = eyes;
   if (action === null) return [];
   const { view } = state.given.profiles();
@@ -209,6 +223,8 @@ export const noticesFor: NoticesFor = (eyes, { namesBallot, profiles }) => {
     ({ statement, citation }): C.TextNotice => ({ notice: "campaign_rule", says: statement, citation }),
   );
   const notices = [...facts, ...rules];
+  // canon:gf3b1j — No outcome is stated outside the team on a withheld source's document before the document is shown to be genuine
+  if (version !== null && hasUnnamedSource(eyes, version)) notices.push({ notice: "source_unnamed" });
   // canon:qnq3rg — Recognition may name staff in their official roles without consent, with a one-time reminder that thanks names them publicly
   if (kindNow(state.given.actions, action.kind)?.recognition === true) notices.push({ notice: "thanks_name_staff" });
   // canon:372vkk — The three risk tiers and what Civicsmith prepares at each

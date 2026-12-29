@@ -36,7 +36,7 @@ import {
   SIGNATURE,
   WORDS,
 } from "./tables.ts";
-import { filled, jsonOf, jsonOrNull, keyedFingerprint, type Print, partsFilled, textOf } from "./values.ts";
+import { filled, jsonOf, jsonOrNull, keyedFingerprint, type Print, partsFilled, STATEMENT, textOf } from "./values.ts";
 
 // ---- acts and their words ----
 
@@ -278,6 +278,18 @@ export function emptiedAt(state: State, act: string, slot: string): Instant | nu
 /** A version's words with its blanks filled, those without a value standing; `null` once the words are expunged. Whose
  *  they are is `said`'s to say. */
 export const wordsFilled = (state: State, of: VersionHeld): string | null => wordsWith(state, of, () => true);
+/** The same without Civicsmith's statement, which is no sentence of the team's: what is said of a sentence, and what
+ *  accuses, is asked of these alone. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+export function wordsWritten(state: State, of: VersionHeld): string | null {
+  const words = said(state, of.act, "words")?.words ?? null;
+  return words === null ? null : filled(words, writtenBy(fillsHeld(state, of)));
+}
+/** What fills the blanks of words, but that of the statement, which then reads as nothing. */
+export const writtenBy = (
+  fills: readonly { readonly blank: string; readonly value: string | null }[],
+): ReadonlyMap<string, string | null> =>
+  new Map([...fills.map(({ blank, value }) => [blank, value] as const), [STATEMENT, ""] as const]);
 /** The same with the blanks standing that hold a passage of a document. */
 export const wordsSearched = (state: State, of: VersionHeld): string | null =>
   wordsWith(state, of, (one) => passagesIn(one).length === 0);
@@ -307,7 +319,8 @@ export type CiteHeld =
 export type ReasonHeld = {
   readonly for: C.PointedOut["for"];
   readonly by: "list" | "record" | { readonly proposal: WorkProposalId };
-  /** `null` once it is expunged, by the version's act or with its proposal. */
+  /** `null` once it is expunged, by the version's act or with its proposal; and of a proposal that is one project's, which
+   *  alone holds it. */
   readonly phrase: string | null;
 };
 export type MarkHeld = {
@@ -316,7 +329,7 @@ export type MarkHeld = {
   readonly as: C.StatedAs;
   readonly cites: readonly { readonly on: CiteHeld; readonly thing: Id<string> }[];
   /** Why it stands is the slot `whySlot(mark)` of the version's act. */
-  readonly resolved: "stands" | "claims_breach" | null;
+  readonly resolved: "stands" | null;
   /** The reasons that stood as it was resolved. */
   readonly covered: readonly ReasonHeld[];
 };
@@ -507,6 +520,8 @@ export type ProposalKept = {
   readonly version: number;
   readonly request: string | null;
   readonly machine: boolean;
+  /** The project that the assistant's run was over, which alone is told of it (`isToldOf`); `null` for any other. */
+  readonly project: Id<string> | null;
   readonly by: Actor;
   readonly at: Instant;
   /** What it proposes, each sentence by its key, so that its words are the text's alone; `null` once expunged. */
@@ -515,7 +530,7 @@ export type ProposalKept = {
 const proposalRead = (row: Row): ProposalKept =>
   ({
     ...{ proposal: row.proposal, text: row.outgoing, version: Number(row.version), request: textOf(row.request) },
-    ...{ machine: row.machine === 1, by: row.by_actor, at: row.at, says: jsonOrNull(row.says) },
+    ...{ machine: row.machine === 1, project: row.project, by: row.by_actor, at: row.at, says: jsonOrNull(row.says) },
   }) as unknown as ProposalKept;
 export const proposalsHeld = (state: State, text: string): readonly ProposalKept[] =>
   state

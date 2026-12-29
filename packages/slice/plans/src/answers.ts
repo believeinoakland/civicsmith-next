@@ -3,7 +3,9 @@
 // what is shown and what is compared never mix. Whatever can't be told, or turns on what is withheld from the door,
 // reads `undetermined`, and never as not so.
 import type { Instant } from "@civicsmith/kernel-grammar";
+import type { CureShown } from "@civicsmith/slice-determinations";
 import type { EscalationId, EscalationListed, EscalationState, Stage } from "@civicsmith/slice-escalation";
+import type { SourceEnded } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import type { JudgmentHeld, MatterHeld, Named, PhaseHeld, ScenarioHeld } from "./rows.ts";
 import type { Door } from "./sight.ts";
@@ -32,16 +34,15 @@ export type EscalationMove = {
   readonly is: Stage | EscalationState;
   readonly at: Instant;
 };
-/** What was done about a matter (the contract's rule), as far as the door sees: each thing done; its escalation, by the
- *  rule's choice, and whether that one pursued this matter alone; every move of each that pursued it, in the order
- *  made; and whether an action, or an escalation, that could turn a word on it is withheld. A cure that is withheld is
- *  as none, and is told by neither. */
+/** What was done about a matter (the contract's rule), as far as the door sees: each thing done; the cures among it, as they
+ *  are read; its escalation, by the rule's choice; every move of each that pursued it, in the order
+ *  made; and what that could turn a word on it is withheld: an action, an escalation, or how its norm reads (`reads`). A cure that is withheld is as none, and is told by none of these. */
 export type DoneAbout = {
   readonly done: readonly Done[];
+  readonly cures: readonly CureShown[];
   readonly escalation: EscalationListed | null;
-  readonly alone: boolean;
   readonly moves: readonly EscalationMove[];
-  readonly untold: { readonly action: boolean; readonly escalation: boolean };
+  readonly untold: { readonly action: boolean; readonly escalation: boolean; readonly reads: boolean };
 };
 export type DoneFor = (door: Pick<Door, "rows" | "eyes">, matter: MatterHeld) => DoneAbout;
 /** What a word on a matter turns on: what was done, how its escalation stands, and what is kept from the door. */
@@ -75,6 +76,8 @@ export type PhaseStood = {
   readonly opens: string | null;
   readonly unseen: boolean;
   readonly untold: boolean;
+  /** Of one not started, that the source of the duty it waits on ended before the occurrence was due, else `null`. */
+  readonly ended: SourceEnded | null;
 };
 /** Every phase of a scenario as it stands, in the order laid out. One call works out all of them, since each may hang on
  *  another. */

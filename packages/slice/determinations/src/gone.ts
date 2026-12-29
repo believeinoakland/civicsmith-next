@@ -1,10 +1,15 @@
 // The adoptions and impositions that went with a document, or with the event that one dated, before the feed that tells
 // of them says so, if it ever does.
+import { heldAndVisible } from "@civicsmith/kernel-record";
 import { bindingTurnsOn } from "@civicsmith/substrate-norm-binding";
 import type { NormId } from "@civicsmith/substrate-norms";
 import { type Entry, EVER, type Since, since } from "./moves.ts";
 import { isOffice } from "./spelling.ts";
-import type { State } from "./state.ts";
+import { idOf, type State } from "./state.ts";
+
+/** Whether a document was removed from the record for good, or its project was purged. */
+export const isGone = (state: State, document: string): boolean =>
+  !heldAndVisible(state.given.record, state.given.whole(), idOf(document)).ok;
 
 /** Of each of these norms, every adoption and imposition of it by the office that was recorded, that the feed tells
  *  nothing more of, and that no read gives: by its id, at the place at which it was recorded. */

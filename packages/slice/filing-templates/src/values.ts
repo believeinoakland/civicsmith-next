@@ -51,6 +51,9 @@ export const among = (...codes: readonly string[]): Check => either(...codes.map
 export const flag: Check = (value) => typeof value === "boolean";
 /** A member's wording: its words, and the mark of the draft it began as, which is stated also where there is none. */
 export const wording: Check = fields({ words: text, drafted: (value) => parseDraftMark(value).ok });
+/** A member's reason, which no machine drafts. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export const reasonGiven: Check = fields({ words: text, drafted: (value) => value === null });
 /** A parser of arguments that hold exactly the fields named. It checks what each is; the act judges what it holds. */
 export const parser = <A>(checks: Readonly<Record<string, Check>>) => {
   const holds = fields(checks);

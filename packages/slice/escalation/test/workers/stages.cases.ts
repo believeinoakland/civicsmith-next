@@ -26,7 +26,7 @@ import {
   started,
   takenBack,
 } from "./actions.ts";
-import { breach, breathe, change, changed, ended, harmless, judgedAnew, open } from "./breaches.ts";
+import { breach, breathe, change, changed, ended, judgedAnew, open } from "./breaches.ts";
 import { world } from "./world.ts";
 
 const STAGES = Object.keys(STAGE_EDGES) as readonly Stage[];
@@ -72,7 +72,7 @@ export const Cases = casesObject({
   // canon:nrznn4 — A met trigger proposes the next stage, and a member advances or declines it with a reason; the protocol never advances itself
   // canon:ksjztj — Each stage: how it is entered, its acts, and the trigger to the next
   // canon:0qs7q8 — Advancing or declining is refused unless the escalation is open, with its own sentence
-  "an escalation goes through its stages twice, each time only by what the record holds, and ends once all is put right":
+  "an escalation goes through its stages twice, each time only by what the record holds, and ends once nothing is left to press":
     async (state, env) => {
       const w = world(state, env);
       const one = await breach(w);
@@ -170,13 +170,12 @@ export const Cases = casesObject({
       assert.deepEqual(moves[2]?.metBy, [{ entry: ruling }]);
 
       // Judged anew, there is nothing left to press; a member ends it, or stops it.
-      await harmless(w, one.determination, one.norm);
       await judgedAnew(w, one, { publish: "compliant", vote: "compliant" });
       await recorded(w, suit, "received", "2026-12-24");
       at = await now(w, at);
       await stands(w, at, "political_accountability", { response_evaluation: ["live_determination"] });
-      const over = await ended(w, at, "restored");
-      assert.deepEqual([over.state, over.stage, over.ended], ["ended", "political_accountability", "restored"]);
+      const over = await ended(w, at, "no_breach");
+      assert.deepEqual([over.state, over.stage, over.ended], ["ended", "political_accountability", "no_breach"]);
       assert.equal(over.attached.length, 2);
       assert.equal(await w.refused("ann", evaluateResponse, judging(over, "complied")), "escalation_over");
       assert.equal(await w.refused("ann", answerStage, answering(over, "response_evaluation")), "escalation_not_open");

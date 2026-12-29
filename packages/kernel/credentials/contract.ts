@@ -49,6 +49,7 @@ import type {
 import { awayCredentials as awayCredentialsImpl } from "./src/away.ts";
 import { firstEntry as firstEntryImpl } from "./src/first-entry.ts";
 import {
+  administratorLinksUsed as administratorLinksUsedImpl,
   aiCredentials as aiCredentialsImpl,
   changePassword as changePasswordImpl,
   closeRun as closeRunImpl,
@@ -116,7 +117,8 @@ import { liveToken as liveTokenImpl, PUBLISHED_TOKENS as PUBLISHED_TOKENSImpl } 
 export type SessionSecret = Branded<string, "SessionSecret">;
 
 /** What a browser holds so that a later sign-in there is known to be from it: random, saying nothing of its member or
- *  itself, and good for nothing else. One a browser gives that was never issued is replaced. */
+ *  itself, and good for nothing else but the reset link of an administrator, which opens only where they signed in
+ *  (`resetPassword`). One a browser gives that was never issued is replaced. */
 // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
 export type BrowserMark = Branded<string, "BrowserMark">;
 
@@ -288,6 +290,12 @@ export type ResetExpired = "reset_expired";
 /** The reset link was withdrawn, or was issued before its member's latest deactivation. */
 // canon:91cyry — Choose a new password
 export type ResetWithdrawn = "reset_withdrawn";
+/** The reset link is one that an administrator made for whoever administers the team now, and this browser is none that it
+ *  opens in (`resetPassword`). It isn't spent, and may be opened in another; the answer names nobody, and doesn't say who
+ *  signed in here. */
+// canon:91cyry — Choose a new password
+// canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+export type ResetBrowserUnknown = "reset_browser_unknown";
 /** The value given is no reset link that was ever issued. */
 export type ResetUnknown = "reset_unknown";
 /** The handle and recovery code do not match an active member's unspent code; the answer says none of which. */
@@ -395,16 +403,20 @@ export const changePassword: Op<
   "authored"
 > = changePasswordImpl;
 
-/** A one-time reset link issued: its secret, answered this once to the administrator, who sends it by their own
- *  channel, and when it lapses. */
+/** A one-time reset link issued: its secret, answered this once to whoever made it, who sends it by their own channel, and
+ *  when it lapses. Made by an administrator for another, it does nothing for the one who made it (`resetPassword`). */
 // canon:rj5yxh — Civicsmith sends no email
 export type ResetIssued = { readonly link: ResetSecret; readonly lapses: Instant };
 
 /** Takes an active member, and issues a one-time link with which that member chooses a new password, withdrawing any
  *  earlier link of theirs. It asks for the caller's password (`kernel/ops`' `asksPassword`), because a link, the caller's
  *  own or another administrator's, sets a password that then confirms anything: without it a session left open could
- *  change who administers. Admitted to an administrator's session. */
+ *  change who administers. A link for a member who administers the team as it is used opens only for them, in a browser
+ *  they signed in from (`resetPassword`): whoever offers this says so before it is made. Admitted to an administrator's
+ *  session. */
 // canon:rj5yxh — Civicsmith sends no email
+// canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+// canon:dn5rkf — A reset link that an administrator makes for another administrator works only for the one who lost their password
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 // canon:4bdaaa — Forgot your password
 // canon:2dn2ej — An administrator's powers over membership
@@ -429,49 +441,83 @@ export const withdrawResetLink: Op<
   "authored"
 > = withdrawResetLinkImpl;
 
+/** A reset link that an administrator made and that was used to choose a new password: whose account it was for, who made
+ *  it, also where they have left since or made it for themself, and when it was used. */
+// canon:xr00fe — A later administrator needs the endorsement of every existing one
+export type AdministratorLinkUsed = { readonly member: Actor; readonly by: Actor; readonly at: Instant };
+
+/** Takes a member, or none for every member, and answers each reset link by an administrator that was used on their account
+ *  in the last 90 days, the latest first; one not used, and one made by whoever holds the hosting account (`FirstEntry`),
+ *  is no part of it, and no link is told by anything that opens or names it. It judges nobody and stops nothing: whoever
+ *  offers the act by which an administrator agrees to a member's becoming one (`endorseAdministrator` of
+ *  `kernel/members`) shows this first. A copy put back begins with none. Admitted to an administrator's session. */
+// canon:xr00fe — A later administrator needs the endorsement of every existing one
+// canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+export const administratorLinksUsed: Op<
+  { readonly member: Actor | null },
+  readonly AdministratorLinkUsed[],
+  ArgumentsMalformed | NotASession | NotAnAdministrator,
+  "look"
+> = administratorLinksUsedImpl;
+
 /** Takes a reset link's secret and a new password, keeps the password, spends the link and ends the member's sessions;
- *  a link that cannot be used says which way; paused after too many refusals (`sign_in_paused`). Admitted to a caller
- *  with no credential. */
+ *  a link that cannot be used says which way; paused after too many refusals (`sign_in_paused`). `browser` is what the
+ *  browser holds (`BrowserMark`), given by the door from what the browser itself sent and never from what a page says.
+ *  A link that an administrator made, and whose member administers the team as it is used, whatever they were when it
+ *  was made, is refused `reset_browser_unknown`, and not spent, unless that member signed in from this browser in the
+ *  last 400 days; and also where whoever made it for them signed in from it too, so that it does nothing for its maker.
+ *  A link for any other member, and one made by whoever holds the hosting account (`FirstEntry`), opens in any browser.
+ *  Spent, such a link also voids the member's unspent recovery codes, and no browser they signed in from until then counts
+ *  as theirs for a link: so whatever somebody else gained by a link used in their place ends with the next one. They sign
+ *  in anew with the password just chosen, in this browser or any other, which counts from then on, and make new codes.
+ *  Whoever offers the link, and the page that opens it, say so first.
+ *  Admitted to a caller with no credential. */
 // canon:91cyry — Choose a new password
+// canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+// canon:dn5rkf — A reset link that an administrator makes for another administrator works only for the one who lost their password
 export const resetPassword: Op<
-  { readonly link: unknown; readonly password: unknown },
+  { readonly link: unknown; readonly password: unknown; readonly browser?: unknown },
   { readonly member: Actor },
-  ArgumentsMalformed | ResetUsed | ResetExpired | ResetWithdrawn | ResetUnknown | PasswordWeak | SignInPaused,
+  | ArgumentsMalformed
+  | ResetUsed
+  | ResetExpired
+  | ResetWithdrawn
+  | ResetBrowserUnknown
+  | ResetUnknown
+  | PasswordWeak
+  | SignInPaused,
   "authored"
 > = resetPasswordImpl;
 
-// ---- who gets in first once a copy is put back ----
+// ---- the way in by the hosting account ----
 
-/** An administrator of the team has a password here, so nobody is let in this way: they issue the others' links. */
-export type AlreadyEntered = "already_entered";
 /** The one named does not administer the team now: no member, deactivated, or a member who is no administrator. */
 export type AdministratorAbsent = "administrator_absent";
-/** Who may be named to get in first: the founder where they still administer the team, who is to be named before any
- *  other, `null` where they do not; and every other administrator, who may be named instead, with a reason. */
+/** The administrators who have no password here, as in a copy just put back, and so wait to be let in: the founder where
+ *  they still administer the team, who is to be named before any other, `null` where they do not or have a password; and
+ *  the others, one of whom may be named first instead, with a reason. */
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
 export type FirstEntryChoices = { readonly founder: Actor | null; readonly others: readonly Actor[] };
 
-/** Lets the first administrator in, in a team's copy put back, where nobody has a password: held by the package that
- *  puts a copy back, and by no other. `choices` answers who may be named, the founder apart from the others; none
- *  once one of them has a password. `letIn` takes that package's transaction in the head, the call and a member, and
- *  issues the one-time link with which that member, any present administrator, chooses a new password
- *  (`resetPassword`), as an administrator's would be, in the same commit, withdrawing every link still open; or
- *  refuses. It judges neither whether a copy was put back nor who calls, and keeps no reason: its holder does, and
- *  tells every administrator. It may be asked again, for the same member or another, until one of the team's
- *  administrators has a password. `entered` answers when a member first chose one by such a link here, or `null`. */
+/** Lets an administrator in by whoever holds the hosting account, where no administrator's link would: in a team's copy
+ *  put back, where nobody has a password and no browser is known, and in a team at work, for one who lost their password,
+ *  their recovery codes and every browser they had signed in from. Held by the package that puts a copy back, and by no
+ *  other. `choices` answers who has no password here. `letIn` takes that package's transaction in the head, the call and
+ *  a member, and issues the one-time link with which that member, any present administrator, chooses a new password
+ *  (`resetPassword`), in the same commit, withdrawing any earlier link of theirs and nobody else's; or refuses. Issued in
+ *  a call of the operator's class, it opens in any browser. It doesn't judge who calls, and keeps no reason: its holder
+ *  does, and tells every administrator. It may be asked again. `entered` answers each instant at which the member chose a
+ *  password by such a link here, the oldest first. */
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
+// canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
 export type FirstEntry = {
   readonly choices: () => FirstEntryChoices;
-  readonly letIn: (
-    tx: Transaction,
-    ctx: CallContext,
-    member: Actor,
-  ) => Outcome<ResetIssued, AlreadyEntered | AdministratorAbsent>;
-  readonly entered: (member: Actor) => Instant | null;
+  readonly letIn: (tx: Transaction, ctx: CallContext, member: Actor) => Outcome<ResetIssued, AdministratorAbsent>;
+  readonly entered: (member: Actor) => readonly Instant[];
 };
 
 /** Takes credentials' hold and authority's reader of who administers and who the founder is (`custodyReader`), and
- *  returns what lets the first administrator in, for the composition root to give the package that puts a copy back. */
+ *  returns what lets an administrator in, for the composition root to give the package that puts a copy back. */
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
 export const firstEntry: (root: CredentialsRoot, custody: CustodyReader) => FirstEntry = firstEntryImpl;
 

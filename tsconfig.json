@@ -146,6 +146,9 @@
       "path": "packages/substrate/money-sums"
     },
     {
+      "path": "packages/substrate/organisation-forms"
+    },
+    {
       "path": "packages/substrate/organisations/test"
     },
     {
@@ -177,6 +180,9 @@
     },
     {
       "path": "packages/substrate/analysis/test"
+    },
+    {
+      "path": "packages/substrate/analysis-proposals/test"
     },
     {
       "path": "packages/substrate/datasets"

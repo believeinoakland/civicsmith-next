@@ -85,8 +85,8 @@ import type {
   LetterNotOnAxis,
   LetterWithoutReferent,
   LoweredBy,
-  OfficeKept,
   OriginKind,
+  Support,
   UndeterminedWhy,
 } from "@civicsmith/slice-basis";
 import type {
@@ -177,6 +177,7 @@ import {
   basisRead as basisReadImpl,
   conclusionRead as conclusionReadImpl,
 } from "./src/strength.ts";
+import { wordsCited as wordsCitedImpl } from "./src/words-cited.ts";
 
 // ---- binding ----
 
@@ -749,6 +750,15 @@ export type AxisShown = SetShown & {
   readonly sourceWithheld: boolean;
 };
 
+/** Whether the claim has anything for it that counts, worked out at each reading and kept nowhere (`supportOf` of
+ *  `slice/basis`), and the legs that say so, of those the caller may see. `state` counts what is withheld from the
+ *  caller, as the answer on each axis does. With `none_counts` the finding can't stand in a case as it is, whatever the
+ *  bar, and `legs` are all that support it, each with why in `axes`; with `undetermined` that can't be told. It stops
+ *  nobody from concluding: a grade may be earned after. */
+// canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+export type SupportShown = { readonly state: Support["state"]; readonly legs: readonly LegKey[] };
+
 /** Whether the sets of reasons share an origin, of those the caller may see a leg of: the answer, and for each pair that
  *  certainly does, the kinds of thing they share. A set the caller may see no leg of is left out of both, so nothing
  *  tells that there is one, and each other set is judged by all its legs. `not_told` stands for a kind that would tell
@@ -765,9 +775,10 @@ export type OriginsShown = {
 };
 
 /** What a claim is worth: the question; the version read, `null` for the live basis; the method; one answer on each
- *  axis, side by side, and no figure that joins them; how many hunches the caller may see were left out; the legs
- *  that count on no axis, of those they may see; whether the sets of reasons share an origin; whether anyone has
- *  said how the legs belong together, as whoever wrote a version did, since until then every one is taken as needed;
+ *  axis, side by side, and no figure that joins them; whether anything for it counts (`support`); how many hunches the
+ *  caller may see were left out; the legs that count on no axis, of those they may see; whether the sets of reasons
+ *  share an origin; whether anyone has said how the legs belong together, as whoever wrote a version did, since until
+ *  then every one is taken as needed;
  *  what has become of what was read, at each leg the caller may see, here and beneath; whether it is a "what if",
  *  which is exploration and never the record's; and whether something the caller may not see is among what was read.
  *  The answer on each axis is read from everything the question rests on, whoever asks, so that two members are
@@ -794,6 +805,7 @@ export type StrengthShown = {
   readonly version: string | null;
   readonly method: GradingVersion;
   readonly axes: Readonly<Record<Axis, AxisShown>>;
+  readonly support: SupportShown;
   readonly hunches: number;
   readonly ungraded: readonly LegKey[];
   readonly origins: OriginsShown;
@@ -851,12 +863,14 @@ export const whatIf: Op<
 // ---- a question's own conclusion ----
 
 /** A question's own conclusion as it is read: as it was made (`ConclusionMade` of `slice/question-keeping`), and,
- *  worked out at each reading, what has become of what its legs name, of those the caller may see; and its answer on an
- *  office, `withheld` whole where a leg it names is withheld from the caller. */
+ *  worked out at each reading, what has become of what its legs name, of those the caller may see, and whether anything
+ *  for it counts, as `strengthOf` answers it of the version concluded on. Of one older than versions that can't be told,
+ *  since nothing is known of its legs. */
+// canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
-export type OwnConclusion = Omit<ConclusionMade, "againstOffice"> & {
-  readonly againstOffice: OfficeKept | "withheld";
+export type OwnConclusion = ConclusionMade & {
   readonly conditions: readonly { readonly leg: LegKey; readonly conditions: readonly LegCondition[] }[];
+  readonly support: SupportShown;
 };
 
 // ---- a question as it was just written, for `slice/citing` ----
@@ -883,12 +897,27 @@ export const basisRead: (
   basis: "live" | HeldVersion | SuggestedAccount,
 ) => Promise<{ readonly basis: BasisShown; readonly strength: StrengthShown }> = basisReadImpl;
 /** Takes the handle, the call's context and a question whose own conclusion stands, and answers that conclusion with
- *  what has become of its legs; one with none is a defect and throws. */
+ *  what has become of its legs and whether anything for it counts; one with none is a defect and throws. */
 export const conclusionRead: (
   reading: QuestionReading,
   ctx: CallContext,
   question: HeldQuestion,
 ) => Promise<OwnConclusion> = conclusionReadImpl;
+
+/** Takes the handle, the call's context and what legs name, and returns, at once, the words of others that these legs
+ *  give, each text by itself, in the order of the legs: of a passage of a document its words, as they are shown with the
+ *  piece (`contentNamed` of `slice/content`); of a portion of a law, policy or standard the document's own words there.
+ *  They are the texts a case quotes of the same legs. Nothing comes of any other: a document or a standard named whole,
+ *  which a case quotes nothing of; a passage whose words aren't held or are kept from the call; a member's own account,
+ *  which nobody else says; an occurrence, a calculation, a connection, a question, or another case. Nor is it told that
+ *  one was passed over. */
+// canon:gmhdxy — Everything a conclusion rests on must be presentable
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+export const wordsCited: (
+  reading: QuestionReading,
+  ctx: CallContext,
+  targets: readonly LegTarget[],
+) => readonly string[] = wordsCitedImpl;
 
 /** An account the assistant suggested and nobody has taken up, set aside or not, as `slice/citing` holds it: its
  *  proposal's id; its claim, or `null`; and its legs, all needed, in no set of reasons. */
@@ -1367,7 +1396,7 @@ export const citedReader: (reading: QuestionReading) => CitedReader = citedReade
  *  projects (`registerRestingReader`): the questions seen by somebody outside those projects that a member tied to one
  *  of them, by which their passages earn a connection. A leg is an edge of the record, which reads it for itself; what
  *  the machine only suggested rests on nothing. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const restingReader: (reading: QuestionReading) => RestingReader = restingReaderImpl;
 /** Takes the handle, and returns the reader `intake/interpretation` asks for a question's words
  *  (`registerPurposeWords`), which answers `null` for a project: the composition root joins it with

@@ -326,7 +326,7 @@ const [ADMIN, MEMBER] = [value(parseActor("admin")), value(parseActor("member"))
 const NOBODY: FirstEntry = {
   choices: () => ({ founder: null, others: [] }),
   letIn: () => ({ ok: false, code: "administrator_absent" }),
-  entered: () => null,
+  entered: () => [],
 };
 
 /** Rebuilds the cache from the versions, one item a call. */

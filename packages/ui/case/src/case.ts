@@ -124,7 +124,7 @@ const takenBefore = ({ before, stands }: Draft): View | null =>
 
 /** The bias declared for the project: which sets are in force, or that none is or this can't be told; and what its
  *  publisher says of it for this edition, which an owner alone writes. */
-// canon:r61a2m — The acknowledgment is fresh for each edition
+// canon:r61a2m — The acknowledgment is given anew for each edition, and may say the same as the last
 // canon:1m777p — The acknowledgment is authored by the publisher, never prefilled
 function bias(view: CaseView, draft: Draft): View {
   const lens = asked(view.readings.lens);

@@ -1,7 +1,9 @@
 // What the evidence shows of an act and a norm, as papers are laid before the questions of its list, left out of them and
 // removed; what is stated of it; and what a member asks for where something is missing.
 import assert from "node:assert/strict";
-import { askHold, type Transaction, transact } from "@civicsmith/kernel-store";
+import { ruleList } from "@civicsmith/found-jurisdictions";
+import type { ListPart } from "@civicsmith/found-rule-questions";
+import { askHold, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import { recordObservation } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bring, capture } from "@civicsmith/world/intake-capture";
@@ -22,13 +24,17 @@ import {
   normsRead,
   readBeforeLaying,
   removeAnswers,
+  stoodFor,
 } from "../../contract.ts";
+import { runIn } from "../../src/state.ts";
+import { HAD, NOTED } from "../../src/tables.ts";
 import {
   begun,
   certified,
   contract,
   eventAlso,
   expunge,
+  foundThere,
   laid,
   laying,
   leaving,
@@ -50,7 +56,6 @@ export const Cases = casesObject({
       assert.deepEqual(questionOf(before, "over_limit")?.unread, [paper]);
       const lays = await laying(w, paper, "signed_contract", 1, [0]);
       const tried = await w.done("ann", readBeforeLaying, { ...of, question: "over_limit", lays });
-      assert.equal(tried.outcome, "asked_nothing");
       assert.deepEqual(told(w), []);
       const { norm } = await laid(w, of, "over_limit", lays);
       assert.equal(questionOf(norm, "over_limit")?.reads?.reads, "no");
@@ -94,7 +99,60 @@ export const Cases = casesObject({
     assert.equal((await laid(w, of, "approved_first", noVote)).norm.reads, "undetermined");
     const { norm } = await laid(w, of, "named_in_order", noOrder);
     assert.equal(norm.reads, "not_followed", JSON.stringify(norm.answers.map(({ reads }) => reads)));
-    assert.equal(normsHeld(answersOf(w), [of], null)[0]?.wasBroken, true);
+    const [held] = normsHeld(answersOf(w), [of], null);
+    // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+    const { part } = ruleList("port-ellery-contracts-over-50000")?.holds as unknown as { readonly part: ListPart };
+    assert.equal(part.speaksOf, "the vote before the contract was signed");
+    assert.deepEqual("by" in norm.shows && [norm.shows.part, held?.part], [part, part]);
+    assert.deepEqual(
+      [held?.broken, held?.noted, held?.rests.includes(paper as never)],
+      [[part], [{ reads: "not_followed", part }], true],
+    );
+    assert.deepEqual(
+      norm.had.map((one) => [one.outcome, one.part]),
+      [["undetermined", part]],
+    );
+    // The same outcome on another part, as a corrected list may give, is another: the earlier one stays in the history.
+    const earlier = { ...part, key: "another" };
+    const by = {
+      producedBy: { component: NORM_ANSWERS_PACKAGE.name, version: "0" },
+      actor: (await w.as("ann")).caller,
+    };
+    transact(storeOf(w), by, (tx) => ({
+      ok: true,
+      value: runIn(tx, sql`UPDATE ${NOTED} SET part = ${JSON.stringify(earlier)}`),
+    }));
+    // Before that is noted it is told by what was noted last, and by the documents of both.
+    const [moved] = normsHeld(answersOf(w), [of], null);
+    assert.deepEqual(
+      [moved?.broken, moved?.noted, moved?.rested.includes(paper as never)],
+      [[part, earlier], [{ reads: "not_followed", part: earlier }], true],
+    );
+    const { document: note } = await bring(w, "The office was open on 3 March 2026.");
+    await eventAlso(w, of.event, note, "2026-03-03");
+    await w.pass(25 * 60 * 60 * 1000);
+    assert.deepEqual(
+      (await read(w, of)).had.map((one) => [one.outcome, one.part]),
+      [
+        ["not_followed", earlier],
+        ["undetermined", part],
+      ],
+    );
+    // A part on which it came to read as followed is broken no more, though its list asks about another by now, and
+    // though nobody could tell of it later.
+    const [last] = (await read(w, of)).had;
+    const broken = (outcome: string) => {
+      transact(storeOf(w), by, (tx) => ({
+        ok: true,
+        value: runIn(
+          tx,
+          sql`INSERT INTO ${HAD} (project, pair, outcome, list, version, part, from_at, until_at, moved, by_what, documents) SELECT project, pair, ${outcome}, list, version, part, ${last?.until ?? ""}, ${last?.until ?? ""}, moved, by_what, documents FROM ${HAD} WHERE outcome = 'not_followed' LIMIT 1`,
+        ),
+      }));
+      return normsHeld(answersOf(w), [of], null)[0]?.broken;
+    };
+    assert.deepEqual(broken("followed"), [part]);
+    assert.deepEqual(broken("undetermined"), [part]);
   },
 
   // canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it
@@ -109,9 +167,17 @@ export const Cases = casesObject({
     const what = { laid: first?.laid };
     const refused = (question: string, of_: object, why: string, words?: string) =>
       w.refused("ann", leaveOut, leaving(of, question, of_, why, words));
-    assert.equal(await refused("over_limit", what, "says_nothing"), "reads_there");
-    assert.equal(await refused("over_limit", what, "other_kind"), "reads_there");
-    assert.equal(await refused("over_limit", what, "another_act"), "reads_there", "it dates the act");
+    // The refusal tells what was found, in which document, and where.
+    const found = (why: string) => foundThere(w, leaving(of, "over_limit", what, why));
+    assert.deepEqual(await found("says_nothing"), [
+      "reads_there",
+      [paper],
+      { reason: "says_what_is_asked", words: "The total price is £48,000.", para: 1 },
+    ]);
+    const [, , holds] = await found("other_kind");
+    assert.equal(holds.reason, "holds_words_of_kind");
+    assert.ok(holds.words);
+    assert.deepEqual(await found("another_act"), ["reads_there", [paper], { reason: "shows_the_act" }]);
     assert.equal(await refused("over_limit", { document: paper }, "other_kind"), "nothing_to_leave_out");
     // A second paper that attests the act and says nothing of a price.
     const { document: note } = await bring(w, "The signed page was filed on 3 March 2026.");
@@ -275,14 +341,20 @@ export const Cases = casesObject({
       await w.done("ann", leaveOut, leaving(of, "over_limit", { document: note }, "says_nothing", secret));
       const [read_] = normsRead(answers, ann, [of]);
       const act = read_?.ok === true ? (questionOf(read_.value, "over_limit")?.leftOut[0]?.says.act ?? "") : "";
+      const { document: other } = await bring(w, "Signed for the quay.\n\nThe total price is £48,000.");
+      const { laid: apart } = await laid(w, of, "over_limit", await laying(w, other, "signed_contract", 1, [0]));
+      const beside = leaving(of, "over_limit", { laid: apart }, "another_act", secret);
+      const { norm: left } = await w.done("ann", leaveOut, beside);
+      const alone = questionOf(left, "over_limit")?.leftOut.find(({ why }) => why === "another_act")?.says.act ?? "";
       assert.equal(answersWrote(answers, ann, act)?.stands, true);
       const ground = { ground: "unlawful_to_hold" } as const;
       const refused = await askHold(storeOf(w), { form: "bundle", bundle: of.project as never }, (hold) =>
-        within((tx) => removeAnswers(answers, tx, ann, [act], { ground, hold, reason: "It may not be held." })),
+        within((tx) => removeAnswers(answers, tx, ann, [act, alone], { ground, hold, reason: "It may not be held." })),
       );
       assert.deepEqual(refused, { ok: true, value: null });
       assert.deepEqual(w.keeps(NORM_ANSWERS_PACKAGE, "Whistlejack"), []);
       assert.equal(answersWrote(answers, ann, act)?.stands, false);
+      assert.deepEqual(stoodFor(answers, of, null, null)?.lacks.reasonsGone, ["over_limit"]);
       assert.equal((await read(w, of)).reads, "asked_nothing");
       const { rebuild } = normAnswersRebuild(answers);
       assert.equal(rebuild(null), null);

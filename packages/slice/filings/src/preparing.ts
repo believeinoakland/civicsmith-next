@@ -33,7 +33,7 @@ export async function beforePreparingRun(state: State, ctx: CallContext, args: A
     templates: offered(eyes, args.purpose),
     blanks: blanks.map(blankTold),
     ...given,
-    notices: noticesFor(eyes, { namesBallot: false, profiles: null }),
+    notices: noticesFor(eyes, { namesBallot: false, profiles: null, version: null }),
     refusedFor: [...(place === null || place === "not_a_session" ? [] : [place]), ...mayPrepare(eyes, args.purpose)],
     withheld: eyes.withheld,
     seen,

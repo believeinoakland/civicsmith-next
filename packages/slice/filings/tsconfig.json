@@ -13,10 +13,19 @@
       "path": "../../found/jurisdictions"
     },
     {
+      "path": "../../found/passages"
+    },
+    {
+      "path": "../../found/rule-questions"
+    },
+    {
       "path": "../../intake/capture"
     },
     {
       "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/sources"
     },
     {
       "path": "../../intake/text"
@@ -98,6 +107,9 @@
     },
     {
       "path": "../litigation-holds"
+    },
+    {
+      "path": "../norm-answers"
     },
     {
       "path": "../project-journal"

@@ -3,7 +3,6 @@
 import { call } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import type { Actor } from "@civicsmith/kernel-store";
-import type { AddresseeAsked } from "@civicsmith/slice-action";
 import { holderAt } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { groundOf, liveOf } from "./matters.ts";
@@ -46,7 +45,9 @@ export async function supportOf(door: Door, serves: readonly string[]): Promise<
 // ---- whom it would address ----
 
 /** The entity an addressee names, `null` for an audience or nobody yet. */
-export function entityOfTo(to: ToHeld | AddresseeAsked): string | null {
+export function entityOfTo(
+  to: ToHeld | NonNullable<C.OptionAsked["to"] | C.OptionProposal["states"]["to"]>,
+): string | null {
   if (to.is === "office") return to.office;
   if (to.is === "press") return to.outlet;
   return to.is === "organization" || to.is === "civic_team" ? to.of : null;

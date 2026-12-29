@@ -61,7 +61,7 @@ const ofOutcome = (outcome: CaseOutcome): readonly Named[] =>
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
 export function recordsNamed(document: CaseDocument): readonly RecordNamed[] {
   const members = new Set(document.findings.map(({ key }) => key));
-  const { chain, materials, calculations, determinations, outcomes, previous } = document;
+  const { chain, materials, calculations, determinations, rulesLeftOut, outcomes, previous } = document;
   const all: readonly Named[] = [
     [document.case, "case"],
     [document.project, "project"],
@@ -78,6 +78,7 @@ export function recordsNamed(document: CaseDocument): readonly RecordNamed[] {
       ...legs.flatMap(({ target }) => ofTarget(target)),
     ]),
     ...determinations.flatMap(ofDetermination),
+    ...(rulesLeftOut?.named ?? []).map(({ norm }): Named => [norm, "standard"]),
     ...outcomes.flatMap(ofOutcome),
     ...(previous?.findings ?? []).map(({ inquiry }): Named => [inquiry, "question"]),
   ];

@@ -11,6 +11,7 @@ import { carryLook, type LookGiven, type LookId } from "@civicsmith/slice-looks"
 import {
   type EngineId,
   enginesReady,
+  ownBrowserSearch,
   SEARCH_WORDS,
   type SearchCode,
   searchFor,
@@ -56,6 +57,10 @@ export const LOOK_OF = {
   { readonly state: LookGiven["state"]; readonly condition: SearchCode | C.ResultsUntold | null }
 >;
 
+/** How a search came out that no engine could make, so that its member may make it themself. */
+// canon:4bcd76 — The assistant, whichever provider runs it, meets a refusal by offering the next route, never by getting around it
+const UNMADE: ReadonlySet<string> = new Set<C.SearchCame>(Object.values(CAME));
+
 type Made = {
   readonly at: Instant;
   readonly by: C.SearchedBy;
@@ -99,16 +104,18 @@ export const searchesOf: typeof C.searchesOf = (web, { run, answer }) =>
     )
     .map((row) => {
       const engine = textOrNull(row.engine);
+      const words = textOrNull(row.words);
       return {
         at: String(row.at),
         by: row.made_by === "ai" ? { by: "ai", ai: String(row.ai), engine } : { by: "engine", engine },
-        words: textOrNull(row.words),
+        words,
         cut: row.is_cut === 1,
         look: textOrNull(row.look),
         came: String(row.came),
         askAgain: textOrNull(row.ask_again),
         captures: row.captures === 1,
         others: JSON.parse(String(row.others)),
+        ownBrowser: words !== null && UNMADE.has(String(row.came)) ? ownBrowserSearch(words) : null,
       } as C.WebSearched;
     });
 

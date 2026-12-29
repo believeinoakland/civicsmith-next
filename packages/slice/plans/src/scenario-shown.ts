@@ -19,13 +19,14 @@ function judgedShown({ rows, eyes }: Door, { judged }: PhaseStood): Checkpoint["
 }
 function phaseShown(door: Door, held: ScenarioHeld, stood: PhaseStood, withheld: Withheld): PhaseShown {
   const { rows, eyes } = door;
-  const { phase, started, on, due, unseen, untold } = stood;
+  const { phase, started, on, due, unseen, untold, ended } = stood;
   if (untold) withheld.note();
   const { key, name, options, starts, checkpoint, answersHostile } = phase;
   return {
     ...{ key: key as C.PhaseKey, options: options as readonly C.OptionId[], started, on, answersHostile },
     name: writtenAt(rows, eyes, name),
     starts: unseen ? null : starts,
+    sourceEnded: ended,
     checkpoint:
       checkpoint === null
         ? null

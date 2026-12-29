@@ -12,8 +12,15 @@ const ITSELF = must(parseActor("breach-effects"), "the package's own name as an 
 
 export class State {
   readonly given: C.BreachEffectsStart;
-  constructor(given: C.BreachEffectsStart) {
+  /** The call it answers now, `null` for none, by which what the evidence shows is found again. */
+  readonly within: CallContext | null;
+  constructor(given: C.BreachEffectsStart, within: CallContext | null = null) {
     this.given = given;
+    this.within = within;
+  }
+  /** The same, while it answers a call. */
+  during(within: CallContext): State {
+    return new State(this.given, within);
   }
   static of(handle: C.BreachEffects | State): State {
     if (!(handle instanceof State)) throw new TypeError("breach-effects: not a handle of startBreachEffects");

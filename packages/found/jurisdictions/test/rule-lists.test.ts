@@ -221,7 +221,7 @@ test("a profile names the lists held, each once; a view has its profiles' togeth
   const both = combine([minimal({ rule_lists: [one] }), TEST_PLACE]);
   assert.deepEqual(
     ruleListsOf(both.view).map(({ list }) => list),
-    [ANSWERS, CONTRACTS],
+    [ANSWERS, "port-ellery-contracts-harbour-board", CONTRACTS],
   );
   // What another place's profile says of a list gives it to nobody.
   const { rule } = ruleList(CONTRACTS)?.holds as { rule: { text: string; citation: string } };
@@ -282,6 +282,9 @@ test("the accusing words of English: each form of them, and not the plain words 
     "The clerk broke the city's own purchasing rules.",
     "The law was broken twice.",
     "A law-breaking contract.",
+    // A rule cited in short, as the record writes it.
+    "The council ignored Cal. Gov. Code § 54954.2.",
+    "The vote was inconsistent with Oakland Mun. Code § 2.20.080.",
     "The mayor failed to post the agenda.",
     "Its failure to answer cost us months.",
     "The board neglected to ask.",
@@ -356,6 +359,7 @@ test("the accusing words of English: each form of them, and not the plain words 
   for (const text of [
     "The council did not vote on the contract before 3 March.",
     "The clerk posted the agenda 56 hours before the meeting.",
+    "The council broke for lunch. Gov. Code § 54954.2 came next.",
     "The motion failed to pass.",
     "The motion failed for want of a second.",
     "The defendant failed to appear.",
@@ -436,6 +440,10 @@ test("the words of English that a rule was followed: each form of them, and not 
     "The council acted consistently with its policy.",
     "The award was made according to the rules.",
     "The council complied with the Ralph M. Brown Act.",
+    "The council complied with Gov. Code § 54954.2.",
+    "The clerk followed O.M.C. § 2.20.080.",
+    "The agency complied with Cal. Const. art. XI, § 5.",
+    "The city complied with Fed. R. Civ. P. 26(a).",
     "The city complied with Measure Q.",
     "The office complied with Government Code section 54954.2.",
     "The city complied with the order of the court.",
@@ -468,6 +476,8 @@ test("the words of English that a rule was followed: each form of them, and not 
   ])
     assert.ok(absolves(text), text);
   for (const text of [
+    "The mayor met Gov. Newsom. The rule was read.",
+    "We ask that you comply with Gov. Code § 54954.2.",
     "The council followed the usual procedure.",
     "The vote followed a hearing on the ordinance.",
     "The hearing followed the ordinance's adoption.",

@@ -1,4 +1,4 @@
-// Who gets in first in a team's copy put back, where no password came.
+// Letting an administrator in by the hosting account: in a team's copy put back, where no password came, and at work.
 import assert from "node:assert/strict";
 import { custodyReader, endorseAdministrator, stepDown } from "@civicsmith/kernel-authority";
 import * as kernelStore from "@civicsmith/kernel-store";
@@ -6,6 +6,7 @@ import { sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import {
+  administratorLinksUsed,
   CREDENTIALS_PACKAGE,
   type FirstEntryChoices,
   firstEntry,
@@ -60,46 +61,51 @@ export const Cases = casesObject({
       assert.equal(await w.code(undefined, signIn, { handle: "fay", password: PASSWORD }), "sign_in_refused");
       assert.deepEqual(choices(), { founder: "fay", others: ["ann"] });
       for (const nobody of ["bea", "mal"]) refusedWith(await letIn(w, nobody), "administrator_absent");
+      const anns = value(await letIn(w, "ann"));
       const lost = value(await letIn(w, "fay"));
       const { link, lapses } = value(await letIn(w, "fay"));
       assert.equal(Date.parse(lapses), w.clock.now() + 7 * DAY);
       assert.equal(await w.code(undefined, resetPassword, { link: lost.link, password: PASSWORD }), "reset_withdrawn");
-      assert.equal(entryOf(w).entered(actor("fay")), null);
+      assert.deepEqual(entryOf(w).entered(actor("fay")), []);
       w.clock.advance(60_000);
       await w.done(undefined, resetPassword, { link, password: OTHER_PASSWORD });
-      assert.equal(entryOf(w).entered(actor("fay")), "2026-12-21T09:31:00.000Z");
-      assert.deepEqual(choices(), { founder: null, others: [] });
-      refusedWith(await letIn(w, "fay"), "already_entered");
+      assert.deepEqual(entryOf(w).entered(actor("fay")), ["2026-12-21T09:31:00.000Z"]);
+      assert.deepEqual(choices(), { founder: null, others: ["ann"] }, "each other administrator waits still");
 
       const fay = await w.signedIn("fay", OTHER_PASSWORD);
       const made = await w.done(fay, issueResetLink, { member: actor("bea") });
       await w.done(undefined, resetPassword, { link: made.link, password: PASSWORD });
       await w.signedIn("bea");
+      await w.done(undefined, resetPassword, { link: anns.link, password: PASSWORD });
+      assert.deepEqual(choices(), { founder: null, others: [] });
+      const told = await w.look(fay, administratorLinksUsed, { member: null });
+      assert.deepEqual(
+        told,
+        [{ member: "bea", by: "fay", at: "2026-12-21T09:31:00.000Z" }],
+        "none that let in by the hosting account",
+      );
     },
 
   // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
-  "where the founder can't be reached, another administrator is named instead, and makes the founder's link": async (
-    state,
-  ) => {
-    const { w, choices } = await team(state);
-    const founders = value(await letIn(w, "fay"));
-    const { link } = value(await letIn(w, "ann"));
-    assert.equal(
-      await w.code(undefined, resetPassword, { link: founders.link, password: PASSWORD }),
-      "reset_withdrawn",
-    );
-    await w.done(undefined, resetPassword, { link, password: OTHER_PASSWORD });
-    assert.deepEqual(choices(), { founder: null, others: [] });
-    refusedWith(await letIn(w, "fay"), "already_entered");
-    assert.equal(entryOf(w).entered(actor("fay")), null);
-    const ann = await w.signedIn("ann", OTHER_PASSWORD);
-    const made = await w.done(ann, issueResetLink, { member: actor("fay") });
-    await w.done(undefined, resetPassword, { link: made.link, password: PASSWORD });
-    await w.signedIn("fay");
-  },
+  // canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+  "where the founder can't be reached, another is let in first, whose own link for the founder opens nowhere there":
+    async (state) => {
+      const { w } = await team(state);
+      const { link } = value(await letIn(w, "ann"));
+      await w.done(undefined, resetPassword, { link, password: OTHER_PASSWORD });
+      const entered = await w.done(undefined, signIn, { handle: "ann", password: OTHER_PASSWORD });
+      const made = await w.done(entered.session, issueResetLink, { member: actor("fay") });
+      const use = (given: string, browser?: string) =>
+        w.code(undefined, resetPassword, { link: given, password: PASSWORD, browser });
+      for (const browser of [undefined, entered.browser])
+        assert.equal(await use(made.link, browser), "reset_browser_unknown");
+      assert.equal(await use(value(await letIn(w, "fay")).link), "accepted");
+      await w.signedIn("fay");
+      assert.equal(await use(made.link), "reset_withdrawn");
+    },
 
   // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
-  "where the founder no longer administers, any other administrator may be named, and one lapsed is named again":
+  "where the founder no longer administers, any other administrator may be named, and is let in again whenever they need it":
     async (state) => {
       const { w, choices } = await team(state, true);
       assert.deepEqual(choices(), { founder: null, others: ["ann", "bea"] });
@@ -109,6 +115,10 @@ export const Cases = casesObject({
       assert.equal(await w.code(undefined, resetPassword, { link, password: PASSWORD }), "reset_expired");
       const again = value(await letIn(w, "ann"));
       await w.done(undefined, resetPassword, { link: again.link, password: PASSWORD });
-      refusedWith(await letIn(w, "ann"), "already_entered");
+      // At work since, Ann forgets it, and is let in again in the same way.
+      w.clock.advance(DAY);
+      const later = value(await letIn(w, "ann"));
+      await w.done(undefined, resetPassword, { link: later.link, password: OTHER_PASSWORD });
+      assert.equal(entryOf(w).entered(actor("ann")).length, 2);
     },
 });

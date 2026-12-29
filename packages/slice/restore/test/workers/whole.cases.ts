@@ -5,7 +5,7 @@ import { archiveEntries } from "@civicsmith/intake-gathering";
 import { companionOf, digestsOf, heldDocument, linksOf } from "@civicsmith/intake-review";
 import { redactionsOf } from "@civicsmith/intake-withholding";
 import { endorseAdministrator, joinRequests } from "@civicsmith/kernel-authority";
-import { issueResetLink, resetPassword } from "@civicsmith/kernel-credentials";
+import { resetPassword } from "@civicsmith/kernel-credentials";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
@@ -141,15 +141,18 @@ export const Cases = casesObject({
       const reason = "Fay can't be reached.";
       const named = await made(w, w.ctx.operator, letFirstIn, { member: "ann", reason });
       await made(w, await w.stranger(), resetPassword, { link: named.link, password: PASSWORD });
-      const ann = await w.signedIn("ann");
-      const link = await made(w, ann, issueResetLink, { member: "fay" });
+      await w.signedIn("ann");
+      const link = await made(w, w.ctx.operator, letFirstIn, { member: "fay", reason: "She is back." });
       await made(w, await w.stranger(), resetPassword, { link: link.link, password: PASSWORD });
       const back = await w.signedIn("fay");
       assert.deepEqual(await reads(w, back), before);
       const { notices } = value(await call(w.caller, back, letInNotices, {}));
       assert.deepEqual(
         notices.map((notice) => [notice.member, notice.reason, notice.entered !== null]),
-        [["ann", reason, true]],
+        [
+          ["fay", "She is back.", true],
+          ["ann", reason, true],
+        ],
         "the founder is told who was let in before them, and why",
       );
       const [receipt] = receiptsOf(w.provenance, back, sha256("the lease of pier one"));

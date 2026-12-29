@@ -2,24 +2,14 @@
 // place that says so, for the page, an offer, a phase that waits on a matter and an option about to be started.
 import { compareInstants, type Instant } from "@civicsmith/kernel-grammar";
 import { entriesOf } from "@civicsmith/slice-action";
-import type { DeterminationHeld } from "@civicsmith/slice-determinations";
-import {
-  type EscalationId,
-  type EscalationListed,
-  type EscalationState,
-  escalationsOf,
-} from "@civicsmith/slice-escalation";
+import type { CureShown, DeterminationHeld } from "@civicsmith/slice-determinations";
+import type { EscalationId, EscalationListed, EscalationState } from "@civicsmith/slice-escalation";
 import { textsOfAction } from "@civicsmith/slice-filings";
 import type * as C from "../contract.ts";
-import type { Done, DoneFor, EscalationMove, FirstReached, StandsOf } from "./answers.ts";
+import type { Done, DoneAbout, DoneFor, EscalationMove, FirstReached, StandsOf } from "./answers.ts";
 import type { Named } from "./rows.ts";
 import type { Eyes } from "./sight.ts";
-import type { AboutHeld } from "./values.ts";
-
-type OfNorm = Extract<AboutHeld, { readonly norm: string }>;
-const normKey = ({ norm, portion }: Pick<OfNorm, "norm" | "portion">): string => JSON.stringify([norm, portion]);
-const isBroken = (held: DeterminationHeld, about: OfNorm): boolean =>
-  held.norms.some((one) => one.determined === "noncompliant" && normKey(one) === normKey(about));
+import { type AboutHeld, sameNorm } from "./values.ts";
 
 /** A determination and those it took the place of, the latest first, as far as the call sees them. */
 export function* lineBack(eyes: Eyes, id: string): Generator<DeterminationHeld> {
@@ -38,19 +28,6 @@ function* lineOn(eyes: Eyes, id: string): Generator<DeterminationHeld> {
 
 // ---- its escalation ----
 
-/** The norms an escalation pursues or pursued: what each determination of its line found broken, from the one it was
- *  opened on, which is the last that stood when it was opened. */
-function pursued(eyes: Eyes, { determination, at }: EscalationListed) {
-  const norms = new Set<string>();
-  let whole = true;
-  for (const held of lineBack(eyes, determination)) {
-    for (const one of held.norms) if (one.determined === "noncompliant") norms.add(normKey(one));
-    whole &&= !held.withheld;
-    // Only one that finds a breach is escalated, so of two of one moment it was opened on the one that does.
-    if (compareInstants(held.at, at) <= 0 && norms.size > 0) break;
-  }
-  return { norms, whole };
-}
 /** The one a matter's is, of the escalations that pursue its norm, the newest first. */
 const picked = <T extends { readonly state: EscalationState }>(all: readonly T[]): T | null =>
   all.find(({ state }) => state === "open" || state === "suspended") ?? all[0] ?? null;
@@ -58,34 +35,37 @@ const picked = <T extends { readonly state: EscalationState }>(all: readonly T[]
 /** Every stage and every state an escalation came to, in order. */
 const movesOf = ({ escalation, reached }: EscalationListed): readonly EscalationMove[] =>
   reached.map(({ is, at }) => ({ escalation, is, at }));
-/** The escalations that pursue a matter's norm, the newest first, with the matter's own by the rule's choice. */
-function escalationsFor(eyes: Eyes, about: AboutHeld) {
-  if ("question" in about) return { all: [], escalation: null, alone: false, untold: false };
-  const { state, ctx } = eyes;
-  const all = escalationsOf(state.given.escalations, ctx, about.determination as DeterminationHeld["determination"])
-    .map((one) => ({ ...one, ...pursued(eyes, one) }))
-    .filter(({ norms }) => norms.has(normKey(about)));
-  if (all.some(({ escalation }) => eyes.tellsOfSource(escalation)))
-    return { all: [], escalation: null, alone: false, untold: true };
-  const its = picked(all);
-  if (its === null) return { all, escalation: null, alone: false, untold: false };
-  const { norms, whole, ...escalation } = its;
-  return { all, escalation, alone: whole && norms.size === 1, untold: false };
+/** The escalations that pursue a matter's norm, the newest first, with the matter's own by the rule's choice. Whether one
+ *  of the line pursues a norm of which how it reads is withheld can't be told, nor of one that would tell of a source. */
+function escalationsFor(
+  eyes: Eyes,
+  about: AboutHeld,
+): Pick<DoneAbout, "escalation"> & {
+  readonly all: readonly EscalationListed[];
+  readonly untold: boolean;
+} {
+  if ("question" in about) return { all: [], escalation: null, untold: false };
+  const over = eyes.escalationsOver(about);
+  const untold = over.some(({ escalation }) => eyes.tellsOfSource(escalation)) || !eyes.tellsOfBreach(about);
+  if (untold) return { all: [], escalation: null, untold: over.length > 0 };
+  const all = eyes.escalations(about);
+  return { all, escalation: picked(all), untold: false };
 }
 
 // ---- what was sent, approved and cured ----
 
-/** The cures of a matter's breach, which its determination's line reads under the last that finds it. One by a
- *  determination that the call may not see is not among them, and nothing says so. */
-function curesOf(eyes: Eyes, about: AboutHeld): readonly Done[] {
+/** The cures of a matter's breach that stand, as the last determination of its line that names the norm reads them. One
+ *  that the call may not see is not among them, and nothing says so. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+function curesOf(eyes: Eyes, about: AboutHeld): readonly CureShown[] {
   if ("question" in about) return [];
-  const read = [...lineOn(eyes, about.determination)].findLast((held) => isBroken(held, about));
-  return (read?.curedBy ?? []).flatMap(({ norm, portion, by, at, stands }) =>
-    stands && norm !== null && normKey({ norm, portion }) === normKey(about) && eyes.seesCure(by)
-      ? [{ did: "cured", at, by: { kind: "cure", id: by } } as const]
-      : [],
+  const read = [...lineOn(eyes, about.determination)].findLast(({ norms }) =>
+    norms.some((one) => sameNorm(one, about)),
   );
+  return (read?.curedBy ?? []).filter((cure) => cure.stands && sameNorm(cure, about) && eyes.seesCure(cure.cure));
 }
+/** Whether something is withheld by which a word on a matter could be another. */
+export const isUntold = (untold: DoneAbout["untold"]): boolean => Object.values(untold).includes(true);
 /** What was done under one action, or `null` where some of it is withheld. */
 function underAction(eyes: Eyes, action: string): readonly Done[] | null {
   const { state, ctx } = eyes;
@@ -124,13 +104,19 @@ export const doneFor: DoneFor = (door, matter) =>
     const under = rows.options
       .filter(({ started, states }) => started !== null && states.serves.includes(matter.matter))
       .map((option) => underAction(eyes, rows.actionOf(option) ?? ""));
-    const { all, escalation, alone, untold } = escalationsFor(eyes, matter.about);
+    const { all, escalation, untold } = escalationsFor(eyes, matter.about);
+    const cures = curesOf(eyes, matter.about);
+    const cured = cures.map(({ cure, at }): Done => ({ did: "cured", at, by: { kind: "cure", id: cure } }));
     return {
-      done: [...under.flatMap((done) => done ?? []), ...curesOf(eyes, matter.about)],
+      done: [...under.flatMap((done) => done ?? []), ...cured],
+      cures,
       escalation,
-      alone,
       moves: all.flatMap(movesOf).toSorted((one, other) => compareInstants(one.at, other.at)),
-      untold: { action: under.includes(null), escalation: untold },
+      untold: {
+        action: under.includes(null),
+        escalation: untold,
+        reads: "determination" in matter.about && !eyes.tellsReading(matter.about),
+      },
     };
   });
 
@@ -156,7 +142,7 @@ const BEFORE_ACTING: readonly C.MatterStands[] = ["nothing_yet", "documented", "
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const standsOf: StandsOf = ({ done, escalation, untold }) => {
   const word = wordBy(new Set(done.map(({ did }) => did)), escalation?.state ?? null);
-  return untold.escalation || (untold.action && BEFORE_ACTING.includes(word)) ? "undetermined" : word;
+  return untold.reads || untold.escalation || (untold.action && BEFORE_ACTING.includes(word)) ? "undetermined" : word;
 };
 
 /** What was done that some of the words a phase waits for say. */
@@ -167,7 +153,7 @@ const STATES: ReadonlySet<string> = new Set<EscalationState>(["open", "suspended
 /** It goes through all that happened in order, and asks of each moment what `standsOf` asks of now: which escalation was
  *  the matter's then, and where it stood by that. */
 export const firstReached: FirstReached = ({ done, moves, untold }, reaches) => {
-  if (untold.escalation || (untold.action && reaches === "acting")) return "undetermined";
+  if (untold.reads || untold.escalation || (untold.action && reaches === "acting")) return "undetermined";
   const happened: readonly Happened[] = [
     ...done.flatMap((one) => (one.at === null ? [] : [{ at: one.at, done: one }])),
     ...moves.map((move) => ({ at: move.at, move })),

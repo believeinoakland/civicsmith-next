@@ -62,6 +62,7 @@ const ELSEWHERE = {
 export const caseDrafts = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()(
   {
     disclosures: "The team's explanations",
+    rules: "Rules set beside an act",
     offices: "Phone numbers and addresses of offices",
     to: "Whom it is addressed to",
     for: "What it is for",

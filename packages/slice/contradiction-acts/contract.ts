@@ -63,15 +63,16 @@ import type {
   WorkKind,
   WorkProposalId,
 } from "@civicsmith/kernel-work";
-import type { FalsifierMalformed, FalsifierUnaccounted, OfficeAnswer } from "@civicsmith/slice-basis";
+import type { FalsifierMalformed, FalsifierUnaccounted } from "@civicsmith/slice-basis";
 import type {
   Citing,
   ClaimMissing,
   HunchUncleared,
-  OfficeAnswerRefused,
   QuestionOpener,
+  ReasonsWithheld,
   VersionLegless,
   VersionNotAccepted,
+  WordsAccuse,
 } from "@civicsmith/slice-citing";
 import type { Contents, NotCitableNow, ObservationWithdrawn, PlaceRefused } from "@civicsmith/slice-content";
 import type {
@@ -435,7 +436,9 @@ export const JUDGMENT_WORK: WorkKind<{ readonly pairs: readonly PairAsked[] }, J
  *  assistant by starting a run, so that none is asked for that a caller that is no member is not given. Where one asked
  *  for is so since, the assistant is answered as of a pair that was never formed: `pairsToJudge` gives `null`, and its
  *  judgment is refused as `pair_unformed`. The request itself, which names the pair and its key, is as it was made:
- *  whoever hands it on asks `mayHandOver` at that moment, and hands none on that it says no of. Rung: reversible. */
+ *  whoever hands it on asks `mayHandOver` at that moment, and hands none on that it says no of. It concerns the first
+ *  project that the member has joined in which alone all the pairs can be seen whole, and none where they can be in none, or where
+ *  no one project is enough: no run then sees them all, and the member does it. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const askForJudgments: Op<
@@ -588,7 +591,8 @@ export type NotStanding = CandidateClosed | CandidateTakenUp;
 
 /** Takes a candidate, and asks in which respects its sides may differ: the request goes to the member, who may hand
  *  it to the assistant by starting a run, so that none is asked for on a candidate that is for members alone; of one
- *  that is so only since, the assistant is answered `candidate_unknown`, and `mayHandOver` says no. Rung: reversible. */
+ *  that is so only since, the assistant is answered `candidate_unknown`, and `mayHandOver` says no. What it concerns is
+ *  as `askForJudgments` has it. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const askForRespects: Op<
@@ -604,9 +608,11 @@ export const askForRespects: Op<
   | ForeignCode,
   "authored"
 > = askForRespectsImpl;
-/** Takes the handle, the context of the member's call that hands a request on, and what the request of `askForJudgments`
- *  or of `askForRespects` asks (`WorkRequest.ask` of `kernel/work`), and returns whether every pair in it is one that
- *  `pairsToCompare` gives a caller that is no member, or its candidate is there for one. It tells nothing of a candidate
+/** Takes the handle, the context of the member's call that hands a request on, whose sight says which projects keep their
+ *  material from whoever works on it (`keptAway` of `Sight` of `kernel/ops`), the project that these will
+ *  see alone, or `null` for none, and what the request of `askForJudgments` or of `askForRespects` asks
+ *  (`WorkRequest.ask` of `kernel/work`), and returns whether, in that project's sight or in none's, every pair in it is
+ *  one that `pairsToCompare` gives a caller that is no member, or its candidate is there for one. It tells nothing of a candidate
  *  that may stand over a pair already. Whoever hands a request to the assistant asks this as it does, and never goes by
  *  an answer given before. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
@@ -614,10 +620,12 @@ export const askForRespects: Op<
 export const mayHandOver: (
   acts: ContradictionActs,
   ctx: CallContext,
+  project: Id<string> | null,
   asked: { readonly pairs: readonly PairAsked[] } | { readonly candidate: string },
 ) => Promise<boolean> = mayHandOverImpl;
 /** Takes a recommendation, and holds it on its candidate until a member decides, marked as the machine's. The same
- *  respects recommended again for one candidate are held once. The assistant's is held only where its AI has
+ *  respects recommended again for one candidate are held once; where a member recommended them, or has decided on them,
+ *  the assistant is answered `null`, since nothing is held of it. The assistant's is held only where its AI has
  *  passed the test for it. */
 // canon:74bbh4 — The machine recommends only which coordinates may differ
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
@@ -955,8 +963,7 @@ export type LegShowsNothing = "leg_shows_nothing";
 export type KindUnfit = "kind_unfit";
 
 /** Takes a question opened of a candidate, how the member saw it, the version concluded on, what would overturn it or
- *  that nothing is stated, the mark of a machine's draft of that, whether it is a finding against an office,
- *  or `null` where that isn't asked (`againstOffice` of `slice/citing`), the persons in no public role the member means
+ *  that nothing is stated, the mark of a machine's draft of that, the persons in no public role the member means
  *  to name and whether something limited to a project is cited knowingly, neither said where it is left out, and what
  *  the conflict turned out to be; and concludes the question by its own conclusion, the resolution landing with it or not
  *  at all. Every obligation of a conclusion holds. No project's stance resolves a conflict, and no conclusion here does
@@ -964,7 +971,10 @@ export type KindUnfit = "kind_unfit";
  *
  *  A difference that no leg shows leaves the question concluded and the candidate explained, not resolved. A question
  *  reopened makes its candidate taken up again, and what followed from the resolution goes. An obligation against an
- *  act says nothing of compliance. A wrong subject is reported on that document's resolutions just after, as the
+ *  act says which side says what had to be done and which what was done, and nothing of whether it was: the evidence
+ *  decides that in a determination. Words that say that somebody broke a rule or followed it are refused (`words_accuse`), in what
+ *  `turnedOut` says of the two sides too. `againstOffice` is read by nobody and kept nowhere: it may be left out, and
+ *  goes once nothing sends it. A wrong subject is reported on that document's resolutions just after, as the
  *  member's, with the claim concluded as the reason, or, where that begins with a web address, which nothing could cut
  *  from a reason later, with words that name the question instead. A side that came to be held no longer meanwhile stops
  *  nothing: the conclusion says what became of the conflict. Rung: reasoned. */
@@ -979,7 +989,8 @@ export type KindUnfit = "kind_unfit";
 // canon:frcdtw — A conclusion never reverts by itself; reopening is a member's act with a name and a date
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 // canon:5b31a1 — Concluding with no falsifier is refused unless the member explicitly says there is none
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
 export const concludeCandidate: Op<
   {
     readonly question: string;
@@ -987,7 +998,7 @@ export const concludeCandidate: Op<
     readonly version: string;
     readonly falsifier: { readonly stated: string } | { readonly none: true };
     readonly drafted: DraftMark | null;
-    readonly againstOffice: OfficeAnswer | null;
+    readonly againstOffice?: unknown;
     readonly acknowledged?: readonly string[];
     readonly limited?: boolean;
     readonly turnedOut: TurnedOut;
@@ -1015,7 +1026,8 @@ export const concludeCandidate: Op<
   | PersonUnacknowledged
   | FalsifierUnaccounted
   | FalsifierMalformed
-  | OfficeAnswerRefused
+  | WordsAccuse
+  | ReasonsWithheld
   | QuestionOver
   | TextMalformed,
   "authored"

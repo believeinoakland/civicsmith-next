@@ -1,11 +1,11 @@
 // Removing for good what is said here in words: by a member, with a document, and with a filing.
 import assert from "node:assert/strict";
 import { DAY } from "@civicsmith/clock";
-import { expungeDocument } from "@civicsmith/intake-withholding";
-import { tombstones } from "@civicsmith/kernel-store";
+import { expungeDocument, registerSentLetters, removePassage } from "@civicsmith/intake-withholding";
+import { read, sql, tombstones } from "@civicsmith/kernel-store";
 import { expungeFromDocket } from "@civicsmith/slice-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { type CallerName, TIPS } from "@civicsmith/world-docket";
+import { type CallerName, TIPS, value } from "@civicsmith/world-docket";
 import { published } from "@civicsmith/world-docket/cases";
 import {
   claimsSetAside,
@@ -14,8 +14,10 @@ import {
   expungeFromDocketInbox,
   openSuggestedResponses,
   setClaimAside,
+  setResponseAside,
   takeUpResponse,
 } from "../../contract.ts";
+import { DECIDED_WORDS, SUGGESTION } from "../../src/tables.ts";
 import { AS_PROPOSED, openTo, reaction, statedOf, suggested } from "./suggestions.ts";
 import { type World, world } from "./world.ts";
 
@@ -167,6 +169,59 @@ export const Cases = casesObject({
       );
       const [first] = tombstones(w.own, 0, 1000).tombstones.filter(({ key }) => key.suggestion === elsewhere);
       assert.deepEqual([first?.by, first?.ground], ["ann", UNLAWFUL]);
+    },
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  "what an AI suggested of a letter goes once a passage went from it, and a member's words and what came since stay":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { withholding } = w.gives;
+      const { case: of } = await published(w);
+      const passage = "Nobody voted on the lease.";
+      const source = await w.read(passage);
+      const letter = await w.read(`${passage} Yours, the team.`);
+      value(registerSentLetters(withholding, (document) => document === letter));
+      const quoting = reaction(of, letter, { why: passage, summary: passage, from: { who: "other", name: passage } });
+      const open = await suggested(w, "run", quoting);
+      const members = await suggested(w, "bo", reaction(of, letter));
+      const aside = await suggested(w, "run", quoting);
+      await w.done("dee", setResponseAside, { proposal: aside, reason: "It is our own letter." });
+      const taken = await suggested(w, "run", quoting);
+      const up = { proposal: taken, taken: AS_PROPOSED, states: statedOf(w, of), came: null };
+      await w.done("dee", takeUpResponse, up);
+      const says = () =>
+        JSON.stringify([SUGGESTION, DECIDED_WORDS].map((table) => read(w.own, sql`SELECT * FROM ${table}`)));
+
+      w.clock.advance(1000);
+      await w.done("ann", expungeDocument, { document: source, ground: UNLAWFUL, reason: REASON });
+      const words = [{ of: source }, " Yours, the team."];
+      value(await removePassage(withholding, await w.as("scheduler"), { document: letter as never, words }));
+      w.clock.advance(1000);
+      const since = await suggested(w, "run", reaction(of, letter, { from: { who: "other", name: "A rower" } }));
+      assert.deepEqual(gone(w), [], "nothing was removed yet");
+      assert.deepEqual(await openTo(w, "dee"), [members, since]);
+      assert.equal(await w.refused("dee", takeUpResponse, { ...up, proposal: open }), "suggestion_unknown");
+      const setting = { proposal: open, reason: null };
+      assert.equal(await w.refused("dee", setResponseAside, setting), "suggestion_unknown");
+
+      w.here.hold = letter;
+      await w.settle();
+      assert.deepEqual(gone(w).sort(), [open, aside, taken].sort());
+      assert.deepEqual(await openTo(w, "dee"), [members, since]);
+      assert.ok(!says().includes(passage));
+      assert.ok(says().includes("It is our own letter."));
+      const told = { project: TIPS, over: letter, ground: "unlawful_to_hold", by: "ann", hold: "in_place" };
+      const byId = (a: { what: object }, b: { what: object }) =>
+        JSON.stringify(a.what).localeCompare(JSON.stringify(b.what));
+      assert.deepEqual(
+        underHold(w).sort(byId),
+        [open, aside, taken].map((suggestion) => ({ what: { suggestion }, ...told })).sort(byId),
+      );
+      // The reason goes by an act of its own.
+      const places = [at.suggestion(aside)];
+      await w.done("bo", expungeFromDocketInbox, { places, ground: UNLAWFUL, reason: REASON });
+      assert.ok(!says().includes("It is our own letter."));
+      assert.equal(underHold(w).length, 4);
     },
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   "the suggestion that a filing was taken up from goes as the filing is expunged, and is not told of here": async (

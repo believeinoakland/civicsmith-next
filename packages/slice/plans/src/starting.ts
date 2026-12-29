@@ -10,7 +10,11 @@ import {
   type ActionId,
   type AddresseeAsked,
   createFor,
+  judgeStated,
+  type Reason,
   type StatedRefused,
+  type StatementRefused,
+  type StatesAsked,
 } from "@civicsmith/slice-action";
 import type * as C from "../contract.ts";
 import { actOn, type DoorRefused } from "./acting.ts";
@@ -63,10 +67,11 @@ export function judgeStart(door: Door, option: OptionHeld, reasoned: boolean) {
 }
 
 const said = (words: C.Written) => ({ words: words.words ?? "", drafted: words.drafted });
+const NOBODY_SAID: Reason = { words: "", drafted: null };
 /** Whom the action would be addressed to, by the option. What the call isn't given, and what nobody said, is blank, for
  *  the member to complete. */
 function addressed(to: C.OptionTo | null): AddresseeAsked {
-  if (to === null) return { is: "undetermined", why: { words: "", drafted: null } };
+  if (to === null) return { is: "undetermined", why: NOBODY_SAID };
   switch (to.is) {
     case "office":
       return { is: to.is, office: to.office };
@@ -75,7 +80,7 @@ function addressed(to: C.OptionTo | null): AddresseeAsked {
     case "audience":
       return { is: to.is, described: said(to.described) };
     case "undetermined":
-      return { is: to.is, why: said(to.why) };
+      return { is: to.is, why: { ...NOBODY_SAID, words: to.why.words ?? "" } };
     default:
       return { is: to.is, role: to.role.words ?? "", of: to.of };
   }
@@ -89,8 +94,30 @@ function rests(door: Door, option: OptionHeld): ActionAsked["rests"] {
   return [...on.values()];
 }
 
+const NO_STATEMENT: ReadonlySet<string> = new Set<StatementRefused>(["no_statement", "statement_unknown"]);
+/** Civicsmith's statements that the action would carry: of each live matter it serves that wasn't followed, where
+ *  `slice/action` says that one may be carried now, whatever else it would refuse. None where it speaks to no office, or
+ *  thanks one. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+// canon:d349za — Documenting an infraction: an account for an audience, drafted or assembled, sent to invite a response
+function statements(door: Door, option: OptionHeld, to: AddresseeAsked): readonly StatesAsked[] {
+  if (to.is !== "office" || option.states.takesUp === "recognition") return [];
+  const { rows, eyes } = door;
+  const blank = {
+    ...{ ...CLAIMING, project: rows.project, kind: "", name: { words: "-", drafted: null }, asks: null, to, rests: [] },
+    ...{ replyOwed: null, follows: null, forStep: null },
+  };
+  return serving(door, option.states.serves).seen.flatMap((matter) => {
+    const { about } = matter;
+    if ("question" in about || !liveOf(door, matter) || eyes.outcome(about)?.reads !== "not_followed") return [];
+    const states = [{ determination: about.determination, norm: about.norm, portion: about.portion }];
+    const judged = judgeStated(eyes.state.given.actions, eyes.ctx, { ...blank, states });
+    return judged.ok && !judged.value.refusedFor.some(({ code }) => NO_STATEMENT.has(code)) ? states : [];
+  });
+}
+
 type Before = {
-  readonly states: Pick<ActionAsked, "to" | "rests">;
+  readonly states: Pick<ActionAsked, "to" | "rests" | "states">;
   readonly withheld: boolean;
   readonly refusedFor: readonly (C.StartRefused | PositionCode | C.PlanClosed)[];
 };
@@ -105,9 +132,10 @@ export async function beforeRun(
   const option = optionOf(door, id);
   if (!option.ok) return option;
   const { refused, rows } = door;
-  const { to, withheld } = await optionShown(door, option.value);
+  const { to: shown, withheld } = await optionShown(door, option.value);
+  const to = addressed(shown);
   return accept({
-    states: { to: addressed(to), rests: rests(door, option.value) },
+    states: { to, rests: rests(door, option.value), states: statements(door, option.value, to) },
     withheld,
     refusedFor: [
       ...(refused === null || refused === "not_a_session" || refused === "capability_missing" ? [] : [refused]),
@@ -126,7 +154,7 @@ type StartCode =
   | "arguments_malformed"
   | "text_malformed";
 /** What `slice/action` still asks of whether an action claims a breach: no start of an option does. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 const CLAIMING = { claimsBreach: false, override: null } as const;
 /** Starts the option's action in the option's own commit: the action's package judges it in that transaction too, and
  *  what it refuses undoes all of it. */

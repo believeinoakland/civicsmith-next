@@ -46,6 +46,9 @@ test("a document lacks a timestamp and an archive's copy until each is there, an
   assert.deepEqual(lacking(site, "archive", "timestamp"), []);
   assert.deepEqual(lacking(null), ["timestamp"]);
   assert.deepEqual(lacking(null, "timestamp"), []);
+  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  const cut = { origin: null, cutFromServed: true, attestations: [{ by: "timestamp" }] } as unknown as Material;
+  assert.deepEqual(lackingVouchers(cut), ["archive"]);
 });
 
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date

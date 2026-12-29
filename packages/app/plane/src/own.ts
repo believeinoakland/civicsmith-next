@@ -68,6 +68,7 @@ import {
   type Aspiring,
   aspirationsRebuild,
 } from "@civicsmith/slice-aspirations";
+import { ASSISTANT_PACKAGE, ASSISTANT_READINGS } from "@civicsmith/slice-assistant";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
 import {
   BREACH_EFFECTS_PACKAGE,
@@ -264,6 +265,7 @@ import {
   wizardScriptsRebuild,
 } from "@civicsmith/slice-wizard-scripts";
 import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
+import { ANALYSIS_PROPOSALS_PACKAGE, ANALYSIS_PROPOSALS_READINGS } from "@civicsmith/substrate-analysis-proposals";
 import { CALENDAR_PACKAGE, CALENDAR_READINGS, type Calendar, calendarRebuild } from "@civicsmith/substrate-calendar";
 import { CONTRACTS_PACKAGE, CONTRACTS_READINGS } from "@civicsmith/substrate-contracts";
 import { DATASETS_PACKAGE, DATASETS_READINGS } from "@civicsmith/substrate-datasets";
@@ -347,6 +349,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   OBLIGATIONS_PACKAGE,
   DATASETS_PACKAGE,
   ANALYSIS_PACKAGE,
+  ANALYSIS_PROPOSALS_PACKAGE,
   PATTERNS_PACKAGE,
   BIAS_PACKAGE,
   PUBLIC_DOCKET_PACKAGE,
@@ -407,6 +410,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   GUIDES_PACKAGE,
   WIZARD_SCRIPTS_PACKAGE,
   RUN_WEB_PACKAGE,
+  ASSISTANT_PACKAGE,
   EXPORT_PACKAGE,
   RESTORE_PACKAGE,
   FEED_PACKAGE,
@@ -461,6 +465,7 @@ export const READINGS: readonly OwnerReadings[] = [
   OBLIGATIONS_READINGS,
   DATASETS_READINGS,
   ANALYSIS_READINGS,
+  ANALYSIS_PROPOSALS_READINGS,
   PATTERNS_READINGS,
   BIAS_READINGS,
   PUBLIC_DOCKET_READINGS,
@@ -519,6 +524,7 @@ export const READINGS: readonly OwnerReadings[] = [
   GUIDES_READINGS,
   WIZARD_SCRIPTS_READINGS,
   RUN_WEB_READINGS,
+  ASSISTANT_READINGS,
   EXPORT_READINGS,
   RESTORE_READINGS,
   FEED_READINGS,
@@ -554,6 +560,7 @@ export const RESTING: readonly Declared[] = [
   DOCKET_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
+  NORM_ANSWERS_PACKAGE,
   ACTION_KEEPING_PACKAGE,
   CASE_PREPARATION_PACKAGE,
   LITIGATION_HOLDS_PACKAGE,
@@ -565,7 +572,7 @@ export const RESTING: readonly Declared[] = [
 ];
 
 /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
- *  feed is told of things (`above.ts`) and whom a norm binds (`offices.ts`). It keeps nothing. */
+ *  feed is told of things (`above.ts`). It keeps nothing. */
 export const PLANE_PACKAGE: PackageDeclaration<"meaning"> = Object.freeze({
   name: kept(parsePackageName("@civicsmith/app-plane")),
   scope: "meaning",

@@ -108,7 +108,7 @@ export const Cases = casesObject({
       assert.deepEqual(await shown(), ["source", 0, 0, ["withheld"]]);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a text rests on what an exhibit, a blank and a signature hold, for who sees it outside the projects": async (
     state,
     env,

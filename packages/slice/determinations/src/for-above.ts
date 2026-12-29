@@ -3,12 +3,12 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { eyesOn, wholeEyes } from "./eyes.ts";
+import { determinationSeen, eyesOn, wholeEyes } from "./eyes.ts";
 import { figureNow as figureOf, figurePin } from "./figures.ts";
 import { findingNow, judgeFinding as judge } from "./findings.ts";
 import { determinationKept, latestLook, restsAt, supersededBy } from "./kept.ts";
-import { markOf } from "./reading.ts";
-import { isOurs } from "./spelling.ts";
+import { heldShown, markOf } from "./reading.ts";
+import { eventNow, isOurs, officeNow } from "./spelling.ts";
 import { breachStandsOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
 import { DETERMINATION, RESTS } from "./tables.ts";
@@ -34,10 +34,21 @@ export const figureNow: typeof C.figureNow = (handle, ctx, project, from, stood)
     pin: figurePin(state, from),
   });
 };
-export const breachStands: typeof C.breachStands = (handle, determination: Id<string>) => {
+export const breachStands: typeof C.breachStands = (handle, determination: Id<string>, within) => {
   const state = State.of(handle);
   const kept = determinationKept(state, determination);
-  return kept === null ? null : breachStandsOf(state, kept);
+  return kept === null ? null : breachStandsOf(state, kept, within ?? null);
+};
+export const determinationsSeen: typeof C.determinationsSeen = (handle, ctx, ids) => {
+  const state = State.of(handle);
+  return ids.map((id) => determinationSeen(state, ctx, id) !== null);
+};
+export const determinationsHeld: typeof C.determinationsHeld = (handle, ctx, ids) => {
+  const state = State.of(handle);
+  return ids.map((id) => {
+    const seen = determinationSeen(state, ctx, id);
+    return seen === null ? null : heldShown(seen.eyes, seen.kept);
+  });
 };
 
 // ---- for a case, which may ask in turn ----
@@ -48,8 +59,8 @@ export const breachStands: typeof C.breachStands = (handle, determination: Id<st
 export const isPending = (state: State, determination: string): boolean =>
   restsAt(state, latestLook(state, determination).act).some(({ arm }) => arm === "held");
 
-export const determinationsOnFindings: typeof C.determinationsOnFindings = (handle, project, findings) => {
-  const state = State.of(handle);
+export const determinationsOnFindings: typeof C.determinationsOnFindings = (handle, project, findings, within) => {
+  const state = State.of(handle).during(within);
   const found = new Set<string>();
   for (const finding of new Set(findings))
     for (const row of state.rows(
@@ -63,8 +74,17 @@ export const determinationsOnFindings: typeof C.determinationsOnFindings = (hand
     const rests = restsAt(state, latestLook(state, id).act);
     if (!rests.some((one) => isOurs(one) && asked.has(one.finding))) return [];
     const { determination } = kept;
-    if (isPending(state, id)) return [{ determination, standing: null, mark: null }];
+    const [event, office] = [eventNow(state, kept.event), officeNow(state, kept.office)];
+    if (isPending(state, id)) return [{ determination, event, office, standing: null, mark: null }];
     const standing = standingShown(wholeEyes(state, kept.project).showing(), kept);
-    return [{ determination, standing, mark: markOf(state, [kept]) }];
+    return [
+      {
+        ...{ determination, event, office, standing },
+        // It takes all that its norms rest on, so it is made only for who asks it: a round of a case asks which these are.
+        get mark() {
+          return markOf(state, [kept]);
+        },
+      },
+    ];
   });
 };

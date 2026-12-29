@@ -10,7 +10,7 @@ import type {
   RosterEntry,
   WorkingCapability,
 } from "@civicsmith/kernel-authority";
-import type { KeyEntry } from "@civicsmith/kernel-credentials";
+import type { AdministratorLinkUsed, KeyEntry } from "@civicsmith/kernel-credentials";
 import type { IdentitySettings } from "@civicsmith/slice-public-read";
 import {
   act,
@@ -53,6 +53,8 @@ export type AdministratorReads = {
   readonly identity: IdentitySettings;
   /** The open votes on who administers. */
   readonly ballots: readonly AdministratorBallot[];
+  /** The links by an administrator that were used lately, on anybody's account. */
+  readonly linksUsed: readonly AdministratorLinkUsed[];
   /** What pauses if the member asked about leaves. */
   readonly pauses: { readonly given: Answer<"memberPauses">; readonly each: Standings };
 };
@@ -277,16 +279,38 @@ function voting(view: Administering, { member: who, administrator }: RosterEntry
               reason: "asked",
               args: ({ reason }) => ({ member: who, reason }),
             })
-          : act(OPS.endorseAdministrator, { args: () => ({ candidate: { member: who } }) }),
+          : // Whoever is asked is told first (`linksUsed`).
+            read(view, "linksUsed").is !== "read"
+            ? null
+            : act(OPS.endorseAdministrator, { args: () => ({ candidate: { member: who } }) }),
     );
   });
 }
+
+/** Each link by an administrator that was used lately on the account of a member who may be made one, with who made it and
+ *  when it was used. It stops nothing: the act of agreeing waits only until this is read (`voting`). */
+// canon:xr00fe — A later administrator needs the endorsement of every existing one
+const linksUsed = (view: Administering, who: string): View =>
+  state(read(view, "linksUsed"), (all) => {
+    const theirs = all.filter(({ member }) => member === who);
+    return theirs.length === 0
+      ? null
+      : together(
+          list(
+            theirs.map(({ by, at }) =>
+              together(said({ key: "screen.members.link-used", values: { member: by } }), space, moment(at)),
+            ),
+          ),
+          paragraph(said({ key: "screen.members.link-used-ask", values: { member: who } })),
+        );
+  });
 
 function administering(view: Administering, one: RosterEntry, administrators: number): View {
   if (!one.administrator)
     return subsection(
       "screen.members.administering",
       layout("note", said(administrators > 1 ? "screen.members.endorse-all" : "screen.members.endorse-alone")),
+      linksUsed(view, one.member),
       voting(view, one),
     );
   // canon:2yqzb2 — Only the last administrator may not step down
@@ -294,8 +318,9 @@ function administering(view: Administering, one: RosterEntry, administrators: nu
     return subsection("screen.members.administering", layout("note", said("screen.members.last-administrator")));
   return subsection(
     "screen.members.administering",
-    layout("note", votesSaid(administrators)),
-    voting(view, one),
+    // canon:6gpj97 — Removing an administrator takes a majority of all administrators
+    layout("note", one.founder ? said("screen.members.founder-stays") : votesSaid(administrators)),
+    one.founder ? null : voting(view, one),
     one.member === view.me?.member ? act(OPS.stepDown, { args: () => ({}) }) : null,
   );
 }
@@ -344,7 +369,7 @@ function leaving(view: Administering, who: string): View {
   });
 }
 
-function membership(view: Administering, { member: who, active, administrator }: RosterEntry): View {
+function membership(view: Administering, { member: who, active, administrator, founder }: RosterEntry): View {
   const { memory, remember } = view;
   return subsection(
     "screen.members.membership",
@@ -354,7 +379,7 @@ function membership(view: Administering, { member: who, active, administrator }:
       ? act(OPS.reactivateMember, { args: () => ({ member: who }) })
       : administrator
         ? // canon:gxq6jx — Deactivating an administrator needs the removal vote
-          layout("note", said("screen.members.leaves-by-vote"))
+          layout("note", said(founder ? "screen.members.founder-leaves" : "screen.members.leaves-by-vote"))
         : memory.leaving === who
           ? leaving(view, who)
           : press({
@@ -368,12 +393,23 @@ function membership(view: Administering, { member: who, active, administrator }:
 
 // ---- getting back in ----
 
-function wayBackIn(view: Administering, who: string): View {
+// canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+// canon:dn5rkf — A reset link that an administrator makes for another administrator works only for the one who lost their password
+function wayBackIn(view: Administering, { member: who, administrator }: RosterEntry): View {
   const { memory, remember } = view;
   const made = memory.reset?.member === who ? memory.reset : null;
   return subsection(
     "screen.members.way-back-in",
     layout("note", said("screen.members.reset-says")),
+    who === view.me?.member
+      ? null
+      : layout(
+          "note",
+          said({
+            key: administrator ? "screen.members.reset-other" : "screen.members.reset-codes",
+            values: { member: who },
+          }),
+        ),
     made === null
       ? null
       : handed(
@@ -463,7 +499,7 @@ export function oneMember(view: Administering, one: RosterEntry, administrators:
             );
       }),
     ),
-    active ? wayBackIn(view, who) : null,
+    active ? wayBackIn(view, one) : null,
     active ? administering(view, one, administrators) : null,
     membership(view, one),
   );

@@ -8,6 +8,7 @@ import * as text from "@civicsmith/intake-text";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
 import * as content from "@civicsmith/slice-content";
+import * as determinations from "@civicsmith/slice-determinations";
 import * as find from "@civicsmith/slice-find";
 import * as followReadings from "@civicsmith/slice-follow-readings";
 import * as following from "@civicsmith/slice-following";
@@ -238,6 +239,7 @@ test("each op is asked for by its own name", () => {
     ...personActs,
     ...text,
     ...content,
+    ...determinations,
     ...authority,
     ...law,
     ...policies,
@@ -1131,7 +1133,7 @@ test("a day that a body states and the team's own are neither of them said to be
   const said = yes({
     words: { items: [{ text: "The City will do so by June.", place: { kind: "pdf-page", ref: "page 9" } }] },
   });
-  const none = { occurrences: [], undated: [], unread: [], removed: [] };
+  const none = { occurrences: [], undated: [], notOwed: [], unread: [], removed: [] };
   const norm = yes({ norm: { norm: { citation: "Lease ordinance" } } });
   const ahead = yes({ ahead: { ...none, occurrences: [occurrence] } });
   const statuses = yes({ statuses: { places: ["Port Ellery"], statuses: [IMPLEMENTED] } });
@@ -1151,6 +1153,22 @@ test("a day that a body states and the team's own are neither of them said to be
   // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
   for (const part of ["Lease ordinance", "section 4", "City roster", "page 7"]) assert.ok(text.includes(part), part);
   assert.ok(held.includes("dimension.meaning") && held.includes("screen.subject.overdue-asks"));
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const answer = { answer: "undetermined", reason: { boundNotStated: "end" }, version: null };
+  const derivation = { ...occurrence.derivation, sourceInForce: { source: "norm", answer } };
+  const doubted = shown(duty, { ahead: yes({ ahead: { ...none, occurrences: [{ ...occurrence, derivation }] } }) });
+  for (const key of ["obligations.overdue", "screen.due-date.force-beside", "screen.standard.end-untold"])
+    assert.ok(doubted.keys.includes(key), key);
+  assert.ok(!held.includes("screen.due-date.force-beside"));
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
+  for (const exact of [true, false]) {
+    const ended = { ...occurrence.derivation, sourceEnded: { lastDay: "2026-10-09", exact } };
+    const once = { ...occurrence, state: "discharged", derivation: ended };
+    const over = shown(duty, { ahead: yes({ ahead: { ...none, occurrences: [once] } }) });
+    const [says, not] = ["screen.subject.source-ended", "screen.subject.source-ended-latest"];
+    assert.ok(over.text.includes("2026-10-09") && over.keys.includes("obligations.discharged"));
+    assert.deepEqual([over.keys.includes(says), over.keys.includes(not)], [exact, !exact]);
+  }
   // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
   for (const part of [IMPLEMENTED.label, "page 9", "The City will do so by June."])
     assert.ok(text.includes(part), part);
@@ -1508,9 +1526,20 @@ test("a duty still to fall due has its day, and what beside it could not be read
     matter(registered, {}, { orders: yes({ given: { obligations: [duty] }, more: { "ahead DUT-1": ahead } }) });
   const once = { triggerRemoved: [], matchRemoved: [], derivation: { sourceInForce: { heldAs: "practice" } } };
   const next = orders(
-    yes({ ahead: { occurrences: [{ ...once, key: "OCC-1", due, state: "pending" }], undated: [], removed: [] } }),
+    yes({
+      ahead: { occurrences: [{ ...once, key: "OCC-1", due, state: "pending" }], undated: [], notOwed: [], removed: [] },
+    }),
   );
   assert.ok(next.text.includes("2027-03-15") && next.keys.includes("screen.subject.name-waiting"));
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
+  const sourceEnded = { lastDay: "2026-10-09", exact: true };
+  const come = { ...once, key: "OCC-0", due, state: "discharged", sourceEnded };
+  const over = matter(
+    registered,
+    {},
+    { orders: yes({ given: { obligations: [{ ...duty, occurrences: [come] }] }, more: {} }) },
+  );
+  assert.ok(over.text.includes("2026-10-09") && over.keys.includes("screen.subject.source-ended"));
   assert.ok(orders(UNREAD).keys.includes("screen.proceeding.ahead-unread"));
 });
 
@@ -2124,6 +2153,26 @@ test("a rule is told by its force, its access, and whether its text is held, cit
     held: { state: "not_found", search: { places: ["the city's page"], request: null, answer: null } },
   });
   assert.ok(sought.keys.includes("screen.standard.looked-in") && sought.text.includes("the city's page"));
+});
+
+// canon:m3nb22 — A count is a disclosure
+// canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
+test("an act set beside a rule says the same where its outcome is withheld as where none is stated, and is never counted", () => {
+  const part = { key: "vote", speaksOf: "the vote", notLookedAt: ["who signed"] };
+  const act = (reads: string | null, withheld = false) => ({
+    ...{ determination: "DETR-1", project: "PROJ-1", act: { event: null, office: "ENT-2" } },
+    norms: [{ norm: "STD-1", portion: null, reads, part: reads === null ? null : part }],
+    ...{ standing: { is: "live" }, stirred: [], withheld, by: "ana", at: "2026-10-08T16:12:00.000Z" },
+  });
+  const on = (...items: readonly object[]) => rule({}, {}, {}, { acts: named({ items, next: null }) });
+  assert.equal(on(act(null, true)).text, on(act(null)).text);
+  assert.equal(on(act("followed", true)).text, on(act("followed")).text);
+  assert.ok(on(act(null)).keys.includes("screen.standard.acts-no-outcome"));
+  assert.ok(on(act("followed")).text.includes("/app/matter/DETR-1"));
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  for (const reads of ["followed", "not_followed", "asked_nothing", "undetermined", "no_measure"])
+    for (const said of [part.speaksOf, "who signed"]) assert.ok(on(act(reads)).text.includes(said), reads);
+  assert.ok(on().keys.includes("screen.standard.acts-none"));
 });
 
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason
@@ -3331,11 +3380,20 @@ test("wherever an answer tells that something read in a letter went, its page sa
   // What was worked out over it is a list of its own, which may lack some for the same reason.
   assert.equal(told(own(gone)), 2);
   // A time that went with what set it running is not only said to be none of the duty's.
-  const none = { occurrences: [], undated: [], unread: [], removed };
+  const none = { occurrences: [], undated: [], notOwed: [], unread: [], removed };
   const past = drawn(dueDate, {
     subject: "DUT-1",
     within: "OCC-1",
     readings: { ...FACTS, occurrences: yes(none), beside: yes({ given: {}, more: { ahead: yes({ ahead: none }) } }) },
   }).keys;
   assert.ok(past.includes("screen.due-date.no-occurrence") && told(past) === 1);
+  // canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
+  const trigger = { kind: "date", ref: "2026-02-05", when: { value: "2026-02-05", precision: "day" }, label: null };
+  const kept = { ...none, removed: [], notOwed: [{ key: "OCC-1", trigger, match: { reason: "Read out late." } }] };
+  const off = drawn(dueDate, {
+    subject: "DUT-1",
+    within: "OCC-1",
+    readings: { ...FACTS, occurrences: yes(kept), beside: yes({ given: {}, more: { ahead: yes({ ahead: kept }) } }) },
+  });
+  assert.ok(off.keys.includes("screen.due-date.not-owed") && !off.keys.includes("screen.due-date.no-occurrence"));
 });

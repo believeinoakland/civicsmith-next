@@ -33,7 +33,7 @@ export async function recordPromiseRun(
 export async function endPromiseRun(
   state: State,
   ctx: CallContext,
-  given: { readonly promise: string; readonly why: C.Wording },
+  given: { readonly promise: string; readonly why: C.Reason },
 ): Promise<Outcome<{ readonly promise: C.PromiseShown }, ActRefused | C.PromiseUnknown, OffendingItems>> {
   return state.transact(ctx, (tx) => {
     const refused = actRefused(state, ctx);

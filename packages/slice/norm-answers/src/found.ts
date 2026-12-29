@@ -4,7 +4,7 @@
 import { type Extent, extentCovers, type Passage } from "@civicsmith/found-passages";
 import type { ReadThrough, WordsRead } from "@civicsmith/found-rule-questions";
 import { passageText, textsHeld, unitsHeld } from "@civicsmith/intake-text";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { CONTENT_PAGE_MAX, contentNamed, contentWhere, type PieceNamed } from "@civicsmith/slice-content";
 import { onceIn } from "./once.ts";
@@ -44,7 +44,10 @@ export const isChecked = (state: State, document: string, place: Extent, words: 
 
 /** The words at a place of a document as it reads now, `null` where they can't be read. */
 export function textAt(state: State, passage: Passage<Id<string>>): WordsRead<Id<string>> | null {
-  const read = passageText(state.given.text, state.given.whole(), passage.document, passage.extent);
+  const key = `held words ${canonicalJson([passage.document, passage.extent] as unknown as JsonValue)}`;
+  const read = onceIn(state, null, key, () =>
+    passageText(state.given.text, state.given.whole(), passage.document, passage.extent),
+  );
   if (!read.ok || read.value.read !== "whole" || read.value.parts.length === 0) return null;
   const words = read.value.parts.map(({ text }) => text).join("\n");
   if (!read.value.machineRead) return { passage, words, text: "own" };
@@ -226,6 +229,21 @@ export function holdsAll(state: State, document: string, phrases: readonly strin
     .join("\n");
   return phrases.every((phrase) => stands(joined, phrase));
 }
-/** The same, or, where it wasn't read whole, or by a machine that may have misread them, whether they may. */
+/** Who read the phrases that stand in a document: a machine alone, where they don't all stand in words that are the file's
+ *  own or that a member checked. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export function phrasesRead(
+  state: State,
+  document: string,
+  phrases: readonly string[],
+  stands: Stands,
+): "own" | "machine" {
+  const sure = searchedIn(state, document)
+    .units.filter(({ read }) => read !== "machine")
+    .map(({ text }) => text)
+    .join("\n");
+  return phrases.every((phrase) => stands(sure, phrase)) ? "own" : "machine";
+}
+/** Whether every phrase stands in it, or, where it wasn't read whole, or by a machine that may have misread them, whether they may. */
 export const mayHold = (state: State, document: string, phrases: readonly string[], stands: Stands): boolean =>
   phrases.length === 0 || searchedIn(state, document).through !== "whole" || holdsAll(state, document, phrases, stands);

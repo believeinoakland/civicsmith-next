@@ -3,6 +3,7 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { determinationShown as basisShownOf } from "./basis.ts";
 import { expungeHeldWords as expungeIn } from "./expunge.ts";
 import { Eyes } from "./eyes.ts";
 import * as forOffice from "./for-office.ts";
@@ -12,6 +13,7 @@ import * as judged from "./judged.ts";
 import { kindNow as kindIn } from "./kinds.ts";
 import { correspondenceShown, entryShown } from "./letters.ts";
 import { actionsHeld as listed } from "./lists.ts";
+import { mayStandOutside as standsOutside } from "./outside.ts";
 import { actionShown } from "./shown.ts";
 import { State, sightInto } from "./state.ts";
 import { DEED } from "./tables.ts";
@@ -68,6 +70,12 @@ export const actionOfAct: typeof C.actionOfAct = (held, ctx, act) => {
 };
 export const linkedTo: typeof C.linkedTo = (held, project: Id<string>) => judged.linkedTo(State.of(held), project);
 export const claimStands: typeof C.claimStands = (held, action) => judged.claimStands(State.of(held), action);
+export const statementsCarried: typeof C.statementsCarried = (held, action, within) =>
+  judged.statementsCarried(State.of(held), action, within ?? null);
+export const caseStating: typeof C.caseStating = (held, of, within) =>
+  judged.caseStating(State.of(held), of, within ?? null);
+export const determinationShown: typeof C.determinationShown = (held, ctx, id) => basisShownOf(State.of(held), ctx, id);
+export const mayStandOutside: typeof C.mayStandOutside = (held, document) => standsOutside(State.of(held), document);
 export const mayGoOut: typeof C.mayGoOut = (held, action) => judged.mayGoOut(State.of(held), action);
 export const toldOfAction: typeof C.toldOfAction = (held, action) => judged.toldOfAction(State.of(held), action);
 

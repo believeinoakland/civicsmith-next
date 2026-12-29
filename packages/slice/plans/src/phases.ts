@@ -8,12 +8,13 @@ import {
   type Occurrence,
   occurrenceAt,
   occurrencesFor,
+  type SourceEnded,
   type Transition,
   transitionsFor,
 } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import type { PhaseStood, PhasesOf } from "./answers.ts";
-import { doneFor, firstReached } from "./done.ts";
+import { doneFor, firstReached, isUntold } from "./done.ts";
 import { daysOfDue } from "./option-dates.ts";
 import type { ActHeld, JudgmentHeld, LayoutHeld, Named, PhaseHeld, PlanRows, ScenarioHeld, WordsAt } from "./rows.ts";
 import type { Door, Eyes } from "./sight.ts";
@@ -55,7 +56,8 @@ export function laidOf(rows: PlanRows, scenario: string, { key, starts }: PhaseH
 // ---- what has to be waited for ----
 
 /** An occurrence of a duty as its changes of state are read: the day of what set it running and of the first day it may
- *  be due, each `null` where none is known; when it was first recorded; how it stands now; what set it running, as
+ *  be due, each `null` where none is known, and the second where nothing is owed; when it was first recorded; how it
+ *  stands now; that its source ended before it was due, else `null`; what set it running, as
  *  things a call must see to be told of it; and which it is, by its duty and its key. */
 type OccurrenceKnown = {
   readonly triggered: string | null;
@@ -63,6 +65,7 @@ type OccurrenceKnown = {
   readonly known: Instant | null;
   readonly changes: readonly Pick<Transition, "state" | "at" | "asOf">[];
   readonly state: string | null;
+  readonly ended: SourceEnded | null;
   readonly setBy: readonly Named[];
   readonly which: readonly [obligation: string, occurrence: string];
 };
@@ -91,10 +94,11 @@ function setBy({ kind, ref }: Occurrence["trigger"]): readonly Named[] {
 }
 const known = (obligation: string, occurrence: Occurrence): OccurrenceKnown => ({
   triggered: occurrence.trigger.when?.value ?? null,
-  due: daysOfDue(occurrence.due)?.first ?? null,
+  due: occurrence.state === "discharged" ? null : (daysOfDue(occurrence.due)?.first ?? null),
   known: occurrence.transitions[0]?.at ?? null,
   changes: occurrence.transitions,
   state: occurrence.state,
+  ended: occurrence.derivation.sourceEnded ?? null,
   setBy: setBy(occurrence.trigger),
   which: [obligation, occurrence.key],
 });
@@ -122,7 +126,7 @@ async function readNamed(
   const kept = await recorded(ctx);
   if (kept !== null && kept.length > 0) {
     const which = [obligation, occurrence] as const;
-    const one = { triggered: null, due: null, known: null, changes: kept, state: null, setBy: [], which };
+    const one = { triggered: null, due: null, known: null, changes: kept, state: null, ended: null, setBy: [], which };
     return { occurrences: [one], whole: true, unseen: false, ...its };
   }
   const whole = state.given.whole();
@@ -212,6 +216,7 @@ type Came = {
   readonly opens?: string | null;
   readonly unseen?: boolean;
   readonly untold?: boolean;
+  readonly ended?: SourceEnded | null;
 };
 type Asking = {
   readonly door: Door;
@@ -295,7 +300,7 @@ const STARTS: { readonly [K in C.PhaseStart["on"]]: (asking: Asking, starts: Sta
     const about = doneFor(door, matter);
     const reached = firstReached(about, reaches);
     const by: readonly Named[] = [{ kind: "matter", id }];
-    if (reached === "undetermined") return { at: reached, by, untold: about.untold.action || about.untold.escalation };
+    if (reached === "undetermined") return { at: reached, by, untold: isUntold(about.untold) };
     return reached === null ? { at: null, by } : { at: reached.at, by: [...by, ...reached.by] };
   },
   // canon:y3fgrd — The recorded changes let a plan step wait on what was known on a day
@@ -311,7 +316,8 @@ const STARTS: { readonly [K in C.PhaseStart["on"]]: (asking: Asking, starts: Sta
     // Neither can be so before a day that is due has passed.
     const late = starts.state === "overdue" || starts.state === "met_late";
     const opens = late && due !== null ? laterDay(today, daysAfter(due, 1)) : today;
-    return { at: came.at, by: [{ kind: "duty", id: starts.obligation }, ...came.by], opens };
+    const ended = read.occurrences[0]?.ended ?? null;
+    return { at: came.at, by: [{ kind: "duty", id: starts.obligation }, ...came.by], opens, ended };
   },
 };
 
@@ -352,13 +358,16 @@ export function standing(door: Door, scenario: ScenarioHeld, waited: Waited): re
     const laid = laidOf(rows, scenario.scenario, phase);
     const asking: Asking = { door, waited, laid, today, other: (key) => find(key) };
     const by = STARTS[phase.starts.on] as (asking: Asking, starts: C.PhaseStart) => Came;
-    const { at: came, by: turnedOn, opens, unseen = false, untold = false } = by(asking, phase.starts);
+    const { at: came, by: turnedOn, opens, unseen = false, untold = false, ended = null } = by(asking, phase.starts);
     const started: PhaseStood["started"] = came === "undetermined" ? "undetermined" : came !== null;
     const at = came === null || came === "undetermined" ? null : laterInstant(came, laid.so.at);
     const on = at === null ? null : state.today(at);
     const { checkpoint } = phase;
     return {
       ...{ phase, started, at, on, turnedOn, unseen, untold },
+      // One that came to its state before that stays as it was.
+      // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+      ended: started === false ? ended : null,
       due: on === null || checkpoint === null || scenario.aside !== null ? null : daysAfter(on, checkpoint.afterDays),
       judged: started === true ? judgmentOf(door, scenario, phase, laid) : null,
       opens: started === false ? laterDay(today, opens === undefined ? today : opens) : null,

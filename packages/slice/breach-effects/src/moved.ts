@@ -27,6 +27,7 @@ import { harmReadUnder, type InLine } from "./line.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { IN_COPY, STOOD } from "./tables.ts";
 import { must, readAs, written } from "./values.ts";
+import { NOWHERE } from "./went.ts";
 
 // ---- a figure ----
 
@@ -114,10 +115,13 @@ export const piecesStated = ({ affected, extent }: ConsequenceStated): readonly 
   ...(affected.is === "person" && affected.named !== null ? [affected.named.in] : []),
   ...(extent.state === "assessed" ? inEvidence(extent.restsOn) : []),
 ];
-const piecesOfPart = (state: State, part: ConsequenceKept): readonly PieceNamed[] => [
-  ...piecesStated(part),
-  ...statementsOn(state, part.consequence).flatMap(({ shownBy }) => inEvidence(shownBy)),
-];
+const isThere = ({ address }: PieceNamed): boolean => String(address) !== NOWHERE;
+/** Every piece that a part names, but for one of a document that is gone, of which nothing moves any more. */
+const piecesOfPart = (state: State, part: ConsequenceKept): readonly PieceNamed[] =>
+  [
+    ...piecesStated(part),
+    ...statementsOn(state, part.consequence).flatMap(({ shownBy }) => inEvidence(shownBy)),
+  ].filter(isThere);
 const NONE_SETTLED: CopiesPin = Object.freeze({ known: [], gone: [] });
 /** The copies of a piece's document by which a reader is told that the piece, as a part names it, is gone. */
 function goneIn(state: State, about: string, piece: string, sees: (document: string) => boolean): readonly string[] {

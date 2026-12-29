@@ -342,6 +342,10 @@ export type Written = { readonly act: ActId; readonly words: string | null; read
  *  texts is given a mark for each. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export type Wording = { readonly words: string; readonly drafted: DraftMark | null };
+/** A member's reason for an act, as the act is given it. No machine drafts one, so its mark is `null`, and any other is
+ *  refused (`arguments_malformed`). A reason kept from before such a mark was refused is read with it (`Written`). */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export type Reason = { readonly words: string; readonly drafted: null };
 /** What the act replaces has changed since the member read it (`was`). Nothing is written: they read it again. */
 // canon:343836 — A write over a stale base is never silently applied
 export type Moved = "moved";
@@ -476,7 +480,7 @@ export type HypothesisWithdrawn = "hypothesis_withdrawn";
 export const reviseHypothesis: Op<
   HypothesisSaid & {
     readonly hypothesis: string;
-    readonly reason: Wording;
+    readonly reason: Reason;
     readonly was: string | null;
   },
   { readonly hypothesis: Hypothesis },
@@ -497,7 +501,7 @@ export const reviseHypothesis: Op<
  *  reversible. */
 // canon:va61b6 — A hypothesis is never edited in place; revising and withdrawing are appended
 export const withdrawHypothesis: Op<
-  { readonly hypothesis: string; readonly reason: Wording },
+  { readonly hypothesis: string; readonly reason: Reason },
   { readonly hypothesis: Hypothesis },
   ActRefused | HypothesisUnknown | NotTheHolder | HypothesisWithdrawn | TextMalformed,
   "authored"
@@ -583,7 +587,7 @@ export const sayBearing: Op<
     readonly hypothesis: string;
     readonly weighed: WeighedAsked;
     readonly bears: Bears | null;
-    readonly why: Wording | null;
+    readonly why: Reason | null;
   },
   { readonly bearing: Bearing | null },
   ActRefused | HypothesisUnknown | HypothesisWithdrawn | LegUnknown | MatterUnknown | TextMalformed,
@@ -804,7 +808,7 @@ export const takeUpHypothesis: Op<
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
 export const takeUpHypothesisForTeam: Op<
-  Acceptance<HypothesisTaken> & { readonly reason: Wording; readonly acknowledged: readonly string[] },
+  Acceptance<HypothesisTaken> & { readonly reason: Reason; readonly acknowledged: readonly string[] },
   { readonly hypothesis: Hypothesis },
   | ActRefused
   | ProposalUnknown
@@ -1098,7 +1102,7 @@ export const decideNoticed: Op<
     readonly finding: string;
     readonly project: string | null;
     readonly decide: "adopted" | "deferred" | "set_aside";
-    readonly reason: Wording | null;
+    readonly reason: Reason | null;
   },
   { readonly decision: NoticedDecision },
   | ActRefused
@@ -1346,7 +1350,7 @@ export const isHypothesis: (id: Id<string>) => boolean = isHypothesisImpl;
  *  stands of how something bears on it, names one of the documents or a passage of it. What only the machine proposed
  *  rests on nothing, and neither does what was decided of something noticed: once the document is limited, that isn't
  *  shown to whoever may not see it (`NoticedDecided`). */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const restingReader: (understanding: Understanding) => RestingReader = restingReaderImpl;
 
 // ---- for the packages above ----

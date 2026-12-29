@@ -268,7 +268,10 @@ export type DateMalformed = "date_malformed";
 // ---- occurrences ----
 
 /** Where an occurrence stands, a closed list. `discharged`: nothing is owed, a member having matched it to a held
- *  exception, or the event that set it running having been canceled, as its due date then says (`nothingOwed`). */
+ *  exception; the event that set it running having been canceled, as its due date then says (`nothingOwed`); its source
+ *  having ended before it was due, as its derivation then says (`sourceEnded`); or, in a recorded change alone, its source
+ *  being found not to have been in force on the day that set it off. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:tkkqcg — State, of an occurrence
 export type OccurrenceState = "met" | "met_late" | "overdue" | "pending" | "discharged" | "undetermined";
@@ -341,7 +344,8 @@ export const TRANSITION_CAUSES: readonly TransitionCause[] = TRANSITION_CAUSESIm
  *  of, when it was recorded, its cause, the derivation it was recorded with, and the system actor of the scheduler's
  *  consumer that recorded it. Only the system records a change of state; a member's say on an occurrence is a match.
  *  Never rewritten by a later capture, correction or rule change. Its derivation never says that something went (a
- *  `removed` in it is empty): each reader is told their own as they read the obligation or its occurrences. */
+ *  `removed` in it is empty): each reader is told their own as they read the obligation or its occurrences. Whoever may
+ *  not see what its source's in-force answer rested on is told by its derivation what they read of the source themselves. */
 // canon:35b01g — Transition, of an occurrence
 // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
 // canon:843ch5 — Who does what with obligations: the member, the system and the assistant
@@ -356,10 +360,17 @@ export type Transition = {
   readonly by: Actor;
 };
 
-/** The derivation an occurrence is shown with, a met one too: the source's in-force answer, the trigger's date, the
+/** That the norm or the order an occurrence rests on ended before it was due: the last day it was in force, `exact` where
+ *  it is known to have been so on that day; where it isn't, that is the latest day that may be. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+export type SourceEnded = { readonly lastDay: string; readonly exact: boolean };
+
+/** The derivation an occurrence is shown with, a met one too: the source's in-force answer on the day that set it off
+ *  (`Occurrence`), or as of the read where no such day is known, the trigger's date, the
  *  due date (`null` when undetermined), what sets it as the due date itself says (its basis kind, whether law sets it,
- *  and, for a date stated and not counted, whose it is), the level searched for a match, and the evidence sources
- *  read. */
+ *  and, for a date stated and not counted, whose it is), the level searched for a match, the evidence sources
+ *  read, and, only where nothing is owed for it, that the source ended before the due date: whoever shows the state shows
+ *  that with it, and the day. */
 // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
 // canon:3aaev4 — "No reply came" is an occurrence's state with its search level, never stored as an event
 export type Derivation = {
@@ -371,6 +382,7 @@ export type Derivation = {
   readonly statedBy?: StatedBy;
   readonly level: SearchLevel;
   readonly evidenceRead: readonly string[];
+  readonly sourceEnded?: SourceEnded;
 };
 
 /** One occurrence as of the instant asked, shaped as a milestone of the open contracting standard: its key; its
@@ -379,11 +391,25 @@ export type Derivation = {
  *  transitions, in the order recorded. `triggerRemoved` is what the call is told went from the event that set it running
  *  (`Event.removed` of `substrate/time`), whose day may be an older one now: empty where nothing did, and for any other
  *  trigger; and `matchRemoved` what went of an event or a payment matched to it, or of a calculation that measured it where no match
- *  governs, without which an earlier one counts, or none, so that it may be met no more, or on another day. No recorded change has either. "Overdue" reaches members as "Noticed" with its derivation, never a violation;
+ *  governs, without which an earlier one counts, or none, so that it may be met no more, or on another day. No recorded change has either.
+ *
+ *  A norm or an order as the source is asked of the day that sets the occurrence off: its trigger's, or its due date where
+ *  that comes first; and of each, where the date may be any of several. Known not to have been in force then, or overridden, it
+ *  sets off none. Once it has ended by the instant asked, what it set off and is due only after its last day in force is
+ *  owed no more: it reads `discharged`, whatever it read before, unless it was met, and its derivation's `sourceEnded` says
+ *  so. What was due by that day stays as it was, overdue too. One amended, renumbered, recodified, superseded or in force
+ *  again has not ended; nor has one overridden, or one of whose end or going on something isn't known. Practice, a
+ *  dependency and a recommendation hold no end; and a contract's period, past its end, takes nothing back: what a clause asks
+ *  may be due after the term, and the period doesn't say whether the contract was renewed. Where a source's
+ *  being in force on the day that sets it off isn't known the occurrence stands as
+ *  its dates and matches say, overdue too, and its derivation's `sourceInForce` says beside it that it isn't, with why:
+ *  whoever shows such a state shows that with it. A trigger with no day known is judged by its dates alone. Each call is
+ *  answered by what it may see of the source. "Overdue" reaches members as "Noticed" with its derivation, never a violation;
  *  those words are the interface's. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:q8wtsn — Occurrence
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:vvsgb4 — An occurrence is dated from an event's own date, never from when the team captured a document
 // canon:c9ynpx — Occurrences take the shape of a milestone in the open contracting standard, so an export of an obligation register is a rendering, not a conversion
 export type Occurrence = {

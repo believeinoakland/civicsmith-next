@@ -129,17 +129,6 @@ const PRESSED: readonly Row[] = [
     ),
   },
   {
-    // Of somebody not yet a member the last one's word answers their link, once, which Members shows (`ELSEWHERE`).
-    op: OPS.endorseAdministrator,
-    draw: (view, { subject: { kind, id } }) =>
-      kind === "invitee"
-        ? null
-        : act(OPS.endorseAdministrator, {
-            args: () => ({ candidate: { member: id } }),
-            ...toldOf(view, OPS.endorseAdministrator),
-          }),
-  },
-  {
     op: OPS.voteAdministratorRemoval,
     draw: (view, _, member) =>
       act(OPS.voteAdministratorRemoval, {
@@ -343,7 +332,10 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   disclose_tie: at("ties"),
   docket_seen: onIt("imported-case"),
   end_sign_in: at("account"),
-  endorse_administrator: ({ subject }) => (subject.kind === "invitee" ? page("members") : null),
+  // Members tells first which links by an administrator were used on the member's account. Of somebody not yet a member it
+  // shows the link that the last one's word makes, once.
+  // canon:xr00fe — A later administrator needs the endorsement of every existing one
+  endorse_administrator: ({ subject }, on) => page("members", subject.kind === "invitee" ? null : on),
   export_log: at("team"),
   expunge_document: onDocument("document"),
   expunge_item: onIt("inbox"),
@@ -367,6 +359,7 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   read_register_import_again: at("registers"),
   read_standing: onIt("ask"),
   record_reevaluation: onQuestion("project"),
+  reevaluate_determination: onIt("matter"),
   release_hold: onDocument("file"),
   remove_security_tool: at("security"),
   rescue_project: onProject("project"),
@@ -385,11 +378,14 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   set_question_aside: onQuestion(),
   settle_case_numbers: onIt("docket"),
   settle_consent: onIt("source"),
+  // Of several pieces each is led to by its name.
+  share_with_projects: ({ instances }, on) => (instances.length === 1 ? page("document", on) : null),
   sign_case: onIt("publish"),
   standing_news: onIt("ask"),
   start_case_draft: onProject("case"),
   state_objective: onProject("objective"),
   stop_standing: onIt("ask"),
+  supersede_determination: onIt("matter"),
   sweep_runs: onIt("watched"),
   take_off_milestone: onProject("project"),
   take_up_candidate: onIt("contradiction"),
@@ -494,7 +490,6 @@ const WORDED = [
   OPS.declineWatch,
   OPS.determineAuthority,
   OPS.dismissLead,
-  OPS.endorseAdministrator,
   OPS.forwardTask,
   OPS.joinProject,
   OPS.putTaskAside,

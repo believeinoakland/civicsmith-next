@@ -19,6 +19,7 @@ import {
   linkBeside,
   list,
   look,
+  moment,
   type PartState,
   type Phrase,
   part,
@@ -30,12 +31,13 @@ import {
   strong,
   taken,
   together,
+  turnedAway,
   type View,
   type ViewPart,
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { type AnyAccount, isWhole, presents, warningDue } from "./accounts.ts";
+import { type AnyAccount, againAt, isWhole, presents, testedShown, testing, warningDue } from "./accounts.ts";
 import { type Connected, type Giving, givingShown, keyAwaited, NOT_BEGUN, reachedBy } from "./giving.ts";
 import {
   checksShown,
@@ -203,6 +205,59 @@ const signingUp = ({ guide, provider }: ListedPlan, known: Known): View => {
   );
 };
 
+// ---- testing it ----
+
+type Trouble = NonNullable<Answer<"testConnection">["trouble"]>;
+/** What went wrong with the provider, in words, and what may be done about it. */
+function troubleShown(trouble: Trouble, account: AiAccount): ViewPart {
+  switch (trouble.what) {
+    case "credential_refused":
+      return [said("screen.ai.connection-refused"), layout("acts", againAt(account))];
+    case "no_credit":
+      return [said(codeWord("ai-accounts", "no_credit")), called(". "), said("screen.ai.no-credit-do")];
+    case "down":
+      return [said(codeWord("ai-accounts", "down")), called(". "), said("screen.connect-ai.test-again-later")];
+    case "model_gone":
+      return said("screen.connect-ai.test-model-gone");
+    case "limit":
+      return [
+        said(codeWord("ai-accounts", "at_provider_limit")),
+        called(". "),
+        trouble.until === null
+          ? said("screen.connect-ai.test-again-later")
+          : [said("screen.ai.until"), space, moment(trouble.until), called(".")],
+      ];
+  }
+}
+/** The harmless test: what came of the one just made, or whether the last was answered, and making one. */
+// canon:7gsw18 — Connect an AI
+function testingIt(account: AiAccount, { tested }: Giving, remember: Connected["remember"]): View {
+  return layout(
+    "stack",
+    tested === null
+      ? testedShown(account)
+      : tested.answered
+        ? done(
+            "screen.connect-ai.test-worked",
+            ...(tested.answeredBy === null
+              ? []
+              : [said({ key: "screen.connect-ai.test-answered-by", values: { name: tested.answeredBy } })]),
+          )
+        : turnedAway(
+            strong(said("screen.connect-ai.test-failed")),
+            space,
+            tested.trouble === null
+              ? said("screen.connect-ai.test-again-later")
+              : troubleShown(tested.trouble, account),
+          ),
+    layout("small", said("screen.connect-ai.test-optional")),
+    layout(
+      "acts",
+      testing(account, (came) => remember({ tested: came })),
+    ),
+  );
+}
+
 // ---- turning it on ----
 
 const PLACE = "place";
@@ -290,7 +345,8 @@ function stepsOf(view: Connect, plan: ListedPlan, account: AiAccount | null, own
     again: account,
     federated: whose === "mine" ? null : (owned.federated ?? []),
     giving,
-    remember,
+    // What a test found is of what the account presented before.
+    remember: (some) => remember({ tested: null, ...some }),
     made: (made) => go(connectAt(made.account, whose)),
   };
   const warning = account === null ? null : warningDue(account, known);
@@ -344,6 +400,13 @@ function stepsOf(view: Connect, plan: ListedPlan, account: AiAccount | null, own
           warning !== null,
         ]
       : null,
+    [
+      "screen.connect-ai.test",
+      "screen.connect-ai.test-why",
+      !isConnected || warning !== null ? "later" : account.tested?.worked === true ? "done" : "optional",
+      account === null ? null : testingIt(account, giving, remember),
+      isConnected && warning === null && !account.on,
+    ],
     [
       "screen.connect-ai.turn-on",
       "screen.connect-ai.turn-on-why",

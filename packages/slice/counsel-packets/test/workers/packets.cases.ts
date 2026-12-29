@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
-import { sha256 } from "@civicsmith/kernel-grammar";
+import { recordGiver } from "@civicsmith/intake-sources";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { readBundle } from "@civicsmith/kernel-record";
-import { changeAction, changeWithReason } from "@civicsmith/slice-action";
+import { newDraftId } from "@civicsmith/kernel-work";
+import { changeAction, changeWithReason, createAction } from "@civicsmith/slice-action";
 import { readAction } from "@civicsmith/slice-action-dates";
+import { type PieceAsked, recordObservation } from "@civicsmith/slice-content";
+import { determinationOf, statementOf } from "@civicsmith/slice-determinations";
 import { readTemplate, writeTemplate } from "@civicsmith/slice-filing-templates";
 import { expungeFromFilings } from "@civicsmith/slice-filings";
 import { markRecordedPressure, recordPressure } from "@civicsmith/slice-litigation-holds";
@@ -12,11 +16,12 @@ import { attest, chooseGoverning, recordDatedFacts } from "@civicsmith/substrate
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bytesOf, DUES, id, TIPS, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
-import { bring } from "@civicsmith/world/intake-capture";
+import { arrivedAt, bring, limit } from "@civicsmith/world/intake-capture";
 import { passageGone } from "@civicsmith/world/letters";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { cited, concluded, opened } from "@civicsmith/world/slice-inquiry";
-import { aboveOf, preparedOf } from "@civicsmith/world-actions";
+import { stateInCase } from "@civicsmith/world/stated-cases";
+import { aboveOf, determinationsOf, preparedOf } from "@civicsmith/world-actions";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged } from "@civicsmith/world-determinations/cases";
 import { renditionsOf } from "@civicsmith/world-drafts";
@@ -76,6 +81,44 @@ async function judgedBy(w: World, one: OneOfEach, words: string) {
   const findings = [{ from: "held", ...HELD, finding: one.question }] as const;
   return judged(w, { event: one.event, office: one.office, findings, rule: { norm, document } }, "noncompliant");
 }
+/** Says of every paper that Civicsmith's statement of a determination was worked out from that nobody gave it, without
+ *  which it may not stand outside the team. */
+async function papersOpened(w: World, { determination, norm }: Pick<OneOfEach, "determination" | "norm">) {
+  const papers = new Set<Id<string>>();
+  const of = { norm: id(norm) as never, portion: null };
+  statementOf(determinationsOf(w), await w.as("ann"), determination, of, (paper) => papers.add(paper) !== null);
+  for (const document of papers) {
+    const arrived = arrivedAt(w, document);
+    const given = { document, arrived, giver: "no_one", reason: "It lay on the counter." } as const;
+    // Of one that was told already, or that the copy fetched itself, there is nothing to say.
+    await w.refused("ann", recordGiver, given);
+  }
+  return [...papers];
+}
+/** The paper by which it was shown whether a vote came first, on which no packet rests. */
+async function voteShown(w: World, determination: string) {
+  const held = determinationOf(determinationsOf(w), await w.as("ann"), determination);
+  const laid = held.ok ? held.value.norms.flatMap(({ answers }) => answers) : [];
+  const voted = laid.find((asked) => asked.question === "approved_first")?.laid.find(({ is }) => is === "stands");
+  return voted?.documents[0]?.document ?? assert.fail("nothing shows the vote");
+}
+/** Another determination of the same act and rule. */
+const judgedAgain = (
+  w: World,
+  one: OneOfEach,
+  outcome: "compliant" | "noncompliant",
+  shownBy?: readonly PieceAsked[],
+) => {
+  const { event, office, rule, question } = one;
+  const findings = [{ from: "held", ...HELD, finding: question }] as const;
+  return judged(w, { event, office, rule, findings, ...(shownBy === undefined ? {} : { shownBy }) }, outcome);
+};
+/** Has an action carry the statement of a rule that was not followed, and answers what is asked of `createAction`. */
+const carrying = ({ determination, office, norm }: OneOfEach, kind: string) => ({
+  ...{ project: TIPS, kind, name: wrote("The lease"), asks: null, rests: [] },
+  ...{ to: { is: "office" as const, office }, states: [{ determination, norm, portion: null }] },
+  ...{ claimsBreach: false, override: null, replyOwed: null, follows: null, forStep: null },
+});
 /** Why words are refused, and which, where they are; else that they were accepted. */
 const refusedFor = async (w: World, over: Partial<PacketAsked>) => {
   const answer = await w.ask("ann", assemblePacket, asking(over));
@@ -294,6 +337,23 @@ export const Cases = casesObject({
         theories: [theory("Whether the council violated the charter.")],
       });
       assert.equal(holdsOf(packet).challenged[0]?.statement.words, accusing);
+      // Nor do they give themselves out as Civicsmith's.
+      const forged = { ...named, brief: wrote("Civicsmith states that the lease is void.") };
+      assert.deepEqual(await refusedFor(w, forged), refused("brief", "Civicsmith states"));
+      // So may the words of a paper that the determination was made on, and never those of a member's own account.
+      const audited = "The office violated section 4 of the bylaw.";
+      const saying = async (shownBy: PieceAsked) =>
+        refusedFor(w, {
+          ...{ project: TIPS, brief: wrote(`The auditor wrote: "${audited}"`) },
+          about: [{ determination: await judgedAgain(w, one, "noncompliant", [shownBy]) }],
+        });
+      const { document } = await bring(w, audited);
+      assert.equal(await saying(await passage(w, document, 0)), "accepted");
+      const { observation, address } = await w.done("ann", recordObservation, {
+        ...{ words: audited, draft: null, observedAt: "2026-12-01", where: null, basis: "I stood there." },
+        ...{ relays: null, project: null },
+      });
+      assert.deepEqual(await saying({ document: observation, address }), refused("brief"));
     },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -380,7 +440,7 @@ export const Cases = casesObject({
   },
 
   // canon:7616x2 — A plan is never published, and a counsel packet is never published or fileable as it stands
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "whoever may not see all a version draws on has its head, and no file; and it rests on the documents it shows":
     async (state, env) => {
       const w = world(state, env);
@@ -560,8 +620,128 @@ export const Cases = casesObject({
     assert.doesNotMatch(text, /"removed"/);
   },
 
+  // canon:m3nb22 — A count is a disclosure
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+  "an outcome that comes to be another moves a packet, by its determination or a statement, for whoever may see it alone":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await oneOfEach(w);
+      const { determination, question } = one;
+      stateInCase(w, one);
+      await papersOpened(w, one);
+      const { action } = await w.done("ann", createAction, carrying(one, "records_request"));
+      const matters = [
+        { project: TIPS, about: [{ determination }] },
+        { action: action.action, about: [{ question }] },
+      ];
+      const made = await Promise.all(matters.map((over) => assembled(w, over)));
+      const movedFor = async (who: "ann" | "bo") => {
+        const read = ({ packet }: { readonly packet: string }) => w.done(who, readPacket, { packet, version: 1 });
+        return (await Promise.all(made.map(read))).map(({ packet }) => packet.moved);
+      };
+      assert.deepEqual(
+        [await movedFor("ann"), await movedFor("bo")],
+        [
+          [false, false],
+          [false, false],
+        ],
+      );
+      await judgedAgain(w, one, "compliant");
+      assert.deepEqual(
+        [await movedFor("ann"), await movedFor("bo")],
+        [
+          [true, true],
+          [true, true],
+        ],
+      );
+      // Limited to a project that is not bo's, a paper counts here no more: how the norm reads is then kept from him.
+      await limit(w, await voteShown(w, determination), [DUES]);
+      assert.deepEqual(
+        [await movedFor("ann"), await movedFor("bo")],
+        [
+          [true, true],
+          [false, false],
+        ],
+      );
+    },
+
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+  // canon:g4s4a6 — A counsel packet holds the facts, chronology, exhibits, norms and candidate theories, and never asserts a claim
+  "Civicsmith's own statement stands in a packet whole, on its page and in its file, and moves it when its words do":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await oneOfEach(w);
+      const papers = await papersOpened(w, one);
+      const { packet } = await assembled(w, { project: TIPS, about: [{ determination: one.determination }] });
+      const read = async () => {
+        const { packet: shown } = await w.done("bo", readPacket, { packet, version: 1 });
+        const [matter] = holdsOf(shown).matters;
+        assert.ok(matter !== undefined && "states" in matter);
+        return { moved: shown.moved, states: matter.states };
+      };
+      const { moved, states } = await read();
+      const says = states[0]?.says ?? "";
+      // It waits for no case, says that it is Civicsmith's, and names the papers it was worked out from.
+      assert.match(says, /^Civicsmith states what the evidence shows: .*was not followed\./s);
+      const [stated] = states;
+      assert.deepEqual([moved, stated?.norm, stated?.portion, stated?.why], [false, one.norm, null, null]);
+      assert.ok(stated !== undefined && stated.from.length > 0 && stated.from.every((paper) => papers.includes(paper)));
+      const told = "what_leaves_cannot_be_revoked";
+      const file = { packet, version: 1, credit: { level: "team" }, told } as const;
+      const { why: _why, ...outside } = stated;
+      const [matter] = JSON.parse((await w.done("bo", exportPacket, file)).text).holds.matters;
+      assert.deepEqual(matter.states, [outside]);
+      // A blank of a briefing that it fills holds none of a member's words.
+      stateInCase(w, one);
+      const { action } = await w.done("ann", createAction, carrying(one, "records_request"));
+      const { template, version } = await w.done("ann", writeTemplate, {
+        of: { title: "For a lawyer", kind: "records_request", use: "brief", purpose: null, profiles: null },
+        ...{ words: wrote("Please read this. {{statement}}"), notes: null, from: null, inUse: true },
+      });
+      const about = [{ question: one.question }];
+      const briefed = await assembled(w, {
+        ...{ action: action.action, about, counsel: LAWYER, brief: { template, version } },
+      });
+      const { brief } = holdsOf(briefed);
+      assert.deepEqual(brief !== null && "blanks" in brief && brief.blanks.map(({ value }) => value), [says]);
+
+      // It is worked out from other papers now, and gives the same outcome in other words.
+      for (const outcome of ["compliant", "noncompliant"] as const) await judgedAgain(w, one, outcome);
+      await papersOpened(w, one);
+      const later = await read();
+      assert.match(later.states[0]?.says ?? "", /was not followed\./);
+      assert.deepEqual([later.moved, later.states[0]?.says === says], [true, false]);
+    },
+
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+  // canon:m3nb22 — A count is a disclosure
+  "where there is no statement to give, the page says why and the file only that there is none, and one withheld keeps the file back":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await oneOfEach(w, { outcome: "compliant" });
+      const { packet } = await assembled(w, { project: TIPS, about: [{ determination: one.determination }] });
+      const read = async (who: "ann" | "bo") => {
+        const { packet: shown } = await w.done(who, readPacket, { packet, version: 1 });
+        const [matter] = holdsOf(shown).matters;
+        assert.ok(matter !== undefined && "states" in matter);
+        return [matter.states.map(({ says, why }) => [says, why]), holdsOf(shown).withheld, shown.moved];
+      };
+      // Nobody has said yet who gave the papers.
+      assert.deepEqual(await read("bo"), [[[null, "not_publishable"]], false, false]);
+      const told = "what_leaves_cannot_be_revoked";
+      const file = { packet, version: 1, credit: { level: "team" }, told } as const;
+      const { text } = await w.done("bo", exportPacket, file);
+      const none = { norm: one.norm, portion: null, says: null, from: [] };
+      assert.deepEqual(JSON.parse(text).holds.matters[0].states, [none]);
+      assert.doesNotMatch(text, /not_publishable/);
+      await papersOpened(w, one);
+      await limit(w, await voteShown(w, one.determination), [DUES]);
+      assert.deepEqual(await read("bo"), [[[null, "withheld"]], true, false]);
+      assert.equal(await w.refused("bo", exportPacket, file), "packet_withheld");
+    },
+
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   "a briefing is looked through with its blanks, its file says of none why it is empty, and one removed is gone":
     async (state, env) => {
       const w = world(state, env, { jurisdiction: "oakland-alameda" });
@@ -607,4 +787,14 @@ export const Cases = casesObject({
       const { brief, gone } = holdsOf(later);
       assert.deepEqual([later.moved, gone, brief !== null && "template" in brief && brief.words], [true, true, null]);
     },
+
+  // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+  "the reason a packet is made for takes no mark of a machine's draft, and its briefing does": async (state, env) => {
+    const w = world(state, env);
+    const question = await opened(w, "Who signed the lease?", { project: TIPS });
+    const marked = { words: "Please weigh this.", drafted: { draft: newDraftId(w.randomness), edited: true } };
+    const about = [{ question }];
+    assert.deepEqual(await refusedFor(w, { about, reason: marked as never }), ["arguments_malformed"]);
+    assert.equal(await refusedFor(w, { about, brief: marked }), "accepted");
+  },
 });

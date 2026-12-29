@@ -1,6 +1,7 @@
 // The canon Worker's routes. worker.js binds it to Cloudflare; tests call handle() directly.
 import * as core from "./core.js";
 import { ROLES } from "./vocab.js";
+import { aiTests, isOfTests } from "./ai-tests.js";
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -48,6 +49,7 @@ export async function handle(request, env, viewerHtml = "") {
   if (!p.startsWith("/api/")) return json({ error: "not found" }, 404);
   const who = caller(request, env);
   if (!who) return json({ error: "not signed in" }, 401);
+  if (p.startsWith("/api/ai-tests/")) return aiTests(request, env, who);
   const body = request.method === "POST" ? await request.json().catch(() => ({})) : {};
   const bobOnly = () => { if (who.role !== "bob") throw new core.CanonError("only Bob, signed in to the viewer, can do this"); };
   try {
@@ -90,6 +92,7 @@ export async function handle(request, env, viewerHtml = "") {
     }
     if (p.startsWith("/api/asset/") && env.ASSETS) {
       const name = decodeURIComponent(p.slice("/api/asset/".length));
+      if (isOfTests(name)) return json({ error: "no such asset" }, 404);
       if (request.method === "GET") {
         const obj = await env.ASSETS.get(name);
         if (!obj) return json({ error: "no such asset" }, 404);

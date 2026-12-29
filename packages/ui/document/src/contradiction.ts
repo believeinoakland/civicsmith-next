@@ -12,6 +12,7 @@ import {
   expunged,
   heading,
   layout,
+  link,
   list,
   look,
   moment,
@@ -37,7 +38,6 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { wordsMissing } from "./citing.ts";
-import { OFFICE_FINDER, OFFICE_KINDS } from "./office.ts";
 import { type Answer, OPS } from "./ops.ts";
 import {
   AT,
@@ -46,6 +46,7 @@ import {
   isProject,
   joined,
   line,
+  matterFrom,
   pageAt,
   projectNamed,
   type Standings,
@@ -58,7 +59,7 @@ import {
   wentFrom,
   withProjects,
 } from "./parts.ts";
-import { documentsFound, type Finds, subjectsFound } from "./picking.ts";
+import { documentsFound, type Finds } from "./picking.ts";
 import type { PiecesRead, With } from "./seen.ts";
 import { acts } from "./settling.ts";
 import { unseenConflict } from "./unseen.ts";
@@ -85,10 +86,6 @@ export type Reads = {
   readonly persons: Answer<"personsNamed">;
   /** The version the member concludes on, with its legs. */
   readonly concludedOn: With<Candidate, Answer<"readVersion">>;
-  /** What the member is asked of an office for that version, with what the offices found are called; and those looked for
-   *  by name. */
-  readonly office: With<Candidate, With<Answer<"againstOffice">, Answer<"labelsOf">>>;
-  readonly bodies: Answer<"subjectsNamed">;
   /** The persons in no public role whom the question it became names, where nobody has asked it yet. */
   readonly personsInIt: With<Candidate, With<Answer<"readQuestion">, Answer<"personsNamed">>>;
 };
@@ -102,8 +99,6 @@ export type Memory = {
   /** The accepted version they conclude on, and the pages turned to of the question's versions. */
   readonly version: string | null;
   readonly versions: Turned;
-  /** Whether it is a finding against an office, as the member is about to say for that version; `null` until they have. */
-  readonly against: "yes" | "no" | null;
   /** The pages turned to of the marked passages of each document, by its id. */
   readonly showing: Readonly<Record<string, Turned>>;
   /** The question the member last wrote here, by its field, to be told whom it names. */
@@ -366,8 +361,18 @@ const differs = ({ respects, words, shown, by, at }: NonNullable<Candidate["diff
   );
 
 type Resolved = NonNullable<Candidate["resolved"]>;
+/** The way to where what was done is set beside the rule that the other side states. What is concluded here says nothing of
+ *  whether the rule was followed. */
+// canon:537qee — Obligation against act is routed to the determination
+const besideTheRule = (question: string): View =>
+  layout(
+    "note",
+    said("screen.contradiction.matter-says"),
+    space,
+    link(matterFrom(question), withIcon("standard", said("screen.matter.new-title"))),
+  );
 function resolvedAs(resolved: Resolved): View {
-  const { kind, by, at } = resolved;
+  const { kind, by, at, question } = resolved;
   return layout(
     "box",
     paragraph(strong(said(codeWord("contradiction", kind)))),
@@ -388,6 +393,7 @@ function resolvedAs(resolved: Resolved): View {
             ),
           )
         : null,
+    kind === "obligation_against_act" && question !== null ? besideTheRule(asText(question)) : null,
     layout(
       "small",
       said({ key: "screen.contradiction.by", values: { member: asText(by) } }),
@@ -524,15 +530,6 @@ function asks(
         : [look(OPS.versionsOf, { question: takenUp.question, after: pageAt(memory.versions), limit: PAGE })],
     ),
     concludedOn: each(read, version),
-    office: each(read, ({ takenUp }) =>
-      takenUp === null || memory.version === null
-        ? []
-        : [
-            each(look(OPS.againstOffice, { question: takenUp.question, version: memory.version }), ({ offices }) =>
-              offices.length === 0 ? [] : [look(OPS.labelsOf, { ids: offices.map(asText) })],
-            ),
-          ],
-    ),
     ...(memory.asked !== null && { persons: look(OPS.personsNamed, { text: memory.asked.words, subjects: [] }) }),
     ...(project !== null && {
       unseen: withProjects(
@@ -544,21 +541,19 @@ function asks(
         ({ items }) => items.map((one) => one.project),
       ),
     }),
-    ...(finds?.for === OFFICE_FINDER && { bodies: subjectsFound(finds.words, OFFICE_KINDS) }),
-    ...(finds !== null &&
-      finds.for !== OFFICE_FINDER && {
-        found: documentsFound(finds.words),
-        ...(finds.chosen !== null && {
-          showing: each(
-            look(OPS.contentOfDocument, {
-              document: finds.chosen.id,
-              after: pageAt(memory.showing[finds.chosen.id] ?? []),
-              limit: PAGE,
-            }),
-            ({ items }) => items.map(({ document, address }) => look(OPS.readContent, { document, address })),
-          ),
-        }),
+    ...(finds !== null && {
+      found: documentsFound(finds.words),
+      ...(finds.chosen !== null && {
+        showing: each(
+          look(OPS.contentOfDocument, {
+            document: finds.chosen.id,
+            after: pageAt(memory.showing[finds.chosen.id] ?? []),
+            limit: PAGE,
+          }),
+          ({ items }) => items.map(({ document, address }) => look(OPS.readContent, { document, address })),
+        ),
       }),
+    }),
   };
 }
 
@@ -600,7 +595,6 @@ export const contradiction: Screen<Reads, Memory> = {
     responses: [],
     kind: null,
     version: null,
-    against: null,
     versions: [],
     showing: {},
     asked: null,

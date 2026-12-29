@@ -1,5 +1,6 @@
 // Concluding: for the project the question was opened from, or, where it was opened as the team's, outside any project.
-// The member chooses the reading, says what would change it, and answers whether it is a finding against an office.
+// The member chooses the reading and says what would change it. Nobody is asked whether a rule was followed: where a
+// reading says so, it is told where that is shown instead.
 
 import {
   act,
@@ -15,12 +16,13 @@ import {
   said,
   section,
   state,
+  strong,
   thing,
   together,
   type View,
 } from "@civicsmith/ui-shell";
+import { accusesShown } from "./accusing.ts";
 import { courtOver, isWorked, knowingly, mayDo, naming, told, typedIn } from "./acting.ts";
-import { askForRule, askingOfOffice, officeAnswered } from "./office.ts";
 import { OPS } from "./ops.ts";
 import { asked, joined, line, space } from "./parts.ts";
 import {
@@ -33,7 +35,7 @@ import {
   stanceIn,
   type Version,
 } from "./seen.ts";
-import { legNamed } from "./strength.ts";
+import { legNamed, strengthHere, supportShown } from "./strength.ts";
 import { quoted, quotedWhole } from "./targets.ts";
 
 const missing = (what: Phrase): Missing => ({ missing: what });
@@ -63,8 +65,11 @@ const answeredThere = ({ origin: from }: Question): View | null =>
         }),
       );
 
-/** What the reading chosen says, in the words that become the answer; and what in it is still held as a hunch, for which
- *  the act is refused. */
+/** What the reading chosen says, in the words that become the answer; what in it is still held as a hunch, for which the
+ *  act is refused; and whether nothing for it counts, which refuses nothing here and keeps it out of a case. A project
+ *  that stands on another reading is told that as the team reads it: how it reads this one itself is told once it stands
+ *  on it. */
+// canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
 function chosenShown(view: QuestionView, question: Question, version: Naming<Version>): View {
   const { basis, claim } = version.given;
   const cited = { basis, known: knownOfVersion(version, question.question, view.memory.every, view.address.within) };
@@ -81,6 +86,18 @@ function chosenShown(view: QuestionView, question: Question, version: Naming<Ver
           space,
           joined(held.map(({ leg }) => legNamed(cited, leg, question.question))),
         ),
+    state(asked(view.readings.concludingStrength), (read) => {
+      const here = strengthHere(view, { version: version.given.name, basis }, read);
+      const says = supportShown(here, (leg) => legNamed(cited, leg, question.question));
+      if (says === null) return null;
+      const isTeams = view.address.within !== null && here === read;
+      return together(
+        says,
+        // Not where the act is refused for a hunch.
+        held.length === 0 ? layout("small", said("screen.question.conclude-all-the-same")) : null,
+        isTeams ? layout("small", said("screen.question.for-it-as-team")) : null,
+      );
+    }),
   );
 }
 
@@ -102,7 +119,6 @@ function concludingForm(
     readonly question: string;
     readonly version: string;
     readonly falsifier: { readonly stated: string } | { readonly none: true };
-    readonly againstOffice: Extract<ReturnType<typeof officeAnswered>, { readonly answer: unknown }>["answer"];
     readonly limited: boolean;
   };
   /** What both acts take, or what the member has yet to say. */
@@ -114,13 +130,10 @@ function concludingForm(
     const isNone = given.ticked(of("none")).length > 0;
     if (stated === null && !isNone) return missing("screen.contradiction.falsifier-needed");
     if (stated !== null && isNone) return missing("screen.question.conclude-falsifier-one");
-    const office = officeAnswered(view, given);
-    if ("missing" in office) return office;
     return {
       question: question.question,
       version,
       falsifier: stated === null ? { none: true } : { stated },
-      againstOffice: office.answer,
       limited: known.said(given),
     };
   };
@@ -131,9 +144,8 @@ function concludingForm(
     refused: (refusal: RefusalCame) => {
       known.refused(refusal);
       persons.refused(refusal);
-      askForRule(view)(refusal);
     },
-    then: () => remember({ concluding: BEGINS.concluding, bodies: null, persons: null, done: memory.done + 1 }),
+    then: () => remember({ concluding: BEGINS.concluding, persons: null, done: memory.done + 1 }),
   };
   return form(
     courtOver(view, op),
@@ -150,7 +162,7 @@ function concludingForm(
       choices: offered.length > PLAIN ? "menu" : "plain",
       atOnce: {
         stands: concluding.version ?? "",
-        choose: (version) => remember({ concluding: { version, against: null, duty: null }, bodies: null }),
+        choose: (version) => remember({ concluding: { version } }),
       },
     }),
     concluding.version === null
@@ -179,7 +191,6 @@ function concludingForm(
           takes: "lines",
           ownWords: true,
         }),
-    askingOfOffice(view, question.question),
     persons.box,
     known.box,
     layout(
@@ -229,17 +240,27 @@ export function concluding(view: QuestionView, { given: question }: Naming<Quest
   const body = (): View => {
     if (stands === "deferred" || stands === "dismissed") return layout("note", said("screen.question.conclude-aside"));
     return state(view.readings.versions, ({ given: { items, next } }) => {
-      const offered = items.filter((one) => isConcludable(one, view.me?.member ?? null));
+      const open = items.filter((one) => isConcludable(one, view.me?.member ?? null));
+      const offered = open.filter(({ accuses }) => accuses.length === 0);
+      const worded = open.map((one) => {
+        const shown = accusesShown(view, question, one);
+        return shown === null ? null : layout("box", strong(called(one.name)), shown);
+      });
       const own =
         project === null || stance === null
           ? null
           : { project, was: stance.stance.act, seen: stance.lookAgain.stamp as string };
       const isAgain = stands === "concluded";
       const more = next === null ? null : layout("small", said("screen.question.conclude-more-readings"));
-      if (offered.length === 0) return [layout("note", said("screen.question.conclude-no-reading")), more];
+      // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+      const ofRules = offered.length === open.length ? null : layout("small", said("screen.question.conclude-rule"));
+      if (offered.length === 0)
+        return [layout("note", said("screen.question.conclude-no-reading")), ...worded, ofRules, more];
       const all = together(
         answeredThere(question),
         concludingForm(view, question, own, offered, isAgain ? "screen.question.conclude-again" : null),
+        ...worded,
+        ofRules,
         more,
       );
       return isAgain ? fold("conclude", "screen.question.conclude-again", all) : all;

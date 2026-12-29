@@ -107,20 +107,6 @@ export const basisOriginKind = vocabulary<Codes<Basis.OriginKind>>()({
   event: "the same event",
 });
 
-/** The parts of a finding against an office, as a refusal names one at fault. */
-export const basisOfficeAnswerPart = vocabulary<Codes<Basis.OfficeAnswerPart>>()({
-  office: "The office",
-  duty: "What the office had to do",
-  did: "What the office did",
-  cause: "Cause",
-  effect: "Effect",
-  action: "Action recommended",
-});
-
-export const basisOfficeKept = vocabulary<Codes<Extract<Basis.OfficeKept, string>>>()({
-  not_asked: "Nobody was asked whether this is a finding against an office.",
-});
-
 export const basisLoweredBy = vocabulary<Codes<Basis.LoweredBy>>()({
   account: "because it is a member's own account",
   source_withheld: "because its source is not named",

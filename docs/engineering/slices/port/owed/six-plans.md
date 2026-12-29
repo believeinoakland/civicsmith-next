@@ -22,6 +22,13 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - `edge/words`: the acts, items, refusals, facts and codes of `slice/plans`; `ui/find`: a plan can be marked.
 - `slice/plans`: `nv3rc4ezc` of `slice/escalation`: when an escalation came to a stage or a state is read of `reached`, at once and in every call; `n6xnwyvs1`: `readFrom` calls `occurrencesFor`; and `readNamed` calls `transitionsFor`, for an occurrence that its duty, written again, no longer gives. So a phase that waits on either is marked as opened after a reply.
 - `slice/plans`: `n4nvaf0kp`: a closed plan's copy is told by `linksSeen`.
+- `slice/plans`: `np8r8egk5`, whole: how a norm reads is withheld from whoever may not see what it rests on, and no word, offer, mark or closing copy tells it.
+- `slice/plans`: `nj7xbd4jr`: a determined matter shows what the evidence shows (`MatterShown.about.reads`), and no outcome that a member gave.
+- `slice/plans`: `n04cyysz6`: recognition is offered while a cure stands, and tells an act undone as undone, with the part of the norm that was broken.
+- `slice/plans`: `n5kr9f1d5`, `ncz8w2jsw`: which norms an escalation pursues is asked of `pursues`; `ended` may be `null` for one that ended; an outcome is told with its part.
+- `slice/plans`: `nfxc2pq10`: a start of an option takes `states`, and `beforeStartingOption` proposes them.
+- `slice/plans`: `n35xa0x9b`, `nw6e1shts`: the reasons of `changePlan`, `closePlan`, `writeOption`, `decideOptions`, `setScenarioAside`, `startOption` (`whyFirst`) and why nobody is addressed yet take no draft's mark.
+- `slice/plans`: `n1eb0j4mz`: a phase that waits for what its duty owes no more says that the source ended, and on what day (`sourceEnded`), and no day of that occurrence counts.
 - `slice/plans`, of "Every package that raises items": the values that come with each code are below, under "Decided".
 
 ## Owes
@@ -34,7 +41,14 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 
 - A matter's cures are read under the last determination of its line that finds the breach, as `slice/determinations` keeps them, though the plan's matter wasn't moved on yet.
 - The offers for a matter that may be an infraction stay whatever became of it, documenting it among them. The chance to fix is offered again after each other sending and each stage its escalation was moved to.
-- Recognition for an escalation that ended as restored is offered only where the call sees all that its determinations found; what is withheld could be another norm.
+- Recognition is offered while a cure of the matter stands that the call sees, and by nothing else: an ending as restored says no more which norm was put right. *Tradeoff:* once a cure falls the offer goes, though the escalation has ended.
+- What a plan shows of a determined matter is what the evidence shows, read each time. *Tradeoff:* a matter can change its word with nobody's act on the plan.
+- A determined matter may be an infraction, unless the evidence shows that the norm was followed or asked nothing, on every part on which it once read as not followed and wasn't shown followed since. Undetermined, no measure and nothing stated leave it open. *Tradeoff:* a rule without a list keeps those offers for good.
+- `established` means that the evidence shows an outcome, whichever way.
+- Whoever isn't told how a norm reads is shown the matter and told that this is withheld: its support and its word read `undetermined`, its escalation `null`, and the offers are those of a matter that may be an infraction. A mark that a matter changed goes only to who misses nothing of that norm's answers. *Tradeoff:* it is kept too from who misses a paper that changed nothing.
+- A cure is known by its own id and asked of `cureOf`; a day that hangs on one goes to nobody who may not see what shows it.
+- Statements are proposed for a start only where the option speaks to an office and takes up no recognition, and only those that `judgeStated` of `slice/action` would take, so one waits for a case that states it. *Tradeoff:* why another can't be carried is told where the member adds it.
+- Of a phase that waits on a duty whose source ended it is told so on the scenario; one that came to its state before stays started.
 - A matter is suspected again though its question was set aside since: a determination named in error can always be undone. Where the member can't see that question the matter reads as never suspected.
 - A finding withheld can't be told from another thing of a determination that is, so with any part withheld a matter reads `undetermined`, unless a finding seen is short or the project has no bar. *Tradeoff:* it reads so too where only a passage is withheld.
 - What promises were met is `null` for a matter not asked about yet, since it could rest on one that isn't.
@@ -114,6 +128,13 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 
 ## Must act
 
+- `slice/plans` `MatterShown`, `MatterSupport`, `StandingOffer`, `OutcomeSays` -> none: `reads`, `part` and `withheld` stand in the place of `outcome`; `recognition` tells `cured` and `part`. `slice/plan-replies` reads `about.question` and `about.was` alone, and no screen of plans is on main.
+- `slice/plans` `beforeStartingOption`, `startOption` -> none: `states` are proposed and taken.
+- `slice/plans` `changePlan`, `closePlan`, `writeOption`, `decideOptions`, `setScenarioAside` -> none: a reason takes no draft's mark.
+- `slice/plans` `ScenarioShown` -> none: `sourceEnded` is new.
+- `slice/plans` `OptionProposal` -> `slice/plan-replies`: a proposal that addresses nobody yet gives no `why`; whoever takes it up writes it.
+- `slice/plans` `MatterStands`, `PlansConsumer` -> none: only the head's rules on what is withheld and on what was done changed.
+- `substrate/obligations` `changeSeen`, `changeLimits`, `ChangeLimits` -> none: new, and asked by `slice/plans` alone.
 - `slice/plans` `PlanAct`, `PutByAct`, `planHistory` -> none: the act has a new field (`put`), by which the promises that what stood before stays in the history, that an option's earlier wording stays readable and that a scenario's earlier layout does are kept. `slice/plan-replies` reads no history of a plan.
 - `slice/plans` `startPlans`, `PlansStart` -> none: it is given `joinedSince` and `lastDeparture` too, by which a reminder ends as its member leaves the project, and an owner is told each time a member leaves the team. `app/plane` gives both here.
 - `slice/plans` `PlansStart` -> none: it is given `slice/breach-effects`, which keeps what a breach did since `slice/determinations` was cut in two. `app/plane` gives it here.

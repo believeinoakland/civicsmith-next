@@ -24,7 +24,9 @@ type Told =
   | "not_compliant"
   | "another_office"
   | "not_after"
-  | "order_untold";
+  | "order_untold"
+  | "not_the_office"
+  | "passage_unread";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
@@ -100,8 +102,11 @@ export const breachEffects = vocabulary<Met | Told>()({
   stale: "Something this was worked out from has changed since.",
   to: "The last day",
   why: "Why",
-  not_compliant: "It doesn't find that the act kept the same rule.",
+  not_compliant:
+    "The evidence doesn't show that the later act followed the same rule on every part of it that was broken.",
   another_office: "It is of an act of another office.",
-  not_after: "Its act didn't come after the breach.",
-  order_untold: "It can't be told that its act came after the breach.",
+  not_after: "It didn't come after the act that broke the rule.",
+  order_untold: "It can't be told that it came after the act that broke the rule.",
+  not_the_office: "Nothing recorded shows that the document is the office's own.",
+  passage_unread: "The passage can't be read in this document as it stands now.",
 });

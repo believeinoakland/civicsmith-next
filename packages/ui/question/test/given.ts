@@ -30,7 +30,16 @@ export function drawn({ memory, readings = {}, within = null }: Given) {
     now: () => Date.parse(AT),
   } as unknown as ScreenView<Reads, Memory>);
   const keys = keysIn(view) as readonly string[];
-  return { keys, acts: actsIn(view), says: (key: string) => keys.includes(key) };
+  /** What an act is drawn with, by its op's name. */
+  const options = (op: string): object | null => {
+    let found: object | null = null;
+    JSON.stringify(view, (_, at: { readonly is?: string; readonly op?: string; readonly options?: object } | null) => {
+      if (at?.is === "act" && at.op === op) found = at.options ?? null;
+      return at;
+    });
+    return found;
+  };
+  return { keys, acts: actsIn(view), says: (key: string) => keys.includes(key), options };
 }
 
 export const leg = (key: string, over: object = {}) => ({
@@ -114,6 +123,7 @@ export const worth = (over: object = {}, axes: object = {}) => ({
     testimony: NONE,
     ...axes,
   },
+  support: { state: "counts", legs: ["1"] },
   hunches: 0,
   ungraded: [],
   origins: { state: "not_asked", shared: [] },
@@ -140,6 +150,7 @@ export const stance = (over: object = {}, against: object = { stands: "short", o
       version: null,
       strength: { capture: letter("B"), connection: letter("C"), testimony: { state: "unrated", letter: null } },
       against,
+      support: worth().support,
       applied: [],
       idle: [],
       removed: [] as readonly object[],

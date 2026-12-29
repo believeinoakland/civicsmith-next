@@ -53,7 +53,8 @@ export const startDeterminations: typeof C.startDeterminations = (start) => {
   const provided: readonly ReturnType<typeof provideOp>[] = [
     provide(state, readDetermination, PARSE_READING, runReadDetermination),
     provide(state, determinations, PARSE_LISTING, runDeterminations),
-    provide(state, judging.determine, judging.PARSE.determine, judging.runDetermine),
+    provide(state, judging.beginDetermination, judging.PARSE.begin, judging.runBegin),
+    provide(state, judging.stateCause, judging.PARSE.cause, judging.runStateCause),
     provide(state, judging.supersede, judging.PARSE.supersede, judging.runSupersede),
     provide(state, judging.reevaluate, judging.PARSE.reevaluate, judging.runReevaluate),
     provide(state, comparing.askForComparison, comparing.PARSE.ask, comparing.runAsk),

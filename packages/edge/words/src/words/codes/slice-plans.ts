@@ -51,6 +51,8 @@ type Met = Codes<
   | Plans.MatterStands
   | Plans.OptionSupport
   | At<Plans.StandingOffer, "offer">
+  | At<Plans.StandingOffer, "cured">
+  | At<Plans.MatterShown, "about.reads">
   | Plans.OptionCategory
   | Plans.OptionUptake
   | Plans.PlanNote["is"]
@@ -59,7 +61,10 @@ type Met = Codes<
   | At<Plans.Written, "gone">
 >;
 /** Codes of other packages among them, by the vocabulary that has their words. */
-const ELSEWHERE = { determinations: ["expunged", "source"] } as const satisfies Elsewhere<Met>;
+const ELSEWHERE = {
+  determinations: ["expunged", "source"],
+  "rule-questions": ["followed", "not_followed", "asked_nothing", "no_measure"],
+} as const satisfies Elsewhere<Met>;
 
 export const plans = vocabulary<Met | Told, Readonly<Record<never, never>>, typeof ELSEWHERE>()(
   {
@@ -76,14 +81,15 @@ export const plans = vocabulary<Met | Told, Readonly<Record<never, never>>, type
     fixed: "Fixed",
     ended: "Ended",
 
-    established: "Determined",
-    short: "Determined, on a finding below the project's bar",
+    established: "Shown by the evidence",
+    short: "Shown, on a finding below the project's bar",
     hypothetical: "Suspected, and not established",
     none_live: "None of what it serves is still to be planned for",
 
     document: "Describe and document it",
     chance_to_fix: "Offer them the chance to fix it",
     recognition: "Recognize that it was fixed",
+    undone: "The act was undone",
 
     mitigation: "Limiting the harm",
     legal: "Legal",

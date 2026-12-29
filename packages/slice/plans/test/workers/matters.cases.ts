@@ -3,11 +3,13 @@
 import assert from "node:assert/strict";
 import { entryOf } from "@civicsmith/slice-action";
 import { stateClock } from "@civicsmith/slice-action-dates";
+import { readDetermination } from "@civicsmith/slice-determinations";
 import { approveText, prepareText, readOutgoing, recordTextSent, type TextPurpose } from "@civicsmith/slice-filings";
 import { setQuestionAside } from "@civicsmith/slice-inquiry";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, id, MINE, TIPS, type Who, type World } from "@civicsmith/world";
+import { limit } from "@civicsmith/world/intake-capture";
 import { opened as asked } from "@civicsmith/world/slice-inquiry";
 import { aboveOf } from "@civicsmith/world-actions";
 import {
@@ -19,10 +21,24 @@ import {
   type PlanShown,
   planMarkable,
   planReader,
+  whereItStands,
 } from "../../contract.ts";
 import * as deeds from "./deeds.ts";
 import { actionsOf } from "./family.ts";
-import { opening, opens, plansOf, reads, started, words, world } from "./world.ts";
+import {
+  lays,
+  opening,
+  opens,
+  option,
+  phase,
+  plansOf,
+  reads,
+  scenarioRead,
+  started,
+  words,
+  world,
+  writes,
+} from "./world.ts";
 
 /** The breach of one rule by a determination. */
 const by = ({ norm }: { readonly norm: string }, determination: string) => ({ determination, norm, portion: null });
@@ -130,9 +146,10 @@ export const Cases = casesObject({
       const third = await deeds.judgedAnew(w, one, { publish: "unclear" }, "ann", second);
       assert.equal(await refusal(determine(second)), "matter_not_live");
       const superseded = await reads(w, plan.plan);
-      assert.deepEqual(stands(superseded), [matter, "established", false, "acting"]);
+      // All of a line are of one act, so a rule reads alike in each.
+      assert.deepEqual(stands(superseded), [matter, "undetermined", false, "acting"]);
       plan = await changed(w, superseded, determine(third));
-      assert.deepEqual(stands(plan), [matter, "established", true, "acting"]);
+      assert.deepEqual(stands(plan), [matter, "undetermined", true, "acting"]);
       assert.equal(first(plan).infraction, true);
 
       const back = await changed(w, plan, { set: "matter_suspected", matter });
@@ -207,8 +224,8 @@ export const Cases = casesObject({
       const later = await deeds.laterAct(w, one, TIPS);
       await deeds.cured(w, one.determination, one.norm, later);
       const recognized = ["document", "chance_to_fix", "recognition"];
-      await is("fixed", recognized);
-      // It pursued two rules, and says of neither alone that it was broken and put right.
+      const [, , thanks] = (await is("fixed", recognized)).offers;
+      assert.ok(thanks?.offer === "recognition" && thanks.cured === "followed");
       await deeds.cured(w, one.determination, one.vote, later);
       await deeds.harmless(w, one.determination, one.norm);
       await deeds.harmless(w, one.determination, one.vote);
@@ -217,16 +234,93 @@ export const Cases = casesObject({
     },
 
   // canon:bgzrrs — When the violating party fixes the act, recognition is offered
-  "no recognition is offered once a breach was judged to be none": async (state, env) => {
+  "once the evidence shows no breach, a plan says so with nobody's act, and offers nothing more": async (
+    state,
+    env,
+  ) => {
     const w = world(state, env);
     const one = await deeds.breach(w);
     const { plan } = await opens(w, { about: [by(one, one.determination)] });
+    const shown = async () => {
+      const { about, support, infraction, offers } = first(await reads(w, plan.plan));
+      assert.ok("determination" in about);
+      return [about.reads, about.part?.key === undefined, support, infraction, offers.length];
+    };
+    assert.deepEqual(await shown(), ["not_followed", false, "established", true, 2]);
     const pressing = await deeds.open(w, one.determination);
     await deeds.judgedAnew(w, one, { publish: "compliant", vote: "compliant" });
+    assert.deepEqual(await shown(), ["followed", false, "established", false, 0]);
     await deeds.ended(w, pressing, "no_breach");
     const read = first(await reads(w, plan.plan));
     assert.deepEqual([read.stands, read.escalation?.ended], ["ended", "no_breach"]);
-    assert.deepEqual(offered(read), ["document", "chance_to_fix"]);
+  },
+
+  // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+  // canon:kcwkwe — Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act
+  "an act undone is recognized as undone, starts what waits for a fix, and does neither to who can't see its paper":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await deeds.breach(w);
+      const { plan } = await opens(w, { about: [by(one, one.determination)] });
+      const { matter } = first(plan);
+      const { scenario } = await lays(w, plan.plan, [
+        phase("thanks", { starts: { on: "matter", matter, reaches: "fixed" } }),
+      ]);
+      const read = async (who: Who) => {
+        const { offers, stands } = first(await reads(w, plan.plan, who));
+        const [{ started: begun } = {}] = (await scenarioRead(w, plan.plan, scenario, who)).phases;
+        return [stands, offers.map((one) => ("cured" in one ? one.cured : one.offer)), begun];
+      };
+      const none = ["nothing_yet", ["document", "chance_to_fix"], false];
+      const paper = await deeds.undone(w, one, one.norm);
+      const thanked = ["fixed", ["document", "chance_to_fix", "undone"], true];
+      assert.deepEqual([await read("ann"), await read("bo")], [thanked, thanked]);
+      await limit(w, paper, [DUES]);
+      const { withheld } = await reads(w, plan.plan, "bo");
+      assert.deepEqual([await read("ann"), await read("bo"), withheld], [thanked, none, false]);
+    },
+
+  // canon:m3nb22 — A count is a disclosure
+  "whoever isn't told how a rule reads is told the same of a plan, whatever it reads": async (state, env) => {
+    const w = world(state, env);
+    aboveOf(w).opened.set(TIPS, "team");
+    const theirs = async (vote: "compliant" | "noncompliant") => {
+      const one = await deeds.breach(w);
+      const determination =
+        vote === "noncompliant" ? one.determination : await deeds.judgedAnew(w, one, { publish: "noncompliant", vote });
+      const { plan } = await opens(w, { title: vote, about: [by({ norm: one.vote }, determination)] });
+      const { matter } = first(plan);
+      await writes(w, plan.plan, option([matter], { to: { is: "office", office: one.office } }));
+      if (vote === "noncompliant") await deeds.open(w, determination);
+      const { norms } = (await w.done("ann", readDetermination, { determination })).determination;
+      const laid = norms.find(({ norm }) => norm === one.vote)?.answers.flatMap((each) => each.laid) ?? [];
+      const paper = laid.findLast(({ is }) => is === "stands")?.documents[0]?.document;
+      // It counts still, being the project's own, and cy reads the project by a published case alone.
+      await limit(w, paper ?? "", [TIPS]);
+      const [read, stood] = [await reads(w, plan.plan, "cy"), await w.done("cy", whereItStands, { plan: plan.plan })];
+      const { about, support, infraction, stands, offers, escalation } = first(read);
+      assert.ok("determination" in about);
+      const told = { reads: about.reads, part: about.part, withheld: about.withheld, whole: read.withheld };
+      return {
+        ...{
+          ...told,
+          support,
+          infraction,
+          stands,
+          offers,
+          checks: read.checks,
+          options: read.options.map((o) => o.support),
+        },
+        ...{ escalation: vote === "compliant" ? escalation : null, seen: stood.matters.map((its) => its.stands) },
+        own: first(await reads(w, plan.plan)).support,
+      };
+    };
+    const [broken, kept] = [await theirs("noncompliant"), await theirs("compliant")];
+    assert.deepEqual(broken, kept);
+    assert.deepEqual(
+      [kept.reads, kept.withheld, kept.whole, kept.support, kept.infraction, kept.stands, kept.escalation, kept.own],
+      [null, true, true, "undetermined", true, "undetermined", null, "established"],
+    );
   },
 
   // canon:8ghvb1 — Undetermined is a first-class answer

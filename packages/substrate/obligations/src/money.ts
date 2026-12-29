@@ -8,10 +8,12 @@ import type { EntityId } from "@civicsmith/substrate-entities";
 import { type AccountingPeriod, factOf, factsOfParty, factsWent, type MoneyFact } from "@civicsmith/substrate-money";
 import type { SetAgainst } from "../contract.ts";
 import { parseSetAgainst } from "./declare.ts";
+import { forceReader } from "./force.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
 import { oneEach } from "./matched.ts";
+import { factDate } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
-import { dateTime, idText, isObject, keysAre, LIST_MAX, text } from "./shapes.ts";
+import { dateTime, dayBand, idText, isObject, keysAre, LIST_MAX, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -41,7 +43,8 @@ function comparison(fact: MoneyFact, term: MoneyFact | null): SetAgainst["compar
 }
 
 /** Takes an obligation and an accounting period (or `null`), and answers the money facts of what it reaches in that
- *  period, each set against each term it cites, with the entities whose facts could not all be read. */
+ *  period, each set against each term it cites, with the entities whose facts could not all be read. One dated while the
+ *  source is known not to have been in force is set against none: no rule or commitment stood then. */
 // canon:9dbf4x — Setting a flow against a rule or commitment raises a question, never a violation, and never "overpaid"
 // canon:rqr2w3 — A pay obligation cites money facts, and its discharge is recorded
 export async function setAgainstRun(
@@ -70,6 +73,11 @@ export async function setAgainstRun(
     const read = factOf(state.money, ctx, id);
     return { id, fact: read.ok ? read.value : null };
   });
+  const force = forceReader(state, ctx, fields);
+  const isOut = (fact: MoneyFact): boolean => {
+    const { when } = factDate(state, ctx, fact.id);
+    return when !== null && force(dayBand(when)).holds === "no";
+  };
   const items: SetAgainst[] = [];
   const unread: EntityId[] = [];
   for (const entity of fields.performance.reaches) {
@@ -77,7 +85,7 @@ export async function setAgainstRun(
     if (!facts.ok || facts.value.more) unread.push(entity);
     if (!facts.ok) continue;
     for (const fact of facts.value.facts) {
-      if ((terms as readonly string[]).includes(text(fact.id))) continue;
+      if ((terms as readonly string[]).includes(text(fact.id)) || isOut(fact)) continue;
       for (const term of termFacts)
         items.push({ entity, fact: fact.id, term: term.id, comparison: comparison(fact, term.fact) });
     }

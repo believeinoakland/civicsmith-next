@@ -1,0 +1,282 @@
+// A determination and what it names, as the ops answer them, from which each test draws a state.
+import type { Reading } from "@civicsmith/ui-shell";
+
+export const AT = "2026-10-08T16:12:00.000Z";
+export const yes = (value: unknown): Reading<never> => ({ is: "read", value: value as never });
+export const NO = (code: string): Reading<never> => ({ is: "refused", refusal: { code }, op: null });
+
+const said = (act: string, words: string) => ({ act, words, gone: null, drafted: null });
+const RULE = { document: "INFO-1", address: "c1" };
+const LETTER = { document: "INFO-2", address: "c2" };
+const covered = {
+  covered: { start: { stated: true, date: { value: "2004-07-01", precision: "day" } }, end: { stated: false } },
+};
+/** What Civicsmith says of the rule, as the program hands it over ready: the screen draws it and words none of it. */
+export const SAYS = "THE STATEMENT, WHOLE, AS GIVEN.";
+const BY = { list: "list-1", version: 1, sha256: "d" };
+export const FORM = {
+  of: ["kept"],
+  takes: "figure",
+  quotes: [{ of: "rule", words: "Any adjustment of the rent requires a vote of the City Council." }],
+  kinds: [
+    { document: "minutes", calls: "the approved minutes", holds: [], fromBody: true, alone: true, gives: "day" },
+    { document: "notice", calls: "the notice", holds: [], fromBody: false, alone: false, gives: "day" },
+  ],
+  lookedFor: ["approved"],
+  day: true,
+  votes: null,
+  record: null,
+  ways: [],
+};
+const FIGURE = { value: "72000", sign: "+", currency: "USD", precision: "exact" };
+export const laid = (id: string, change: object = {}) => ({
+  laid: id,
+  is: "stands",
+  lays: "passage",
+  documents: [{ document: "INFO-2", as: "notice" }],
+  pieces: [LETTER],
+  reads: null,
+  asLaid: {
+    lays: "passage",
+    of: { document: "INFO-2", as: "notice", marks: [], dated: null },
+    shows: LETTER,
+    day: null,
+    votes: null,
+  },
+  by: "dev",
+  at: AT,
+  drafted: null,
+  brought: null,
+  ...change,
+});
+/** A search of a record that was laid: the list of its days, one paper, and the words for one term. */
+export const look = (id: string) => {
+  const paper = (document: string, as: string) => ({ document, as, marks: [], dated: null });
+  return laid(id, {
+    lays: "look",
+    documents: [
+      { document: "INFO-1", as: "calendar" },
+      { document: "INFO-2", as: "minutes" },
+    ],
+    asLaid: {
+      lays: "look",
+      listed: [paper("INFO-1", "calendar")],
+      held: [{ day: "2024-03-05", of: paper("INFO-2", "minutes") }],
+      terms: [{ term: "name", piece: LETTER }],
+    },
+  });
+};
+/** What was read of a question, and the question with what was laid before it. */
+export const read = (reads: string, change: object = {}) => ({
+  question: "amount",
+  reads,
+  shown:
+    reads === "not_known"
+      ? []
+      : [{ reads, value: { figure: FIGURE }, day: null, against: { limit: FIGURE }, by: { laid: ["L-1"] } }],
+  why: reads === "not_known" ? ["held_unread"] : [],
+  missing: [],
+  gave: [],
+  outranked: [],
+  ...change,
+});
+export const question = (reads: string | null, change: object = {}) => ({
+  question: "amount",
+  asks: "Was the rent adjusted by a vote of the council?",
+  form: FORM,
+  reads: reads === null ? null : read(reads),
+  laid: [laid("L-1")],
+  leftOut: [],
+  unread: ["INFO-1"],
+  sums: [],
+  removed: null,
+  withheld: false,
+  ...change,
+});
+/** The part of a rule that its list asks about. */
+export const PART = { key: "vote", speaksOf: "the vote on the lease", notLookedAt: ["who signed it", "its price"] };
+/** An outcome that a rule had before. */
+export const HAD_ONCE = {
+  outcome: "not_followed",
+  list: null,
+  part: PART,
+  from: AT,
+  until: AT,
+  moved: "answer",
+  by: [],
+};
+/** What was worked out of a rule by its list. */
+export const shows = (is: string, states: object = {}) => ({
+  by: BY,
+  part: PART,
+  worked: {
+    states: {
+      is,
+      restsOn: [],
+      bothWays: [],
+      compares: null,
+      ...(is === "asked_nothing" && { because: ["not_covered"] }),
+      ...(is === "no_measure" && { judgments: [] }),
+      ...(is === "undetermined" && {
+        missing: [
+          { needs: { question: "amount" }, why: ["held_unread"], days: ["2024-03-19"], calls: ["the minutes"] },
+        ],
+      }),
+      ...states,
+    },
+    reads: [],
+  },
+  sayings: [],
+  reaches: [{ record: "The council's minutes", to: "2024-12-31" }],
+  stillPartOf: [],
+  aboutOthers: 0,
+});
+/** A rule as it reads by its list. */
+export const norm = (reads: string, change: object = {}) => ({
+  norm: "STD-1",
+  portion: "7.2",
+  reads,
+  shows: shows(reads),
+  says: SAYS,
+  had: [],
+  answers: [question(reads === "undetermined" ? "not_known" : "yes")],
+  asked: [],
+  removedSince: 0,
+  list: { title: "The Coliseum lease", citation: "Section 7.2", basis: "read on 1 December 2026", laws: [] },
+  withheld: false,
+  inForce: { answer: "in_force", reason: covered, version: "STD-1" },
+  binds: { answer: "binds", restsOn: [{ issued: true }], removed: [] },
+  rows: [],
+  changed: false,
+  ...change,
+});
+/** A rule of which no outcome is stated, by its code. */
+export const none = (code: string, change: object = {}) =>
+  norm("undetermined", {
+    reads: null,
+    shows: { none: code },
+    says: null,
+    ...(code === "no_list" && { list: null, answers: [], rows: ROWS }),
+    ...change,
+  });
+const ROWS = [
+  {
+    requires: RULE,
+    did: { piece: LETTER },
+    note: said("n1", "The minutes of 2024 record no vote."),
+    removed: [],
+    reading: "open",
+  },
+];
+export const determination = (change: object = {}) => ({
+  determination: "DETR-1",
+  project: "PROJ-1",
+  act: {
+    event: "EVT-1",
+    office: "ENT-1",
+    shownBy: [LETTER],
+    actors: [{ entity: "ENT-2", role: "signatory" }],
+    removed: [],
+  },
+  rests: [
+    { from: "published", at: { case: "CASE-1", edition: 2 }, finding: "INQ-1", checkedAt: null },
+    { from: "held", preparation: "PREP-1", as: {}, finding: "INQ-3", version: "v", role: "primary", checkedAt: AT },
+  ],
+  norms: [norm("not_followed")],
+  cause: null,
+  causesSaid: [],
+  comparison: null,
+  standing: { is: "live" },
+  supersedes: null,
+  lookedAgain: [],
+  fell: [],
+  curedBy: [],
+  cures: [],
+  stirred: [],
+  seen: "seen-1",
+  withheld: false,
+  by: "dev",
+  at: AT,
+  ...change,
+});
+
+const content = (document: string, address: string, words: string) => ({
+  address,
+  document,
+  place: { kind: "pages", ref: "page 4", page: 3 },
+  hidden: false,
+  readInPart: false,
+  wordsWider: false,
+  machineRead: false,
+  typed: false,
+  stale: false,
+  current: true,
+  useLimit: null,
+  heldFrom: null,
+  text: { words, stretches: [], digest: "d", whole: true },
+  attestations: [],
+  releases: [],
+});
+const asked = (id: string, words: string) => ({ question: id, words, state: "open", askedIn: "PROJ-1" });
+/** What each op answers of a thing by its id. */
+export const THINGS: Readonly<Record<string, (args: Readonly<Record<string, unknown>>) => unknown>> = {
+  labels_of: ({ ids }) =>
+    (ids as readonly string[]).map((id) => ({
+      id,
+      label: { "ENT-1": "City of Oakland", "ENT-2": "Edward Reiskin" }[id] ?? null,
+      kind: "office",
+    })),
+  read_text: () => ({
+    items: [
+      {
+        text: "Any adjustment of the rent requires a vote of the City Council.",
+        place: { kind: "pages", ref: "page 4" },
+        machineRead: false,
+      },
+    ],
+  }),
+  names_of_norms: ({ ids }) =>
+    (ids as readonly string[]).map((id) => ({
+      id,
+      name: { kind: "commitment", citation: "Coliseum lease", superseded: false },
+    })),
+  read_event: ({ event }) => ({
+    id: event,
+    kind: "signing",
+    when: { value: "2024-03-12", precision: "day" },
+    putOff: false,
+    status: "held",
+    attestations: [{ id: "a1", by: { datedFact: "DF-1", passage: null } }],
+  }),
+  read_norm: ({ norm: id }) => ({
+    norm: { id, citation: "Coliseum lease", held: { state: "text", text: [{ document: "INFO-1" }] } },
+    portions: [{ id: "NRF-1", path: "7.2", passage: { document: "INFO-1", extent: { kind: "pages", ref: "page 4" } } }],
+    forces: [],
+    whom: { benchmarks: [{ id: "NBF-1", by: "dev", at: AT }] },
+    knownThrough: [],
+  }),
+  read_content: ({ document, address }) =>
+    document === "INFO-1"
+      ? content("INFO-1", String(address), "Any adjustment of the rent requires a vote of the City Council.")
+      : content(
+          "INFO-2",
+          String(address),
+          "The rent is adjusted as of April 1, 2024. Signed, for the City Administrator.",
+        ),
+  held_document: ({ document }) => ({
+    document,
+    name: document === "INFO-1" ? "Coliseum lease, 2004" : "Rent adjustment notice, March 12, 2024",
+    address: null,
+    uncaptured: null,
+  }),
+  read_question: ({ question: id }) =>
+    asked(
+      String(id),
+      { "INQ-1": "Were the 2024 rent adjustments made without the vote the lease requires?" }[String(id)] ??
+        "Was the shortfall reported to the council?",
+    ),
+};
+export const NO_HARM = { parts: [], totals: [], undetermined: 0, unproven: 0, addressed: "none_recorded" };
+export const OWN = [
+  { project: "PROJ-1", name: "The Coliseum lease", position: "owner", administrator: false, sight: null, active: true },
+];

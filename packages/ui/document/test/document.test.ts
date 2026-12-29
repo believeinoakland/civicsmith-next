@@ -14,6 +14,7 @@ import * as sources from "@civicsmith/intake-sources";
 import * as text from "@civicsmith/intake-text";
 import * as withholding from "@civicsmith/intake-withholding";
 import * as authority from "@civicsmith/kernel-authority";
+import * as members from "@civicsmith/kernel-members";
 import * as provenance from "@civicsmith/kernel-provenance";
 import * as aiCatalog from "@civicsmith/slice-ai-catalog";
 import * as aiUse from "@civicsmith/slice-ai-use";
@@ -26,6 +27,7 @@ import * as inquiry from "@civicsmith/slice-inquiry";
 import * as operations from "@civicsmith/slice-operations";
 import * as questionReading from "@civicsmith/slice-question-reading";
 import * as renditions from "@civicsmith/slice-renditions";
+import * as watches from "@civicsmith/slice-watches";
 import * as datasets from "@civicsmith/substrate-datasets";
 import * as entities from "@civicsmith/substrate-entities";
 import * as money from "@civicsmith/substrate-money";
@@ -148,6 +150,7 @@ test("each op is asked for by its own name", () => {
   const ops = {
     // It has a function by the name of an op of capture's, which has to stand over it.
     ...provenance,
+    ...members,
     ...authority,
     ...acquisition,
     ...capture,
@@ -158,6 +161,7 @@ test("each op is asked for by its own name", () => {
     ...inquiry,
     ...find,
     ...operations,
+    ...watches,
     ...datasets,
     ...money,
     ...time,
@@ -361,7 +365,7 @@ test("a redacted copy can be looked at before it is approved, and one out of use
   assert.ok(usable.text.includes("/app/file/INFO-1/c0b7") && usable.acts.includes("approve_redaction"));
   assert.ok(held.text.includes("/app/file/INFO-1/c0b7") && !held.acts.includes("approve_redaction"));
   assert.ok(held.keys.includes(codeWord("file-safety", "scan_hold")));
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   const limited = made(null, []);
   const [byTeam, asLimited] = ["screen.document.copy-seen-by-team", "screen.document.copy-seen-limited"];
   assert.ok(usable.keys.includes(byTeam) && !usable.keys.includes(asLimited));
@@ -753,6 +757,86 @@ test("a project is called by its name where the member sees it, and nothing lead
   assert.ok(!shown(refused("project_absent")).includes('"PROJ-1"'));
 });
 
+const CONFIDED = {
+  document: "INFO-1",
+  limitedTo: ["PROJ-1", "PROJ-2"],
+  receivedBy: "ana",
+  at: AT,
+  holder: "ana",
+  mayOpen: true,
+  tells: [],
+};
+const confided = (over: object, memory: object = {}, readings: Readonly<Record<string, Reading<never>>> = {}) => {
+  const said: object[] = [];
+  const shown = drawn(document, {
+    readings: {
+      document: holding({ limitedTo: ["PROJ-1"] }, yes(page())),
+      confided: yes({ given: HELD, each: [yes(page({ ...CONFIDED, ...over }))] }),
+      ...readings,
+    },
+    memory,
+    remember: (what) => void said.push(what),
+  });
+  return { ...shown, said, about: shown.keys.filter((key) => key.startsWith("screen.document.share-")) };
+};
+
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+test("whoever holds limited material may share it, hand it on or open it, and what it has already isn't offered again", () => {
+  const holds = confided({});
+  assert.ok(holds.acts.includes("open_to_team"));
+  for (const key of ["with-more", "hand", "yours"])
+    assert.ok(holds.about.includes(`screen.document.share-${key}`), key);
+  assert.ok(confided({}, { confiding: "hand" }).acts.includes("hand_over_material"));
+
+  const own = [
+    { project: "PROJ-1", name: "The lease", position: "owner" },
+    { project: "PROJ-3", name: "Dredging", position: "joined" },
+    { project: "PROJ-4", name: "Only invited", position: "invited", sight: "hidden" },
+    { project: "PROJ-6", name: "Invited, listed", position: "invited", sight: "discoverable" },
+  ];
+  const listed = (after: string, more: boolean) => ({
+    entries: [{ project: after, name: `Listed ${after}`, request: null }],
+    ...{ limit: 50, more, after },
+  });
+  const readings = {
+    ownProjects: yes(own),
+    listed: yes({ given: listed("PROJ-2", true), each: [yes(listed("PROJ-5", false))] }),
+  };
+  const shares = confided(
+    {},
+    { confiding: "share", listedOn: ["PROJ-2"] },
+    {
+      ...readings,
+      bearings: yes([
+        { question: "INQ-1", words: "Who paid?", projects: [{ project: "PROJ-5", name: "Listed PROJ-5" }] },
+        { question: "INQ-2", words: "Since when?", projects: [{ project: "PROJ-7", name: "On no page yet" }] },
+      ]),
+    },
+  );
+  assert.ok(shares.acts.includes("share_with_projects") && !shares.acts.includes("open_to_team"));
+  const offers = (name: string) => shares.text.includes(`"${name}"`);
+  const names = ["Dredging", "Invited, listed", "Listed PROJ-5", "The lease", "Listed PROJ-2", "Only invited"];
+  assert.deepEqual(names.map(offers), [true, true, true, false, false, false]);
+  // What it may bear on is told, and a project named there can be picked, once, though its page isn't read yet.
+  // canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
+  assert.ok(offers("On no page yet") && offers("Since when?") && shares.text.includes('"PROJ-7"'));
+  assert.equal(shares.text.split('"PROJ-5"').length, 2);
+  for (const key of ["ai", "along", "bears"]) assert.ok(shares.about.includes(`screen.document.share-${key}`), key);
+  assert.ok(!shares.about.includes("screen.document.share-more"), "there is no page after the last");
+
+  // An archive a file of which another member holds is theirs to hand on alone.
+  const stuck = confided({ mayOpen: false });
+  assert.ok(stuck.about.includes("screen.document.share-file") && !stuck.acts.includes("open_to_team"));
+});
+
+// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+test("to anybody else who reads limited material it is said whose it is to share, or that it is nobody's", () => {
+  const others = confided({ holder: "ben", mayOpen: false });
+  assert.deepEqual([others.about, others.acts.includes("open_to_team")], [["screen.document.share-holder"], false]);
+  assert.deepEqual(confided({ holder: null, mayOpen: false }).about, ["screen.document.share-nobody"]);
+});
+
 // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine
 test("the respects offered, and the text of a signed account, are their owners'", () => {
   assert.deepEqual(RESPECTS_OFFERED, contradictionActs.RESPECTS);
@@ -882,7 +966,10 @@ test("whoever concludes is asked of the persons named, and of what is limited on
       readings: {
         candidate: yes(candidate),
         question: yes({ given: candidate, each: [yes(asked)] }),
-        versions: yes({ given: candidate, each: [yes(page({ name: "One", claim: null, state: "accepted" }))] }),
+        versions: yes({
+          given: candidate,
+          each: [yes(page({ name: "One", claim: null, state: "accepted", accuses: [] }))],
+        }),
         personsInIt: yes({
           given: candidate,
           each: [
@@ -917,51 +1004,35 @@ test("whoever concludes is asked of the persons named, and of what is limited on
   assert.ok(asked({ subject: "CTD-1", within: null }, { ...tension.memory, version: "One" }));
 });
 
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-// canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
-test("whoever concludes says whether it is a finding against an office, where that is asked, and nothing is chosen", () => {
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+test("a conflict isn't concluded on a version that says whether a rule was followed, and nobody is asked of an office", () => {
   const candidate = { ...CANDIDATE, state: "taken_up", takenUp: { question: "INQ-1", by: "ana", at: AT } };
   const once = (value: unknown) => yes({ given: candidate, each: [yes(value)] });
-  const pressed = (
-    asked: boolean | null,
-    against: string | null,
-    said: Readonly<Record<string, string | readonly string[]>> = {},
-  ) => {
-    const legs = [{ leg: "l1", offices: ["ENT-9"], rule: [], act: [{ passage: null, words: "Paid." }], bears: [] }];
-    const office = { asked, offices: ["ENT-9"], legs, whole: true };
+  const pressed = (accuses: readonly object[]) => {
+    const version = { name: "One", claim: "It violated the rule.", state: "accepted", accuses };
     const given = {
-      memory: { version: "One", kind: "irreconcilable", against },
+      memory: { version: "One", kind: "irreconcilable" },
       readings: {
         candidate: yes(candidate),
         question: once({ question: "INQ-1", seen: "s", words: "Which?", state: "open", about: [] }),
-        versions: once(page({ name: "One", claim: null, state: "accepted" })),
+        versions: once(page(version)),
         concludedOn: once({ basis: { legs: [{ leg: "l1", note: null, target: { kind: "standard" } }] } }),
-        office: once({ given: office, each: [yes([{ id: "ENT-9", label: "The Port Board", kind: "office" }])] }),
       },
     };
+    // An accepted version is there, whether or not it can be concluded on.
+    assert.ok(!drawn(tension, given).keys.includes("screen.contradiction.no-version"));
     const { args } = optionsOf(given).get("conclude_candidate") as unknown as {
-      readonly args: (given: object) => { readonly missing?: string; readonly againstOffice?: unknown };
+      readonly args: (given: object) => { readonly missing?: string; readonly version?: string };
     };
-    const { missing, againstOffice } = args({
-      typed: (name: string) => said[name] ?? "",
-      chosen: (name: string) => said[name] ?? null,
-      ticked: (name: string) => said[name] ?? (name === "no-falsifier" ? ["none"] : []),
+    const { missing, version: on } = args({
+      typed: () => "",
+      chosen: () => null,
+      ticked: (name: string) => (name === "no-falsifier" ? ["none"] : []),
     });
-    return missing ?? againstOffice;
+    return missing ?? on;
   };
-  assert.equal(pressed(false, null), null);
-  for (const asked of [true, null]) assert.equal(pressed(asked, null), "screen.contradiction.office-needed");
-  assert.deepEqual(pressed(true, "no"), { against: false });
-  assert.equal(pressed(true, "yes"), "screen.contradiction.office-which-needed", "the office found is not chosen");
-  const found = { "office-found": "ENT-9", "office-did": ["l1"], "office-action": "Ask for the money back." };
-  const unnamed = "screen.contradiction.office-duty-needed";
-  assert.equal(pressed(true, "yes", found), unnamed);
-  assert.equal(pressed(true, "yes", { ...found, "office-duty": ["l1"] }), unnamed, "it isn't said to have applied");
-  const said = { ...found, "office-duty": ["l1"], "office-applied": ["applied"] };
-  assert.deepEqual(pressed(true, "yes", said), {
-    ...{ against: true, office: "ENT-9", duty: ["l1"], applied: true, did: ["l1"], cause: null, effect: null },
-    action: "Ask for the money back.",
-  });
+  assert.equal(pressed([]), "One");
+  assert.equal(pressed([{ in: "claim", words: "violated the rule" }]), "screen.contradiction.version-needed");
 });
 
 // canon:tkdmtt — A record candidate is a duty that cannot be muted and leaves only by resolution

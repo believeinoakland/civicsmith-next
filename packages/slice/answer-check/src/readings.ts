@@ -104,9 +104,10 @@ const isUnsettled = (its: Fields): boolean =>
   isVoid(its) ||
   standsAs(its, (how) => UNSETTLED.test(how)) ||
   (Object.keys(its).some((field) => CLAIMING.test(field)) && standsAs(its, (how) => !SETTLED.test(how)));
-/** The fields in which a thing holds what it asks or supposes, and what it says no longer, not yet or not at all. */
+/** The fields in which a thing holds what it asks or supposes, such as the words by which a question knows its answer
+ *  (`form` of `slice/norm-answers`), and what it says no longer, not yet or not at all. */
 const SUPPOSING =
-  /^(?:hypothes[ie]s|question|questions|asks?|versions?|accounts?|suggest(?:ed|ions?)|history|earlier|former|previous|prior|proposals?|proposed|supposed|draft|drafts|reject(?:ed|ions?)|refus(?:ed|als?)|dismissed|discarded|ruled_out|alternatives?|considered|retracted|withdrawn|superseded|replaced|corrected|removed|disputed|contested|denied|objections?|allegations?|claims?_against)$/u;
+  /^(?:hypothes[ie]s|question|questions|asks?|form|versions?|accounts?|suggest(?:ed|ions?)|history|earlier|former|previous|prior|proposals?|proposed|supposed|draft|drafts|reject(?:ed|ions?)|refus(?:ed|als?)|dismissed|discarded|ruled_out|alternatives?|considered|retracted|withdrawn|superseded|replaced|corrected|removed|disputed|contested|denied|objections?|allegations?|claims?_against)$/u;
 
 /** What a thing says beside one of its fields and is not known to leave it as it is: how the thing stands, and what is
  *  noted of it. */
@@ -265,7 +266,7 @@ type HeldThing = {
 };
 
 /** A stretch of a document's own words, its sentences found once. */
-class Part {
+export class Part {
   readonly document: string;
   readonly address: string;
   readonly words: Formed;
@@ -292,6 +293,7 @@ export class Reading {
   readonly read: ReadInRun;
   #parts: readonly Part[] | null = null;
   #ground: Ground | null = null;
+  #wording: readonly Formed[] | null = null;
   #sources: Sources | null = null;
 
   constructor(read: ReadInRun) {
@@ -319,6 +321,12 @@ export class Reading {
       [this.read.answered],
     );
     return this.#ground;
+  }
+
+  /** Every text of it in the one form, with the capitals it has. */
+  get wording(): readonly Formed[] {
+    this.#wording ??= [...this.parts.map((part) => part.words), ...this.texts.map(formed)];
+    return this.#wording;
   }
 
   /** Every text that the record answered, as it was given. */

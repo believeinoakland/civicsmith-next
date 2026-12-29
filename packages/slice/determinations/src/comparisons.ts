@@ -1,16 +1,19 @@
 // The comparisons held apart, and what becomes of each. An open one is drawn on by a determination, and leaves for the
 // tables that go along with a copy; or it is set aside, for good.
+
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type TableDeclaration, type Transaction } from "@civicsmith/kernel-store";
-import type { WorkProposalId, WorkRequestId } from "@civicsmith/kernel-work";
+import { type DraftId, newDraftId, type WorkProposalId, type WorkRequestId } from "@civicsmith/kernel-work";
+import type { LaidAsked, NormRead } from "@civicsmith/slice-norm-answers";
 import type * as C from "../contract.ts";
+import { type ActOf, readFor } from "./answers.ts";
 import { type Eyes, eyesOn } from "./eyes.ts";
 import { calculationRead } from "./figures.ts";
-import type { DeterminationKept } from "./kept.ts";
-import { normTold } from "./norms.ts";
+import { isGone } from "./gone.ts";
+import type { DeterminationKept, NormKept } from "./kept.ts";
 import { eventGone, notesOf, toldTo } from "./removed.ts";
-import { eventNow, officeNow, sameAct } from "./spelling.ts";
+import { eventNow, normKey, officeNow, sameAct } from "./spelling.ts";
 import { idOf, runIn, type State } from "./state.ts";
 import { COMPARISON, COMPARISON_CONTENT, COMPARISON_USED, COMPARISON_WORDS } from "./tables.ts";
 import { accept, orNullText, readAs, refuse, written } from "./values.ts";
@@ -29,7 +32,14 @@ export type ComparisonKept = {
   readonly by: Actor;
   readonly at: Instant;
   readonly state: ComparisonState;
-  readonly content: C.ComparisonProposal;
+  readonly content: ComparisonContent;
+};
+type Found = C.ComparisonProposal["norms"][number]["found"][number];
+/** What was sent, each thing found with the id of the draft it is where the machine sent it, `null` where a member did. */
+type ComparisonContent = Omit<C.ComparisonProposal, "norms"> & {
+  readonly norms: readonly (Omit<C.ComparisonProposal["norms"][number], "found"> & {
+    readonly found: readonly (Found & { readonly draft: DraftId | null })[];
+  })[];
 };
 /** What was sent goes with what is kept of it: only one that was expunged has none. */
 const comparisonIn = (row: Row): ComparisonKept => ({
@@ -46,26 +56,37 @@ const comparisonNamed = (row: Row) => ({
   proposal: String(row.proposal) as WorkProposalId,
   event: String(row.event),
   office: String(row.office),
-  content: readAs<C.ComparisonProposal>(row.content),
+  content: readAs<ComparisonContent>(row.content),
 });
 
-/** Holds one apart, as it was sent but for each portion, which is spelled as its parsed path. Whose work it is is told by the caller's class. */
+/** Holds one apart, as it was sent but for each portion, which is spelled as its parsed path, and for the id that each
+ *  thing found by the machine gets, by which one that a member lays is told to have begun there. Whose work it is is told by the caller's class. */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export function holdApart(
   state: State,
   tx: Transaction,
   ctx: CallContext,
-  one: Pick<ComparisonKept, "proposal" | "project" | "event" | "office" | "request" | "content">,
+  one: Pick<ComparisonKept, "proposal" | "project" | "event" | "office" | "request"> & {
+    readonly content: C.ComparisonProposal;
+  },
 ): void {
   const machine = ctx.class === "assistant" ? 1 : 0;
+  const draft = () => (machine === 1 ? newDraftId(state.given.randomness) : null);
+  const content: ComparisonContent = {
+    ...one.content,
+    norms: one.content.norms.map((norm) => ({
+      ...norm,
+      found: norm.found.map((found) => ({ ...found, draft: draft() })),
+    })),
+  };
   runIn(
     tx,
     sql`INSERT INTO ${COMPARISON} (proposal, project, event, office, request, machine, by_actor, at, state) VALUES (${one.proposal}, ${one.project}, ${one.event}, ${one.office}, ${one.request}, ${machine}, ${ctx.caller}, ${state.instant()}, 'open')`,
   );
   runIn(
     tx,
-    sql`INSERT INTO ${COMPARISON_WORDS} (proposal, project, content) VALUES (${one.proposal}, ${one.project}, ${written(one.content)})`,
+    sql`INSERT INTO ${COMPARISON_WORDS} (proposal, project, content) VALUES (${one.proposal}, ${one.project}, ${written(content)})`,
   );
 }
 
@@ -108,6 +129,48 @@ export function contentKept(
   }
   return null;
 }
+type NormNamed = Pick<NormKept, "norm" | "portion">;
+/** Every document that something found would lay. */
+function documentsLaidIn(lays: LaidAsked): readonly string[] {
+  if (lays.lays !== "look") return [lays.of.document];
+  return [
+    ...[...lays.listed, ...lays.held.map(({ of }) => of)].map(({ document }) => document),
+    ...lays.terms.map(({ piece }) => piece.document),
+  ];
+}
+/** Whether every document of it is in the record still, so that it may be laid. */
+const isAllHeld = ({ state }: Eyes, lays: LaidAsked): boolean =>
+  documentsLaidIn(lays).every((document) => !isGone(state, document));
+/** By what one thing laid is the same as another, however its kind or its day was given: the passage, or all of a look. */
+const passageOf = (lays: LaidAsked): unknown => (lays.lays === "look" ? lays : [lays.lays, lays.shows]);
+/** What the comparison that a determination drew on found for a question of a norm that nobody laid there yet, as far as
+ *  the call sees every document of it. What of it was laid or left out is no more to be laid, nor what began as it: a look
+ *  that a member changed before they laid it. */
+// canon:n6hchy — Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
+export function foundToLay(eyes: Eyes, kept: DeterminationKept, reads: readonly NormRead[]): readonly C.FoundToLay[] {
+  const row = eyes.state.row(sql`SELECT content FROM ${COMPARISON_CONTENT} WHERE proposal = ${kept.comparison}`);
+  if (row === null) return [];
+  return readAs<ComparisonContent>(row.content).norms.flatMap((one) => {
+    const at = kept.norms.findIndex((its) => normKey(its.norm, its.portion) === normKey(one.norm, one.portion));
+    const norm = kept.norms[at];
+    const read = reads[at];
+    if (norm === undefined || read === undefined || !eyes.sees(norm.norm)) return [];
+    return one.found.flatMap(({ question, lays, draft }) => {
+      const its = read.answers.find((each) => each.question === question);
+      if (its === undefined) return [];
+      const taken = [...its.laid, ...its.leftOut.flatMap(({ what }) => ("laid" in what ? [what.laid] : []))];
+      const same = written(passageOf(lays));
+      const isTaken = taken.some(
+        ({ asLaid, drafted }) =>
+          asLaid !== null && (written(passageOf(asLaid)) === same || (draft !== null && drafted?.draft === draft)),
+      );
+      const isSeen = documentsLaidIn(lays).every((document) => eyes.sees(document));
+      const isLeft = !isTaken && isSeen && isAllHeld(eyes, lays);
+      const drafted = draft === null ? null : { draft, edited: false };
+      return isLeft ? [{ norm: norm.norm, portion: norm.portion, question, lays, drafted }] : [];
+    });
+  });
+}
 type NamedIn = Pick<ComparisonKept, "proposal" | "event" | "office" | "content">;
 function seesAll(eyes: Eyes, { proposal, event, office, content }: NamedIn): boolean {
   const seesCalculation = (id: string): boolean => {
@@ -119,8 +182,9 @@ function seesAll(eyes: Eyes, { proposal, event, office, content }: NamedIn): boo
     eyes.sees(event) &&
     eyes.seesEntity(office) &&
     content.norms.every(
-      ({ norm, rows }) =>
+      ({ norm, rows, found }) =>
         eyes.sees(norm) &&
+        found.every(({ lays }) => documentsLaidIn(lays).every((document) => eyes.sees(document))) &&
         rows.every(
           ({ requires, did }) =>
             eyes.sees(requires.document) &&
@@ -132,7 +196,7 @@ function seesAll(eyes: Eyes, { proposal, event, office, content }: NamedIn): boo
 
 /** One as it is read: what it proposes, as sent, but that a row against a norm that doesn't bind reads below it, and
  *  that a note kept from the call is withheld, which is said. */
-// canon:dwfzth — A machine comparison of an act against a norm never yields a breach, a verdict or a determination
+// canon:dwfzth — An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal
 // canon:rq3rct — Measuring conduct against a norm
 export function comparisonRead(eyes: Eyes, { content, event, office }: ComparisonKept): C.ComparisonShown {
   const { state, ctx } = eyes;
@@ -143,14 +207,19 @@ export function comparisonRead(eyes: Eyes, { content, event, office }: Compariso
     event: eventNow(state, event),
     office: officeNow(state, office),
     norms: content.norms.map((one) => {
-      const told = normTold(state, ctx, one as Parameters<typeof normTold>[2], { event, office });
-      const isBenchmark = told.binds?.answer === "benchmark";
+      const [read = null] = readFor(state, ctx, { project: eyes.project, event, office } as ActOf, [
+        { norm: one.norm as NormNamed["norm"], portion: one.portion as NormNamed["portion"] },
+      ]);
+      const isBenchmark = read?.binds?.answer === "benchmark";
       const rows = one.rows.map((row) => ({
         ...row,
         reading: isBenchmark && row.reading === "diverges" ? ("below_benchmark" as const) : row.reading,
         note: isKept(row) ? null : row.note,
       }));
-      return { ...one, rows, removed: toldTo(eyes, notesOf(told.inForce?.removed, told.binds?.removed)) };
+      const found = one.found
+        .filter(({ lays }) => isAllHeld(eyes, lays))
+        .map(({ question, lays }) => ({ question, lays }));
+      return { ...one, rows, found, removed: toldTo(eyes, notesOf(read?.inForce?.removed, read?.binds?.removed)) };
     }),
     withheld: content.norms.some(({ rows }) => rows.some(isKept)),
     removed: eventGone(eyes, event),

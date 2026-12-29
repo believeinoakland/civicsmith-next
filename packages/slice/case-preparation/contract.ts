@@ -30,7 +30,7 @@
 //   | Reads | When | Leaves it by |
 //   |---|---|---|
 //   | `published` | an edition with this text's digest is in the published record, whether or not it was closed here, and whatever voided it | nothing: the edition's own life is `slice/publication`'s |
-//   | `void` | a void is written here, or `whatMoved` of `slice/case-checks` finds a cause | nothing; a cause found later is added |
+//   | `void` | a void is written here, or `whatMoved` of `slice/case-checks` finds a cause, a release that corrected a list or a calendar its outcomes were worked out by among them | nothing; a cause found later is added |
 //   | `undetermined` | something could not be read, or moved with a bearing on the case that is not worked out yet (`CaseMoved.untold`) | the next read; or its preparer's act (`settlePrepared`), or signing (`recheck`) |
 //   | `held` | otherwise, with no limit of time | any of the above |
 //
@@ -39,6 +39,7 @@
 // the case it is kept until the hold is released, and still no read gives it, but what an expunging removes that goes
 // on under a hold goes (`registerPreparationHolds`). It leaves with no export.
 
+import type { ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
@@ -79,7 +80,14 @@ import type {
   Randomness,
   RangeMalformed,
 } from "@civicsmith/kernel-store";
-import type { CaseFault, CaseNotice, CaseWant, DocumentShown, MovedCause } from "@civicsmith/slice-case-check-forms";
+import type {
+  CaseFault,
+  CaseNotice,
+  CaseWant,
+  DocumentShown,
+  MovedCause,
+  RuleOf,
+} from "@civicsmith/slice-case-check-forms";
 import type { CaseJudged, Checking } from "@civicsmith/slice-case-checks";
 import type { CaseDocument, CaseTooLarge, FindingRole } from "@civicsmith/slice-case-document";
 import type {
@@ -135,6 +143,7 @@ import {
   preparationsResting as preparationsRestingImpl,
   preparationsWorkedAfter as preparationsWorkedAfterImpl,
   preparedCaseSeen as preparedCaseSeenImpl,
+  rulesInCases as rulesInCasesImpl,
 } from "./src/resting.ts";
 import {
   lastLook as lastLookImpl,
@@ -670,7 +679,8 @@ export type FileNotOwed = "file_not_owed";
  *  case file, and what it gives is what the text states: a document that travels whole, its extracted text, the copy of
  *  a photo, of a document a member supplied or of one with something covered, the last with its own text (`coveredText`
  *  of `slice/renditions`), and never its original, a timestamp's token, an archive, a calculation's inputs and
- *  readings, or a workbook's cleaned copy. */
+ *  readings, or a workbook's cleaned copy. The lists and calendars that its rules are worked out by are no evidence, and
+ *  `slice/publication` reads them itself. */
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
@@ -745,14 +755,14 @@ export const heldFindings: (
  *  shows, reads `undetermined` here until a look has written it (`heldMovedAfter` then tells of it), and never `held`;
  *  any other reads `void`, by what lasts of its causes. Internal: it applies no sight, for the package whose record
  *  rests on it. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
 export const heldStateOf: (preparing: Preparing, project: Id<string>, preparation: Id<string>) => HeldState | null =
   heldStateOfImpl;
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns the prepared
  *  cases there that came to be void or published since, in order: a determination on one then reads undetermined until a
  *  member looks again, or moves to the edition. Internal: it applies no sight. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
 export const heldMovedAfter: (
   preparing: Preparing,
@@ -775,7 +785,7 @@ export const heldMovedAfter: (
  *  member only what they see. Asked within another's transaction it writes nothing, so a case void only by how things
  *  stand at that instant counts among them; the reader's `look`, asked before one, writes that void, and the case rests
  *  on nothing from then on. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export const preparationsResting: (preparing: Preparing) => RestingReader = preparationsRestingImpl;
 
@@ -798,6 +808,30 @@ export const preparationsWorkedAfter: (
   }[];
   readonly next: PreparationPosition | null;
 } = preparationsWorkedAfterImpl;
+
+// ---- for the package that keeps actions ----
+
+/** One outcome that a case states, for a package that asks whether one does: of which determination, norm, portion and
+ *  part, `null` for all of the norm; which outcome; and in which case: the newest edition of one published and not
+ *  withdrawn, or a prepared one whose check is held. */
+// canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export type RuleInCase = RuleOf & {
+  readonly part: ListPart | null;
+  readonly reads: OutcomeKind;
+  readonly in: { readonly published: EditionRef } | { readonly held: PreparationId };
+};
+/** Takes the handle, a project and a norm's id, and returns every outcome of that norm that a case states now: each case
+ *  that the team published, whichever project's, by its newest edition, where that isn't withdrawn, and each prepared one
+ *  of that project that is held. Of one held in another project nothing is told, since that would tell of it; one void,
+ *  or of which that can't be told, states nothing, as `heldStateOf` has it; and so does a rule stated without an outcome,
+ *  or named as left out. Another team's case is none of these. It answers at once, writes nothing, and can be asked
+ *  within any transaction. Internal: it applies no sight. */
+// canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+export const rulesInCases: (preparing: Preparing, project: Id<string>, norm: Id<string>) => readonly RuleInCase[] =
+  rulesInCasesImpl;
 
 // ---- for the package that keeps litigation holds ----
 

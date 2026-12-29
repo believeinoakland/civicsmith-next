@@ -1,19 +1,17 @@
-// The contract of `intake/capture`: a document as evidence. It files one, whichever route brought it, and keeps what is
-// stated of it: when, how and by whom each copy arrived, what the copy is worth, how it is weighed, how its source
-// stands, what it was captured for, whom it is limited to and who holds it. The captured files themselves are
-// `intake/captured-files`', whose items that take no handle are passed on here. Three packages stand on it:
-// `intake/gathering` brings documents in, `intake/review` reads them over and releases them, `intake/withholding`
-// limits, redacts and removes them. Capture is unconditional and gives out no content: whether a file may be used is
-// `intake/file-safety`'s to say, and `kernel/record` carries that answer. It lives in the corpus, and every read is
-// answered under the call's sight, but one that says it is internal: that applies no sight, and what it tells is shown
-// to nobody by itself.
+// The contract of `intake/capture`: a document as evidence. It files one, whatever its route, and keeps what is stated
+// of it: when, how and by whom each copy arrived, its worth and weighing, how its source stands, what it was captured
+// for, its limits and its holder. The captured files are `intake/captured-files`', whose items that take no handle are
+// passed on here. Three packages stand on it: `intake/gathering` brings documents in, `intake/review` reads and
+// releases them, `intake/withholding` limits, redacts and removes them. Capture is unconditional and gives out no
+// content: whether a file may be used is `intake/file-safety`'s to say, and `kernel/record` carries that answer. It
+// lives in the corpus. Every read is answered under the call's sight, but one that says it is internal: that applies
+// none, and what it tells is shown to nobody by itself.
 //
-// **The family's rule.** An item that takes `CaptureHold` is for those three packages alone and is internal, but where it
-// takes a call's context and says that it applies its sight. One that takes a transaction joins the caller's, open in the
-// corpus, with capture's own store handle, and awaits nothing. It refuses before it writes, so that after a refusal the
-// caller may go on and commit; and what it wrote goes with the caller's transaction where that is undone. Given a
-// document that is not held, or that doesn't stand as the item asks, it throws. Once such a transaction has committed
-// the caller calls `armCapture`.
+// **The family's rule.** An item that takes `CaptureHold` is internal, for those three packages alone, unless it takes
+// a call's context and says that it applies its sight. One that takes a transaction joins the caller's, open in the
+// corpus, with capture's own store handle, and awaits nothing. It refuses before it writes, so after a refusal the
+// caller may go on and commit; what it wrote is undone with the caller's transaction. It throws for a document that
+// isn't held, or doesn't stand as the item asks. Once such a transaction has committed the caller calls `armCapture`.
 
 import type { PageRefusal, PartReason } from "@civicsmith/found-html-capture";
 import type { Redacted } from "@civicsmith/found-redaction";
@@ -297,13 +295,13 @@ export const startCapture: (
   { readonly package?: string; readonly packageCode?: string }
 > = startCaptureImpl;
 
-/** Takes the hold, one of the three packages and what arms the alarm for that one's consumers, and registers it; each
- *  package has one, and a second replaces none: it throws. */
+/** Takes the hold, one of the three packages and what arms the alarm for that one's consumers, and registers it; a
+ *  second for one of them throws. */
 export const registerWake: (hold: CaptureHold, owner: PackageName, wake: () => Promise<void>) => void =
   registerWakeImpl;
 /** Takes the handle, and leaves the alarm armed at what the consumers want of `intake/captured-files`, of
  *  `intake/attestations` (`armAttestations`) and of the three packages above this one (`registerWake`). Called, in no
- *  transaction, once one has committed that filed, limited, opened, cut or removed anything. Work never armed for is
+ *  transaction, once one has committed that filed, limited, shared, opened, cut or removed anything. Work never armed for is
  *  still found at the next start, at the next firing, or at a request. */
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
 export const armCapture: (capturing: Capturing) => Promise<void> = armCaptureImpl;
@@ -364,9 +362,8 @@ export type PurposeUnknown = "purpose_unknown";
 /** The longest words a member writes with any act here, in characters, but for a reason that `REASON_MAX` bounds. */
 export const WORDS_MAX: 2000 = WORDS_MAXImpl;
 
-/** The longest reason, in characters, for opening a document to the team, limiting one to projects, releasing one or
- *  retiring one (`openToTeam`, `limitToProjects` of `intake/withholding`, `releaseDocuments`, `retireDocument` of
- *  `intake/review`). The record keeps it as one line. */
+/** The longest reason, in characters, for `openToTeam` and `limitToProjects` of `intake/withholding`, and for
+ *  `releaseDocuments` and `retireDocument` of `intake/review`. The record keeps it as one line. */
 export const REASON_MAX: 500 = REASON_MAXImpl;
 
 /** Words are blank or longer than `WORDS_MAX`; or a reason that `REASON_MAX` bounds is longer than that, or of more
@@ -583,10 +580,10 @@ export type Captured = {
  *  that holds them, with no new document. `confirmed` says how: the same bytes arrived, or the source answered that
  *  what it holds is unchanged and served none.
  *
- *  An arrival is a second sighting only where it and the document are both open to the team, or are limited to the same
+ *  An arrival is a second sighting only where both are open to the team, or limited to the same
  *  projects and were brought in by the same member. Otherwise an observation would tell some of the document's readers
- *  who gave the material, or keep it from those it was brought in for: it is filed as a document of its own, as though
- *  the bytes were new.
+ *  who gave the material, or keep it from those it was brought in for: it is a document of its own, as though the bytes
+ *  were new.
  *
  *  `arrival` names this sighting, and never an earlier one: `null` where the act filed none, having only found the
  *  document that was there already (`DocumentFiling.heldOpenly`; `fileOnItsOwn` and `admitRegisterPart` of
@@ -598,7 +595,7 @@ export type Captured = {
 // canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
 // canon:s4ekap — Byte-identical content is corroboration on the one entry, never a second review item
 // canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type AlreadyHeld = {
   readonly outcome: "already_held";
   readonly document: InformationId;
@@ -641,24 +638,23 @@ export type CapturePage<T> = { readonly items: readonly T[]; readonly next: stri
 export type PublicNotLimited = "public_not_limited";
 
 /** Why material cannot be limited to the projects named. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type LimitRefused =
   PublicNotLimited | RestrictionMalformed | RestrictionUnseen | RestrictionNotProject | ProjectsUnreadable;
 
-/** Material was to be limited whose bytes the record already holds open to the whole team, so limiting them would
+/** Material was to be limited whose bytes the record already holds openly, so limiting them would
  *  protect nothing, and an arrival recorded there would show the team who gave them. Nothing was recorded. The items
  *  name the document. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type HeldOpenly = "held_openly";
 
 /** The file is a letter the team sent, limited to projects, as it was before it gave way (`replaceFile`). A member who
  *  gives or pulls the file, or makes a document of a page's part or a redacted copy, in a call of their own, is told so
- *  where they may see the letter, whatever readers they name: nothing was recorded, and the items name the letter. One
- *  who can't see it is told nothing, and the file is filed as though the letter weren't there. So is what comes with no
- *  member there to be told: of an archive, a register or an imported case, or fetched for a request, which a later call
- *  may file. Only where that is limited to the letter's own projects is it answered as the letter's (`AlreadyHeld`),
- *  with no arrival, and not kept. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+ *  where they may see the letter, whatever readers they name: nothing was recorded, and the items name it. For one who
+ *  can't, the file is filed as though the letter weren't there. So is what comes with no member to be told: of an
+ *  archive, a register or an imported case, or fetched for a request, which a later call may file. Only where that is
+ *  limited to the letter's own projects is it answered as the letter's (`AlreadyHeld`), unkept, with no arrival. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type LetterAsSent = "letter_as_sent";
 
@@ -748,9 +744,8 @@ export const documentsAt: (capturing: Capturing, address: string) => readonly In
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the documents of which
  *  something changed by no write to their bundle: a name or an address cut back, or that of an archive a file was cut
  *  from or of a document a redacted copy was made from, which their receipts hold; a new word on how the source stands;
- *  a second sighting; a setting aside or a restoring; and those limited to projects or opened to the team since they were
- *  taken in, which the record's own feed says too, with every other change. A document stands once, at its last change.
- *  A reader keeps its own position. Internal. */
+ *  a second sighting; a setting aside or a restoring; and those limited to projects, shared with more or opened
+ *  to the team since they were taken in, which the record's own feed says too. A document stands once, at its last change. A reader keeps its own position. Internal. */
 // canon:g38qjw — The change feed is emitted from the first version
 export const factsChanged: (
   capturing: Capturing,
@@ -763,7 +758,7 @@ export const factsChanged: (
 
 /** Takes the handle, an address and an instant, and returns whether a document held at that address came by a member's
  *  own act made since: naming the address, there and then or for later, or bringing in a file they say is from there.
- *  An act is dated when it was asked (`DocumentFiling.asked`), so what was asked for before and captured since is none;
+ *  An act is dated when it was asked (`DocumentFiling.asked`), so what was asked for before is none;
  *  nor is anything an assistant's run, a sweep, a watch, a named request or something followed brought in. Internal. */
 export const broughtByMember: (capturing: Capturing, address: string, since: Instant) => boolean = broughtByMemberImpl;
 
@@ -1207,7 +1202,7 @@ export const addressSaid: (
 ) => "whole" | "cut" | "elsewhere" | null = addressSaidImpl;
 /** Takes the hold, a position to read after (`null` for the start) and a limit, and returns the documents for which
  *  what is made of them is to be made, or judged, anew, each at its last such change: its files' use was judged
- *  (`useJudged`), a second sighting of it came, it was limited or opened, more of its page came (`markDue`), or a
+ *  (`useJudged`), a second sighting of it came, it was limited, shared or opened, more of its page came (`markDue`), or a
  *  team's copy was put back. A reader keeps its own position. */
 export const documentsDue: (
   hold: CaptureHold,
@@ -1260,7 +1255,7 @@ export const setDocumentEdge: (
 /** Takes the hold, the open transaction, the call's context, a kind of edge and a document that the call sees, and
  *  withdraws, as the system's own act, each edge of that kind that the system wrote to it, whether or not the call sees
  *  the document it leads from. One that a member's own write made or altered stays. It tells nothing of what there was. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:gse9ge — Retirement is refused while a live edge cites the item
 export const withdrawLinks: (
   hold: CaptureHold,
@@ -1311,7 +1306,7 @@ export const limitedSeen: (
  *  `RestrictionCited` where the record holds an edge to one of them from outside those projects, the items naming what
  *  the caller may see. By the family's rule: all else that stands in the way is `intake/withholding`'s to have
  *  judged. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const limitDocuments: (
   hold: CaptureHold,
   tx: Transaction,
@@ -1320,15 +1315,17 @@ export const limitDocuments: (
   projects: readonly Id<string>[],
   reason: string,
 ) => Outcome<true, LimitRefused | RestrictionCited> = limitDocumentsImpl;
-/** Takes the hold, the open transaction, the context of the caller's own call, limited documents that the caller holds
- *  and why, and opens them to the team. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+/** Takes the hold, the open transaction, the context of the caller's own call, limited documents that the caller holds,
+ *  why, and projects: whose members see them from then on too; or `null`, which opens them to the team. An empty list
+ *  throws. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const openDocuments: (
   hold: CaptureHold,
   tx: Transaction,
   ctx: CallContext,
   documents: readonly Id<string>[],
   reason: string,
+  to: readonly Id<string>[] | null,
 ) => void = openDocumentsImpl;
 /** Takes the hold, the open transaction, the context of the caller's own call, limited documents that the caller holds,
  *  a member and why, and makes that member their holder. */
@@ -1368,8 +1365,8 @@ export type FileReplaced = {
  *  document's bundle before this one; and what cites the document is flagged. The digest that came stays (`cameAs`),
  *  and by it what is attested of the document; the copy has a receipt of its own, which states that digest. The same
  *  bytes brought in again are not kept, and are answered as though an open document held them still (`AlreadyHeld`,
- *  `HeldOpenly`); of a limited one, as `LetterAsSent` says. The copy brought in again is a second sighting of no letter
- *  that was sent: it has no receipt, betters no letter, and is owed no attestation; who gave it is kept once a member
+ *  `HeldOpenly`); of a limited one, as `LetterAsSent` says. The copy brought in again is a sighting of no letter
+ *  sent: it has no receipt, betters no letter, and is owed no attestation; who gave it is kept once a member
  *  states it (`recordGiver` of `intake/sources`). Of a copy that gives way in its turn nothing stays, its digest
  *  neither. The copy waits for its verdict as any file does. `removePassage` of `intake/withholding` alone calls it, and
  *  has seen that the hold lets it, and that the document is a letter the team sent: of nothing else may the digest
@@ -1502,7 +1499,7 @@ export const arrivalsOf: (capturing: Capturing, document: Id<string>) => readonl
  *  whoever takes the only arrival for the one that was meant asks this too, and tells of such a document to nobody who
  *  may not see it. Internal. */
 // canon:d5fzkw — Source and disclosure
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const arrivalsUntold: (capturing: Capturing, document: Id<string>) => readonly InformationId[] =
   arrivalsUntoldImpl;
 

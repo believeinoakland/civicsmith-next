@@ -11,6 +11,7 @@
 // alone, and none says who a source or an unnamed member is, why a timestamp may not be shown, or that a member has left.
 // `slice/case-checks`, which alone finds them, keeps to it.
 
+import type { ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { ReceivedLetter } from "@civicsmith/intake-capture";
 import type { AsData, HoldRelease } from "@civicsmith/intake-file-safety";
 import type { Shown } from "@civicsmith/intake-sources";
@@ -21,8 +22,8 @@ import type { Axis, FrozenStrength } from "@civicsmith/slice-basis";
 import type { DebtStands } from "@civicsmith/slice-bias";
 import type { FindingRole, MachineDraft } from "@civicsmith/slice-case-document";
 import type { EntryKey } from "@civicsmith/slice-case-drafts";
-import type { AsShown, CreditedFor, Lacking, LeavesOut } from "@civicsmith/slice-case-evidence";
-import type { CaseDay, HomeDetail, ShownGenuine, StandardAccess } from "@civicsmith/slice-case-facts";
+import type { AsShown, CannotCarry, CreditedFor, Lacking, LeavesOut } from "@civicsmith/slice-case-evidence";
+import type { CaseDay, HomeDetail, ShownGenuine, StandardAccess, WhyNoneStated } from "@civicsmith/slice-case-facts";
 import type {
   CheckFault,
   DocumentCheck,
@@ -50,6 +51,14 @@ import {
 } from "./src/checked.ts";
 
 // ---- the checks ----
+
+/** One rule of a determination: by the determination's id, the norm, and the portion, `null` for the whole. */
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
+export type RuleOf = {
+  readonly determination: Id<string>;
+  readonly norm: Id<string>;
+  readonly portion: string | null;
+};
 
 /** Which owner acknowledged something, and when. */
 // canon:kz6rn4 — The disclosure is stated and attributed
@@ -172,7 +181,8 @@ export type Wanted =
   // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
   // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
   | { readonly want: "cover"; readonly document: Id<string>; readonly why: AsData<CoverUnmade> }
-  /** The copy of a photo, of a document a member supplied or of one in which something is covered is still being made. */
+  /** The copy of a photo, of a document a member supplied or of one in which something is covered is still being made; or
+   *  what keeps the file back, or the archive it was cut from, will pass, such as a scan that is under way. */
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   | { readonly want: "copy"; readonly document: Id<string> }
   /** No copy can be made of a photo, whatever finding rests on it, or of a document a member supplied that a relied-on
@@ -258,7 +268,7 @@ export type Wanted =
   // canon:8ghvb1 — Undetermined is a first-class answer
   | { readonly want: "readable"; readonly part: EvidencePart }
   /** The draft holds commentary or narrative, or a sentence framed under a declared bias, which no case carries. */
-  // canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+  // canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
   // canon:vkwbhb — Framing under a bias statement stays in drafts and working products
   | { readonly want: "factual_only" }
   /** The team has no public address yet, which every case gives as its point of contact. */
@@ -304,7 +314,8 @@ export type MovedCause =
   /** A photo's marks, a document's copy, or a member's word on what is covered or is a person's changed; or something was
    *  left out for the hour it tells, or put back. */
   | "copy_lapsed"
-  /** A document, a question or a comment it states was removed, or a document taken out of use. */
+  /** A document, a question or a comment it states was removed, or a document was taken out of use; or a member limited to
+   *  named projects one that a rule alone brings. */
   | "material_removed"
   /** A member chose another level of credit. */
   | "credit_changed"
@@ -325,10 +336,12 @@ export type MovedCause =
   | "register_changed"
   /** The team's outward acts, or the risk class a member stated, changed. */
   | "actions_changed"
-  /** A determination on a finding of the case was made or replaced, or came to read undetermined or live; or an outcome
-   *  was carried to the case, withdrawn, or came to hold or not to. One that waits for a held case to be published
-   *  changes nothing until it waits no more. */
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  /** A determination on a finding of the case was made or replaced, or came to read undetermined or live; something that
+   *  an outcome it states was worked out from changed, or a release corrected the list or the calendar it was worked out
+   *  by; what shows how a rule stood, or when the act was, may be published no more; or an outcome was carried to the
+   *  case, withdrawn, or came to hold or not to. One that waits for a held case to be published changes nothing until it
+   *  waits no more. */
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   | "determination_changed"
   | "edition_overtaken"
   | "material_deleted"
@@ -350,7 +363,8 @@ export type MovedCause =
  *    origin, and a connection or an occurrence that a leg rests on.
  *  - `now`: by how the thing stands at each look, read at once and without a caller, since its owner tells of no
  *    change: a stake, the counsel mark, a withdrawal that waits, what the published record would refuse
- *    (`foreseeEdition` of `slice/publication`), whether a comment's words or a reader's name were expunged
+ *    (`foreseeEdition` of `slice/publication`), whether the lists and calendars it names are still shipped (`ruleFiles`
+ *    there), whether a document that only shows how a rule stood was limited to projects, whether a comment's words or a reader's name were expunged
  *    (`saidExpunged` of `slice/review-copies`), whether whoever prepared the case is an owner still and may see what it
  *    states, and the basis and cites of each person it names (`draftHeld` of `slice/case-drafts`). Of a thing not open
  *    to every member the case keeps which projects open it: it is seen by whoever has joined one, or, of a question,
@@ -388,7 +402,7 @@ export type CheckedLine<W, V, T, A = "now", L = true> = {
 };
 
 type CheckRow = CheckedLine<Wanted["want"][], MovedCause[], MoveTold[], "now" | "prepared", boolean>;
-type CheckTable = Readonly<Record<RecordCheck | "not_publishable", CheckRow>> &
+type CheckTable = Readonly<Record<RecordCheck | StatedCheck | "not_publishable", CheckRow>> &
   Readonly<Partial<Record<DocumentCheck, CheckRow>>>;
 
 /** The table itself, where every cause and every want but an unreadable part stands in some row; else nothing. */
@@ -401,7 +415,8 @@ type EachOnce<T extends CheckTable> = {
   : never;
 
 /** The one table of the checks. Every function that judges a case goes by it, and a check, a cause or a want that lacks
- *  in it does not compile. A row with no cause is judged of the moment and the words the case was prepared with, and so
+ *  in it does not compile. `determination_overstated` is a check both of what the case states of rules and of its
+ *  document, and has one row. `words_accuse` is told by the look alone, since a release may add a word. A row with no cause is judged of the moment and the words the case was prepared with, and so
  *  is what was lacking to confirm a document: something that came since makes no case untrue. */
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -445,8 +460,17 @@ export const CHECKED: EachOnce<{
   readonly extract_misstated: CheckedLine<[], ["register_changed"], ["rows"]>;
   readonly calculation_misstated: CheckedLine<["calculation_stated"], ["calculation_changed"], ["pinned"]>;
   readonly actions_misstated: CheckedLine<[], ["actions_changed"], ["outward_acts"]>;
-  readonly determination_misstated: CheckedLine<[], ["determination_changed"], ["determinations"]>;
+  readonly determination_misstated: CheckedLine<
+    [],
+    ["determination_changed"],
+    ["determinations", "file_use", "removals", "now"]
+  >;
   readonly outcome_misstated: CheckedLine<[], ["determination_changed"], ["determinations"]>;
+  readonly determination_overstated: CheckedLine<[], ["determination_changed"], ["determinations", "now"]>;
+  readonly rule_words_differ: CheckedLine<[], ["determination_changed"], ["determinations", "now"], "now", false>;
+  readonly answer_words_differ: CheckedLine<[], ["determination_changed"], ["determinations", "pinned"], "now", false>;
+  readonly list_not_ours: CheckedLine<[], ["determination_changed"], ["determinations", "now"]>;
+  readonly words_accuse: CheckedLine<[], ["check_fails"], ["now"]>;
   readonly lens_misstated: CheckedLine<[], ["lens_changed"], ["lens"]>;
   readonly searched_misstated: CheckedLine<[], [], [], "prepared", false>;
   readonly machine_drafts_misstated: CheckedLine<[], [], [], "prepared", false>;
@@ -509,12 +533,13 @@ export const WANTED_AS: {
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const UNREAD_AS: Readonly<Record<EvidencePart, DocumentCheck | RecordCheck>> = UNREAD_ASImpl;
 
-/** For each check that needs the record, the causes a held case is void by once it would fail, read from `CHECKED`. Every
+/** For each check that needs the record, and each of what the case states of rules, the causes a held case is void by once
+ *  it would fail, read from `CHECKED`. Every
  *  check a second judging could refuse has one, so no case that signing would refuse is told as held. A want that comes
  *  to be is a cause by its check; a part that can't be read is `undetermined`. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
-export const CHECK_VOIDS: { readonly [C in RecordCheck]: (typeof CHECKED)[C]["voids"] } = CHECK_VOIDSImpl;
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+export const CHECK_VOIDS: { readonly [C in RecordCheck | StatedCheck]: (typeof CHECKED)[C]["voids"] } = CHECK_VOIDSImpl;
 
 /** Something in the case only a reader can judge, where a source is unnamed: whether its words tell the hour or the day
  *  the source's material came in, or who they are; and whether what is said to show their document genuine is independent
@@ -552,13 +577,44 @@ export type RestsOnLeft =
   | { readonly timelineOf: EntityId }
   | Waiting;
 
+/** What stands behind the reason that a case gives for stating no outcome of a rule (`rule_held_by`), for those of its
+ *  owners who may see all that is named; the first that holds.
+ *  - `words_unread`: the rule's words can't be read inside the team either; `words_not_given`: they may not be published.
+ *  - `reason_gone`: the words of a reason for leaving something out of these questions were expunged. It is laid again and
+ *    left out anew.
+ *  - `not_publishable`: what is stated inside can't be published. `cannotGo` has each document that counts for this rule
+ *    and can't go, with why, `source_unnamed` where its source is withheld and the case doesn't carry it, so that it
+ *    couldn't say so, `covered` where the words that travel don't hold or don't come to the same, though which of
+ *    them stands in the way isn't told; `unread`, each tied to the act that nobody laid or left out; and `held`, each
+ *    question that a removal holds, `""` standing for the act's days or how the rule stood, with whether what went was
+ *    removed for good (`gone`) or is only out of use or limited since. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+// canon:tnxf4b — The removal of cited material is never silent
+export type RuleUnstated =
+  | { readonly is: "words_unread" | "words_not_given" }
+  | { readonly is: "reason_gone"; readonly questions: readonly string[] }
+  | {
+      readonly is: "not_publishable";
+      readonly cannotGo: readonly {
+        readonly document: Id<string>;
+        readonly why:
+          | Exclude<CannotCarry, "not_told">
+          | "source_unnamed"
+          | "not_included"
+          | "deleted_for_cause"
+          | "covered";
+      }[];
+      readonly unread: readonly Id<string>[];
+      readonly held: readonly { readonly question: string; readonly gone: boolean }[];
+    };
+
 /** Something an owner is shown before they prepare and before they sign, which refuses nothing. */
 export type CaseNotice =
   /** The case republishes these documents in full; whether it may, copyright included, is the team's to judge. */
   // canon:yrg26k — The publishing warning says the case republishes these documents in full, and that judging whether it may is the team's
   | { readonly notice: "republishes"; readonly documents: readonly Id<string>[] }
   /** Something of a person is covered in this document: what; what its copy leaves out besides; whether it may show words
-   *  that nobody could read; whether the document's own address, or an archive's copy, which the case gives, still shows
+   *  that nobody could read; whether an address it came from, or an archive's copy that the case gives, still shows
    *  the whole to anyone; and whether an edition already published states the document's own fingerprint unsealed, by
    *  which what is covered may be found by trying. */
   // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
@@ -698,12 +754,81 @@ export type CaseNotice =
     }
   /** A determination on a finding of this case reads undetermined, so the case leaves it out; a member looks at it
    *  again first if it is to stand there. */
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   | { readonly notice: "determination_left_out"; readonly determination: Id<string> }
-  /** An outcome a member carried to this case holds no more, so the case leaves it out until whoever carried it
-   *  withdraws it or it holds again; by the act that carried it. */
+  /** An outcome that a member carried to this case is left out, by the act that carried it: it holds no more (`over`),
+   *  until whoever carried it withdraws it or it holds again; or the case doesn't state that the rule was not followed, or,
+   *  of a cure, that the later act followed it on every part that was broken (`breach_not_stated`), and it stays carried: so it is too where the owners
+   *  put that rule into no case, since an outcome brings none in by itself. That what showed it was removed for good is
+   *  told by `shown_no_more`. */
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-  | { readonly notice: "outcome_left_out"; readonly carried: string }
+  | { readonly notice: "outcome_left_out"; readonly carried: string; readonly why: "over" | "breach_not_stated" }
+  /** Of this rule the case says that no outcome is stated, and gives this reason, which could point to a source; or it has
+   *  no list, and the case says that its words are not given, which they may not be. The owners publish with it, or take
+   *  the rule out of the draft and publish the facts alone. It is told alike to each of them, and never what is behind it,
+   *  nor that anything is out of sight. One that only waits for something wanted has none. */
+  // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+  | ({ readonly notice: "rule_not_stated"; readonly none: WhyNoneStated } & RuleOf)
+  /** What stands behind that reason, for who may see all of it, as it went too. To any other nothing is told, not even that
+   *  there is more. */
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  | ({ readonly notice: "rule_held_by"; readonly why: RuleUnstated } & RuleOf)
+  /** A rule that the owners put into the case isn't in it: another determination took this one's place, and is chosen in
+   *  its stead if that is to be said (`replaced`); or it rests on no finding that this case or an earlier edition states
+   *  and no outcome carried names it, or the determination sets the act beside no such rule (`not_of_case`). */
+  // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+  | ({ readonly notice: "rule_not_given"; readonly why: "replaced" | "not_of_case" } & RuleOf)
+  /** The case says that something which points the other way was left out, and not what: that can't be published, and the
+   *  sentence could point to a source. It is told alike to each owner, and names no rule. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  | { readonly notice: "left_out_others" }
+  /** A rule that the owners left out though it points the other way: named in the case (`named`), or behind the sentence
+   *  that something was left out; with the part of it that the outcome speaks of, `null` for all of it. The second is told
+   *  only to who may see all that its outcome was worked out from. */
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  | ({ readonly notice: "left_out_against"; readonly named: boolean; readonly part: ListPart | null } & RuleOf)
+  /** The newest earlier edition that stated an outcome of this act and of this `part` of this rule, `null` for all of it,
+   *  gave another: which edition, what it said, and what this one says, `null` for no outcome of that part, as where the
+   *  owners left the rule out or its list asks about another now; the determination is then the one that edition names. Where both say one the page tells it (`before` of `CaseRule` of `slice/case-document`); where
+   *  this one says none it doesn't, and whoever reads both will see it. */
+  // canon:kjhgd2 — Every edition after the first states what changed in it, and why
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  | ({
+      readonly notice: "rule_reads_otherwise";
+      readonly part: ListPart | null;
+      readonly last: EditionRef;
+      readonly read: OutcomeKind;
+      readonly reads: OutcomeKind | null;
+    } & RuleOf)
+  /** These were left out of a question of this rule, the copy itself having found that they are so, and the case doesn't
+   *  mention them, since it carries them for nothing else. */
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  | ({
+      readonly notice: "left_out_unmentioned";
+      readonly documents: readonly { readonly question: string; readonly document: Id<string> }[];
+    } & RuleOf)
+  /** These go into the case only because an outcome is worked out from them: no finding cites them. */
+  // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+  // canon:yrg26k — The publishing warning says the case republishes these documents in full, and that judging whether it may is the team's
+  | { readonly notice: "brought_by_rules"; readonly documents: readonly Id<string>[] }
+  /** What showed this was removed for good since, and nothing else that the record holds shows it, so the case leaves it
+   *  out: an `act`, and with it the whole determination; its `cause`, which then reads as not established; or an outcome,
+   *  by the act that carried it. Another document that shows it can be brought in. What is named is something this call may
+   *  see, and what went is kept from nobody who may. A published edition stays as it is. */
+  // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
+  // canon:tnxf4b — The removal of cited material is never silent
+  | {
+      readonly notice: "shown_no_more";
+      readonly of:
+        | { readonly determination: Id<string>; readonly what: "act" | "cause" }
+        | { readonly carried: string };
+    }
+  /** A member stated why the act fell short, and the case says that the cause is not established: a rule was not followed in
+   *  it, and nothing that the case carries shows that cause, though the record holds what does. A finding that cites it
+   *  brings it in. */
+  // canon:nh6ewp — The published form of an obligation-against-act finding
+  | { readonly notice: "cause_not_shown"; readonly determination: Id<string> }
   /** A determination, or an outcome a member carried to this case, rests on a finding checked and held and not yet
    *  published, of this case or another, so this edition leaves it out and the one after its publication may state it;
    *  by the determination's id, or by the act that carried the outcome. Which case that is is not said. */

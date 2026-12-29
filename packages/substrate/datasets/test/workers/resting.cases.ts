@@ -100,7 +100,7 @@ async function held(w: World, n: number, over: Record<string, unknown> = {}) {
 }
 
 export const Cases = casesObject({
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a table goes with its document alone, and stays where another document shows it whole": async (s) => {
     const w = await world(s);
     const one = await held(w, 1);
@@ -112,7 +112,7 @@ export const Cases = casesObject({
     assert.equal(standing(w, one.document, { table: "0".repeat(64) as TableKey }), "hidden", "one not held");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
   "what a project not named made rests on the document, and what a hidden one that is named made does not": async (
     s,
@@ -127,7 +127,7 @@ export const Cases = casesObject({
     assert.equal(standing(w, one.document, { draw: drawn.key }), "goes", "a project anybody may learn of shows it");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
   "a set rests on each document it holds, and a draw on its set's and on a visit's testimony and exhibits": async (
     s,
@@ -163,7 +163,7 @@ export const Cases = casesObject({
     assert.deepEqual([resting(w, testimony), how(testimony, drawn.key)], [[], "hidden"], "nobody outside sees it now");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:8ghvb1 — Undetermined is a first-class answer
   "a frozen table of uses rests on each event, and nothing is told where how one stands can't be": async (s) => {
     const w = await world(s);
@@ -189,7 +189,7 @@ export const Cases = casesObject({
     assert.deepEqual([over(uses.table.key), over(told.table.key)], ["loses", "goes"]);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
   "a table resolved through a crosswalk rests on the crosswalk's document": async (s) => {
     const w = await world(s);
@@ -219,7 +219,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, walk.document), [], "another document shows the crosswalk whole");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "a table rests on the document by which whoever sees it is told how settled it is, and not on an earlier one": async (
     s,
@@ -241,7 +241,7 @@ export const Cases = casesObject({
     assert.deepEqual([resting(w, first), resting(w, last)], [[], [key]]);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "an ingest goes with the table it writes from, and rests with it where another project made it": async (s) => {
     const w = await world(s);
     for (const number of ["V-100", "V-999"])

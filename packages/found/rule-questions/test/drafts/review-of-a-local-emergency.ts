@@ -128,6 +128,7 @@ export const reviewOfALocalEmergency: rq.RuleList = {
   ...NOT_YET_READ,
   list: "ca-review-of-a-local-emergency",
   rule: lawText(CITED, "Review of a local emergency, every 60 days", EMERGENCY_REVIEW, "2019-01-01"),
+  part: null,
   laws: [
     {
       law: PROCLAIMED,

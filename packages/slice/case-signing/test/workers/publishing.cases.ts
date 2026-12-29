@@ -19,6 +19,7 @@ import {
   left,
   named,
   paper,
+  pause,
   prepared,
   signed,
   storeStands,
@@ -249,6 +250,8 @@ export const Cases = casesObject({
     const lives = await toSign(w, live);
     storeStands(w, false);
     const { stamp } = await w.done("ann", C.signCase, lives);
+    // Each step ends what it stored: starting again and putting back would else be one write, too long for a slow machine.
+    await pause();
     const taken = takeCopy(store as never, state, w.store, C.CASE_SIGNING_PACKAGE.name);
     // No signature over what is not public leaves, nor how far its files were carried; and what tells of a source, or in
     // which session, only to those who administer.
@@ -262,9 +265,12 @@ export const Cases = casesObject({
       assert.equal(classes[name], "administrators_only");
 
     await state.storage.deleteAll();
+    await pause();
     const again = world(state, env);
     await again.ready();
+    await pause();
     putBack(store as never, again.store, C.CASE_SIGNING_PACKAGE.name, taken);
+    await pause();
     rebuilt(casePreparationRebuild(preparationOf(again)));
     rebuilt(C.caseSigningRebuild(signingOf(again)));
     assert.ok(left(again) > 0, "what follows the edition that is out is owed again");

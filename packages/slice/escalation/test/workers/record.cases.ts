@@ -1,15 +1,20 @@
 import assert from "node:assert/strict";
+import { newDraftId } from "@civicsmith/kernel-work";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { id, MINE, SCHEDULER, TIPS } from "@civicsmith/world";
 import {
+  answerStage,
+  attachAction,
   beforeEscalating,
   changePursuit,
   declineToEscalate,
   ESCALATION_PACKAGE,
   type EscalationAct,
   type EscalationPage,
+  endEscalation,
   escalationHistory,
   escalations,
+  evaluateResponse,
   expungeFromEscalation,
   openEscalation,
   takeUpEscalation,
@@ -48,11 +53,8 @@ export const Cases = casesObject({
       assert.deepEqual([before.facts?.norms.length, before.facts?.actions, before.facts?.withheld], [2, [], false]);
       await w.done("ann", declineToEscalate, { determination, reason: wrote("The budget comes first.") });
       assert.equal(await whether(), "declined");
-      const draft = before.facts?.draft;
-      assert.ok(draft);
-      const drafted = { words: "It broke two rules.", drafted: { draft, edited: true } };
-      const { escalation } = await w.done("ann", openEscalation, { determination, reason: drafted });
-      assert.deepEqual([escalation.why.words, escalation.why.drafted], [drafted.words, drafted.drafted]);
+      const { escalation } = await w.done("ann", openEscalation, { determination, reason: WHY });
+      assert.deepEqual([escalation.why.words, escalation.why.drafted], [WHY.words, null]);
       assert.equal(await whether(), "escalated");
       assert.equal(await both("bo", determination), "already_escalated");
       const declines = await w.done("bo", whetherEscalated, { determination });
@@ -73,6 +75,35 @@ export const Cases = casesObject({
       const none = await w.done("ann", beforeEscalating, { determination: anew });
       assert.deepEqual([none.refusedFor, none.facts], [["not_a_breach", "already_escalated"], null]);
     },
+
+  // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+  // canon:dfk3b4 — Whether a draft is a justification is decided by the field it is for, not by the kind of draft
+  "no reason is taken that has the mark of a machine's draft, whatever a member does to an escalation": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { determination } = await breach(w);
+    const one = await open(w, determination);
+    const reason = {
+      words: "It broke two rules.",
+      drafted: { draft: newDraftId(w.randomness), edited: true },
+    } as never;
+    const { escalation, seen } = one;
+    const asked = { escalation, seen, reason };
+    assert.deepEqual(
+      [
+        await w.refused("ann", openEscalation, { determination, reason }),
+        await w.refused("ann", declineToEscalate, { determination, reason }),
+        await w.refused("ann", changePursuit, { ...asked, change: "stop" }),
+        await w.refused("ann", endEscalation, { ...asked, ending: "no_breach" }),
+        await w.refused("ann", answerStage, { ...asked, answer: "advance", to: "notification" }),
+        await w.refused("ann", evaluateResponse, { ...asked, found: "none", responses: [] }),
+        await w.refused("ann", attachAction, { ...{ escalation, action: "x", purpose: null, norms: [] }, reason }),
+      ],
+      Array(7).fill("arguments_malformed"),
+    );
+  },
 
   // canon:maxbp9 — Nothing the machine writes moves an escalation, and every escalation act is kept with who, when and why, never edited
   // canon:149fhq — Any member who can see an item may take it up by one act, which routes its to-dos to them

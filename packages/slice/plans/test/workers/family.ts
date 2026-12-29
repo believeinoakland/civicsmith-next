@@ -1,5 +1,6 @@
 // What a plan reads of the packages of actions, and of those above them, started once for a world over what
 // `tools/world-actions` starts beneath them.
+
 import type { CustodyReader } from "@civicsmith/kernel-authority";
 import { ACTION_ITEMS, ACTION_PACKAGE, startActions } from "@civicsmith/slice-action";
 import {
@@ -46,6 +47,7 @@ import { acquiringOf, interpretingOf, textKeepingOf } from "@civicsmith/world/in
 import { captureFamilyOf } from "@civicsmith/world/intake-capture";
 import { fetchingOf } from "@civicsmith/world/intake-fetch";
 import { safetyOf } from "@civicsmith/world/intake-file-safety";
+import { sourcesOf } from "@civicsmith/world/intake-sources";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { lettersOf } from "@civicsmith/world/letters";
 import { biasOf } from "@civicsmith/world/slice-bias";
@@ -53,6 +55,7 @@ import { contentsOf } from "@civicsmith/world/slice-content";
 import { citingOf, inquiriesOf, openerOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
 import { looksOf } from "@civicsmith/world/slice-looks";
 import { publicationOf } from "@civicsmith/world/slice-publication";
+import { casesOf } from "@civicsmith/world/stated-cases";
 import { analysisOf } from "@civicsmith/world/substrate-analysis";
 import { calendarOf } from "@civicsmith/world/substrate-calendar";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
@@ -102,6 +105,8 @@ export const keepingOf = starter("slice-action-keeping", (w) => {
       activeMember: authority.activeMember,
       counselMatter: authority.counselMatter,
       passagesRemoved: () => null,
+      sources: sourcesOf(w),
+      cases: casesOf(w),
       profiles: () => w.jurisdiction(),
       whole: w.whole,
       clock: w.clock,

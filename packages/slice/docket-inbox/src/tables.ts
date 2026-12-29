@@ -66,7 +66,10 @@ export const DECIDED = table(
   ],
   { key: ["suggestion"], bundleColumn: "document" },
 );
-/** What it said in words, and why it was set aside. An expunging alone takes a row. */
+/** What the name and the why of a suggestion are once they went and a member's reason stays; no suggestion has such. */
+export const WENT = "";
+/** What it said in words, and why it was set aside. An expunging alone takes a row; one that leaves the member's reason
+ *  adds it again without the rest (`WENT`). */
 export const DECIDED_WORDS = table(
   "suggestion_words",
   (t) => [
@@ -94,9 +97,11 @@ export const ACT_SESSION = table(
   ],
   { key: ["act", "done_on"], exportClass: "administrators_only" },
 );
+/** What stands after a suggestion's id where all of its words went but why a member set it aside. */
+export const BUT_REASON = " but the reason";
 /** That the words of a suggestion or of a claim set aside were expunged: on what ground, why, by whom and when; and what
  *  the hold's check answered of it, and of what it was asked (`over`, null for the whole store), or that they went with
- *  a filing, of whose expunging the docket tells. When a suggestion was made is kept, so that a reader who had read as
+ *  a filing, of whose expunging the docket tells. Where a member's reason stayed, the id has `BUT_REASON` after it. When a suggestion was made is kept, so that a reader who had read as
  *  far as it reads on from there. Nothing removes a row, a purge included. It is for administrators
  *  alone in a copy, since it names what was suggested over a hidden project, and what never travels while it is open. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content

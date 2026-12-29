@@ -14,6 +14,7 @@ const DRAFTED = or(
   }),
 );
 const words = (what: string) => record(what, { words: said("The words."), drafted: DRAFTED });
+const why = record("Why.", { words: said("The words."), drafted: { type: "null" } });
 const DATE = record("A day.", {
   value: said("The day, YYYY-MM-DD."),
   precision: word("How exact it is.", ["day"]),
@@ -46,9 +47,17 @@ export const ACTION_ASKED = record("What the action would state.", {
         of: said("The organization's id."),
       }),
       record("An audience.", { is: word("An audience.", ["audience"]), described: words("Who they are.") }),
-      record("Nobody yet.", { is: word("Undetermined.", ["undetermined"]), why: words("Why.") }),
+      record("Nobody yet.", { is: word("Undetermined.", ["undetermined"]), why }),
     ]),
     rests: list("What it rests on or advances.", one("One thing.", RESTS)),
+    states: list(
+      "The statements of Civicsmith's that it would carry, of what the evidence shows of a norm. No other word says that a norm was not followed.",
+      record("One statement, whose outcome nobody gives.", {
+        determination: said("The id of the determination."),
+        norm: said("The id of one of its norms."),
+        portion: or(said("The part of the norm, as the determination names it, or null for the whole.")),
+      }),
+    ),
     claimsBreach: flag("Whether its text claims that a norm was broken."),
     override: or(
       record("The ground of a claim that no determination carries.", {
@@ -64,7 +73,7 @@ export const ACTION_ASKED = record("What the action would state.", {
             when: words("When."),
           }),
         ]),
-        reason: words("Why."),
+        reason: why,
       }),
     ),
     replyOwed: or(flag("Whether whoever it speaks to owes a reply, or null where nobody says.")),
