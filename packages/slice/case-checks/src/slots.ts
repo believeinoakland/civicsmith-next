@@ -3,7 +3,7 @@
 // nothing was done or determined.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
-import type { CaseDocument, ShownBy } from "@civicsmith/slice-case-document";
+import type { CaseDocument, RulesLeftOut, ShownBy } from "@civicsmith/slice-case-document";
 import type { EntryKey } from "@civicsmith/slice-case-drafts";
 import type * as C from "../contract.ts";
 import { acceptedStated } from "./accepted.ts";
@@ -16,13 +16,23 @@ import { tellsUnfree } from "./unfree.ts";
 import { orElse } from "./values.ts";
 
 type Read = NonNullable<Awaited<ReturnType<C.DeterminationsForCases["read"]>>>;
-export type OfRules = Pick<Read, "otherwise" | "unstated" | "unmentioned" | "unbroken" | "causeless" | "shownNoMore">;
+export type OfRules = Pick<
+  Read,
+  | ("otherwise" | "unstated" | "unmentioned" | "unbroken" | "causeless" | "shownNoMore")
+  | ("notGiven" | "leftOut" | "against")
+>;
 export type SlotsRead = Readonly<
   Record<"risk", CaseDocument["risk"] | null> &
     Record<"actions", CaseDocument["actions"] | null> &
     Record<"determinations", CaseDocument["determinations"] | null> &
     Record<"outcomes", CaseDocument["outcomes"] | null>
 > & {
+  /** What the case says its owners left out though it points the other way; `null` for nothing, and where what was
+   *  determined is unread. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  readonly rulesLeftOut: RulesLeftOut | null;
+  /** The rules so named, by their determinations. */
+  readonly named: readonly RuleOf[];
   /** The acts and the determinations stated, and the outcomes carried, by their ids. */
   readonly acts: readonly string[];
   readonly stated: readonly string[];
@@ -88,6 +98,10 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
     actions: acts?.acts.map(({ act }) => act) ?? null,
     determinations: read?.determinations ?? null,
     outcomes: read?.outcomes ?? null,
+    rulesLeftOut: read?.leftOut ?? null,
+    named: (read?.against ?? []).flatMap(({ named, determination, norm, portion }) =>
+      named ? [{ determination, norm, portion }] : [],
+    ),
     acts: acts?.acts.map(({ action }) => action) ?? [],
     stated: read?.determinations.map(({ determination }) => determination) ?? [],
     causes:

@@ -31,7 +31,8 @@
 // Rule: the rules of a case. A case states something of a rule only where its owners put it into the case, act by act and
 // rule by rule; what is said of one follows from the evidence, whole. One prepared goes by the choice it was prepared
 // with. A rule left out that points the other way than one that is stated is judged in the rounds as well, and its papers
-// are only judged: they are never carried, and wanted of nobody.
+// are only judged: they are never carried, and wanted of nobody. Each is judged as it would be were the rule put in, so
+// one of which only passages might go, or of which that can't be told, holds that rule back, and no other.
 //
 // What a case states of a rule and which documents it carries turn on each other. So before
 // it is composed that is settled, in rounds that state nothing and tell nobody anything:
@@ -391,7 +392,7 @@ export const acknowledgeForCase: Op<
 // by which a thing came to stand so; or how it stood.
 
 /** What a case rests on, as it was composed: of each cause in `CHECKED` of `slice/case-check-forms`, the feed's
- *  position, the act or how the thing stood; every id it reaches; each document held back from a rule, and each that was
+ *  position, the act or how the thing stood; every id it reaches; the rules that its owners put into it, and those it names as left out; each document held back from a rule, and each that was
  *  judged and may go but that the case doesn't carry, as what shows how a rule stood, whether a standard binds or when the act was: by its id, which
  *  is all that is kept of one that the case doesn't state; each side its findings hold; and who prepared it. It is given with the case and kept by `slice/case-preparation`, which reads nothing in it; what the case rests on of
  *  its evidence stands beside it (`EvidencePins` of `slice/case-evidence`). It holds no words, no name and no source. */
@@ -881,7 +882,9 @@ export type RulesAsked = {
  *    judged there, and a tie to it is disclosed. `null` where it can't be told, when what was determined is unread.
  *  - `sees` answers at once whether a call may be told of each determination, or outcome by the act that carried it,
  *    with all that it rests on; and `restsOn`, what that is, whoever may see it: each document, those of its rules too,
- *    laid, looked through, left out, giving a day or holding a rule's words, and held back or not; and anything else as a
+ *    laid, looked through, left out, giving a day or holding a rule's words, and held back or not; of its rules those in
+ *    `rules` alone, so that a copy goes by nothing that only a rule its owners left out rests on, or all where that is
+ *    `null`, as for a sentence that cites it; and anything else as a
  *    leg names it, and `removed` where words of it, or beneath it, were removed for good; `null` where not all can be
  *    told. By that the composer judges whether a reader outside may be, who is told of nothing whose words were
  *    removed, since a sentence may repeat them; a copy without them stands.
@@ -967,6 +970,7 @@ export type DeterminationsForCases = {
   readonly restsOn: (
     project: Id<string>,
     named: readonly Waiting[],
+    rules: readonly RuleOf[] | null,
   ) => readonly (
     | readonly (
         | { readonly document: Id<string> }

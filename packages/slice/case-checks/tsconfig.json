@@ -142,6 +142,9 @@
       "path": "../network"
     },
     {
+      "path": "../norm-answers"
+    },
+    {
       "path": "../project-stances"
     },
     {

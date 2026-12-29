@@ -19,6 +19,7 @@ import type {
   StandardBinding,
 } from "@civicsmith/slice-case-facts";
 import { questionOf } from "@civicsmith/slice-inquiry";
+import { daysGiven } from "@civicsmith/slice-norm-answers";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { type BindingBasis, binds, bodiesBound } from "@civicsmith/substrate-norm-binding";
 import { NORM_ID, type Norm, type NormId, normDocuments, normOf, portionOf } from "@civicsmith/substrate-norms";
@@ -52,11 +53,16 @@ import { asJson } from "./values.ts";
 
 type Of<K extends LegTarget["kind"]> = Extract<LegTarget, { readonly kind: K }>;
 
+/** The zone of the team's own calendar, `null` where its place states none. */
+function zoneOf({ state: { given } }: Making): string | null {
+  const zone = given.jurisdiction().view.time_zone as { readonly value?: unknown } | null | undefined;
+  return typeof zone?.value === "string" ? zone.value : null;
+}
 /** The day a case is prepared on, by the team's own calendar. */
 function dayOf(making: Making): string {
   const { at } = making.asked;
-  const zone = making.state.given.jurisdiction().view.time_zone as { readonly value?: unknown } | null | undefined;
-  const day = typeof zone?.value === "string" ? localDay(at, zone.value) : null;
+  const zone = zoneOf(making);
+  const day = zone === null ? null : localDay(at, zone);
   return typeof day === "string" ? day : at.slice(0, 10);
 }
 /** Documents by the fingerprints the case states, each once, or `null` where one isn't stated. */
@@ -340,14 +346,23 @@ async function dutySaid(
     },
   };
 }
+type When = NonNullable<ReturnType<typeof dateGiven>>;
+/** The day of an event as it is given, however exact that is, and a time by its day in the team's zone: an hour of the
+ *  evening is held as one of the next day elsewhere. `null` where that day can't be told. */
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+function daySaid(making: Making, when: When): string | null {
+  const isTime = when.precision !== "edtf" && when.value.includes("T");
+  return isTime ? (daysGiven(when, zoneOf(making) ?? when.zone)?.first ?? null) : when.value;
+}
 /** An event by its kind, its day and the bodies it concerns, and never by a person, as the timeline tells one, and
  *  whether it was canceled or put off; `null` for one whose standing isn't known. */
 function eventSaid(making: Making, id: string, at: At): { readonly words: string; readonly isUnheld: boolean } | null {
   const event = eventListed(making.state.given.time, making.ctx, id as Id<string>);
   legLeft(making, at, event?.removed);
   if (event === null || event.status === null) return null;
-  const when = dateGiven(event) as { readonly value: string; readonly precision: string } | null;
-  const day = when === null ? UNDATED : ` of ${when.precision === "edtf" ? when.value : when.value.slice(0, 10)}`;
+  const when = dateGiven(event);
+  const on = when === null ? null : daySaid(making, when);
+  const day = on === null ? UNDATED : ` of ${on}`;
   const bodies = event.concerns.flatMap((one) => {
     const read = entityOf(making.state.given.entities, making.ctx, making.readAs(one));
     return read.ok && BODIES.has(read.value.kind) ? [read.value.label] : [];

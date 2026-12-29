@@ -8,7 +8,7 @@ import { documentsGone } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { lensMovedAfter } from "@civicsmith/slice-bias";
-import type { MoveTold } from "@civicsmith/slice-case-check-forms";
+import type { MoveTold, RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { CaseDraftId } from "@civicsmith/slice-case-drafts";
 import { evidenceMovedAfter } from "@civicsmith/slice-case-evidence";
 import { observationsChangedAfter } from "@civicsmith/slice-content";
@@ -143,11 +143,13 @@ export function readOn<F extends FeedName>(
   }
 }
 
-/** Which case a slot is asked of. */
+/** Which case a slot is asked of, with the rules that its owners put into it. */
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
 export type OfCase = {
   readonly draft: CaseDraftId;
   readonly case: Id<"CASE"> | null;
   readonly findings: readonly QuestionId[];
+  readonly rules: readonly RuleOf[];
 };
 /** How far everything stands that tells of a change, by what tells it. A slot that nothing fills, or that can't tell,
  *  has `null`: nothing is composed over it. */

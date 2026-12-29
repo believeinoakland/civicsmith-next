@@ -88,11 +88,15 @@ export const slotSees = (state: State, ctx: CallContext, project: Id<string>, ci
   if (cite.to === "determination") return determinations?.sees(ctx, project, [cite])[0] === true;
   return cite.to === "outcome" && determinations?.sees(ctx, project, [cite])[0] === true;
 };
-/** What a case states that the slots gave, as a draft would cite each. */
-export const givenBySlots = ({ acts, determinations, carried }: Pins): readonly DraftCite[] =>
+/** What a case states that the slots gave, as a draft would cite each, a determination among it of which it only names a
+ *  rule as left out. */
+export const givenBySlots = ({ acts, determinations, named, carried }: Pins): readonly DraftCite[] =>
   [
     ...acts.map((action) => ({ to: "action", action })),
-    ...determinations.map((determination) => ({ to: "determination", determination })),
+    ...[...new Set([...determinations, ...named.map((one) => one.determination)])].map((determination) => ({
+      to: "determination",
+      determination,
+    })),
     ...carried.map((one) => ({ to: "outcome", carried: one })),
   ] as unknown as readonly DraftCite[];
 /** Which findings of a prepared case a call may see, and whether anything the case rests on is out of its sight. */

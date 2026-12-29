@@ -8,6 +8,7 @@ import type { Id, Instant, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { lensFor } from "@civicsmith/slice-bias";
+import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { CaseDetermination, CaseOutcome, Cite } from "@civicsmith/slice-case-document";
 import type { DraftCite } from "@civicsmith/slice-case-drafts";
 import { connectionBehind, type DraftHere } from "@civicsmith/slice-case-evidence";
@@ -133,7 +134,9 @@ export function standsStill(state: State, rests: JsonValue): boolean {
   // back from one rule may be what another rests on.
   const isRestedOn = (one: string): boolean => reached.has(one) || pins.judgedAlone.includes(one);
   const passed = new Set(pins.heldBack.flatMap(({ document }) => (isRestedOn(document) ? [] : [document])));
-  if (isTold || !mayShowCited(state, project, givenBySlots(pins), { reached, passed }).every(Boolean)) return false;
+  const rules = [...pins.rules, ...pins.named];
+  if (isTold || !mayShowCited(state, project, givenBySlots(pins), { reached, passed, rules }).every(Boolean))
+    return false;
   const { lapsed, untold } = stillOf(state, null, on, evidencePins);
   return lapsed.length === 0 && !untold;
 }
@@ -301,7 +304,8 @@ export const seesCited = (state: State, ctx: CallContext, project: Id<string>, c
 /** Whether what each cite names, with all it rests on, may be told to a reader outside the team now. Of a
  *  copy asked about (`stated`), a document `reached` is one that it states or has behind what it states, with its source
  *  as the public may be shown them: whether that source may be named is no question then; and one `passed` was held back
- *  from its rules, so that it says nothing of it. It is `null` where a sentence is asked about, which
+ *  from its rules, so that it says nothing of it; and `rules` are those that it states or names, since the papers of any
+ *  other are nothing to it. It is `null` where a sentence is asked about, which
  *  may repeat words of a determination that were removed; a copy states none of them, or is told of it otherwise. */
 // canon:fef1ad — The outside reviewer
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
@@ -309,7 +313,11 @@ export function mayShowCited(
   state: State,
   project: Id<string>,
   cites: readonly DraftCite[],
-  stated: { readonly reached: ReadonlySet<string>; readonly passed: ReadonlySet<string> } | null = null,
+  stated: {
+    readonly reached: ReadonlySet<string>;
+    readonly passed: ReadonlySet<string>;
+    readonly rules: readonly RuleOf[];
+  } | null = null,
 ): readonly boolean[] {
   const { given } = state;
   const conflictOf = conflictsOf(state, cites);
@@ -401,7 +409,7 @@ export function mayShowCited(
 
   type Determined = Parameters<C.DeterminationsForCases["restsOn"]>[1][number];
   const isDeterminedShown = (one: Determined): boolean => {
-    const [rests] = state.determinations?.restsOn(project, [one]) ?? [];
+    const [rests] = state.determinations?.restsOn(project, [one], stated?.rules ?? null) ?? [];
     if (rests === undefined || rests === null) return false;
     return rests.every((on) => {
       if ("removed" in on) return stated !== null;

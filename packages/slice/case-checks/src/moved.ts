@@ -390,6 +390,7 @@ function slotsMoved(looking: Looking, state: State, { pins, draft }: Looked, fro
     draft: draft.draft,
     case: pins.case as Id<"CASE"> | null,
     findings: pins.findings.flatMap(({ question, role }) => (role === null ? [] : [question as QuestionId])),
+    rules: pins.rules,
   };
   const words = [
     ...pins.causes.map((determination) => ({ determination: determination as Id<string> })),

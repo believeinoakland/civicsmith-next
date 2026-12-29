@@ -5,7 +5,7 @@
 
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { LegTarget } from "@civicsmith/slice-basis";
-import type { ConflictStated, Waiting } from "@civicsmith/slice-case-check-forms";
+import type { ConflictStated, RuleOf, Waiting } from "@civicsmith/slice-case-check-forms";
 import type * as C from "../contract.ts";
 import type { Heads } from "./feeds.ts";
 import { asJson, isObject } from "./values.ts";
@@ -57,7 +57,7 @@ export type Grounds = {
 };
 export type Pins = {
   /** 2 since each finding has its `offices`, and `concerned` stands; 3 since `measured` and `officeAct` do; 4 since
-   *  `heldBack`, `judgedAlone` and `givenAlone` do. */
+   *  `heldBack`, `judgedAlone`, `givenAlone`, `rules` and `named` do. */
   readonly form: 4;
   /** The form of the text and the checks it was judged by: another program's case is void. */
   readonly format: string;
@@ -69,6 +69,9 @@ export type Pins = {
   readonly heads: Heads;
   readonly stands: readonly (readonly [string, string])[];
   readonly findings: readonly FindingPin[];
+  /** The rules that its owners had put into the draft as it was prepared, by which it is judged whatever the draft says since. */
+  // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+  readonly rules: readonly RuleOf[];
   /** `null` where each finding has a mark of its own. */
   readonly grounds: Grounds | null;
   readonly materials: readonly MaterialPin[];
@@ -155,7 +158,11 @@ export type Pins = {
   readonly grants: readonly string[];
   readonly acts: readonly string[];
   readonly determinations: readonly string[];
-  /** Those of them it states with their cause, whose words may be removed. */
+  /** The rules it names as left out though they point the other way, each by its determination, which it states no more of
+   *  and rests on all the same. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  readonly named: readonly RuleOf[];
+  /** Those of the determinations it states with their cause, whose words may be removed. */
   readonly causes: readonly string[];
   readonly carried: readonly string[];
   /** What the case leaves out, which its owners alone are told (`CaseNotice`): how many events of its timeline; the
