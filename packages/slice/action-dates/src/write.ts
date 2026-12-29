@@ -2,7 +2,14 @@
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, type OffendingItems } from "@civicsmith/kernel-ops";
 import { allocateId, append, sql, type Transaction } from "@civicsmith/kernel-store";
-import { ACTION_TEXT_MAX, type ActionId, type ActRefused, kindNow, type Wording } from "@civicsmith/slice-action";
+import {
+  ACTION_TEXT_MAX,
+  type ActionId,
+  type ActRefused,
+  kindNow,
+  type Reason,
+  type Wording,
+} from "@civicsmith/slice-action";
 import { kindHeld, normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { byKey, judgeBasis, namedIn, ofLawItself } from "./basis.ts";
@@ -164,7 +171,7 @@ export function settleIn(
   at: { readonly action: ActionId; readonly clock: C.ClockId },
   as: "met" | "waived" | "open",
   day: string | null,
-  why: Wording | null,
+  why: Reason | null,
 ): void {
   const act = did(state, tx, ctx, at, { did: "date_settled", as, day, wrote: why === null ? null : SLOTS.why });
   if (why !== null) put(tx, at.action, act, SLOTS.why, why);

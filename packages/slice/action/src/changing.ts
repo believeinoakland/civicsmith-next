@@ -81,7 +81,7 @@ const untold = ({ on, as }: C.BasisShown): C.BasisShown =>
  *  what the member is told; nor be to anyone but an office, once it carries Civicsmith's statement of one. Where what a
  *  statement gave is withheld from the member an action to an office stays with one, whatever that gave, so that a refusal
  *  never tells them. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 function unclaimable(
   at: Standing,
   now: {
@@ -155,7 +155,7 @@ function pressOf(terms: C.PressTerms | null): Outcome<C.PressTerms | null, C.Day
 /** The statements an action is to carry from now, each giving what it gives now, in the order given. One that stands and of
  *  whose norm the member may not see the answers stays as it is where they name it, and one they are not shown stays
  *  whether they do or not. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 function statesChanged(
   state: State,
   ctx: CallContext,
@@ -284,7 +284,7 @@ function changed(state: State, ctx: CallContext, at: Standing, change: C.ActionC
 
 type ActRefused = NotASession | CapabilityMissing | C.ActionUnknown | PositionCode;
 type Changing = { readonly action: string; readonly seen: string };
-const saying = (set: ActionField, says: Says, seen: string, why: C.Wording | null) =>
+const saying = (set: ActionField, says: Says, seen: string, why: C.Reason | null) =>
   ({ write: "says", set, says, seen: seen as ActionSeen, why }) as const;
 
 /** Makes a change that needs no reason, in the transaction given. */
@@ -384,7 +384,7 @@ function changedFor(
   ctx: CallContext,
   at: Standing,
   change: C.ReasonedChange,
-  reason: C.Wording,
+  reason: C.Reason,
 ): Judged<ReasonedRefused> {
   switch (change.set) {
     // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
@@ -419,7 +419,7 @@ export function writeReasoned(
   state: State,
   tx: Transaction,
   ctx: CallContext,
-  { action, seen, change, reason }: Changing & { readonly change: C.ReasonedChange; readonly reason: C.Wording },
+  { action, seen, change, reason }: Changing & { readonly change: C.ReasonedChange; readonly reason: C.Reason },
 ): Outcome<C.ActionHeld, ActRefused | ReasonedRefused | C.ActionMoved | C.NothingChanged, OffendingItems> {
   const held = acting(state, ctx, action);
   if (!held.ok) return held;
@@ -436,7 +436,7 @@ export function writeReasoned(
 export async function changeWithReasonRun(
   state: State,
   ctx: CallContext,
-  args: Changing & { readonly change: C.ReasonedChange; readonly reason: C.Wording },
+  args: Changing & { readonly change: C.ReasonedChange; readonly reason: C.Reason },
 ) {
   return state.transact(ctx, (tx) => answered(writeReasoned(state, tx, ctx, args)));
 }
@@ -479,7 +479,7 @@ export function changeIn(
 export async function moveActionRun(
   state: State,
   ctx: CallContext,
-  { action, seen, move, reason }: Changing & { readonly move: C.MoveAsked; readonly reason: C.Wording },
+  { action, seen, move, reason }: Changing & { readonly move: C.MoveAsked; readonly reason: C.Reason },
 ): Promise<
   Outcome<
     { readonly action: C.ActionHeld },

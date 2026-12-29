@@ -74,6 +74,9 @@ export const parser =
 /** A text with its draft's mark, whose own form `parseDraftMark` judges (`words.ts`). */
 export const wording: Check = (value) =>
   isObject(value) && text(value.words) && Object.hasOwn(value, "drafted") && Object.keys(value).length === 2;
+/** Why a member does something, which no machine drafts. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export const reasonGiven: Check = shape({ words: text, drafted: (value) => value === null });
 export const piece: Check = shape({ document: text, address: text });
 /** One row of a comparison, in a determination and in what is proposed for one alike. */
 const ROW = {

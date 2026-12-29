@@ -3,7 +3,19 @@
 import { lawLevels } from "@civicsmith/found-jurisdictions";
 import type { Op } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
-import { type Check, either, flag, listOf, oneOf, orNull, parser, shape, text, wording } from "./values.ts";
+import {
+  type Check,
+  either,
+  flag,
+  listOf,
+  oneOf,
+  orNull,
+  parser,
+  reasonGiven,
+  shape,
+  text,
+  wording,
+} from "./values.ts";
 
 type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
 const is = (word: string): Check => oneOf(word);
@@ -13,7 +25,7 @@ const addressee: Check = either(
   shape({ is: is("press"), role: text, outlet: text, name: orNull(text) }),
   shape({ is: oneOf("organization", "civic_team"), role: text, of: text }),
   shape({ is: is("audience"), described: wording }),
-  shape({ is: is("undetermined"), why: wording }),
+  shape({ is: is("undetermined"), why: reasonGiven }),
 );
 const rests: Check = listOf(
   shape({
@@ -52,7 +64,7 @@ const states: Check = both(
       to: addressee,
       rests,
       claimsBreach: flag,
-      override: orNull(shape({ ground, reason: wording })),
+      override: orNull(shape({ ground, reason: reasonGiven })),
       replyOwed: orNull(flag),
       follows: orNull(shape({ action: text, entry: orNull(text) })),
       forStep: orNull(text),
@@ -150,14 +162,14 @@ export const ACTION_PARSE = {
   createAction: parser<C.ActionAsked>(states),
   changeAction: parser<ArgsOf<typeof C.changeAction>>(shape({ action: text, seen: text, change })),
   changeWithReason: parser<ArgsOf<typeof C.changeWithReason>>(
-    shape({ action: text, seen: text, change: reasoned, reason: wording }),
+    shape({ action: text, seen: text, change: reasoned, reason: reasonGiven }),
   ),
-  moveAction: parser<ArgsOf<typeof C.moveAction>>(shape({ action: text, seen: text, move, reason: wording })),
+  moveAction: parser<ArgsOf<typeof C.moveAction>>(shape({ action: text, seen: text, move, reason: reasonGiven })),
   recordNoResponse: parser<ArgsOf<typeof C.recordNoResponse>>(
     shape({ action: text, on: text, to: text, note: orNull(wording) }),
   ),
   recordReceipt: parser<ArgsOf<typeof C.recordReceipt>>(shape({ entry: text, receipt })),
-  takeBackEntry: parser<ArgsOf<typeof C.takeBackEntry>>(shape({ entry: text, reason: wording })),
+  takeBackEntry: parser<ArgsOf<typeof C.takeBackEntry>>(shape({ entry: text, reason: reasonGiven })),
   layOutReply: parser<ArgsOf<typeof C.layOutReply>>(shape({ entry: text, seen: text, claims })),
   sayNotQuotable: parser<ArgsOf<typeof C.sayNotQuotable>>(shape({ entry: text, says: orNull(text) })),
   linkArisen: parser<ArgsOf<typeof C.linkArisen>>(
@@ -170,14 +182,14 @@ export const ACTION_PARSE = {
   recordPromise: parser<ArgsOf<typeof C.recordPromise>>(
     shape({ action: text, kind: oneOf("embargo", "anonymity", "other"), says: wording }),
   ),
-  endPromise: parser<ArgsOf<typeof C.endPromise>>(shape({ promise: text, why: wording })),
+  endPromise: parser<ArgsOf<typeof C.endPromise>>(shape({ promise: text, why: reasonGiven })),
 };
 /** What an item that joins another package's transaction is given, by the same shapes. */
 export const JOINING_PARSE = {
   entryIn: parser<C.SentAsked>(sent),
   receivedIn: parser<C.ReceivedAsked>(received),
   changeIn: parser<Parameters<typeof C.changeIn>[3]>(
-    shape({ action: text, seen: text, change: either(change, reasoned, layout), reason: orNull(wording) }),
+    shape({ action: text, seen: text, change: either(change, reasoned, layout), reason: orNull(reasonGiven) }),
   ),
 };
 export const isLevel = (level: string): level is C.LawAsked["level"] =>

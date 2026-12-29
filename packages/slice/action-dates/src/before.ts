@@ -12,7 +12,7 @@ import { accept, inField, refuse } from "./values.ts";
 
 type Before = Parameters<typeof judgeStated>[2];
 /** What an action states is judged by `slice/action` alone; here its dates are added, and whose finding it discloses. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 export async function beforeStartingRun(
   state: State,
   ctx: CallContext,

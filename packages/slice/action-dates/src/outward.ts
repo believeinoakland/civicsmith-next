@@ -46,15 +46,18 @@ const KINDS: Readonly<Record<string, string>> = {
 };
 const STAGES: Readonly<Record<string, string>> = {
   fee_waiver_request: "a request to waive the fees of our",
-  reconsideration: "a request to reconsider the answer to our",
+  // It is sent about a silence too, so no answer of the office is told of.
+  reconsideration: "a request for reconsideration of our",
 };
-/** How an action ended, as the office's answer or the team's own choice, rating nothing. */
+/** How an action ended, as what the team closed it as. A member picks it and shows nothing for it, so it is told neither
+ *  as what the office did or answered, nor as anything else that the team did. */
+// canon:3f3twv — Only what evidence supports through sound reasoning goes into a work product
 const ENDED: Readonly<Record<Resolution, string>> = {
-  complied: "it was complied with",
-  denied: "it was denied",
-  escalated: "we took the matter further",
-  withdrawn: "we withdrew it",
-  completed: "it was carried out",
+  complied: "we closed it as answered",
+  denied: "we closed it as denied",
+  escalated: "we closed it as taken further",
+  withdrawn: "we closed it as withdrawn",
+  completed: "we closed it as done",
 };
 /** Whom an action spoke to, by the label the record has: `""` where it names nobody, and `null` where it can't be read. A
  *  reporter's outlet is named, and the reporter never; an audience, which a member's own words alone describe, is called
@@ -99,7 +102,7 @@ function deedsIn(eyes: Eyes, action: ActionId): readonly ActionDeed[] {
 /** Whether an action tells of a breach: it carries Civicsmith's statement that a norm was not followed, whatever that reads
  *  since. What a member says of it tells nothing. What a purge cleared is withheld from every reader, this one too, so
  *  where something is, what the action keeps of its statements is asked. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 function tellsOfBreach({ state, ctx }: Eyes, { action, states, withheld }: ActionHeld): boolean {
   const isBreach = ({ gave }: { readonly gave: string | null }) => gave === "not_followed";
   return states.some(isBreach) || (withheld && statementsCarried(state.given.actions, action, ctx).some(isBreach));
