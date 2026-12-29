@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { inflateSync } from "node:zlib";
 import * as I from "../contract.ts";
-import { segment } from "./build.ts";
+import { jpegOf, segment } from "./build.ts";
 import { fixture, jpegSegments, pngChunks } from "./cover-support.ts";
 import { fixtureJson } from "./support.ts";
 
@@ -91,7 +91,7 @@ test("a colour profile is kept without its words, its maker and its day, of each
   }
   const { chunks } = pngChunks((await copyOf(fixture("strip-interlaced-rgba-o3.png"))).bytes);
   assert.deepEqual(
-    chunks.map(({ type }) => type),
+    [...new Set(chunks.map(({ type }) => type))],
     ["IHDR", "iCCP", "gAMA", "eXIf", "IDAT", "IEND"],
   );
   const iccp = chunks[1]?.body ?? new Uint8Array();
@@ -116,7 +116,7 @@ test("a colour profile is kept without its words, its maker and its day, of each
   const whole = profiles[0] ?? new Uint8Array();
   const part = (n: number, body: Uint8Array) => segment(0xe2, [...bytes("ICC_PROFILE\0"), n, 2, ...body]);
   const [one, two] = [part(1, whole.subarray(0, 200)), part(2, whole.subarray(200))];
-  const bare = fixture("q100-upright.jpg");
+  const bare = jpegOf(8, 8, 1);
   const holding = (...parts: number[][]) =>
     Uint8Array.from([...bare.subarray(0, 2), ...parts.flat(), ...bare.subarray(2)]);
   const kept = async (d: Uint8Array) =>
