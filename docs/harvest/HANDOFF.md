@@ -143,8 +143,6 @@ Open in the viewer at 11:25 UTC, nine: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy n
 |---|---|---|
 | `qy8bfg5vf` | `6mfsp9`: may a case name a private person beside the row in which their name is covered? Before part 3a of notices unit 10 | ours |
 | `qfavkzxx0` | `sjx0qb`: may `slice/plans` and `slice/plan-replies` begin? | Port B's |
-| `q5h88f6cz` | `rhk8yx`: should a new administrator first choose a new password? | Port B's |
-| `qt7s6ad5c` | `173kb6`: does the city's name alone make a private document bear on a question? | Arch's |
 | `qn1hy44mq`, `qa5kzyye6`, `q0tgn2xzp` | the assistant's words, and the tests of AI models | Arch's |
 
 - **Only he can do:** allow `www.calhr.ca.gov` and `grandjury.acgov.org` in the environment's network settings (item [1104](rulings/1104.md); then `nnnrew9xp` is a small job); and [`OWED.md`](../engineering/slices/port/OWED.md), "Only Bob can do".
