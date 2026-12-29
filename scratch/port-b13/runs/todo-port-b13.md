@@ -18,3 +18,6 @@
 - units 2,7,9a,1 READ on paper (p19/b13-like-read/*.md); findings passed to builders of 2,7,9a; unit 1's findings wait for its builder (5, all agreed)
 - unit 1 (1214) started on claude/sm-b13-office-acts, merges condition's first step when pushed
 - Port #33 = session_012hdw2ScGbbMhxLZdVMPTka, told of all; tell it when 1244 is in
+- 1244 MERGED 7 notices closed, Port #33 + Arch told; 1199 done
+- unit 7 BUILT 7b92d94741 (ids nfdyt29y7), blind reader going; docs/ papers of sm-b13-like to land with it
+- 9a BUILT, blind reader going (with my milder rule for repeated persons, by exchange)

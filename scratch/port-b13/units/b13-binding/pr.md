@@ -16,3 +16,9 @@ Unit 7 of [what a government is held to](docs/engineering/slices/port/owed/held-
 **For the canon:** nothing.
 
 **Closes** `nfdyt29y7` (`t780te`): each reliance and each office outside is listed at every norm's read, proved by `test/workers/outside.cases.ts`.
+
+**Checks:** `pnpm check packages/substrate/norm-binding packages/edge/words` passed once, after main was merged in; `ui/subjects` type-checks as it stands. `canon package-keys --check` is clean; `canon merged --dry-run` raises one notice, to `ui/subjects`.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+https://claude.ai/code/session_012hdw2V5FsWT1qzwwK4G9Qq
