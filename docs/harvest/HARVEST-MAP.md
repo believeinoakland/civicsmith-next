@@ -2035,6 +2035,10 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1169** [The papers that Civicsmith's own statement was worked out from are exhibits of a packet for the team's lawyer](rulings/1169.md). 29 December, a session, under Bob's delegation
 - **1170** [The page on an act says which days an outcome goes by, and which papers of a search weren't read whole or checked](rulings/1170.md). 29 December, a session, under Bob's delegation
 - **1171** [What waits for the owner of an AI account, and an act of theirs can settle, is in their queue](rulings/1171.md). 29 December, a session, under Bob's delegation
+- **1172** [What finds the columns that tell who is on a list of private persons by race or the like is built, and nothing uses it yet](rulings/1172.md). 29 December, a session, under Bob's delegation
+- **1173** [Private material is matched to questions by every name but a government's](rulings/1173.md). 29 December, a session, under Bob's delegation
+- **1176** [Which AI models Civicsmith learns and tests follows what teams come with](rulings/1176.md). 29 December, Bob
+- **1179** [Speech to text isn't planned, and what was learned of it stays on record](rulings/1179.md). 29 December, Bob
 
 ### Leaning, not yet firm
 
