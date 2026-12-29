@@ -37,7 +37,7 @@ import {
 import { type Judged, judged, overOf, PACKET_MAX, templateRefused } from "./judge.ts";
 import { shownOf } from "./show.ts";
 import { runIn, type State } from "./state.ts";
-import { laidFor } from "./stated.ts";
+import { laidFor, statesOf } from "./stated.ts";
 import { PACKET, PIN, THEORY, VERSION, WORDS } from "./tables.ts";
 import { takeProposals } from "./theories.ts";
 import { accept, keyOf, must, type Refusal, refuseAt } from "./values.ts";
@@ -137,14 +137,14 @@ async function pinsFor(
     pins.push({ ...one, thing: thingOf(one.named), was, stood: await eyes.stood(one.named) });
   };
   for (const one of named) await pin(one);
-  // Read last and anew, after how each determination stood: of a statement that came to rest on another paper meanwhile
-  // the packet then reads as moved, and never as whole without that paper.
+  // Read last and anew, after how each determination stood: of a statement that came to rest on another passage meanwhile
+  // the packet then reads as moved, and never as whole without it.
   const now = new Eyes(state, ctx);
   const shown = new Set(exhibits.map(keyOf));
   const laid = given.about.flatMap((matter) => {
     const held = matter.is === "determination" ? now.determination(matter.determination) : null;
     if (held === null) return [];
-    const more = each(laidFor(state, ctx, held)).filter((piece) => !shown.has(keyOf(piece)));
+    const more = each(laidFor(held, statesOf(state, ctx, held)).flat()).filter((piece) => !shown.has(keyOf(piece)));
     return more.map((piece) => ({ piece, under: held.determination }));
   });
   const more = readable(laid.map(({ piece }) => piece));

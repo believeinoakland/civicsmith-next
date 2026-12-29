@@ -31,9 +31,10 @@
 // the project it was of when it was pinned, which is kept with the pin, does; and where that is gone too, only who made
 // a version of the packet. `moved` compares how each thing pinned, and a briefing's template, stood when the version was
 // assembled, whoever may see it, with how the call reads it now. How a determination stood is told with what the evidence
-// showed of each norm (`reads`), the words in which Civicsmith states it and the documents these were worked out from, or
-// why there are none; and an action's with each statement it carries and how that stands. It is told of what the call may
-// see alone: a part of it that something hidden from the call told of, then or now, is passed over.
+// showed of each norm (`reads`), the words in which Civicsmith states it with the documents and the passages laid that
+// these were worked out from, or why there are none; and an action's with each statement it carries and how that stands.
+// It is told of what the call may see alone: a part of it that something hidden from the call told of, then or now, is
+// passed over.
 //
 // Rule: whose words. What a member wrote, why the packet was made, counsel's name, a statement, a theory, a briefing,
 // is kept by the act that assembled that version, and is expunged with it, and so is what a proposal said that one of its
@@ -413,8 +414,8 @@ export type PacketMarks = readonly ["for_counsels_review", "no_legal_advice", "n
  *
  *  What it holds: the matters; the statements challenged and the pressure; the chronology, what others did and what the
  *  team did kept apart, read over the offices and events of its matters and whom its action speaks to, with whether
- *  either lane was cut; the exhibits beside the venue's standard, among them, as in a letter, the papers laid before a
- *  norm's questions that a statement of Civicsmith's was worked out from, for as long as it is; each norm with the
+ *  either lane was cut; the exhibits beside the venue's standard, among them, as in a letter, the passages laid before
+ *  a norm's questions that a statement of Civicsmith's was worked out from, for as long as it is; each norm with the
  *  pieces of its text relied on; the theories, each labeled a candidate, by whom, whether the machine proposed it, and the proposal it was taken from, `null`
  *  for none, by which a next version names it again; the deadlines; the stake its
  *  action declares in the matter, and what must be disclosed (`disclosuresFor` of `slice/filings`); the briefing, a

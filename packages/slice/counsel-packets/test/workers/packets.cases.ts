@@ -10,6 +10,7 @@ import { determinationOf, statementOf } from "@civicsmith/slice-determinations";
 import { readTemplate, writeTemplate } from "@civicsmith/slice-filing-templates";
 import { expungeFromFilings } from "@civicsmith/slice-filings";
 import { markRecordedPressure, recordPressure } from "@civicsmith/slice-litigation-holds";
+import { lay } from "@civicsmith/slice-norm-answers";
 import { recordImposition } from "@civicsmith/substrate-norm-binding";
 import { declareNorm, recordKnownThrough } from "@civicsmith/substrate-norms";
 import { attest, chooseGoverning, recordDatedFacts } from "@civicsmith/substrate-time";
@@ -32,6 +33,7 @@ import {
   exportPacket,
   expungeFromPackets,
   type PacketAsked,
+  type PacketShown,
   packets,
   packetsResting,
   proposeTheory,
@@ -101,6 +103,25 @@ async function voteShown(w: World, determination: string) {
   const laid = held.ok ? held.value.norms.flatMap(({ answers }) => answers) : [];
   const voted = laid.find((asked) => asked.question === "approved_first")?.laid.findLast(({ is }) => is === "stands");
   return voted?.documents[0]?.document ?? assert.fail("nothing shows the vote");
+}
+/** Lays the price of an act's contract anew, with one more of its paragraphs marked or with none, and answers that one. */
+async function priceMarked(w: World, { determination }: OneOfEach, more: number | null) {
+  const held = determinationOf(determinationsOf(w), await w.as("ann"), determination);
+  assert.ok(held.ok);
+  const { act, norms } = held.value;
+  const [its] = norms;
+  const question = "over_limit";
+  const laid = its?.answers.find((one) => one.question === question)?.laid.find(({ is }) => is === "stands");
+  const lays = laid?.asLaid;
+  assert.ok(its !== undefined && lays?.lays === "passage");
+  const { document, marks } = lays.of;
+  const marked = more === null ? null : await passage(w, document, more);
+  const of = { ...lays.of, marks: marked === null ? marks.slice(0, 1) : [...marks, marked] };
+  await w.done("ann", lay, {
+    ...{ project: TIPS, event: act.event ?? "", office: act.office, norm: its.norm, portion: null, question },
+    ...{ lays: { ...lays, of }, drafted: null },
+  });
+  return marked?.address ?? null;
 }
 /** Another determination of the same act and rule. */
 const judgedAgain = (
@@ -672,7 +693,26 @@ export const Cases = casesObject({
       const w = world(state, env);
       const one = await oneOfEach(w);
       const papers = await papersOpened(w, one);
-      const { packet } = await assembled(w, { project: TIPS, about: [{ determination: one.determination }] });
+      // A passage marked by a slip is an exhibit until the same is laid anew without it: then the exhibits are others
+      // beneath the same words, which moves the packet, and one made since doesn't have it.
+      const matters = [{ determination: one.determination }];
+      const slip = await priceMarked(w, one, 3);
+      const slipped = await assembled(w, { project: TIPS, about: matters });
+      await priceMarked(w, one, null);
+      const { packet: mended } = await w.done("bo", readPacket, { packet: slipped.packet, version: 1 });
+      const made = await assembled(w, { project: TIPS, about: matters });
+      const { packet } = made;
+      const told = (shown: PacketShown) => {
+        const [matter] = holdsOf(shown).matters;
+        const says = matter !== undefined && "states" in matter ? matter.states[0]?.says : null;
+        return [says, holdsOf(shown).exhibits.some(({ piece }) => piece.address === slip), shown.moved];
+      };
+      const [words] = told(made);
+      assert.deepEqual([slipped, mended, made].map(told), [
+        [words, true, false],
+        [words, false, true],
+        [words, false, false],
+      ]);
       const read = async () => {
         const { packet: shown } = await w.done("bo", readPacket, { packet, version: 1 });
         const [matter] = holdsOf(shown).matters;
@@ -687,8 +727,8 @@ export const Cases = casesObject({
       const [stated] = states;
       assert.deepEqual([moved, stated?.norm, stated?.portion, stated?.why], [false, one.norm, null, null]);
       assert.ok(stated !== undefined && stated.from.length > 0 && stated.from.every((paper) => papers.includes(paper)));
-      const told = "what_leaves_cannot_be_revoked";
-      const file = { packet, version: 1, credit: { level: "team" }, told } as const;
+      const credit = { level: "team" } as const;
+      const file = { packet, version: 1, credit, told: "what_leaves_cannot_be_revoked" } as const;
       const { why: _why, ...outside } = stated;
       const [matter] = JSON.parse((await w.done("bo", exportPacket, file)).text).holds.matters;
       assert.deepEqual(matter.states, [outside]);
@@ -696,7 +736,7 @@ export const Cases = casesObject({
       const vote = await voteShown(w, one.determination);
       assert.ok(exhibits.includes(vote as never));
       const every = [...w.here.projects.keys()] as never;
-      assert.deepEqual(packetsResting(packetsOf(w))([vote], [DUES], every), [packet]);
+      assert.ok(packetsResting(packetsOf(w))([vote], [DUES], every)?.includes(packet));
       // A blank of a briefing that it fills holds none of a member's words.
       stateInCase(w, one);
       const { action } = await w.done("ann", createAction, carrying(one, "records_request"));

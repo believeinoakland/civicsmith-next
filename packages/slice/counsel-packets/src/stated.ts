@@ -5,6 +5,7 @@ import type { DeterminationHeld } from "@civicsmith/slice-determinations";
 import { statementOutside } from "@civicsmith/slice-filings";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
+import { keyOf } from "./values.ts";
 
 type Why = NonNullable<C.PacketStatement["why"]>;
 const WHYS: readonly Why[] = ["not_live", "not_stated", "withheld", "not_publishable"];
@@ -25,15 +26,18 @@ export const statesOf = (
     return { norm, portion, says: null, from: [], why: WHYS.find(isOf) ?? "withheld" };
   });
 
-/** The papers laid before a determination's norms that Civicsmith's statements of them were worked out from, as pieces: the
- *  ones that a letter with the same statements shows. Of a norm of which nothing is stated here there are none. */
+/** The passages laid before each norm of a determination that Civicsmith's statement of it, among `states`, was worked out
+ *  from, each norm's in one order whichever was laid first: those that stand, of the documents that it names. One laid anew
+ *  has given way, and shows nothing. Of a norm of which nothing is stated here there are none. */
 // canon:g4s4a6 — A counsel packet holds the facts, chronology, exhibits, norms and candidate theories, and never asserts a claim
-export const laidFor = (state: State, ctx: CallContext, held: DeterminationHeld): readonly PieceNamed[] => {
-  const states = statesOf(state, ctx, held);
-  return held.norms.flatMap(({ answers }, n) =>
-    answers
-      .flatMap(({ laid }) => laid.flatMap(({ pieces }) => pieces))
+export const laidFor = (
+  { norms }: Pick<DeterminationHeld, "norms">,
+  states: readonly C.PacketStatement[],
+): readonly (readonly PieceNamed[])[] =>
+  norms.map(({ answers }, n) => {
+    const pieces = answers
+      .flatMap(({ laid }) => laid.flatMap((one) => (one.is === "stands" ? one.pieces : [])))
       .filter(({ document }) => states[n]?.from.includes(document))
-      .map(({ document, address }) => ({ document, address })),
-  );
-};
+      .map(({ document, address }) => [keyOf([document, address]), { document, address }] as const);
+    return [...new Map(pieces)].sort(([one], [other]) => (one < other ? -1 : 1)).map(([, piece]) => piece);
+  });
