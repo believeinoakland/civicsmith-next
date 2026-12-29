@@ -583,7 +583,9 @@ export const Cases = casesObject({
       const source = { name: "The lease policy", address: null, retrieved: null, sha256: null };
       const title = { words: "The way to a vote", drafted: null };
       const matters = [{ about: { question, infraction: true }, arose: null }];
-      const { plan } = (await does<{ plan: { plan: string } }>("open_plan", { project, title, matters })).plan;
+      const { plan, seen } = (
+        await does<{ plan: { plan: string; seen: string } }>("open_plan", { project, title, matters })
+      ).plan;
       // Each is pressed as its page presses it, and answered with the sentence, the thing and the words it is told by.
       const presses: readonly (readonly [op: string, args: object, told: readonly (string | null)[]])[] = [
         ["ask_for_steps", { over: "question", id: question }, ["next_step", question, null]],
@@ -646,6 +648,10 @@ export const Cases = casesObject({
         resolved.map((one) => one.item),
         [item],
       );
+      const reason = { words: "It went to a vote.", drafted: null };
+      await does("close_plan", { plan, seen, reason, differently: null });
+      const closed = (await queue()).find(({ subject }) => subject.id === plan);
+      assert.deepEqual([closed?.summary.code, closed?.detail.code], ["plan_options", "plan_closed"]);
     },
 
   // canon:yjtmcf — Watch mark

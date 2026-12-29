@@ -16,7 +16,7 @@ Written from its contract, by [`six-plans-contracts.md`](six-plans-contracts.md)
 
 ## Owes
 
-- Part 4 of asked work ([`asked-work.md`](../../contracts/asked-work.md), the main chain's): the row for `PLAN_WORK` stands in `src/asked.ts` of `app/plane` since 1227. There the request is to be shared for `askForOptions`, and the asker's alone where a reply is named, since that run begins by itself.
+- Part 4 of asked work ([`asked-work.md`](../../contracts/asked-work.md), the main chain's): the row for `PLAN_WORK` stands in `src/asked.ts` of `app/plane` since 1231. There the request is to be shared for `askForOptions`, and the asker's alone where a reply is named, since that run begins by itself.
 
 ## Decided
 

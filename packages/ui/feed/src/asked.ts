@@ -44,6 +44,7 @@ export const ASKED_SAYS = [
   "script",
   "registers",
   "plan_options",
+  "plan_options_reply",
 ] as const satisfies readonly C.AskedSays[];
 export const ASKED_OVER = [
   "question_divided",

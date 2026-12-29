@@ -70,11 +70,13 @@ type Reads = {
 type Thing = { readonly is: keyof typeof SEES; readonly id: string };
 type Over = AskedOver | "hidden" | null;
 type Row<Q> = {
-  readonly says: AskedSays;
+  readonly says: AskedSays | ((ask: Q) => AskedSays);
   /** What it names, what it is about first; none where it names nothing. */
   readonly names: (ask: Q) => readonly Thing[];
   /** Under what a thing with no page of its own is found, or what stands for one that names nothing. */
   readonly about?: { readonly kind: string };
+  /** The project of what it is about, where the request names none: told to a call that sees that project alone. */
+  readonly within?: (reads: Reads, ctx: CallContext, ask: Q) => string | null;
   /** The title of what it is about, where the record gives it none. */
   readonly titled?: (reads: Reads, ctx: CallContext, ask: Q) => string | null;
   readonly words?: (ask: Q) => string;
@@ -293,9 +295,14 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
     words: (ask) => (ask.want === "search" ? ask.words : ""),
   }),
   row(PLAN_WORK, {
-    says: "plan_options",
+    // One that a recorded reply began was pressed by nobody.
+    says: ({ reply }) => (reply === null ? "plan_options" : "plan_options_reply"),
     names: ({ plan, reply }) => [as("plan")(plan), ...maybe("action", reply?.action)],
     about: { kind: "plan" },
+    within: ({ plans }, ctx, { plan }) => {
+      const at = planAt(plans, ctx, plan);
+      return at.ok ? at.value.project : null;
+    },
     titled: ({ plans }, ctx, { plan }) => {
       const title = planMarkable(plans).titled(ctx, plan as Id<string>);
       return title.ok ? title.value : null;
@@ -361,7 +368,9 @@ export const askedReader =
     const action = things.flatMap(({ is, id }) =>
       is === "text" ? [actionOfFiling(filings, id as Id<string>)] : [],
     )[0];
-    const project = things.find(({ is }) => is === "project")?.id ?? null;
+    const within = row.within?.(reads, ctx, ask) ?? null;
+    const project =
+      things.find(({ is }) => is === "project")?.id ?? (within !== null && seesProject(ctx, within) ? within : null);
     const [first = null] = things;
     const of = await subjectOf();
     if (of === null) return null;
@@ -371,7 +380,7 @@ export const askedReader =
     for (const { is, id } of things) if (!(await SEES[is](reads, ctx, id))) return null;
     const words = row.words?.(ask) ?? "";
     return {
-      says: row.says,
+      says: typeof row.says === "function" ? row.says(ask) : row.says,
       subject: of,
       case:
         project !== null
