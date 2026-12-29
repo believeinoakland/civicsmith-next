@@ -2,7 +2,8 @@
 // address, a duty or a standing question, to the plan that set it running, and asks once, when the plan ends, whether
 // to keep it or stop it. It holds each member's private watch marks, the team's flags for a second look, and whose
 // meetings a document is about. And it tells whoever holds material limited to some projects on which questions of other
-// projects that material bears, and offers to share it.
+// projects that material bears, and offers to share it: by the names in it, and by what an AI judged that looked through
+// it by itself, which this package decides when to ask and keeps of the document alone.
 // It sets nothing running and fetches nothing. What it links is each owner's: it asks that one how a thing stands, and
 // stops or keeps it only by the owner's own act, in the caller's name.
 // It lives in the corpus. Every read below answers a call that may not see a plan, a watch or an item as though it were
@@ -26,7 +27,7 @@ import type {
   PositionReader,
   ProjectReader,
 } from "@civicsmith/kernel-authority";
-import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { Branded, Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type {
   CallContext,
@@ -74,6 +75,7 @@ import {
   KEEP_OR_STOP as KEEP_OR_STOPImpl,
   LIMITED_BEARS as LIMITED_BEARSImpl,
   limitedBearings as limitedBearingsImpl,
+  limitedLook as limitedLookImpl,
   linkWatch as linkWatchImpl,
   MARKED_CHANGED as MARKED_CHANGEDImpl,
   markWatched as markWatchedImpl,
@@ -82,6 +84,7 @@ import {
   planWatches as planWatchesImpl,
   SECOND_LOOK_NOTE_MAX as SECOND_LOOK_NOTE_MAXImpl,
   secondLooks as secondLooksImpl,
+  setLimitedLooks as setLimitedLooksImpl,
   unlinkWatch as unlinkWatchImpl,
   WATCHES_ITEMS as WATCHES_ITEMSImpl,
   WATCHES_PACKAGE as WATCHES_PACKAGEImpl,
@@ -93,6 +96,7 @@ import { marksReader as marksReaderImpl } from "./src/marks.ts";
 import { WATCHES_READINGS as WATCHES_READINGSImpl, watchesRebuild as watchesRebuildImpl } from "./src/readings.ts";
 import {
   registerGovernmentReader as registerGovernmentReaderImpl,
+  registerLimitedLooker as registerLimitedLookerImpl,
   registerMarkable as registerMarkableImpl,
   registerPlanReader as registerPlanReaderImpl,
   registerStandingQuestions as registerStandingQuestionsImpl,
@@ -105,7 +109,8 @@ import { startWatches as startWatchesImpl } from "./src/start.ts";
 /** What this package declares to the store and to ops: its name, the corpus, its tables and its dependencies. Which
  *  body a document's meetings are, the links of watches to plans with their answers, and flags for a second look are
  *  exported, a link of a project's plan marked with that project. Watch marks never are, nor claims, nor what
- *  `notesExpungedUnderHold` tells, nor which entities a limited document names, which the next look makes again. None asks who gave the team something, so none is a source's. */
+ *  `notesExpungedUnderHold` tells, nor which entities a limited document names, which the next look makes again, nor what
+ *  an AI judged of one, nor who wants no AI to look through what they hold. None asks who gave the team something, so none is a source's. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:25nyjs — A watch mark is read back only to the member who set it
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -121,7 +126,8 @@ export type Watches = Branded<object, "Watches">;
 
 /** Takes the handle, and returns what is done over these tables once a team's copy is put back: when each document is
  *  next looked at before a meeting is worked out anew, and the feed of notes expunged under a hold goes on past the
- *  last position given. It arms no alarm. */
+ *  last position given; and no AI looks through what a member holds until they say that it may (`setLimitedLooks`),
+ *  since no copy holds what they had said. It arms no alarm. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const watchesRebuild: (watches: Watches) => OwnerRebuild = watchesRebuildImpl;
 
@@ -168,22 +174,25 @@ export type WatchesStart = {
   readonly randomness: Randomness;
 };
 
-/** What this package registers with the scheduler: two consumers, which fetch nothing, ask no AI and go on while fetching
- *  is paused. `watched-meetings`: once a day, and at once where a member names a body, it works out the coming meetings of the bodies that
+/** What this package registers with the scheduler: three consumers, which fetch nothing and go on while fetching is
+ *  paused; the last alone asks an AI. `watched-meetings`: once a day, and at once where a member names a body, it works out the coming meetings of the bodies that
  *  documents are watched for (`MeetingsNamed`), from the events and the calendars held; it wants no wake while no
  *  document is watched for a body's meetings. `limited-named`: once a day it looks which entities the text of each
  *  document limited to projects names (`SubjectsReader`), for `LIMITED_BEARS`; it wants no wake while the team limits
- *  none. A text is read again only once it or the registry's names changed. */
+ *  none. A text is read again only once it or the registry's names changed. `limited-read`: once a day it finds which
+ *  limited documents an AI is to look through and beside which questions, and then asks, a few parts of a text at a time
+ *  (`LimitedLooker`), 200 documents a day at most. It wants no wake while no AI is tested for that and nothing judged is
+ *  kept, nor while the team limits nothing. */
 // canon:v4vvtc — What is followed, and how each is read
 // canon:hbms06 — An idle consumer contributes nothing and cannot hold the alarm open
 // canon:aqe6nw — What a consumer costs a team
-export type WatchesConsumer = "watched-meetings" | "limited-named";
+export type WatchesConsumer = "watched-meetings" | "limited-named" | "limited-read";
 
 /** Takes what is given; fills `registerReliers` of `slice/following`; registers with operations when a body's meetings
  *  come (`registerMeetingClock`) and who relies on a watch (`registerWatchReliers`); with withholding what it does as a
  *  document is expunged, for which the root names this package among `WithholdingStart.forgetters`: whose meetings the
- *  document is about, the marks on it and the flags with their notes go, and which entities it names, that also where
- *  only a passage goes from it, so that it is none of `WithholdingStart.namesAlone`; its consumers and the producers of
+ *  document is about, the marks on it and the flags with their notes go, and which entities it names and what an AI judged of
+ *  it, these also where only a passage goes from it, so that it is none of `WithholdingStart.namesAlone`; its consumers and the producers of
  *  `WATCHES_ITEMS`; provides every op below; and returns the handle, or refuses. Called once by the composition root, at
  *  startup, after `startFollowing`, whose handle it takes; the slots below are then filled. */
 // canon:yjtmcf — Watch mark
@@ -717,6 +726,84 @@ export type GovernmentReader = (ctx: CallContext, institution: EntityId) => Prom
 export const registerGovernmentReader: (watches: Watches, reader: GovernmentReader) => Outcome<true, SlotFilled> =
   registerGovernmentReaderImpl;
 
+/** A question that some project asks which anybody may learn of, as an AI's look needs it: its id and words, and each
+ *  such project, with whether it lets an AI read for it. */
+export type AskedElsewhere = {
+  readonly question: Id<string>;
+  readonly words: string;
+  readonly projects: readonly { readonly project: Id<string>; readonly forAi: boolean }[];
+};
+/** What an AI's look through limited documents needs of others. Every function but the last two applies no sight.
+ *
+ *  - `isTested`: whether any AI passed the test for this work. While none did, nothing is looked through or asked.
+ *  - `holder`: who holds a document now, `null` for nobody. `mayRead`: whether material limited to these projects, every
+ *    one of them given, may be given to an AI, or that it can't be told now.
+ *  - `stands`: a mark of a document's text as it stands, which changes with it; `null` while it is being read or has
+ *    none. `text`: the same, with the units that may be sent, each with its page, `null` for none, and its length; and
+ *    whether they are all that is read of it, nothing beside its own text or kept inside the team being left out.
+ *  - `open`: the open questions, newest first. `asked`: one of them, or `null` where it isn't open, is kept to some
+ *    projects, or is asked by no project that anybody may learn of.
+ *  - `changed`: the questions that changed after a position (`null` for the start), with the next, which only increases.
+ *  - `unit`: a unit's place and text as this call may read it, or `null`.
+ *  - `look`: puts the one question to an AI in the scheduler's call, as `limitedLooker` of `slice/assistant` does, and
+ *    judges by itself what may be sent. A question it doesn't answer wasn't judged, which is no no. */
+// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+export type LimitedLooker = {
+  readonly isTested: () => boolean;
+  readonly holder: (document: Id<string>) => Actor | null;
+  readonly mayRead: (projects: readonly Id<string>[]) => "yes" | "no" | "untold";
+  readonly stands: (document: Id<string>) => string | null;
+  readonly text: (document: Id<string>) => {
+    readonly stands: string;
+    readonly units: readonly { readonly unit: number; readonly page: number | null; readonly characters: number }[];
+    readonly isWhole: boolean;
+  } | null;
+  readonly open: () => readonly Id<string>[];
+  readonly asked: (question: Id<string>) => AskedElsewhere | null;
+  readonly changed: (
+    after: number | null,
+    limit: number,
+  ) => { readonly questions: readonly Id<string>[]; readonly next: number | null };
+  readonly unit: (
+    ctx: CallContext,
+    document: Id<string>,
+    unit: number,
+  ) => { readonly place: JsonValue; readonly text: string } | null;
+  readonly look: (
+    ctx: CallContext,
+    asked: {
+      readonly holder: Actor;
+      readonly document: Id<string>;
+      readonly units: readonly number[];
+      readonly questions: readonly Id<string>[];
+    },
+  ) => Promise<
+    Outcome<
+      {
+        readonly model: string;
+        readonly version: string;
+        readonly judged: readonly {
+          readonly question: Id<string>;
+          readonly bears: {
+            readonly unit: number;
+            readonly from: number;
+            readonly to: number;
+            readonly why: string | null;
+          } | null;
+        }[];
+      },
+      ForeignCode
+    >
+  >;
+};
+
+/** Takes the handle and what a look needs, and registers it; there is one. Until it is, no AI looks through anything, and
+ *  the names decide. */
+// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+export const registerLimitedLooker: (watches: Watches, looker: LimitedLooker) => Outcome<true, SlotFilled> =
+  registerLimitedLookerImpl;
+
 // ---- for the packages below and above ----
 
 /** Takes the handle, a member and a duty, and answers from when that member is no longer told of it, because they
@@ -846,12 +933,71 @@ export const limitedBearings: Op<
   "look"
 > = limitedBearingsImpl;
 
+/** Whether an AI may look by itself through what a member holds: it may, or they said that it may not, or a copy of the
+ *  team was put back since, which holds nothing of what they had said, so that it may not until they say so. */
+// canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
+export type LooksSaid = "on" | "off" | "off_since_put_back";
+/** What an AI's look through a limited document came to, for its holder. `read`: when it was last read, by which AIs, and
+ *  whether whole; `null` where none did or what one judged stands no longer, whatever the cause, and then the names in
+ *  it decide. `bears`: the questions it was judged to bear on, each with its passages, word for word and with their
+ *  places, and why, `null` where that can't be shown. `not`: those it was judged, read whole, not to bear on, each with
+ *  a name in it that would else have told of the question, or `null`; of these no notice comes. A question read beside
+ *  a part alone, or that the AI left out, is in neither. */
+export type LimitedLook = {
+  readonly looks: LooksSaid;
+  readonly read: {
+    readonly at: Instant;
+    readonly by: readonly { readonly model: string; readonly version: string }[];
+    readonly whole: boolean;
+  } | null;
+  readonly bears: readonly {
+    readonly question: QuestionListed["question"];
+    readonly words: string;
+    readonly passages: readonly { readonly place: JsonValue; readonly words: string; readonly why: string | null }[];
+  }[];
+  readonly not: readonly {
+    readonly question: QuestionListed["question"];
+    readonly words: string;
+    readonly named: string | null;
+  }[];
+};
+/** Takes a document, and answers its holder what an AI's look through it came to; and `null`, alike, for one the caller
+ *  doesn't hold or couldn't share now. Admitted to a member's session, and to no assistant. */
+// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+// canon:m3nb22 — A count is a disclosure
+export const limitedLook: Op<
+  { readonly document: string },
+  LimitedLook | null,
+  ArgumentsMalformed | NotASession,
+  "look"
+> = limitedLookImpl;
+/** Takes whether an AI may look by itself through all that the caller holds, now or later. Once it may not, none does,
+ *  and what one judged is told no more: the names alone decide. It is told to nobody else, and whoever holds nothing may
+ *  say it too, so that it says nothing of who does. Admitted to a member's session; it needs no capability. */
+// canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
+export const setLimitedLooks: Op<
+  { readonly on: boolean },
+  { readonly looks: "on" | "off" },
+  ArgumentsMalformed | NotASession,
+  "authored"
+> = setLimitedLooksImpl;
+
 /** What an item about limited material says: that it may bear on a question (`bears_on`, or `bears_on_first` where
  *  there is more than the item lists, with how much there is and how much it lists), with the question's words and the
  *  projects' names; and by what: all of it names something the question is about (`named_there`, with the names that
  *  stand there), a leg of the question rests on each piece (`cited_there`), or some pieces bear on it the one way and
- *  some the other (`both_there`, with the names). */
-export type LimitedBearsCode = "bears_on" | "bears_on_first" | "named_there" | "cited_there" | "both_there";
+ *  some the other (`both_there`, with the names); an AI read it and thinks so (`read_there`, with why, or
+ *  `read_there_unsaid`, for several pieces too); or an AI thinks so of some and the rest bear on it otherwise
+ *  (`several_ways`). */
+export type LimitedBearsCode =
+  | "bears_on"
+  | "bears_on_first"
+  | "named_there"
+  | "cited_there"
+  | "both_there"
+  | "read_there"
+  | "read_there_unsaid"
+  | "several_ways";
 
 /** Material that a member holds, limited to some projects, may bear on a question that another discoverable project draws
  *  on: a Noticed item told to that member alone, in their own session, once for each question. Its subject and its
@@ -866,12 +1012,14 @@ export type LimitedBearsCode = "bears_on" | "bears_on_first" | "named_there" | "
  *  Material bears on a question, open or concluded, where a leg of the question rests on it, or where it names, by a name
  *  the registry holds or a reference resolved in it, an entity the question is about. The name of a company, a nonprofit
  *  or a court counts always; that of a government (`GovernmentReader`), such as the city itself, only where the question
- *  is about nothing narrower. No AI judges it, and the holder decides whether it is of use. A question tied to no entity,
- *  and a name written as the registry doesn't hold it, are missed. Names are looked for once a day, so one in material
+ *  is about nothing narrower. Where an AI looked through the whole of it by itself beside an open question
+ *  (`limitedLook`), what the AI judged stands in place of the names; what it didn't judge, or judged of a part alone, is
+ *  never taken for a no. The holder decides whether it is of use. By the names alone, a question tied to no entity and a
+ *  name written as the registry doesn't hold it are missed. Names are looked for once a day, so one in material
  *  just brought in may be told the day after.
  *
  *  Nobody else is told: not who else reads the material, nor an administrator, nor anybody in those projects, whether or
- *  not the holder shares it. It is worked out as it is read and written nowhere. That a project has closed or concluded
+ *  not the holder shares it. It is worked out as it is read; what an AI judged is kept of the document alone. That a project has closed or concluded
  *  isn't told, nor taken into account, since a discoverable project doesn't show it. A piece leaves it once it is
  *  shared with every such project, opened, handed on or removed, or bears on the question no longer, and the item goes
  *  with the last. The member's mute quiets it for the question, material that they come to hold later among it; its key

@@ -4,6 +4,7 @@
 // here needs.
 import assert from "node:assert/strict";
 import { ATTESTATIONS_PACKAGE, startAttestations } from "@civicsmith/intake-attestations";
+import { captureHold, holdingOf } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, startFetch } from "@civicsmith/intake-fetch";
 import {
   FILE_SAFETY_ITEMS,
@@ -70,8 +71,10 @@ import {
   startStandingActsFamily,
 } from "@civicsmith/world-standing-acts";
 import {
+  type LimitedLooker,
   type PlanReader,
   registerGovernmentReader,
+  registerLimitedLooker,
   registerPlanReader,
   registerStandingQuestions,
   registerSubjectsReader,
@@ -742,6 +745,63 @@ export function world(state: DurableObjectState, env: CasesEnv) {
   const governments = new Set<string>();
   value(registerGovernmentReader(watches, async (_, institution) => governments.has(institution)));
 
+  /** What an AI's look finds and does here, as a case has it: whether an AI is tested; the units of each document's text,
+   *  a document without any having none read; the projects that say "no AI"; the changed questions, in order; and what the
+   *  AI answers. Each asking is kept as it was sent. */
+  type Asking = Parameters<LimitedLooker["look"]>[1];
+  const ai = {
+    tested: false,
+    texts: new Map<string, readonly string[]>(),
+    isWhole: true,
+    noAi: new Set<string>(),
+    changed: [] as Id<string>[],
+    askings: [] as Asking[],
+    answers: async (_: Asking): ReturnType<LimitedLooker["look"]> =>
+      ({ ok: false, code: "provider_down" }) as { readonly ok: false; readonly code: never },
+  };
+  const standsAs = (document: string) => {
+    const units = ai.texts.get(document);
+    return units === undefined ? null : sha256(JSON.stringify(units));
+  };
+  const mayRead = (projects: readonly string[]) => !projects.some((one) => ai.noAi.has(one));
+  value(
+    registerLimitedLooker(watches, {
+      isTested: () => ai.tested,
+      holder: (document) => holdingOf(captureHold(capturing), document).holder,
+      mayRead: (projects) => (mayRead(projects) ? "yes" : "no"),
+      stands: standsAs,
+      text: (document) => {
+        const stands = standsAs(document);
+        const units = (ai.texts.get(document) ?? []).map(({ length }, unit) => ({
+          unit,
+          page: unit,
+          characters: length,
+        }));
+        return stands === null ? null : { stands, units, isWhole: ai.isWhole };
+      },
+      open: () => [...asked].flatMap(([question, { state }]) => (state === "open" ? [question as Id<string>] : [])),
+      asked: (question) => {
+        const one = asked.get(question);
+        const projects = (one?.draws ?? [])
+          .filter((project) => k.authority.hidden(project)?.hidden === false)
+          .map((project) => ({ project, forAi: mayRead([project]) }));
+        return one?.state !== "open" || projects.length === 0 ? null : { question, words: one.words, projects };
+      },
+      changed: (after, limit) => {
+        const questions = ai.changed.slice(after ?? 0, (after ?? 0) + limit);
+        return { questions, next: (after ?? 0) + questions.length };
+      },
+      unit: (_, document, unit) => {
+        const text = ai.texts.get(document)?.[unit];
+        return text === undefined ? null : { place: { kind: "pdf-page", page: unit }, text };
+      },
+      look: async (_, asking) => {
+        ai.askings.push(asking);
+        return ai.answers(asking);
+      },
+    }),
+  );
+
   /** What the packages here do over their tables once a team's copy is put back, each after those it is made from. */
   const rebuilds = (): readonly OwnerRebuild[] => [
     recordRebuild(k.scopes, everyProject, randomness),
@@ -766,6 +826,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     names,
     looked,
     governments,
+    ai,
     following,
     operating,
     acts,
