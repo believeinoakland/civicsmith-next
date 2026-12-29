@@ -12175,6 +12175,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.contact-observed": {
     en: "A member's own account holds this, and the case carries that account whole. If it is where somebody lives or their own number, write another account without it, and rest the finding on that one. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
   },
+  "screen.case.contact-of-document": {
+    en: "The team's own words on this document hold this, or a member's signed account of it. If it is where somebody lives or their own number, whoever wrote them writes them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
+  },
   "screen.case.contact-told": {
     en: "Its own words hold this. If it is where somebody lives or their own number, write them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
   },

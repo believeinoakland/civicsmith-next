@@ -284,11 +284,11 @@ export function faultMended(view: CaseView, draft: Draft, fault: Fault) {
   const settled = isOwner(view) ? onDocket(draft, fault) : null;
   if (settled !== null) return settled;
   const document = materialHere(view, fault.material)?.document ?? null;
-  // The case's own words hold it, or a member's account that it carries, and no copy.
-  if (fault.check === "home_detail_told" && "name" in fault && fault.name !== null)
-    return small(
-      said(document !== null && isObservation(document) ? "screen.case.contact-observed" : "screen.case.contact-told"),
-    );
+  // The case's own words hold it, those on a document among them, or a member's account that it carries, and no copy.
+  if (fault.check === "home_detail_told" && "name" in fault && fault.name !== null) {
+    if (document === null) return small(said("screen.case.contact-told"));
+    return small(said(isObservation(document) ? "screen.case.contact-observed" : "screen.case.contact-of-document"));
+  }
   if (document === null) return null;
   if (fault.check === "home_details_unchecked" || fault.check === "home_detail_told")
     return mayWrite(view, draft) ? looking(view, document, fault.check) : null;

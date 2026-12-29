@@ -1,6 +1,7 @@
 // Whom a case names. A person the record knows is found by any name it holds of them, wherever the team's own words
 // stand; what a document says in words quoted from it is that document's.
 import type { CaseDocument } from "@civicsmith/slice-case-document";
+import { isMembersText } from "@civicsmith/slice-case-judging";
 import { type Entity, entitiesNamed } from "@civicsmith/substrate-entities";
 import type { State } from "./state.ts";
 import { textsOf, type Where } from "./texts.ts";
@@ -45,17 +46,18 @@ const isItsWords = (path: readonly string[]): boolean =>
         (path[0] === "stakes" || !path.includes("team")) &&
         !(path.at(-1) === "text" && path.includes("standard"));
 
-/** Of those, what no law, list or document says: of a standard or a rule, only why it was in force or binds, what was
- *  asked, done or left out, and what a member said of an answer. And a member's signed account of a document, which the
- *  case prints. */
+/** The case's own words that no law, list or document says. Of a document, a standard and a rule they are what the one table
+ *  over the type of a case calls a member's (`isMembersText`), which a new field doesn't compile without. Everywhere else
+ *  they are all but what is named above as another's, so that a new field is read there. */
 export const itsWords = (path: readonly string[]): boolean => {
-  const [part, within, ...under] = path;
-  const last = path.at(-1);
-  if (part === "materials" && within === "attestations") return last === "statement";
-  if (!isItsWords(path) || part === "rulesLeftOut") return false;
-  if (path.includes("standard")) return last === "because";
-  if (part !== "determinations" || (within !== "rules" && within !== "norms")) return true;
-  return last === "because" || last === "said" || (last === "says" && under.length > 1);
+  const [part, within] = path;
+  if (isMembersText(path)) return true;
+  if (part === "people") return within === "name";
+  const isOfRecord =
+    ["materials", "rulesLeftOut"].includes(part ?? "") ||
+    path.includes("standard") ||
+    (part === "determinations" && (within === "rules" || within === "norms"));
+  return !isOfRecord && isItsWords(path);
 };
 
 // ---- how a name is written ----

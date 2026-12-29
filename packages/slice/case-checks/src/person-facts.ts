@@ -3,7 +3,8 @@
 // calculation goes by such a fact, and where somebody is named in a case that gives one, and an owner says of the rest.
 
 import { personHeading, type View } from "@civicsmith/found-jurisdictions";
-import { canonicalJson, type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import type { PersonFactFound } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument, Cite } from "@civicsmith/slice-case-document";
 import type { DraftFact } from "@civicsmith/slice-case-drafts";
@@ -15,6 +16,7 @@ import { calculationIn } from "./once.ts";
 import { saidBy } from "./own-matter.ts";
 import { itsWords } from "./persons.ts";
 import { standingOf } from "./standing.ts";
+import type { State } from "./state.ts";
 import { textsOf } from "./texts.ts";
 import { asJson } from "./values.ts";
 
@@ -55,21 +57,31 @@ export function contactsTold(view: View, document: CaseDocument, offices: readon
     .filter(({ text, path }) => itsWords(path) && !isCode(text, path))
     .flatMap(({ text, at }) => contactsIn(text).map((name) => ({ ...at, name })));
 }
+/** An observation that a case carries, by its id and by the fingerprint the case states. */
+type Observed = { readonly id: Id<string>; readonly stated: Sha256Hex };
 /** The same in what members observed, which the case carries whole and in their words: no look covers anything in it. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-export function contactsObserved(making: Making): readonly Found[] {
-  const { given } = making.state;
-  const contactsIn = contactsOutside(given.jurisdiction().view, making.asked.draft.parts.offices.words ?? []);
-  return [...making.travelling.keys()].flatMap((id): readonly Found[] => {
-    if (!id.startsWith("OBS-")) return [];
-    const file = observationFile(given.contents, making.ctx, id as Id<string>);
-    if (!file.ok) return [{ isUnmade: true }];
+export function contactsObserved(
+  { given }: State,
+  ctx: CallContext,
+  observed: readonly Observed[],
+  offices: readonly string[],
+): readonly Found[] {
+  const contactsIn = contactsOutside(given.jurisdiction().view, offices);
+  return observed.flatMap(({ id, stated }): readonly Found[] => {
+    const file = observationFile(given.contents, ctx, id);
+    if (!file.ok) return [{ material: stated, isUnmade: true }];
     // Its words stand after its id and the date it states.
     const words = file.value.slice(file.value.indexOf("\n\n"));
-    const material = making.stated(id)?.stated ?? null;
-    return contactsIn(words).map((name) => ({ material, name }));
+    return contactsIn(words).map((name) => ({ material: stated, name }));
   });
 }
+/** Those of which a case being composed carries the words, whatever else of it can't be stated yet. */
+export const observedIn = (making: Making): readonly Observed[] =>
+  [...making.travelling].flatMap(([id, { as }]) => {
+    const one = making.stated(id);
+    return one?.is === "observation" && as !== "fingerprint" ? [{ id: one.material, stated: one.stated }] : [];
+  });
 
 /** The columns by which a calculation goes whose headings read as a fact about a person. Of a workbook nobody can tell
  *  by which it goes, so any of its tables' count. */

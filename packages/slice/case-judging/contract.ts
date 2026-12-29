@@ -31,6 +31,7 @@ import type {
   StatementKind,
 } from "@civicsmith/slice-case-document";
 import type { CitedPassage, ExtractedUnit } from "@civicsmith/slice-case-facts";
+import { isMembersText as isMembersTextImpl } from "./src/accusing.ts";
 import { checkAnswerWords as checkAnswerWordsImpl } from "./src/answer-words.ts";
 import {
   caseFilePath as caseFilePathImpl,
@@ -710,6 +711,13 @@ export const readStatedParts: (document: CaseDocument, text: (path: string) => s
  *  read by the document's language, whatever place a rule is of. Never throws. */
 // canon:36t8tj — The checks before signing
 export const checkStated: (document: CaseDocument, parts: StatedParts) => readonly StatedFault[] = checkStatedImpl;
+/** Takes the names of the fields by which a text of a case is reached, from the document down and without its places in
+ *  lists, and returns whether what stands there is a member's own words, as `words_accuse` reads them. A comment, what is
+ *  opened of the project's thinking and a quotation may be another's, so of those it is `false`. It answers from one table
+ *  over the type of the document: a field added to a case that holds words does not compile until it is told there whose
+ *  they are. Never throws. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export const isMembersText: (path: readonly string[]) => boolean = isMembersTextImpl;
 
 /** How far a document's text could be searched for what an answer may have passed over: `whole`; `in_part`, a part of it
  *  being covered; `too_long`, more being asked of it than one document is given, as no honest case does; or

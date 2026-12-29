@@ -312,6 +312,10 @@ const WHOSE: Readonly<Record<TextPath, Whose>> = {
   "timeline.weDid[].what": "member",
   title: "member",
 };
+const MEMBERS: ReadonlySet<string> = new Set(
+  Object.entries(WHOSE).flatMap(([path, whose]) => (whose === "member" ? [path.replaceAll("[]", "")] : [])),
+);
+export const isMembersText = (path: readonly string[]): boolean => MEMBERS.has(path.join("."));
 
 // ---- the words of a text that accuse ----
 

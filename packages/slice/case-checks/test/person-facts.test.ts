@@ -27,6 +27,9 @@ test("an address is found in each place where a member wrote, and in no quotatio
   for (const its of [
     { title: says },
     { people: [{ name: "Dana Ruiz", basis: "act", beside: says }] },
+    { people: [{ name: `Dana Ruiz of ${HOME}`, basis: "act" }] },
+    { materials: [{ title: says, custody: [{ did: says }] }] },
+    { materials: [{ author: { basis: says } }] },
     { personFacts: [{ fact: "Race", why: says }] },
     { calculations: [{ question: says }] },
     { calculations: [{ results: { output: { rows: [[HOME, "2"]] } } }] },
