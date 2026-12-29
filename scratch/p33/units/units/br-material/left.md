@@ -1,0 +1,5 @@
+1. When Y is on main: merge origin/main, then `pnpm check` of case-drafts, case-document, case-judging, case-check-forms, case-checks, review-copies, case-preparation, case-signing, success-records, tool/case-checker, edge/words, ui/case, ui/published, found/jurisdictions.
+   Likeliest to fail, not run: case-checks told/moved/after (the notice `person_facts` stands in every case now; an address in a fixture's own words); ui/case ceremony (the notice); case-document edition (support.ts prints a fact and a reason); review-copies covering.
+2. The new screens weren't looked at in a browser.
+3. A fact, or a `beside`, that is taken out or reworded in the draft voids a case prepared from it, as a changed person does (`factStood`, moved.ts): written last, typechecked, no test seen.
+4. No blind reader yet. First to read: src/person-facts.ts and `itsWords` (persons.ts) of case-checks: is any text of the case's own passed over; then moved.ts (an acknowledgment that ended); then cover.ts of review-copies.

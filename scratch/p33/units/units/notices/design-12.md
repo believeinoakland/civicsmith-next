@@ -81,3 +81,12 @@ If 12a passes 350,000 tokens before `ui/published`, it stops there and a fresh w
 4. **A duty that ended: always said, or only where it points against?** *Recommended: always,* as above. *Cost:* a sentence more, and sometimes a document more. Not his.
 5. **An event left out that bears on a claim: named by the case or by its author?** 1112 says "judged alike", which would leave one that supports to the author. *Recommended: the case, both ways,* since which way an event points no program knows. Not his.
 6. **Must an owner confirm the statement again when the findings change within one edition?** *Recommended: no;* the two stand side by side before signing. Not his.
+
+
+**Added 29 December, 21:10 UTC:** `nd82hyj02` holds a second report since: `CaseFault` names an act and a rule by their places alone (`S/p19/units/br-10d/notice-fault.md`). 12a gives the fault the act, the norm and the portion themselves, and only then closes it.
+
+**Bob answered the question of q-12.md** (viewer, 29 December, 21:00 UTC, "As recommended."; item 1227): option 1. 12a builds it: the reader and the notice to owners; the case is silent.
+
+**Arch #32, 21:10 UTC:** the readings of 1227 stand in docs/harvest/rulings/1227.md: marked as the AI's, holds nothing up, asks no reason; one that a member set aside isn't shown again. Both halves of q0306b (1089 and 1227) belong to 12a.
+
+**Item 1228 (Bob, in chat to Arch #32, 29 December, about 21:20 UTC, as Arch passed it on):** "Set aside suggestions should still be visible in the project, though not factored into the project, and visually indicated to have been set aside (and perhaps even kept separate from those that have been accepted)." It replaces the reading of 1227 that one set aside isn't shown again. Build that part only from docs/harvest/rulings/1228.md once it is on main.

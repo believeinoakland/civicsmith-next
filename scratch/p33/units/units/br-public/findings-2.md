@@ -12,7 +12,7 @@ Read: Bob's words and readings in 1207, 1216, 1218; the six canon entries; the w
 9. The help beside "where anybody can open it" now says which link counts.
 ## Judged and left
 - (a) keeps to Bob's D as a reading, stricter than its words; told in body.md, 2.
-- (b) a notice: slice/docket HomeDetailsPrinted. It errs to the safe side, a web page can be fetched instead, and the mend needs a contract near its limit and four packages.
+- (b) a notice (ny9m7gf7q): slice/docket HomeDetailsPrinted. It errs to the safe side, a web page can be fetched instead, and the mend needs a contract near its limit and four packages.
 - A rule's own words out of a paper that the case doesn't carry go as before (body.md, 9): a rule's text is no list of persons.
 - An address in the case's own words that only a public document prints: notice nhr7t5crd on slice/case-judging.
 - An archive's copy of such a list stays named: what an archive shows to all is public by D.

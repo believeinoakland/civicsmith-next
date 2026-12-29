@@ -38,3 +38,12 @@
 - 20:53 1253 MERGED (Port B). Landing now: Y, 10d, 1224, act-named in turn.
 - 20:53 PORT B: 8a (norm-binding, time) goes on; 8b (norm-answers, determinations, case-checks, success-records, ui/matter at once) NOT YET, to settle when 8a lands. Port B #14 follows #13. #14 lands claude/sm-b13-tables next and asks first.
 - 20:55 1224 READ again, shape judged (2266cb27b unread by others); waits for Y, then resume/lander. Arch: 1223 first.
+- 21:05 10d: a reader found my order mend WRONG; taken back; faultRow's kept; check queued. DESIGN 14/15 WRITTEN (units/notices/design-14.md): 14a (after nothing), 14b; unit 15 after 12b. HOLD ON PUBLISHING to add: 14a. TELL BOB as readings: an owner who may not see all can't agree till shared or left out; only the publisher says no undeclared tie; the same findings can be published from a fork without an unwilling owner.
+- 21:06 10d = PR 1259 (5862281d5); merge26 with nwzz8bc5z. Flaw raised: CaseFault gives places alone (slice/case-check-forms), for unit 12a. act-named: finishing (ui/subjects, check, PR). Design-14's six points: tell Bob 1, 2, 5.
+- 21:06 STARTED: photos that were public (1217), claude/br-photos on claude/br-public.
+- 21:07 BOB answered qh1pyjqna (by Arch #32: 21:00:12 UTC, "As recommended.") = item 1227, option 1: owners are shown an AI's untaken suggestion before signing, the case is silent. IN 12a. Next free 1228. PORT B #13 stopped; #14 will ask: its turn for claude/sm-b13-tables, two reads (determinationsOfActs, eventsCount), unit 8b on one branch, a case's leg asked on the days of the acts.
+- 21:09 1259 (10d) MERGED (1223); nwzz8bc5z closed.
+- 21:11 1227 on main (1260) with its readings; both halves of q0306b in 12a. 14a is among the holds.
+- 21:18 material-trait WRITTEN (5bea62871); blind reader STARTED. ONE NEEDLESS RUN: its worker reran case-judging/checks judging.test on the same code after a FAILED whose cause it hadn't found (own 118 s limit likely); worker.md now forbids own time limits. TOLD BOB.
+- 21:23 1228 (Bob): set-aside suggestions stay visible in the project, marked as set aside, not factored in; over 1227's reading; 12a builds from the ruling once on main. Next free 1229.
+- 21:24 PORT B #14 = session_012hdw2UL1qonL8zuvEqXisu. sm-b13-tables lands after act-named and Y; TELL IT when both are in.
