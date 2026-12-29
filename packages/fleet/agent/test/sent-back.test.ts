@@ -350,3 +350,29 @@ test("sent back so that no provider refuses it: calls of three answers with no i
       assert.equal(callsIn(next(form, turns).flat()).length, 3);
     }
 });
+
+test("a signature that stands beside the calls goes back under the id its call goes back by", () => {
+  const form = "openai-chat";
+  const turns = withAnswer(FIRST, answeredBy(form, { calls: [["c1", FIND, "{}"]] }, FIRST));
+  const call = (id: string) => ({ id, type: "function", function: { name: FIND, arguments: "{}" } });
+  const signed = (data: string, id?: string) => ({
+    type: "reasoning.encrypted",
+    data,
+    ...(id === undefined ? {} : { id }),
+  });
+  // Two calls of the id that an earlier one had, told apart by their order alone, and one of an id of its own.
+  const message = {
+    ...{ role: "assistant", content: null, tool_calls: [call("c1"), call("c1"), call("c2")] },
+    reasoning_details: [signed("no call's"), signed("first", "c1"), signed("second", "c1"), signed("third", "c2")],
+  };
+  const body = JSON.stringify({ choices: [{ finish_reason: "tool_calls", message }] });
+  const answered = adapterOf(form).read({ by: "request", status: 200, headers: {}, body }, turns);
+  assert.ok("kept" in answered);
+  const ids = answered.calls.map(({ id }) => id);
+  assert.equal(new Set(["c1", ...ids]).size, 4);
+  const [kept] = answered.kept as readonly Loose[];
+  assert.deepEqual(kept?.reasoning_details, [
+    signed("no call's"),
+    ...["first", "second", "third"].map((data, at) => signed(data, ids[at])),
+  ]);
+});

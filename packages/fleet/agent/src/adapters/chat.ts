@@ -207,7 +207,20 @@ function sendable({ tool_calls: called, ...message }: Fields, calls: readonly Ca
     const written = { ...own, name: nameBack(text(own.name)), arguments: argumentsBack(own.arguments) };
     return { ...call, id: calls[at]?.id, function: written };
   });
-  return { ...message, tool_calls };
+  if (!Array.isArray(message.reasoning_details)) return { ...message, tool_calls };
+  // OpenRouter puts Google's signature of a call here, under the call's id, so it takes the id that the call goes back
+  // by. Of several calls that came with one id, each has the entry of its place among them, and the last any more.
+  const came = fieldsIn(called).map(({ id }) => text(id));
+  const taken = new Map<string, number>();
+  const reasoning_details = message.reasoning_details.map((entry: unknown) => {
+    const id = isFields(entry) ? text(entry.id) : "";
+    const own = calls.filter((_, at) => id !== "" && came[at] === id);
+    const nth = taken.get(id) ?? 0;
+    taken.set(id, nth + 1);
+    const call = own[Math.min(nth, own.length - 1)];
+    return isFields(entry) && call !== undefined ? { ...entry, id: call.id } : entry;
+  });
+  return { ...message, tool_calls, reasoning_details };
 }
 
 function readCompletion(given: Fields, turns: readonly Turn[]): Answered | Unread | null {
