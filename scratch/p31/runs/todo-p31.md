@@ -39,3 +39,6 @@
 - 15:37 br-open-words WRITTEN; blind reader and lander STARTED.
 - 15:37 1207 MERGED (unit 6) = item 1171.
 - 15:42 1204's ci FAILED (edge/words: a new type with codes has no words); its second reader mends it; then merge26 again (no ids).
+- 15:55 PEOPLE part 1: second reader found three more leaks (bbc921d45); THIRD READER STARTED (asked too whether one place should answer 'what may leave', for 2b).
+- 15:57 1204 mended (93792c31c read by me), merge26 runs again.
+- 15:59 br-open-words READ (1df6e1590 by me): PR 1210, merge26 runs. STARTED: 10f (claude/br-10f), since the notices left wait behind 1208.

@@ -1,4 +1,4 @@
-# A list of questions names words that the law gives no measure for, and can always show that a rule was followed
+# A list of questions names words that the law gives no measure for as not looked at, beside what can be checked
 
 A law may ask for an answer "within ten days, and promptly". Until now a list could ask about both, and then it could show that an office broke the rule and never that it followed it, since nothing measures "promptly". Such a list is now refused. The words are named as not looked at, "for which the law gives no measure", beside what can be checked. This is part 1 of `docs/engineering/slices/port/owed/spirit.md` (item 1158; canon `7kx8wp`, `0bwqpp`). Nothing of part 2 or 3, a law's spirit, is begun.
 
