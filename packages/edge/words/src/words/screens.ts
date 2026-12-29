@@ -322,7 +322,7 @@ export const SCREEN_WORDS = {
     en: "The budget counts the files a tool is sent. Its tests, its lists and its hourly figures are not counted.",
   },
   "screen.restore.let-in": {
-    en: "After your team's record was put back, {member} was let in first, on {at}, for this reason: {reason}",
+    en: "Whoever holds your team's hosting account let {member} in on {at}, for this reason: {reason}",
   },
   // What an owner is told of a case that the published record wasn't asked about (`CaseJudged.foreseen` of
   // `slice/case-checks`).
@@ -5763,8 +5763,15 @@ export const SCREEN_WORDS = {
   "screen.members.removal-open": {
     en: "{by} voted that {member} no longer be an administrator. {acted} of {needed} have voted for it.",
   },
+  "screen.members.reset-codes": {
+    en: "When {member} uses the link, their recovery codes stop working, and they make new ones once they have signed in.",
+  },
   "screen.members.reset-made": {
     en: "The link is shown only now. It works once. Civicsmith sends no email: give it to them yourself.",
+  },
+  "screen.members.reset-other": {
+    en: "This link opens only in a browser where {member} has signed in before, and never in one where you have. In any other it does nothing, for you or for anybody else. If they have lost every such browser and their recovery codes, only whoever holds your team's hosting account can let them in.",
+    protected: true,
   },
   "screen.members.reset-says": {
     en: "If they have lost their password, a link lets them choose a new one. They keep their handle and their work.",

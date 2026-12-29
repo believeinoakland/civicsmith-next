@@ -946,7 +946,6 @@ export const REFUSALS = {
     "Go to your keys to see those that do, or make a new one.",
   ],
   ai_credential_used: ["This key has already been used for the one task it was made for.", "Make a new key."],
-  already_entered: ["An administrator already has a password here.", "Ask that administrator for a link to set yours."],
   context_absent: ["There is no such question or project that you can see.", "Choose one of those offered."],
   key_absent: ["That key is not registered.", "Go to the list of keys to see those that are."],
   key_held: [
