@@ -43,6 +43,9 @@ function see(content: Content, seen: Seen): void {
     case "press":
       seen.keys.push(...keysOf(content.options.label), ...keysOf(content.options.means));
       return;
+    case "assistant":
+      seen.keys.push("screen.shell.open-assistant", "screen.shell.open-assistant-means");
+      return;
     case "rows": {
       const { rows, hold, empty } = content.options;
       for (const { mark, words, end, beneath, says } of rows) all([mark, words, end, beneath, says].flatMap(parts));
