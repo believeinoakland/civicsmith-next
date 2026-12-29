@@ -9,7 +9,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { runIn, type State, textOrNull } from "./state.ts";
-import { LOOKED, LOOKING, NAMED } from "./tables.ts";
+import { BESIDE, LOOKED, LOOKING, NAMED, READING } from "./tables.ts";
 import { accept, must } from "./values.ts";
 
 /** An entity that a document names: by which of its names, and since when that is known here. */
@@ -39,12 +39,14 @@ export const namesOf = (state: State, entities: readonly EntityId[]): readonly N
       since: String(row.since) as Instant,
     }));
 
-/** Lets go of what is kept of a document's words, as it is removed or as a passage goes from it. A look finds what still
- *  stands there; nothing says that anything went, since that this was ever kept is told to nobody. */
+/** Lets go of what is kept of a document's words, as it is removed or as a passage goes from it, what an AI judged of it
+ *  included. A look finds what still stands there; nothing says that anything went, since that this was ever kept is told to nobody. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export function forgetNamed(tx: Transaction, document: string): void {
   runIn(tx, sql`DELETE FROM ${NAMED} WHERE document = ${document}`);
   runIn(tx, sql`DELETE FROM ${LOOKED} WHERE document = ${document}`);
+  runIn(tx, sql`DELETE FROM ${BESIDE} WHERE document = ${document}`);
+  runIn(tx, sql`DELETE FROM ${READING} WHERE document = ${document}`);
 }
 
 const DOCUMENTS_AT_ONCE = 20;

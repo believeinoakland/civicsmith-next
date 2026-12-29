@@ -22,6 +22,10 @@ export const Cases = casesObject({
       adoptionsRemoved: [],
       impositions: [],
       impositionsRemoved: [],
+      reliances: [],
+      reliancesRemoved: [],
+      outside: [],
+      outsideRemoved: [],
       commitmentsRemoved: [],
       benchmarks: [],
     };

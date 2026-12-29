@@ -17,6 +17,7 @@ export const aiTester = vocabulary<Met>()({
   out_of_time: "The test ran out of time.",
   interrupted: "The test was interrupted.",
   form_refused: "The provider did not take questions in the form it documents.",
+  account_limit: "The account may not send enough in a minute for this test.",
   stopped: "A member stopped the test.",
   tester_lost: "The program that runs the test was lost.",
   no_results_key: "This release has no way to seal results.",

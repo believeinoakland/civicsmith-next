@@ -17,7 +17,10 @@ export type Machine = {
   /** Lets the container reach these hosts and no other, from before it starts. They are kept until others are given. */
   readonly allow: (way: WayOut) => Promise<void>;
   /** Asks the container's program, starting the container where it does not run. */
-  readonly ask: (path: string, init?: { readonly method: string; readonly body: string }) => Promise<Response>;
+  readonly ask: (
+    path: string,
+    init: { readonly method?: string; readonly body?: string; readonly signal: AbortSignal },
+  ) => Promise<Response>;
   readonly destroy: () => Promise<void>;
 };
 
@@ -26,6 +29,8 @@ export type HolderDeps = {
   readonly machine: Machine;
   readonly keys: Pick<TestCalls, "goesOn" | "end">;
   readonly now: () => number;
+  /** A signal that comes once that many milliseconds have passed. */
+  readonly limit: (ms: number) => AbortSignal;
   /** Has `tend` called that many seconds from now. */
   readonly tendIn: (seconds: number) => Promise<void>;
 };
@@ -41,6 +46,8 @@ const piece = (n: number): string => `said:${n}`;
 const PIECE = 900_000;
 /** How long a container that runs may go without answering before it is given up. */
 const SILENT_MS = 15 * 60_000;
+/** How long one asking of the container may take, its start with it, which the container's own class gives half as long. */
+const ANSWER_MS = 60_000;
 const KEEP_SECONDS = 30 * 24 * 60 * 60;
 /** Longer than any test runs. */
 const OVER_SECONDS = 25 * 60 * 60;
@@ -52,8 +59,9 @@ const FAILED_AS = (because: "stopped" | "tester_lost", said: Said): Said => ({
   disclosure: said.state === "running" ? said.disclosure : null,
 });
 const START: Said = { state: "running", partsDone: [], spent: NOTHING_SPENT, disclosure: null };
-const isOurs = (answer: Response): boolean => answer.headers.get(ANSWERED_BY) === TESTER;
 
+/** What the container's program answered, read whole. `state` is `null` where it was no answer of ours. */
+type Heard = { readonly isOurs: boolean; readonly ok: boolean; readonly state: string | null; readonly text: string };
 type Asked = { readonly path: string; readonly init?: { readonly method: string; readonly body: string } };
 
 export class Holder {
@@ -95,6 +103,21 @@ export class Holder {
     await this.#deps.tendIn(KEEP_SECONDS);
   }
 
+  /** Asks the container's program. It throws where that did not answer in time: a container may take what it is asked and
+   *  never answer. */
+  #hear({ path, init }: Asked): Promise<Heard> {
+    const signal = this.#deps.limit(ANSWER_MS);
+    const late = new Promise<never>((_, reject) => {
+      signal.addEventListener("abort", () => reject(new Error("ai-tester: the container did not answer in time")));
+    });
+    const hearing = async (): Promise<Heard> => {
+      const answer = await this.#deps.machine.ask(path, { ...init, signal });
+      const isOurs = answer.headers.get(ANSWERED_BY) === TESTER;
+      return { isOurs, ok: answer.ok, state: isOurs ? answer.headers.get(STATE) : null, text: await answer.text() };
+    };
+    return Promise.race([hearing(), late]);
+  }
+
   /** Starts the test, and answers whether it was, or that it was `over` before this start. One stopped before it began was
    *  started all the same. */
   // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
@@ -114,9 +137,8 @@ export class Holder {
       ]);
       await machine.allow({ hosts, key });
       // The container is up before it is given the test, which one that was stopped meanwhile never gets.
-      const up = await machine.ask(PATHS.read);
-      await up.body?.cancel();
-      if (isOurs(up) && (await this.#kept())?.over === false) {
+      const up = await this.#hear({ path: PATHS.read });
+      if (up.isOurs && (await this.#kept())?.over === false) {
         this.#handing = this.#hand(given);
         this.#isStarting = false;
         isHanded = await this.#handing;
@@ -139,9 +161,9 @@ export class Holder {
    *  have, which the next look tells. */
   async #hand(given: Given): Promise<boolean> {
     try {
-      const answer = await this.#deps.machine.ask(PATHS.start, { method: "POST", body: JSON.stringify(given) });
-      await answer.body?.cancel();
-      return answer.ok || !isOurs(answer);
+      const init = { method: "POST", body: JSON.stringify(given) };
+      const { ok, isOurs } = await this.#hear({ path: PATHS.start, init });
+      return ok || !isOurs;
     } catch {
       return true;
     }
@@ -153,7 +175,7 @@ export class Holder {
     return this.#ask({ path: PATHS.read });
   }
 
-  async #ask({ path, init }: Asked): Promise<boolean> {
+  async #ask(asked: Asked): Promise<boolean> {
     if (this.#isStarting) return true;
     await this.#handing;
     const kept = await this.#kept();
@@ -162,9 +184,7 @@ export class Holder {
     // Asking one that does not run would start another, with no test in it.
     if (machine.running()) {
       try {
-        const answer = await machine.ask(path, init);
-        const state = isOurs(answer) ? answer.headers.get(STATE) : null;
-        const text = await answer.text();
+        const { state, text } = await this.#hear(asked);
         // Another look, or a stop, may have ended it meanwhile.
         if ((await this.#kept())?.over !== false) return false;
         if (state === "running") {

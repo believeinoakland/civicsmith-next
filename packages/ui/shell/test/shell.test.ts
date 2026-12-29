@@ -996,9 +996,16 @@ test("on a short phone some of the work and the panel's foot stay in sight, and 
 test("a guide is told which screen is drawn and which act was pressed, and rings the real button", async () => {
   offer([onThing("undoable", {})]);
   here.answers.set("undoable", () => receipt(MADE));
+  here.answers.set("serves", () => yes(true));
   const tab = await opened("/app/thing/one");
   await tab.until(q(button("undoable")));
+  await tab.until(q("[data-docks=assistant]"));
   await tab.run("guideDesk.show(true); guideDesk.ring('undoable')");
+  await tab.until(shows("Panel guide", ".cs-dock"));
+  // The assistant, opened meanwhile, stands before it, and once that is closed the guide is there again.
+  await tab.run(press("[data-docks=assistant]"));
+  await tab.until(shows("Panel assistant", ".cs-dock"));
+  await tab.run(press("[data-docks=assistant]"));
   await tab.until(shows("Panel guide", ".cs-dock"));
   await tab.until(q(`${button("undoable")}.cs-target`));
   assert.equal(await tab.run(`document.activeElement === ${q(button("undoable"))}`), false);

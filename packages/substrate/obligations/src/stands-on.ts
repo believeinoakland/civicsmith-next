@@ -1,0 +1,83 @@
+// What a call must see to be told how an obligation stood on some days: what its source's answer turned on and, with an
+// occurrence, what its state did.
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import type { DueDate } from "@civicsmith/substrate-calendar";
+import { eventOf } from "@civicsmith/substrate-time";
+import type { InForceRead, OccurrenceTrigger, standsOn } from "../contract.ts";
+import { attestedIn, daysFrom, factIn } from "./behind.ts";
+import { liesOf } from "./condition-read.ts";
+import { type Days, forceBehind, forceReader } from "./force.ts";
+import { fieldsOf, seenHeld } from "./held.ts";
+import { countedOf, eventRests, eventTrigger, matchDate, setOffOn } from "./occurrences.ts";
+import type { DatedBy } from "./rests.ts";
+import type { ObligationsState } from "./state.ts";
+
+/** What sets nothing off, for the source's answer alone. */
+const NONE: OccurrenceTrigger = { kind: "date", ref: "", when: null, label: null };
+
+/** The ids that a call must see to be told the source's answer for the days and, with an occurrence that it derived, that
+ *  one's state, or, with an event that lies outside, that it does; each once, in order. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export function standsOnRead(
+  state: ObligationsState,
+  ctx: CallContext,
+  { obligation, days, occurrence, event: outside = null }: Parameters<typeof standsOn>[2],
+): { readonly on: readonly Id<string>[] } {
+  const held = seenHeld(state, ctx, obligation);
+  if (held === null) return { on: [obligation] };
+  const fields = fieldsOf(held);
+  const { source, trigger: set } = fields;
+  const on = new Set<string>();
+  const take = (ids: readonly string[]): void => {
+    for (const id of ids) on.add(id);
+  };
+  const takeAnswer = (read: InForceRead, asked: Days, withEnd: boolean): void => {
+    if (source.kind !== "norm" && source.kind !== "court") return;
+    const { documents, norms, events } = forceBehind(state, ctx, source, read, asked, withEnd);
+    take([...documents, ...norms, ...events.map(({ event }) => event)]);
+  };
+  const takeDated = ({ event, governing, putOffBy }: DatedBy): void => {
+    take([event, ...[governing, putOffBy].flatMap((by) => (by === null ? [] : attestedIn(state, ctx, event, by)))]);
+  };
+  // One whose document isn't told, as a table's, stands for itself.
+  const takeFacts = (facts: readonly string[]): void => {
+    for (const fact of facts) {
+      const documents = factIn(state, ctx, fact);
+      take(documents.length === 0 ? [fact] : documents);
+    }
+  };
+  const sourceInForce = forceReader(state, ctx, fields)(days).read;
+  takeAnswer(sourceInForce, days, false);
+  const triggerSource = set.kind === "source" ? set.source : null;
+  take(
+    daysFrom(state, ctx, obligation, fields, { trigger: NONE, derivation: { sourceInForce } }, { triggerSource: null }),
+  );
+  // How an event lies to the condition, whether it set one running or lies outside.
+  const ref = occurrence === null ? outside : occurrence.trigger.kind === "event" ? occurrence.trigger.ref : null;
+  const event = ref === null ? null : eventOf(state.time, ctx, ref);
+  const resting = event?.ok ? eventRests(event.value) : null;
+  const governing = resting?.governing ?? null;
+  if (ref !== null) take([ref]);
+  if (event?.ok) {
+    takeDated({ event: event.value.id, governing, putOffBy: event.value.statusBy });
+    takeFacts(liesOf(state, ctx, fields, eventTrigger(event.value), resting)?.by ?? []);
+  }
+  if (occurrence !== null) {
+    const { trigger, derivation, match, evidence } = occurrence;
+    const due = occurrence.due as unknown as DueDate;
+    takeAnswer(derivation.sourceInForce, setOffOn(trigger, due) ?? days, derivation.sourceEnded !== undefined);
+    if (trigger.kind === "source") take([trigger.ref]);
+    take(daysFrom(state, ctx, obligation, fields, occurrence, { governing, triggerSource }));
+    if (match !== null) {
+      matchDate(state, ctx, match).from.forEach(takeDated);
+      if (match.event !== null) take([match.event]);
+      takeFacts(match.payment ?? []);
+    } else if (!("nothingOwed" in due)) {
+      const counted = countedOf(evidence);
+      if (counted !== undefined) take([counted.calculation]);
+    }
+  }
+  return { on: [...on].sort() as Id<string>[] };
+}

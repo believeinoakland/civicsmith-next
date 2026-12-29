@@ -28,6 +28,8 @@ export type Says = {
   readonly input?: number;
   readonly output?: number;
   readonly cached?: number;
+  /** Of what was sent, what was written to a cache unasked: as is usual, and to be kept there for long. */
+  readonly written?: readonly [usual: number, long: number];
   /** Leaves what was used unsaid. */
   readonly uncounted?: boolean;
 };
@@ -148,7 +150,10 @@ const SAYS: { readonly [N in AdapterName]: (says: Says, call: number) => Loose }
           },
         }),
   }),
-  "anthropic-messages": ({ text, calls = [], stopped, model = "model-1", uncounted, ...used }, call) => ({
+  "anthropic-messages": (
+    { text, calls = [], stopped, model = "model-1", uncounted, written: [usual, long] = [0, 0], ...used },
+    call,
+  ) => ({
     id: `msg_${call}`,
     type: "message",
     role: "assistant",
@@ -169,8 +174,10 @@ const SAYS: { readonly [N in AdapterName]: (says: Says, call: number) => Loose }
       ? {}
       : {
           usage: {
-            input_tokens: (used.input ?? 100) - (used.cached ?? 0),
+            input_tokens: (used.input ?? 100) - (used.cached ?? 0) - usual - long,
             cache_read_input_tokens: used.cached ?? 0,
+            cache_creation_input_tokens: usual + long,
+            cache_creation: { ephemeral_5m_input_tokens: usual, ephemeral_1h_input_tokens: long },
             output_tokens: used.output ?? 20,
           },
         }),

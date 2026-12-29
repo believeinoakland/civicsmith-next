@@ -54,6 +54,7 @@ const WRITTEN: Readonly<Record<string, readonly string[]>> = {
   authority_undetermined: ["note"],
   check_asked: ["note", "said"],
   work_asked: ["words"],
+  work_to_take: ["words"],
   ballot_open: ["reason"],
   join_asked: ["comment"],
 };
@@ -172,6 +173,7 @@ const MOVES: Readonly<Record<string, Move>> = {
   // Its members are told too, and only an administrator can act.
   project_ownerless: "administrators",
   step_overdue: "ours",
+  work_to_take: "nobody",
 };
 export const moveOf = ({ kind, summary }: Item): Move | null => MOVES[`${kind}.${summary.code}`] ?? MOVES[kind] ?? null;
 /** The kinds of status that say of something that it waits for somebody. */
@@ -183,6 +185,7 @@ const UNFINISHED = [
   "milestone_overdue",
   "project_ownerless",
   "step_overdue",
+  "work_to_take",
 ];
 /** Whether an item says that something waits for somebody, whoever is told of it: by its kind, its day or its words. */
 export const waits = (item: Item): boolean =>

@@ -457,7 +457,7 @@ export async function exportRun(
   // What the action says of itself may have been written anew since the version was made.
   const action = shown.action === null ? null : still.action(shown.action);
   const about = pinsOf(state, now.packet.packet, asked.version).map(({ named }) => named);
-  const accuses = accusing(still, determinationsIn(about), [
+  const accuses = accusing(still, action?.action ?? null, determinationsIn(about), [
     ...saidByAction(action),
     ...saidByBlanks(late?.blanks ?? []),
   ]);

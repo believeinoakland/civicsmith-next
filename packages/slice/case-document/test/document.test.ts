@@ -524,6 +524,18 @@ test("a case that lists parts drafted by the assistant carries one line that nam
     assert.ok(line?.includes(part), part);
 });
 
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+test("a duty is due before its day and after it, and one with no day isn't said to have fallen due", () => {
+  const words = fixedWords(CASE_FORMAT);
+  const [leg] = everyForm().chain.flatMap(({ legs }) => legs.flatMap((one) => ("occurrence" in one ? [one] : [])));
+  assert.ok(leg);
+  const page = (due: typeof leg.occurrence.due) =>
+    writeCaseDocument(caseOf({ chain: [finding({ legs: [{ ...leg, occurrence: { ...leg.occurrence, due } }] })] }));
+  const [day, none] = [page(leg.occurrence.due), page(null)];
+  assert.ok(day.includes("Due: 2024-03") && !day.includes(words["label.due_none"]));
+  assert.ok(none.includes(words["label.due_none"]) && !none.includes("Due: "));
+});
+
 test("a case that would fail its checks is written, so an owner sees what is not ready", () => {
   const empty = caseOf({ findings: [], chain: [], materials: [], title: "", account: [], bar: null });
   assert.equal(readCaseDocument(writeCaseDocument(empty)).ok, true);

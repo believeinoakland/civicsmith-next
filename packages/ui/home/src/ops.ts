@@ -92,7 +92,9 @@ type Owned = Pick<
     typeof feed,
     | "endMute"
     | "endSnooze"
+    | "forwardAsked"
     | "forwardTask"
+    | "letGoAsked"
     | "lookedAtCase"
     | "markItemsDone"
     | "muteItem"
@@ -107,6 +109,7 @@ type Owned = Pick<
     | "startAssistantOn"
     | "takeBackDone"
     | "takeBackSettingAside"
+    | "takeAsked"
     | "takeCheck"
     | "whatIAnswered"
     | "whatIQuieted"
@@ -139,6 +142,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   endSnooze: opRef("end_snooze"),
   endStep: opRef("end_step"),
   follows: opRef("follows"),
+  forwardAsked: opRef("forward_asked"),
   forwardTask: opRef("forward_task"),
   heldCaptures: opRef("held_captures"),
   heldDocument: opRef("held_document"),
@@ -148,6 +152,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   invitations: opRef("invitations"),
   joinProject: opRef("join_project"),
   keepCited: opRef("keep_cited"),
+  letGoAsked: opRef("let_go_asked"),
   listCases: opRef("list_cases"),
   lookedAtCase: opRef("looked_at_case"),
   markItemsDone: opRef("mark_items_done"),
@@ -197,6 +202,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   stopReading: opRef("stop_register_reading"),
   takeBackDone: opRef("take_back_done"),
   takeBackSettingAside: opRef("take_back_setting_aside"),
+  takeAsked: opRef("take_asked"),
   takeCheck: opRef("take_check"),
   takeOverAct: opRef("take_over_act"),
   takeOverCaptureRequest: opRef("take_over_capture_request"),

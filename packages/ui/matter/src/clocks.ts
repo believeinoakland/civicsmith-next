@@ -53,8 +53,14 @@ const basisSaid = (told: Told): View =>
         : "screen.due-date.set-by-dependency",
   );
 
+/** What the last day in force is of: the law, or the one provision of it that ended while the rest went on. */
+function lastDayOf({ exact, portion }: NonNullable<Clock["ended"]>): View {
+  if (portion === undefined) return said(exact ? "screen.matter.law-last-day" : "screen.matter.law-last-day-latest");
+  const key = exact ? "screen.matter.part-last-day" : "screen.matter.part-last-day-latest";
+  return said({ key, values: { path: portion } });
+}
 /** One date. One that passed is told as passed, and never that a rule wasn't followed; one whose law ended first says so,
- *  with the last day that law was in force. */
+ *  with the last day that law, or the provision of it that ended, was in force. */
 // canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
 // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
 export function clockShown(
@@ -73,13 +79,7 @@ export function clockShown(
     ),
     small(
       due === null ? null : basisSaid(due),
-      ended === null
-        ? null
-        : together(
-            said(ended.exact ? "screen.matter.law-last-day" : "screen.matter.law-last-day-latest"),
-            space,
-            day(ended.lastDay),
-          ),
+      ended === null ? null : together(lastDayOf(ended), space, day(ended.lastDay)),
       withheld ? said("screen.projects.some-withheld") : null,
     ),
     wentFrom(view, removed),

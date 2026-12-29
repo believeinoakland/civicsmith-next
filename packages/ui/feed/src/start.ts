@@ -14,6 +14,7 @@ import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
 import { setItemsAsideRun, takeBackRun } from "./aside.ts";
 import { askedConsumer, askedExpunged, expungeAskedRun, startAssistantRun } from "./asked.ts";
+import { askedOfThingRun, forwardAskedRun, letGoAskedRun, takeAskedRun } from "./asked-whose.ts";
 import * as D from "./declare.ts";
 import { markDoneRun, takeBackDoneRun } from "./done.ts";
 import {
@@ -117,7 +118,11 @@ export const startFeed: typeof C.startFeed = (start) => {
     provide(D.takeCheck, PARSE.task, takeCheckRun, takable),
     provide(D.recordCheck, PARSE.recordCheck, recordCheckRun, theirs),
     provide(D.checksOf, PARSE.checksOf, checksOfRun),
-    provide(D.startAssistantOn, PARSE.startAssistantOn, startAssistantRun),
+    provide(D.takeAsked, PARSE.item, takeAskedRun),
+    provide(D.letGoAsked, PARSE.item, letGoAskedRun),
+    provide(D.forwardAsked, PARSE.forwardAsked, forwardAskedRun),
+    provide(D.askedOfThing, PARSE.checksOf, askedOfThingRun),
+    provide(D.startAssistantOn, PARSE.item, startAssistantRun),
     provide(D.expungeAskedWords, PARSE.expungeAskedWords, expungeAskedRun),
   ];
   for (const one of provided) if (!one.ok) return refuse(one.code);

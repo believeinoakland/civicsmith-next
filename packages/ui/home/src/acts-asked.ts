@@ -75,6 +75,27 @@ export const forwarding: Drawn = (view, item, task) => {
   );
 };
 
+/** Passing on work that was asked for. No note goes with it, which would be one more thing to remove with its words. */
+// canon:6mjkke — Your queue
+export const passingOn: Drawn = (view, item) => {
+  const to = `to-${nameOf(item)}`;
+  return fold(
+    `forward-${nameOf(item)}`,
+    "screen.queue.pass-on",
+    form(
+      handleField(view, to),
+      act(OPS.forwardAsked, {
+        on: item.id,
+        args: ({ typed }) => {
+          const member = orNull(typed(to));
+          return member === null ? { missing: "screen.project.member-needed" } : { item: item.id, to: member };
+        },
+        then: () => view.remember({ handle: null }),
+      }),
+    ),
+  );
+};
+
 // ---- a check ----
 
 const SAYS = ["holds", "concern"] as const;

@@ -3,9 +3,11 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import {
+  askedHere,
   called,
   heading,
   layout,
+  NOTHING_ASKED,
   type Phrase,
   paragraph,
   refusal,
@@ -37,6 +39,7 @@ import {
   type MatterView,
   type Memory,
   type Reads,
+  readOf,
 } from "./matter-seen.ts";
 import {
   AT,
@@ -184,7 +187,14 @@ function shown(view: MatterView, known: Known): View {
     publishedForm(known, effectOf(view, known)),
     before(known),
     takesPart ? removingWords(view, known) : null,
+    askedBesides(view),
   );
+}
+/** What was asked about the determination, which nothing on this page asks for. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+function askedBesides(view: MatterView): View | null {
+  const besides = askedHere({ ...view, readings: { askedWork: readOf(view, "askedWork") } }, { but: ["comparison"] });
+  return besides === null ? null : section("screen.shell.asked-besides", besides);
 }
 
 /** What stands where it can't be read: an id that names none, and one the member may not see, answer alike. */
@@ -226,6 +236,7 @@ export const matter: Screen<Reads, Memory> = {
         ];
   },
   memory: {
+    askedWork: NOTHING_ASKED,
     making: null,
     causing: null,
     open: null,

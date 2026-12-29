@@ -230,6 +230,15 @@ for (const form of FORMS) {
       [404, error("model_not_found"), "model_gone"],
       [410, {}, "model_gone"],
       [413, {}, "too_long"],
+      [413, error("request_too_large", "Request exceeds the maximum allowed number of bytes"), "too_long"],
+      // Too large for what the account may send in a minute, and not for the AI.
+      [
+        413,
+        error("", "Request too large for model `m` on tokens per minute (TPM): Limit 8000, Requested 9000"),
+        "limit",
+      ],
+      [400, error("", "Request too large for m on tokens per min (TPM): Limit 8000, Requested 9000"), "limit"],
+      [413, error("", "The maximum context length is 8192 tokens, whatever your tokens per minute"), "too_long"],
       [400, error("context_length_exceeded"), "too_long"],
       [400, { error: { message: "prompt is too long: 250000 tokens" } }, "too_long"],
       [400, { error: { message: "Unknown field" } }, "form_refused"],
@@ -237,6 +246,7 @@ for (const form of FORMS) {
       [500, {}, "down"],
       [529, { type: "error", error: { type: "overloaded_error" } }, "down"],
       [408, {}, "down"],
+      [499, error("", "Request timed out"), "down"],
       [200, error("server_error"), "down"],
       // Cloudflare's gateway: its own way of saying that it has no key, and that nobody answered it.
       [400, { success: false, error: [{ code: 2044, message: "credentials are required" }] }, "credential_refused"],
@@ -255,6 +265,21 @@ for (const form of FORMS) {
       what: "limit",
       until: "2026-12-23T11:00:00.000Z",
     });
+  });
+
+  test(`${form}: an answer that used up its room before a word is cut at its length, though it comes as an error`, () => {
+    const message =
+      "Could not finish the message because max_tokens or model output limit was reached. Please try again with higher max_tokens.";
+    const got = read(form, { error: { message, type: "invalid_request_error", param: null, code: null } }, 400);
+    assert.ok("text" in got);
+    // What it took nobody said, and it may have been charged.
+    assert.deepEqual([got.stopped, got.text, got.metered.input, got.metered.output], ["length", "", null, null]);
+    for (const [status, words] of [
+      [503, message],
+      [400, "Could not finish the message because the connection was lost"],
+      [400, "max_tokens is too large: the model output limit was reached"],
+    ] as const)
+      assert.ok("what" in read(form, { error: { message: words } }, status), `${status} ${words}`);
   });
 
   test(`${form}: what the provider's own filter stops is the AI's refusal, not trouble with the account`, () => {
@@ -391,6 +416,16 @@ test("settings are read closely: a field no form takes, or a value it does not, 
   });
   // What the adapter goes by is not sent.
   assert.equal("base" in bodyOf("openai-chat", { settings: { base: "https://ai.example" } }), false);
+});
+
+test("sampling is no setting beside the version of Anthropic's form that refuses it, and is one beside the other", () => {
+  const { settings } = adapter("anthropic-messages");
+  assert.equal(settings({ api_version: "2026-10-21", thinking: { type: "adaptive" } }), true);
+  for (const field of ["temperature", "top_p", "top_k"]) {
+    assert.equal(settings({ api_version: "2026-10-21", [field]: 1 }), false, field);
+    assert.equal(settings({ api_version: "2023-06-01", [field]: 1 }), true, field);
+    assert.equal(settings({ [field]: 1 }), true, field);
+  }
 });
 
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
@@ -642,6 +677,21 @@ test("what is not stated is not known, and never nothing", () => {
   }
 });
 
+test("what a server counts in its total alone, as an AI's thinking, counts as written", () => {
+  const written = (prompt_tokens: unknown, completion_tokens: unknown, total_tokens: unknown) =>
+    answered("openai-chat", {
+      choices: [{ message: { content: "Hello." }, finish_reason: "stop" }],
+      usage: { prompt_tokens, completion_tokens, total_tokens },
+    }).metered.output;
+  assert.equal(written(758, 102, 1725), 967);
+  assert.equal(written(758, 102, 860), 102);
+  // A total that does not fit, or is not there, changes nothing.
+  assert.equal(written(758, 102, 800), 102);
+  assert.equal(written(758, 102, undefined), 102);
+  assert.equal(written(undefined, 102, 1725), 102);
+  assert.equal(written(758, undefined, 1725), null);
+});
+
 test("arguments that are none are null, so that the call is refused and not guessed at", () => {
   const { calls } = answered("openai-chat", {
     choices: [
@@ -742,6 +792,182 @@ test("a stream is read as the answer it makes, and one that broke off is no answ
   assert.equal((read("openai-responses", failed, 200, STREAMED) as Unread).what, "limit");
   const overloaded = stream([blocks[0], { type: "error", error: { type: "overloaded_error" } }]);
   assert.equal((read("anthropic-messages", overloaded, 200, STREAMED) as Unread).what, "down");
+});
+
+test("several calls of one streamed answer are kept apart, whether or not the server numbers them", () => {
+  const called = (id: string, words: string, index?: number) => ({
+    ...(index === undefined ? {} : { index }),
+    id,
+    type: "function",
+    function: { name: "find_documents", arguments: JSON.stringify({ words }) },
+  });
+  const said = (...deltas: readonly (readonly object[])[]) =>
+    stream([
+      ...deltas.map((tool_calls) => ({ choices: [{ delta: { tool_calls } }] })),
+      { choices: [{ delta: {}, finish_reason: "tool_calls" }] },
+    ]);
+  const both = [
+    ["c1", { words: "road" }],
+    ["c2", { words: "bridge" }],
+  ];
+  for (const [says, body] of [
+    ["numbered", said([called("c1", "road", 0)], [called("c2", "bridge", 1)])],
+    ["all numbered alike", said([called("c1", "road", 0)], [called("c2", "bridge", 0)])],
+    ["alike, in one piece", said([called("c1", "road", 0), called("c2", "bridge", 0)])],
+    ["not numbered", said([called("c1", "road")], [called("c2", "bridge")])],
+  ] as const) {
+    const { calls } = answered("openai-chat", body, STREAMED);
+    assert.deepEqual(
+      calls.map(({ id, takes }) => [id, takes]),
+      both,
+      says,
+    );
+  }
+  // What follows with no name of its own goes on with the call before it.
+  const { index: _, ...more } = { index: 0, function: { arguments: 'ge"}' } };
+  const begun = { id: "c2", function: { name: "find_documents", arguments: '{"words":"brid' } };
+  assert.deepEqual(
+    answered("openai-chat", said([called("c1", "road")], [begun], [more]), STREAMED).calls.map(({ takes }) => takes),
+    [{ words: "road" }, { words: "bridge" }],
+  );
+});
+
+test("words that a stream brings as a list of parts are read, and its thinking is no part of them", () => {
+  const pieces = [
+    { type: "thinking", thinking: [{ type: "text", text: "Hm." }] },
+    { type: "text", text: "Hel" },
+  ];
+  const body = stream([
+    ...pieces.map((one) => ({ choices: [{ delta: { content: [one] } }] })),
+    { choices: [{ delta: { content: "lo." }, finish_reason: "stop" }] },
+  ]);
+  assert.equal(answered("openai-chat", body, STREAMED).text, "Hello.");
+});
+
+test("an answer with a text of nothing in it is sent back without that text, which the provider refuses", () => {
+  const thought = { type: "thinking", thinking: "", signature: "s" };
+  const empty = { type: "text", text: " \n" };
+  const kept = (...content: readonly object[]) =>
+    answered("anthropic-messages", { content, stop_reason: "end_turn" }).kept;
+  assert.deepEqual(kept(empty), []);
+  assert.deepEqual(kept(thought, empty), []);
+  assert.deepEqual(kept({ type: "text", text: "Hello." }), [
+    { role: "assistant", content: [{ type: "text", text: "Hello." }] },
+  ]);
+});
+
+test("thinking that nothing follows, as in an answer cut within it, is not sent back, which its provider would refuse", () => {
+  const thought = { type: "thinking", thinking: "", signature: "s" };
+  const hidden = { type: "redacted_thinking", data: "d" };
+  const hello = { type: "text", text: "Hello." };
+  const messages = (stop_reason: string, ...content: readonly object[]) =>
+    answered("anthropic-messages", { content, stop_reason }).kept;
+  for (const why of ["max_tokens", "end_turn", "pause_turn"]) {
+    assert.deepEqual(messages(why, thought), [], why);
+    assert.deepEqual(messages(why, thought, hidden), [], why);
+    const whole = [{ role: "assistant", content: [thought, hello] }];
+    assert.deepEqual(messages(why, thought, hello), whole, why);
+    assert.deepEqual(messages(why, thought, hello, hidden), whole, why);
+  }
+  const reasoning = (id: string) => ({ type: "reasoning", id, summary: [], encrypted_content: "sealed" });
+  const message = { type: "message", id: "msg_1", content: [{ type: "output_text", text: "Hello." }] };
+  for (const form of ["openai-responses", "openai-chatgpt"] as const)
+    for (const status of ["incomplete", "completed"]) {
+      const kept = (...output: readonly object[]) => answered(form, { status, output }).kept;
+      assert.deepEqual(kept(reasoning("rs_1")), [], status);
+      assert.deepEqual(kept(reasoning("rs_1"), message), [reasoning("rs_1"), message], status);
+      assert.deepEqual(kept(reasoning("rs_1"), message, reasoning("rs_2")), [reasoning("rs_1"), message], status);
+    }
+  const cut = { choices: [{ message: { role: "assistant", reasoning_content: "Hm." }, finish_reason: "length" }] };
+  for (const form of ["openai-chat", "workers-ai"] as const) assert.deepEqual(answered(form, cut).kept, [], form);
+});
+
+// canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
+test("where a provider marks the final answer, it alone is the answer, and all that was said is sent back", () => {
+  const message = (text: string, phase?: string) => ({
+    type: "message",
+    ...(phase === undefined ? {} : { phase }),
+    content: [{ type: "output_text", text }],
+  });
+  const came = (status: string, ...output: readonly object[]) => answered("openai-responses", { status, output });
+  const got = (...output: readonly object[]) => came("completed", ...output);
+  const output = [message("I have what I need.", "commentary"), message("{}", "final_answer")];
+  assert.equal(got(...output).text, "{}");
+  assert.deepEqual(got(...output).kept, output);
+  assert.equal(got(message("Hel"), message("lo.")).text, "Hello.");
+  const remark = message("I will look at the letter.", "commentary");
+  const unmarked = got(remark, message("Hello."));
+  assert.deepEqual([unmarked.text, unmarked.stopped], ["Hello.", "finished"]);
+  // Remarks alone are no answer: none of their words, not known to be whole, and sent back as they came.
+  assert.deepEqual(got(remark), { ...got(remark), text: "", stopped: "length_unknown", kept: [remark] });
+  const cut = came("incomplete", remark);
+  assert.deepEqual([cut.text, cut.stopped, cut.kept], ["", "length", [remark]]);
+  const call = { type: "function_call", call_id: "c1", name: "find_documents", arguments: "{}" };
+  const called = got(remark, call);
+  assert.deepEqual([called.text, called.stopped, called.kept], ["", "calls", [remark, call]]);
+  for (const form of ["openai-responses", "openai-chatgpt"] as const) {
+    const events = [
+      ...output.map((item) => ({ type: "response.output_item.done", item })),
+      { type: "response.completed", response: { output: [] } },
+    ];
+    const streamed = answered(form, stream(events), STREAMED);
+    assert.deepEqual([streamed.text, streamed.stopped, streamed.kept], ["{}", "finished", output]);
+  }
+});
+
+test("Together's word for an answer that came to its end of itself is one, and its calls are taken", () => {
+  const { choices } = SAID["openai-chat"].calls as { choices: readonly [object] };
+  const got = answered("openai-chat", { choices: [{ ...choices[0], finish_reason: "eos" }] });
+  assert.deepEqual([got.stopped, got.calls.length], ["calls", 1]);
+});
+
+test("a filter's word with more behind it is its refusal, and no other word is known by its beginning", () => {
+  const said = (finish_reason: string) => ({ choices: [{ message: { content: "The" }, finish_reason }] });
+  for (const form of ["openai-chat", "workers-ai"] as const) {
+    const stopped = (reason: string) => answered(form, said(reason)).stopped;
+    for (const word of ["content_filter", "content_filter: RECITATION", "content_filter: PROHIBITED_CONTENT"])
+      assert.equal(stopped(word), "refused", word);
+    for (const word of ["stop: x", "function_call_filter: MALFORMED_FUNCTION_CALL", "content_filtered"])
+      assert.equal(stopped(word), "length_unknown", word);
+  }
+});
+
+test("a key refused, or a limit of the account's own, is known where it comes as a bad request", () => {
+  const what = (form: Form, said: unknown) => (read(form, said, 400) as Unread).what;
+  const google = { code: 400, message: "API key not valid. Please pass a valid API key.", status: "INVALID_ARGUMENT" };
+  // Google gives its error in a list.
+  assert.equal(what("openai-chat", [{ error: google }]), "credential_refused");
+  const grok = { code: "Client specified an invalid argument", error: "Incorrect API key provided: xa***." };
+  assert.equal(what("openai-chat", grok), "credential_refused");
+  for (const whose of ["", "workspace "]) {
+    const message = `You have reached your specified ${whose}API usage limits. You will regain access on 2027-01-01.`;
+    const error = { type: "error", error: { type: "invalid_request_error", message } };
+    assert.equal(what("anthropic-messages", error), "limit");
+  }
+});
+
+test("what a provider signs a call or an answer with is sent back, streamed or not", () => {
+  const signed = { extra_content: { google: { thought_signature: "s1" } } };
+  const called = { id: "c1", type: "function", function: { name: "find_documents", arguments: '{"words":"road"}' } };
+  const message = { role: "assistant", tool_calls: [{ ...called, ...signed }] };
+  const { function: asked, ...rest } = { ...called, ...signed };
+  const pieces = [
+    { choices: [{ delta: { tool_calls: [{ index: 0, ...rest, function: { ...asked, arguments: '{"words":' } }] } }] },
+    {
+      choices: [
+        { delta: { tool_calls: [{ index: 0, function: { arguments: '"road"}' } }] }, finish_reason: "tool_calls" },
+      ],
+    },
+  ];
+  const whole = { choices: [{ message, finish_reason: "tool_calls" }] };
+  assert.deepEqual(answered("openai-chat", whole).kept, [message]);
+  assert.deepEqual(answered("openai-chat", stream(pieces), STREAMED).kept, [message]);
+  const words = [
+    { choices: [{ delta: { content: "Hello." } }] },
+    { choices: [{ delta: signed, finish_reason: "stop" }] },
+  ];
+  const kept = [{ role: "assistant", content: "Hello.", ...signed }];
+  assert.deepEqual(answered("openai-chat", stream(words), STREAMED).kept, kept);
 });
 
 test("the hosting platform's own AI is read in both of the ways it answers", () => {
@@ -848,4 +1074,197 @@ test("a program that takes no model by name is named none, and one that does not
     (readProgram({ by: "program", text: '{"calls":[]} is an answer', whole }) as Answered).stopped;
   assert.deepEqual([true, null, false].map(stopped), ["finished", "length_unknown", "length"]);
   assert.deepEqual(readProgram({ by: "request", status: 200, headers: {}, body: "" }), { what: "down" });
+});
+
+test("a filter that ends an answer already begun is the AI's refusal, by its code or its words", () => {
+  const failed = (code: string, message: string) => ({ status: "failed", error: { code, message }, output: [] });
+  const limited = "Invalid prompt: we've limited access to this content for safety reasons.";
+  const codes = ["bio_policy", "misalignment_policy_violation", "image_content_policy_violation"];
+  const ended = [
+    failed("invalid_prompt", limited),
+    failed("invalid_prompt", ""),
+    ...codes.map((code) => failed(code, "")),
+  ];
+  for (const form of ["openai-responses", "openai-chatgpt"] as const)
+    for (const response of ended) {
+      const told = JSON.stringify(response.error);
+      const events = [{ type: "response.created" }, { type: "response.failed", response }];
+      assert.equal(answered(form, stream(events), STREAMED).stopped, "refused", told);
+      assert.equal(answered(form, response).stopped, "refused", told);
+    }
+  const blocked = { type: "api_error", message: "Output blocked by content filtering policy" };
+  const error = { type: "error", error: blocked };
+  assert.equal(answered("anthropic-messages", stream([error]), STREAMED).stopped, "refused");
+  assert.equal(answered("openai-chat", stream([{ error: blocked }]), STREAMED).stopped, "refused");
+  // Refused before it was begun, it is known by that code only beside words that say why: some give it to a bad form.
+  const early = (message: string) => read("openai-responses", { error: { code: "invalid_prompt", message } }, 400);
+  assert.equal((early(limited) as Answered).stopped, "refused");
+  assert.equal((early("Invalid Responses API request") as Unread).what, "form_refused");
+});
+
+test("a server's trouble in an answer already begun is no refusal, whatever it speaks of", () => {
+  const what = (type: string, message: string) =>
+    (read("anthropic-messages", stream([{ type: "error", error: { type, message } }]), 200, STREAMED) as Unread).what;
+  assert.equal(what("overloaded_error", "Overloaded"), "down");
+  assert.equal(what("overloaded_error", "Output blocked by content filtering policy"), "down");
+  assert.equal(what("rate_limit_exceeded", "Output blocked by content filtering policy"), "limit");
+  assert.equal(what("api_error", "Internal server error"), "down");
+  assert.equal(what("api_error", "The content filter is unavailable"), "down");
+  assert.equal(what("api_error", "Request blocked: the content filter timed out"), "down");
+});
+
+test("a choice with no message is an empty answer where its reason says why, and else none", () => {
+  const usage = { prompt_tokens: 10, completion_tokens: 0, total_tokens: 510 };
+  const said = (finish_reason: string | null, more: object) =>
+    read("openai-chat", { model: "m", choices: [{ index: 0, finish_reason, ...more }], usage });
+  for (const more of [{}, { message: null }]) {
+    for (const [reason, stopped] of [
+      ["length", "length"],
+      ["content_filter: SAFETY", "refused"],
+      ["function_call_filter: MALFORMED_FUNCTION_CALL", "length_unknown"],
+    ] as const) {
+      const got = said(reason, more);
+      assert.ok("text" in got, reason);
+      assert.deepEqual([got.stopped, got.text, got.metered.output, got.kept], [stopped, "", 500, []]);
+    }
+    for (const reason of ["stop", "tool_calls", "error", "other", null])
+      assert.deepEqual(said(reason, more), { what: "down" }, String(reason));
+  }
+});
+
+test("a text too long with the room to write is told as too long, in Anthropic's words", () => {
+  const message =
+    "input length and `max_tokens` exceed context limit: 188240 + 21333 > 200000, decrease input length or `max_tokens` and try again";
+  const error = { type: "error", error: { type: "invalid_request_error", message } };
+  assert.deepEqual(read("anthropic-messages", error, 400), { what: "too_long" });
+});
+
+test("a call whose arguments can't be read goes back with none, since a server that reads them refuses the rest", () => {
+  const start = { type: "tool_use", id: "c1", name: "find_documents", input: {} };
+  const sent = (given: string) =>
+    answered(
+      "anthropic-messages",
+      stream([
+        { type: "message_start", message: { model: "m", content: [] } },
+        { type: "content_block_start", index: 0, content_block: start },
+        { type: "content_block_delta", index: 0, delta: { type: "input_json_delta", partial_json: given } },
+        { type: "message_delta", delta: { stop_reason: "tool_use" } },
+        { type: "message_stop" },
+      ]),
+      STREAMED,
+    );
+  for (const given of ['{"words": "ro', "[1]", "null"]) {
+    const got = sent(given);
+    assert.equal(got.calls[0]?.takes, null, given);
+    assert.deepEqual(got.kept, [{ role: "assistant", content: [start] }], given);
+  }
+  assert.deepEqual(sent('{"words":"road"}').kept, [
+    { role: "assistant", content: [{ ...start, input: { words: "road" } }] },
+  ]);
+
+  const called = (given: string, at: number) => ({
+    id: `c${at}`,
+    type: "function",
+    function: { name: "find_documents", arguments: given },
+    extra_content: { google: { thought_signature: "s1" } },
+  });
+  const message = (...given: readonly string[]) => ({
+    role: "assistant",
+    content: null,
+    tool_calls: given.map(called),
+  });
+  const chat = answered("openai-chat", {
+    choices: [{ message: message('{"words": "ro', '{"words":"road"}'), finish_reason: "tool_calls" }],
+  });
+  assert.deepEqual([chat.calls[0]?.takes, chat.calls[1]?.takes], [null, { words: "road" }]);
+  assert.deepEqual(chat.kept, [message("{}", '{"words":"road"}')]);
+
+  const item = (given: string, call_id: string) => ({
+    type: "function_call",
+    call_id,
+    name: "find_documents",
+    arguments: given,
+  });
+  for (const form of ["openai-responses", "openai-chatgpt"] as const) {
+    const got = answered(form, {
+      status: "completed",
+      output: [item('{"words": "ro', "c1"), item('{"words":"road"}', "c2")],
+    });
+    assert.deepEqual([got.calls[0]?.takes, got.calls[1]?.takes], [null, { words: "road" }]);
+    assert.deepEqual(got.kept, [item("{}", "c1"), item('{"words":"road"}', "c2")]);
+  }
+
+  const own = answered("workers-ai", { response: "", tool_calls: [{ name: "find_documents", arguments: "{" }] });
+  assert.equal(own.calls[0]?.takes, null);
+  assert.equal(
+    (own.kept[0] as { tool_calls: [{ function: { arguments: string } }] }).tool_calls[0].function.arguments,
+    "{}",
+  );
+});
+
+test("a count that a stream's last event leaves open is the one given at its start", () => {
+  const usage = (last: object) =>
+    answered(
+      "anthropic-messages",
+      stream([
+        {
+          type: "message_start",
+          message: { model: "m", usage: { input_tokens: 25, cache_read_input_tokens: 4, output_tokens: 1 } },
+        },
+        { type: "content_block_start", index: 0, content_block: { type: "text", text: "Hello." } },
+        { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: last },
+        { type: "message_stop" },
+      ]),
+      STREAMED,
+    ).metered;
+  const open = usage({ input_tokens: null, cache_read_input_tokens: null, output_tokens: 9 });
+  assert.deepEqual([open.input, open.cache_read, open.output], [25, 4, 9]);
+  const told = usage({ input_tokens: 30, cache_read_input_tokens: 0, output_tokens: 9 });
+  assert.deepEqual([told.input, told.cache_read, told.output], [30, 0, 9]);
+});
+
+// canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
+// The words are those of `fleet/ai-tester`'s `test/provider-errors.ts`, which says where each is from and has many more.
+test("an error is read for what its provider means by it, in its own words", () => {
+  const error = (message: string, more: object = {}) => ({ error: { message, ...more } });
+  const raw = JSON.stringify({
+    type: "error",
+    error: { message: "prompt is too long: 209752 tokens > 200000 maximum" },
+  });
+  const cases: readonly (readonly [status: number, body: unknown, what: Unread["what"]])[] = [
+    [424, { message: "The request failed due to an error while processing the model." }, "down"],
+    [498, error("Flex tier capacity exceeded", { code: "capacity_exceeded" }), "down"],
+    [503, error("The content filter is temporarily unavailable. Please retry."), "down"],
+    [200, error("The content filter is unavailable"), "down"],
+    [503, error("No available channel for model m", { code: "model_not_found" }), "down"],
+    [413, error("Request too large for model `m` on tokens per day (TPD): Limit 8000, Requested 9000"), "limit"],
+    [429, error("Suspended", { type: "exceeded_current_quota_error" }), "no_credit"],
+    [429, error("Your account is not active", { code: "billing_not_active" }), "no_credit"],
+    [400, error("The free tier is not available in your country. Please enable billing on your project."), "no_credit"],
+    [
+      403,
+      { code: "No permission", error: "Your newly created team doesn't have any credits or licenses yet." },
+      "no_credit",
+    ],
+    [200, error("User not found.", { code: 401 }), "credential_refused"],
+    [200, error("This request requires more credits", { code: 402 }), "no_credit"],
+    [200, error("Provider returned error", { code: 400 }), "down"],
+    [400, { object: "error", type: "invalid_model", code: "1500", message: "Invalid model: m" }, "model_gone"],
+    [400, error("Model x/m is not available", { code: 400 }), "model_gone"],
+    [400, error("The input token count (12) exceeds the maximum number of tokens allowed (10)."), "too_long"],
+    [400, error("Please reduce the length of the messages or completion."), "too_long"],
+    [400, error("the request exceeds the available context size. try increasing the context size"), "too_long"],
+    [422, { error: "`inputs` tokens + `max_new_tokens` must be <= 4096. Given: 4000 `inputs` tokens" }, "too_long"],
+    [400, error("Provider returned error", { code: 400, metadata: { raw, provider_name: "X" } }), "too_long"],
+  ];
+  for (const [status, body, what] of cases)
+    assert.equal((read("openai-chat", body, status) as Unread).what, what, `${status} ${JSON.stringify(body)}`);
+  const refused: readonly (readonly [status: number, body: unknown])[] = [
+    [503, error("Output blocked by content filtering policy")],
+    [403, { code: "No permission", error: "Content violates usage guidelines. Failed check: SAFETY_CHECK_TYPE_BIO" }],
+    [400, error("Content Exists Risk", { code: "invalid_request_error" })],
+    [400, error("Input data may contain inappropriate content.", { code: "data_inspection_failed" })],
+  ];
+  for (const [status, body] of refused)
+    assert.equal((read("openai-chat", body, status) as Answered).stopped, "refused", JSON.stringify(body));
 });

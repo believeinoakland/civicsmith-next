@@ -19,7 +19,7 @@ import { analysisOf } from "@civicsmith/world/substrate-analysis";
 import { draftOn, findingsOf } from "@civicsmith/world-drafts";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import * as C from "../../contract.ts";
-import { account, finding, lookThrough, on, pinned, reachOf } from "./support.ts";
+import { account, finding, lapsed, lookedBefore, lookThrough, on, pinned, reachOf } from "./support.ts";
 import { evidenceOf, world } from "./world.ts";
 
 type Told = Extract<C.MaterialHere, { readonly own: Sha256Hex }>;
@@ -107,6 +107,62 @@ export const Cases = casesObject({
     await findingsOf(w, draft, []);
     assert.equal(await w.refused("bo", C.homeDetails, asked), "not_in_the_case");
   },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "an area covers one number that was found without a place, and one marked for an address none": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const page =
+      "<html><body><nav>Call Ann at (510) 555-0142, or Bo at (510) 555-0143</nav><p>She lives by the lake.</p></body></html>";
+    const { document } = await bring(w, page, { name: "notice.html" });
+    const draft = await draftOn(w, [{ question: await finding(w, [document]) }]);
+    const asked = { ...on(draft), document };
+    const { shown, found } = await w.done("ann", C.homeDetails, asked);
+    assert.deepEqual(
+      found.map(({ what, stands }) => [what, stands.map(({ places }) => places.length)]),
+      [
+        ["phone_number", [0]],
+        ["phone_number", [0]],
+      ],
+    );
+    const area = (what: string, top: number) => ({ what, place: { at: "area", page: 0, box: [0, top, 90, top + 20] } });
+    const [home, ann, bo] = [area("home_address", 0), area("phone_number", 20), area("phone_number", 40)];
+    for (const [marked, code] of [
+      [[home], "detail_unplaced"],
+      [[home, ann], "detail_unplaced"],
+      [[home, ann, ann], "detail_unplaced"],
+      // Then each has an area; but a web page has no areas, so no copy is made.
+      [[home, ann, bo], "detail_unknown"],
+    ] as const) {
+      const given = { ...asked, shown, notPersonal: [], marked } as never;
+      assert.equal(await w.refused("ann", C.checkHomeDetails, given), code);
+    }
+  },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a look from before each number asked for an area of its own counts no more where an area was marked or a PDF's words covered, and any other does":
+    async (state, env) => {
+      const w = world(state, env);
+      const [marked, paged, plain] = [
+        (await capture(w, "https://port.example/one", HOME)).document,
+        (await capture(w, "https://port.example/two", `${HOME}\n\nShe lives by the lake.`)).document,
+        (await capture(w, "https://port.example/three", `${HOME}\n\nShe lives by the hill.`)).document,
+      ];
+      const draft = await draftOn(w, [{ question: await finding(w, [marked, paged, plain]) }]);
+      for (const document of [marked, paged, plain]) await lookThrough(w, draft, document, "none");
+      const { pins } = await pinned(w, draft);
+      lookedBefore(w, marked, "area");
+      lookedBefore(w, paged, "page");
+      assert.deepEqual(await lapsed(w, draft, pins), ["cover_changed", "cover_changed"]);
+      const travels = async (document: string) => (await told(w, draft, document)).travels.as;
+      assert.deepEqual(
+        [await travels(marked), await travels(paged), await travels(plain)],
+        ["unchecked", "unchecked", "covered_copy"],
+      );
+    },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   // canon:d5kpaf — An expunging leaves a tombstone, never the content

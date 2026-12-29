@@ -8,7 +8,7 @@
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
-export const SCREEN_WORDS = {
+const INSIDE_SCREEN_WORDS = {
   "screen.assistant.a-determination": { en: "what Civicsmith states of an act" },
   "screen.assistant.a-duty": { en: "a duty" },
   "screen.assistant.a-proposal": { en: "A proposal" },
@@ -4461,6 +4461,38 @@ export const SCREEN_WORDS = {
   "screen.document.links-says": {
     en: "A site outside your team's record is as it is today, and may differ from what this page pointed to.",
   },
+  "screen.document.looks": { en: "Whether it bears on other projects' questions" },
+  "screen.document.looks-allow": { en: "Let an AI look by itself" },
+  "screen.document.looks-bears": { en: "An AI thinks that it bears on these questions:" },
+  "screen.document.looks-check": {
+    en: "A machine read some of these words from a picture. They are marked so. Check them against the page before you rely on them.",
+  },
+  "screen.document.looks-hint": { en: "An AI read the document beside each question by itself." },
+  "screen.document.looks-left-out": {
+    en: "Not every question is listed here. You may still be told of one that isn't, by the names in the document or because it rests on the document already.",
+  },
+  "screen.document.looks-named": {
+    en: "It names {named}. Had no AI judged it, that name could have brought you a notice of this question.",
+  },
+  "screen.document.looks-no-passage": { en: "The passage can't be shown now." },
+  "screen.document.looks-none": { en: "There is no question to show here that an AI thinks it bears on." },
+  "screen.document.looks-not": {
+    en: "An AI thinks that it doesn't bear on these, so this document brings you no notice of them. The AI can be wrong.",
+  },
+  "screen.document.looks-not-title": { en: "Questions that an AI thinks it doesn't bear on" },
+  "screen.document.looks-only-you": {
+    en: "While you hold the document, only you are shown what an AI found in it. If you hand it on, whoever holds it then may be shown that. Nobody else is told what you choose here.",
+  },
+  "screen.document.looks-read-part": { en: "A part of it was read by" },
+  "screen.document.looks-read-whole": { en: "All of it was read by" },
+  "screen.document.looks-stop": { en: "Keep AI from looking by itself" },
+  "screen.document.looks-unread": {
+    en: "There is no look by an AI through this document that counts now. The names in it decide.",
+  },
+  "screen.document.looks-untested": {
+    en: "No AI has been tested for this work yet, so nothing is looked through now, whatever you choose here. Your choice holds once one is.",
+  },
+  "screen.document.looks-why": { en: "Why it thinks so:" },
   "screen.document.machine-read": { en: "Read by a machine" },
   "screen.document.machine-read-says": {
     en: "A machine read these words from a picture of the page. Check them against the page before you rely on them.",
@@ -5390,10 +5422,6 @@ export const SCREEN_WORDS = {
   "screen.bias.all-sets": { en: "All sets" },
   "screen.bias.all-sets-means": { en: "Goes back to the list of sets." },
   "screen.bias.ask-others": { en: "Put reading it in your queue" },
-  "screen.bias.asked": { en: "It is in your queue." },
-  "screen.bias.asked-says": {
-    en: "Write what you find in the policy as a set of statements, then mark it done in your queue.",
-  },
   "screen.bias.back-to-draft": { en: "Take it back to a draft" },
   "screen.bias.bars-says": {
     en: "These sentences of the policy say how strong support must be. They are left out: a project sets its bar itself.",
@@ -7959,6 +7987,22 @@ export const SCREEN_WORDS = {
   "screen.person.other-end": { en: "Whom or what it is with" },
   "screen.person.other-end-help": { en: "Somebody or something your team's record follows." },
   "screen.person.other-end-needed": { en: "Choose whom or what it is with first." },
+  "screen.person.outside": { en: "What it is outside of" },
+  "screen.person.outside-body": { en: "The rules that a body makes and adopts" },
+  "screen.person.outside-body-help": {
+    en: "The body whose rules do not cover this office, such as the city that an elected auditor belongs to.",
+  },
+  "screen.person.outside-kinds": { en: "Which of its rules does the passage name?" },
+  "screen.person.outside-kinds-needed": { en: "Say which kinds of rule the passage names." },
+  "screen.person.outside-named": { en: "Only some kinds of rule" },
+  "screen.person.outside-needed": { en: "Say what it is outside of: one rule, or the rules of a body." },
+  "screen.person.outside-rule": { en: "One rule" },
+  "screen.person.outside-says": {
+    en: "Each is recorded once, with the passage that shows it. It doesn't change yet what is said here of whether a rule binds this office or body.",
+  },
+  "screen.person.outside-what": { en: "What is it outside of?" },
+  "screen.person.outside-which": { en: "The rule" },
+  "screen.person.outside-which-kinds": { en: "The kinds that the passage names" },
   "screen.person.positions": { en: "Positions" },
   "screen.person.positions-none": { en: "No position is recorded yet." },
   "screen.person.post-title": { en: "The title" },
@@ -7966,6 +8010,7 @@ export const SCREEN_WORDS = {
     en: "What your team's record holds of one person, organization, office or other thing, each statement dated and with its source.",
   },
   "screen.person.read-it": { en: "Read it there" },
+  "screen.person.record-outside": { en: "Record what it is outside of" },
   "screen.person.recorded-by": { en: "recorded by {member} on" },
   "screen.person.relationship": { en: "The relationship" },
   "screen.person.remove": { en: "Remove a fact where the law requires it" },
@@ -8700,6 +8745,15 @@ export const SCREEN_WORDS = {
   },
   "screen.calculation.worked-out": { en: "worked out" },
   "screen.due-date.amended": { en: "The rule changes on a day that falls while the time runs. By its later text" },
+  "screen.due-date.amount": { en: "The amount that decides" },
+  "screen.due-date.amount-none": { en: "because no amount that decides it is recorded that you can see" },
+  "screen.due-date.amounts-untold": { en: "Acts whose amount doesn't settle it" },
+  "screen.due-date.amounts-untold-say": {
+    en: "It can't be told yet whether these set the duty running, whatever a member matched to them. Nothing warns of them until it can.",
+  },
+  "screen.due-date.any-kind": { en: "Any kind of money" },
+  "screen.due-date.any-phase": { en: "Any of these" },
+  "screen.due-date.any-stage": { en: "Any stage" },
   "screen.due-date.basis": { en: "The rule:" },
   "screen.due-date.basis-needed": { en: "Choose what sets the date first." },
   "screen.due-date.because-unworded": {
@@ -8792,6 +8846,49 @@ export const SCREEN_WORDS = {
   "screen.due-date.lapses": { en: "Confirmed until" },
   "screen.due-date.lead": { en: "How many days before the event" },
   "screen.due-date.lead-needed": { en: "Write how many days before the event, as a whole number." },
+  "screen.due-date.lies-untold": { en: "Whether it lies within the limits can't be told" },
+  "screen.due-date.limit-any": { en: "Any amount recorded of the act" },
+  "screen.due-date.limit-exact": { en: "Does an amount of exactly this count?" },
+  "screen.due-date.limit-exact-least": { en: "Yes, as in “this much or more”" },
+  "screen.due-date.limit-exact-most": { en: "Yes, as in “up to this much”" },
+  "screen.due-date.limit-exact-needed": { en: "Say whether an amount of exactly the limit counts." },
+  "screen.due-date.limit-exact-over": { en: "No, as in “more than this”" },
+  "screen.due-date.limit-exact-under": { en: "No, as in “less than this”" },
+  "screen.due-date.limit-figure": { en: "Which figure is the limit?" },
+  "screen.due-date.limit-figure-needed": { en: "Choose which figure is the limit." },
+  "screen.due-date.limit-figures-none": {
+    en: "No figure read there is recorded that you can see. Choose the whole document instead of a passage, or read the figure in on the Money trail first.",
+  },
+  "screen.due-date.limit-least": { en: "At least" },
+  "screen.due-date.limit-most": { en: "At most" },
+  "screen.due-date.limit-needed": { en: "Give a lower limit, an upper one, or both." },
+  "screen.due-date.limit-of": { en: "Which amount counts" },
+  "screen.due-date.limit-of-help": {
+    en: "Which amount of an act is held against the limits, as the source has it: an award's adopted amount, and not what was paid under it since.",
+  },
+  "screen.due-date.limit-of-needed": { en: "Say which amount of an act counts." },
+  "screen.due-date.limit-over": { en: "More than" },
+  "screen.due-date.limit-source-from": { en: "Where the lower limit is stated, if there is one" },
+  "screen.due-date.limit-source-up-to": { en: "Where the upper limit is stated, if there is one" },
+  "screen.due-date.limit-under": { en: "Less than" },
+  "screen.due-date.limit-unseen": { en: "because this figure isn't recorded, or isn't yours to see" },
+  "screen.due-date.limits": { en: "Which acts this duty covers" },
+  "screen.due-date.limits-do": { en: "State these limits" },
+  "screen.due-date.limits-gone": {
+    en: "Something else starts this duty now, so it can't have limits. Open this page again to see what.",
+  },
+  "screen.due-date.limits-help": {
+    en: "Give the limits as the source states them, such as “every contract over $50,000”. Whether an act lies within them is worked out from its recorded amount.",
+  },
+  "screen.due-date.limits-none": {
+    en: "No limit of an amount is stated, so it covers such acts whatever their amount.",
+  },
+  "screen.due-date.limits-off": { en: "Take the limits away" },
+  "screen.due-date.limits-replace": {
+    en: "What you state here takes the place of both limits above. The earlier version of the duty is kept.",
+  },
+  "screen.due-date.limits-say": { en: "It covers only acts whose amount lies within these limits." },
+  "screen.due-date.limits-state": { en: "State limits for an amount" },
   "screen.due-date.looked-in": { en: "Where what met it was looked for" },
   "screen.due-date.met-on": { en: "Met on" },
   "screen.due-date.moved": { en: "The last day was a closed one, so it moved:" },
@@ -8815,6 +8912,11 @@ export const SCREEN_WORDS = {
   "screen.due-date.one-hour": { en: "1 hour" },
   "screen.due-date.one-month": { en: "1 month" },
   "screen.due-date.one-year": { en: "1 year" },
+  "screen.due-date.outside": { en: "Outside the limits" },
+  "screen.due-date.outside-match": { en: "A member had matched something to it:" },
+  "screen.due-date.outside-says": {
+    en: "By the amounts that you can see, these lie outside what the duty covers, so it asks nothing of them. What was recorded of them is kept, and counts again if the amount turns out to lie within.",
+  },
   "screen.due-date.own-day": { en: "The day your team sets" },
   "screen.due-date.part-named": { en: "The part that says so" },
   "screen.due-date.purpose": { en: "Where a due date comes from, and how its days were counted." },
@@ -9663,6 +9765,11 @@ export const SCREEN_WORDS = {
   "screen.standard.an-act": { en: "An act of an office" },
   "screen.standard.another": { en: "another rule" },
   "screen.standard.answered-in": { en: "Answered in" },
+  "screen.standard.apart": { en: "Who relied on it, and who is outside it" },
+  "screen.standard.apart-none": { en: "None is recorded that you can see." },
+  "screen.standard.apart-says": {
+    en: "Each is recorded with the passage that shows it. Neither changes yet what is said here of whether this rule binds an office.",
+  },
   "screen.standard.asked-by": { en: "Asked for by the request" },
   "screen.standard.before-start": { en: "It had not begun yet." },
   "screen.standard.began": { en: "It began" },
@@ -9703,6 +9810,7 @@ export const SCREEN_WORDS = {
   "screen.standard.day-needed": { en: "Choose the day." },
   "screen.standard.day-of": { en: "Of which provision?" },
   "screen.standard.day-of-help": { en: "Leave this out to ask of the whole rule." },
+  "screen.standard.decision-needed": { en: "Choose the decision." },
   "screen.standard.declare": { en: "Hold this rule" },
   "screen.standard.declare-says": {
     en: "Give what its source says. A rule is never changed once it is entered: a correction is a new one that replaces it.",
@@ -9787,6 +9895,23 @@ export const SCREEN_WORDS = {
   "screen.standard.not-yet": { en: "It is no rule of your team's until a member adopts it." },
   "screen.standard.on-day": { en: "On" },
   "screen.standard.other": { en: "The other rule" },
+  "screen.standard.outside": { en: "Recorded as outside it:" },
+  "screen.standard.outside-all": { en: "Outside the rules made or adopted by" },
+  "screen.standard.outside-every": { en: "Every kind of rule, but not decisions of courts or agencies" },
+  "screen.standard.outside-first": { en: "The first day it is outside" },
+  "screen.standard.outside-first-help": {
+    en: "Only where the passage states one. Where it states a month or a year, give that one's last day.",
+  },
+  "screen.standard.outside-last": { en: "The last day it is outside" },
+  "screen.standard.outside-last-help": {
+    en: "Only where the passage states one. Where it states a month or a year, give that one's first day.",
+  },
+  "screen.standard.outside-no-days": { en: "no first or last day stated" },
+  "screen.standard.outside-office-help": {
+    en: "The office or public body that this rule doesn't cover, though it is part of the body that made or adopted it.",
+  },
+  "screen.standard.outside-only": { en: "Only these kinds of rule" },
+  "screen.standard.outside-source": { en: "The passage that shows it is outside" },
   "screen.standard.overridden-by": { en: "Overridden by" },
   "screen.standard.party-none": { en: "who it commits isn't recorded" },
   "screen.standard.past-current": { en: "because the copy says what was in force only up to" },
@@ -9809,6 +9934,8 @@ export const SCREEN_WORDS = {
   "screen.standard.record-adoption": { en: "Record that a body adopted it" },
   "screen.standard.record-benchmark": { en: "Hold it only as a benchmark for a body" },
   "screen.standard.record-imposition": { en: "Record a law that makes it binding" },
+  "screen.standard.record-outside": { en: "Record that an office is outside it" },
+  "screen.standard.record-reliance": { en: "Record a decision in which an office relied on it" },
   "screen.standard.record-through": { en: "Record a day it was still in force" },
   "screen.standard.recorded-by": { en: "recorded by {member}" },
   "screen.standard.relate": { en: "Relate to a law" },
@@ -9824,6 +9951,22 @@ export const SCREEN_WORDS = {
   "screen.standard.relations-none": { en: "No link to another rule is recorded." },
   "screen.standard.relations-referential": { en: "What refers to what" },
   "screen.standard.relations-temporal": { en: "What changed what" },
+  "screen.standard.relied": { en: "Relied on by" },
+  "screen.standard.relied-for": { en: "For its decision:" },
+  "screen.standard.rely-decision": { en: "The decision" },
+  "screen.standard.rely-decision-help": {
+    en: "One that has a date and names the office. It is recorded first on the Timeline.",
+  },
+  "screen.standard.rely-no-decision": {
+    en: "No event that you can see is recorded for this office. Record its decision on the Timeline first.",
+  },
+  "screen.standard.rely-office": { en: "The office that relied on it" },
+  "screen.standard.rely-office-help": {
+    en: "The office or public body whose own decision it was, whether or not it is part of the body that made the rule.",
+  },
+  "screen.standard.rely-source": {
+    en: "The passage in which it relies on this, in a document that shows the decision",
+  },
   "screen.standard.replaced-by": { en: "Replaced by" },
   "screen.standard.replaces": { en: "Replaces" },
   "screen.standard.request": { en: "The request that asked for it" },
@@ -10381,6 +10524,28 @@ export const SCREEN_WORDS = {
   "screen.home.you-decide": { en: "These are the places it can go. You decide which, and nothing is started for you." },
   "screen.more.purpose": { en: "The other places in Civicsmith." },
   "screen.more.says": { en: "The places that the tabs at the foot of a phone don't hold." },
+  "screen.shell.asked-anothers": { en: "Another member has it." },
+  "screen.shell.asked-besides": { en: "Work asked for about this" },
+  "screen.shell.asked-copies": {
+    en: "As far as you can be told, the assistant's work for these members holds a copy: {members}.",
+  },
+  "screen.shell.asked-copy": {
+    en: "The assistant's work on it holds a copy of what you asked. It goes a day after that work ends. To remove it now:",
+  },
+  "screen.shell.asked-copy-others": {
+    en: "If another member gave it to the assistant, that work holds a copy too. It goes a day after the work ends, and only that member can remove it sooner.",
+  },
+  "screen.shell.asked-gone": { en: "What you asked was removed for good." },
+  "screen.shell.asked-handed": { en: "They gave it to the assistant." },
+  "screen.shell.asked-nobodys": { en: "Nobody has it now." },
+  "screen.shell.asked-remove": { en: "Remove what you asked for good" },
+  "screen.shell.asked-something": { en: "Work was asked for." },
+  "screen.shell.asked-theirs": { en: "{member} has it." },
+  "screen.shell.asked-until": { en: "{member} has it until somebody takes it on." },
+  "screen.shell.asked-works": { en: "The assistant is working on it." },
+  "screen.shell.asked-yours": { en: "It is in your queue." },
+  "screen.shell.open-assistant": { en: "Open the assistant" },
+  "screen.shell.open-assistant-means": { en: "It opens beside the page, and shows its work there." },
   "screen.queue.a-calculation": { en: "a calculation" },
   "screen.queue.a-case": { en: "a case" },
   "screen.queue.a-contradiction": { en: "a contradiction" },
@@ -11777,6 +11942,41 @@ export const SCREEN_WORDS = {
   "screen.case.removed-show": { en: "See what was removed" },
   "screen.case.rests-on": { en: "Rests on" },
   "screen.case.rests-on-nothing": { en: "It cites nothing yet. A fact has to." },
+  // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+  "screen.case.rules": { en: "Rules it sets beside an act" },
+  "screen.case.rules-means": { en: "What offices did, and what the evidence shows of the rules for it." },
+  "screen.case.rules-say": {
+    en: "A case may speak of no rule at all. The project's owners choose which rules it sets beside an act, anew for each edition. What it says of a rule is what the evidence shows, and it goes in whole, whichever way it comes out.",
+  },
+  "screen.case.rules-owners": {
+    en: "Listed too, for you and the other owners alone, are the rules beside acts that rest on a finding of this case, and those of the last edition.",
+  },
+  "screen.case.rules-none": { en: "You see no rule in this case." },
+  "screen.case.rules-no-others": { en: "No other act that rests on a finding of this case is set beside a rule." },
+  "screen.case.rule-unseen": { en: "A rule that you can't see is in this case too, and stays as it is." },
+  "screen.case.rule-in": { en: "In this case" },
+  "screen.case.rule-in-last": { en: "In the last edition" },
+  "screen.case.rule-put-in": { en: "Put it in" },
+  "screen.case.rule-not-in-drawn": { en: "The draft as it was last drawn states nothing of this rule." },
+  "screen.case.rule-team-says": { en: "What Civicsmith states inside the team" },
+  "screen.case.rule-team-says-help": {
+    en: "The case may have to say less, since it states only what may be published. What it says stands here once the rule is in it.",
+  },
+  "screen.case.rule-owners-alone": { en: "Told to the project's owners alone" },
+  "screen.case.rule-to-act": { en: "Open the act, where this can be mended" },
+  "screen.case.rule-act-days": { en: "When the act was, or whether the rule was in force then" },
+  "screen.case.rule-a-question": { en: "A question of this rule" },
+  "screen.case.rule-unread": {
+    en: "The record ties these documents to the act, and nobody has laid them or left them out:",
+  },
+  "screen.case.rule-held": { en: "These can't be answered since something was removed:" },
+  "screen.case.rule-gone": { en: "it was removed for good" },
+  "screen.case.rule-out-now": { en: "it is out of use, or was limited to some projects" },
+  "screen.case.rule-act-not-in": { en: "this case states nothing of this act" },
+  "screen.case.rule-claim-again": { en: "Conclude the question again on another reading." },
+  "screen.case.document-of-rule": { en: "What the case states of a rule rests on it:" },
+  "screen.case.document-of-rules": { en: "What the case states of a rule rests on it." },
+  "screen.case.document-of-rules-alone": { en: "No finding cites it." },
   "screen.case.role": { en: "What it is to the case" },
   "screen.case.role-help": {
     en: "If the case rests on it, it has to meet the project's bar. At least one finding has to. A supporting one is shown beside the others and carries nothing.",
@@ -11889,7 +12089,9 @@ export const SCREEN_WORDS = {
   "screen.case.home-unchecked": { en: "No member has looked through it yet as it stands." },
   "screen.case.home-checked": { en: "Last looked through" },
   "screen.case.home-none": { en: "Nothing was found. Look through it yourself all the same." },
-  "screen.case.home-no-place": { en: "It can't be covered by itself. Mark where it stands, below." },
+  "screen.case.home-no-place": {
+    en: "It can't be covered by itself. Mark where it stands, below: each address or number by an area of its own, or the whole page.",
+  },
   "screen.case.home-nobodys": { en: "Which of these are nobody's home or telephone number?" },
   "screen.case.home-nobodys-help": {
     en: "Tick what belongs to an office, an organization or a place, or only looks like an address or a number. What you leave unticked is covered.",
@@ -12300,6 +12502,27 @@ export const SCREEN_WORDS = {
     en: "Where an owner looks a case over, signs it and publishes it. Publishing is for good.",
   },
   "screen.publish.read-then": { en: "It said:" },
+  "screen.publish.rules": { en: "What this case states of rules" },
+  "screen.publish.rules-means": { en: "Each act that the case sets beside a rule, and what the page will say of it." },
+  "screen.publish.rules-drawn": {
+    en: "This is what the draft states of them, as it was last drawn.",
+  },
+  "screen.publish.rules-prepared": { en: "These are the words of the prepared case, as they would be published." },
+  "screen.publish.rules-none": { en: "This case sets no act beside a rule." },
+  "screen.publish.rule-taken-out": {
+    en: "It is no longer in the draft. It leaves this text once the case is prepared again.",
+  },
+  "screen.publish.rule-named": { en: "The case names this rule among what was left out." },
+  "screen.publish.rule-unnamed": {
+    en: "The case doesn't name this rule. It says only that something that points the other way was left out.",
+  },
+  "screen.publish.rule-before-seen": { en: "The page says so beside the rule." },
+  "screen.publish.rule-before-unseen": {
+    en: "The page doesn't say so. Whoever reads both editions will see it.",
+  },
+  "screen.publish.brought-by-rules": {
+    en: "Of these, some go in only because an outcome is worked out from them, and no finding cites them: {count}",
+  },
   "screen.publish.reads-nothing": { en: "Nothing of that" },
   "screen.publish.reads-now": { en: "This one says:" },
   "screen.publish.reason-removed-says": {
@@ -13457,7 +13680,7 @@ export const SCREEN_WORDS = {
   "screen.matter.leave-form-means": { en: "Closes the form without recording anything." },
   "screen.matter.have-compared": { en: "Have the act compared with these rules first" },
   "screen.matter.have-compared-says": {
-    en: "A comparison sets out what each rule asks beside what was done, finds passages for its questions, and names what is still unanswered. It never says whether a rule was followed. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one.",
+    en: "A comparison sets out what each rule asks beside what was done, finds passages for its questions, and names what is still unanswered. It never says whether a rule was followed. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one. The project's other members see it too, and one of them may take it.",
   },
   "screen.matter.from-contradiction": { en: "The two that disagree" },
   "screen.matter.from-contradiction-says": {
@@ -13702,6 +13925,10 @@ export const SCREEN_WORDS = {
   "screen.matter.date-uncertain": { en: "because the law leaves the day open:" },
   "screen.matter.law-last-day": { en: "The last day that law was in force:" },
   "screen.matter.law-last-day-latest": { en: "The latest day that law may have been in force:" },
+  "screen.matter.part-last-day": { en: "The last day that provision {path} of that law was in force:" },
+  "screen.matter.part-last-day-latest": {
+    en: "The latest day that provision {path} of that law may have been in force:",
+  },
   "screen.matter.its-replies": { en: "What came back" },
   "screen.matter.replies-wait": { en: "Replies that wait to be judged: {count}" },
   "screen.matter.replies-judged": { en: "replies judged: {count}" },
@@ -14174,5 +14401,11 @@ export const SCREEN_WORDS = {
   "screen.matter.waits-for": { en: "Waits for the next edition of" },
   "screen.matter.waits-no-more": { en: "No case can state this as things stand now." },
   "screen.matter.waits-unread": { en: "Whether it waits for a case can't be told:" },
+} as const satisfies Record<string, ScreenWord> & { readonly [K in keyof typeof OUTSIDE_SCREEN_WORDS]?: never };
+
+/** Every sentence of a screen. Its type names the two lists apart, since one type that spells out all the words is longer
+ *  than the compiler writes down. */
+export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS & typeof OUTSIDE_SCREEN_WORDS = {
+  ...INSIDE_SCREEN_WORDS,
   ...OUTSIDE_SCREEN_WORDS,
-} as const satisfies Record<string, ScreenWord>;
+};

@@ -11,7 +11,7 @@ import { type Period as ContractPeriod, clauseAt, periodOf as contractPeriod } f
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import { factOf } from "@civicsmith/substrate-money";
 import { type InForceAnswer, inForce, type NormId, normOf } from "@civicsmith/substrate-norms";
-import { namedIn } from "@civicsmith/substrate-obligation-forms";
+import { moneyFactsIn, namedIn } from "@civicsmith/substrate-obligation-forms";
 import { type Event, type EventId, eventOf, type LimitedTo, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
 import type {
   InForceRead,
@@ -145,8 +145,8 @@ export const fallen = (state: ObligationsState, { fields, at }: Made, gone: Retu
       );
 
 /** Whether the call may see what one version's fields rest on: its source (a norm or a court's source, a clause, the
- *  report's passage, practice's passages), the norms named beside it, every passage it cites, the money facts its
- *  performance cites, and its matter. A public document a hidden project captured is held team-wide and seen by all;
+ *  report's passage, practice's passages), the norms named beside it, every passage it cites, the money facts it names (`moneyFactsIn`),
+ *  and its matter. A public document a hidden project captured is held team-wide and seen by all;
  *  only what rests on confidential material or a project's own thinking is withheld. What is judged here, the matter's
  *  proceeding aside, `seenBy` names. What went with a text it was adopted from (`texts`) hides it only from
  *  who couldn't see that text; a passage of any other document that stands no more hides it from everybody. */
@@ -163,8 +163,7 @@ function restsOnSeen(state: ObligationsState, ctx: CallContext, version: Made, t
   const { normsBeside, passages } = namedIn(fields);
   for (const norm of normsBeside) if (!normOf(state.norms, ctx, norm).ok) return false;
   for (const { document } of passages) if (!state.sees(ctx, document) && !isGone(document)) return false;
-  for (const fact of fields.performance.moneyFacts)
-    if (!factOf(state.money, ctx, fact).ok && !isGone(fact)) return false;
+  for (const fact of moneyFactsIn(fields)) if (!factOf(state.money, ctx, fact).ok && !isGone(fact)) return false;
   const { matter } = fields;
   if (matter === null || ("document" in matter && isGone(matter.document))) return true;
   return judgeMatter(state, ctx, matter) === null;
@@ -181,7 +180,7 @@ export function seenBy(
   fields: ObligationFields,
   gone: ReturnType<Gone>,
 ): { readonly held: readonly (Id<string> | null)[]; readonly facts: readonly Id<string>[] } {
-  const { source, matter, performance } = fields;
+  const { source, matter } = fields;
   const { normsBeside, passages } = namedIn(fields);
   const held: (string | null)[] = [...normsBeside, ...passages.map((one) => one.document)];
   if (source.kind === "norm" || source.kind === "court") held.push(source.norm);
@@ -190,7 +189,7 @@ export function seenBy(
     const found = clauseAt(state.contracts, ctx(), source.clause);
     held.push(found.ok ? found.value.clause.passage.document : (gone.get(clauseKey(source.clause))?.document ?? null));
   }
-  return { held: held as (Id<string> | null)[], facts: performance.moneyFacts };
+  return { held: held as (Id<string> | null)[], facts: moneyFactsIn(fields) };
 }
 
 /** Whether a version's fields are gone with a document that is expunged, of which the row then holds the id alone. */

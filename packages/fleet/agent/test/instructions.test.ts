@@ -52,6 +52,20 @@ test("what holds everywhere is told in every step: whose helper it is, and that 
   ]);
 });
 
+// canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
+test("the rules on broken rules, causes and weight are told while an AI looks too, and those on a member's own words only when it writes", () => {
+  const wordsOf = (...names: readonly string[]) =>
+    RULES.filter(({ rule }) => names.includes(rule)).map(({ words }) => words);
+  const both = wordsOf("members_decide", "causes", "no_weighing");
+  const writing = wordsOf("no_reasons", "opinions");
+  assert.deepEqual([both.length, writing.length], [3, 2]);
+  for (const { part, step, told } of all) {
+    const isWriting = step === "compose" || step === "mend";
+    for (const words of both) assert.equal(told.includes(words), isWriting || step === "look", `${part} ${step}`);
+    for (const words of writing) assert.equal(told.includes(words), isWriting, `${part} ${step}`);
+  }
+});
+
 // canon:n2q6py — A run is a recorded object that keeps the conditions it was formed under
 test("the version is of these words: a word changed without a thought for it is seen here", () => {
   // An AI is tested with these words. Once a change of them is meant, `GATE_VERSION` of `found/ai-gate` is given their new

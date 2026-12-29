@@ -210,6 +210,9 @@ test("a suite whose runner was killed from outside hasn't failed, and one all of
   assert.equal((await run(failed, "check", "x/low")).code, 1);
   assert.equal((await run(failed, "check", "x/low")).code, 1, "it is remembered");
   const file = "packages/x/low/test/own.test.ts";
+  const other = await run(failed, "once", file, "--test-name-pattern=other", "--again=the disk was full");
+  assert.equal(other.code, 0, other.said);
+  assert.match((await run(failed, "once", file)).said, /NOT RUN/, "a run of some of its tests doesn't free the file");
   assert.equal((await run(failed, "once", file, "--again=the disk was full")).code, 0);
   const free = await run(failed, "check", "x/low");
   assert.equal(free.code, 0, free.said);

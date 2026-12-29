@@ -10,6 +10,32 @@ import { reevaluation } from "./codes/slice-reevaluation.ts";
 /** Why something is to be looked at again, said in an item as it is where the finding is read. */
 const { not_said: _, ...AGAIN } = reevaluation.words;
 
+/** What another member asked for, as whoever has it or may take it reads it. */
+const ASKED_BY = {
+  by_next_step: "{by} asked what could be done next.",
+  by_hypotheses: "{by} asked what might explain this.",
+  by_versions: "{by} asked for ways to argue this.",
+  by_comparison: "{by} asked to have this compared with the rules.",
+  by_recipe: "{by} asked what to count, and how.",
+  by_table: "{by} asked how to read this table.",
+  by_lint: "{by} asked what a remark on this calculation means.",
+  by_respects: "{by} asked how these two may differ.",
+  by_judgments: "{by} asked whether these disagree.",
+  by_drafting: "{by} asked for a draft, or a look through, of this case's account.",
+  by_responses: "{by} asked for responses to this case.",
+  by_policy: "{by} asked for a policy to be read for statements.",
+  by_reading: "{by} asked for a reading of this document.",
+  by_follow: "{by} asked for something to follow.",
+  by_gathering: "{by} asked for a request or a regular search to be worked out.",
+  by_action: "{by} asked for a look at this action.",
+  by_filings: "{by} asked for the letter of this action to be looked through.",
+  by_theories: "{by} asked for theories a lawyer might weigh.",
+  by_script: "{by} asked for a wizard.",
+  by_registers: "{by} asked for something in the public registers.",
+  by_plan_options: "{by} asked for options for this plan.",
+  by_plan_options_reply: "When {by} recorded a reply, options for this plan were asked for.",
+} as const;
+
 export const ITEMS = {
   run_waits: {
     name: "The assistant waits for you",
@@ -152,7 +178,8 @@ export const ITEMS = {
       standard_changed: "A rule this case states is held otherwise now, or one was found in a document of it.",
       register_changed: "A row of a public register that this case states has changed.",
       actions_changed: "What your team did toward others has changed since this case was prepared.",
-      determination_changed: "What your team determined, or what came of it, has changed since this case was prepared.",
+      determination_changed:
+        "Something that Civicsmith's statement of a rule was worked out from has changed since this case was prepared, or an outcome carried to it has, or a release corrected its list of questions or its calendar. Prepare the case again.",
       edition_overtaken: "Another edition was published since this case was prepared.",
       material_deleted: "Something this case brings was deleted because it is unlawful to hold.",
       check_fails: "A check that this case passed now fails. Run the checks to see which.",
@@ -449,6 +476,11 @@ export const ITEMS = {
       cited_there:
         "The question already rests on it, and it isn't shared with every project that draws on the question.",
       both_there: "The question already rests on some of it. Some names what the question is about: {names}.",
+      read_there: "An AI read it and thinks that it bears on this question: {why}",
+      read_there_unsaid:
+        "An AI read it and thinks that it bears on this question. The page of each piece shows the passage.",
+      several_ways:
+        "An AI read some of it and thinks that it bears on this question. The question rests on the rest already, or the rest names what it is about.",
     },
   },
   copy_due: {
@@ -605,7 +637,7 @@ export const ITEMS = {
     },
   },
   action_source_ended: {
-    name: "A law that an action goes under has ended",
+    name: "A law that an action goes under, or a part of one, has ended",
     says: {
       source_ended:
         "{source} has ended: its last day in force was {day}. Dates of this action that are owed no more, since they fall due after it: {dates}. What was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
@@ -615,6 +647,10 @@ export const ITEMS = {
         "{source} has ended: its last day in force was {day}. No date of this action changes by that, and what was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
       source_ended_by_no_date:
         "{source} has ended: its last day in force was {day} at the latest. No date of this action changes by that, and what was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
+      portion_ended:
+        "Provision {portion} of {source} has ended: its last day in force was {day}. Dates of this action that are owed no more, since they fall due after it: {dates}. What was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
+      portion_ended_by:
+        "Provision {portion} of {source} has ended: its last day in force was {day} at the latest. Dates of this action that are owed no more, since they fall due after it: {dates}. What was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
     },
   },
   action_basis_moved: {
@@ -1102,7 +1138,7 @@ export const ITEMS = {
     },
   },
   work_asked: {
-    name: "Work you asked for",
+    name: "Work asked for",
     says: {
       next_step: "You asked what could be done next.",
       hypotheses: "You asked what might explain this.",
@@ -1126,6 +1162,8 @@ export const ITEMS = {
       registers: "You asked for something in the public registers.",
       plan_options: "You asked for options for this plan.",
       plan_options_reply: "When you recorded a reply, options for this plan were asked for.",
+      ...ASKED_BY,
+      passed_on: "{from} passed it on to you.",
       question_divided: "This can't be done any more: the question was divided.",
       project_closed: "This can't be done while the project is closed.",
       action_closed: "This can't be done any more: the action is over.",
@@ -1138,19 +1176,18 @@ export const ITEMS = {
         "The assistant has it, and begins only once you accept what it would take. Open the assistant to see that.",
       run_waits: "The assistant has it, and waits for you. Open the assistant to see for what.",
       run_finished:
-        "The assistant has finished. Proposals of its that you can see: {proposed}. Decide on them, then mark this done. To have it look again, ask anew after that.",
+        "The assistant has finished. Proposals of its that you can see: {proposed}. Decide on them, then mark this done.",
       run_nothing:
-        "The assistant has finished, and there is nothing of its for you to decide. Do it yourself, or mark this done. To have it look again, ask anew after that.",
-      run_stopped:
-        "You stopped the assistant. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
-      run_bound:
-        "The assistant came to a limit before it was done. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
+        "The assistant has finished, and there is nothing of its for you to decide. Do it yourself, or mark this done.",
+      run_stopped: "You stopped the assistant. Proposals of its that you can see: {proposed}.",
+      run_bound: "The assistant came to a limit before it was done. Proposals of its that you can see: {proposed}.",
       run_refused:
-        "The assistant couldn't go on: no account served it, or something it rests on was withdrawn. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
+        "The assistant couldn't go on: no account served it, or something it rests on was withdrawn. Proposals of its that you can see: {proposed}.",
       run_broke_off:
-        "The assistant ended before it was done: its time was over, or there was a fault. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
+        "The assistant ended before it was done: its time was over, or there was a fault. Proposals of its that you can see: {proposed}.",
     },
   },
+  work_to_take: { name: "Work asked for that nobody has taken", says: ASKED_BY },
   check_untaken: {
     name: "Nobody has taken a check you asked for",
     says: {

@@ -837,6 +837,56 @@ test("to anybody else who reads limited material it is said whose it is to share
   assert.deepEqual(confided({ holder: null, mayOpen: false }).about, ["screen.document.share-nobody"]);
 });
 
+// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+// canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
+test("an AI's look through limited material is told to its holder alone, with both lists, and is never said to be on where none looks", () => {
+  const nothing = { looks: "on", read: null, bears: [], not: [] };
+  const looked = (look: object) => ({
+    looked: yes({ given: HELD, each: [yes({ given: page(), each: [yes(look)] })] }),
+  });
+  const told = ({ keys }: { readonly keys: readonly string[] }) =>
+    keys.filter((key) => key.startsWith("screen.document.looks"));
+
+  const unread = confided({}, {}, looked(nothing));
+  assert.ok(unread.acts.includes("set_limited_looks"));
+  for (const key of ["unread", "untested", "stop"])
+    assert.ok(told(unread).includes(`screen.document.looks-${key}`), key);
+  const off = confided({}, {}, looked({ ...nothing, looks: "off" }));
+  assert.ok(told(off).includes("screen.document.looks-allow") && off.keys.includes(codeWord("watches", "off")));
+
+  const place = { kind: "pdf-page", ref: "page 3", page: 2 };
+  const look = {
+    looks: "on",
+    read: { at: AT, by: [{ model: "Reader", version: "reader-1" }], whole: true },
+    bears: [
+      {
+        question: "INQ-1",
+        words: "Who paid?",
+        passages: [{ place, words: "The port paid.", machineRead: true, hidden: true, why: "It says who." }],
+      },
+    ],
+    not: [{ question: "INQ-2", words: "Since when?", named: "Harbor Co" }],
+  };
+  const read = confided({}, {}, looked(look));
+  for (const words of ["Who paid?", "The port paid.", "It says who.", "Since when?", "Harbor Co"])
+    assert.ok(read.text.includes(JSON.stringify(words)), words);
+  assert.ok(read.keys.includes("mark.hint.name") && !told(read).includes("screen.document.looks-untested"));
+
+  // Words that a machine read, or that the file hides, are marked so, and none else are.
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  const plain = look.bears.map((one) => ({
+    ...one,
+    passages: one.passages.map((each) => ({ ...each, machineRead: false, hidden: false })),
+  }));
+  const unmarked = confided({}, {}, looked({ ...look, bears: plain }));
+  for (const key of ["machine-read", "hidden", "looks-check"].map((one) => `screen.document.${one}`))
+    assert.deepEqual([read.keys.includes(key), unmarked.keys.includes(key)], [true, false], key);
+
+  // Whoever reads it and doesn't hold it is shown none of it, though an answer from before it was handed on still stood.
+  assert.deepEqual(told(confided({ holder: "ben", mayOpen: false }, {}, looked(look))), []);
+  assert.deepEqual(told(confided({ mayOpen: false }, {}, looked(look))), []);
+});
+
 // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine
 test("the respects offered, and the text of a signed account, are their owners'", () => {
   assert.deepEqual(RESPECTS_OFFERED, contradictionActs.RESPECTS);

@@ -235,6 +235,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "AnswerField",
       "AnswersOfAnotherSet",
       "Checked",
+      "ClockSet",
+      "Counted",
       "Expect",
       "ItemSet",
       "Mark",
@@ -242,7 +244,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "MeasuresDiffer",
       "Message",
       "NothingToJoin",
+      "Proposed",
       "Reply",
+      "RuleStated",
       "Run",
       "RunTwice",
       "RunUnknown",
@@ -250,6 +254,8 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "SecretTooShort",
       "SetTwice",
       "SizeInvalid",
+      "Stated",
+      "Tied",
       "Topic",
       "VersionOther",
       "WordsTold",
@@ -1406,10 +1412,15 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused"],
     names: ["SweepsConsumer"],
   },
+  "slice/use-counts": {
+    between_packages: ["ActCounts", "CountMalformed", "GroupsTold"],
+    // Its own `useSays` words them, in the text that a case carries.
+    quote: ["SharedCounted", "SharedValue", "UseLimit"],
+  },
   "slice/watches": {
     starting: ["MarkableKindTaken"],
     names: ["WatchesConsumer"],
-    between_packages: ["MarksRead"],
+    between_packages: ["LimitedLooker", "MarksRead"],
   },
   "slice/standing-acts": {
     starting: ["RegistrationRefused", "SlotFilled"],
@@ -1689,6 +1700,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "substrate/obligations": {
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
     between_packages: ["ObligationChanged", "SightNotWhole"],
+  },
+  "substrate/office-acts": {
+    starting: ["RegistrationRefused", "SlotClosed"],
   },
   "substrate/organisation-forms": {
     between_packages: ["ExpungedDespiteHold", "LineExpunged", "SignatoriesUnread"],

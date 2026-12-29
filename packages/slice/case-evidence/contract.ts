@@ -1125,8 +1125,8 @@ export const homeDetails: Op<
 /** A key given names nothing found in the document, or a mark is no place in it. */
 export type DetailUnknown = "detail_unknown";
 /** Something found that is to be covered has no place that takes it out, being read by a machine in a picture or standing
- *  in a web page's menus, and no member marked an area there. It is marked, or said to be no person's, or
- *  the finding does without the document. */
+ *  in a web page's menus, and no member marked its whole page, or as many areas there as such things of its kind stand
+ *  there. It is marked, or said to be no person's, or the finding does without the document. */
 export type DetailUnplaced = "detail_unplaced";
 /** Takes a draft, a document of its case as it was shown, which of what was found is no person's, and every place to be
  *  covered that was not found, and records that this member looked through the document, making the copy in which all

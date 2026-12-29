@@ -815,3 +815,29 @@ test("a PNG's data ends where its rows do, however it is deflated; one that says
     assert.equal(!more.ok && more.code, "image-data-corrupt");
   }
 });
+
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+test("a PNG's copy doesn't tell by which filter a covered row was written, which an encoder chooses by what it shows", async () => {
+  const [width, height] = [12, 6];
+  /** The same grey rows, each by the filter given; what is covered is white in one and dark in the other. */
+  const written = (filters: readonly number[], hidden: number): Uint8Array => {
+    const raw: number[] = [];
+    const row = (y: number): number[] =>
+      Array.from({ length: width }, (_, x) => (y >= 2 && y < 4 && x < 8 ? hidden : 200 - x));
+    for (let y = 0; y < height; y++) {
+      const [own, above] = [row(y), y > 0 ? row(y - 1) : Array.from({ length: width }, () => 0)];
+      const by = filters[y]!;
+      raw.push(by, ...own.map((v, x) => (v - (by === 1 ? (own[x - 1] ?? 0) : by === 2 ? above[x]! : 0)) & 255));
+    }
+    const head = [0, 0, 0, width, 0, 0, 0, height, 8, 0, 0, 0, 0];
+    const chunks = [pngChunk("IHDR", head), pngChunk("IDAT", [...deflateSync(Uint8Array.from(raw))]), pngChunk("IEND")];
+    return Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, ...chunks.flat()]);
+  };
+  const copies: Uint8Array[] = [];
+  for (const file of [written([1, 1, 0, 2, 2, 1], 255), written([1, 1, 2, 1, 0, 1], 40)]) {
+    const r = await I.coverAreas(file, [[0, 2, 8, 4]]);
+    assert.ok(r.ok);
+    copies.push(r.bytes);
+  }
+  assert.deepEqual(copies[0], copies[1]);
+});

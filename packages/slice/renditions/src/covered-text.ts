@@ -1,131 +1,122 @@
 // The text a case carries with a covered copy, and whether other words tell what one covers.
 import type { Extent } from "@civicsmith/found-passages";
-import type { Stretch } from "@civicsmith/found-redaction";
-import { type PassagePart, passageParts } from "@civicsmith/intake-text";
-import type { RemovalPlace } from "@civicsmith/intake-withholding";
-import { sql } from "@civicsmith/kernel-store";
-import { COVERED_MARK, type ExtractedUnit } from "@civicsmith/slice-case-facts";
+import { passageParts } from "@civicsmith/intake-text";
+import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
+import type { ExtractedUnit } from "@civicsmith/slice-case-facts";
 import type * as C from "../contract.ts";
 import { copyOf } from "./copies.ts";
-import { type Letters, mayHold, mayHoldPart, placesOf } from "./letters.ts";
+import { type CopyText, pageOf } from "./copy-text.ts";
+import { placesOf } from "./letters.ts";
 import { accept, refuse } from "./outcome.ts";
-import { RenditionsState } from "./state.ts";
-import { COVERED } from "./tables.ts";
-import { json } from "./values.ts";
+import { RenditionsState, runIn } from "./state.ts";
+import { COVERED, COVERED_TEXT } from "./tables.ts";
+import { json, written } from "./values.ts";
 import { inUse } from "./viewer.ts";
 
 const WHOLE: Extent = { kind: "document", ref: "document" };
 
-/** A text with a mark in the place of each stretch. */
-function marked(text: string, stretches: readonly Stretch[]): string {
-  let out = "";
-  let at = 0;
-  for (const { from, to } of [...stretches].sort((a, b) => a.from - b.from)) {
-    if (from < at) {
-      at = Math.max(at, to);
-      continue;
-    }
-    out += text.slice(at, from) + COVERED_MARK;
-    at = to;
+// ---- the text of a copy, as it is kept ----
+
+/** The most characters of a text one row holds: three bytes each at most, and a row holds 2 MB. */
+const PART = 500_000;
+
+/** Keeps the text of a copy's file, unless the same file has one, which stays. */
+export function keepText(tx: Transaction, document: Id<string>, digest: Sha256Hex, text: CopyText): void {
+  const [kept] = runIn(
+    tx,
+    sql`SELECT 1 AS kept FROM ${COVERED_TEXT} WHERE document = ${document} AND digest = ${digest} LIMIT 1`,
+  );
+  if (kept !== undefined) return;
+  const says = written(text);
+  for (let at = 0, part = 0; at < says.length; part++) {
+    // A character of two halves is not cut in two.
+    const isHalf = /[\ud800-\udbff]/.test(says.charAt(at + PART - 1));
+    const end = at + PART - (isHalf ? 1 : 0);
+    runIn(
+      tx,
+      sql`INSERT INTO ${COVERED_TEXT} (document, digest, part, says) VALUES (${document}, ${digest}, ${part}, ${says.slice(at, end)})`,
+    );
+    at = end;
   }
-  return out + text.slice(at);
+}
+function keptText(state: RenditionsState, document: Id<string>, digest: Sha256Hex): CopyText | null {
+  const parts = state.rows(
+    sql`SELECT says FROM ${COVERED_TEXT} WHERE document = ${document} AND digest = ${digest} ORDER BY part`,
+  );
+  return parts.length === 0 ? null : json<CopyText>(parts.map(({ says }) => String(says)).join(""));
 }
 
-/** Where in each unit the letters covered stand; and the units that may hold one of them that is not found there: of
- *  those that may hold the same places together, all, where it is found in them less often than it stood there when the
- *  copy was made. What stands within a longer one is that one's. */
-function soughtIn(
-  units: readonly PassagePart[],
-  covered: readonly Letters[],
-): { readonly found: readonly (readonly Stretch[])[]; readonly short: ReadonlySet<number> } {
-  const longestFirst = [...covered].sort((a, b) => b.letters.length - a.letters.length);
-  /** By unit, where each of the letters stands in it. */
-  const each = units.map(({ text }) => {
-    const longer: Stretch[] = [];
-    return longestFirst.map(({ letters }) => {
-      const own = placesOf(text, [letters]).filter(
-        ({ from, to }) => !longer.some((one) => one.from <= from && to <= one.to),
-      );
-      longer.push(...own);
-      return own;
-    });
-  });
-  const short = new Set<number>();
-  for (const [nth, { at }] of longestFirst.entries()) {
-    const holding = at
-      .map((part) => units.flatMap(({ place }, unit) => (mayHoldPart(place as Extent, part) ? [unit] : [])))
-      .filter((of) => of.length > 0);
-    for (const group of joined(holding)) {
-      const stood = holding.filter((of) => of.some((unit) => group.has(unit))).length;
-      const stands = [...group].reduce((sum, unit) => sum + (each[unit]?.[nth]?.length ?? 0), 0);
-      if (stands < stood) for (const unit of group) short.add(unit);
-    }
-  }
-  return { found: each.map((of) => of.flat()), short };
-}
+/** Whether a copy has its text, as each has that was made since the text is read from its file. */
+export const hasText = (state: RenditionsState, document: Id<string>, digest: Sha256Hex): boolean =>
+  state.row(sql`SELECT 1 AS kept FROM ${COVERED_TEXT} WHERE document = ${document} AND digest = ${digest} LIMIT 1`) !==
+  null;
 
-/** The sets given, those that share a member made one. */
-function joined(sets: readonly (readonly number[])[]): readonly ReadonlySet<number>[] {
-  return sets.reduce<readonly ReadonlySet<number>[]>((groups, set) => {
-    const touching = groups.filter((group) => set.some((one) => group.has(one)));
-    return [
-      ...groups.filter((group) => !touching.includes(group)),
-      new Set([...set, ...touching.flatMap((group) => [...group])]),
-    ];
-  }, []);
-}
-
-/** More characters than an address or a number takes, however it is spaced. */
-const LONGEST = 200;
-
-/** The units into which an address runs on from the one before, or out of which into the next, where the reader cut a
- *  long one: neither is given. */
-function runningOn(units: readonly PassagePart[], letters: readonly string[]): ReadonlySet<number> {
-  const runs = new Set<number>();
-  for (let i = 0; i + 1 < units.length; i++) {
-    const [one, other] = [units[i]?.text ?? "", units[i + 1]?.text ?? ""];
-    const seam = Math.min(one.length, LONGEST);
-    const joint = one.slice(-LONGEST) + other.slice(0, LONGEST);
-    if (placesOf(joint, letters).some(({ from, to }) => from < seam && to > seam)) runs.add(i).add(i + 1);
-  }
-  return runs;
-}
+// ---- what a case is given ----
 
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
-export const coveredText: typeof C.coveredText = (renditions, ctx, document, copy) => {
+export const coveredText: typeof C.coveredText = (renditions, ctx, document, digest) => {
   const state = RenditionsState.of(renditions);
   const usable = inUse(state, ctx, document);
   if (!usable.ok) return refuse(usable.code === "nothing_captured" ? "copy_unknown" : usable.code);
-  const stands = copyOf(state, document, { digest: copy });
-  if (stands?.is !== "covered") return refuse("copy_unknown");
+  const stands = copyOf(state, document, { digest });
+  const text = stands?.is === "covered" ? keptText(state, document, digest) : null;
+  if (stands?.is !== "covered" || text === null) return refuse("copy_unknown");
+  if (stands.copy.format !== "pdf") return accept({ units: text.units, leftOut: text.leftOut });
+  return withOtherReadings(state, ctx, document, digest, text);
+};
+
+/** The text of a PDF's copy, with the words of the pages that this program can't read in the copy's file: those that a
+ *  machine read from the picture they are, and those of letters whose font doesn't say which they are, which another
+ *  reader may tell. They are the original's, in the document's current reading, and are given of a page on which nothing
+ *  is covered, since the copy shows that one as the original does, and where they tell nothing covered elsewhere. Of a page
+ *  that a machine read and on which something is covered nobody can say which of its words are gone: none is given. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+function withOtherReadings(
+  state: RenditionsState,
+  ctx: CallContext,
+  document: Id<string>,
+  digest: Sha256Hex,
+  { units, leftOut, cut, unread }: CopyText,
+): ReturnType<typeof C.coveredText> {
   const read = passageParts(state.given.text, ctx, document, WHOLE);
   if (!read.ok) return refuse(read.code === "document_unknown" ? read.code : "text_waiting");
-  const parts = [...read.value];
-  const covered = json<readonly Letters[]>(stands.row.letters);
-  const byHand = json<readonly RemovalPlace[]>(stands.row.by_hand);
-  const runs = runningOn(
-    parts,
-    covered.map(({ letters }) => letters),
-  );
-  const { found, short } = soughtIn(parts, covered);
-  const units: ExtractedUnit[] = [];
-  const leftOut: Extent[] = [];
-  for (const [i, part] of parts.entries()) {
-    const place = part.place as Extent;
-    if (runs.has(i) || short.has(i) || byHand.some((one) => mayHold(place, one))) leftOut.push(place);
-    else units.push({ extent: place, text: marked(part.text, found[i] ?? []) });
+  const pages = new Map<number, ExtractedUnit[]>();
+  for (const { place, text, machineRead } of read.value) {
+    const extent = place as Extent;
+    if (extent.kind !== "pdf-page") continue;
+    const { page } = extent;
+    if (machineRead || (unread.includes(page) && !cut.includes(page)))
+      pages.set(page, [...(pages.get(page) ?? []), { extent, text }]);
   }
-  return accept({ units, leftOut });
-};
+  const letters = lettersCovered(state, document, digest);
+  const given = [...pages].filter(
+    ([page, its]) => !cut.includes(page) && placesOf(its.map(({ text }) => text).join(""), letters).length === 0,
+  );
+  const isOther = (extent: Extent): boolean => extent.kind === "pdf-page" && pages.has(extent.page);
+  const at = ({ extent }: ExtractedUnit): number => (extent.kind === "pdf-page" ? extent.page : 0);
+  return accept({
+    units: [...units.filter(({ extent }) => !isOther(extent)), ...given.flatMap(([, its]) => its)].sort(
+      (a, b) => at(a) - at(b),
+    ),
+    leftOut: [
+      ...leftOut.filter((extent) => !isOther(extent)),
+      ...[...pages.keys()].filter((page) => !given.some(([one]) => one === page)).map(pageOf),
+    ],
+  });
+}
+
+/** What was covered in a copy, by its letters: known by its rows, also where the copy stands no more, or another was made
+ *  in its place. */
+const lettersCovered = (state: RenditionsState, document: Id<string>, digest: Sha256Hex): readonly string[] =>
+  state
+    .rows(sql`SELECT letters FROM ${COVERED} WHERE document = ${document} AND digest = ${digest}`)
+    .flatMap((row) => json<readonly { readonly letters: string }[]>(row.letters).map((one) => one.letters));
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const tellsCovered: typeof C.tellsCovered = (renditions, stated, texts) => {
   const state = RenditionsState.of(renditions);
-  // What was covered is known by its row, also where the copy stands no more, or another was made in its place.
-  const letters = stated.flatMap(({ document, copy }) =>
-    state
-      .rows(sql`SELECT letters FROM ${COVERED} WHERE document = ${document} AND digest = ${copy}`)
-      .flatMap((row) => json<readonly Letters[]>(row.letters).map((one) => one.letters)),
-  );
+  const letters = stated.flatMap(({ document, copy }) => lettersCovered(state, document, copy));
   return texts.map((text) => placesOf(text, letters).length > 0);
 };

@@ -81,7 +81,8 @@ const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 /** While a stretch works, the platform is to wake this object again so soon after, should it have been stopped. */
 const BEAT_MS = MINUTE;
-/** How long one waking works before it has itself woken anew, with time and processor of its own. */
+/** How long one waking goes on, whatever it did, before it has itself woken anew, with time and processor of its own. The
+ *  platform ends an alarm's run after 15 minutes, and what is begun just before this may last ten. */
 const SLICE_MS = 4 * MINUTE;
 /** Longer than any bearer lasts, after which nobody would answer. */
 const LONGEST_MS = 65 * MINUTE;
@@ -148,7 +149,8 @@ export class Stretch {
   async takeUp(held: Held): Promise<void> {
     const { storage, now, draw } = this.#deps;
     const before = await storage.get<Held>(HELD);
-    if (before?.segment === held.segment && before.run === held.run) return;
+    // The program that wrote it may have been stopped just before it set the alarm.
+    if (before?.segment === held.segment && before.run === held.run) return this.schedule();
     await this.#close(async () => {
       const name = await storage.get<{ readonly name: string }>(CONVERSATION);
       return {
@@ -202,7 +204,7 @@ export class Stretch {
     const put: Record<string, unknown> = {};
     const telling = await this.#telling();
     if (telling !== null) Object.assign(put, owedAs(telling, now()));
-    // One never sent has no end to wait for.
+    // One never sent has no end to wait for. A leave that is asked for may still be given, so that is told of later too.
     const due = talk?.call?.stage === "given" ? now() : now() + LOST_MS;
     const lost = this.#lost(talk?.call ?? null).map((told) => owedAs(told, due));
     // It may have come to its end since, and then what is known of it stands.
@@ -211,11 +213,11 @@ export class Stretch {
     return { drop: keys, put };
   }
 
-  /** The calls of whose end nothing is known, and those that were given leave and never sent. */
+  /** The calls of whose end nothing is known, and those that were given leave, or may have been, and never sent. */
   #lost(call: Talk["call"]): readonly CallTold[] {
-    if (call === null || call.stage === "asked") return [];
+    if (call === null) return [];
     const made = { call: call.id, connecting: call.connecting, at: call.at };
-    if (call.stage === "given") return [toldLost(made, false)];
+    if (call.stage === "asked" || call.stage === "given") return [toldLost(made, false)];
     return call.stage === "sent"
       ? [toldLost(made, true)]
       : [toldLost({ ...made, call: openingId(call.id) }, true), toldLost(made, false)];
@@ -230,10 +232,12 @@ export class Stretch {
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
   async wake(): Promise<void> {
     const { storage, now } = this.#deps;
-    await this.#tellOwed();
+    const began = now();
+    const isLate = () => now() - began >= SLICE_MS;
+    await this.#tellOwed(isLate);
     await this.#closing;
     const wake = await storage.get<number>(WAKE);
-    if (wake !== undefined && wake <= now()) await this.#work();
+    if (wake !== undefined && wake <= now()) await this.#work(isLate);
     const name = await storage.get<{ readonly until: number }>(CONVERSATION);
     if (name !== undefined && name.until <= now()) await storage.delete(CONVERSATION);
     await this.schedule();
@@ -255,11 +259,12 @@ export class Stretch {
   }
 
   /** Tells of the calls that are due. One that nobody hears of is tried again, ever more rarely, and then given up: the
-   *  main program counts it as made by itself. */
+   *  main program counts it as made by itself. What a waking has no time left for is due in the next. */
   // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
-  async #tellOwed(): Promise<void> {
+  async #tellOwed(isLate: () => boolean): Promise<void> {
     const { storage, desk, sender, now } = this.#deps;
     for (const [key, owed] of await storage.list<Owed>({ prefix: OWED })) {
+      if (isLate()) return;
       if (owed.due > now()) continue;
       const { log, tries } = owed;
       let { told } = owed;
@@ -290,14 +295,14 @@ export class Stretch {
     }
   }
 
-  async #work(): Promise<void> {
+  async #work(isLate: () => boolean): Promise<void> {
     await this.#closing;
     const mine = this.#turn;
     const { over } = this.#ending;
     const { storage, now } = this.#deps;
     const [held, began] = [await storage.get<Held>(HELD), await storage.get<number>(BEGUN)];
     if (held === undefined || began === undefined) return;
-    const walk = new Walk(this.#deps, held, {
+    const walk = new Walk(this.#deps, held, isLate, {
       write: async (writing) => {
         if (this.#turn !== mine) throw new Over();
         await this.#write(writing);
@@ -320,13 +325,12 @@ export class Stretch {
       telling: () => this.#telling(),
     });
     try {
-      const since = now();
       for (;;) {
         if (now() - began > LONGEST_MS) return await this.drop();
         const came = await walk.on();
         if (came === "halted") return await this.drop();
         const wake = came === "on" ? now() : came;
-        if (came === "on" && now() - since < SLICE_MS) continue;
+        if (came === "on" && !isLate()) continue;
         if (this.#turn === mine) await this.#write({ put: { [WAKE]: wake }, drop: [SILENT] });
         return;
       }
@@ -362,9 +366,13 @@ class Walk {
   #talk: Talk | null = null;
   readonly #turns: Turn[] = [];
   #isLoaded = false;
+  /** Whether this waking has gone on so long that no call is begun in it: with one of ten minutes it could outlast the 15
+   *  that the platform gives one alarm, and a call cut off there would be made, and paid for, once more. */
+  readonly #isLate: () => boolean;
 
-  constructor(deps: StretchDeps, held: Held, hold: Hold) {
+  constructor(deps: StretchDeps, held: Held, isLate: () => boolean, hold: Hold) {
     this.#deps = deps;
+    this.#isLate = isLate;
     this.#held = held;
     this.#hold = hold;
   }
@@ -496,8 +504,9 @@ class Walk {
     if (adapter === undefined || !adapter.settings(settingsOf(order.ai))) return this.#give(null, false, []);
     // An id once asked leave for goes on being this call's until it is sent.
     const id = talk.call?.id ?? draw();
+    // Until the leave says which connecting it presents, the first stands for it: every account has had that one.
     if (talk.call === null)
-      await this.#put({ ...talk, call: { id, at: new Date(now()).toISOString(), connecting: 0, stage: "asked" } });
+      await this.#put({ ...talk, call: { id, at: new Date(now()).toISOString(), connecting: 1, stage: "asked" } });
     const sends = lengthOf(adapter.write(this.#asking(order, { mostWritten: 1, mostSearches: 0 })));
     const conversation = (await storage.get<{ readonly name: string }>(CONVERSATION))?.name ?? id;
     // Reckoned from before the leave is given, however long that takes to be heard.
@@ -510,12 +519,23 @@ class Walk {
         await this.#hold.owe(owedAs(toldLost(never, false), now()));
       },
     );
-    if (isHalt(leave)) return "halted";
+    if (isHalt(leave)) {
+      // Heard now that it has no leave, a call first asked for here is nothing to tell of.
+      if (talk.call === null) await this.#put(talk);
+      return "halted";
+    }
     const { connecting, opening, presents } = leave;
     const at = new Date(now()).toISOString();
     const main = { call: id, connecting, at };
     const send = (call: string, ai: AiAsked, outgoing: Outgoing, turns: readonly Turn[]) =>
       sender.send({ call, ai, adapter, presents, outgoing, turns, conversation, until });
+
+    // The next waking asks leave for it anew.
+    const putOff = async (): Promise<Went> => {
+      await this.#put({ ...talk, call: { id, at, connecting, stage: "given" } });
+      return now();
+    };
+    if (this.#isLate()) return putOff();
 
     if (opening !== null) {
       const first = { ...main, call: openingId(id) };
@@ -534,6 +554,7 @@ class Walk {
       const heard = await this.#hold.wait(desk.told(this.#held, order.step, told));
       await this.#dropText(TELLING);
       if (isHalt(heard)) return "halted";
+      if (this.#isLate()) return putOff();
     }
 
     await this.#put({ ...talk, call: { id, at, connecting, stage: "sent" } });

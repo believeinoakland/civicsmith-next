@@ -6,6 +6,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
+  askedHere,
   called,
   field,
   fold,
@@ -522,8 +523,11 @@ const hasParts = (view: MatterView, making: Making, norm: string): boolean =>
 
 // ---- the form ----
 
-/** The whole form, for a project the member takes part in. */
-export function makingForm(view: MatterView, making: Making, project: string): View {
+/** The whole form, for a project the member takes part in, and beneath it what was asked about the act: that has fields and
+ *  acts of its own, in which Enter must not send the determination. */
+export const makingForm = (view: MatterView, making: Making, project: string): View =>
+  together(theForm(view, making, project), askedHere(view, ["comparison"]));
+function theForm(view: MatterView, making: Making, project: string): View {
   const remake = remakeOf(view, making);
   const { rules, inPlaceOf } = making;
   const op = inPlaceOf === null ? "begin_determination" : "supersede_determination";
