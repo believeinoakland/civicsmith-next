@@ -1,7 +1,9 @@
 // The contract of `ui/feed`: each member's one feed, and the task inbox. Every package raises its own items through
 // `kernel/notice`; here they are read together, put under the questions and projects they bear on, ordered, and shown
 // less whatever the member has quieted or a project set aside. The inbox holds what the system routes to somebody: a
-// document whose issuer nobody has determined, and a check a project's owner asked for.
+// document whose issuer nobody has determined, and a check a project's owner asked for. And it is the member's route of
+// `kernel/work`: the work that a member asks for is kept here, and stands in that member's own list until they mark it
+// done.
 //
 // It runs beside the record and not in the browser, for it keeps what members did with items. The queue's screen is a
 // screen package's. Only the composition root starts it, and imports what runs; a package of screens imports the types of
@@ -33,6 +35,7 @@ import type {
 } from "@civicsmith/kernel-authority";
 import type { ArgumentsMalformed, PendingKeysReader } from "@civicsmith/kernel-credentials";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { DemandKindUnlisted } from "@civicsmith/kernel-members";
 import type {
   Addressed,
   ClassNotSetAside,
@@ -65,24 +68,32 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { DespiteHold } from "@civicsmith/kernel-passages";
 import type { Provenance } from "@civicsmith/kernel-provenance";
 import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
   Clock,
+  ExpungeGround,
+  GroundIncomplete,
+  HoldInPlace,
+  HoldUnknown,
   MeaningScope,
   OwnerReadings,
   PackageDeclaration,
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
+import type { Route, WorkRequest } from "@civicsmith/kernel-work";
 import { TEXT_MAX as FEED_TEXT_MAXImpl } from "./src/aside.ts";
+import { askedExpungedUnderHold as askedExpungedUnderHoldImpl, memberRoute as memberRouteImpl } from "./src/asked.ts";
 import {
   askForCheck as askForCheckImpl,
   checksOf as checksOfImpl,
   endMute as endMuteImpl,
   endSnooze as endSnoozeImpl,
+  expungeAskedWords as expungeAskedWordsImpl,
   FEED_PACKAGE as FEED_PACKAGEImpl,
   forwardTask as forwardTaskImpl,
   lookedAtCase as lookedAtCaseImpl,
@@ -112,7 +123,7 @@ import { startFeed as startFeedImpl } from "./src/start.ts";
 
 /** What the feed declares to the store and to ops: its name, the meaning scope, its tables and its dependencies. A mute,
  *  a snooze and what a member last looked at are that member's alone: they are never exported, and nobody else reads
- *  them. A project's settings aside, to-dos marked done, tasks and checks are exported, a project's own marked with it.
+ *  them. A project's settings aside, to-dos marked done, tasks, checks and work asked for are exported, a project's own marked with it.
  *  A purge of a project, a question or a document clears what names it. No table here is read from the published record. */
 // canon:yzrmck — The task inbox is held in the working record only, and never crosses into publication
 export const FEED_PACKAGE: PackageDeclaration<MeaningScope> = FEED_PACKAGEImpl;
@@ -174,9 +185,31 @@ export type FeedWaiting = {
   readonly keys: PendingKeysReader;
 };
 
+/** Of a request for work, what the composition root tells, which alone knows what each kind of work names: which sentence
+ *  says it (`says`); what it is about, whose page it leads to, and the question or project it bears on; the member's own
+ *  words in it, `null` where it holds none; every thing it names, and each document behind one, by its id; and why it
+ *  can't be done any more, `null` where it can. */
+export type AskedOf = {
+  readonly says: AskedSays;
+  readonly subject: ItemSubject;
+  readonly case: ItemCase;
+  readonly words: string | null;
+  readonly names: readonly string[];
+  readonly over: AskedOver | null;
+};
+/** Answers a request, for a call, or `null` where the call may not see every thing it names: one thing hidden hides all
+ *  of it, and nothing says that there is more. It is asked at each look and act, and no answer is kept. */
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export type AskedReader = (
+  ctx: Parameters<ContributeReader>[0],
+  request: Pick<WorkRequest, "kind" | "ask" | "subject">,
+) => Promise<AskedOf | null>;
+
 /** What the feed is given at startup: its store handle; its holds on ops, the record, the scheduler and items, bound
  *  with `FEED_ITEMS`; the catalog's reader; provenance's handle; authority's readers; what waits in the packages below;
- *  the requests to join a caller answered; what a thing is called, and what stands above it; how long to wait for a producer; the team's zone, in which a day
+ *  the requests to join a caller answered; what a thing is called, and what stands above it; what a request for work
+ *  is of; which kinds of lawful demand the profiles list; how long to wait for a producer; the team's zone, in which a day
  *  begins; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type FeedStart = {
@@ -198,6 +231,8 @@ export type FeedStart = {
   readonly answered: RequestsAnsweredReader;
   readonly named: NameReader;
   readonly above: AboveReader;
+  readonly asked: AskedReader;
+  readonly demandKnown: (kind: string) => boolean;
   readonly patience: Patience;
   readonly zone: () => string;
   readonly clock: Clock;
@@ -218,7 +253,13 @@ export type FeedConsumer =
   | "feed-authority"
   /** Routes again each task whose assignee is no longer an active member, naming whom it was taken from. */
   // canon:03rh50 — A task is never silently dropped
-  | "feed-routing";
+  | "feed-routing"
+  /** Removes each request for work that names a document since expunged, on the same ground and by the same member. */
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  | "feed-asked-expunged"
+  /** Removes what is left of a request once a purge took a thing it names; while a litigation hold stands, it waits. */
+  // canon:6v3f9w — Nothing named in a litigation hold is purged
+  | "feed-asked";
 
 /** A registration with another package was refused; the detail names the package and carries its code. */
 export type RegistrationRefused = "registration_refused";
@@ -783,6 +824,89 @@ export const checksOf: Op<
   "look"
 > = checksOfImpl;
 
+// ---- work asked for ----
+
+// Rule: a request for work. A member asks for work by a button of some package, through `kernel/work`, and the request
+// stands here, as a to-do of whoever asked and of nobody else, whether or not the team has an assistant. It leads to the
+// page of what it is about, where they do the work; it is theirs to mark done (`markItemsDone`) and to bring back
+// (`takeBackDone`), and nothing else ends it. Where they may no longer see a thing it names, they are told nothing of it
+// until they see that again; and it is gone for good once such a thing is expunged or purged.
+
+/** The same member asked for the same already, and hasn't marked it done. */
+export type AskedAlready = "asked_already";
+/** There is no such request of the caller's, or it names something that is gone or that they may not see. */
+export type AskedUnknown = "asked_unknown";
+
+/** Takes the handle, and returns the member's route, for the composition root to register (`registerRoute` of
+ *  `kernel/work`). It takes a request made in a member's own session, and refuses any other with `not_a_session`, one
+ *  asked already with `asked_already`, and one of something gone meanwhile with `asked_unknown`. It starts nothing, and
+ *  hands nothing to the assistant yet (rule: a request for work). */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
+export const memberRoute: (feed: Feed) => Route = memberRouteImpl;
+
+/** What a request asks for, by the sentence that says it. */
+export type AskedSays =
+  | "next_step"
+  | "hypotheses"
+  | "versions"
+  | "comparison"
+  | "recipe"
+  | "table"
+  | "lint"
+  | "respects"
+  | "judgments"
+  | "drafting"
+  | "responses"
+  | "policy"
+  | "reading"
+  | "follow"
+  | "gathering"
+  | "action"
+  | "filings"
+  | "theories"
+  | "script"
+  | "registers"
+  | "plan_options";
+/** Why what was asked can't be done any more: the question was divided, the project or the action closed, the text sent,
+ *  the draft published or set aside, or the two sides compared were decided or aren't held as they were; or, of
+ *  `file_waits`, why it can't be done yet, a file it rests on being held out of use. */
+export type AskedOver =
+  | "question_divided"
+  | "project_closed"
+  | "action_closed"
+  | "text_sent"
+  | "draft_closed"
+  | "sides_changed"
+  | "file_waits";
+
+/** `expunge_asked_words`. Takes a request of the caller's own, by its item, open or marked done however long ago, and a
+ *  ground, and removes for good what it asked, a member's words among it, and the request with that; a tombstone
+ *  stays. It asks for the password. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const expungeAskedWords: Op<
+  { readonly item: string; readonly ground: ExpungeGround },
+  { readonly item: string; readonly expunged: true },
+  ArgumentsMalformed | NotASession | AskedUnknown | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown,
+  "authored"
+> = expungeAskedWordsImpl;
+
+/** A position in the feed of what was expunged under a litigation hold. Positions only increase, and are no count. */
+export type AskedExpungedPosition = Branded<number, "AskedExpungedPosition">;
+/** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings of a
+ *  request's words that went on while a hold stood or couldn't be asked, for `slice/litigation-holds`. Internal: it
+ *  applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const askedExpungedUnderHold: (
+  feed: Feed,
+  after: AskedExpungedPosition | null,
+  limit: number,
+) => {
+  readonly expunged: readonly DespiteHold<AskedExpungedPosition>[];
+  readonly next: AskedExpungedPosition | null;
+} = askedExpungedUnderHoldImpl;
+
 // ---- the feed's own items ----
 
 /** The kinds the feed raises itself: a task, and what packages below `kernel/notice` hold and cannot raise, each read
@@ -801,6 +925,10 @@ export const FEED_ITEMS: {
   /** A check nobody has taken, told to the owner who asked. A Status item. Its values are `expertise` and `reached`; of
    *  `from_owner`, `by`. */
   readonly checkUntaken: ItemKind<"untaken" | "from_owner">;
+  /** Work the member asked for: to them alone, to mark done (rule: a request for work). `detail` says why it can't be done
+   *  any more, or the same as `summary`. Its value is `words`, what they asked in their own words, which may be `null`. */
+  // canon:6mjkke — Your queue
+  readonly workAsked: ItemKind<AskedSays | AskedOver>;
   /** Somebody asks to join a project: to its owners. Its door is `answer_request`. Its values are `member`, `project`, its
    *  name, and `comment`, which may be `null`; of `from_request`, `member`. */
   readonly joinAsked: ItemKind<"asks_to_join" | "from_request">;

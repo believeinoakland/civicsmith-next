@@ -264,6 +264,8 @@ type OfOthers = Codes<
   | PublicRead.OriginUnknown
   | Publication.FileDeleted
   | Publication.FileLost
+  // The member's route refuses a request with it, which the asking op passes on.
+  | Feed.AskedAlready
 >;
 
 export const REFUSALS = {
@@ -4013,6 +4015,14 @@ export const REFUSALS = {
   ],
   item_done: ["This was marked done already.", "What was lately done shows who marked it and when."],
   task_resolved: ["This was done already.", "Open it to see who did it and when."],
+  asked_already: [
+    "You asked for this already, and it is still in your queue.",
+    "Do it from there, or mark it done and ask again.",
+  ],
+  asked_unknown: [
+    "What this is about is gone, or you can't see all of it.",
+    "Open the page again to see what is there now.",
+  ],
   task_unknown: ["There is no such thing to do that you can see.", "Go back to your list."],
   class_not_set_aside: [
     "Only what was noticed can be set aside for a project.",

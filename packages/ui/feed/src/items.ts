@@ -28,6 +28,7 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { determineAuthority } from "@civicsmith/kernel-provenance";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { ASKED_OVER, ASKED_SAYS, askedBy, type Held } from "./asked.ts";
 import { askForCheck, forwardTask, PACKAGE_NAME, putTaskAside, recordCheck, takeCheck } from "./declare.ts";
 import { checkOf, isReached } from "./inbox.ts";
 import { subjectSeen } from "./reads.ts";
@@ -42,7 +43,7 @@ const kind = <const Code extends string>(
   n: number,
   name: string,
   says: readonly Code[],
-  resolves: readonly AnyOp[] | "status",
+  resolves: readonly AnyOp[] | "general_resolve" | "status",
 ): ItemKind<Code> =>
   must(
     declareItemKind<Code>({
@@ -91,6 +92,9 @@ export const FEED_ITEMS: typeof C.FEED_ITEMS = Object.freeze({
   // The operator may revoke a key by the act that approves one, and no act open to a machine may resolve a To-do.
   // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
   keyPending: kind(8, "key_pending", ["pending", "from_member"], "status"),
+  // What says that it is done is its member alone: no later act, and no run's end, is taken for it.
+  // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
+  workAsked: kind(10, "work_asked", [...ASKED_SAYS, ...ASKED_OVER], "general_resolve"),
   projectInvited: kind(9, "project_invited", ["invited", "from_invitation"], [joinProject]),
 });
 
@@ -444,6 +448,38 @@ const keys = (state: State) => (ctx: CallContext) =>
     };
   });
 
+// ---- work asked for ----
+
+/** A request for work, as whoever asked meets it: what they asked, of what, in their words; and why it can't be done any
+ *  more. `null` where they may not see all that it names. */
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+async function workItem(state: State, ctx: CallContext, held: Held): Promise<Item | null> {
+  const asked = await state.given.asked(ctx, held);
+  if (asked === null) return null;
+  const { says, subject, over, words: own } = asked;
+  const values = { words: own };
+  return {
+    kind: FEED_ITEMS.workAsked,
+    key: held.request,
+    subject,
+    instances: [],
+    case: asked.case,
+    summary: words(says, values),
+    detail: words(over ?? says, values),
+    basis: { rests: [{ kind: subject.kind, id: subject.id }], derivation: null },
+    door: null,
+    options: [],
+    raised: { at: held.at },
+    deadline: null,
+    addressed: [{ to: "member", member: ctx.caller }],
+  };
+}
+const worksAsked = (state: State) => (ctx: CallContext) =>
+  askedBy(state, ctx.caller).map((held) => ({
+    order: orderOf(held.at, held.request),
+    item: () => workItem(state, ctx, held),
+  }));
+
 /** One producer for each owner that is read, so that one that fails takes nothing from the others. */
 // canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
 export const producers = (state: State): readonly ItemProducerSpec[] => {
@@ -457,6 +493,7 @@ export const producers = (state: State): readonly ItemProducerSpec[] => {
     listed(state, "feed_ballots", [all.ballotOpen], ballots(state)),
     listed(state, "feed_expertise", [all.expertiseDeclared], expertise(state)),
     listed(state, "feed_ownerless", [all.projectOwnerless], ownerless(state)),
+    listed(state, "feed_asked", [all.workAsked], worksAsked(state)),
     listed(state, "feed_keys", [all.keyPending], keys(state)),
   ];
 };

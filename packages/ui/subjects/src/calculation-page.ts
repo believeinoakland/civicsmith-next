@@ -21,6 +21,7 @@ import type { MoneySet } from "@civicsmith/substrate-money";
 import {
   called,
   link,
+  type OpRef,
   type Phrase,
   type Reading,
   type ScreenView,
@@ -32,6 +33,7 @@ import type { DrawnRead } from "./calculation-draw.ts";
 import type { FileRead, TablesRead } from "./calculation-tables.ts";
 import { type Looking, NOWHERE, type Source } from "./choosing.ts";
 import type { FactLabels } from "./money-page.ts";
+import type { OPS } from "./ops.ts";
 import {
   type Bundle,
   calculationAt,
@@ -103,14 +105,20 @@ export type Memory = {
   readonly from: string;
   /** The sample drawn here, by its key: what it is, the record tells. */
   readonly draw: string | null;
+  /** The proposal being taken up with changes. */
+  readonly proposal: Held | null;
+  /** One that the member decided on this page, and how, by its id, so that it keeps its receipt: each by itself, since
+   *  another may be under way as it is decided. */
+  readonly [decided: `decided-${string}`]: Decided | null;
   /** The member's acceptance here, of the calculation it names. */
   readonly accepted: Acceptance | null;
   /** The account of the member's own that a visit is to rest on. */
   readonly testimony: Account | null;
   /** The pages turned to: of what was worked out from the same thing, of the tables, of all samples, of the things
-   *  drawn, of the samples drawn from each table or set by its key, and of the member's accounts. */
+   *  drawn, of what is proposed, of the samples drawn from each table or set by its key, and of the member's accounts. */
   readonly turnedOver: Turned;
   readonly turnedTables: Turned;
+  readonly turnedProposed: Turned;
   readonly turnedSamples: Turned;
   readonly turnedThings: Turned;
   readonly turnedDraws: Readonly<Record<string, Turned>>;
@@ -147,10 +155,12 @@ export const BEGUN: Memory = {
   table: null,
   from: "",
   draw: null,
+  proposal: null,
   accepted: null,
   testimony: null,
   turnedOver: [],
   turnedTables: [],
+  turnedProposed: [],
   turnedSamples: [],
   turnedThings: [],
   turnedDraws: {},
@@ -179,6 +189,7 @@ export const cleared = ({ made }: Memory): Partial<Memory> => ({
   tied: "",
   table: null,
   from: "",
+  proposal: null,
   turnedAccounts: [],
 });
 
@@ -211,6 +222,8 @@ export type Reads = {
   readonly drawn?: DrawnRead;
   readonly spot?: SpotRead;
   readonly draws?: Page<DrawMade>;
+  /** What is proposed in analysis and waits for the member. */
+  readonly proposed?: ProposedRead;
   /** Every sample that the member can see. */
   readonly samples?: Page<DrawMade>;
   readonly rests?: Bundle<Calculation, Readonly<Record<string, Rested>>>;
@@ -220,6 +233,23 @@ export type Reads = {
   /** The document chosen to be read in, for the fingerprint of its file. */
   readonly chosen?: HeldDocument;
 } & { readonly [K in SourceKey as `source-${K}`]?: SearchAnswer };
+/** One proposal in analysis that nobody has decided, as it is answered. */
+export type Held =
+  (typeof OPS)["openAnalysisProposals"] extends OpRef<infer _A, infer T, infer _C, infer _N>
+    ? T extends Page<infer P>
+      ? P
+      : never
+    : never;
+/** What a proposal names, asked for beside it: a file with its document; a document that is cited; or a calculation. */
+export type Beside =
+  { readonly file: FileRead } | { readonly document: HeldDocument } | { readonly calculation: Calculation };
+/** A proposal that the member decided on the page: how, and what was read beside it. */
+export type Decided = {
+  readonly held: Held;
+  readonly how: "taken" | "changed" | "aside";
+  readonly more: ProposedRead["more"];
+};
+export type ProposedRead = Bundle<Page<Held>, Readonly<Record<string, Beside>>>;
 export type CalculationView = ScreenView<Reads, Memory>;
 
 /** What the address is of. */
