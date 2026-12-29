@@ -13,6 +13,7 @@ import {
   NORM_BINDING_PACKAGE,
   NORMS_WORK_KIND,
   type NormBindings,
+  type PartsReader,
   startNormBinding,
 } from "@civicsmith/substrate-norm-binding";
 import { NORM_BUNDLE, NORMS_PACKAGE, type Norms, startNorms } from "@civicsmith/substrate-norms";
@@ -26,7 +27,8 @@ type Kinds = readonly WorkKind<JsonValue, JsonValue>[];
 
 /** What a world gives. The first five make a package's own hold by its declaration, and each is asked at most once for
  *  each package. `readAs` answers the office read in a corrected one's place (`officeReadAs`): a world where an office is
- *  corrected gives it, and without it every body is read as itself. */
+ *  corrected gives it, and without it every body is read as itself. `partsOf` answers what a body is part of
+ *  (`PartsReader`): without it none is part of another. */
 export type NormsFamilyGiven = {
   readonly storeOf: (of: OfTheFamily) => PackageStore;
   readonly opsOf: (of: OfTheFamily) => PackageOps;
@@ -38,6 +40,7 @@ export type NormsFamilyGiven = {
   readonly time: Time;
   readonly jurisdiction: JurisdictionReader;
   readonly readAs?: (body: EntityId) => EntityId;
+  readonly partsOf?: PartsReader;
   readonly clock: Clock;
 };
 
@@ -48,6 +51,8 @@ export type NormsFamily = { readonly norms: Norms; readonly bindings: NormBindin
 const NORMS = { of: NORMS_PACKAGE, bundles: [NORM_BUNDLE], kinds: [] };
 const BINDING = { of: NORM_BINDING_PACKAGE, bundles: [], kinds: [NORMS_WORK_KIND] };
 
+const NO_PARTS: PartsReader = () => ({ lines: [], removed: [] });
+
 /** What a start made; a refusal ends the test and shows itself whole. */
 function made<T>(started: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string }): T {
   if (!started.ok) throw new Error(`the norms family was refused: ${JSON.stringify(started)}`);
@@ -56,7 +61,7 @@ function made<T>(started: { readonly ok: true; readonly value: T } | { readonly 
 
 /** Starts the two over what a world gives, in the order the composition root starts them. */
 export function startNormsFamily(given: NormsFamilyGiven): NormsFamily {
-  const { storeOf, opsOf, recordOf, dimensionOf, workOf, readAs = (body) => body, ...rest } = given;
+  const { storeOf, opsOf, recordOf, dimensionOf, workOf, readAs = (body) => body, partsOf = NO_PARTS, ...rest } = given;
   const norms = made(
     startNorms({
       ...rest,
@@ -74,6 +79,7 @@ export function startNormsFamily(given: NormsFamilyGiven): NormsFamily {
       record: recordOf(BINDING.of, BINDING.bundles),
       work: workOf(BINDING.of, BINDING.kinds),
       norms,
+      partsOf,
       readAs,
     }),
   );

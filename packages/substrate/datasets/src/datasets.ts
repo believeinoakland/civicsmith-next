@@ -26,7 +26,7 @@ import {
 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems } from "@civicsmith/kernel-ops";
 import { append, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { type AsJson, type DocumentId, entityByIdentifier, type Page } from "@civicsmith/substrate-entities";
+import { type AsJson, type DocumentId, entityByIdentifier, entityOf, type Page } from "@civicsmith/substrate-entities";
 import type { ContactInText } from "@civicsmith/substrate-money";
 import { type DocumentDated, statedOrder } from "@civicsmith/substrate-time";
 import type {
@@ -36,6 +36,7 @@ import type {
   ColumnRole,
   CountedGradeWhy,
   FigureLocale,
+  FrozenOf,
   SourceExtent,
   SupersessionId,
   Table,
@@ -321,9 +322,14 @@ export function canonicalBytes(
   cols: readonly Column[],
   names: readonly string[],
   rows: readonly TableRow[],
+  frozen: FrozenOf | null = null,
 ): Uint8Array {
   const lines = [
-    canonicalJson({ columns: cols as unknown as JsonValue, header: names as unknown as JsonValue }),
+    canonicalJson({
+      columns: cols as unknown as JsonValue,
+      header: names as unknown as JsonValue,
+      ...(frozen === null ? {} : { frozen: frozen as unknown as JsonValue }),
+    }),
     names.map(csvField).join(","),
     ...rows.map(({ row, cells }) => [String(row), ...cells.map(csvField)].join(",")),
   ];
@@ -416,27 +422,37 @@ function build(
 
 // ---- held tables ----
 
-/** What a frozen table of uses is kept with: its acts' events and grades, in row order, and what states each thing its
+/** A place of a document that something told was read in. */
+export type Place = { readonly document: string; readonly extent: Extent };
+
+/** What a frozen table of acts is kept with: its acts' events and grades, in row order, and what states each thing its
  *  rows tell. */
 export type UsesRead = {
   readonly events: readonly string[];
   readonly grades: readonly Grade[];
   readonly rests: Rests;
   readonly powers: readonly PowerRests[];
+  /** Where its quotations, and the table its class came from, were read. */
+  readonly places: readonly Place[];
 };
 
-/** One act of a frozen table of uses, as it is held. */
+/** One act of a frozen table of acts, as it is held. */
 type UseHeld = { readonly event: string; readonly grade: Grade };
 
-/** Keeps, with a declaration of a frozen table of uses, what it is kept with, in the transaction that declares it. */
-export function holdUses(tx: Transaction, declaration: number, { events, grades, rests, powers }: UsesRead): void {
+/** Keeps, with a declaration of a frozen table of acts, what it is kept with, in the transaction that declares it. */
+export function holdUses(
+  tx: Transaction,
+  declaration: number,
+  { events, grades, rests, powers, places }: UsesRead,
+): void {
   const uses = events.map((event, i) => ({ event, grade: grades[i] as unknown as JsonValue }));
   holdList(tx, listOf.uses(declaration), uses);
   holdList(tx, listOf.rests(declaration), rests);
   holdList(tx, listOf.powers(declaration), powers);
+  holdList(tx, listOf.places(declaration), places as unknown as readonly JsonValue[]);
 }
 
-/** What a declaration of a frozen table of uses is kept with. */
+/** What a declaration of a frozen table of acts is kept with. */
 export function usesOf(state: DatasetsState, row: Row): UsesRead {
   const uses = heldList<UseHeld>(state, listOf.uses(Number(row.seq)));
   return {
@@ -444,11 +460,14 @@ export function usesOf(state: DatasetsState, row: Row): UsesRead {
     grades: uses.map(({ grade }) => grade),
     rests: heldList(state, listOf.rests(Number(row.seq))),
     powers: heldList(state, listOf.powers(Number(row.seq))),
+    places: placesOf(state, row),
   };
 }
 
+const placesOf = (state: DatasetsState, row: Row): readonly Place[] => heldList(state, listOf.places(Number(row.seq)));
+
 /** The held table of a key, when the call may see it: its first declaration the call may see, a captured table
- *  following its document's sight and a frozen table of uses its events' and that of what states each thing its rows
+ *  following its document's sight and a frozen table of acts its events' and that of what states each thing its rows
  *  tell of them. A table is never withheld because a capture the call may not see holds the same bytes. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -466,7 +485,7 @@ export const declarationsNamed = (state: DatasetsState, name: string): readonly 
 
 /** Where in its document a declaration was read from. A sheet held under what is left of its name is no longer told by
  *  it, so that is anywhere. */
-function placeOf(row: Row): Extent {
+export function placeOf(row: Row): Extent {
   const extent = json<HeldExtent>(row.extent);
   if ("whole" in extent || extent.at !== undefined) return { kind: "document", ref: "the whole document" };
   const { sheet, range } = extent;
@@ -478,12 +497,14 @@ function placeOf(row: Row): Extent {
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export function isTableKept(state: DatasetsState, ctx: CallContext, key: string): boolean {
   const keptIn = state.keptFrom(ctx);
-  return declarationsOf(state, key).some(
-    (row) =>
-      row.document !== null &&
-      state.standsIn(text(row.document), text(row.made_at) as Instant) &&
-      keptIn(text(row.document))?.(placeOf(row)) === true,
-  );
+  return declarationsOf(state, key).some((row) => {
+    const read =
+      row.document === null ? placesOf(state, row) : [{ document: text(row.document), extent: placeOf(row) }];
+    return read.some(
+      ({ document, extent }) =>
+        state.standsIn(document, text(row.made_at) as Instant) && keptIn(document)?.(extent) === true,
+    );
+  });
 }
 
 /** The declaration of a key a new act repeats, when the call may see it and its focus: one that `same` says matches;
@@ -508,6 +529,8 @@ export function isReadSeen(state: DatasetsState, ctx: CallContext, row: Row): bo
   const at = text(row.made_at) as Instant;
   if (row.document !== null) return state.sees(ctx, text(row.document)) && state.standsIn(text(row.document), at);
   const { events, rests } = usesOf(state, row);
+  const office = frozenOf(row)?.of === "uses" ? (frozenOf(row) as { office: string | null }).office : null;
+  if (office !== null && !entityOf(state.entities, ctx, office).ok) return false;
   return restsSeen(state, ctx, rests, at) && events.every((event) => restSeen(state, ctx, event, at));
 }
 
@@ -676,6 +699,10 @@ function orderOf(
   };
 }
 
+/** What a frozen table of acts was asked for; `null` for any other. */
+export const frozenOf = (row: Row): FrozenOf | null =>
+  row.frozen === null || row.frozen === undefined ? null : json<FrozenOf>(row.frozen);
+
 /** A held table as the call reads it: another table is named only where the call may see that one. */
 export function tableOf(state: DatasetsState, ctx: CallContext, row: Row, read: Datasets = new Map()): Table {
   const vintage = row.vintage === null ? null : json<Vintage>(row.vintage);
@@ -683,7 +710,7 @@ export function tableOf(state: DatasetsState, ctx: CallContext, row: Row, read: 
   const data = dataOf(state, ctx, Number(row.seq), columns);
   return {
     key: text(row.key) as TableKey,
-    // A frozen table of uses is held under no document, and what stands for a capture and an extent in its row names none.
+    // A frozen table of acts is held under no document, and what stands for a capture and an extent in its row names none.
     capture: row.document === null ? null : (text(row.capture) as Table["capture"]),
     extent: row.document === null ? null : extentTold(row),
     columns,
@@ -701,6 +728,7 @@ export function tableOf(state: DatasetsState, ctx: CallContext, row: Row, read: 
     standing: standingTold(state, ctx, data.standing),
     standingRemoved: standingRemoved(state, ctx, Number(row.seq)),
     focus: focusSeen(ctx, row.focus),
+    frozen: frozenOf(row),
     by: text(row.author) as Table["by"],
     at: text(row.made_at) as Instant,
   };
@@ -788,7 +816,7 @@ export const rosterMatches = (
   );
 
 /** A held table's grade as an input, with why: its capture's grade, capped by the reading of its cells, a single
- *  machine reading, at C; a frozen table of uses takes its weakest row's. */
+ *  machine reading, at C; a frozen table of acts takes its weakest row's. */
 // canon:bqt7qs — Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's
 export function tableGrade(row: Row): { readonly grade: Grade; readonly why: CountedGradeWhy } {
   const grade = json<Grade>(row.grade);
@@ -856,7 +884,7 @@ function givenByTypes(
   if (!Array.isArray(columns)) return refuse("arguments_malformed");
   const row = key === null ? null : tableRow(state, ctx, key);
   if (row === null) return refuse("table_unknown");
-  // A frozen table of uses was read from no capture, so there is none to read again.
+  // A frozen table of acts was read from no capture, so there is none to read again.
   if (row.document === null) return refuse("capture_unknown");
   return {
     capture: text(row.capture),

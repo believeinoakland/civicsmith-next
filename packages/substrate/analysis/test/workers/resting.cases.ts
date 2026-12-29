@@ -255,7 +255,14 @@ export const Cases = casesObject({
       const letter = captured(w);
       const waiver = await statedEvent(w, letter, "waiver", "2026-02-10", [clerk]);
       await wrote(w, linkUse, { obligation: power, event: waiver.id, linked: true, reason: "It cites § 12." });
-      const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+      const uses = await wrote(w, freezeUses, {
+        powers: null,
+        classBy: null,
+        office: null,
+        from: null,
+        to: null,
+        focus: null,
+      });
       const over = await count(w, [{ draw: drawn.key }, { table: uses.table.key }, { draw: bare.key }]);
       assert.deepEqual(behind(w, over), [
         ["n0", [one.document, testimony, exhibit].toSorted()],
@@ -281,7 +288,9 @@ export const Cases = casesObject({
     };
     const frozen = async (attestation: string | undefined) => {
       await wrote(w, addParticipant, { ...subject, attestation });
-      return (await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null })).table.key;
+      return (
+        await wrote(w, freezeUses, { powers: null, classBy: null, office: null, from: null, to: null, focus: null })
+      ).table.key;
     };
     const key = await frozen(waiver.attestations[0]?.id);
     const over = await counted(w, { table: key });
@@ -544,7 +553,14 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s);
       const { events } = await heldUses(w, ["waiver", "discretion"]);
-      const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+      const uses = await wrote(w, freezeUses, {
+        powers: null,
+        classBy: null,
+        office: null,
+        from: null,
+        to: null,
+        focus: null,
+      });
       const made = await counted(w, { table: uses.table.key });
       const doc = captured(w);
       const saying =
@@ -561,7 +577,14 @@ export const Cases = casesObject({
       const only = await attested(w, events[0]?.id ?? "", "2026-02-10");
       const subject = { event: events[0]?.id, entity: await entity(w), role: "subject", vote: null };
       await wrote(w, addParticipant, { ...subject, attestation: only.attestation });
-      const told = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+      const told = await wrote(w, freezeUses, {
+        powers: null,
+        classBy: null,
+        office: null,
+        from: null,
+        to: null,
+        focus: null,
+      });
       const documents = [only.document as Id<string>];
       const how = calculationsOutside(
         w.analysis,

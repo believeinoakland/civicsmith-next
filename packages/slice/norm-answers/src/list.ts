@@ -112,8 +112,9 @@ function beginsOn({ valid }: Line): string | null {
 const FAR = { value: "9999-12-31", precision: "day" } as const;
 /** Of a body's lines `part_of` those that hold on every day the act may have been. One with no end recorded is taken to
  *  hold on where it began by then and none that begins after it, by then, says otherwise: an end that nobody recorded is
- *  not noticed. It only finds which list reads the norm, and never settles whether that binds. */
-function linesThen(state: State, lines: readonly Line[], days: Days, zone: string) {
+ *  not noticed. One that leads to the same body, with no end either, says nothing otherwise, as where each of two offices
+ *  found to be one was said to be part of it. It only finds which list reads the norm, and never settles whether that binds. */
+function linesThen(state: State, leads: ReturnType<typeof partOfHeld>, days: Days, zone: string) {
   const jurisdiction = state.given.jurisdiction();
   const at = (line: Line, to: Bound, day: string) => {
     const read = line.valid as unknown as Validity;
@@ -122,15 +123,16 @@ function linesThen(state: State, lines: readonly Line[], days: Days, zone: strin
   };
   const endOf = (line: Line): Bound => (line.valid as unknown as Validity).valid.to;
   const isOn = (line: Line, to: Bound) => [days.first, days.last].every((day) => at(line, to, day) === "in");
-  return lines.flatMap((line) => {
-    if (!isUnstated(endOf(line))) return isOn(line, endOf(line)) ? [{ line, still: false }] : [];
+  return leads.flatMap(({ line, to }) => {
+    if (!isUnstated(endOf(line))) return isOn(line, endOf(line)) ? [{ line, to, still: false }] : [];
     const began = beginsOn(line);
-    const isFollowed = lines.some((other) => {
+    const isFollowed = leads.some(({ line: other, to: its }) => {
       if (other === line || at(other, FAR, days.last) === "out") return false;
+      if (its === to && isUnstated(endOf(other))) return false;
       const then = beginsOn(other);
       return began === null || then === null || then > began;
     });
-    return isOn(line, FAR) && !isFollowed ? [{ line, still: true }] : [];
+    return isOn(line, FAR) && !isFollowed ? [{ line, to, still: true }] : [];
   });
 }
 /** The documents that show any line `part_of` by which the office is found to be part of a body, or was once: each line that
@@ -140,10 +142,9 @@ export function partOfDocuments(state: State, within: CallContext | null, { proj
   const all = new Set<EntityId>([office]);
   const documents = new Set<string>();
   for (const body of all) {
-    const read = partOfHeld(state, body);
-    for (const line of read.ok ? read.value.lines : []) {
+    for (const { line, to } of partOfHeld(state, body)) {
       if (!lineCounts(state, within, project, line)) continue;
-      all.add(line.to.entity);
+      all.add(to);
       for (const one of lineDocuments(state, line) ?? []) documents.add(one);
     }
   }
@@ -161,11 +162,10 @@ function bodiesOf(state: State, within: CallContext | null, { project, event, of
   const all = new Set<EntityId>([office]);
   if (zone !== null && days !== null)
     for (const body of all) {
-      const read = partOfHeld(state, body);
-      const lines = read.ok ? read.value.lines.filter((line) => lineCounts(state, within, project, line)) : [];
-      for (const { line, still: isStill } of linesThen(state, lines, days, zone)) {
+      const leads = partOfHeld(state, body).filter(({ line }) => lineCounts(state, within, project, line));
+      for (const { line, to, still: isStill } of linesThen(state, leads, days, zone)) {
         if (isStill) still.push(line.id);
-        all.add(line.to.entity);
+        all.add(to);
         for (const one of lineDocuments(state, line) ?? []) shownBy.add(one);
       }
     }

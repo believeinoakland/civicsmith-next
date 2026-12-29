@@ -15,3 +15,4 @@ workersSuite(new URL("./workers/sight.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/resting.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/outside.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/feed.cases.ts", import.meta.url));
+workersSuite(new URL("./workers/above.cases.ts", import.meta.url));

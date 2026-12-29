@@ -48,16 +48,16 @@ For Arch; the other three of the ten rules are on [the other page](held-to.md). 
 
 ## Units, in order
 
-1. **What was said and decided:** `substrate/office-acts`, `edge/words`, `app/plane`. *Built by Port B #13, 29 December 2026.* Unit 3 reads it by `saidOfActs`, with the office of each use, counts reported statements apart from the office's own (by each statement's `said`, since `decided` doesn't tell them apart), and takes a phase below 28 for `substrate/datasets`' own following of expunged documents, which must run before office-acts'. Units 4 and 6 tell groups of reasons outside the team only as they tell a column by race or the like (`wg6dga`).
+1. **What was said and decided:** `substrate/office-acts`, `edge/words`, `app/plane`. *Built by Port B #13, 29 December 2026.* Unit 3 reads it by `saidOfActs`, with the office of each use, and counts reported statements apart from the office's own (by each statement's `said`, since `decided` doesn't tell them apart). Units 4 and 6 tell groups of reasons outside the team only as they tell a column by race or the like (`wg6dga`).
 2. **Which acts a provision covers:** `substrate/obligation-forms`, `substrate/obligations`, `edge/words`, and `ui/subjects` where a duty is stated. **Built** but for the screen: [`b13-condition.md`](b13-condition.md).
-3. **The tables:** `substrate/datasets`, `edge/words`, `app/plane`. Closes `n33c4cax9`.
-4. **The measures:** `substrate/like-cases`, `edge/words`, `app/plane`.
+3. **The tables:** `substrate/datasets`, `substrate/dataset-forms`, `substrate/people`, `edge/words`, `app/plane`. **Built,** and it closes `n33c4cax9`: [`b13-tables.md`](b13-tables.md). The recipes and the screens are units 4 and 5, with the words of the tables' columns and of the codes in them: notice `nk11dd1v5`.
+4. **The measures:** `substrate/like-cases`, `edge/words`, `app/plane`. **Built:** [`b14-measures.md`](b14-measures.md). No screen shows one before unit 5, and no case before unit 6.
 5. **The screens:** `ui/subjects`, `ui/interface`, `edge/words`. With them the assistant's tool to propose what an office said: `OFFICE_ACTS_WORK_KIND` in `WORK_TAKEN` and `proposeToOfficeActs` in `PROPOSALS` of `app/plane`. Until then no run proposes any.
 6. **The case:** `slice/case-facts`, `slice/case-document`, `slice/case-checks`, `ui/published`, `tool/case-checker`; its words with unit 5. With it, what a document tells of private persons listed by race or the like (below): `slice/renditions`, `slice/case-evidence`, `slice/case-judging`, `slice/review-copies` and `ui/case` besides.
 
 **One order for all, here and on [the other page](held-to.md):** 9a, 7, 2, 1, 3, 4, 5, 8, 9b, 10a, 10b, 6, 11, 12, 13. Of the packages of the rebuild that 8, 9b and 12 waited for, 3b-3, 6b-2 and `slice/assistant` are on `main`. Before 3 comes a cut of `substrate/datasets`, drawn as [the other splits](../../splits/). What can run beside another: 9a and 7 beside 2 and 1; 8 beside 4 and 5, 7 and 5 never together (`ui/subjects`), nor 10a or 10b with 6. 2 goes before 1, whose code asks `heldUses` by power.
 
-Contracts of 1 and 4 are written and read before any code. Those of 1 and 2 are: [`like-cases-units-1-2.md`](../../contracts/like-cases-units-1-2.md); of 3 and 4: [`like-cases-units-3-4.md`](../../contracts/like-cases-units-3-4.md).
+Contracts of 1 and 4 are written and read before any code. Those of 1 and 2 are: [`like-cases-units-1-2.md`](../../contracts/like-cases-units-1-2.md); of 3: [`like-cases-units-3-4.md`](../../contracts/like-cases-units-3-4.md); of 4, anew on 29 December: [`like-cases-unit-4.md`](../../contracts/like-cases-unit-4.md).
 
 The contracts of units 1 to 4, and those of 7 to 10, are written and read, on the branch `claude/sm-b13-like`, where units 9 and 10 are cut in two and 13 is added; their entries are folded (items [1057](../../../../harvest/rulings/1057.md) and [1058](../../../../harvest/rulings/1058.md)).
 

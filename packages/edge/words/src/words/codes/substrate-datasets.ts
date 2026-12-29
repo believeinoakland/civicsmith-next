@@ -61,6 +61,11 @@ export const datasets = vocabulary<
     roles: "Which column holds what",
     payer_fund: "The fund of whoever paid",
     payee_fund: "The fund of whoever was paid",
+    class_frozen: "It is itself a table of acts that a member froze",
+    class_project: "It, or the table its identifiers are read through, was entered for another project alone",
+    class_column: "It has no column of that name",
+    class_names: "It needs exactly one other column that says by an identifier who each row is of",
+    class_people: "Some of those concerned are people, so the column is of people",
   },
   { analysis: [...ROLES, "question", "reason"] },
 );

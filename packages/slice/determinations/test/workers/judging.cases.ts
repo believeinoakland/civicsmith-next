@@ -4,6 +4,7 @@ import { expungeDocument, openToTeam } from "@civicsmith/intake-withholding";
 import { readBundle } from "@civicsmith/kernel-record";
 import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { holdPortion, recordKnownThrough } from "@civicsmith/substrate-norms";
+import { mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, DUES, keptOf, MINE, SCHEDULER, SECOND, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { placed as entered } from "@civicsmith/world/editions";
@@ -14,6 +15,7 @@ import {
   beginDetermination,
   type DeterminationAsked,
   determinationOf,
+  determinationsOfActs,
   type NormAsked,
   openComparisons,
   proposeComparison,
@@ -449,6 +451,51 @@ export const Cases = casesObject({
     assert.deepEqual([second.supersedes?.determination, second.supersedes?.why.words], [id, "Anew."]);
     assert.deepEqual([first.norms[0]?.norm, first.act.office], [its.norm, office]);
   },
+
+  // canon:xq8p37 — A finding may rest on the uneven use of a policy alone
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "of each act by a norm the determinations of its own project are given that none took the place of, and another's never":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, its, breach, act, office } = await begun(w);
+      const asked = { project: TIPS as string, event: act, office, norm: its.norm, portion: null as string | null };
+      const given = (...of: readonly (typeof asked)[]) =>
+        determinationsOfActs(determinationsOf(w), of).map((all) =>
+          all.map(({ determination, standing }) => [determination, standing?.is]),
+        );
+      const inDues = { ...asked, project: DUES as string };
+      const { determination: theirs } = await w.done("ann", beginDetermination, { project: DUES, ...breach });
+      assert.deepEqual(given(asked, inDues), [[], [[theirs, "live"]]]);
+
+      const first = await determined(w, { ...of, norms: [{ ...its }] });
+      const second = await determined(w, { ...of, norms: [{ ...its }] }, "bo");
+      const later = await event(w, day("2024-07-01"));
+      const elsewhere = await determined(w, { ...of, event: later, norms: [{ ...its }] });
+      const both = [
+        [first, "live"],
+        [second, "live"],
+      ];
+      const others = [
+        { ...asked, portion: "a" },
+        { ...asked, norm: "STD-none" },
+        { ...asked, office: "ENT-none" },
+        { ...asked, event: "EVT-none" },
+      ];
+      assert.deepEqual(given(asked, { ...asked, event: later }, inDues, ...others), [
+        ...[both, [[elsewhere, "live"]], [[theirs, "live"]]],
+        ...others.map(() => []),
+      ]);
+
+      // Another took the first's place; and the two events were one, so that all three are of the one act.
+      const anew = await determined(w, { ...of, norms: [{ ...its }], inPlaceOf: first });
+      await w.done("ann", mergeEvents, { keep: later, absorb: act, reason: "It is one award." });
+      const now = given(asked, { ...asked, event: later });
+      assert.deepEqual(now[0], now[1]);
+      assert.deepEqual(
+        now[0]?.map(([id]) => id),
+        [second, elsewhere, anew],
+      );
+    },
 
   // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
   // canon:343836 — A write over a stale base is never silently applied

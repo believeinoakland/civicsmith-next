@@ -42,6 +42,7 @@ import {
 } from "@civicsmith/kernel-ops";
 import {
   type PassageReader,
+  type RemovedNote,
   registerNewerDocumentsReader,
   registerPassageReader,
   registerWentReader,
@@ -143,6 +144,7 @@ import {
   NORMS_WORK_KIND,
   type NormBindingStart,
   type NormBindings,
+  type PartLine,
   startNormBinding,
 } from "../../contract.ts";
 
@@ -433,6 +435,11 @@ export type World = {
   readonly recaptures: Map<string, readonly Id<string>[] | null>;
   /** The office read in the place of each that was corrected. */
   readonly corrected: Map<string, EntityId>;
+  /** The lines `part_of` the reader gives, each from the body it was recorded of; one `hidden` is told only to a call
+   *  that may see `PROJECT_A`. */
+  readonly parts: { readonly from: EntityId; readonly line: PartLine; readonly hidden?: true }[];
+  /** What the reader tells went from the lines at a body. */
+  readonly partsGone: Map<string, RemovedNote>;
   /** What this package was started with. */
   readonly start: NormBindingStart;
   /** Replaces the jurisdiction the reader gives. */
@@ -586,6 +593,9 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     }),
   );
   const corrected = new Map<string, EntityId>();
+  const parts: World["parts"] = [];
+  const partsGone: World["partsGone"] = new Map();
+  const readAs: NormBindingStart["readAs"] = (body) => corrected.get(body) ?? body;
   const start: NormBindingStart = {
     store: value(bindPackage(store, NORM_BINDING_PACKAGE)),
     ops: value(bindOpsPackage(ops, NORM_BINDING_PACKAGE)),
@@ -594,7 +604,17 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     norms,
     entities,
     time,
-    readAs: (body) => corrected.get(body) ?? body,
+    partsOf: ({ sight: { projects } }, body) => {
+      const seesHidden = projects === "all" || projects.includes(PROJECT_A);
+      const gone = partsGone.get(body);
+      return {
+        lines: parts
+          .filter(({ from, hidden }) => readAs(from) === readAs(body) && (seesHidden || !hidden))
+          .map(({ line }) => line),
+        removed: gone === undefined ? [] : [gone],
+      };
+    },
+    readAs,
     clock,
   };
   const bindings = value(startNormBinding(start));
@@ -647,6 +667,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     withdrawn,
     recaptures,
     corrected,
+    parts,
+    partsGone,
     start,
     setJurisdiction(j) {
       current = j;

@@ -394,23 +394,23 @@ export const Cases = casesObject({
       const w = await world(s);
       const { clerk, events } = await heldUses(w, ["waiver", "discretion"]);
       const [waiver, discretion] = events;
-      const uses = await wrote(w, freezeUses, { office: clerk, from: null, to: null, focus: null });
+      const uses = await wrote(w, freezeUses, {
+        powers: null,
+        classBy: null,
+        office: clerk,
+        from: null,
+        to: null,
+        focus: null,
+      });
       assert.deepEqual(uses.table.header, [
-        "event",
-        "kind",
-        "decider",
-        "subject",
-        "subject_class",
-        "date",
-        "reason",
-        "outcome",
-        "relationship",
+        ...["event", "act", "provision", "covered", "decider", "subject", "subject_class", "relationship"],
+        ...["date", "month", "year", "reason_said", "reason", "decision_said", "decision"],
       ]);
       assert.equal(uses.table.rows, 2);
       assert.deepEqual([uses.table.capture, uses.table.extent], [null, null], "it was read from no document");
       const cells = await looked(w, readTable, { table: uses.table.key, after: null, limit: 10 });
       assert.deepEqual(
-        cells.rows.items.map((one) => one.cells[8]),
+        cells.rows.items.map((one) => one.cells[7]),
         ["none held", "none held"],
       );
       assert.deepEqual(uses.rowGrades, [
@@ -421,20 +421,45 @@ export const Cases = casesObject({
       const d = await wrote(w, recordDraw, { set: uses.table.key, n: 1, seed: "s", question: null, focus: null });
       assert.equal([waiver?.id, discretion?.id].includes(d.sample[0] as never), true);
       refusedWith(
-        await act(w, freezeUses, { office: "ENT-2026-nothing", from: null, to: null, focus: null }),
+        await act(w, freezeUses, {
+          powers: null,
+          classBy: null,
+          office: "ENT-2026-nothing",
+          from: null,
+          to: null,
+          focus: null,
+        }),
         "entity_unknown",
       );
-      refusedWith(await act(w, freezeUses, { office: null, from: "Feb", to: null, focus: null }), "date_malformed");
       refusedWith(
-        await act(w, freezeUses, { office: null, from: null, to: null, focus: PROJECT_A }, w.ctx.bo),
+        await act(w, freezeUses, { powers: null, classBy: null, office: null, from: "Feb", to: null, focus: null }),
+        "date_malformed",
+      );
+      refusedWith(
+        await act(
+          w,
+          freezeUses,
+          { powers: null, classBy: null, office: null, from: null, to: null, focus: PROJECT_A },
+          w.ctx.bo,
+        ),
         "focus_refused",
       );
       refusedWith(
-        await act(w, freezeUses, { office: null, from: null, to: null, focus: null }, w.ctx.sessionless),
+        await act(
+          w,
+          freezeUses,
+          { powers: null, classBy: null, office: null, from: null, to: null, focus: null },
+          w.ctx.sessionless,
+        ),
         "not_a_member",
       );
       refusedWith(
-        await act(w, freezeUses, { office: null, from: null, to: null, focus: null }, w.ctx.scheduler),
+        await act(
+          w,
+          freezeUses,
+          { powers: null, classBy: null, office: null, from: null, to: null, focus: null },
+          w.ctx.scheduler,
+        ),
         "class_refused",
       );
     },
@@ -448,11 +473,12 @@ export const Cases = casesObject({
       const other = await heldUses(w, []);
       const act1 = one.events[0]?.id as string;
       await wrote(w, linkUse, { obligation: other.power, event: act1, linked: true, reason: "it cites § 12" });
-      const freeze = () => wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+      const freeze = () =>
+        wrote(w, freezeUses, { powers: null, classBy: null, office: null, from: null, to: null, focus: null });
       const first = await freeze();
       const read = await looked(w, readTable, { table: first.table.key, after: null, limit: 10 });
       assert.deepEqual(
-        read.rows.items.map(({ cells }) => [cells[0], new Set(cells[2]?.split("; "))]),
+        read.rows.items.map(({ cells }) => [cells[0], new Set(cells[4]?.split("; "))]),
         [[act1, new Set([one.clerk, other.clerk])]],
       );
       const draw = { set: first.table.key, n: 1, seed: "s", question: null, focus: null };
@@ -480,23 +506,30 @@ export const Cases = casesObject({
     const one = await event(w, "waiver", spring, [clerk, matter]);
     await wrote(w, linkUse, { obligation: power, event: one.id, linked: true, reason: "it cites § 12" });
     const frozenUse = async () => {
-      const { table } = await wrote(w, freezeUses, { office: clerk, from: null, to: null, focus: null });
+      const { table } = await wrote(w, freezeUses, {
+        powers: null,
+        classBy: null,
+        office: clerk,
+        from: null,
+        to: null,
+        focus: null,
+      });
       const read = await looked(w, readTable, { table: table.key, after: null, limit: 10 });
       return { cells: read.rows.items[0]?.cells, undetermined: read.table.undetermined };
     };
-    assert.equal((await frozenUse()).cells?.[3], null, "what it concerns is not its subject");
+    assert.equal((await frozenUse()).cells?.[5], null, "what it concerns is not its subject");
     const attestation = one.attestations[0]?.id;
     await wrote(w, addParticipant, { event: one.id, entity: applicant, role: "subject", attestation, vote: null });
     const { cells, undetermined } = await frozenUse();
-    assert.deepEqual([cells?.[3], cells?.[5]], [applicant, "2026-03/2026-05"]);
+    assert.deepEqual([cells?.[5], cells?.[8]], [applicant, "2026-03/2026-05"]);
     assert.deepEqual(undetermined, {
       count: 5,
       listed: [
         { row: 1, column: "subject_class", why: "not_looked_for" },
         { row: 1, column: "date", why: "type_mismatch" },
+        { row: 1, column: "month", why: "not_settled" },
         { row: 1, column: "reason", why: "not_looked_for" },
-        { row: 1, column: "outcome", why: "not_looked_for" },
-        { row: 1, column: "relationship", why: "not_looked_for" },
+        { row: 1, column: "decision", why: "not_looked_for" },
       ],
     });
   },
@@ -517,16 +550,28 @@ export const Cases = casesObject({
         wrote(w, addParticipant, { event: id, entity, role, attestation, vote: null });
       /** The cells of the acts of a day, frozen by Ann, and whether Bo, who sees every act, may see the table. */
       const frozenOn = async (on: string) => {
-        const { table } = await wrote(w, freezeUses, { office: clerk, from: on, to: on, focus: null });
+        const { table } = await wrote(w, freezeUses, {
+          powers: null,
+          classBy: null,
+          office: clerk,
+          from: on,
+          to: on,
+          focus: null,
+        });
         const ask = { table: table.key, after: null, limit: 10 };
         const seen = await act(w, readTable, ask, w.ctx.bo);
         if (!seen.ok) refusedWith(seen, "table_unknown");
-        return { key: table.key, cells: (await looked(w, readTable, ask)).rows.items[0]?.cells ?? [], bo: seen.ok };
+        return {
+          key: table.key,
+          canceled: table.frozen?.canceled,
+          cells: (await looked(w, readTable, ask)).rows.items[0]?.cells ?? [],
+          bo: seen.ok,
+        };
       };
 
       for (const [on, role, column] of [
-        ["2026-02-10", "decider", 2],
-        ["2026-02-11", "subject", 3],
+        ["2026-02-10", "decider", 4],
+        ["2026-02-11", "subject", 5],
       ] as const) {
         const id = await used(on);
         const hidden = await attested(w, id, on, true);
@@ -547,21 +592,7 @@ export const Cases = casesObject({
       const day = await attested(w, dated, "2026-02-20", true);
       await wrote(w, chooseGoverning, { event: dated, attestation: day.attestation, reason: "The order says so." });
       const moved = await frozenOn("2026-02-20");
-      assert.deepEqual([moved.cells[5], moved.bo], ["2026-02-20", false]);
-
-      // What a hidden document states of an act's status outlives a split that takes that document to another event.
-      const off = await used("2026-02-13");
-      const said = await attested(w, off, "2026-02-13", true);
-      const stating = { datedFact: said.fact, passage: null };
-      await wrote(w, setStatus, { event: off, status: "canceled", attestation: stating });
-      const canceled = await frozenOn("2026-02-13");
-      assert.deepEqual([canceled.cells[0], canceled.cells[5], canceled.bo], [off, null, false]);
-      await wrote(w, splitEvent, {
-        event: off,
-        attestations: [said.attestation],
-        reason: "Two acts were read as one.",
-      });
-      assert.equal((await frozenOn("2026-02-13")).bo, false);
+      assert.deepEqual([moved.cells[8], moved.bo], ["2026-02-20", false]);
 
       // An act that a hidden document states to be a waiver, merged with one Bo reads as discretion.
       const read = await event(w, "discretion", "2026-02-14", [clerk]);
@@ -587,25 +618,50 @@ export const Cases = casesObject({
       assert.deepEqual([told.cells[0], told.cells[1], told.bo], [kept.id, "waiver", false]);
       const bos = value(eventOf(w.time, w.ctx.bo, kept.id));
       assert.deepEqual([bos.kind, bos.status], ["discretion", "scheduled"]);
+
+      // What a hidden document states of an act's status outlives a split that takes that document to another event.
+      const off = await used("2026-02-13");
+      const said = await attested(w, off, "2026-02-13", true);
+      const stating = { datedFact: said.fact, passage: null };
+      await wrote(w, setStatus, { event: off, status: "canceled", attestation: stating });
+      const canceled = await frozenOn("2026-02-13");
+      assert.deepEqual(
+        [canceled.cells, canceled.canceled, canceled.bo],
+        [[], 1, false],
+        "it is counted beside, and hidden",
+      );
+      await wrote(w, splitEvent, {
+        event: off,
+        attestations: [said.attestation],
+        reason: "Two acts were read as one.",
+      });
+      assert.equal((await frozenOn("2026-02-13")).bo, false);
     },
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-  "an act put off or canceled is frozen with no date, since it did not happen on the day held": async (s) => {
-    const w = await world(s);
-    const { clerk, events } = await heldUses(w, ["waiver", "discretion"]);
-    const dates = async () => {
-      const uses = await wrote(w, freezeUses, { office: clerk, from: null, to: null, focus: null });
-      const read = await looked(w, readTable, { table: uses.table.key, after: null, limit: 10 });
-      return new Map(read.rows.items.map((one) => [one.cells[0], one.cells[5]]));
-    };
-    const before = await dates();
-    const [off, kept] = events;
-    assert.ok(before.get(off?.id ?? "") && before.get(kept?.id ?? ""));
-    const said = { testimony: { basis: "The notice says so.", date: null } };
-    for (const status of ["postponed", "canceled"]) {
-      await wrote(w, setStatus, { event: off?.id, status, attestation: said });
-      const after = await dates();
-      assert.deepEqual([after.get(off?.id ?? ""), after.get(kept?.id ?? "")], [null, before.get(kept?.id ?? "")]);
-    }
-  },
+  "an act put off or canceled is no row of a frozen table, and is counted beside, since it did not happen on the day held":
+    async (s) => {
+      const w = await world(s);
+      const { clerk, events } = await heldUses(w, ["waiver", "discretion"]);
+      const dates = async () => {
+        const uses = await wrote(w, freezeUses, {
+          powers: null,
+          classBy: null,
+          office: clerk,
+          from: null,
+          to: null,
+          focus: null,
+        });
+        const read = await looked(w, readTable, { table: uses.table.key, after: null, limit: 10 });
+        const rows = read.rows.items.map((one) => one.cells[0]);
+        return [rows, uses.table.frozen?.undated, uses.table.frozen?.canceled];
+      };
+      const [off, kept] = events;
+      assert.deepEqual(await dates(), [[off?.id, kept?.id], 0, 0]);
+      const said = { testimony: { basis: "The notice says so.", date: null } };
+      await wrote(w, setStatus, { event: off?.id, status: "postponed", attestation: said });
+      assert.deepEqual(await dates(), [[kept?.id], 1, 0]);
+      await wrote(w, setStatus, { event: off?.id, status: "canceled", attestation: said });
+      assert.deepEqual(await dates(), [[kept?.id], 0, 1]);
+    },
 });

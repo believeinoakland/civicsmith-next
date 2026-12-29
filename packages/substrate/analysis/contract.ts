@@ -961,7 +961,7 @@ export const exportCalculation: Op<
  *  A captured document or a member's own account, in a set or a visit, is itself one. An event's are those its
  *  attestations cite; an obligation's, those behind all that any version of it is seen by (`obligationRests` of
  *  `substrate/obligations`); a norm's, those its text is in, or that of the passage citing one that is only cited. A
- *  frozen table of uses has those of its acts and its powers.
+ *  frozen table of acts has those of its acts, its powers or its duty, and all else it is seen by.
  *
  *  Where `whole` is `false`, `why` says of what else. `word_alone`: what else it rests on is somebody's word and in no
  *  document, so that the documents told are all there are: an event that a source's row or a member's testimony
@@ -987,7 +987,7 @@ export type InputDocuments = {
  *  all of them, and itself keeps from its own caller any that this one may not see. To any other call a table's document
  *  is that of the declaration it sees; that there are others is told to the scheduler's alone, even where a visit to a
  *  draw from the table rests on one too. An event's documents and a norm's are likewise those the call sees, with no
- *  word of others, and so is whatever else states what a frozen table of uses tells. What tells whether a target binds
+ *  word of others, and so is whatever else states what a frozen table of acts tells. What tells whether a target binds
  *  the body is no input, and is not among them. */
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const gradeFactsOf: (

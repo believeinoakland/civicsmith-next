@@ -85,7 +85,7 @@ Stood in for, not started: authority (its readers are `w.authority`, over `w.her
 
 - `startAcquisitionFamily` of `tools/world-acquisition`: `intake/text`, `intake/interpretation` and `intake/acquisition`, over what `startCaptureFamily` answered; gives `text`, `interpreting` and `acquiring`.
 - `startSourcesFamily` of `tools/world-sources`: `intake/inbox` and `intake/sources`, over what `startCaptureFamily` answered; gives `inbox` and `sources`.
-- `startAnalysisFamily` of `tools/world-analysis`: `substrate/datasets` and `substrate/analysis`, with the test of hypotheses registered; gives `datasets` and `analysis`.
+- `startAnalysisFamily` of `tools/world-analysis`: `substrate/office-acts`, `substrate/datasets` and `substrate/analysis`, with the test of hypotheses registered; gives `datasets` and `analysis`.
 - `startPublishedFamily` of `tools/world-published`: `slice/public-docket` and `slice/publication`; gives `docket` and `publication`. How a test publishes with them is in `@civicsmith/world-published/publishers`: `soundCase`, `publishCase`, `nextEntry`, `placeEntry`, and each step alone.
 - `startQuestionFamily` of `tools/world-questions`: `slice/question-keeping`, `slice/inquiry`, `slice/question-reading` and `slice/citing`, in that order; gives `inquiries`, `reading` and `citing`, the four readers to register, and `openerOf`.
 - `startContradictionFamily` of `tools/world-contradiction`: `slice/contradiction` and `slice/contradiction-acts`, with their readers registered; gives `contradictions` and `acts`.

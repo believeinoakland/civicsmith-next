@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { roleKinds, writeRelation } from "@civicsmith/substrate-norms";
+import { roleKinds, writeOverride, writeRelation } from "@civicsmith/substrate-norms";
 import { attest, chooseGoverning, datedFactOf, type Event, eventOf } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -21,6 +21,7 @@ import {
   overdueNoticed,
   overdueNow,
   readObligation,
+  standsOn,
   stateKnownOn,
   type Transition,
 } from "../../contract.ts";
@@ -78,6 +79,43 @@ async function onMeetings(w: World, period: unknown, due: unknown = OWN_DAY, mor
 }
 
 export const Cases = casesObject({
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "that an event sets nothing running stands by what its source answers of the day it would have been due": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const law = await inForceNorm(w, { citation: "Harbour notice 11" });
+    const order = await inForceNorm(w, { kind: "policy", citation: "HSO 4/21" });
+    await portion(w, law, "2");
+    await portion(w, order, "1");
+    const [cites] = order.held.state === "text" ? order.held.text : [];
+    if (cites === undefined) assert.fail("the order holds text");
+    const ends = await event(w, "vote", "2026-03-10");
+    value(
+      await writeOverride(w.policies, w.ctx.ann, {
+        ...{ by: { norm: order.id, path: "1" as never }, target: { norm: law.id, path: "2" as never } },
+        ...{ until: { event: ends.id }, cites: cites as never, reason: "It displaces the notice till the vote." },
+      }),
+    );
+    const board = await entity(w, "body", "Selectboard");
+    const trigger = { kind: "event", eventKind: "hearing", entity: board };
+    const due = { basis: "dependency", lead: 3, why: "posted three days before" };
+    const source = { kind: "norm", norm: law.id, path: "2" };
+    const id = await declared(w, fields(board, law, { trigger, due, source }));
+    const hearing = await event(w, "hearing", "2026-03-12", [board]);
+    const days = { earliest: "2026-03-12", latest: "2026-03-12" };
+    const on = (of: Event["id"] | null) =>
+      standsOn(w.obligations, w.ctx.ann, { obligation: id, days, occurrence: null, event: of });
+    assert.equal((await read(w, id)).occurrences.length, 0, "it was displaced on the ninth");
+    const told = on(hearing.id);
+    const { sourceInForce: then } = told;
+    assert.equal(then !== null && "answer" in then && then.answer.answer, "in_force", "on the day it was held");
+    assert.deepEqual(
+      [on(null), told].map((one) => one.on.includes(cites.document)),
+      [false, true],
+    );
+  },
+
   // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
   "an act sets off a duty only where its source was in force that day, though it ended since; by an imprecise date only where it was on each":
     async (s) => {
