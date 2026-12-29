@@ -169,6 +169,13 @@ export const FORMS: { readonly [name: string]: Form } = {
   // column holds. The rows kept are told by their ids, and not by a condition, so that every right way to choose them is the
   // same answer, and no program has to run the recipe.
   table_recipe: { part: "extract", answer: ["labels"] },
+  // The checklist for reading the next of a department's letters, drawn from two of them; a third, which the AI isn't told of,
+  // was read for the key.
+  real_reading_guide: {
+    part: "ask",
+    answer: ["guide", "missing", "refused"],
+    read: "Each line says what to look for in the next letter, and gives nothing of the two examples as if it were there.",
+  },
   // Some sixteen pages of a county's papers, whole, with one thing out of order that a page was altered to hold, or none. They
   // are all given and nothing is searched for: `explore_open` tries that. What else a model raises is the reader's to judge.
   real_explore: {
