@@ -125,6 +125,11 @@ test("options are looked for only in a run asked for them, for a plan not closed
   const [work, ...more] = WORK_TAKEN.filter(({ kind }) => kind.receiver.name === "propose_option");
   assert.ok(work !== undefined && more.length === 0);
   assert.deepEqual(tool("propose_option").parts, []);
+  const sent = { request: null, proposal: { plan: "PLAN-2026-another", why: "It is open." } };
+  assert.deepEqual(tool("propose_option").proposes?.ofAsk?.(sent, { plan: PLAN, reply: null }), {
+    ...sent,
+    proposal: { ...sent.proposal, plan: PLAN },
+  });
   assert.ok((work.only ?? []).every((op) => tool(nameOf(op)).use === "read"));
   assert.ok((work.only ?? []).some((op) => nameOf(op) === "read_action_plan"));
   const plans: { readonly [plan: string]: object } = {

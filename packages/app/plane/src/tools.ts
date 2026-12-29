@@ -494,6 +494,7 @@ type Proposal = readonly [
     readonly cells?: readonly string[];
     readonly named?: readonly string[];
     readonly byAi?: NonNullable<ProposesOf["byAi"]>;
+    readonly ofAsk?: NonNullable<ProposesOf["ofAsk"]>;
     readonly worded?: string;
     /** The parts it is offered to, where not to all that have its use: those given what names a thing it takes; or
      *  none, for one that is offered with the work alone that it receives. */
@@ -626,7 +627,8 @@ const PROPOSALS: readonly Proposal[] = [
     [proposeJudgment, "propose_judgment", null],
     [recommendRespects, "propose_judgment", listed(openRecommendations)],
   ),
-  // It comes with its work alone, one plan at a time. A run's are listed by its plan and the run, and none cut off. An id
+  // It comes with its work alone, for the plan that was asked about and no other: one of another project's, or of none,
+  // may be seen by more than may see what this run read. A run's are listed by its plan and the run, and none cut off. An id
   // names each matter it serves and whatever it is reasoned from.
   // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
   [
@@ -647,6 +649,7 @@ const PROPOSALS: readonly Proposal[] = [
     },
     {
       ...{ parts: [], named: ["to.role", "to.name"] },
+      ofAsk: (sent, ask) => put(sent, ["proposal", "plan"], at(ask, "plan")),
       worded: `${AS_TASK} Say so too what is due on a date: "Send the letter." ${AS_REASON} ${AS_NAMED}`,
     },
   ],

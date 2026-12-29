@@ -255,14 +255,14 @@ function proposalsIn(state: State, run: AtWork, given: JsonValue | undefined, ag
   }
   return { pass, failed };
 }
-/** What a tool is to take, by what the AI gave: which request it answers, which project it is of and which AI proposes it
- *  are the run's own to say, whatever the AI does. */
+/** What a tool is to take, by what the AI gave: which request it answers, what that asked for, which project it is of and
+ *  which AI proposes it are the run's own to say, whatever the AI does. */
 // canon:y8tgfr — An AI step names its function and version, and text an AI cleaned is a further derivation, never a transcription
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 function takesOf(
   state: State,
   run: AtWork,
-  { proposes: { ofProject, byAi } }: Proposing,
+  { proposes: { ofProject, byAi, ofAsk } }: Proposing,
   tool: string,
   given: JsonValue | undefined,
 ): Json | null {
@@ -278,7 +278,11 @@ function takesOf(
   const { asks } = run.work;
   const sent = { ...(takes as Shape), ...request };
   const own = byAi === undefined || asks === null ? sent : byAi(sent, { function: asks.named, version: asks.ai.model });
-  return (ofProject === null ? own : ofProject(own, run.project)) as Json;
+  const placed = ofProject === null ? own : ofProject(own, run.project);
+  if (ofAsk === undefined || !receives(state, run, tool)) return placed as Json;
+  // What was handed over stands with the first answer, for as long as the run goes on.
+  const handed = askedOf(state, run, 1)?.given ?? null;
+  return isObject(handed) ? (ofAsk(placed, (handed.ask ?? null) as JsonValue) as Json) : null;
 }
 
 /** Judges what was written: once by whoever wrote it, who is told what failed and why, and then as it stands. */
