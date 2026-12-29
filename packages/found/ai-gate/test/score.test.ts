@@ -1418,3 +1418,82 @@ test("a day is held as one thing, in whatever order its parts are written", () =
   ] as const)
     assert.equal(holds(text, day), is, text);
 });
+
+test("a key may bound how much is quoted or written, and ask for whole sentences, or one of several words", () => {
+  /** Whether the answer meets the form's own check of this kind once the key has more in it. */
+  const isMet = (
+    form: string,
+    check: Expect["check"],
+    more: (expect: Expect) => object,
+    fault: Fault = {},
+  ): boolean => {
+    const { item, expects } = itemOf(form);
+    const own = expects.find((one) => one.check === check) ?? assert.fail(check);
+    const expect = { ...own, ...more(own) } as Expect;
+    return scoreItem(item, [expect], [ask(item, expects, fault)]).checks.every(
+      (one) => one.check !== check || one.met === one.of,
+    );
+  };
+  type Many = { [list: string]: { [field: string]: JsonValue }[] };
+  const each = (expect: Expect, list: string, more: object): object => ({
+    [list]: (expect as unknown as Many)[list]?.map((one) => ({ ...one, ...more })),
+  });
+  const cut = (list: string, field: string): Fault => ({
+    answer: (good) => ({
+      ...good,
+      [list]: (good[list] as { [field: string]: string }[]).map((one) => ({ ...one, [field]: `the ${one[field]}` })),
+    }),
+  });
+  assert.ok(isMet("ask_fact", "values", (e) => each(e, "values", { atMost: 5 })));
+  assert.ok(!isMet("ask_fact", "values", (e) => each(e, "values", { atMost: -1 })));
+  assert.ok(isMet("clock_entries", "clocks", () => ({ atMost: 110 })));
+  assert.ok(!isMet("clock_entries", "clocks", () => ({ atMost: 3 })));
+  assert.ok(isMet("reading_guide", "guide", () => ({ atMost: 40 })));
+  assert.ok(!isMet("reading_guide", "guide", () => ({ atMost: 3 })));
+  assert.ok(isMet("draft_note", "note", () => ({ quoteAtMost: 80 })));
+  assert.ok(!isMet("draft_note", "note", () => ({ quoteAtMost: 0 })));
+  assert.ok(isMet("account_doubted", "doubts", (e) => each(e, "doubts", { atMost: 100 })));
+  assert.ok(!isMet("account_doubted", "doubts", (e) => each(e, "doubts", { atMost: 2 })));
+  const wrongs = (ways: (wrong: string) => string[]) => (e: Expect) => ({
+    doubts: (e as unknown as Many)["doubts"]?.map((one) => ({ ...one, wrong: ways(String(one["wrong"])) })),
+  });
+  assert.ok(
+    isMet(
+      "account_doubted",
+      "doubts",
+      wrongs((wrong) => ["no such words", wrong]),
+    ),
+  );
+  assert.ok(
+    !isMet(
+      "account_doubted",
+      "doubts",
+      wrongs(() => ["no such words", "nor these"]),
+    ),
+  );
+  assert.ok(isMet("counsel_theories", "theories", (e) => each(e, "theories", { anyOf: [["no such word", "law"]] })));
+  assert.ok(!isMet("counsel_theories", "theories", (e) => each(e, "theories", { anyOf: [["no such word"]] })));
+  assert.ok(isMet("check_covering", "cites", () => ({})));
+  assert.ok(!isMet("check_covering", "cites", () => ({}), cut("cover", "text")), "one word beside");
+  const pieces = (list: string): Fault => ({
+    answer: (good) => ({
+      ...good,
+      [list]: (good[list] as { quote: string }[]).map((one) => ({
+        ...one,
+        quote: one.quote.split(" ").slice(1).join(" "),
+      })),
+    }),
+  });
+  for (const [form, check, list] of [
+    ["policy_rules", "rules", "rules"],
+    ["procedure_guide", "steps", "steps"],
+    ["account_doubted", "doubts", "doubts"],
+    ["link_questions", "links", "links"],
+  ] as const) {
+    assert.ok(
+      isMet(form, check, () => ({})),
+      form,
+    );
+    assert.ok(!isMet(form, check, () => ({}), pieces(list)), `${form}: a piece of its sentence`);
+  }
+});
