@@ -776,7 +776,7 @@ export type RecordEvidence =
  *    in, with what is covered marked; `waits` while its copy or its text isn't there yet; and `null` where they can't be
  *    given, as where the copy leaves that part out, or an area of the photo is covered.
  *  - `ruleWords`: a rule's own words, where the case may give them, with the passages of the case that hold them; `waits`
- *    alike; and `null` where they can't be read or may not be published: a document that holds them may not go, or they
+ *    alike, while somebody is asked for what it waits for; and `null` where they can't be read or may not be published: a document that holds them may not go, or they
  *    are of a text not known to be free and no finding relies on that passage, or they have what may be an address or a
  *    telephone number, in a document that the case doesn't carry and nobody looked through. It asks of their documents as
  *    `mayGo` does.

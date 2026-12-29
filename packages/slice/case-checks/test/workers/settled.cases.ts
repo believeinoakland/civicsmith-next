@@ -20,8 +20,10 @@ import { paragraph } from "@civicsmith/world/slice-content";
 import { opened } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import * as C from "../../contract.ts";
+import { compositionOf } from "../../src/compose.ts";
 import { composerOf } from "../../src/composer.ts";
 import { pinsOf } from "../../src/pins.ts";
+import { carriedIn } from "../../src/settling.ts";
 import type { State } from "../../src/state.ts";
 import {
   choosing,
@@ -275,6 +277,26 @@ export const Cases = casesObject({
       await w.done("ann", expungeDocument, { document: paper, ground, reason: "It names a child." });
       await w.settle();
       assert.equal(C.whatMoved(checksOf(w), kept(made), null).expunged, true, "its words stand in the text");
+    },
+
+  // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+  // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
+  "a rule's words are waited for while somebody is asked for the copy they stand in, and not for a supporting finding alone":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document } = await capture(w, "https://port.example.gov/rule", "Every lease is put to a vote.");
+      const norm = await normIn(w, document, { citation: "Rule 1" }, 1);
+      const question = await finding(w, [document]);
+      // Its copy is made at once here, so it is put as though that were still to come.
+      const wordsOf = async (role: "supporting" | "relied_on") => {
+        const draft = await drafted(w, [question], [document], { role });
+        const { making } = compositionOf(await composed(w, draft, {}, "ann", choosing([rule(norm)])));
+        const travels = { as: "waiting", is: "member_document", since: "" };
+        const stated = (id: string) => ({ ...making.stated(id), travels });
+        const waiting = Object.assign(Object.create(making), { stated }) as typeof making;
+        return carriedIn(waiting, making.judged ?? assert.fail("nothing was settled")).ruleWords(norm, null);
+      };
+      assert.deepEqual([await wordsOf("supporting"), await wordsOf("relied_on")], [null, "waits"]);
     },
 
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on

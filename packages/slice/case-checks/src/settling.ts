@@ -175,9 +175,11 @@ export class Judgement {
       const why = (here === undefined ? "not_told" : cannotCarry(here)) ?? (isUnlawful() ? "deleted_for_cause" : null);
       if (why !== null) isMore = (this.holdAll(material, why) && this.#isConcerned(material)) || isMore;
     }
-    // How much of a text goes along is counted over all that does, so over what is held back and what is judged alone not.
+    // How much of a text goes along is counted over all that does: over what a finding cites, held back or not, and not
+    // over what else is held back or judged alone.
     const goes = making.reach.materials.filter(
-      ({ material, by }) => by.length > 1 || !(this.#all.has(material) || this.isAlone(material)),
+      ({ material, by }) =>
+        by.some((one) => one !== "determination") || !(this.#all.has(material) || this.isAlone(material)),
     );
     const laid = brought.filter(({ material }) => this.#could.has(material) && !this.#all.has(material));
     if (laid.length > 0) {
@@ -284,6 +286,14 @@ export function carriedIn(
     ]),
   );
   const isCarried = (document: string): boolean => reached.get(document) === true;
+  // Of one that a supporting finding alone cites no copy is wanted (`travelsStated`), but of a photo.
+  const isWaitedFor = (document: string): boolean =>
+    making.materials.get(document)?.is === "unread" ||
+    making.stated(document)?.is === "photo" ||
+    making.reach.materials.some(
+      ({ material, by, reliedOn }) =>
+        material === document && (reliedOn || (by.includes("determination") && !judged.isAlone(document))),
+    );
   const wordsOf = (read: Read): Read | "waits" | null => {
     const { document } = read.passage;
     const within = making.materials.has(document) ? making : judged.foundOf(document);
@@ -323,8 +333,8 @@ export function carriedIn(
         if (parts.length === 0) return null;
         const words = parts.map((part) => part.text).join("\n");
         const carried = wordsOf({ passage, words, text: "own" });
-        // Nobody is asked to make a copy of one that isn't carried, so nothing waits for it.
-        return carried === "waits" && !isCarried(passage.document) ? null : carried;
+        // Where nobody is asked for a copy nothing waits for it, and the owners are told that the words aren't given.
+        return carried === "waits" && !(isCarried(passage.document) && isWaitedFor(passage.document)) ? null : carried;
       });
       if (all.includes(null)) return null;
       const words: string[] = [];
