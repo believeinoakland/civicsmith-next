@@ -42,7 +42,6 @@ import {
   tag,
   taken,
   together,
-  undetermined,
   type View,
   type ViewPart,
   withIcon,
@@ -65,7 +64,17 @@ import {
   untoldOn,
 } from "./due-limits.ts";
 import { askRules, chooseRule, hasRules, type RulesRead } from "./due-rules.ts";
-import { basisSaid, type DueTold, dayTold, dueInLine, endedSaid, workedOut } from "./due-working.ts";
+import {
+  answerSaid,
+  basisSaid,
+  type DueTold,
+  dayTold,
+  dueInLine,
+  endedSaid,
+  forceSaid,
+  whyUntold,
+  workedOut,
+} from "./due-working.ts";
 import { askPlaces, type PlacesRead } from "./from-places.ts";
 import { askKnown, type Known } from "./money-page.ts";
 import { OPS } from "./ops.ts";
@@ -87,6 +96,7 @@ import {
   note,
   noticed,
   passageNamed,
+  powerAt,
   removedSaid,
   standardAt,
   thisMinute,
@@ -307,23 +317,6 @@ function restsOnWhat(view: DueView, { given: duty, names }: Named<Obligation>): 
       );
   }
 }
-/** Whether what a duty rests on was in force, for one time it falls due. */
-const inForce = ({ derivation: { sourceInForce } }: Occurrence): View => {
-  if (!("answer" in sourceInForce)) return said(codeWord("obligations", sourceInForce.heldAs));
-  return answerSaid(sourceInForce.answer);
-};
-const answerSaid = ({ answer, reason }: Pick<InForceAnswer, "answer" | "reason">): View =>
-  answer === "undetermined"
-    ? undetermined(said(whyUntold(reason)))
-    : said(codeWord("norms.in-force-answer.answer", answer));
-/** Why it can't be told whether it was in force: that it began or ended is stated nowhere, or something else. */
-const whyUntold = (reason: InForceAnswer["reason"]): Phrase =>
-  "boundNotStated" in reason
-    ? reason.boundNotStated === "start"
-      ? "screen.standard.start-untold"
-      : "screen.standard.end-untold"
-    : "screen.due-date.force-untold";
-
 /** Beside a time that is late, that it isn't known whether what the duty rests on was in force on the day that counts,
  *  with why; nothing where that is known, or where the time is not late. */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -396,7 +389,7 @@ function occurrence(view: DueView, one: Shown, duty: Named<Obligation>, removed:
         facts([
           ["screen.due-date.rests-on", restsOnWhat(view, duty)],
           ["screen.due-date.part-named", written(given.adoption.clause)],
-          ["screen.due-date.in-force", inForce(one)],
+          ["screen.due-date.in-force", forceSaid(one.derivation.sourceInForce)],
           [
             "screen.due-date.started-by",
             together(
@@ -933,7 +926,7 @@ export const dueDate: Screen<Reads, Memory> = {
         : subject === null
           ? working(view, null)
           : together(
-              held === null
+              held === null || held.given.fields.modality === "power"
                 ? null
                 : limitsOn(
                     // One form stands open at a time, so opening this one closes the other.
@@ -941,7 +934,13 @@ export const dueDate: Screen<Reads, Memory> = {
                     held.given,
                     (limit) => limitOf(view, limit),
                   ),
-              ofDuty(view, subject, within),
+              // Nothing falls due under a power, so its page has the rest.
+              held !== null && held.given.fields.modality === "power"
+                ? together(
+                    note("screen.due-date.power"),
+                    layout("links", link(powerAt(subject), withIcon("standard", said("screen.due-date.to-power")))),
+                  )
+                : ofDuty(view, subject, within),
               held !== null
                 ? reportedOf(view, held)
                 : within === null && times?.is === "read"

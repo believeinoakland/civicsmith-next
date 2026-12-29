@@ -8,11 +8,18 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   heldUses,
   linkUse,
+  liveDeadlines,
   OBLIGATIONS_PACKAGE,
+  type ObligationId,
   obligationKinds,
+  occurrencesOf,
+  overdueNoticed,
+  overdueNow,
   powersOf,
   readObligation,
+  reviseObligation,
   setAgainst,
+  transitionsOf,
   usesOfPower,
   withdrawObligation,
 } from "../../contract.ts";
@@ -25,6 +32,7 @@ import {
   entity,
   event,
   fields,
+  fireOnce,
   inForceNorm,
   looked,
   norm,
@@ -100,6 +108,50 @@ export const Cases = casesObject({
     );
     refusedWith(await act(w, powersOf, { office: p.clerk }), "arguments_malformed");
   },
+
+  // canon:a1s848 — Power
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  "a power falls due by no event and on no day, and once a duty is made one, what was recorded of it is no live deadline":
+    async (s) => {
+      const w = await world(s);
+      const clerk = await entity(w);
+      const law = await inForceNorm(w);
+      const window = { due: { basis: "window", date: null } };
+      const byEvent = { trigger: { kind: "event", eventKind: "discretion", entity: clerk }, ...window };
+      const asked = async (id: ObligationId) => {
+        const read = await looked(w, occurrencesOf, {
+          obligation: id,
+          asOf: "2026-03-09T16:00:00Z",
+          from: null,
+          to: null,
+        });
+        const recorded = await looked(w, transitionsOf, {
+          ...{ obligation: id, occurrence: null, knownOn: null, after: null, limit: 10 },
+        });
+        const overdue = value(await overdueNow(w.obligations, w.ctx.ann, { obligation: id, after: null, limit: 10 }));
+        return [
+          read.occurrences.length + read.undated.length,
+          recorded.items.length,
+          overdue.items.length,
+          value(overdueNoticed(w.obligations, w.ctx.ann, null, 10)).items.length,
+          value(liveDeadlines(w.obligations)(w.ctx.ann)).length,
+        ];
+      };
+      await event(w, "discretion", "2026-02-02", [clerk]);
+      const ids = [
+        await declared(w, fields(clerk, law, { modality: "power", ...byEvent })),
+        await declared(w, fields(clerk, law, { modality: "power", ...window })),
+      ];
+      await fireOnce(w);
+      for (const id of ids) assert.deepEqual(await asked(id), [0, 0, 0, 0, 0]);
+      const duty = await declared(w, fields(clerk, law, byEvent));
+      await fireOnce(w);
+      assert.deepEqual(await asked(duty), [1, 1, 1, 1, 1], "the same of a duty is overdue");
+      await wrote(w, reviseObligation, { obligation: duty, changes: { modality: "power" }, reason: "It only may." });
+      await fireOnce(w);
+      const [now, , overdue, , live] = await asked(duty);
+      assert.deepEqual([now, overdue, live], [0, 0, 0]);
+    },
 
   // canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used
   // canon:s45pxs — Discretion is followed through the powers an office holds and the events that use them, and patterns across those events are calculations

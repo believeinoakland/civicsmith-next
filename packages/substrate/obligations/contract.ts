@@ -1340,7 +1340,8 @@ export const setAgainst: Op<
 
 /** A power as read on a date: the obligation, what it allows, the instrument that grants it (its source) and any
  *  instrument of delegation held, its in-force answer, and how many held uses the call may see, with what it is told
- *  went of the events of others. Never whether an act was within it. */
+ *  went of the events of others. Never whether an act was within it. It gives no occurrence, whatever its trigger and due
+ *  date, so it is never due, overdue or a live deadline; nor is what was recorded of a duty that a revision made a power. */
 // canon:a1s848 — Power
 // canon:acxg6s — A power is read as the instruments that grant it, as of a date, with any instrument of delegation that is held
 // canon:hsx9r2 — The system never answers "within powers" or "not within powers"

@@ -1,4 +1,4 @@
-// What like-cases declares: its package, which holds nothing, and its three looks with the parsers their arguments enter
+// What like-cases declares: its package, which holds nothing, and its four looks with the parsers their arguments enter
 // by from outside. A parser checks only each argument's type; what each holds is judged by the op.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { declareOp, type LookNature, type Op } from "@civicsmith/kernel-ops";
@@ -92,3 +92,6 @@ export const readMeasure: typeof C.readMeasure = lookOp("read_measure", parseRea
 
 export const parseColumns = parser<Args<typeof C.measureColumns>>({ table: isText });
 export const measureColumns: typeof C.measureColumns = lookOp("measure_columns", parseColumns);
+
+export const parseTells = parser<Args<typeof C.whatCalculationTells>>({ calculation: isText });
+export const whatCalculationTells: typeof C.whatCalculationTells = lookOp("what_calculation_tells", parseTells);
