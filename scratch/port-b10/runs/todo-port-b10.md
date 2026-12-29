@@ -35,3 +35,10 @@
 - 1160: MERGED 1160
 - e1669881f READ by me, sound; 1161 LANDS (land-1161.log); then handover corrected and landed
 - 1161: MERGED 1161; handover PR next, then STOP and tell Bob
+- 06:30 Arch #27 (session_012hdw2Tig5mA7Q2tCqJ3Lxr) leads: item 533 covers nc2qhkg7v; mend STARTED on sm-b10-letters; then a reader, then land 1153 (n3127b7gv,nwx14fh45,naawrv7c0,nc2qhkg7v), handover's row on 1153 corrected. Bob to Arch: refresh at 50% (item 1137)
+- Bob's own yes to the mend; question on slice/plans raised on sjx0qb. Bob is away: questions only in the viewer
+- mend 70027ef0b built; reader STARTED (read-mend.md). nr5xm2ncx raised on slice/docket-inbox (told Arch). qfavkzxx0 raised (plans)
+- assistant mend SOUND after d174f0d6e (I read it); docket-inbox mend (nr5xm2ncx) STARTED on the same branch; then its reader, then land 1153 with 5 ids, tell Arch #27; 8 assistant notices ask nothing (read-mend.md)
+- adc14d0ab (docket-inbox) READ by me, sound; it had cut pnpm-lock.yaml by 970 lines: restored by my commit, being read by aef8d4b53e0b5cded; then land 1153 with n3127b7gv,nwx14fh45,naawrv7c0,nc2qhkg7v,nr5xm2ncx
+- 1153 LANDS (land-1153.log). Then: raise flaw on slice/assistant of the small older two (after merge, since nc2qhkg7v is on the same item), PR of sm-b10-paper2, tell Arch #27, stop
+- 1153 MERGED; flaw raised on startAssistant; handover PR opened
