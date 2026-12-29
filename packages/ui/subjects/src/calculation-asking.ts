@@ -12,8 +12,10 @@ import {
   form,
   type Given,
   layout,
+  link,
   type Phrase,
   said,
+  screenAddress,
   subsection,
   type View,
   type ViewPart,
@@ -23,7 +25,7 @@ import type { From } from "./calculation-forms.ts";
 import { type CalculationView, cleared } from "./calculation-page.ts";
 import { chooseTable } from "./calculation-tables.ts";
 import { OPS } from "./ops.ts";
-import { atTimes, menu, note } from "./parts.ts";
+import { AT, atTimes, gapless, menu, note } from "./parts.ts";
 
 const SEES: readonly ProjectStanding["position"][] = ["joined", "owner"];
 /** The project a request is for: what is limited to one is read in that one alone. None is chosen for the member. */
@@ -43,6 +45,13 @@ export function forWhichProject(view: CalculationView): ViewPart {
     "screen.calculation.ask-project-help",
   );
 }
+
+/** Where what comes of a request waits for the member, from any other page of these. */
+export const whereItWaits = ({ address }: CalculationView): ViewPart =>
+  address.subject === null
+    ? null
+    : layout("note", said("screen.calculation.ask-waits"), gapless, link(ALL, said("screen.calculation.title")));
+const ALL = screenAddress(AT.calculation, { subject: null });
 
 /** Asking for one of them, for the project chosen beside it. What else stands typed on the page stays. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
@@ -78,6 +87,7 @@ export function askHow(view: CalculationView, from: From | null): View {
   const own = chosenIn(from);
   return form(
     note("screen.calculation.ask-says"),
+    whereItWaits(view),
     line(view, "ask", "screen.calculation.question", "screen.calculation.question-help", true),
     from === null ? null : note("screen.calculation.ask-from-this"),
     chooseTable(view, from === null ? "screen.calculation.ask-table" : "screen.calculation.ask-other-table"),
@@ -127,6 +137,7 @@ export const askWhereItIs = (
   subsection(
     "screen.calculation.ask-where",
     note("screen.calculation.ask-where-says"),
+    whereItWaits(view),
     forWhichProject(view),
     layout(
       "acts",
