@@ -20,3 +20,4 @@
 - `slice/breach-effects` * -> none: `slice/filings` and `slice/escalation` ask of a part of the harm only whether the breach stands. A cure must have followed every part that was broken, and one shown followed since is none of them.
 - `slice/escalation` `EscalationListed`, `ExitShown`, `ShownNoBreach` -> `slice/plans`, `slice/plan-replies`: tell how a rule reads, or read as one ended, with its `part` and what wasn't looked at; `breach` says `none_shown` in place of `no_breach`, and it is no word that there was none.
 - `slice/escalation` `OpeningFacts`, `BreachNotCleared` -> none: a cure has its `part`; the refusal tells no outcome.
+- `slice/escalation` * -> none: the sentence of the published record of actions on an end with "no breach" says what was looked at and what wasn't, and is passed on whole.
