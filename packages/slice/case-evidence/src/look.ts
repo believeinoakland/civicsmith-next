@@ -17,7 +17,7 @@ import { nameOf } from "./declare.ts";
 import { askedOf, contributorOn, doorFor } from "./door.ts";
 import { isPhoto, materialIn } from "./material.ts";
 import { behindOf, isObservation, reachIn, seesMaterial } from "./reach.ts";
-import { type Look, lookActOf, lookOf, readingNow, saidBefore } from "./said.ts";
+import { type Look, lookActOf, lookOf, readingNow } from "./said.ts";
 import { type Here, moved, runIn, type State } from "./state.ts";
 import { LOOK } from "./tables.ts";
 import { accept, asJson, json, refuse, refuseFor } from "./values.ts";
@@ -76,20 +76,19 @@ function shownBy(
   { copy, cannot }: Copy,
 ): C.HomeDetailsShown {
   const look = lookOf(state, door.here, document);
-  const { notPersonal, marked } = saidBefore(state, door.here, document);
-  const isStated = (key: string) => notPersonal.includes(key);
+  const isStated = (key: string) => look?.notPersonal.includes(key) ?? false;
   const answer = {
     document,
     found: told.details.map((one) => ({
       ...one,
       inTheCase: { as: isStated(one.key) ? "not_personal" : "covered" } as const,
     })),
-    marked,
+    marked: look?.marked ?? [],
     unread: told.unread,
     unheaded: told.unheaded,
     readsStreets: told.readsStreets,
     notLookedThrough: why,
-    checked: look === null ? null : { by: look.by, at: look.at, lists: look.lists },
+    checked: look === null ? null : { by: look.by, at: look.at },
     copy,
     cannot,
   };
@@ -129,8 +128,8 @@ const pageOf = (extent: unknown): number | null => {
   return typeof page === "number" ? page : null;
 };
 /** Every place a look covers: where each thing found stands that is not said to be no person's, and what was marked.
- *  What has no place of its own is covered by its whole page, or by an area marked for it, as the same kind of thing: one marked for a name, or for
- *  another number, says nothing of a number that stands elsewhere on the page. */
+ *  What has no place of its own is covered by its whole page, or by an area marked for it, as the same kind of thing: one
+ *  marked for an address, or for another number, says nothing of a number that stands elsewhere on the page. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 function coversOf(told: PrintedDetails, notPersonal: readonly string[], marked: readonly ToCover[]) {
   const covers = new Map<string, ToCover>();
@@ -172,7 +171,6 @@ export async function checkRun(
     readonly shown: string;
     readonly notPersonal: readonly string[];
     readonly marked: readonly ToCover[];
-    readonly lists: C.ListsSaid;
   },
 ) {
   const door = contributorOn(state, ctx, args);
@@ -186,10 +184,6 @@ export async function checkRun(
   const strange = args.notPersonal.findIndex((key) => !known.has(key));
   if (strange >= 0)
     return refuseFor("detail_unknown", { name: "field", code: "not_personal" }, { name: "place", value: strange });
-  // Before a copy is made: what is said of a list and what is covered as one must agree.
-  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
-  if ((args.lists.is === "covered") !== args.marked.some(({ what }) => what === "listed_person"))
-    return refuse("list_uncovered");
   const covers = coversOf(read.told, args.notPersonal, args.marked);
   if (!covers.ok) return covers;
   const over = { act: lookActOf(state, here, document), reading: readingNow(state, document) };
@@ -221,7 +215,7 @@ export async function checkRun(
     const act = moved(state, tx, project, { draft: here.draft, did: "cover", material: document });
     runIn(
       tx,
-      sql`INSERT INTO ${LOOK} (project, act, draft, document, reading, not_personal, marked, covers, lists, by_actor, at) VALUES (${project}, ${act}, ${here.draft}, ${document}, ${over.reading}, ${json(args.notPersonal)}, ${json(args.marked)}, ${json(covers.value)}, ${json(args.lists)}, ${ctx.caller}, ${state.instant()})`,
+      sql`INSERT INTO ${LOOK} (project, act, draft, document, reading, not_personal, marked, covers, by_actor, at) VALUES (${project}, ${act}, ${here.draft}, ${document}, ${over.reading}, ${json(args.notPersonal)}, ${json(args.marked)}, ${json(covers.value)}, ${ctx.caller}, ${state.instant()})`,
     );
     return accept(shownBy(state, again.value, document, read, copy));
   });

@@ -110,7 +110,7 @@ export const Cases = casesObject({
     const w = world(state, env);
     const says = "Mr. Ruiz, 123 Elm Street, Oakland, CA 94607, spoke against it.";
     const { document } = await capture(w, "https://port.example.gov/minutes", `${MINUTES}\n\n${says}`);
-    const photo = await bring(w, PIXEL, { name: "list.png" });
+    const photo = await bring(w, PIXEL, { name: "board.png" });
     const area = { box: [0, 0, 1, 1], shows: "person", reason: null } as never;
     await w.done("ann", markPhoto, { document: photo.document, areas: [area] });
     await w.pass(SECOND);
@@ -132,7 +132,7 @@ export const Cases = casesObject({
       [true, false, false],
     );
     // A photo has no words to be read, so what is typed stands for all of it, and is told by nothing.
-    const { again, told, facts } = await composedOf(await typed(photo.document, whole, "Jane Doe, Black, denied"), []);
+    const { again, told, facts } = await composedOf(await typed(photo.document, whole, "Jane Doe, 9 Elm Row, denied"), []);
     assert.deepEqual([again, told.includes("Jane Doe")], [false, false]);
     const [leg] = facts.chain?.[0]?.legs ?? [];
     const own = contentAddress(facts.materials?.[0]?.sha256 as never, whole as never, null, sha256);

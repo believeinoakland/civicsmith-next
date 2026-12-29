@@ -82,8 +82,7 @@ export async function drafted(
     await pause();
     const { shown, found } = await w.done(who, homeDetails, { ...on, document });
     const notPersonal = covers ? [] : found.map(({ key }) => key);
-    const lists = { is: marked.some(({ what }) => what === "listed_person") ? "covered" : "none" } as const;
-    await w.done(who, checkHomeDetails, { ...on, document, shown, notPersonal, marked, lists });
+    await w.done(who, checkHomeDetails, { ...on, document, shown, notPersonal, marked });
   }
   const credit = { level: "team" } as const;
   await w.done(who, chooseCredit, { on: { ...on, for: "publishing" }, credit, reason: "It is the team's." });

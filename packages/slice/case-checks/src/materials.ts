@@ -95,11 +95,6 @@ type Alike = Pick<Material, "sha256" | "document" | "text" | "travels">;
 
 // ---- how each travels ----
 
-/** Whether a document lists private persons, and no such list may leave the team yet. */
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
-const isListKept = ({ state }: Making, { travels }: Stated): boolean =>
-  !state.given.listsMayLeave && travels.as === "covered_copy" && travels.copy.covered.includes("listed_person");
-
 /** How a document or observation travels in the case. What a relied-on finding or a rule rests on, and any photo, is wanted until
  *  it can; anything else goes as its fingerprint alone, which its owner is told. */
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
@@ -113,11 +108,6 @@ async function travelsStated(
   unfree: UnfreeTexts,
 ): Promise<Travels | null> {
   const { travels, material: document } = one;
-  // Not as its fingerprint either: what a leg quotes of it would go all the same.
-  if (isListKept(making, one)) {
-    making.want({ want: "list_waits", document });
-    return null;
-  }
   const cited = making.standards.get(document) ?? (await unfree.heldTo(one));
   // Where nobody can tell what stands in a file, a member opens it first, whatever finding rests on it.
   const toOpen = cited === null ? unfree.toOpen(one) : [];

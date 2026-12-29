@@ -213,8 +213,6 @@ export type Slots = {
   /** What the package that keeps outcomes was told is published, and whether it can be told at all. */
   published: [string, readonly string[], object][];
   isAway: boolean;
-  /** As `CaseChecksStart` has it. */
-  listsMayLeave: boolean;
 };
 export const NOTHING_DETERMINED: NonNullable<Slots["determined"]> = {
   determinations: [],
@@ -255,7 +253,6 @@ export const slotsOf = starter(
     hides: false,
     published: [],
     isAway: false,
-    listsMayLeave: true,
   }),
 );
 
@@ -273,9 +270,6 @@ export const checksOf = starter("slice-case-checks", (w) => {
   );
   const checking = value(
     C.startCaseChecks({
-      get listsMayLeave() {
-        return slotsOf(w).listsMayLeave;
-      },
       store: own.store,
       ops: own.ops,
       evidencing: evidenceOf(w),

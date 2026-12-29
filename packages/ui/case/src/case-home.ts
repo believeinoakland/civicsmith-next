@@ -1,9 +1,7 @@
-// Looking through one document of the case for where a person lives, a telephone number, or a list of private persons by
-// race or the like: what was found, which of it is nobody's, what was missed, and saving that a member looked and
-// whether it is such a list.
+// Looking through one document of the case for where a person lives or a telephone number: what was found, which of it is
+// nobody's, what was missed, and saving that a member looked.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { ListsSaid } from "@civicsmith/slice-case-evidence";
 import type { HomeDetail } from "@civicsmith/slice-case-facts";
 import type { CoverUnmade, ToCover } from "@civicsmith/slice-renditions";
 import {
@@ -54,12 +52,7 @@ type Unit = Answer<"readText">["items"][number];
 /** A place in a document, which another package answers as plain data. */
 type Placed = { readonly kind: string; readonly ref?: string; readonly page?: number };
 
-const DETAILS = ["home_address", "phone_number", "listed_person"] as const satisfies readonly HomeDetail[];
-/** What a member says of lists as they save, each by a button of its own. */
-const LISTS = {
-  none: "screen.case.home-save-no-list",
-  covered: "screen.case.home-save-list",
-} as const satisfies Record<ListsSaid["is"], Phrase>;
+const DETAILS = ["home_address", "phone_number"] as const satisfies readonly HomeDetail[];
 const SIDES = ["left", "top", "right", "bottom"] as const;
 const AREA: Readonly<Record<(typeof SIDES)[number], Phrase>> = {
   left: "screen.document.area-left",
@@ -305,16 +298,6 @@ function copySaid({ copy, cannot }: Shown): View | null {
   );
 }
 
-/** The question whose answer is which button saves: nothing is chosen before, and no program says what it found. */
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
-// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-const listed = (isCovering: boolean): View =>
-  layout(
-    "stack",
-    strong(said("screen.case.home-lists")),
-    small(said(isCovering ? "screen.case.home-lists-cover" : "screen.case.home-lists-without")),
-  );
-
 function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
   const { marks, marking } = marksOf(view, looking, shown);
   // What is ticked is of this document as it was shown: another's, or what somebody else said since, begins anew.
@@ -322,8 +305,6 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
   const may = isIn(view) && contributes(view);
   const { checked: before, unread, unheaded, readsStreets, notLookedThrough } = shown;
   const { over } = looking;
-  // Nothing can be covered in one that no copy is made of, so where it is such a list there is nothing to save.
-  const saving: readonly ListsSaid["is"][] = notLookedThrough === null ? ["none", "covered"] : ["none"];
   return form(
     over === null || over === shown.shown
       ? null
@@ -338,10 +319,7 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
     small(
       before === null
         ? said("screen.case.home-unchecked")
-        : sentences(
-            line(said("screen.case.home-checked"), byAndWhen(before.by, before.at)),
-            said(codeWord("case-evidence.lists", before.lists.is)),
-          ),
+        : sentences(said("screen.case.home-checked"), byAndWhen(before.by, before.at)),
     ),
     layout("note", said("screen.case.home-say")),
     notLookedThrough === null
@@ -388,27 +366,23 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
         ),
     copySaid(shown),
     may && notLookedThrough === null ? missed(view, looking, shown) : null,
-    may ? listed(notLookedThrough === null) : null,
     may
       ? layout(
           "acts",
-          ...saving.map((is) =>
-            act(OPS.checkHomeDetails, {
-              label: LISTS[is],
-              key: `${is}-${looking.document}`,
-              reason: "none",
-              args: ({ ticked }) =>
-                ({
-                  ...{ project: projectOf(view.address), draft: draftOf(view.address) ?? "" },
-                  ...{ document: looking.document, shown: looking.over ?? shown.shown },
-                  notPersonal: notLookedThrough === null ? ticked(of) : [],
-                  marked: marks,
-                  lists: { is },
-                }) as unknown as Taken<"checkHomeDetails">,
-              ...told(view, OPS.checkHomeDetails),
-              then: () => view.remember({ looking: null, ...formDone(view, `home-${looking.document}`) }),
-            }),
-          ),
+          act(OPS.checkHomeDetails, {
+            tone: "primary",
+            key: looking.document,
+            reason: "none",
+            args: ({ ticked }) =>
+              ({
+                ...{ project: projectOf(view.address), draft: draftOf(view.address) ?? "" },
+                ...{ document: looking.document, shown: looking.over ?? shown.shown },
+                notPersonal: notLookedThrough === null ? ticked(of) : [],
+                marked: marks,
+              }) as unknown as Taken<"checkHomeDetails">,
+            ...told(view, OPS.checkHomeDetails),
+            then: () => view.remember({ looking: null, ...formDone(view, `home-${looking.document}`) }),
+          }),
           // By this it is read anew, where saving was refused because it had changed.
           act(OPS.homeDetails, {
             key: `again-${looking.document}`,

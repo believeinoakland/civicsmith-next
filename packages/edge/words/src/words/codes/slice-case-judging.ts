@@ -95,7 +95,7 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     copy_outdated:
       "A copy with something covered or cleaned is not the newest, or the case gives away the fingerprint of its original.",
     home_details_unchecked:
-      "No member has looked through a document for where a person lives, their telephone number, and lists of private persons by race, sex, age or the like.",
+      "No member has looked through a document for where a person lives or their telephone number.",
     home_detail_told: "The case tells elsewhere what is covered in one of its documents.",
     unpublished_reference: "The case points to something that is not published.",
     independence_misstated:

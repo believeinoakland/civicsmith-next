@@ -110,17 +110,13 @@ export const caseChecksCause = vocabulary<Codes<CheckForms.MovedCause>>()({
 export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>()({
   credit: "Somebody hasn't chosen yet how the case names them.",
   credit_asked: "Somebody has to be asked again how the case names them.",
-  photo_check:
-    "A member has to look at this photo and mark what is to be covered: also what tells who private persons are, where it shows a list of them by race, sex, age or the like.",
-  home_details_check:
-    "A member has to look through this document for where a person lives, their telephone number, and lists of private persons by race, sex, age or the like.",
+  photo_check: "A member has to look at this photo and mark what is to be covered.",
+  home_details_check: "A member has to look through this document for where a person lives or their telephone number.",
   sold_text_check:
     "Civicsmith can't read all that is in this file. A member has to open it, and what is attached to it, and say whether a standard that is sold is in it.",
   cover: "What is to be covered in this document can't be.",
   copy: "The copy of this document isn't ready yet, or what keeps its file back hasn't passed.",
   other_material: "No copy of this can be made, so another has to be found, or the finding has to do without it.",
-  list_waits:
-    "A document that lists people with their race, sex, age or the like can't go into a published case yet, since Civicsmith can't yet make a copy that gives nobody away. Leave it out for now, or rest the finding on another document.",
   conflict_acknowledged:
     "A contradiction in the record bears on this finding, and no owner has said that they know of it.",
   self_attested_acknowledged:

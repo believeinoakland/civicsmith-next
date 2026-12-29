@@ -92,7 +92,7 @@ const BRINGS: Readonly<
   copy_lapsed: async (w, { document, draft }) => {
     const on = { project: TIPS, draft, document };
     const { shown } = await w.done("ann", homeDetails, on);
-    await w.done("ann", checkHomeDetails, { ...on, shown, notPersonal: [], marked: [], lists: { is: "none" } });
+    await w.done("ann", checkHomeDetails, { ...on, shown, notPersonal: [], marked: [] });
   },
   credit_changed: async (w, { draft }) => {
     const on = { project: TIPS, draft, for: "publishing" } as const;

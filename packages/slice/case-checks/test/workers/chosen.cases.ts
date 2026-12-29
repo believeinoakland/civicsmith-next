@@ -333,7 +333,7 @@ export const Cases = casesObject({
       const on = { project: TIPS, draft, document: lease };
       const { shown } = await w.done("ann", homeDetails, on);
       await w.pass(SECOND);
-      await w.done("ann", checkHomeDetails, { ...on, shown, notPersonal: [], marked: [], lists: { is: "none" } });
+      await w.done("ann", checkHomeDetails, { ...on, shown, notPersonal: [], marked: [] });
       return determined;
     }) as never;
     const made = await composed(w, draft, {}, "ann", choosing([CHOSEN]));

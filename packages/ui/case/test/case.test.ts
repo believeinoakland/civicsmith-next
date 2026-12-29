@@ -279,7 +279,7 @@ test("what was found of where a person lives says that it stays covered, and wha
   const found = [
     { key: "a", what: "home_address", words: "1 A St", stands: [{ at: {}, places: [] }], inTheCase: { as: "covered" } },
   ];
-  const shown = {
+  const home = yes({
     ...{
       document: "INFO-1",
       shown: "x",
@@ -291,21 +291,12 @@ test("what was found of where a person lives says that it stays covered, and wha
       notLookedThrough: null,
     },
     ...{ checked: null, copy: null, cannot: null },
-  };
-  const home = yes(shown);
+  });
   const wanted = { standing: standing("owner"), check: beside(checked({ wants: [want] })), home };
   const open = at(wanted, { looking });
   for (const one of ["home-say", "home-unchecked", "home-no-place", "home-no-streets", "home-unheaded"])
     assert.ok(open.says(`screen.case.${one}`), one);
-  assert.ok(!open.says("screen.case.home-moved"));
-  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
-  // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-  // Whether it is such a list is said by the button that saves; where nothing can be covered, a list can't be saved.
-  assert.equal(count(open.acts, "check_home_details"), 2);
-  assert.ok(open.says("screen.case.home-lists") && open.says("screen.case.home-save-list"));
-  const large = at({ ...wanted, home: yes({ ...shown, notLookedThrough: "too_large" }) }, { looking });
-  assert.equal(count(large.acts, "check_home_details"), 1);
-  assert.ok(!large.says("screen.case.home-save-list"));
+  assert.ok(open.acts.includes("check_home_details") && !open.says("screen.case.home-moved"));
   // canon:343836 — A write over a stale base is never silently applied
   assert.ok(at(wanted, { looking: { ...looking, marks: [], over: "w" } }).says("screen.case.home-moved"));
   // What they marked and what they dropped both hold, and so does what somebody else did meanwhile.

@@ -307,10 +307,6 @@ export type CaseChecksStart = {
   readonly team: TeamReader;
   readonly jurisdiction: () => Jurisdiction;
   readonly demandKinds: DemandKindReader;
-  /** Whether a document that lists private persons, so that who they are is covered in its copy, may go into a case or
-   *  a review copy. Not until the copy is written anew, since an edited file may hold traces that nobody has found. */
-  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
-  readonly listsMayLeave: boolean;
   readonly whole: () => CallContext;
   readonly clock: Clock;
   readonly randomness: Randomness;

@@ -727,17 +727,13 @@ export type RegisterExtract = {
 };
 
 /** What a document may tell of a person that a case doesn't publish: the house number and street of their home, with the
- *  unit; their telephone number; or, in a document that lists private persons with their race, ethnicity, sex, age or
- *  the like, what tells who one of them is: a name, a full date of birth, a number by which another paper names them,
- *  whatever else. The race, the age or the like is never such, nor is an official named there for what they did. Nor is
- *  a town, a postal code or a neighborhood, the address or the number of an office or an organization, or the address
- *  of a place that is nobody's home. No member leaves any of these visible in what a case carries; but a number written
- *  as a figure is, with nothing beside it that says what it is, is not found by itself, and what tells who a listed
- *  person is never is: each may stand there unless a member covered it. */
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+ *  unit; or their telephone number. A town, a postal code and a neighborhood are not such, nor is the address or the
+ *  number of an office or an organization, or the address of a place that is nobody's home. No member leaves either
+ *  visible in what a case carries; but a number written just as a figure is, with nothing beside it that says what it
+ *  is, is not found by itself, and may stand there unless a member covered it. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-export type HomeDetail = "home_address" | "phone_number" | "listed_person";
+export type HomeDetail = "home_address" | "phone_number";
 
 /** What a copy in which something is covered leaves out besides, that nobody marked, since it could hold what is covered
  *  out of a reader's sight; as `found/redaction` tells it. */
@@ -759,17 +755,18 @@ export type LeftOutOfCopy =
   | "fonts"
   | "hidden_words";
 
-/** How a document or observation travels: whole, with its extracted text and, where it was taken from a container, that
- *  container by its digest; as a copy, by its digest, of a photo (`covered` says whether an area of it is) or of a
- *  document a member supplied; as a copy in which something of a person is covered (`covered`, each kind once), with
- *  what else it leaves out, of a document that was fetched, or that a member supplied, which is cleaned as well; not at
- *  all, only its fingerprint, origin and archived copy; for a standard whose text is not free to publish, as the
- *  passages relied on, which the legs on it quote, with how it is cited, how its text may be had, and in words how a
- *  reader comes to read it; or, for a file the team keeps of a public register, as an extract of each row a leg cites,
- *  and never whole, since the rest is nobody's evidence here. With no copy goes the original, its text or a container
- *  it came in. A photo's copy is verified by `pixels`, its `pixelsDigest`; `copy` is the digest of that file's bytes,
- *  and only informs. A cleaned copy says whether the document held nothing to clean, and then, and only then, it is the
- *  document's own file, under its own digest. */
+/** How a document or observation travels: whole, with its extracted text and, where it was taken from a container,
+ *  that container by its digest; as a copy, by its digest, of a photo (`covered` says whether an area of it is) or
+ *  of a document a member supplied, with neither the original, nor its text, nor a container either came in; as a copy in
+ *  which something of a person is covered (`covered`, each kind once), of a document that was fetched or that a member
+ *  supplied, the second cleaned as well, with what else the copy leaves out, and with neither the original nor a
+ *  container it came in; not at all, only its fingerprint, origin and archived copy; or, for a standard whose text is not
+ *  free to publish, as the passages relied on, which the legs on it quote, with how it is cited, how its text may be had,
+ *  and in words how a reader comes to read it; or, for a file the team keeps of a public register, as an extract of each
+ *  row a leg cites, and never whole, since the rest of it is nobody's evidence here. A photo's copy is verified by
+ *  `pixels`, its `pixelsDigest`; `copy` is the digest of that file's bytes, and only informs. A cleaned copy says whether
+ *  the document held nothing to clean, and then, and only then, the copy is the document's own file, under its own
+ *  digest. */
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
@@ -880,12 +877,13 @@ export type ReleasedFromHold = {
  *  source's not shown to be genuine. It states who relies on it though self-attested only, `null` where all that is
  *  asked vouches for the copy or no relied-on finding rests on it; and every release of its file from a scan hold. An
  *  archived copy given by its address is one that an archive's attestation names. A document that came from no address
- *  itself says whether it was cut from an archive file that did (`cutFromServed`): a public archive's copy of that file
- *  vouches for what was in it, and is no archived copy of the document's own. An observation is a member's own account:
- *  the first to vouch for it is the member who wrote it, credited as they chose, and it has no other author. Its
- *  `source` is `null`, or withheld where the account relays somebody who asked not to be named, with why and how they
- *  know; it then states when, and of an earlier timestamp, as a withheld source's document does, and is
- *  marked as from a withheld source. A copy's original is named by its digest here and never carried, but where it held nothing to clean.
+ *  itself says whether it was cut from an archive file that did (`cutFromServed`). A public archive's copy is then of
+ *  that file: it vouches for what was in it, and is no archived copy of the document's own. An observation is a member's own
+ *  account: the first to vouch for it is the member who wrote it, credited as they chose, and it has no other author.
+ *  Its `source` is `null`, or withheld where the account relays somebody who asked not to be named, with why and how
+ *  they know; it then states when, and of an earlier timestamp, as a withheld source's document does, and is marked as
+ *  from a withheld source. A copy's original is named by its digest here and never carried, but where it held nothing
+ *  to clean.
  *
  *  **The fingerprint** is the capture's own digest where the case carries that very file. Where it carries a copy that is
  *  not the file as it was taken in, the fingerprint is sealed (`sealedFingerprint`), and `sealed` says so: the original's
@@ -902,9 +900,10 @@ export type ReleasedFromHold = {
  *
  *  **The text** is stated only where the document travels whole or as a covered copy, since a short text is found by
  *  trying words until some give its digest. Of a document carried whole it is the document's own. Of a covered copy it is
- *  the copy's, and never the document's: the text as the team read the document, with `COVERED_MARK` where something is
- *  covered, less any part that may still hold it. Whoever checks the case finds the passages quoted there; it is not
- *  stated where one stands in a part left out, which is then neither confirmed nor denied.
+ *  the copy's, and never the document's: the text as the team read the document, a mark of one fixed length standing
+ *  where something is covered, and without any part of which it can't be told that nothing covered is left in it. It
+ *  travels with the copy, so whoever checks the case finds the passages quoted there. It is not stated where a passage
+ *  quoted stands in a part left out, which is then neither confirmed nor denied.
  *
  *  A document in which nobody looked for what may tell of a person is not carried (`home_details_unchecked`).
  *

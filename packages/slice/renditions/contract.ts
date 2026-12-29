@@ -790,7 +790,7 @@ export const readCopy: (
 
 // ---- what of a person stands in a document ----
 
-/** Something in a document that reads as a person's home address or as a telephone number: which of the two; an
+/** Something in a document that reads as a person's home address or as a telephone number: what it is taken for; an
  *  opaque key, the same for the same address or number of that document each time it is looked through; its words; and
  *  each place it stands, with what takes it out there, as a redaction names it. `places` is empty where it is shown and
  *  nothing here can take it out by itself: it was read by a machine in a picture, whose words have no place there, or
@@ -815,7 +815,7 @@ export const readCopy: (
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type PrintedDetail = {
   readonly key: string;
-  readonly what: Exclude<HomeDetail, "listed_person">;
+  readonly what: HomeDetail;
   readonly words: string;
   readonly stands: readonly { readonly at: Extent; readonly places: readonly RemovalPlace[] }[];
 };
@@ -871,9 +871,7 @@ export const printedDetails: (
   >
 > = printedDetailsImpl;
 
-/** One place to be covered, and what of a person stands there. What tells who a private person listed by race or the like
- *  is (`listed_person`) nothing here finds: a member marks each place of it, and it is covered as what they mark is. */
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+/** One place to be covered, and what of a person stands there. */
 export type ToCover = { readonly what: HomeDetail; readonly place: RemovalPlace };
 
 /** The copy of a document in which something is covered: the digest and size of its file; its format; what is covered,

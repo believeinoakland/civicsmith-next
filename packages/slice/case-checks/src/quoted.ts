@@ -53,7 +53,7 @@ export const isTyped = (chain: string | null): boolean =>
   chain !== null && (JSON.parse(chain) as readonly { readonly step?: unknown }[]).some(({ step }) => step === "typed");
 
 /** Whether words stand less often in the copy's text around a place than in the document's own: then those cited there
- *  may be what is gone, though a reader finds the same beside it, as a short number that is another's age as well. */
+ *  may be what is gone, though a reader finds the same beside it, as a short number does. */
 function standsLess(making: Making, { material }: Stated, passage: CitedPassage, units: readonly ExtractedUnit[]) {
   const { given } = making.state;
   const spaced = (text: string): string => text.replace(/\s+/g, " ").trim();

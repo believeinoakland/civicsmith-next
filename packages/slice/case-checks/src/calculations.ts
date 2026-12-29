@@ -269,17 +269,14 @@ function inputStated(
 }
 /** Whether the case shows, of a document a table was read from, all that the table tells. Of a copy in which something
  *  is covered it does where the cells of each row stand together in one line of the copy's own text, but for what the
- *  table left out itself; but not of one that lists private persons, of whom the table may tell a short number that
- *  stands in the same line as another's age or a day. Of one that still waits for something, how it will travel isn't
- *  known, and it does not. */
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
+ *  table left out itself; of one that still waits for something, how it will travel isn't known, and it does not. */
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 function showsRows(making: Making, document: Id<string>, table: TableInput): boolean {
   const travels = making.travelling.get(document);
   if (travels === undefined) return false;
   if (travels.as === "whole" || travels.as === "cleaned_copy") return true;
   if (travels.as === "photo_copy") return !travels.covered;
-  if (travels.as !== "covered_copy" || travels.covered.includes("listed_person")) return false;
+  if (travels.as !== "covered_copy") return false;
   const read = coveredText(making.state.given.renditions, making.ctx, document, travels.copy);
   if (!read.ok) return false;
   const lines = read.value.units.flatMap(({ text }) => text.split("\n"));

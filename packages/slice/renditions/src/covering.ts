@@ -22,6 +22,7 @@ import type { RemovalPlace } from "@civicsmith/intake-withholding";
 import { type Id, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
+import type { HomeDetail } from "@civicsmith/slice-case-facts";
 import type * as C from "../contract.ts";
 import { wholeFile } from "./bytes.ts";
 import { copyOf, keepFile, nameFile } from "./copies.ts";
@@ -41,12 +42,10 @@ const WHOLE: Extent = { kind: "document", ref: "document" };
 
 // ---- finding ----
 
-/** What is found by its shape. What tells who a listed person is has none, and is what a member marks. */
-type Shaped = C.PrintedDetail["what"];
 /** Something found in a text: where, and what it is taken for. */
-type Found = Stretch & { readonly what: Shaped };
+type Found = Stretch & { readonly what: HomeDetail };
 
-const AS: Readonly<Record<"phone" | "street_address", Shaped>> = {
+const AS: Readonly<Record<"phone" | "street_address", HomeDetail>> = {
   phone: "phone_number",
   street_address: "home_address",
 };
@@ -206,12 +205,12 @@ function readIn(
 }
 
 type Detail = {
-  readonly what: Shaped;
+  readonly what: HomeDetail;
   readonly words: string;
   readonly stands: { readonly at: Extent; readonly places: readonly RemovalPlace[] }[];
 };
 
-const keyOfDetail = (what: Shaped, letters: string): string => sha256(`${what}\n${letters}`);
+const keyOfDetail = (what: HomeDetail, letters: string): string => sha256(`${what}\n${letters}`);
 
 /** What was found, each address and number once with every place it stands, and what no reader could look through. */
 function gathered(
@@ -223,7 +222,7 @@ function gathered(
   unheaded: Unheaded | null = null,
 ): { readonly details: ReadonlyMap<string, Detail>; readonly unread: C.PrintedDetails["unread"] } {
   const details = new Map<string, Detail>();
-  const add = (what: Shaped, words: string, at: Extent, places: readonly Place[]): void => {
+  const add = (what: HomeDetail, words: string, at: Extent, places: readonly Place[]): void => {
     const key = keyOfDetail(what, bare(words));
     const held = details.get(key) ?? { what, words: words.replace(/\s+/g, " "), stands: [] };
     held.stands.push({ at, places: places as readonly RemovalPlace[] });

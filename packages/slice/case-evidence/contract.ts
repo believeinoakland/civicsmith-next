@@ -1073,11 +1073,10 @@ export const sayHowTheyKnow: Op<
 // ---- what of a person a document tells ----
 
 // A look through one document, for one draft: nobody looked; looked, by whom, when, over which reading and with what
-// was said of each thing found and of whether it lists private persons by race or the like; looked, but before that was
-// asked; or looked, but the document reads otherwise now. The last two count as nobody. What was left visible outlasts a
-// new look, and ends by an act that covers it again or by an expunging. What the lists of an agenda, minutes or a staff
-// report name (`intake/interpretation`) is no ground here: a street stands there unjudged, and one printed in a document
-// a case carries is found, and covered until a member says that it is no person's home.
+// was said of each thing found; or looked, but the document reads otherwise now, which counts as nobody. What was left
+// visible outlasts a new look, and ends by an act that covers it again or by an expunging. What the lists of an agenda,
+// minutes or a staff report name (`intake/interpretation`) is no ground here: a street stands there unjudged, and one
+// printed in a document a case carries is found, and covered until a member says that it is no person's home.
 
 /** How something stood when it was read, opaque: given back with the act that acknowledges it, so that nobody
  *  acknowledges other than they were shown. It is a digest under a secret of the package that shows it, over everything
@@ -1088,19 +1087,12 @@ export type AsShown = Branded<string, "AsShown">;
 // canon:343836 — A write over a stale base is never silently applied
 export type ShownMoved = "shown_moved";
 
-/** What a member says of a document: that it doesn't list private persons beside their race, ethnicity, sex, age or the
- *  like so that a reader can tell who they are, as where it lists officials alone, or gives no names; or that it does,
- *  and what tells who they are is covered, which is what they marked as `listed_person`. */
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
-export type ListsSaid = { readonly is: "none" } | { readonly is: "covered" };
-
 /** What of a person was found in one document of a case, and what the case does with it: each address and number found,
  *  by its key, with its words, the places it stands and how it stands in this case; what members marked besides, since
  *  finding them misses some; where the document shows words nobody and nothing read, which the member must look at;
  *  where figures may be telephone numbers under a heading that nothing read (`HeadingUnread` of `slice/renditions`);
  *  whether streets could be looked for at all; why the document could not be looked through, `null` where it was; who
- *  last checked it for this draft, when, and what they said of lists, `null` where nobody has as it stands, or nobody was
- *  asked of lists then, whose marks are shown all the same, to be saved anew; and the copy that would travel
+ *  last checked it for this draft and when, `null` where nobody has as it stands; and the copy that would travel
  *  (`slice/renditions`), `null` where nothing is covered or none could be made, and why. `shown` is given back with an
  *  act on it. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
@@ -1114,7 +1106,7 @@ export type HomeDetailsShown = {
   readonly unheaded: AsData<PrintedDetails["unheaded"]>;
   readonly readsStreets: boolean;
   readonly notLookedThrough: AsData<RedactRefusal["detail"]> | null;
-  readonly checked: { readonly by: Actor; readonly at: Instant; readonly lists: ListsSaid } | null;
+  readonly checked: { readonly by: Actor; readonly at: Instant } | null;
   readonly copy: AsData<CoveredCopy> | null;
   readonly cannot: AsData<CoverUnmade> | null;
 };
@@ -1136,17 +1128,13 @@ export type DetailUnknown = "detail_unknown";
  *  in a web page's menus, and no member marked its whole page, or as many areas there as such things of its kind stand
  *  there. It is marked, or said to be no person's, or the finding does without the document. */
 export type DetailUnplaced = "detail_unplaced";
-/** What is said of a list doesn't agree with what is covered: the document is said to list private persons by race or the
- *  like and nothing is marked as `listed_person`, or something is and it is said to list nobody so. No copy was made. */
-export type ListUncovered = "list_uncovered";
-/** Takes a draft, a document of its case as it was shown, which of what was found is no person's, every place to be
- *  covered that was not found, and whether it lists private persons by race or the like, which no program judges and
- *  nothing presumes, and records that this member looked through the document, making the copy in which all
+/** Takes a draft, a document of its case as it was shown, which of what was found is no person's, and every place to be
+ *  covered that was not found, and records that this member looked through the document, making the copy in which all
  *  the rest is covered; and answers how it stands. A document that nobody checked holds the case back
  *  (`home_details_check`), one in which nothing was found included, since finding them misses some. What a check says takes
  *  the place of the check before it. A document that could not be looked
  *  through, being too large or of a kind no copy is made of, is checked by a member who opened it and found nothing to
- *  cover: it then travels as it is, and a mark in it is refused, so one that is such a list can't travel. It holds for this draft, and a next
+ *  cover: it then travels as it is, and a mark in it is refused. It holds for this draft, and a next
  *  edition's is asked anew; a case already prepared with another copy is void. The document is not changed, and what one
  *  project covers in it is told to no other. Admitted to a session of a member who has joined the project and holds
  *  contribute. Rung: reversible. */
@@ -1159,7 +1147,6 @@ export const checkHomeDetails: Op<
     readonly shown: string;
     readonly notPersonal: readonly string[];
     readonly marked: readonly ToCover[];
-    readonly lists: ListsSaid;
   },
   HomeDetailsShown,
   | ArgumentsMalformed
@@ -1173,7 +1160,6 @@ export const checkHomeDetails: Op<
   | ShownMoved
   | DetailUnknown
   | DetailUnplaced
-  | ListUncovered
   | CoverRefused
   | FilesUnavailable,
   "authored"

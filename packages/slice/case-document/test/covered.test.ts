@@ -46,18 +46,16 @@ const resting = (over: object = {}): CaseDocument => {
   return caseOf({ chain, materials: [...caseOf().materials, { ...LETTER, ...over } as Material] });
 };
 
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 test("a covered copy is read back with what it covers, and a reader is told of it", () => {
   const doc = resting();
   assert.deepEqual(readCaseDocument(writeCaseDocument(doc)), { ok: true, value: doc });
   const page = writeCaseDocument(
-    resting({ travels: { ...covered, covered: ["phone_number", "listed_person"], leftOut: ["links", "fonts"] } }),
+    resting({ travels: { ...covered, covered: ["phone_number"], leftOut: ["links", "fonts"] } }),
   );
   for (const key of [
     "travels.covered_copy",
     "copy.covered.phone_number",
-    "copy.covered.listed_person",
     "copy.left_out",
     "copy.own_text",
     "label.fingerprint_sealed",

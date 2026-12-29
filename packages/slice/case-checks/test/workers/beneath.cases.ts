@@ -11,7 +11,6 @@ import {
   type RecipeCalculation,
   readCalculationInput,
 } from "@civicsmith/slice-case-facts";
-import { draftFor } from "@civicsmith/slice-review-copies";
 import {
   addWorkbook,
   exportCalculation,
@@ -20,13 +19,10 @@ import {
   recordSecondCheck,
 } from "@civicsmith/substrate-analysis";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { TIPS, value, type World } from "@civicsmith/world";
+import { value, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
-import { reviewCopiesOf } from "@civicsmith/world-drafts";
-import { composerOf } from "../../src/composer.ts";
-import type { State } from "../../src/state.ts";
 import { calculated, column, composed, drafted, finding, judged, pause, period, sheet, wants } from "./support.ts";
-import { checksOf, evidenceOf, slotsOf, world } from "./world.ts";
+import { evidenceOf, world } from "./world.ts";
 
 /** The one calculation of a case whose finding rests on it. */
 async function statedOf(
@@ -159,53 +155,24 @@ export const Cases = casesObject({
       );
     },
 
-  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
-  "a short number that names a listed person is told by no table and no quote, though it stands beside as another's age":
+  // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+  "a house number covered in a cell of its own is told by no quote, though the same stands beside as an age":
     async (state, env) => {
       const w = world(state, env);
-      const columns = [column("number"), column("race"), column("age"), column("ward")];
-      const listed = await sheet(w, "fees.csv", columns, ["7,Black,47,1", "1,white,12,7"]);
+      const columns = [column("number"), column("pays"), column("age"), column("ward")];
+      const fees = await sheet(w, "fees.csv", columns, ["7,rent,47,1", "1,lease,12,7"]);
       const cell = (range: string) => ({ kind: "sheet-range", ref: `csv!${range}`, sheet: "csv", range });
-      const marked = [{ what: "listed_person", place: { at: "extent", extent: cell("A2:A3") } }] as never;
-      const steps = [{ as: "count", op: "count", from: "listed" }];
-      const recipe = { method: "bio-calc/2", inputs: [{ name: "listed", kind: "table" }], steps, output: "count" };
-      const calculation = await calculated(w, { inputs: [{ name: "listed", ref: listed.ref }], recipe });
-      const { one } = await statedOf(w, calculation, [listed.document], { marked });
-      assert.notEqual(one.inputs[0]?.carried, true);
+      const marked = [{ what: "home_address", place: { at: "extent", extent: cell("A2:A3") } }] as never;
 
       const quoting = async (range: string) => {
-        const rests = [{ document: listed.document, place: cell(range) }] as never;
-        const made = await composed(w, await drafted(w, [await finding(w, rests)], [listed.document], { marked }));
+        const rests = [{ document: fees.document, place: cell(range) }] as never;
+        const made = await composed(w, await drafted(w, [await finding(w, rests)], [fees.document], { marked }));
         const legs = made.evidence.facts.chain?.[0]?.legs ?? [];
         return [wants(made).includes("cited_again"), legs.flatMap((leg) => ("passages" in leg ? leg.passages : []))];
       };
       assert.deepEqual(await quoting("A2:A2"), [true, []]);
       const [isAgain, told] = await quoting("B2:D2");
       assert.deepEqual([isAgain, (told as readonly { quoted: string }[]).length], [false, 1]);
-    },
-
-  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
-  "until a list of private persons may leave, a case that rests on one waits, also under a supporting finding, and no copy of its draft is drawn":
-    async (state, env) => {
-      const w = world(state, env);
-      const listed = await sheet(w, "fees.csv", [column("number"), column("race")], ["7,Black", "1,white"]);
-      const cell = (range: string) => ({ kind: "sheet-range", ref: `csv!${range}`, sheet: "csv", range });
-      const marked = [{ what: "listed_person", place: { at: "extent", extent: cell("A2:A3") } }] as never;
-      const rests = [{ document: listed.document, place: cell("B2:B2") }] as never;
-      const draft = await drafted(w, [await finding(w, rests)], [listed.document], { marked });
-      const drawn = async () => {
-        const { draft: whole } = value(draftFor(reviewCopiesOf(w), await w.as("ann"), TIPS, draft));
-        const made = await composerOf(checksOf(w) as unknown as State).compose(await w.as("ann"), whole);
-        return made.ok ? "drawn" : made.code;
-      };
-      assert.deepEqual([wants(await composed(w, draft)).includes("list_waits"), await drawn()], [false, "drawn"]);
-      slotsOf(w).listsMayLeave = false;
-      const { wants: wanted, evidence } = await composed(w, draft);
-      assert.deepEqual(
-        wanted.filter(({ want }) => want === "list_waits"),
-        [{ want: "list_waits", document: listed.document, told: "readers" }],
-      );
-      assert.deepEqual([evidence.facts.materials, await drawn()], [null, "list_waits"]);
     },
 
   // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file

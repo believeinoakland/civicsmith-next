@@ -34,7 +34,6 @@ const FILES: Readonly<Record<string, readonly [Uint8Array, string | null]>> = {
 const spaced = (text: string): string => ` ${[...text.matchAll(/[\p{L}\p{N}]+/gu)].join(" ")} `;
 
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
 for (const [format, [file, declaredType]] of Object.entries(FILES))
   test(`no word of a covered place stands in the text of its copy: ${format}`, async () => {
     // Each passage, and each longer word by itself, with every place it stands at.

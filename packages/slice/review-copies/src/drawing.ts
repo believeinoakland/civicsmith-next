@@ -150,17 +150,17 @@ export async function draw(shelf: Shelf, ctx: CallContext, id: C.DraftWhole["dra
   if (composer === null || held === null || had?.epoch !== count) return false;
   const began = positionsNow(shelf, had);
   const made = await composed(composer, ctx, wholeOf(shelf, held));
-  const text = made === null || typeof made === "string" ? null : keyOf(made);
+  const text = made === null || made === "too_large" ? null : keyOf(made);
   const isTooLarge = made === "too_large" || (text !== null && isPast(made));
   return shelf.write(ctx.caller, (tx) => {
     if (drawnRow(shelf, id)?.epoch !== count) return false;
-    const state = isTooLarge ? "too_large" : made === "list_waits" ? made : text === null ? "none" : "drawn";
+    const state = isTooLarge ? "too_large" : text === null ? "none" : "drawn";
     clear(tx, shelf, id);
     runIn(
       tx,
       sql`UPDATE ${DRAWN} SET state = ${state}, stood = ${editionKey(held.stands)}, sight = ${ctx.caller}, at = ${shelf.state.instant()}, gone = ${began.gone}, told = ${began.told}, asked = ${began.asked}, again = NULL WHERE project = ${shelf.project} AND draft = ${id}`,
     );
-    if (state !== "drawn" || made === null || typeof made === "string") return false;
+    if (state !== "drawn" || made === null || made === "too_large") return false;
     putText(tx, shelf, DRAWN_WORDS, id, text);
     for (const { key, inquiry } of made.evidence.facts.chain ?? [])
       runIn(
@@ -176,11 +176,10 @@ async function composed(
   composer: C.DraftComposer,
   ctx: CallContext,
   whole: C.DraftWhole,
-): Promise<Kept | "too_large" | "list_waits" | null> {
+): Promise<Kept | "too_large" | null> {
   try {
     const made = await composer.compose(ctx, whole);
     if (made.ok) return made.value;
-    if (made.code === "list_waits") return made.code;
     return made.code === "composed_too_large" ? "too_large" : null;
   } catch {
     // The member's words are kept by now, so the act is answered, and says that nothing was drawn.
@@ -189,8 +188,8 @@ async function composed(
 }
 
 /** Whether evidence is larger than a case document may be. */
-const isPast = (made: Kept | string | null): boolean =>
-  made !== null && typeof made !== "string" && utf8(keyOf(made.evidence)).length > CASE_LIMITS.documentBytes;
+const isPast = (made: Kept | "too_large" | null): boolean =>
+  made !== null && made !== "too_large" && utf8(keyOf(made.evidence)).length > CASE_LIMITS.documentBytes;
 
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 export const drawRun: RunOf<typeof C.drawCopy> = async (state, ctx, args) => {
@@ -235,7 +234,7 @@ export function stillStands(state: CopiesState, rests: JsonValue): boolean | nul
 export function standingEvidence(shelf: Shelf, { draft, stands }: Standing): Evidence {
   const row = drawnRow(shelf, draft);
   const epoch = Number(row?.epoch ?? 0);
-  const none = (why: (C.Drawn & { readonly drawn: false })["why"], clearedAt: Instant | null = null): Evidence => ({
+  const none = (why: "not_drawn" | "no_longer_shown" | "too_large", clearedAt: Instant | null = null): Evidence => ({
     epoch,
     drawn: { drawn: false, why },
     kept: null,
@@ -244,7 +243,7 @@ export function standingEvidence(shelf: Shelf, { draft, stands }: Standing): Evi
   });
   if (row === null || row.state === "none" || shelf.state.composer === null) return none("not_drawn");
   if (row.stood !== editionKey(stands)) return none("not_drawn");
-  if (row.state === "too_large" || row.state === "list_waits") return none(row.state);
+  if (row.state === "too_large") return none("too_large");
   if (row.state === "gone") return none("no_longer_shown", String(row.at) as Instant);
   const kept = keptOf(shelf, draft);
   if (kept === null) return none("not_drawn");

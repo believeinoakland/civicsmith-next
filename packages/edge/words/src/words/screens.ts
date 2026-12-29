@@ -4628,7 +4628,7 @@ export const SCREEN_WORDS = {
   "screen.document.photo-or": { en: "Or" },
   "screen.document.photo-picture": { en: "The photo as it was taken" },
   "screen.document.photo-says": {
-    en: "If a case relies on this photo, a copy travels with it in which these areas are covered. If it shows a list of private persons by race, sex, age or the like, mark as a person what tells who each of them is. The photo itself stays with your team as it was taken.",
+    en: "If a case relies on this photo, a copy travels with it in which these areas are covered. The photo itself stays with your team as it was taken.",
   },
   "screen.document.photo-unmarked": { en: "Nobody has marked this photo yet." },
   "screen.document.photo-withdrawn": { en: "{member} took this mark off:" },
@@ -11836,9 +11836,7 @@ export const SCREEN_WORDS = {
   },
   "screen.case.ready-more": { en: "There are more documents to ask for." },
   "screen.case.ready-first": { en: "Ask once more before anybody relies on it without this." },
-  "screen.case.home-open": {
-    en: "Look for where a person lives, a telephone number, or a list of people by race, sex, age or the like",
-  },
+  "screen.case.home-open": { en: "Look for where a person lives, or a telephone number" },
   "screen.case.home-open-means": {
     en: "Opens what was found in this document, and lets you say what is to be covered.",
   },
@@ -11846,19 +11844,8 @@ export const SCREEN_WORDS = {
   "screen.case.home-close-means": { en: "Closes this without saving anything." },
   "screen.case.home-of": { en: "In" },
   "screen.case.home-say": {
-    en: "A published case never shows where a person lives or their telephone number. All that was found is covered unless you say that it is nobody's. The search misses some, so open the document and look through it yourself before you save. A list of private persons by race, sex, age or the like is not looked for at all: only you can tell.",
+    en: "A published case never shows where a person lives or their telephone number. All that was found is covered unless you say that it is nobody's. The search misses some, so open the document and look through it yourself before you save.",
   },
-  "screen.case.home-lists": {
-    en: "Does this document list private persons with their race, ethnicity, sex, age or the like, in a way that shows who they are?",
-  },
-  "screen.case.home-lists-cover": {
-    en: "If it does, cover the names and whatever else tells who they are, also a number by which another paper names them. Leave the race, sex or age readable, and officials named for what they did.",
-  },
-  "screen.case.home-lists-without": {
-    en: "If it does, the case has to do without it, since nothing in it can be covered.",
-  },
-  "screen.case.home-save-no-list": { en: "Save: it doesn't" },
-  "screen.case.home-save-list": { en: "Save: it does, and that is covered" },
   "screen.case.home-unchecked": { en: "No member has looked through it yet as it stands." },
   "screen.case.home-checked": { en: "Last looked through" },
   "screen.case.home-none": { en: "Nothing was found. Look through it yourself all the same." },
@@ -12234,7 +12221,7 @@ export const SCREEN_WORDS = {
   },
   "screen.publish.photos-none": { en: "This case carries no photo." },
   "screen.publish.photos-say": {
-    en: "Mark anyone in a photo who is not part of a finding, and any license plate. If the photo shows a list of private persons by race, sex, age or the like, mark as a person what tells who each of them is. City staff at work are covered only with a reason. The public copy shows these places covered and leaves out the camera's details. Your team keeps the photo as it was taken. No AI looks at the photos.",
+    en: "Mark anyone in a photo who is not part of a finding, and any license plate. City staff at work are covered only with a reason. The public copy shows these places covered and leaves out the camera's details. Your team keeps the photo as it was taken. No AI looks at the photos.",
   },
   "screen.publish.photos-untold": { en: "Not every document of the case could be read, so there may be more photos." },
   "screen.publish.prepare-again": { en: "Prepare it again" },

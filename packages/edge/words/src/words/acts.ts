@@ -477,7 +477,7 @@ export const ACTS = {
   ],
   check_home_details: [
     "Save what is covered",
-    "The case holds a copy of this document in which everything you left covered is gone, also what tells who listed private persons are. The document itself stays as it is.",
+    "The case holds a copy of this document in which everything you left covered is gone. The document itself stays as it is.",
   ],
   prepare_case: [
     "Prepare this case",

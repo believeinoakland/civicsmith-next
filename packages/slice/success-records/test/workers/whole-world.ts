@@ -180,7 +180,6 @@ export const checksOf = starter("slice-case-checks", (w) => {
   );
   const checking = value(
     startCaseChecks({
-      listsMayLeave: true,
       cover: authority.cover,
       store: own.store,
       ops: own.ops,
