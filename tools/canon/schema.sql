@@ -228,7 +228,7 @@ CREATE TABLE IF NOT EXISTS ai_answer (
   at       TEXT NOT NULL,
   UNIQUE (run, item)
 );
-CREATE INDEX IF NOT EXISTS ai_answer_test ON ai_answer(test, version, model, protocol);
+CREATE INDEX IF NOT EXISTS ai_answer_test ON ai_answer(test, version, model, protocol, item, at, id);
 CREATE TRIGGER IF NOT EXISTS ai_answer_kept BEFORE UPDATE ON ai_answer BEGIN SELECT RAISE(ABORT, 'an answer is never changed'); END;
 CREATE TRIGGER IF NOT EXISTS ai_answer_stays BEFORE DELETE ON ai_answer BEGIN SELECT RAISE(ABORT, 'an answer is never removed'); END;
 
@@ -254,9 +254,9 @@ CREATE TABLE IF NOT EXISTS ai_history (      -- counts from before the store, im
   at       TEXT NOT NULL,
   PRIMARY KEY (test, model, protocol)
 );
-CREATE VIEW IF NOT EXISTS ai_count AS        -- how many answers count, by test, version, model and protocol
+CREATE VIEW IF NOT EXISTS ai_count AS        -- how many items have an answer, by test, version, model and protocol
   SELECT test, version, model, protocol, SUM(n) AS n FROM (
-    SELECT test, version, model, protocol, COUNT(*) AS n FROM ai_answer GROUP BY test, version, model, protocol
+    SELECT test, version, model, protocol, COUNT(DISTINCT item) AS n FROM ai_answer GROUP BY test, version, model, protocol
     UNION ALL SELECT test, version, model, protocol, items FROM ai_history WHERE version IS NOT NULL)
   GROUP BY test, version, model, protocol;
 

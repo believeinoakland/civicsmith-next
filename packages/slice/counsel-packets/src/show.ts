@@ -23,6 +23,7 @@ import { type Eyes, Eyes as EyesOf, type Pin, pinsOf, type Why } from "./eyes.ts
 import { actsIn, determinationsIn, PACKET_MAX } from "./judge.ts";
 import { deadlinesOf, organizationsOf } from "./profile.ts";
 import { inSession, orderAfter, type PacketRow, positionAt, SLOTS, type State, type VersionRow } from "./state.ts";
+import { statesOf } from "./stated.ts";
 import { PACKET, VERSION } from "./tables.ts";
 import { accept, keyOf, limitOf, must, refuse, refuseAt, utf8 } from "./values.ts";
 
@@ -105,7 +106,8 @@ async function holdsOf(
       went.push(act.removed);
       for (const { inForce, binds, rows } of norms)
         went.push(inForce?.removed, binds?.removed, ...rows.map(({ removed }) => removed));
-      matters.push({ determination, standing, rests, norms: norms.map(({ norm }) => norm) });
+      const states = statesOf(state, ctx, shown.value);
+      matters.push({ determination, standing, rests, norms: norms.map(({ norm }) => norm), states });
     } else if (named.is === "question") {
       const question = eyes.question(named.question);
       if (question === null) return null;
@@ -165,6 +167,9 @@ async function holdsOf(
     brief = { template, version, words: says, blanks };
   }
 
+  const isStatementWithheld = matters.some(
+    (one) => "states" in one && one.states.some(({ why }) => why === "withheld"),
+  );
   return {
     ...{ matters, challenged, pressure, chronology, exhibits, standard },
     norms: norms.map((norm) => ({
@@ -174,7 +179,8 @@ async function holdsOf(
     ...{ theories, deadlines: deadlinesOf(state, ctx, one.side, action?.kind ?? null, determinations) },
     ...{ stake: action?.stake ?? null, discloses, brief },
     organizations: organizationsOf(state, one.side, action?.kind ?? null),
-    ...{ removed: notesOf(went), gone: isGone, withheld: withheld || isExhibitWithheld || isBlankWithheld },
+    ...{ removed: notesOf(went), gone: isGone },
+    withheld: withheld || isExhibitWithheld || isBlankWithheld || isStatementWithheld,
   } as Holds;
 }
 
@@ -327,7 +333,7 @@ const restsOutside = (rests: RestsOn): object => {
   return { ...rests, work: { team, case: of, edition, shown, says, acceptedAt: accepted.at } };
 };
 /** What the file of a version says: all that is read of it, but how it read, which is for an act over it, what is told of
- *  removals and why a blank has no value, which are that call's, the proposals, and any member: who takes it out says
+ *  removals and why a blank has no value or a norm no statement, which are that call's, the proposals, and any member: who takes it out says
  *  how they are credited, and nobody else was asked. */
 function outsideOf(shown: C.PacketShown, holds: Holds): object {
   const { brief } = holds;
@@ -337,7 +343,15 @@ function outsideOf(shown: C.PacketShown, holds: Holds): object {
     ...head,
     holds: {
       ...said,
-      matters: said.matters.map((one) => ("rests" in one ? { ...one, rests: one.rests.map(restsOutside) } : one)),
+      matters: said.matters.map((one) =>
+        "rests" in one
+          ? {
+              ...one,
+              rests: one.rests.map(restsOutside),
+              states: one.states.map(({ why: _why, ...stated }) => stated),
+            }
+          : one,
+      ),
       challenged: said.challenged.map((one) => ({ ...one, findings: one.findings.map(restsOutside) })),
       theories: said.theories.map(({ by: _wrote, proposal: _from, ...theory }) => theory),
       brief:
@@ -374,7 +388,8 @@ function stillWhole(
 }
 
 /** Whether what a version was read from has changed while that was waited for: words of the packet expunged, its action
- *  written anew, a thing it pins gone, or its briefing filled otherwise. `late` is the briefing as it is now. */
+ *  written anew, a thing it pins gone, Civicsmith's statement another, or its briefing filled otherwise. `late` is the
+ *  briefing as it is now. */
 function isRewritten(before: Eyes, now: Eyes, known: Known, shown: C.PacketShown, late: Briefing) {
   const { packet } = known;
   const made = before.made(known.versions);
@@ -386,6 +401,11 @@ function isRewritten(before: Eyes, now: Eyes, known: Known, shown: C.PacketShown
     now.state.readAs(packet.packet, shown.version) !== shown.seen ||
     (action !== null && JSON.stringify(before.action(action)) !== JSON.stringify(now.action(action))) ||
     (late !== null && brief !== null && "blanks" in brief && filled(late) !== filled(brief)) ||
+    (shown.holds?.matters ?? []).some((matter) => {
+      if (!("states" in matter)) return false;
+      const held = now.determination(matter.determination);
+      return held === null || keyOf(statesOf(now.state, now.ctx, held)) !== keyOf(matter.states);
+    }) ||
     pinsOf(now.state, packet.packet, shown.version).some((pin) => before.sees(pin, made) !== now.sees(pin, made))
   );
 }

@@ -2,7 +2,7 @@
 
 As of 29 December 2026, 11:30 UTC, by Port #30 (`session_012hdw2TyovgHuAsG25wkDvf`, depth 24), for **Port #31**. **This is one page, replaced whole each time;** never add a second "Now" section. It carries where the work stands and the queue, and no rule of process (488).
 
-**Bob's word for the work,** typed to Port #30 on 29 December 2026, 02:27 UTC: "continue Civicsmith development, including the porting process and addressing the many notices that have built up since the last Port session ran." He is away since later that morning (item [1138](rulings/1138.md)): questions wait in the viewer, and the work that doesn't hang on one goes on.
+**Bob's word for the work,** typed to Port #30 on 29 December 2026, 02:27 UTC: "Under the guidelines provided in your last prompt, continue Civicsmith development, including the porting process and addressing the many notices that have built up since the last Port session ran." He is away since later that morning (item [1138](rulings/1138.md)): questions wait in the viewer, and the work that doesn't hang on one goes on.
 
 **Everything needed is on GitHub:** the branches named here, and the notes on `claude/p30-scratch`: `runs/` below is its folder `scratch/p30/runs/`, `units/` is `scratch/p30/units/units/`. What happened, newest last: `runs/todo-p30.md` (hours UTC); where it is newer than this page it governs. Read each head again with `git ls-remote origin 'refs/heads/claude/*'`. A path under `/home/user` or `/tmp` in the notes is of a container you can't see.
 
@@ -69,13 +69,13 @@ It can begin the moment 6b-2 is on `main`. `app/plane` gives `cases` (`CasesStat
 | **6,** an AI account's matters in the queue | `nw7g5vgd9`, by `runs/notes/design-nw7g5vgd9.md`, its point 2 alone. After 6b-2, since both change `app/plane` |
 | **15,** a timestamp held over an archive | `n7jbxzpjs`. A design first; it stands in the main line, anywhere among 10 to 14 |
 
-**The second session's:** notices units 1, 2, 3, 4 and 7, `close-now.md`, and Port B's repairs, all on `main`; what it left is in [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md). Unit 5 came in with 1162. **What that page leaves to us:** a case can say "Fell due" of a duty that ended with its law (notices of 1152 on `slice/case-checks`, `slice/action-dates`, `ui/subjects`); `nbxh6a7e9` (`ui/subjects` has no button for the assistant's work in analysis). **In no unit:** `n7bb45kqx` (`substrate/calendar`), `nfzahd6gp` (`substrate/obligations`), `ng2cn4z21` (`slice/norm-answers`), `n25qmzy15` (`slice/success-records`; look whether 6b-2 met it).
+**The second session's:** notices units 1, 2, 3, 4 and 7, `close-now.md`, and Port B's repairs, all on `main`; what it left is in [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md). Unit 5 came in with 1162. **What that page leaves to us:** the notices of 1152 on `slice/action-dates` (those on `slice/case-checks` and `ui/subjects` are closed by 1192, item [1162](rulings/1162.md)); `nbxh6a7e9` (`ui/subjects` has no button for the assistant's work in analysis). **In no unit:** `n7bb45kqx` (`substrate/calendar`), `nfzahd6gp` (`substrate/obligations`), `ng2cn4z21` (`slice/norm-answers`), `n25qmzy15` (`slice/success-records`; look whether 6b-2 met it).
 
 **Some 150 are newer than the plan** (02:45 UTC) and in none of its pages. A worker sorts them beside the first unit, into these units or units of their own, as `units/notices/plan.md` did the rest. Why others stay open: `units/notices/others.md`.
 
 ### 4. The rest of the rebuild
 
-This and the chain after it wait for Bob's word. Ask him for it in the viewer in good time, before the notices units run out; nobody has yet.
+This and the chain after it follow the open notices, one after another, with no further word from Bob (item [1160](rulings/1160.md), reading 2).
 
 | Unit | What to know | Waits for |
 |---|---|---|
@@ -89,7 +89,7 @@ Still owed by [`br-10e.md`](../engineering/slices/port/owed/br-10e.md): a questi
 
 ### 5. Then the chain
 
-Each once Bob has given his word and the one before is on `main`; **each must take the rebuild in**: where it reads an outcome that a member gave, or lets a member word a breach, it takes Civicsmith's statement.
+Each once the one before is on `main`; **each must take the rebuild in**: where it reads an outcome that a member gave, or lets a member word a breach, it takes Civicsmith's statement.
 
 | | Read first, and settle | Closes |
 |---|---|---|
@@ -125,10 +125,10 @@ The decisions of Ports #23 to #29 stand in the rulings up to [1082](rulings/1082
 
 ## Holds
 
-- **The two on publishing,** at the head of "What is left".
-- **No AI is asked,** of any provider, until Bob says so (item [1135](rulings/1135.md)).
+- **The three on publishing,** at the head of "What is left".
+- **No AI is asked,** of any provider (item [1135](rulings/1135.md): "So stop testing until the AI tests have themselves been fully tested and debugged, and corrected.").
 - **Who says that a rule was broken** (items [990](rulings/990.md), [991](rulings/991.md), [995](rulings/995.md)): the evidence decides, and Civicsmith states what it shows; never a member, and it is never written that Civicsmith or a list decides.
-- **A proposed determination** (items [1125](rulings/1125.md), [1127](rulings/1127.md), and [1158](rulings/1158.md) for that of a law's spirit), **poor pages and tables read by AIs** (items [1120](rulings/1120.md), [1122](rulings/1122.md)) and **the report of a fault** (item [1113](rulings/1113.md)) aren't begun without his word. Nothing is built that rules them out.
+- **A proposed determination** (items [1125](rulings/1125.md), [1127](rulings/1127.md), and [1158](rulings/1158.md) for that of a law's spirit) and **poor pages and tables read by AIs** (items [1120](rulings/1120.md), [1122](rulings/1122.md)) have no unit and no place in the order yet: Arch gives them one. **The report of a fault** is built just before the first general release (item [1113](rulings/1113.md)). Nothing is built that rules them out.
 - **No list is shipped as it stands:** the twelve are drafts that no person has checked ([1049](rulings/1049.md)).
 - **Court orders** (items [727](rulings/727.md), [731](rulings/731.md)): nothing new is built to remove, withhold or destroy something because a court orders it. One document that is illegal to possess can still be destroyed in a published case (item [772](rulings/772.md)).
 - **Nothing removes a whole follow, watch, request or sweep** (item [716](rulings/716.md)), nor a whole import from a register (item [799](rulings/799.md)).
@@ -137,14 +137,11 @@ The decisions of Ports #23 to #29 stand in the rulings up to [1082](rulings/1082
 
 ## With Bob
 
-Open in the viewer at 11:25 UTC, nine: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs questions`. The text of each says what is done meanwhile.
+Open in the viewer: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs questions`. The text of each says what is done meanwhile.
 
 | Question | On | Whose |
 |---|---|---|
 | `qy8bfg5vf` | `6mfsp9`: may a case name a private person beside the row in which their name is covered? Before part 3a of notices unit 10 | ours |
-| `qfavkzxx0` | `sjx0qb`: may `slice/plans` and `slice/plan-replies` begin? | Port B's |
-| `q5h88f6cz` | `rhk8yx`: should a new administrator first choose a new password? | Port B's |
-| `qt7s6ad5c` | `173kb6`: does the city's name alone make a private document bear on a question? | Arch's |
 | `qn1hy44mq`, `qa5kzyye6`, `q0tgn2xzp` | the assistant's words, and the tests of AI models | Arch's |
 
 - **Only he can do:** allow `www.calhr.ca.gov` and `grandjury.acgov.org` in the environment's network settings (item [1104](rulings/1104.md); then `nnnrew9xp` is a small job); and [`OWED.md`](../engineering/slices/port/OWED.md), "Only Bob can do".
@@ -156,7 +153,7 @@ Open in the viewer at 11:25 UTC, nine: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy n
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Arch alone numbers them, from the pull requests' descriptions; the newest on `main` is 1155 |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Arch alone numbers them, from the pull requests' descriptions; the newest on `main` is 1162 |
 | What is owed; the job of each open flaw | [`OWED.md`](../engineering/slices/port/OWED.md) and the pages in `port/owed/`; [`faults-now.md`](../engineering/slices/port/faults-now.md), section 8 |
 | How a contract, a package and a unit are made | [`RULES.md`](../engineering/slices/contracts/RULES.md); [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
 | **To take the runs over** | From `claude/p30-scratch`, never merged. (1) Under your own scratchpad `S`, put what stands in `scratch/p30/` into `S/p18`, but the contents of its `units/` straight into `S/p19`; so the units' notes stand in `S/p19/units/`. (2) In the `.json`, `.py`, `.md`, `.sh`, `.txt` and `.mjs` files, but not in the lists `todo-*.md`, replace with `sed` `/tmp/claude-0/s/588362464076/scratchpad` by `S`, and `session_012hdw2TyovgHuAsG25wkDvf` by your session's id. (3) In `runs/save.sh` change p30 and "Port #30" to your number, and in `runs/worker.md` "Port #30"; begin your own list, `todo-p31.md`. (4) Bring the first paragraph of `runs/later.md` up to `main`: every worker is sent to it |
@@ -168,4 +165,4 @@ Open in the viewer at 11:25 UTC, nine: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy n
 | The limit on whole checks | `runs/pnpm-limit-p24.sh`: copy it to `/root/.local/bin/pnpm`, executable, with the real pnpm in its line `R=` |
 | Bob's two private pages | Port state, slug `69a1e05e-cf29-4a3a-99bf-0dfa51148fac`; the AI model map, slug `f4c0fa5b-7363-4d4e-a7f7-437e2b126d91`. How each is updated: `units/pages/left.md`, and [`port-state-notes.md`](port-state-notes.md) |
 | Arch, the discussion session | Arch #28, `session_012hdw2VEsojacmTEZnN62Ti`, or whom [`ARCH-HANDOFF.md`](ARCH-HANDOFF.md) names after it. It numbers decisions, folds, and orders the merges |
-| The second session | Port B #10 (`session_012hdw2V9yPUx14YRWPPheyQ`) has stopped, with nothing left that it may begin before Bob answers `qfavkzxx0`. You never write to it or to its successor; what one needs of the other goes through Arch |
+| The second session | Port B #11 goes on from Port B #10, with `slice/plans` first. You never write to it or to its successor; what one needs of the other goes through Arch |
