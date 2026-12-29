@@ -1,0 +1,139 @@
+diff --git a/packages/kernel/work/contract.ts b/packages/kernel/work/contract.ts
+index 5c07cd7b8..804ee4464 100644
+--- a/packages/kernel/work/contract.ts
++++ b/packages/kernel/work/contract.ts
+@@ -4,6 +4,22 @@
+ // starting a run, and the route that does the work sends the result to the receiving op through the door, as its own
+ // caller. Work holds no table and keeps no state that changes after startup:
+ // a request lives in the route that took it.
++//
++// Rule: what becomes of a proposal. Each package that receives proposals keeps this for its own:
++//
++//   it stands   a member's act                 then
++//   open        takes it up                    taken up, once and for good
++//   open        sets it aside                  set aside, with who, when and why
++//   set aside   takes it up                    taken up, as an open one is; that it had been set aside, with who, when
++//                                              and why, stays kept beside who took it up
++//   set aside   sets it aside                  refused as one not held: the first setting aside stays
++//   taken up    either                         refused as one not held
++//
++// Nothing puts one that was set aside back among the open: whoever wants it takes it up. What refuses the taking up of
++// an open one refuses this alike, and it is judged anew as it is taken up: what it rests on may have changed. Once what
++// it rests on is expunged or out of the caller's sight, it is as one not held. Of two members who take one up at once,
++// the first written holds; that another set it aside a moment before keeps nobody from taking it up. One set aside
++// counts for nothing: nothing rests on it, counts it among what is open, or takes its words.
+ 
+ import type { Branded, Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+ import type {
+@@ -20,6 +36,7 @@ import {
+   openProposalsShape as openProposalsShapeImpl,
+   parseAcceptance as parseAcceptanceImpl,
+   parseOpenProposalsAsked as parseOpenProposalsAskedImpl,
++  parseProposalsAsked as parseProposalsAskedImpl,
+   parseProposed as parseProposedImpl,
+   parseSettingAside as parseSettingAsideImpl,
+   proposedShape as proposedShapeImpl,
+@@ -115,10 +132,27 @@ export type OpenProposalsAsked = {
+   readonly limit: number;
+ };
+ 
+-/** A proposal held and not yet decided, as its package answers it: its id, which its acceptance names; the request it
+- *  answers, or `null`; what it proposes, as sent; who proposed it; whether it is machine work; and when. Each receiving
+- *  package that holds more than one proposal of a thing offers a look answering these, only to a caller who may see
+- *  everything the proposal names: by it a member finds what a request brought. */
++/** What is asked of a receiving package's read of its proposals: as of the open ones; with `aside`, those that members
++ *  set aside in place of the open ones, each with its `aside`; and with `about`, 1 to 200 ids of projects and
++ *  questions, only those made in or for one of these projects, or on one of these questions. The open ones and those
++ *  set aside are never answered together, so that what was set aside is always told apart. A receiving package's one
++ *  read answers both, and by `about` a project's list of what was set aside is gathered from all of them. An id that
++ *  names nothing the caller may see finds nothing, and isn't told. */
++// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
++// canon:yw3b6b — A hidden project answers as an id that names nothing
++export type ProposalsAsked = OpenProposalsAsked & {
++  readonly aside?: boolean;
++  readonly about?: readonly string[] | null;
++};
++
++/** Who set a proposal aside, when, and the reason they gave or `null`. */
++export type SetAside = Omit<ProposalSetAside, "proposal">;
++
++/** A proposal held and not taken up, as its package answers it: its id, which its acceptance names; the request it
++ *  answers, or `null`; what it proposes, as sent; who proposed it; whether it is machine work; and when; and, of one
++ *  set aside alone, `aside`. Each receiving package that holds more than one proposal of a thing offers a look
++ *  answering these, only to a caller who may see everything the proposal names: by it a member finds what a request
++ *  brought, and what was set aside. */
+ // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+ // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+ export type OpenProposal<P extends JsonValue> = {
+@@ -128,6 +162,7 @@ export type OpenProposal<P extends JsonValue> = {
+   readonly by: CallContext["caller"];
+   readonly machine: boolean;
+   readonly at: Instant;
++  readonly aside?: SetAside;
+ };
+ 
+ /** Takes what a read of open proposals was sent, as its parser, and returns it, or refuses it: ids in the form work
+@@ -135,7 +170,14 @@ export type OpenProposal<P extends JsonValue> = {
+ export const parseOpenProposalsAsked: (input: unknown) => Outcome<OpenProposalsAsked, ArgumentsMalformed> =
+   parseOpenProposalsAskedImpl;
+ 
+-/** What a read of open proposals tells a model of its arguments, as `parseOpenProposalsAsked` takes them. */
++/** Takes what a read of proposals was sent, as its parser, and returns it, `aside` being `false` and `about` `null`
++ *  where they were left out; or refuses it, as `parseOpenProposalsAsked` does. That one refuses both, so a package that
++ *  answers no proposals set aside is never taken to have none. */
++export const parseProposalsAsked: (input: unknown) => Outcome<Required<ProposalsAsked>, ArgumentsMalformed> =
++  parseProposalsAskedImpl;
++
++/** What a read of proposals tells a model of its arguments. Of `aside` and `about` it says nothing: what a member
++ *  set aside isn't offered to a machine to draw on. */
+ export const openProposalsShape: RecordShape = openProposalsShapeImpl;
+ 
+ // ---- kinds of work ----
+@@ -323,12 +365,12 @@ export type Uptake<P extends JsonValue> = AsProposed | Edited<P> | OwnWords<P>;
+ 
+ /** The accepting act's arguments, the same for every kind of proposal: the proposal taken up, and how.
+  *  It is one shape, not one op: each package that receives a kind of proposal offers its own authored accepting op that
+- *  takes these arguments, asks `judgeUptake` for its kind, writes in its own scope and records the uptake. A proposal is
+- *  decided once, by being taken up or set aside (`SettingAside`), and only by a member who may see everything it names:
+- *  any other is refused as one not held. One that a hidden project took up stays open to everybody who may not learn of
+- *  it, where the receiving package's contract says so, since closing it would tell of the project: it is then decided
+- *  once more, by those outside. An op of a project's scope takes the project beside these, since the proposal's id does
+- *  not tell it. */
++ *  takes these arguments, asks `judgeUptake` for its kind, writes in its own scope and records the uptake. What
++ *  becomes of a proposal is told above (rule), and only a member who may see everything it names decides: any other is
++ *  refused as one not held. One set aside is taken up by this same act. One that a hidden project took up stays open to
++ *  everybody who may not learn of it, where the receiving package's contract says so, since closing it would tell of
++ *  the project: it is then decided once more, by those outside. An op of a project's scope takes the project beside
++ *  these, since the proposal's id does not tell it. */
+ // canon:yw3b6b — A hidden project answers as an id that names nothing
+ // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ export type Acceptance<P extends JsonValue> = { readonly proposal: WorkProposalId; readonly taken: Uptake<P> };
+@@ -344,7 +386,8 @@ export const parseAcceptance: <P extends JsonValue>(input: unknown) => Outcome<A
+ export type OwnWordsRequired = "own_words_required";
+ 
+ /** Takes a kind and how its proposal is being taken up, and returns the uptake, or refuses one that would have a
+- *  member vouch for words not their own. Pure. Every accepting act asks it before it writes. */
++ *  member vouch for words not their own. Pure. Every accepting act asks it before it writes. Where a proposal may only
++ *  be agreed to as it stands, as a proposed determination may, its package refuses the other two itself. */
+ // canon:eg4sh8 — Where accepting would make a member vouch for a legal or authored statement, the member writes it in their own words
+ export const judgeUptake: <Q extends JsonValue, P extends JsonValue>(
+   kind: WorkKind<Q, P>,
+@@ -358,12 +401,14 @@ export const judgeUptake: <Q extends JsonValue, P extends JsonValue>(
+  *  It is one shape, not one op, as the accepting act is: each package that receives a kind of proposal offers its own
+  *  authored op that takes these arguments and answers `ProposalSetAside`, admitted to a member's session alone, never to
+  *  the assistant. It writes nothing the proposal proposes, asks no `judgeUptake`, since the member vouches for nothing,
+- *  and refuses what the accepting op refuses: a proposal not held, already taken up or set aside, or naming what the
+- *  caller may not see, all alike. A proposal set aside is no longer open and is never taken up; it is kept and still
+- *  counts among what was proposed. What is proposed again is a new proposal. An op of a project's scope takes the
+- *  project beside these, as the accepting act does. */
++ *  and refuses a proposal not held, already taken up or set aside, or naming what the caller may not see, all alike. A
++ *  proposal set aside is no longer open. It is kept and still counts among what was proposed; it stands apart in the
++ *  package's read (`ProposalsAsked`) for every caller who may see what it names; and it may be taken up later (rule:
++ *  what becomes of a proposal). What is proposed again is a new proposal. An op of a project's scope takes the project
++ *  beside these, as the accepting act does. */
+ // canon:3c03sk — Proposal
+ // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
++// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ export type SettingAside = { readonly proposal: WorkProposalId; readonly reason: string | null };
+ 
+ /** What the record keeps of a proposal set aside, beside the proposal, and what the act answers: the proposal, the
