@@ -92,6 +92,7 @@ const cameOf = (ground: Ground, { held, entries, dates }: AttachedSeen): readonl
     ),
   ];
 };
+const MAY_PASS: ReadonlySet<ClockHeld["stands"]> = new Set(["pending", "possibly_overdue", "overdue", "undetermined"]);
 /** What time still lacks to meet the edge out of `clock`, the one thing that comes first. */
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 function timeLacks(sentUnder: readonly AttachedSeen[]): C.StillLacks {
@@ -100,7 +101,8 @@ function timeLacks(sentUnder: readonly AttachedSeen[]): C.StillLacks {
   const dates = owing.flatMap((of) => of.dates);
   if (dates.length === 0) return "stated_date";
   const theirs = dates.filter(({ owedBy }) => owedBy === "them");
-  if (theirs.length === 0) return "date_of_theirs";
+  // One that was met or waived, or that is owed no more, never passes.
+  if (!theirs.some(({ stands }) => MAY_PASS.has(stands))) return "date_of_theirs";
   return theirs.some(({ stands }) => stands === "possibly_overdue" || stands === "undetermined")
     ? "date_uncertain"
     : "date_passed";

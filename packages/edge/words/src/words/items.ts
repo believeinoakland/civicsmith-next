@@ -51,6 +51,48 @@ export const ITEMS = {
         "The assistant judges that this bears on the question, and can't tell which way. That is a hint, and no finding. False alarms its AI was measured to raise: {false_alarms} of {false_alarms_of}.",
     },
   },
+  ai_exploring_asked: {
+    name: "May the assistant explore this today?",
+    says: {
+      explore_today:
+        "“{account}” would pay for the assistant to explore this question once. Say yes or no. With no answer by the end of the day, it is left alone.",
+      estimate_money: "It is estimated to cost {amount} {currency}.",
+      estimate_calls: "It is estimated to take this many calls to the AI: {calls}. What they cost can't all be told.",
+      estimate_none: "There is no estimate yet of what it would take.",
+      since_unknown: "It isn't known when this was asked.",
+    },
+  },
+  ai_account_to_reconnect: {
+    name: "An AI account has to be connected again",
+    says: {
+      connect_again:
+        "“{account}” no longer reaches its AI with what it was connected by, so it pays for no work. Connect it again, or remove it.",
+    },
+  },
+  ai_warning_to_accept: {
+    name: "An AI account has a warning to accept",
+    says: {
+      warning_to_accept:
+        "The provider of “{account}” may learn from what is sent to it, and the warning about that is new or has changed. The account pays for no work until you accept it. If you don't want to, remove the account.",
+    },
+  },
+  ai_account_stopped: {
+    name: "An AI account was stopped",
+    says: {
+      account_stopped:
+        "A call of “{account}” was charged to your team's hosting account. The account is stopped until an administrator lets it go on.",
+      another_owners_stopped:
+        "A call of an account that isn't the team's was charged to your team's hosting account. That account is stopped until an administrator lets it go on.",
+    },
+  },
+  ai_gateway_name_needed: {
+    name: "An AI of your team's own needs a name at your hosting provider",
+    says: {
+      name_needed:
+        "Civicsmith can't tell your hosting provider of “{ai}”, so no account can use it with a key. Add it there yourself, then give its name here, or remove the AI.",
+      since_unknown: "It isn't known since when.",
+    },
+  },
   case_not_published: {
     name: "A signed case was not published",
     says: {
@@ -560,6 +602,19 @@ export const ITEMS = {
     says: {
       dates_of_one_who_left:
         "{member} was to be told of the dates named here, and takes no part here now. Dates still to come: {dates}. Name somebody else to answer for these actions.",
+    },
+  },
+  action_source_ended: {
+    name: "A law that an action goes under has ended",
+    says: {
+      source_ended:
+        "{source} has ended: its last day in force was {day}. Dates of this action that are owed no more, since they fall due after it: {dates}. What was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
+      source_ended_by:
+        "{source} has ended: its last day in force was {day} at the latest. Dates of this action that are owed no more, since they fall due after it: {dates}. What was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
+      source_ended_no_date:
+        "{source} has ended: its last day in force was {day}. No date of this action changes by that, and what was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
+      source_ended_by_no_date:
+        "{source} has ended: its last day in force was {day} at the latest. No date of this action changes by that, and what was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
     },
   },
   action_basis_moved: {

@@ -79,7 +79,7 @@
 // |---|---|---|
 // | `documentation` to `notification` | the last determination of the line is live, and a norm pursued reads `not_followed` | `live_determination` |
 // | `notification` to `clock` | something was sent under an action attached at `notification`, whenever it was sent | `attached_action`, `sending` |
-// | `clock` to `response_evaluation` | a sending of such an action has the addressee's reply, or their recorded silence; or a date they owe under it reads `overdue`, unless the action says that no reply is owed | `reply`; and `stated_date`, `date_of_theirs`, `date_uncertain` or `date_passed`, or `no_reply_owed` |
+// | `clock` to `response_evaluation` | a sending of such an action has the addressee's reply, or their recorded silence; or a date they owe under it reads `overdue`, unless the action says that no reply is owed | `reply`; and `stated_date`, `date_of_theirs`, `date_uncertain` or `date_passed`, or `no_reply_owed`; `date_of_theirs` too where each that they owe was met or waived, or is owed no more |
 // | `response_evaluation` to `legal_tools`; it or `legal_tools` to `political_accountability` | the evaluation in force finds other than `complied` | `evaluation`, `found_short` |
 // | `legal_tools` to `sustained_attention` | something was sent under an action attached since `legal_tools` was last entered, whenever it was sent; or was sent since then under one attached there earlier | `attached_action`, `sending` |
 // | `sustained_attention` or `political_accountability` to `response_evaluation` | a reply waits | `reply` |

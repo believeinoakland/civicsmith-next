@@ -1,7 +1,7 @@
 // Choosing an account for what is not a member's asking: exploring a question worth it, and one call that tests a
 // connection. Each names its account, so no list is gone along.
 import type { ProjectId } from "@civicsmith/kernel-authority";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as Accounts from "@civicsmith/slice-ai-accounts";
@@ -12,7 +12,7 @@ import { daysFor } from "./days.ts";
 import { estimateFor } from "./estimates.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isHidden } from "./owners.ts";
-import { json } from "./running.ts";
+import { json, textOrNull } from "./running.ts";
 import { isAsked, onPlan, servedBy } from "./serving.ts";
 import { said, whole } from "./shapes.ts";
 import { maySee } from "./standing.ts";
@@ -86,7 +86,7 @@ export async function chooseToExplore(
     const estimate = estimateFor(state, bench.catalog, judged.view, pay.line.plan, "explore");
     state.write(ctx.caller, (put) =>
       put(
-        sql`INSERT INTO ${EXPLORE_ASK} (account, day, question, project, estimate) VALUES (${account}, ${day}, ${question}, ${project}, ${JSON.stringify(estimate)})`,
+        sql`INSERT INTO ${EXPLORE_ASK} (account, day, question, project, estimate, asked_at) VALUES (${account}, ${day}, ${question}, ${project}, ${JSON.stringify(estimate)}, ${state.now()})`,
       ),
     );
     await wakeFor(state, project, owner);
@@ -135,6 +135,8 @@ export async function answerExploring(
 
 type AskedToday = {
   readonly day: Catalog.Day;
+  /** When it was put before them; `null` where the row was made before that was kept. */
+  readonly at: Instant | null;
   readonly question: Id<string>;
   readonly project: ProjectId | null;
   readonly estimate: Catalog.Estimate;
@@ -157,6 +159,7 @@ export function askedToday(
   const project = row.project === null ? null : (String(row.project) as ProjectId);
   return {
     day,
+    at: textOrNull<Instant>(row.asked_at),
     question: String(row.question) as Id<string>,
     project,
     estimate: json(row.estimate),

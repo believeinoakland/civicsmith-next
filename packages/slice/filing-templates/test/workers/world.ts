@@ -15,6 +15,7 @@ import { registerTriggerSource } from "@civicsmith/substrate-obligations";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value } from "@civicsmith/world";
 import { withholdingOf } from "@civicsmith/world/intake-capture";
+import { sourcesOf } from "@civicsmith/world/intake-sources";
 import { citingOf, inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
 import { calendarOf } from "@civicsmith/world/substrate-calendar";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
@@ -46,6 +47,7 @@ const keepingOf = starter("slice-action-keeping", (w) => {
       obligations: obligationsOf(w),
       entities: entitiesOf(w),
       organisations: organisationsOf(w),
+      sources: sourcesOf(w),
       stances: stancesOf(w),
       joined: authority.joined,
       owners: authority.owners,
