@@ -99,11 +99,14 @@ export const Cases = casesObject({
     const { norm } = await laid(w, of, "named_in_order", noOrder);
     assert.equal(norm.reads, "not_followed", JSON.stringify(norm.answers.map(({ reads }) => reads)));
     const [held] = normsHeld(answersOf(w), [of], null);
-    assert.equal(held?.wasBroken, true);
     // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
     const { part } = ruleList("port-ellery-contracts-over-50000")?.holds as unknown as { readonly part: ListPart };
     assert.equal(part.speaksOf, "the vote before the contract was signed");
     assert.deepEqual("by" in norm.shows && [norm.shows.part, held?.part], [part, part]);
+    assert.deepEqual(
+      [held?.broken, held?.noted, held?.rests.includes(paper as never)],
+      [[part], [{ reads: "not_followed", part }], true],
+    );
     assert.deepEqual(
       norm.had.map((one) => [one.outcome, one.part]),
       [["undetermined", part]],
@@ -118,6 +121,12 @@ export const Cases = casesObject({
       ok: true,
       value: runIn(tx, sql`UPDATE ${NOTED} SET part = ${JSON.stringify(earlier)}`),
     }));
+    // Before that is noted it is told by what was noted last, and by the documents of both.
+    const [moved] = normsHeld(answersOf(w), [of], null);
+    assert.deepEqual(
+      [moved?.broken, moved?.noted, moved?.rested.includes(paper as never)],
+      [[part, earlier], [{ reads: "not_followed", part: earlier }], true],
+    );
     const { document: note } = await bring(w, "The office was open on 3 March 2026.");
     await eventAlso(w, of.event, note, "2026-03-03");
     await w.pass(25 * 60 * 60 * 1000);

@@ -36,6 +36,7 @@ import {
 } from "./support.ts";
 import { answersOf, world } from "./world.ts";
 
+const DAY = 24 * 60 * 60 * 1000;
 const NUMBERED = `${contract("£72,000")}\n\n24-118\n\nDray and Sons`;
 type W = Parameters<typeof answersOf>[0];
 
@@ -92,7 +93,7 @@ export const Cases = casesObject({
       assert.deepEqual([await read(w, tips), normsHeld(answers, [tips], null)], [before, mark]);
       const since = normAnswersChangedAfter(answers, null, 100).changes.slice(fed);
       assert.deepEqual([...new Set(since.map((one) => one.of.project))], [DUES]);
-      assert.equal(normsHeld(answers, [dues], null)[0]?.wasBroken, true);
+      assert.equal(normsHeld(answers, [dues], null)[0]?.broken.length, 1);
     },
 
   // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
@@ -357,6 +358,38 @@ export const Cases = casesObject({
     const undated = await read(w, of, "dee");
     assert.deepEqual([undated.dated?.days, undated.withheld, tells(undated)], [null, true, []]);
     assert.deepEqual((await read(w, of, "bo")).dated, after.dated);
+  },
+
+  // canon:m3nb22 — A count is a disclosure
+  "that an outcome rested on what a member may not see is told them before its change is noted, as after": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { of, contract: paper } = await begun(w, contract("£48,000"));
+    aboveOf(w).opened.set(TIPS, "team");
+    await laid(w, of, "over_limit", await laying(w, paper, "signed_contract", 1, [0]));
+    const { document: secret } = await bring(w, "It was countersigned on 5 March 2026.", { limitedTo: [TIPS] });
+    const { attestations } = await eventAlso(w, of.event, secret, "2026-03-05");
+    const fact = String((await factsOf(w, of.event)).at(-1));
+    await w.done("ann", markDatedFactsStale, { document: secret, facts: [fact] });
+    await w.pass(DAY);
+    assert.equal((await read(w, of)).reads, "undetermined");
+    const last = String(attestations.at(-1)?.id);
+    await w.done("ann", splitEvent, { event: of.event, attestations: [last], reason: "It is of another signing." });
+    const told = async () => {
+      const { reads, had, withheld } = await read(w, of, "dee");
+      return [reads, had, withheld];
+    };
+    const [held] = normsHeld(answersOf(w), [of], null);
+    assert.deepEqual(
+      [held?.noted.map((one) => one.reads), held?.rested.includes(secret as never)],
+      [["undetermined"], true],
+    );
+    const before = await told();
+    assert.deepEqual([before[0], before[2]], ["asked_nothing", true]);
+    await w.pass(DAY);
+    assert.deepEqual(await told(), before);
   },
 
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it

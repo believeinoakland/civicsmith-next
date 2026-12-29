@@ -20,7 +20,8 @@ import { accept, refuse } from "./values.ts";
 
 type Asked = Parameters<typeof C.breachEnded>[3][number];
 /** What settles each norm asked about: that the evidence now shows no breach of it, or a cure of it; and whether all that
- *  the breaches of those did was put right, by the sight of the whole record, wherever in the line a part is read. */
+ *  the breaches of those did was put right, by the sight of the whole record and by that of the call, wherever in the line a
+ *  part is read. */
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 export const breachEnded: typeof C.breachEnded = (handle, ctx, determination, norms) => {
@@ -48,9 +49,13 @@ export const breachEnded: typeof C.breachEnded = (handle, ctx, determination, no
   const eyes = wholeEyes(state, determination);
   const parts = line
     .flatMap((one) => partsRecordedOn(state, one.determination))
-    .filter((part) => norms.some((one) => sameNorm(one, part)))
-    .map((part) => consequenceShown(eyes, part));
-  return { restored, addressed: allAddressed(parts) };
+    .filter((part) => norms.some((one) => sameNorm(one, part)));
+  const addressed = allAddressed(parts.map((part) => consequenceShown(eyes, part)));
+  const seen = parts.map(({ consequence }) => consequenceSeen(state, ctx, consequence));
+  const told = allAddressed(seen.flatMap((one) => (one === null ? [] : [consequenceShown(one.eyes, one.kept)])));
+  // Where a part is kept from the call, that all is put right, or nothing recorded, may be otherwise.
+  const addressedSeen = seen.includes(null) && told !== "not_addressed" ? "undetermined" : told;
+  return { restored, addressed, addressedSeen };
 };
 
 // ---- one part, one cure ----

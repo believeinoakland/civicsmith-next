@@ -17,9 +17,9 @@ import { markOf, note } from "./noted.ts";
 import { eachNotedOf, notedOf } from "./noted-row.ts";
 import { onceHeld } from "./once.ts";
 import { outcomeOf, partOf, workingOf } from "./outcome.ts";
-import { bearingOnAny, normShown } from "./reading.ts";
+import { bearingOnAny, documentsHad, normShown } from "./reading.ts";
 import { type Pair, pairNamed, pairNow, spellingsOf } from "./spelling.ts";
-import { State } from "./state.ts";
+import { idOf, State } from "./state.ts";
 import { HAD } from "./tables.ts";
 import { type ActDay, actDay, documentsIn, normTold, zoneOf } from "./then.ts";
 import { accept, readAs, refuse } from "./values.ts";
@@ -59,6 +59,12 @@ export const keepNorms: typeof C.keepNorms = (handle, tx, of) => {
     const pair = pairFrom(state, one);
     if (notedOf(state, pair) === null) note(state, own, pair, { by: null, did: false });
   }
+};
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+export const noteNorms: typeof C.noteNorms = (handle, tx, of) => {
+  const state = State.of(handle);
+  const own = joinTransaction(tx, state.given.store);
+  for (const one of of) note(state, own, pairFrom(state, one), { by: null, did: false });
 };
 
 /** Whether a norm may be named in a project by the documents its words lie in; one of which only the citation is held
@@ -101,14 +107,14 @@ export const daysOfAct: typeof C.daysOfAct = (handle, event) => {
 };
 
 const BROKEN = "not_followed";
-/** Each part of a norm on which it ever read so, by its history and by what was noted last. */
+/** Each part of a norm on which it reads so, `now`, or ever did, by what was noted last and by its history. */
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
-function partsBroken(state: State, pair: Pair): readonly (ListPart | null)[] {
+function partsBroken(state: State, pair: Pair, now: readonly (ListPart | null)[]): readonly (ListPart | null)[] {
   const noted = eachNotedOf(state, pair).flatMap(({ outcome, part }) => (outcome === BROKEN ? [part] : []));
   const had = spellingsOf(state, pair)
     .flatMap((one) => state.rows(sql`SELECT DISTINCT part FROM ${HAD} WHERE pair = ${one} AND outcome = ${BROKEN}`))
     .map(({ part }) => (part === null ? null : readAs<ListPart>(part)));
-  return [...new Map([...noted, ...had].map((part) => [part?.key ?? null, part])).values()];
+  return [...new Map([...now, ...noted, ...had].map((part) => [part?.key ?? null, part])).values()];
 }
 export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
   const state = State.of(handle).during(within);
@@ -122,14 +128,20 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
     const pair = pairFrom(state, one);
     const working = workingOf(state, within, pair);
     const reads = outcomeOf(working);
-    const broken = partsBroken(state, pair);
+    const part = partOf(working);
+    const rests = [...new Set([pair.norm, ...bearingOnAny(working)])];
     return {
       reads,
-      wasBroken: reads === BROKEN || broken.length > 0,
-      broken,
-      toldToAll: tellsProject(state, pair.project, [pair.norm, ...bearingOnAny(working)]),
+      part,
+      broken: partsBroken(state, pair, reads === BROKEN ? [part] : []),
+      noted: eachNotedOf(state, pair).map((one): C.NormHeld["noted"][number] => ({
+        reads: one.outcome as C.NormHeld["reads"],
+        part: one.part,
+      })),
+      rests: rests.map(idOf),
+      rested: documentsHad(state, working).map(idOf),
+      toldToAll: tellsProject(state, pair.project, rests),
       mark: markOf(state, working),
-      part: partOf(working),
     };
   };
   return of.map((one) => onceHeld(state, `norm ${canonicalJson(one as unknown as JsonValue)}`, () => held(one)));

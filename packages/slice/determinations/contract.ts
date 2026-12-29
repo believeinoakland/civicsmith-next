@@ -775,13 +775,13 @@ export type Standing =
  *  own document that shows the act itself undone, with the day `on` which that document gives of itself, as it is written
  *  there, `null` where that can't be told now. An act undone is never told as the norm followed. That the document says
  *  so is the word of the member who linked it. `part` is the part of the norm that was broken, as the breach reads now,
- *  `null` for all of it and where the norm is withheld or nothing is stated of it: a later act cures only what it followed
- *  of that. A piece whose document is gone for good is named with an empty address.
+ *  `null` for all of it and where the norm is withheld or nothing is stated of it: a later act cures only where it followed it
+ *  on every part that ever was broken. A piece whose document is gone for good is named with an empty address.
  *
  *  Whether it `stands` is the rule of `slice/breach-effects` (what cures a breach). `because` says why one that nobody
  *  ended stands no more: `breach_reads_otherwise`, the norm doesn't read `not_followed` of the breach; `act_reads_otherwise`,
- *  it doesn't read `followed` of the later act; `document_gone`, the passage can't be read now; `not_the_office`, the
- *  record doesn't tell any more that the document is the office's own; or `order_untold`, the dates don't leave it after
+ *  it doesn't read `followed` of the later act on every such part; `document_gone`, the passage can't be read now;
+ *  `not_the_office`, the record doesn't tell any more that the document is the office's own; or `order_untold`, the dates don't leave it after
  *  the breach any more, or the two acts were found to be one; and is `null` for any other. `withheld`, whether
  *  the norm is withheld, with its portion, or a date without which the order of the two reads otherwise.
  *
@@ -1401,13 +1401,14 @@ export const registerBreachEffects: (
 ) => Outcome<true, EffectsRegistered> = beneath.registerBreachEffects;
 
 /** One determination of a line. Of each norm: how it reads now for the project, whatever the determination stands, and
- *  whether it reads or ever read that it was not followed, before its history tells it; the `part` of it that this
- *  reading speaks of, `null` for all of it; and each that it ever read as broken (`normsHeld`). */
+ *  the `part` of it that this speaks of, `null` for all of it; each part that it reads or ever read as broken; and how it
+ *  read when it was noted last, by which a change is told that its history doesn't have yet, with what its outcome and its
+ *  earlier ones rest on (`NormHeld`). */
 export type DeterminationInLine = Pick<DeterminationListed, "determination" | "project"> & {
   readonly event: EventId;
   readonly office: EntityId;
   readonly norms: readonly (Pick<NormShown, "norm" | "portion" | "reads"> &
-    Pick<NormHeld, "wasBroken" | "broken" | "part">)[];
+    Pick<NormHeld, "part" | "broken" | "noted" | "rests" | "rested">)[];
 };
 /** Takes the handle and a determination, and returns its line, the oldest first (rule: a line), or none for no such.
  *  Internal: it applies no sight. */
@@ -1496,6 +1497,10 @@ export const copiesWithout: (
   compared: ReadonlyMap<string, boolean>,
   sees: (document: string) => boolean,
 ) => readonly string[] = beneath.copiesWithout;
+/** Takes the handle, a transaction and a determination, and has it noted there how each norm of it reads now (`noteNorms`),
+ *  for an act that goes on that. */
+export const noteReadings: (determinations: Determinations, tx: Transaction, determination: DeterminationId) => void =
+  beneath.noteReadings;
 /** Takes the handle, a transaction, a determination and what happened to its harm or its cures, and tells it in the feed
  *  (`determinationsChangedAfter`). */
 export const tellOfBreach: (

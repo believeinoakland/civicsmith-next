@@ -33,8 +33,13 @@ async function broken(w: World) {
 }
 const harm = async (w: World, determination: string, who: Who = "ann") =>
   w.done(who, consequencesOf, { determination });
-const ended = async (w: World, id: string, who: Who = "ann") =>
-  breachEnded(breachEffectsOf(w), await w.as(who), id as never, (await seenBy(w, id)).norms);
+const ended = async (w: World, id: string, who: Who = "ann") => {
+  const read = breachEnded(breachEffectsOf(w), await w.as(who), id as never, (await seenBy(w, id)).norms);
+  if (read === null) return null;
+  const { restored, addressed, addressedSeen } = read;
+  assert.equal(addressedSeen, addressed);
+  return { restored, addressed };
+};
 const stated = async (w: World, consequence: string, addressed: boolean, shownBy: readonly EvidenceAsked[] = []) =>
   (await w.done("bo", stateAddressed, { consequence, addressed, how: null, why: says("So we were told."), shownBy }))
     .consequence;

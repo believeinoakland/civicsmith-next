@@ -9,14 +9,14 @@ import { type ActionHeld, actionOf, kindNow } from "@civicsmith/slice-action";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { actOn, keepAct, nothing, placeRefused } from "./acts.ts";
+import { pursuedTold, toldOf } from "./breach.ts";
 import { type ArgsOf, act, look, type RunOf } from "./declare.ts";
-import { normsShown } from "./exit.ts";
 import { actionSeen, escalationSeen, readerOf, type Seen } from "./eyes.ts";
-import { keyOf, lastOf, type Named, normsPursued, wholeLine } from "./line.ts";
+import { keyOf, lastOf, type Named, wholeLine } from "./line.ts";
 import { type OfficesRead, officesFor, PURPOSES } from "./offices.ts";
 import { runIn, type State } from "./state.ts";
 import { ATTACHED } from "./tables.ts";
-import { accept, holding, listOf, naming, oneOf, orNull, parser, refuse, text, wording, written } from "./values.ts";
+import { accept, holding, listOf, naming, oneOf, orNull, parser, reason, refuse, text, written } from "./values.ts";
 
 const purposes = Object.keys(PURPOSES) as readonly C.AccountabilityPurpose[];
 const FIELDS = {
@@ -27,7 +27,7 @@ const FIELDS = {
 };
 export const PARSE = {
   before: parser<ArgsOf<typeof C.beforeAttaching>>(FIELDS),
-  attach: parser<ArgsOf<typeof C.attachAction>>({ ...FIELDS, reason: wording }),
+  attach: parser<ArgsOf<typeof C.attachAction>>({ ...FIELDS, reason }),
 };
 
 /** The stages at which an action is attached; at the last each states its purpose and the norms it seeks enforced. */
@@ -43,15 +43,16 @@ type Judged = {
   readonly offices: OfficesRead & { readonly kept: C.OfficeStanding | null };
 };
 
-/** Whether an action claims the breach of this escalation's line, and rests on a determination of it. One that seeks
- *  evidence is never attached. */
-// canon:q2r0v7 — An action sent on the override grounds is attached only once a member's revision makes it rest on the determination
+/** Whether an action rests on a determination of this escalation's line, whether or not it carries Civicsmith's statement.
+ *  One of a kind that seeks evidence, or that thanks, is never attached. */
+// canon:jytemd — A member attaches a breach action to its escalation with a reason, only at stage 2, 5 or 7, and once
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
-function ofThisBreach(state: State, one: Seen, { claimsBreach, kind, rests }: ActionHeld): boolean {
+function ofThisBreach(state: State, one: Seen, { kind, rests }: ActionHeld): boolean {
   const line = new Set(wholeLine(state, one).map(({ determination }) => String(determination)));
+  const its = kindNow(state.given.actions, kind);
   return (
-    claimsBreach &&
-    kindNow(state.given.actions, kind)?.evidenceSeeking !== true &&
+    its?.evidenceSeeking !== true &&
+    its?.recognition !== true &&
     rests.some(({ on, as }) => as === "rests_on" && "determination" in on && line.has(on.determination))
   );
 }
@@ -63,16 +64,16 @@ const attachedAt = (state: State, { reader }: Seen, action: string): readonly st
     .map((row) => String(row.over_bundle))
     .filter((escalation) => escalationSeen(state, reader.ctx, escalation) !== null);
 
-/** The norms named, each once, and those of them that the escalation doesn't pursue as far as the call may see. */
+/** The norms named, each once, and those of them that the escalation doesn't pursue as far as the call is told: one of
+ *  which it isn't told how it reads is refused as one not pursued. */
 function normsNamed(state: State, one: Seen, asked: C.AttachAsked["norms"]) {
-  const visible = normsShown(one.shown);
-  const pursued = normsPursued(state, one.line);
+  const pursued = pursuedTold(state, one, toldOf(state, one));
   const named = new Map<string, Named>();
   const other: string[] = [];
   for (const { norm, portion } of asked) {
     const path = portion === null ? null : parsePortionPath(portion);
     const key = path === null || path.ok ? keyOf({ norm, portion: path?.path ?? null } as Named) : null;
-    const found = key !== null && visible.has(key) ? pursued.get(key) : undefined;
+    const found = key === null ? undefined : pursued.get(key);
     if (key === null || found === undefined) other.push(norm);
     else named.set(key, found);
   }
@@ -124,7 +125,7 @@ function judged(state: State, one: Seen, asked: Omit<C.AttachAsked, "reason">): 
 
 export const beforeAttaching: typeof C.beforeAttaching = look("before_attaching", PARSE.before, {
   purpose:
-    "Says why attaching an action to an escalation would be refused, whether the office it speaks to can be asked for that purpose, and which offices oversee the one that broke the rule. `removed` names a document from which something was removed that said who oversees that office, or whom it oversees, and the day: say so, and that the answer is what is left.",
+    "Says why attaching an action to an escalation would be refused, whether the office it speaks to can be asked for that purpose, and which offices oversee the one that acted. `removed` names a document from which something was removed that said who oversees that office, or whom it oversees, and the day: say so, and that the answer is what is left.",
   args: shapes.record("Which attachment.", {
     escalation: shapes.text("The escalation's id."),
     action: shapes.text("The action's id."),

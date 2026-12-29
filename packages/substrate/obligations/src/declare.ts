@@ -307,7 +307,7 @@ export const openObligationsProposals: typeof C.openObligationsProposals = lookO
   parseOpenProposalsAsked,
 );
 
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const acceptObligationsProposal: typeof C.acceptObligationsProposal = authoredOp(
   "accept_obligations_proposal",
   parseAcceptance<C.ObligationsProposal>,
