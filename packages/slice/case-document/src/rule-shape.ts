@@ -301,6 +301,7 @@ export function ruleShape(
   };
   const outcome: Fields<OutcomeTold> = {
     list: object({ list: text, version: ordinal, sha256: digest }),
+    part: orNull(object({ key: text, speaksOf: text, notLookedAt: list(text) })),
     questions: list(questionAsked),
     stands,
     answers: list(answerIn(read)),

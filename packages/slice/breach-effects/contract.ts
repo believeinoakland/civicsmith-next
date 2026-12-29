@@ -38,7 +38,7 @@
 //
 // | A cure is | Shown by | Stands while | Told as |
 // |---|---|---|---|
-// | `followed`: a later act of the same office that follows the norm | its determination, which reads `followed` for that norm | the newest of its line is live and does, it is another act still, and the dates don't put it before this one | the norm was followed later |
+// | `followed`: a later act of the same office that follows the norm | its determination, which reads `followed` for that norm, on the part that was broken or on all of it | the newest of its line is live and does, it is another act still, and the dates don't put it before this one | the norm was followed later |
 // | `undone`: the act itself canceled, withdrawn or reversed | a passage of the office's own document in the record, dated after the act | that passage can be read, and the record tells both still | the act was undone, and never that the norm was followed |
 //
 // Each is linked by a member, and stands only while the breach does. That the office merely stops, or promises to, is no
@@ -52,6 +52,7 @@
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
+import type { ListPart } from "@civicsmith/found-rule-questions";
 import type { Reviewing } from "@civicsmith/intake-review";
 import type {
   ArgumentsMalformed,
@@ -357,16 +358,19 @@ export type AddressedShown = Reasoned & {
 };
 /** One part of a consequence as it is read: `addressed` has the latest statement first, and none where nobody has said;
  *  `breachReads`, how the norm reads now where this is read: `not_followed` while the breach stands, and `null` where nothing
- *  is stated of it; `stirred` says what moved or was flagged under it since; and `withheld`, whether something of it is
+ *  is stated of it, and `part`, the part of the norm that this speaks of, `null` for all of it and where the norm is
+ *  withheld or nothing is stated of it; `stirred` says what moved or was flagged under it since; and `withheld`, whether something of it is
  *  withheld. */
 // canon:jv5536 — Consequence
 // canon:34yx72 — A consequence states who or what was affected, the measure and the period
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 export type ConsequenceShown = {
   readonly consequence: ConsequenceId;
   readonly determination: DeterminationId;
   readonly norm: NormId | null;
   readonly portion: PortionPath | null;
   readonly breachReads: NormShown["reads"];
+  readonly part: ListPart | null;
   readonly affected: Affected;
   readonly measure: Measure;
   readonly extent: Extent;
@@ -454,7 +458,7 @@ export const consequencesOf: Op<
 // canon:c3fsvd — Cure
 export type CureAsked = { readonly by: string } | { readonly undone: PieceAsked };
 /** What is given cures no such breach, and the refusal tells why (`reason`). Of a determination: it doesn't read `followed`
- *  for that norm, or how it reads is withheld from the call (`not_compliant`); it is of another office's act
+ *  for that norm on the part that was broken (`coversPart` of `found/rule-questions`), or how it reads is withheld from the call (`not_compliant`); it is of another office's act
  *  (`another_office`); or its act did not come after the breach (`not_after`), or can't be told to have, its date or the
  *  breach's being uncertain (`order_untold`): a member who knows the order states it between the two events first. Of a
  *  document: its passage can't be read as the document stands now (`passage_unread`); it isn't the office's own, or the

@@ -1,6 +1,7 @@
 // The words of `found/rule-questions`'s codes: what the evidence shows of a rule, in a word or two, and why a question
 // about it can't be answered. The sentence by which a letter or a case states an outcome isn't here: it is worded by
-// `slice/case-facts` alone.
+// `slice/case-facts` alone. No word for an outcome is shown without the part of the rule it speaks of, and what wasn't
+// looked at (`ListPart`).
 
 import type * as RuleQuestions from "@civicsmith/found-rule-questions";
 import { type At, type Codes, vocabulary } from "../../bind.ts";

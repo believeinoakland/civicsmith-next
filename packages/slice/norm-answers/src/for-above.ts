@@ -15,7 +15,7 @@ import { named } from "./named.ts";
 import { markOf, note } from "./noted.ts";
 import { eachNotedOf, notedOf } from "./noted-row.ts";
 import { onceHeld } from "./once.ts";
-import { outcomeOf, workingOf } from "./outcome.ts";
+import { outcomeOf, partOf, workingOf } from "./outcome.ts";
 import { bearingOnAny, normShown } from "./reading.ts";
 import { type Pair, pairNamed, pairNow, spellingsOf } from "./spelling.ts";
 import { State } from "./state.ts";
@@ -123,6 +123,7 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
       wasBroken: reads === BROKEN || wasBroken(state, pair),
       toldToAll: tellsProject(state, pair.project, [pair.norm, ...bearingOnAny(working)]),
       mark: markOf(state, working),
+      part: partOf(working),
     };
   };
   return of.map((one) => onceHeld(state, `norm ${canonicalJson(one as unknown as JsonValue)}`, () => held(one)));

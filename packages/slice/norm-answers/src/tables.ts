@@ -121,7 +121,7 @@ export const REMOVED = table(
 export const HAD = table(
   "answers_outcome_had",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT NOT NULL, pair TEXT NOT NULL, outcome TEXT, list TEXT, version INTEGER, from_at TEXT NOT NULL, until_at TEXT NOT NULL, moved TEXT NOT NULL, by_what TEXT NOT NULL, documents TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, project TEXT NOT NULL, pair TEXT NOT NULL, outcome TEXT, list TEXT, version INTEGER, part TEXT, from_at TEXT NOT NULL, until_at TEXT NOT NULL, moved TEXT NOT NULL, by_what TEXT NOT NULL, documents TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_pair ON ${t} (pair, n)`,
   ],
   "exported",
@@ -139,7 +139,7 @@ export const ASKED = table(
 export const NOTED = table(
   "answers_noted",
   (t) => [
-    sql`CREATE TABLE ${t} (pair TEXT PRIMARY KEY, project TEXT NOT NULL, list TEXT, version INTEGER, outcome TEXT, since TEXT NOT NULL, stood TEXT NOT NULL, moves INTEGER NOT NULL, each TEXT NOT NULL, documents TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (pair TEXT PRIMARY KEY, project TEXT NOT NULL, list TEXT, version INTEGER, part TEXT, outcome TEXT, since TEXT NOT NULL, stood TEXT NOT NULL, moves INTEGER NOT NULL, each TEXT NOT NULL, documents TEXT NOT NULL)`,
   ],
   "never",
 );

@@ -3,6 +3,7 @@
 // is read in this file alone.
 
 import { parsePortionPath } from "@civicsmith/found-passages";
+import { coversPart } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
 import type { OffendingItems } from "@civicsmith/kernel-ops";
 import type * as D from "@civicsmith/slice-determinations";
@@ -67,6 +68,18 @@ export function breachReads(state: State, determination: string, norm: NormNamed
   const under = readUnderIn(lineOf(state, determination), norm);
   return under === null ? null : readsOn(state, under, norm);
 }
+/** The part of the norm that this speaks of; none where it is all of it, or nothing is stated. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export function breachPart(state: State, determination: string, norm: NormNamed): NormInLine["part"] {
+  const under = readUnderIn(lineOf(state, determination), norm);
+  return under === null ? null : (normIn(under, norm)?.part ?? null);
+}
+/** Whether a norm of a later act, as it reads now, was followed on the part that was broken, or on all of it. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+export const curesPart = (
+  later: Pick<NormInLine, "reads" | "part"> | undefined,
+  broken: Pick<NormInLine, "part">,
+): boolean => later?.reads === "followed" && coversPart(later.part, broken.part);
 /** Whether a norm that reads so was broken. */
 export const isBreach = (reads: Reads): boolean => reads === "not_followed";
 /** Whether a norm that reads so is shown never to have been broken. */

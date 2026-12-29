@@ -58,11 +58,15 @@ export const Cases = casesObject({
       const page = await w.done("ann", determinations, {
         ...{ ...any, reads, superseded: false, after: null, limit: 10 },
       } as never);
+      // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+      const parts = page.items.flatMap(({ norms }) => norms.map(({ part }) => part?.key));
+      assert.deepEqual([...new Set(parts)], page.items.length === 0 ? [] : ["approval"]);
       return page.items.map(({ determination }) => determination);
     };
     const before = await seenBy(w, one);
     assert.deepEqual([before.norms[0]?.reads, before.norms[0]?.called], ["undetermined", "unclear"]);
     assert.match(before.norms[0]?.says ?? "", /A signing of 2026-03-03/);
+    assert.match(before.norms[0]?.says ?? "", / Not looked at: whether the Town Clerk kept a copy of the contract\.$/);
     assert.deepEqual([await listed("undetermined"), await listed("asked_nothing")], [[other, one], []]);
     await contracted();
     await w.settle();

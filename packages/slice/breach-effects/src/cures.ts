@@ -9,7 +9,9 @@ import { eventDateHeld } from "@civicsmith/substrate-time";
 import { cureSeen, type Eyes, type Showing } from "./eyes.ts";
 import { type CureKept, curesLinkedBy, curesLinkedTo } from "./kept.ts";
 import {
+  breachPart,
   breachReads,
+  curesPart,
   eventNow,
   type InLine,
   isBreach,
@@ -44,12 +46,14 @@ export function readUnder(
 export const isBefore = (state: State, one: string, other: string): boolean =>
   isDayBefore(eventDateHeld(state.given.time, one), eventDateHeld(state.given.time, other));
 type Because = D.CureShown["because"];
-/** Why a later act cures a breach no more: the newest of its line isn't live or doesn't read that it followed the norm; or
+/** Why a later act cures a breach no more: the newest of its line isn't live or doesn't read that it followed the norm on the part
+ *  that was broken; or
  *  it is no later act, being this very one since the two events were merged, or by what the dates of both say. */
 function followedNot(state: State, cure: CureKept, followed: string, act: InLine): Because {
+  const broken = { part: breachPart(state, cure.breach, cure) };
   const newest = lineOf(state, followed).at(-1);
   const isLive = newest !== undefined && standingOf(state, newest.determination) === "live";
-  if (!isLive || normIn(newest, cure)?.reads !== "followed") return "act_reads_otherwise";
+  if (!isLive || !curesPart(normIn(newest, cure), broken)) return "act_reads_otherwise";
   const isSame = eventNow(state, newest.event) === eventNow(state, act.event);
   return isSame || isBefore(state, newest.event, act.event) ? "order_untold" : null;
 }
@@ -138,6 +142,7 @@ export function cureShown(showing: Showing, cure: CureKept): D.CureShown {
     breach,
     norm,
     portion: norm === null ? null : cure.portion,
+    part: norm === null ? null : breachPart(state, cure.breach, cure),
     by:
       "undone" in cure.by
         ? { undone: cure.by.undone, on: dayOf(state, cure.by) }

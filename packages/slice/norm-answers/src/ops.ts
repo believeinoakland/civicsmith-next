@@ -177,7 +177,7 @@ const LAYS_SHAPE: ArgumentShape = {
 
 export const readNormAnswers: typeof C.readNormAnswers = look("read_norm_answers", PARSE.read, {
   purpose:
-    "Reads what the evidence shows of one act of an office and one norm, in a project. `shows` is what Civicsmith states and by which published list of questions, or why it states nothing; `answers`, how each question reads, what was laid before it and what was left out, and the documents that nobody has read for it, and what it takes (`form`); `had`, the outcomes before. No member and no assistant decides the outcome. Where `withheld` is true something of it is kept from you: say so.",
+    "Reads what the evidence shows of one act of an office and one norm, in a project. `shows` is what Civicsmith states and by which published list of questions, or why it states nothing; `answers`, how each question reads, what was laid before it and what was left out, and the documents that nobody has read for it, and what it takes (`form`); `had`, the outcomes before. An outcome speaks of the `part` of the norm that is named beside it, or of all of it where that is null: never tell one without its part and what wasn't looked at. No member and no assistant decides the outcome. Where `withheld` is true something of it is kept from you: say so.",
   args: taking("Which act, office and norm.", OF_SHAPE),
 });
 export const readBeforeLaying: typeof C.readBeforeLaying = look("read_before_laying", PARSE.before, {

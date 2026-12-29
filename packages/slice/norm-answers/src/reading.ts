@@ -233,6 +233,7 @@ function showsOf(state: State, eyes: Eyes, working: Working, withheld: boolean):
   const { list, worked } = working;
   return {
     by: list.ref,
+    part: list.list.part,
     worked: worked as unknown as Extract<C.Shows, { by: unknown }>["worked"],
     sayings: sayings(list.list, worked) as unknown as Extract<C.Shows, { by: unknown }>["sayings"],
     reaches: reachesOf(working),
@@ -262,6 +263,7 @@ function hadOf(state: State, eyes: Eyes, pair: Pair) {
       const had = {
         outcome: orNullText(row.outcome),
         list,
+        part: row.part === null ? null : readAs(row.part),
         from: String(row.from_at),
         until: String(row.until_at),
         moved: String(row.moved),

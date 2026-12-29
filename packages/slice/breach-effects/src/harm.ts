@@ -17,7 +17,7 @@ import { stancesNow } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import type { Eyes, Showing } from "./eyes.ts";
 import { type ConsequenceKept, figuresPinned, replacedBy, statementsOn } from "./kept.ts";
-import { isBreach, isNoBreach, lineOf, readsOn, readUnderIn } from "./line.ts";
+import { breachPart, isBreach, isNoBreach, lineOf, readsOn, readUnderIn } from "./line.ts";
 import { figureName, figureNow, figuresMoved, flagsTold, piecesShown } from "./moved.ts";
 import { idOf, type State } from "./state.ts";
 import { must, readAs } from "./values.ts";
@@ -216,6 +216,7 @@ export function consequenceShown(eyes: Eyes, part: ConsequenceKept): C.Consequen
     norm,
     portion: norm === null ? null : part.portion,
     breachReads,
+    part: norm === null ? null : breachPart(state, part.determination, part),
     measure: measureShown(eyes, part),
     extent,
     period: part.period,

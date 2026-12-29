@@ -92,7 +92,7 @@
 import type { FigureStanding } from "@civicsmith/found-calc";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
-import type { OutcomeKind } from "@civicsmith/found-rule-questions";
+import type { ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { Reviewing } from "@civicsmith/intake-review";
@@ -164,6 +164,7 @@ import type {
   LaidAsked,
   LaidMalformed,
   NormAnswers,
+  NormHeld,
   NormNotInForce,
   NormRead,
   NormStatement,
@@ -773,7 +774,9 @@ export type Standing =
  *  told apart: `followed`, the determination of a later act that followed the norm, or `undone`, the piece of the office's
  *  own document that shows the act itself undone, with the day `on` which that document gives of itself, as it is written
  *  there, `null` where that can't be told now. An act undone is never told as the norm followed. That the document says
- *  so is the word of the member who linked it. A piece whose document is gone for good is named with an empty address.
+ *  so is the word of the member who linked it. `part` is the part of the norm that was broken, as the breach reads now,
+ *  `null` for all of it and where the norm is withheld or nothing is stated of it: a later act cures only what it followed
+ *  of that. A piece whose document is gone for good is named with an empty address.
  *
  *  Whether it `stands` is the rule of `slice/breach-effects` (what cures a breach). `because` says why one that nobody
  *  ended stands no more: `breach_reads_otherwise`, the norm doesn't read `not_followed` of the breach; `act_reads_otherwise`,
@@ -794,6 +797,7 @@ export type CureShown = {
   readonly breach: DeterminationId;
   readonly norm: NormId | null;
   readonly portion: PortionPath | null;
+  readonly part: ListPart | null;
   readonly by: { readonly followed: DeterminationId } | { readonly undone: PieceNamed; readonly on: string | null };
   readonly linkedBy: Actor;
   readonly at: Instant;
@@ -809,13 +813,17 @@ export type CureShown = {
     | null;
   readonly withheld: boolean;
 };
-/** A determination as it is listed: each norm as it reads now, never joined into one; how it stands; what stirred since the
+/** A determination as it is listed: each norm as it reads now, never joined into one, with the `part` of it that this
+ *  speaks of, `null` for all of it and where nothing is stated, and without which it isn't shown; how it stands; what stirred since the
  *  last look at it; and whether any part is withheld from the call, which no move changes. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 export type DeterminationListed = {
   readonly determination: DeterminationId;
   readonly project: Id<string>;
   readonly act: { readonly event: EventId | null; readonly office: EntityId };
-  readonly norms: readonly Pick<NormShown, "norm" | "portion" | "reads" | "called" | "outcome" | "determined">[];
+  readonly norms: readonly (Pick<NormShown, "norm" | "portion" | "reads" | "called" | "outcome" | "determined"> & {
+    readonly part: ListPart | null;
+  })[];
   readonly standing: Standing;
   readonly stirred: readonly Stirred[];
   readonly withheld: boolean;
@@ -1393,11 +1401,12 @@ export const registerBreachEffects: (
 ) => Outcome<true, EffectsRegistered> = beneath.registerBreachEffects;
 
 /** One determination of a line. Of each norm: how it reads now for the project, whatever the determination stands, and
- *  whether it reads or ever read that it was not followed, before its history tells it (`normsHeld`). */
+ *  whether it reads or ever read that it was not followed, before its history tells it; and the `part` of it that this
+ *  reading speaks of, `null` for all of it (`normsHeld`). */
 export type DeterminationInLine = Pick<DeterminationListed, "determination" | "project"> & {
   readonly event: EventId;
   readonly office: EntityId;
-  readonly norms: readonly (Pick<NormShown, "norm" | "portion" | "reads"> & { readonly wasBroken: boolean })[];
+  readonly norms: readonly (Pick<NormShown, "norm" | "portion" | "reads"> & Pick<NormHeld, "wasBroken" | "part">)[];
 };
 /** Takes the handle and a determination, and returns its line, the oldest first (rule: a line), or none for no such.
  *  Internal: it applies no sight. */

@@ -1,6 +1,7 @@
 // The noting of an act and a norm: by each act here, before it writes and after, and by the consumer. It compares what the
 // evidence shows with what was noted, and writes what is new: the outcome it had, each removal and whether it holds, and the
 // feed's entry, together. A document that is gone for good takes its pieces with it.
+import { samePart } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -10,7 +11,7 @@ import { placesIn, placesRow } from "./found.ts";
 import { asksOf } from "./laid.ts";
 import { stoodThen } from "./list.ts";
 import { type EachNoted, eachNotedOf, type NotedRow, notedOf } from "./noted-row.ts";
-import { ACT_DAYS, outcomeOf, type Part, RULE, type WorkedOut, type Working, workingOf } from "./outcome.ts";
+import { ACT_DAYS, outcomeOf, type Part, partOf, RULE, type WorkedOut, type Working, workingOf } from "./outcome.ts";
 import { isOpen } from "./removed.ts";
 import { type Pair, pairNamed, spellingsOf } from "./spelling.ts";
 import { laidStill } from "./standing.ts";
@@ -208,17 +209,18 @@ export function note(state: State, tx: Transaction, pair: Pair, { by, did }: Doi
   if (!("none" in working)) noteRemovals(state, tx, working, at);
   clearGone(state, tx, working, at);
   clearSums(state, tx, working);
-  const [outcome, stood] = [outcomeOf(working), stoodBy(state, working)];
+  const [outcome, part, stood] = [outcomeOf(working), partOf(working), stoodBy(state, working)];
+  const isAlike = (one: NotedRow): boolean => one.outcome === outcome && samePart(one.part, part);
   // Of two events that were merged since, each had an outcome of its own.
-  const others = eachNotedOf(state, pair).filter((one) => one.outcome !== outcome);
-  const isOther = before !== null && before.outcome !== outcome;
+  const others = eachNotedOf(state, pair).filter((one) => !isAlike(one));
+  const isOther = before !== null && !isAlike(before);
   for (const one of others) {
     const stoodSo = { ...one, each: before?.each ?? one.each };
     const { moved, by: what } = movedBy(working, stoodSo);
     const documents = [...new Set([...one.documents, ...turnedBy(working, stoodSo)])].sort();
     runIn(
       tx,
-      sql`INSERT INTO ${HAD} (project, pair, outcome, list, version, from_at, until_at, moved, by_what, documents) VALUES (${pair.project}, ${pair.pair}, ${one.outcome}, ${one.list}, ${one.version}, ${one.since}, ${at}, ${moved}, ${written(what)}, ${written(documents)})`,
+      sql`INSERT INTO ${HAD} (project, pair, outcome, list, version, part, from_at, until_at, moved, by_what, documents) VALUES (${pair.project}, ${pair.pair}, ${one.outcome}, ${one.list}, ${one.version}, ${one.part === null ? null : written(one.part)}, ${one.since}, ${at}, ${moved}, ${written(what)}, ${written(documents)})`,
     );
     tell(state, tx, pair, { did: "restated", had: one.outcome, by }, at);
   }
@@ -233,7 +235,7 @@ export function note(state: State, tx: Transaction, pair: Pair, { by, did }: Doi
   for (const one of spellingsOf(state, pair)) runIn(tx, sql`DELETE FROM ${NOTED} WHERE pair = ${one}`);
   runIn(
     tx,
-    sql`INSERT INTO ${NOTED} (pair, project, list, version, outcome, since, stood, moves, each, documents) VALUES (${pair.pair}, ${pair.project}, ${list?.list ?? null}, ${list?.version ?? null}, ${outcome}, ${since}, ${stood}, ${moves}, ${written(each)}, ${written(documents)})`,
+    sql`INSERT INTO ${NOTED} (pair, project, list, version, part, outcome, since, stood, moves, each, documents) VALUES (${pair.pair}, ${pair.project}, ${list?.list ?? null}, ${list?.version ?? null}, ${part === null ? null : written(part)}, ${outcome}, ${since}, ${stood}, ${moves}, ${written(each)}, ${written(documents)})`,
   );
   if (!("none" in working)) keepPlaces(state, tx, working);
   return working;

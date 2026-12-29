@@ -174,6 +174,7 @@ import type { View } from "@civicsmith/found-jurisdictions";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type {
   Asked,
+  ListPart,
   Needed,
   NotReadCode,
   OutcomeKind,
@@ -408,16 +409,19 @@ export type ListRef = { readonly list: string; readonly version: number; readonl
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 export type NotStated =
   "no_list" | "other_wording" | "other_body" | "other_citation" | "words_unread" | "overridden" | "withheld";
-/** What Civicsmith states of one norm: what was worked out, by which list, the sentences that say why, the last day that
+/** What Civicsmith states of one norm: what was worked out, by which list, which `part` of the norm that list asks about,
+ *  `null` for all of it, without which no outcome is shown, the sentences that say why, the last day that
  *  each record it rests on reaches, and in `stillPartOf` each line by which the office was found to be part of the body
  *  whose list this is, though no end of the line is recorded (rule: which list); and in `aboutOthers` how many documents a
  *  statement within the team says were left out as about another act (`NormStatement.leftOut`), of those alone that the call
  *  is told were; or why it states none. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 export type Shows =
   | {
       readonly by: ListRef;
+      readonly part: ListPart | null;
       readonly worked: AsJson<Worked>;
       readonly sayings: readonly AsJson<Saying>[];
       readonly reaches: readonly { readonly record: string; readonly to: string }[];
@@ -425,14 +429,18 @@ export type Shows =
       readonly aboutOthers: number;
     }
   | { readonly none: NotStated };
-/** An outcome that a norm had: which, by which version of its list, from when until when, and what then changed: an
+/** An outcome that a norm had: which, by which version of its list, on which `part` of the norm as it was noted then,
+ *  `null` for all of it and where none was stated, from when until when, and what then changed: an
  *  `answer`, the `norm`, whom it binds or the act's day, or its `list`; and of an answer, `by`: each question that came
- *  to read otherwise, with the documents that were laid, left out, came to bear on it or went. */
+ *  to read otherwise, with the documents that were laid, left out, came to bear on it or went. The same outcome on
+ *  another part is another. */
 // canon:kx7enk — An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 export type OutcomeHad = {
   readonly outcome: OutcomeKind | null;
   readonly list: Pick<ListRef, "list" | "version"> | null;
+  readonly part: ListPart | null;
   readonly from: Instant;
   readonly until: Instant;
   readonly moved: "answer" | "norm" | "list";
@@ -818,12 +826,15 @@ export const daysOfAct: (
  *  it, and whether a reason's words are there; what is unread or removed; the act's days, the office's level and the
  *  days corrected; and of a norm without a list how it stood. A question asked for what is missing doesn't change it.
  *  What moved by nobody's act here and was put back before a firing met it, as a document limited for an hour, leaves
- *  the mark as it was. */
+ *  the mark as it was. `part` is the part of the norm that `reads` speaks of, `null` for all of it and where nothing is
+ *  stated. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 export type NormHeld = {
   readonly reads: OutcomeKind | null;
   readonly wasBroken: boolean;
   readonly toldToAll: boolean;
   readonly mark: AnswersMark;
+  readonly part: ListPart | null;
 };
 /** What stood behind an outcome, opaque. */
 export type AnswersMark = Branded<string, "AnswersMark">;

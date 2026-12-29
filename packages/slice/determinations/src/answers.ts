@@ -1,6 +1,6 @@
 // What the evidence shows of a determination's norms, as `slice/norm-answers` works it out: nothing here works out an
 // outcome, or keeps one. How a determination calls an outcome is said here alone.
-import type { OutcomeKind } from "@civicsmith/found-rule-questions";
+import type { ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import { type CallContext, onceInCall } from "@civicsmith/kernel-ops";
 import { type ActAndNorm, type NormHeld, type NormRead, normsHeld, normsRead } from "@civicsmith/slice-norm-answers";
@@ -99,6 +99,10 @@ export function spokenOf(shows: OutcomeKind | null, isUndetermined: boolean) {
   const outcome: C.NormShown["outcome"] = isUndetermined ? "undetermined" : (called ?? "unclear");
   return { reads, called, outcome, determined };
 }
+/** The part of the norm that what is shown of it speaks of; none where it speaks of all of it, or nothing is stated. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export const partOf = (read: NormRead | undefined): ListPart | null =>
+  read !== undefined && "by" in read.shows ? read.shows.part : null;
 export const isBroken = (reads: OutcomeKind | null | undefined): boolean => reads === "not_followed";
 
 // ---- what stood at a look ----
