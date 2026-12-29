@@ -36,7 +36,10 @@ The faults that 31.1 left open were worked through. Of the 144 tests, 40 ask som
 
 ## In the programs
 
-- An answer is stored with all that scoring it again takes, and `rescore.ts` does so.
+- An answer is stored with all that scoring it again takes, and `rescore.ts` does so. Answers stored before today lack the words told, the tools and what was sent, so that it refuses them.
+- `register.ts` checks all before it writes, and says which tests are to be read. The line above stands for the forms on real papers too: 23 of the 58 have it, and the other 35 have no sentences of the AI's own.
+- `model.ts` sets aside a kept answer that the store refuses and goes on, asks nothing twice that it still holds, refuses a form that stands in two folders, and says at its end which holds are open. `model-checks.ts` tries that over a store on this machine.
+- The key of a folder of papers is checked for each bound it sets, so that a right answer has room.
 - A mark sees the scoring by what the gate makes of a fixed set of right and wrong answers (`tried.ts`), so every test has a new mark, and `anew.csv` got no line for this version.
 - The assistant's adapters and `fleet/ai-tester` read some answers of providers that they misread, count what a total alone states, and take no stated use of zero for true.
 
