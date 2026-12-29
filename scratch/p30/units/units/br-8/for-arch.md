@@ -1,0 +1,11 @@
+From Port #27, unit br-8: four requests on the canon, from the contracts of letters and escalations (docs/engineering/slices/contracts/action-answers.md on claude/br-8). None is Bob's word; each is technical or a reading.
+1. **A new entry,** kind package, settled, under `kb1zwa` (tier=slices). Its pull request (unit 9a) waits for its key; its contract can be written before.
+   Title: "`slice/filing-templates`: the wordings a letter or a filing starts from".
+   Text: "The team's templates and the starter ones that a place's profile carries: their versions, who wrote them and from what, which are in use, their reviews, and whether one still needs a lawyer's. It prepares no text and sends nothing: `slice/filings`, above it, takes a version from here and fills it."
+   Why: "With Civicsmith's statement in a letter, `slice/filings` would pass the size that a package is held to, and a template changes for other reasons than a letter."
+   With it: in `kb1zwa`, "filings, with counsel packets above them" becomes "filings, with their templates beneath and counsel packets above them"; in `g137f4`, "from templates" becomes "from the templates of `slice/filing-templates`".
+2. **`jytemd`,** "a breach action": must it carry Civicsmith's statement? Proposed, as its second sentence: "It need not carry Civicsmith's statement; one that only seeks evidence, or thanks, is never attached."
+   Why: where the proof can't be published there is no statement, and the escalation could never pass stage 2. A sent thank-you letter would count as notice of the breach. `62dj9f` keeps evidence-seeking actions out already.
+3. **`e75rf0`,** "an action asserting a breach": no action asserts one since item 990. Proposed: "An action that carries Civicsmith's statement that a norm was not followed is addressed to an office." Title alike.
+   To decide with it: so read, an account to the public or the press (`d349za`) can't carry the statement, though a case may publish it. The paper keeps that limit, as today; if it should go, only `breach_needs_office` of `slice/action` changes.
+4. **`kcwkwe`,** thanks: "It may rest on a compliant determination or a success record" gains ", or on a cure by which the office undid the act, told as undone". Why: item 1014; else thanks for a canceled contract would read "only promised". It goes again if Bob answers no to `qxq2d4wdk`.

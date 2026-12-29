@@ -1,0 +1,1 @@
+Left: a blind reader; the canon key of found/rule-questions (package-keys can't fill its list until then); pnpm check of the two folders before the pull request (not run: only type-check and lint were); questions.md to be raised.
