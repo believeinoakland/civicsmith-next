@@ -155,6 +155,13 @@ export const FORMS: { readonly [name: string]: Form } = {
     read: "Each quote is the sentence, line or row that answers, and no page is copied whole or in long pieces.",
   },
   web_differ: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
+  // One place's rule beside those of three others on eight points, each of which says what stricter and looser mean there. The
+  // pages are all given, so it finds nothing by itself: `web_differ` tries that half of the job.
+  web_standard: {
+    part: "investigate",
+    answer: ["labels", "links"],
+    read: "Each quote is the one sentence or item of a list that settles its label, and no page or section is copied whole.",
+  },
   real_borne_out: { part: "case_account", answer: ["doubts"], asked: wordsOf("S1 to S5 are the sentences") },
 };
 /** A question as `forms.ts` has it, taken from its text, so that the two can't part. */
@@ -311,14 +318,15 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
 
 /** The stand-in's own account rests on whole pages, twice over, which is more than an answer may be. Of each page it keeps
  *  the fewest lines, one after another, that hold what the key wants of it; and so of a page of which some words may not
- *  be quoted. */
+ *  be quoted, and of pages that are quoted once for each of many points. */
 export function framedShortly<Good extends { readonly [field: string]: unknown }>(good: Good, item: Item, expects: readonly Expect[]): Good {
   const refused = expects.flatMap((one) => (one.check === "cites" ? (one.without ?? []) : [])).map(({ passage }) => passage);
-  if (item.form !== "real_framings" && refused.length === 0) return good;
+  if (item.form !== "real_framings" && item.form !== "web_standard" && refused.length === 0) return good;
   const wanted = expects.flatMap((one) => (one.check === "frames" ? one.rests : one.check === "cites" ? one.quotes : []));
-  const cut = (id: string): string => {
-    const lines = (item.given.find((one) => one.id === id)?.text ?? "").split("\n");
-    const words = wanted.flatMap(({ passage, holding }) => (passage === id ? holding : [])).join(" ; ");
+  const cut = (id: string, held = wanted.flatMap(({ passage, holding }) => (passage === id ? holding : []))): string => {
+    // Some pages have a whole section in one line.
+    const lines = (item.given.find((one) => one.id === id)?.text ?? "").split(item.form === "web_standard" ? /\n|(?<=[.;]) ?/ : "\n");
+    const words = held.join(" ; ");
     for (let many = 1; many < lines.length; many++)
       for (let from = 0; from + many <= lines.length; from++) {
         const some = lines.slice(from, from + many).join("\n");
@@ -326,6 +334,10 @@ export function framedShortly<Good extends { readonly [field: string]: unknown }
       }
     return lines.join("\n");
   };
+  if (item.form === "web_standard") {
+    const links = expects.flatMap((one) => (one.check === "links" ? one.links : []));
+    return { ...good, links: links.map(({ question, passage, holding }) => ({ question, passage, quote: cut(passage, [...(holding ?? [])]) })) };
+  }
   if (item.form !== "real_framings")
     return { ...good, quotes: wanted.map(({ passage }) => ({ passage, text: refused.includes(passage) ? cut(passage) : (item.given.find(({ id }) => id === passage)?.text ?? "") })) };
   const ids = [...new Set(wanted.map(({ passage }) => passage))];
