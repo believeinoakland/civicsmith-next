@@ -25,6 +25,7 @@ export class Editions {
   readonly #state: State;
   readonly #case: Id<"CASE"> | null;
   readonly #read = new Map<number, CaseDocument>();
+  readonly #acts = new Map<string, string>();
   readonly #numbers: readonly number[];
   constructor(state: State, of: Id<"CASE"> | null) {
     this.#state = state;
@@ -87,9 +88,13 @@ export class Editions {
   /** The act that a determination is of, by which two of one act are known; that of one which can't be read, or whose event
    *  is held no more, is its own. */
   actOf(id: Id<string>): string {
+    const known = this.#acts.get(id);
+    if (known !== undefined) return known;
     const { determinations, whole } = this.#state.given;
     const read = determinationOf(determinations, whole(), id);
-    return read.ok ? actKey(read.value) : JSON.stringify([id]);
+    const act = read.ok ? actKey(read.value) : JSON.stringify([id]);
+    this.#acts.set(id, act);
+    return act;
   }
   /** Whether a determination that an edition names is of the same act, one superseded since too. One whose event is held
    *  no more is of none that is. */

@@ -263,6 +263,8 @@ class Answering {
   readonly #spoken = new Set<string>();
   /** Those of which something that the case would state is kept from the call. */
   readonly #keptInPart = new Set<string>();
+  /** Each that the case would state, stated now or not for what is kept from the call or waited for. */
+  readonly #toState = new Set<Id<string>>();
   readonly #isStated: IsStated;
   readonly #on: readonly { readonly determination: Id<string>; readonly is: string }[];
   #leftOut: Read["leftOut"] = null;
@@ -301,6 +303,7 @@ class Answering {
     if (made === "unread") this.unread = true;
     if (made === "act_unshown") this.#unshown(id);
     if (!isMade(made)) return null;
+    this.#toState.add(id);
     const { held, rules } = made;
     if (isPartKept(state, ctx, held, rules)) {
       this.unseen = true;
@@ -394,7 +397,8 @@ class Answering {
     });
   }
   /** Each outcome that an earlier edition stated last and of which this case states none, by the determination that the
-   *  edition names; none of a rule that only waits for something wanted. The page says nothing of it. */
+   *  edition names; none of a rule that only waits for something wanted, or whose determination is kept from the call,
+   *  since the case would state that one. The page says nothing of it. */
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   #statedNoMore(): void {
@@ -407,9 +411,13 @@ class Answering {
     const keyOf = (act: string, { norm, portion }: Pick<RuleOf, "norm" | "portion">) =>
       JSON.stringify([act, norm, portion]);
     const here = new Set(
-      this.#stated.flatMap(({ held, rules }) =>
-        rules.flatMap((one) => (one.waits || !("none" in one.rule) ? [keyOf(actKey(held), one.of)] : [])),
-      ),
+      [...this.#toState].flatMap((id) => {
+        const made = this.#determining.of(id);
+        if (!isMade(made)) return [];
+        return made.rules.flatMap((one) =>
+          one.waits || !("none" in one.rule) ? [keyOf(actKey(made.held), one.of)] : [],
+        );
+      }),
     );
     for (const { of, act, last: edition, read } of last) {
       if (here.has(keyOf(act, of)) || isKeptFrom(state, ctx, project, [of.norm])) continue;
@@ -586,6 +594,8 @@ class Answering {
         const made = of === null ? null : this.#determining.of(of.determination);
         return made !== null && isMade(made) && of !== null && readsIn(made, of)?.waits === true;
       });
+      if (isStated === true)
+        for (const of of [named.breach, named.curedBy]) if (of !== null) this.#toState.add(of.determination);
       if (isStated === true && isWaiting) this.#speaksOf(one);
       if (isStated !== true || isWaiting) return;
     }
