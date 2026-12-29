@@ -230,7 +230,8 @@ export type OwnSearchGiven = "none" | "results_given" | "results_not_given";
  *  asked for, by a leave that allowed it, and that the provider has yet to make; and never any other tool of the
  *  provider's own, since what one of those brings was not fetched by the system. To a program that takes no model by name (`modelTaken`) it
  *  names none. `read` is given the turns the call was asked with, by which a search that an earlier answer asked for and
- *  this one brings is told with its words; without them its words are `null`. It never throws, whatever came. */
+ *  this one brings is told with its words, `null` without them, and no call has the id of an earlier turn's. It never
+ *  throws, whatever came. */
 // canon:251ejq — One adapter per provider, with plans, prices and models held as data
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
@@ -329,8 +330,9 @@ export type AiAsked = {
   readonly endUser: string | null;
 };
 
-/** One call as it is told of: its own id, by which a later telling is known for the same; the connecting it presented;
- *  when, as an ISO 8601 instant in UTC; what was metered, each `null` where it isn't known what it took, and zero where
+/** One call as it is told of: its own id, by which a later telling is known for the same; the connecting it presented,
+ *  or 1 where the worker never heard whether leave was given; when, as an ISO 8601 instant in UTC; what was metered,
+ *  each `null` where it isn't known what it took, and zero where
  *  the call never went out, or the provider's status says that it refused it before any work and states no use; the
  *  cost its provider or gateway stated; the name that
  *  answered; how it ended; who was charged; what came of the statement, where the call carried it; the searches the AI
@@ -420,8 +422,9 @@ export type Desk = {
     step: string,
     call: { readonly id: string; readonly tool: string; readonly takes: JsonValue },
   ) => Promise<{ readonly said: string } | Halt>;
-  /** Tells of a call by its id alone, whether of a run or of `askOnce`: one that ended after its stretch did, or one
-   *  told of before of which more is known since, such as who was charged. Of a search it says that it was made, and
+  /** Tells of a call by its id alone, whether of a run or of `askOnce`: one that ended after its stretch did; one
+   *  never sent, for which leave was given or may have been; or one told of before of which more is known since, such
+   *  as who was charged. Of a search it says that it was made, and
    *  nothing of what it brought, which the worker no longer has. No bearer is asked, since nothing is
    *  answered but whether leave was ever given for a call of that id. */
   // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it

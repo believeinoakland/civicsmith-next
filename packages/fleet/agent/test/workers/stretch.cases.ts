@@ -345,6 +345,26 @@ export const Cases = casesObject({
       await w.run(1);
       assert.deepEqual(unsent(asked), [only(asked, "leave")[0]?.id]);
     }
+    // The program was stopped before it heard of the leave, and the run dropped before it went on.
+    await state.storage.deleteAll();
+    {
+      const asking = signal();
+      const { as, asked } = desk([order()], {
+        leave: () => {
+          asking.on();
+          return new Promise(() => undefined);
+        },
+      });
+      const w = world(state, { desk: as, ai: gateway(playing).ai });
+      await w.takeUp();
+      await Promise.race([asking.came, w.run(1)]);
+      w.anew();
+      await w.drop();
+      await w.run(20);
+      assert.deepEqual(unsent(asked), [only(asked, "leave")[0]?.id]);
+      // The account counts no call of a connecting it never had, and the first is number 1.
+      assert.equal(only(asked, "toldLater")[0]?.call.connecting, 1);
+    }
   },
 
   // canon:247219 — A rule the assistant is told is an instruction; a rule the system refuses is a fence

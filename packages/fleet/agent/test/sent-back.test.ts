@@ -148,7 +148,16 @@ const RULES: readonly Rule[] = [
       return turns.some((_, at) => isUsers(at) && isUsers(at + 1));
     },
   ],
-  ["half of a pair of surrogates", ["memory"], FORMS, (_, body) => /(^|[^\\])(\\\\)*\\ud[89a-f]/.test(body)],
+  [
+    "half of a pair of surrogates, in the request or in the arguments it holds as text",
+    ["memory"],
+    FORMS,
+    (turns, body) =>
+      [
+        body,
+        ...callsIn(turns.flat()).map(({ takes }) => JSON.stringify(objectIn(takes) ? parsed(String(takes)) : takes)),
+      ].some((text) => /(^|[^\\])(\\\\)*\\ud[89a-f]/.test(text)),
+  ],
 ];
 
 type Wrote = {
@@ -268,7 +277,7 @@ const ROWS: readonly (readonly [what: string, wrote: Wrote, back: readonly strin
   ["a blank text alone", { text: " \n" }, []],
   ["thinking alone", { thought: true }, []],
   ["half an emoji in a text", { text: "Look \ud83d" }, []],
-  ["half an emoji in arguments", { calls: [["c1", FIND, '{"words":"\\ud83d"}']] }, [FIND]],
+  ["half an emoji in arguments", { calls: [["c1", FIND, '{"words":"\\ud83d","\\ud83d":1}']] }, [FIND]],
 ];
 
 const TOOL: Tool = { name: FIND, purpose: "Finds.", takes: { type: "object" }, whole: false };
@@ -278,33 +287,41 @@ const adapterOf = (form: Form) => {
   assert.ok(found !== undefined);
   return found;
 };
-function next(form: Form, answered: Answered): string {
+const FIRST: readonly Turn[] = [{ from: "us", messages: [words("ASKED")] }];
+function answeredBy(form: Form, wrote: Wrote, turns: readonly Turn[]): Answered {
+  const body = JSON.stringify(AS[form](wrote));
+  const answered = adapterOf(form).read({ by: "request", status: 200, headers: {}, body }, turns);
+  assert.ok("kept" in answered, form);
+  return answered;
+}
+/** The turns with an answer, and with what we say to it. */
+function withAnswer(turns: readonly Turn[], answered: Answered): readonly Turn[] {
   const results = answered.calls.map(({ id }, at): Message => ({ kind: "result", call: id, text: `RESULT ${at}` }));
-  const turns: readonly Turn[] = [
-    { from: "us", messages: [words("ASKED")] },
+  return [
+    ...turns,
     ...(answered.kept.length === 0 ? [] : [{ from: "ai", kept: answered.kept } as const]),
     { from: "us", messages: results.length > 0 ? results : [words("AGAIN")] },
   ];
+}
+/** The turns as the next request holds them, once no rule refuses it. */
+function next(form: Form, turns: readonly Turn[]): readonly (readonly Part[])[] {
   const asking: Asking = {
     ...{ model: "m", settings: {}, told: "TOLD", tools: [TOOL], answer: null, turns },
     ...{ endUser: null, mostWritten: 100, mostSearches: 0 },
   };
   const out = adapterOf(form).write(asking);
   assert.ok(out.by === "request");
-  return out.body;
+  const sent = partsIn[form](JSON.parse(out.body));
+  for (const [refuses, from, forms, is] of RULES)
+    assert.ok(!forms.includes(form) || !is(sent, out.body), `${form} refuses ${refuses} (${from.join(", ")})`);
+  return sent;
 }
 
 // canon:251ejq — One adapter per provider, with plans, prices and models held as data
 for (const [what, wrote, back] of ROWS)
   test(`sent back so that no provider refuses it: ${what}`, () => {
     for (const form of FORMS) {
-      const answered = adapterOf(form).read({
-        by: "request",
-        status: 200,
-        headers: {},
-        body: JSON.stringify(AS[form](wrote)),
-      });
-      assert.ok("kept" in answered, form);
+      const answered = answeredBy(form, wrote, FIRST);
       // Whoever reads the answer sees the names the AI wrote.
       const names = (wrote.calls ?? []).map(([, name]) => name);
       assert.deepEqual(
@@ -312,10 +329,7 @@ for (const [what, wrote, back] of ROWS)
         names,
         form,
       );
-      const body = next(form, answered);
-      const turns = partsIn[form](JSON.parse(body));
-      for (const [refuses, from, forms, is] of RULES)
-        assert.ok(!forms.includes(form) || !is(turns, body), `${form} refuses ${refuses} (${from.join(", ")})`);
+      const turns = next(form, withAnswer(FIRST, answered));
       assert.deepEqual(
         callsIn(turns.flat()).map(({ name }) => name),
         back,
@@ -327,3 +341,12 @@ for (const [what, wrote, back] of ROWS)
       if (!what.startsWith("half")) assert.deepEqual(takes, meant, form);
     }
   });
+
+test("sent back so that no provider refuses it: calls of three answers with no id, or with one id", () => {
+  for (const form of FORMS)
+    for (const id of ["", "c1", "call-1"]) {
+      let turns = FIRST;
+      for (let n = 0; n < 3; n++) turns = withAnswer(turns, answeredBy(form, { calls: [[id, FIND, "{}"]] }, turns));
+      assert.equal(callsIn(next(form, turns).flat()).length, 3);
+    }
+});

@@ -126,3 +126,18 @@ test("an address that names the form's own path is used as it is, with what it a
   assert.equal(holds?.ai.at, "team.provider.example");
   assert.equal(JSON.stringify(holds).includes("deployments"), false);
 });
+
+test("calls of two answers that came with no id go back with ids of their own", async () => {
+  const call = { type: "function", function: { name: "search", arguments: "{}" } };
+  const choices = [{ finish_reason: "tool_calls", message: { role: "assistant", content: null, tool_calls: [call] } }];
+  const ai = provider("openai-chat", ({ results }) => (results < 2 ? Response.json({ choices }) : { text: "{}" }));
+  const { tester, found } = world(ai);
+  await tester.start({ ...asked(ai.form, only("investigate")), withKey: false, own: small() });
+  await found();
+  const later = ai.heard.find(({ results }) => results === 2);
+  const results = later?.body.messages.filter(({ role }: { role: string }) => role === "tool");
+  assert.deepEqual(
+    results.map((one: { tool_call_id: string }) => one.tool_call_id),
+    ["call-0", "call-1"],
+  );
+});

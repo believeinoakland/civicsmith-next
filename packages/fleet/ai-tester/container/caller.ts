@@ -380,12 +380,10 @@ export class Caller {
       for (const [name, value] of headers) Object.assign(came, { [name]: value });
       const read =
         (status === 200 || status >= 400) && text !== null
-          ? this.#adapter.read({
-              by: "request",
-              status,
-              headers: came,
-              body: isFields(given) ? JSON.stringify(given) : text,
-            })
+          ? this.#adapter.read(
+              { by: "request", status, headers: came, body: isFields(given) ? JSON.stringify(given) : text },
+              history,
+            )
           : null;
       // An answer cut before it said a word may come as an error.
       const isAnswer =

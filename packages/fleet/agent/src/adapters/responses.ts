@@ -182,14 +182,17 @@ const STATUS: { readonly [status: string]: "finished" | "length" | "broke_off" }
   queued: "broke_off",
 };
 
-function readResponse(given: Fields): Answered | Unread | null {
+function readResponse(given: Fields, turns: readonly Turn[]): Answered | Unread | null {
   if (!Array.isArray(given.output)) return null;
   const status = known(STATUS, text(given.status));
   if (status === "broke_off") return BROKEN;
   const items = fieldsIn(given.output);
   const parts = partsOf(items);
   const called = items.filter(isCall);
-  const ids = idsOf(called.map((item) => text(item.call_id)));
+  const ids = idsOf(
+    called.map((item) => text(item.call_id)),
+    turns,
+  );
   const calls = called.map(
     (item, at): Call => ({ id: ids[at] ?? "", tool: text(item.name), takes: takesOf(item.arguments) }),
   );
@@ -237,10 +240,10 @@ function lastOf(body: string): unknown {
   return { ...response, output: items };
 }
 
-const read: Adapter["read"] = (came) => {
+const read: Adapter["read"] = (came, turns = []) => {
   if (came.by !== "request") return BROKEN;
   if (came.status >= 400) return refusalOf(came);
-  return guarded(came, isStream(came) ? lastOf(came.body) : parsed(came.body), readResponse);
+  return guarded(came, isStream(came) ? lastOf(came.body) : parsed(came.body), (given) => readResponse(given, turns));
 };
 
 const form = (name: string, isPlan: boolean): Adapter => ({
