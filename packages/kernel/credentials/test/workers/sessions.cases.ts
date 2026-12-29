@@ -1,7 +1,15 @@
 // Sessions and passwords through credentials' ops in workerd: signing in and out, the session's term, changing a
 // password, the seam of member secrets, reset links and recovery codes.
 import assert from "node:assert/strict";
-import { type Cover, deactivateMember, enroll, inviteMember, reactivateMember } from "@civicsmith/kernel-authority";
+import {
+  type Cover,
+  deactivateMember,
+  endorseAdministrator,
+  enroll,
+  inviteMember,
+  reactivateMember,
+  stepDown,
+} from "@civicsmith/kernel-authority";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -357,6 +365,51 @@ export const Cases = casesObject({
     assert.match(await w.signedIn("ann", OTHER_PASSWORD), SECRET);
     assert.equal(await use(live), "reset_used");
   },
+
+  // canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+  // canon:dn5rkf — A reset link that an administrator makes for another administrator works only for the one who lost their password
+  "an administrator's link opens only in a browser its member signed in from and its maker did not, and isn't spent elsewhere":
+    async (state) => {
+      const w = world(state);
+      const first = await w.founded();
+      await w.member("bo", first);
+      await w.member("ann", first);
+      const endorse = (by: string, member: string) =>
+        w.done(by, endorseAdministrator, { candidate: { member: actor(member) } });
+      await endorse(first, "bo");
+      const enters = (handle: string, browser?: string, password = PASSWORD) =>
+        w.done(undefined, signIn, { handle, password, browser });
+      const fay = await enters("fay");
+      const bos = await enters("bo");
+      const made = async (by: string, member: string) =>
+        (await w.done(by, issueResetLink, { member: actor(member) })).link;
+      const use = (link: string, browser?: unknown) =>
+        w.code(undefined, resetPassword, { link, password: PASSWORD, browser });
+
+      const link = await made(fay.session, "bo");
+      for (const browser of [undefined, "", 7, `csb_${sha256("made up")}`, fay.browser])
+        assert.equal(await use(link, browser), "reset_browser_unknown");
+      assert.equal(await use(link, bos.browser), "accepted", "no refusal spent it");
+
+      // Bo signs in at Fay's browser too: her link for him still does nothing there, and one of his own does.
+      const there = await enters("bo", fay.browser);
+      assert.equal(there.browser, fay.browser);
+      assert.equal(await use(await made(fay.session, "bo"), fay.browser), "reset_browser_unknown");
+      assert.equal(await use(await made(there.session, "bo"), fay.browser), "accepted");
+
+      // Whether they administer is asked as the link is used.
+      const anns = await made(fay.session, "ann");
+      for (const by of [fay.session, (await enters("bo", bos.browser)).session]) await endorse(by, "ann");
+      assert.equal(await use(anns), "reset_browser_unknown");
+      const last = await enters("ann");
+      const lost = await made(fay.session, "ann");
+      await w.done(last.session, stepDown, {});
+      assert.equal(await use(lost), "accepted", "a member who is no administrator opens theirs in any browser");
+
+      w.clock.advance(400 * DAY);
+      const again = await enters("fay", fay.browser);
+      assert.equal(await use(await made(again.session, "bo"), bos.browser), "reset_browser_unknown", "long unused");
+    },
 
   // canon:szpcqh — A member is never deleted
   // canon:91cyry — Choose a new password

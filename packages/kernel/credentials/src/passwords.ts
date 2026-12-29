@@ -11,6 +11,7 @@ import type {
   PasswordConfirmer,
   PasswordWrong,
   RecoveryCode,
+  ResetBrowserUnknown,
   ResetExpired,
   ResetIssued,
   ResetSecret,
@@ -27,7 +28,7 @@ import { handleOf } from "./args.ts";
 import { type Credentials, DAY, exec, type Session } from "./credentials.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
-import { STRANGER } from "./names.ts";
+import { OPERATOR, STRANGER } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { digestOf, drawHex, matches } from "./secrets.ts";
 import { BROWSERS, RECOVERY_CODES, RESET_LINKS, SESSIONS } from "./tables.ts";
@@ -201,6 +202,15 @@ function noteBrowser(cr: Credentials, tx: Transaction, member: Actor, session: S
   return mark;
 }
 
+/** Whether the member signed in, in the last `BROWSER_KNOWN`, from the browser that presents `held`. */
+const isKnownFor = (cr: Credentials, member: string, held: unknown): boolean =>
+  typeof held === "string" &&
+  BROWSER_FORM.test(held) &&
+  cr.one(
+    sql`SELECT digest FROM ${BROWSERS} WHERE digest = ${digestOf(held)} AND member = ${member}
+      AND used_at > ${cr.ahead(-BROWSER_KNOWN)}`,
+  ) !== null;
+
 /** The member's live sessions, the last used first. */
 const liveSessions = (cr: Credentials, member: string): readonly Row[] =>
   cr
@@ -228,8 +238,13 @@ export function renewSession(cr: Credentials, row: Row): void {
   });
 }
 
-/** Writes a reset link for the member, once any open one is withdrawn, and answers its secret, this once. */
+/** Withdraws any open reset link of the member's, writes another, and answers its secret, this once. */
 export function openLink(cr: Credentials, tx: Transaction, member: Actor, by: Actor): ResetIssued {
+  exec(
+    tx,
+    sql`UPDATE ${RESET_LINKS} SET state = 'withdrawn', closed_by = ${by}, closed_at = ${cr.now()}
+      WHERE member = ${member} AND state = 'open'`,
+  );
   const link = `csr_${drawHex(cr.randomness, 32)}` as ResetSecret;
   const lapses = cr.ahead(RESET_DAYS * DAY);
   exec(
@@ -240,25 +255,31 @@ export function openLink(cr: Credentials, tx: Transaction, member: Actor, by: Ac
   return { link, lapses };
 }
 
-type LinkCode = ResetUsed | ResetExpired | ResetWithdrawn | ResetUnknown;
+type LinkCode = ResetUsed | ResetExpired | ResetWithdrawn | ResetUnknown | ResetBrowserUnknown;
 
 /** The link a presented secret names, in whatever state, or `null`. */
 const linkRow = (cr: Credentials, presented: string) =>
   RESET_FORM.test(presented)
     ? cr.one(
-        sql`SELECT link, member, state, issued_at, lapses_at FROM ${RESET_LINKS} WHERE digest = ${digestOf(presented)}`,
+        sql`SELECT link, member, state, issued_by, issued_at, lapses_at FROM ${RESET_LINKS}
+          WHERE digest = ${digestOf(presented)}`,
       )
     : null;
 type LiveLink = { readonly link: string; readonly member: Actor };
 
 /** The open link a presented secret names, or why it cannot be used. A link whose member is no longer active cannot
  *  be used either: deactivation withdraws it, and `inactive` (which outside a transaction withdraws it for good) says
- *  whether the member is; nor can one issued before the member's latest deactivation. */
+ *  whether the member is; nor can one issued before the member's latest deactivation. One whose member administers the
+ *  team as it is used opens only in a browser they signed in from, by the mark that browser holds, and never where
+ *  whoever made it for them signed in too, unless the holder of the hosting account made it. */
 // canon:91cyry — Choose a new password
 // canon:szpcqh — A member is never deleted
+// canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+// canon:dn5rkf — A reset link that an administrator makes for another administrator works only for the one who lost their password
 function liveLink(
   cr: Credentials,
   presented: string,
+  browser: unknown,
   inactive: (member: string) => boolean,
 ): Outcome<LiveLink, LinkCode> {
   if (!RESET_FORM.test(presented)) return refuse("reset_unknown");
@@ -267,8 +288,12 @@ function liveLink(
   if (row.state === "used") return refuse("reset_used");
   if (row.state === "withdrawn") return refuse("reset_withdrawn");
   if (cr.past(row.lapses_at)) return refuse("reset_expired");
-  if (inactive(String(row.member))) return refuse("reset_withdrawn");
-  if (cr.issuedBefore(String(row.member), row.issued_at)) return refuse("reset_withdrawn");
+  const [member, maker] = [String(row.member), String(row.issued_by)];
+  if (inactive(member)) return refuse("reset_withdrawn");
+  if (cr.issuedBefore(member, row.issued_at)) return refuse("reset_withdrawn");
+  const isHeld = maker !== OPERATOR && cr.administers(member);
+  if (isHeld && (!isKnownFor(cr, member, browser) || (maker !== member && isKnownFor(cr, maker, browser))))
+    return refuse("reset_browser_unknown");
   return accept({ link: String(row.link), member: row.member as Actor });
 }
 
@@ -373,11 +398,6 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
       if (!admin.ok) return admin;
       return cr.write(ctx.caller, (tx) => {
         if (!cr.active(member)) return refuse("member_absent");
-        exec(
-          tx,
-          sql`UPDATE ${RESET_LINKS} SET state = 'withdrawn', closed_by = ${ctx.caller}, closed_at = ${cr.now()}
-            WHERE member = ${member} AND state = 'open'`,
-        );
         return accept(openLink(cr, tx, member, ctx.caller));
       });
     }) ??
@@ -409,14 +429,14 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
       });
     }) ??
     // canon:91cyry — Choose a new password
-    provide(ops, H.resetPassword, args.unknownArgs("link", "password"), async (ctx, input) => {
+    provide(ops, H.resetPassword, args.unknownArgs("link", "password", "browser"), async (ctx, input) => {
       if (typeof input.link !== "string" || typeof input.password !== "string") return refuse("arguments_malformed");
       // A link names its member's account, whatever its state; an unknown one counts only for its caller.
       const named = linkRow(cr, input.link);
       const claimed = claim(cr, ctx, named === null ? null : accountOf(String(named.member)));
       // Paused without a derivation, as a refused link is refused before any: it takes as long as either.
       if (claimed.paused) return refuse("sign_in_paused");
-      const found = liveLink(cr, input.link, (member) => !cr.stillActive(member));
+      const found = liveLink(cr, input.link, input.browser, (member) => !cr.stillActive(member));
       if (!found.ok) return found;
       if (!strong(input.password)) {
         releaseNow(cr, claimed);
@@ -427,7 +447,7 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
       return cr.write(member, (tx) => {
         // Asked again in the one transaction that spends it, so a link is spent once whatever ran meanwhile; one spent
         // meanwhile stays counted, as it would be had it come after.
-        const live = liveLink(cr, String(input.link), (member) => !cr.active(member));
+        const live = liveLink(cr, String(input.link), input.browser, (member) => !cr.active(member));
         if (!live.ok) return live;
         admit(cr, tx, claimed, true);
         cr.keepPassword(tx, member, kept);

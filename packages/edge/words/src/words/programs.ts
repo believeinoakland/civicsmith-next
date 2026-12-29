@@ -364,7 +364,7 @@ export const CHECKER = {
 
 export const TEAM_COPY = {
   "program.usage":
-    "To take a copy:  take <folder> --from <address> --reason <text> [--complete] [--render <format> ...]. To check one:  check <folder> [--fingerprint <fingerprint>]. To put one back:  put-back <folder> --to <address> --reason <text> [--fingerprint <fingerprint>]. To let the first administrator in:  let-in <handle> --to <address> --reason <text>",
+    "To take a copy:  take <folder> --from <address> --reason <text> [--complete] [--render <format> ...]. To check one:  check <folder> [--fingerprint <fingerprint>]. To put one back:  put-back <folder> --to <address> --reason <text> [--fingerprint <fingerprint>]. To let an administrator in who has no other way:  let-in <handle> --to <address> --reason <text>",
   "verdict.verified": "The copy is whole and unchanged.",
   "verdict.verified_with_remarks": "The copy is unchanged since it was made, with the remarks below.",
   "verdict.not_verified": "The copy is not whole, or was changed.",
@@ -441,7 +441,6 @@ export const TEAM_COPY = {
   "refused.migration_failed": "The copy could not be brought to that release's form. The copy itself is unharmed.",
   "refused.row_malformed": "A row of the copy can't be put back.",
   "refused.administrator_absent": "Nobody of that handle is an administrator of the team.",
-  "refused.already_entered": "An administrator already has a password there, and can let the others in.",
   "refused.other": "Your team's Civicsmith refused to go on, for a reason this program does not recognize.",
   "misfit.table_unknown": "That Civicsmith does not have this part of the record: {what}",
   "misfit.table_newer": "This part of the record comes from a newer release: {what}",
@@ -507,7 +506,8 @@ export const TEAM_COPY = {
   "program.unknown_secrets":
     "After a complete copy, a source from before is recognized there by their secret phrase once a member who may see them has opened their part. After a reduced copy, none is.",
   "program.founder_first": "The founder, {what}, is let in first.",
-  "program.may_enter": "{what} may be let in instead, if you give a reason. Every administrator is told it.",
+  "program.may_enter":
+    "{what} is an administrator too, whom only you can let in. Do it in the same way afterward, or first if the founder can't be reached. Every administrator is told each time, with the reason you give.",
   "program.let_in":
     "{what} can sign in with this one-time password until {ends}: {password}. Give it to them yourself. It is shown only now.",
 } satisfies TeamCopyWords;

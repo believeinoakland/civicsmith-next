@@ -369,12 +369,17 @@ function membership(view: Administering, { member: who, active, administrator, f
 
 // ---- getting back in ----
 
-function wayBackIn(view: Administering, who: string): View {
+// canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+// canon:dn5rkf — A reset link that an administrator makes for another administrator works only for the one who lost their password
+function wayBackIn(view: Administering, { member: who, administrator }: RosterEntry): View {
   const { memory, remember } = view;
   const made = memory.reset?.member === who ? memory.reset : null;
   return subsection(
     "screen.members.way-back-in",
     layout("note", said("screen.members.reset-says")),
+    administrator && who !== view.me?.member
+      ? layout("note", said({ key: "screen.members.reset-other", values: { member: who } }))
+      : null,
     made === null
       ? null
       : handed(
@@ -464,7 +469,7 @@ export function oneMember(view: Administering, one: RosterEntry, administrators:
             );
       }),
     ),
-    active ? wayBackIn(view, who) : null,
+    active ? wayBackIn(view, one) : null,
     active ? administering(view, one, administrators) : null,
     membership(view, one),
   );

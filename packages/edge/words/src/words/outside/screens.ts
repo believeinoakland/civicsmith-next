@@ -217,15 +217,17 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.forgot.by-code": { en: "Use one of your recovery codes" },
   "screen.forgot.by-link": { en: "No codes to hand? Ask an administrator" },
   "screen.forgot.by-link-says": {
-    en: "In person or however your team talks. An administrator can make you a link that works once and lets you choose a new password. They never see the password, and you keep your handle and everything you did.",
+    en: "In person or however your team talks. An administrator can make you a link that works once and lets you choose a new password. They never see the password, and you keep your handle and everything you did. If you are an administrator yourself, the link opens only in a browser where you have signed in before.",
   },
   "screen.forgot.code": { en: "One of your recovery codes" },
   "screen.forgot.code-help": { en: "One of those you saved. Each works once." },
   "screen.forgot.no-email": {
     en: "Civicsmith sends no email, so getting back in goes through what you saved or through your team, not a mailbox.",
   },
-  "screen.forgot.nobody": { en: "If no administrator can get in" },
-  "screen.forgot.nobody-says": { en: "Whoever holds your team's hosting account can open the way for one of them." },
+  "screen.forgot.nobody": { en: "If neither works for an administrator" },
+  "screen.forgot.nobody-says": {
+    en: "Whoever holds your team's hosting account can make them a link that opens in any browser. Every administrator is told.",
+  },
   "screen.forgot.purpose": {
     en: "Two ways to get back in: a recovery code, or a link an administrator makes for you.",
   },
@@ -349,7 +351,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.new-password.keeps": {
-    en: "Your handle and everything you did stay as they are. Nobody sees the password you choose. The link works once.",
+    en: "Your handle and everything you did stay as they are. Nobody sees the password you choose. The link works once. If you are an administrator, a link another administrator made opens only in a browser where you have signed in before.",
   },
   "screen.new-password.no-link": {
     en: "Open the link an administrator made for you. If you had it open here already, open it again: this page doesn't keep it.",
