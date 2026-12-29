@@ -23,7 +23,7 @@ The design is [`civicsmith-states-breach.md`](../engineering/slices/port/owed/ci
 
 ## What is left, in order
 
-> **Two holds on publishing.** Until 6b-2 is on `main`, no case may be published from a copy of the program: it could rest on a paper that it can't publish. Once GitHub shows it merged, that hold is over. The second stands either way: until part 3a of notices unit 10 is on `main`, no case that relies on a list of private persons by race or the like is published, nor is a review link to one given to an outsider: it would show who they are.
+> **Three holds on publishing.** Until 6b-2 is on `main`, no case may be published from a copy of the program: it could rest on a paper that it can't publish. Once GitHub shows it merged, that hold is over. The second stands either way: until part 3a of notices unit 10 is on `main`, no case that relies on a list of private persons by race or the like is published, nor is a review link to one given to an outsider: it would show who they are. The third: until unit `act-named` is on `main`, no case is published at all, since it couldn't say which of two like acts it speaks of (item [1157](rulings/1157.md)).
 
 The numbers 6 to 12 name units of the rebuild, and "notices unit" those of the plan for the open notices (`units/notices/plan.md`): two different lists.
 
@@ -43,7 +43,7 @@ For Arch, once it is merged: the five texts under "For the canon" in the descrip
 
 ### 2. Unit 9b-3: the case behind a letter
 
-It can begin the moment 6b-2 is on `main`. `app/plane` gives `cases` (`CasesStating` of `slice/action-keeping`): which published or held case states the same act, rule and part. All else is built: `units/br-9b/left.md`. Until it is in, no letter says "not followed" (item [1107](rulings/1107.md)). Another team's case doesn't serve until Bob answers `qy34mxaqn`.
+It can begin the moment 6b-2 is on `main`. `app/plane` gives `cases` (`CasesStating` of `slice/action-keeping`): which published or held case states the same act, rule and part. All else is built: `units/br-9b/left.md`. Until it is in, no letter says "not followed" (item [1107](rulings/1107.md)). It serves the team's own cases, and doesn't wait for another team's: Bob has answered `qy34mxaqn` (item [1157](rulings/1157.md)), and that comes with unit `act-named` ([`act-named.md`](../engineering/slices/port/owed/act-named.md)), after part 3a of notices unit 10.
 
 ### 3. The open notices
 
@@ -54,6 +54,7 @@ It can begin the moment 6b-2 is on `main`. `app/plane` gives `cases` (`CasesStat
 | Notices unit | Where it stands | Open |
 |---|---|---|
 | **10,** people in a published case | **First after 6b-2,** and part 1 can go beside 9b-3. The paper is `case-people-answers.md` on `claude/br-people`, `1be566449`, read twice; part 1's writer reads its last mends first. Parts 1, 2a, 2b, 3a, 3b, 4, in this order; 2a may go beside 1. Start with `units/br-people/left.md`. Look for Bob's answer to `qy8bfg5vf` before 3a. It closes `npccwqyzk` and `ndpp1n2z6` too, which the unit's page doesn't name | 34 |
+| **`act-named`,** a case says exactly which act it speaks of (not one of the notices plan's units) | On paper: [`act-named.md`](../engineering/slices/port/owed/act-named.md), item [1157](rulings/1157.md). After part 3a of unit 10, and in any case before a first case is published | its flaw notices |
 | **11,** what a case states is held to evidence | Two workers in turn. `n817c8gtv` (`ui/case`) and the second report in `nv0t7k1dz` belong to it or to unit 10's part 4: look at both | 19 |
 | **12,** what is left out, and the choice of what goes in | A page of design first, then two workers in turn. 6b-2 names a *rule* left out; evidence left out is still to do | 63 |
 | **13,** facts and opinion, marked and confirmed | After a page of design | 33 |
@@ -140,7 +141,6 @@ Open in the viewer at 11:25 UTC, nine: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy n
 
 | Question | On | Whose |
 |---|---|---|
-| `qy34mxaqn` | `jehzrp`: who says that another team's case is about the same act as a letter? | ours |
 | `qy8bfg5vf` | `6mfsp9`: may a case name a private person beside the row in which their name is covered? Before part 3a of notices unit 10 | ours |
 | `qn1ryajyy` | `7kx8wp`: may a list ask about words that the law gives no measure for? | ours |
 | `qfavkzxx0` | `sjx0qb`: may `slice/plans` and `slice/plan-replies` begin? | Port B's |
