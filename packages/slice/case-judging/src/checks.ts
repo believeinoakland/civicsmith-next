@@ -778,14 +778,17 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     return [...ofLegs, ...ofRules];
   },
 
-  passage_misstated: ({ legs, reliedOn }) => {
+  passage_misstated: ({ lists, legs, reliedOn }) => {
     const relied = new Set(reliedOn.map(({ leg }) => leg));
     return legs
       .filter(({ leg }) => {
         if (!("passages" in leg)) return false;
         const { passages, target, version } = leg;
         if (!passages.some(({ quoted, extent }) => !blank(quoted) || hasNoWords(extent)))
-          return relied.has(leg) || passages.length > 0;
+          return (
+            passages.length > 0 ||
+            (relied.has(leg) && !materialsOf(lists, leg).some(({ travels }) => travels.as === "private_list"))
+          );
         return (
           !passages.some(({ address }) => address === target.address) ||
           passages.some(
@@ -934,7 +937,9 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       // knows; and a photo's always would.
       if (travels.as === "fingerprint" || travels.as === "passages_only")
         return is === "photo" && !sealed ? [{ material }] : [];
-      const isAnother = travels.as.endsWith("_copy") && !(travels.as === "cleaned_copy" && travels.nothingToClean);
+      const isAnother =
+        travels.as === "private_list" ||
+        (travels.as.endsWith("_copy") && !(travels.as === "cleaned_copy" && travels.nothingToClean));
       return sealed === isAnother ? [] : [{ material }];
     }),
 
@@ -948,6 +953,43 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         ? [{ material }]
         : [];
     }),
+
+  private_list_told: (reading) => {
+    const { doc, lists, legs } = reading;
+    const kept = new Set(
+      doc.materials.filter(({ travels }) => travels.as === "private_list").map(({ sha256: one }) => one),
+    );
+    if (kept.size === 0) return [];
+    const isKept = ({ sha256: one }: Material): boolean => kept.has(one);
+    const named = (value: unknown): readonly Place[] => {
+      const said = JSON.stringify(value);
+      return [...kept].filter((one) => said.includes(JSON.stringify(one))).map((material) => ({ material }));
+    };
+    const isAlone = ({ legs: its }: CaseDocument["chain"][number]): boolean => {
+      const supports = its.filter(({ role }) => role === "supports");
+      const rests = (leg: CaseLeg): boolean => "version" in leg && materialsOf(lists, leg).some(isKept);
+      return supports.some(rests) && supports.every((leg) => "standard" in leg || rests(leg));
+    };
+    return [
+      ...doc.materials
+        .filter((one) => isKept(one) && (one.is === "observation" || one.is === "photo"))
+        .map(({ sha256: material }) => ({ material })),
+      ...legs.flatMap((one) =>
+        "version" in one.leg && one.leg.passages.length === 0
+          ? []
+          : materialsOf(lists, one.leg)
+              .filter(isKept)
+              .map(({ sha256: material }) => at(one, material)),
+      ),
+      ...doc.chain.filter(isAlone).map(({ key }) => ({ finding: key })),
+      ...doc.calculations.flatMap((one) =>
+        named(one).map(({ material }) => ({ material, calculation: one.calculation }) as Place),
+      ),
+      ...named(doc.timeline.theyDid),
+      ...named(doc.contradictions.flatMap(({ sides }) => sides.filter((side) => "says" in side))),
+      ...reading.documentsOf(() => true).filter(({ material }) => kept.has(material as Material["sha256"])),
+    ];
+  },
 
   extract_differs: ({ doc, lists, legs }) => [
     ...unsoundExtracts(doc).map(({ sha256: material }) => ({ material })),

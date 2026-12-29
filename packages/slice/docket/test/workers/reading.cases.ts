@@ -39,7 +39,7 @@ const list = (case_: string | null, over: object = {}) => ({
 
 export const Cases = casesObject({
   // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
   "a filing says everything that keeps it from being published for what it states": async (state, env) => {
     const w = await world(state, env);

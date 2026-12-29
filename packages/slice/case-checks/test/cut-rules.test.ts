@@ -34,13 +34,14 @@ const RULE = {
   says: `The minutes say: "Call ${HIDDEN}."`,
 };
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 test("a number read where nobody looked is in no passage, no word on a sum and nothing Civicsmith says, and others stay", () => {
   const isUnlooked = (one: string) => one === MINUTES;
   const cutting = {
     isUnlooked,
     names: (value: unknown) => namesAny(value, isUnlooked),
     shows: (by: object) => "material" in by && by.material === MINUTES,
+    none: () => "[left out]",
     cut: (text: string) => text.replaceAll(HIDDEN, "[left out]"),
   };
   const cause = { says: `They had ${HIDDEN} wrong.`, shownBy: [{ to: "material", material: MINUTES }] };
@@ -52,7 +53,7 @@ test("a number read where nobody looked is in no passage, no word on a sum and n
   assert.equal(JSON.stringify(made).split("[left out]").length - 1, 5);
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 test("a cause is cut where nothing tells whether what shows it was looked through: the chain is unread, or the case doesn't carry it", () => {
   const id = profileId("test-port-ellery");
   const profile = id === null ? null : get(id);

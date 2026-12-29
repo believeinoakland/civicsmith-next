@@ -1439,6 +1439,10 @@ export const REFUSALS = {
     "One of the things you named was not found in this document, or is no place in it.",
     "Reload the page, and choose from what it shows.",
   ],
+  lists_unsaid: [
+    "It isn't said yet whether this document lists private persons with their race, sex, age or the like.",
+    "Answer that, or give the web address where anybody can open it, and save again.",
+  ],
   detail_unplaced: [
     "Something found here can't be covered by itself, because a machine read it in a picture or it stands in a menu of the page.",
     "Mark the whole page, or each address and each number by an area of its own, as what it is; say that it is no person's, or let the finding do without this document.",

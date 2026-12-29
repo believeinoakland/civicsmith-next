@@ -32,6 +32,7 @@ export const caseEvidence = vocabulary<Met, Record<never, never>, typeof ELSEWHE
     signed_accounts: "The members' signed accounts of how it was captured",
     covered: "It is covered in the case.",
     not_personal: "It is no person's, so it stays.",
+    public: "It stays, since the document was public.",
     marked: "The areas you marked",
     reason: "Why",
     words: "The words",

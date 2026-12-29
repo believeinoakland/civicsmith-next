@@ -551,10 +551,11 @@ export type LeavesOut = "timestamp" | "archived_copy" | "signed_accounts";
 
 /** How something found in a document stands in a case: `covered`, which it is unless a member says otherwise;
  *  or `not_personal`, as a member said of an office's, an organization's or a place's address or number, or of words
- *  that only look like one, so that it stays. A person's home address or telephone number is never left visible. */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-export type DetailStands = { readonly as: "covered" | "not_personal" };
+ *  that only look like one, so that it stays; or `public`, in a document that was public, whose words stay as they are. In
+ *  any other a person's home address or telephone number is never left visible. */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export type DetailStands = { readonly as: "covered" | "not_personal" | "public" };
 
 /** What a case may tell of who gave a document, or of the source an observation relays: whether they are withheld; each
  *  source, with what may be shown of them, why they are withheld, their receipts by fingerprint and day, and which
@@ -611,7 +612,7 @@ export type ConfirmedHere = {
  *  whether its own address, that of an archive file it was cut from, or an archive's copy of either, still shows the whole
  *  to anyone; and whether an edition already published states its own fingerprint unsealed. The copy itself is in how
  *  it travels. */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 export type CoversHere = {
   readonly looked: { readonly by: Actor; readonly at: Instant } | null;
   readonly publicElsewhere: boolean;
@@ -1073,7 +1074,10 @@ export const sayHowTheyKnow: Op<
 // ---- what of a person a document tells ----
 
 // A look through one document, for one draft: nobody looked; looked, by whom, when, over which reading and with what
-// was said of each thing found; or looked, but the document reads otherwise now, which counts as nobody. What was left
+// was said of each thing found; looked, but the document wasn't public, by the record or as they said, and nothing was said
+// of whether it lists private persons by race or the like; or looked, but it reads otherwise now. The last two count as
+// nobody. One that was public (`wasPublic` of `slice/renditions`) needs no look: it goes as it is, but for what a member
+// marks in it, and one with such a mark that reads otherwise since is looked through again. What was left
 // visible outlasts a new look, and ends by an act that covers it again or by an expunging. What the lists of an agenda,
 // minutes or a staff report name (`intake/interpretation`) is no ground here: a street stands there unjudged, and one
 // printed in a document a case carries is found, and covered until a member says that it is no person's home.
@@ -1090,18 +1094,22 @@ export type ShownMoved = "shown_moved";
 /** What of a person was found in one document of a case, and what the case does with it: each address and number found,
  *  by its key, with its words, the places it stands and how it stands in this case; what members marked besides, since
  *  finding them misses some; where the document shows words nobody and nothing read, which the member must look at;
+ *  by what the document counts as public, `null` for not: the record, or a member, with the address they gave; whether a
+ *  member said that it lists private persons by race or the like, `null` where nobody was asked;
  *  where figures may be telephone numbers under a heading that nothing read (`HeadingUnread` of `slice/renditions`);
  *  whether streets could be looked for at all; why the document could not be looked through, `null` where it was; who
  *  last checked it for this draft and when, `null` where nobody has as it stands; and the copy that would travel
  *  (`slice/renditions`), `null` where nothing is covered or none could be made, and why. `shown` is given back with an
  *  act on it. */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
 export type HomeDetailsShown = {
   readonly document: Id<string>;
   readonly shown: AsShown;
   readonly found: readonly (AsData<PrintedDetails["details"][number]> & { readonly inTheCase: DetailStands })[];
   readonly marked: readonly ToCover[];
+  readonly publicBy: { readonly by: "record" } | { readonly by: "member"; readonly at: string } | null;
+  readonly lists: boolean | null;
   readonly unread: AsData<PrintedDetails["unread"]>;
   readonly unheaded: AsData<PrintedDetails["unheaded"]>;
   readonly readsStreets: boolean;
@@ -1115,7 +1123,7 @@ export type HomeDetailsShown = {
  *  `slice/renditions`). A photo's people are its marks' (`photoMarks` of `slice/renditions`), and an observation is its
  *  author's own words: neither is a document here. Admitted to a session of a member who has joined the project and may
  *  see the document. */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 export const homeDetails: Op<
   DraftNamed & { readonly document: string },
   HomeDetailsShown,
@@ -1128,9 +1136,20 @@ export type DetailUnknown = "detail_unknown";
  *  in a web page's menus, and no member marked its whole page, or as many areas there as such things of its kind stand
  *  there. It is marked, or said to be no person's, or the finding does without the document. */
 export type DetailUnplaced = "detail_unplaced";
+/** The document isn't known to have been public, and it was said neither where anybody can get it nor whether it lists
+ *  private persons by race or the like. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+export type ListsUnsaid = "lists_unsaid";
+/** What is given as where anybody can get the document is no web address, or one that tells a name or a password. */
+export type AddressMalformed = "address_malformed";
 /** Takes a draft, a document of its case as it was shown, which of what was found is no person's, and every place to be
  *  covered that was not found, and records that this member looked through the document, making the copy in which all
- *  the rest is covered; and answers how it stands. A document that nobody checked holds the case back
+ *  the rest is covered; and answers how it stands. Of a document that wasn't public by the record they say one thing
+ *  more, which no program judges and nothing presumes: `publicAt`, the web address where anybody can get it without
+ *  signing in, or `lists`, whether it lists private persons with their race, ethnicity, sex, age or the like. With an
+ *  address it counts as public: only what they marked is covered. Such a list travels in no form: the case names it as
+ *  support, by its sealed fingerprint, and quotes nothing of it. Both are passed over where the record shows it public,
+ *  and `lists` where an address is given. A document that wasn't public and that nobody checked holds the case back
  *  (`home_details_check`), one in which nothing was found included, since finding them misses some. What a check says takes
  *  the place of the check before it. A document that could not be looked
  *  through, being too large or of a kind no copy is made of, is checked by a member who opened it and found nothing to
@@ -1138,7 +1157,7 @@ export type DetailUnplaced = "detail_unplaced";
  *  edition's is asked anew; a case already prepared with another copy is void. The document is not changed, and what one
  *  project covers in it is told to no other. Admitted to a session of a member who has joined the project and holds
  *  contribute. Rung: reversible. */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 // canon:343836 — A write over a stale base is never silently applied
 export const checkHomeDetails: Op<
@@ -1147,6 +1166,8 @@ export const checkHomeDetails: Op<
     readonly shown: string;
     readonly notPersonal: readonly string[];
     readonly marked: readonly ToCover[];
+    readonly lists: boolean | null;
+    readonly publicAt: string | null;
   },
   HomeDetailsShown,
   | ArgumentsMalformed
@@ -1160,6 +1181,8 @@ export const checkHomeDetails: Op<
   | ShownMoved
   | DetailUnknown
   | DetailUnplaced
+  | ListsUnsaid
+  | AddressMalformed
   | CoverRefused
   | FilesUnavailable,
   "authored"

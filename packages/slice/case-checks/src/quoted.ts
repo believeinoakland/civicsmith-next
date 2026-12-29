@@ -37,6 +37,8 @@ export function asCarried(
   at: At | null = null,
 ): CitedPassage | null {
   const { material, travels } = one;
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  if (travels.as === "private_list") return null;
   if ((travels.as === "waiting" || travels.as === "cannot") && travels.is === "covered") {
     if (travels.as === "waiting") making.want({ want: "copy", document: material });
     else making.want({ want: "cover", document: material, why: travels.why as never });
@@ -94,6 +96,7 @@ export function asCovered(making: Making, one: Stated, passage: CitedPassage): C
  *  it can't be told where they stand. */
 export function standsCarried(making: Making, one: Stated, extent: CitedPassage["extent"]): boolean {
   const { travels } = one;
+  if (travels.as === "private_list") return false;
   if (travels.as === "photo_copy") return !travels.copy.covered;
   if (travels.as === "waiting" || travels.as === "cannot") return travels.is !== "covered";
   if (travels.as !== "covered_copy") return true;

@@ -222,8 +222,15 @@ export type DocumentCheck =
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   | "original_fingerprint_told"
   /** A covered copy covers nothing, or one kind of thing or left-out part is listed twice. */
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   | "cover_unexplained"
+  /** More is told of a list of private persons that wasn't public (`private_list` of `Travels`) than that it supports a
+   *  finding: a leg quotes a passage of it, or rests on it through a standard, an occurrence or a connection; a
+   *  calculation, an event of what was done, a rule or the words of a side of a contradiction name it; or what travels
+   *  so is an observation or a photo. Or no leg that supports a finding rests on anything but such documents and
+   *  standards. */
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  | "private_list_told"
   /** A document that travels as extracts of a register's rows is none this team kept, or has two of one row, one that no
    *  leg cites, or one whose register, a heading or the limit on its use is left blank, or that states the digest or
    *  the size of an answer from which a cell or a column was left out, or one of the two alone, or neither of a file that is
@@ -513,12 +520,12 @@ export type RecordCheck =
    *  beside its copy; in the token of a timestamp, which is read for what it is over; or under a member's signed account,
    *  which is tried against it. Or a document stated by its fingerprint alone has it unsealed where it must be sealed
    *  (`Material`). */
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   | "copy_outdated"
   /** No member looked, for this case, for a person's home address or telephone number in a document it carries, or in one
    *  that an archive it carries holds; or what is covered in the copy is not what members decided. */
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   | "home_details_unchecked"
   /** The case tells what one of its copies covers: the same address or number stands anywhere else in what it states or
    *  carries. That is in words it quotes or its own words, a title, where something of the timeline happened, a member's
@@ -526,7 +533,7 @@ export type RecordCheck =
    *  archive's, each read with its escapes undone; in a hop of custody, or the name of an author or a source; in a
    *  register's extract, its file's address and its name in an archive included; or in the text of another document
    *  carried. */
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   | "home_detail_told"
   /** The document names something of the record that is not published by it. What a leg rests on and states is
    *  published by it. */

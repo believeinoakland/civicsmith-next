@@ -41,7 +41,12 @@ const ADDED = {
   origin: orNull(text),
   printed: orNull(
     record({
-      is: words<NonNullable<Of<"outcome">["printed"]>["is"]>({ none: true, covered: true, to_cover: true }),
+      is: words<NonNullable<Of<"outcome">["printed"]>["is"]>({
+        none: true,
+        covered: true,
+        to_cover: true,
+        private_list: true,
+      }),
     }),
   ),
 };

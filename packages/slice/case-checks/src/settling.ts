@@ -272,7 +272,7 @@ export class Judgement {
 
 /** How a case carries what a rule rests on: of what it reaches as it is there, and of what is only judged as the rounds
  *  found it. `gives` is told of each place whose words are given. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export function carriedIn(
   making: Making,
   judged: Judgement,

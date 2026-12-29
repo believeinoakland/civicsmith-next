@@ -4,7 +4,7 @@
 import { contactCutter, PHONE_LEFT_OUT } from "@civicsmith/found-jurisdictions";
 import { useOf } from "@civicsmith/intake-file-safety";
 import { restsOf, withdrawalsWaiting } from "@civicsmith/intake-sources";
-import type { Id, Instant, JsonValue } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import { lensFor } from "@civicsmith/slice-bias";
@@ -27,6 +27,7 @@ import { eventDocuments, eventListed, limitedTo } from "@civicsmith/substrate-ti
 import type * as C from "../contract.ts";
 import { determinationCut, outcomeCut } from "./cut-rules.ts";
 import { type EntryOf, readOn } from "./feeds.ts";
+import { namedOnly } from "./legs.ts";
 import type { Making, QuotedAs } from "./making.ts";
 import { goneSince } from "./moved.ts";
 import { calculationGraded, calculationIn } from "./once.ts";
@@ -153,18 +154,23 @@ export function cutByForm({ given }: State): Cut {
   const cutter = contactCutter(given.jurisdiction().view);
   return (text) => cutter.cut(text).replace(BARE, PHONE_LEFT_OUT);
 }
-/** The evidence of a copy, with every telephone number and street address left out of what it gives from a document that no
- *  member looked through yet, and every bare number that may be one: of its passages, of what was read there for a rule,
- *  and of the words of a member, or of Civicsmith, that may repeat it. They are cut too where that can't be told: while
+/** What stands in a copy for the words of a document of which none may be given. */
+const NOTHING_GIVEN = "[not shown: this document may list private persons, and isn't known to have been public]";
+/** The evidence of a copy, with nothing given from a list of private persons that wasn't public, nor from a document that
+ *  wasn't public and that no member looked through yet, since it may be one: a leg names it whole, what was read there
+ *  for a rule is left out, and no calculation or timeline is given where one names it. Of the words of a member that may
+ *  repeat it, every telephone number and street address is left out, and every bare number that may be a telephone's.
+ *  They are cut too where that can't be told: while
  *  the part of the copy that shows them is unread, and where what shows them is something that the case doesn't carry,
  *  since nobody is ever asked to look through that. A case waits for that look, and a copy may be read before it. */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export function coveredByForm(making: Making, evidence: CopyEvidence): Composed["evidence"] {
   const unlooked = new Set(
     making.reach.materials.flatMap(({ material }): string[] => {
       const one = making.stated(material);
-      return one?.travels.as === "unchecked" ? [String(one.stated)] : [];
+      return one?.travels.as === "unchecked" || one?.travels.as === "private_list" ? [String(one.stated)] : [];
     }),
   );
   const cut = cutByForm(making.state);
@@ -194,38 +200,52 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
       return by.lane === "they_did" && (facts.timeline === null || names(facts.timeline.theyDid[by.item]?.source));
     return by.to === "material" && isUnlooked(by.material);
   };
+  /** Whether a side stands in such a document itself. */
+  const isOfIt = (by: Cite | { readonly notCarried: true }): boolean =>
+    !("notCarried" in by) && ((by.to === "material" && isUnlooked(by.material)) || by.to === "leg");
   const chain =
     facts.chain?.map((finding) => ({
       ...finding,
       claim: isOfUnlooked(finding.key) ? cut(finding.claim) : finding.claim,
-      legs: finding.legs.map((leg) => legCut(leg, unlooked, cut)),
+      legs: finding.legs.map((leg) => legCut(leg, unlooked)),
     })) ?? null;
   const contradictions =
     facts.contradictions?.map((one) => ({
       ...one,
       sides: one.sides.map((side) =>
-        "says" in side && shows(side.at as Cite) ? { ...side, says: cut(String(side.says)) } : side,
+        "says" in side && shows(side.at as Cite)
+          ? { ...side, says: isOfIt(side.at as Cite) ? NOTHING_GIVEN : cut(String(side.says)) }
+          : side,
       ),
     })) ?? null;
-  const cutting = { isUnlooked, names, shows, cut };
+  const cutting = { isUnlooked, names, shows, none: () => NOTHING_GIVEN, cut };
   const determinations =
     facts.determinations?.map((one) => determinationCut(cutting, one as unknown as CaseDetermination)) ?? null;
   const outcomes = facts.outcomes?.map((one) => outcomeCut(cutting, one as unknown as CaseOutcome)) ?? null;
-  const all = { ...facts, chain, contradictions, determinations, outcomes };
-  return { ...evidence, facts: all as unknown as CopyEvidence["facts"] };
+  const calculations = calculated.size > 0 ? null : facts.calculations;
+  const timeline = names(facts.timeline) ? null : facts.timeline;
+  const undrawn = [
+    ...(calculated.size > 0 ? (["calculations"] as const) : []),
+    ...(timeline === null && facts.timeline !== null ? (["timeline"] as const) : []),
+  ];
+  const all = { ...facts, chain, contradictions, determinations, outcomes, calculations, timeline };
+  return { ...evidence, undrawn: [...evidence.undrawn, ...undrawn], facts: all as unknown as CopyEvidence["facts"] };
 }
 type Leg = NonNullable<CopyEvidence["facts"]["chain"]>[number]["legs"][number];
-function legCut(leg: Leg, unlooked: ReadonlySet<string>, cut: Cut): Leg {
+function legCut(leg: Leg, unlooked: ReadonlySet<string>): Leg {
   if ("standard" in leg) {
     const { text, heldIn } = leg.standard;
     const isCut = text !== null && heldIn.some((document) => unlooked.has(String(document)));
-    return isCut ? { ...leg, standard: { ...leg.standard, text: cut(text) } } : leg;
+    return isCut ? { ...leg, standard: { ...leg.standard, text: NOTHING_GIVEN } } : leg;
   }
   if (!("passages" in leg)) return leg;
-  const passages = leg.passages.map((one) =>
-    unlooked.has(String(one.capture)) ? { ...one, quoted: cut(one.quoted) } : one,
-  );
-  return { ...leg, passages };
+  const kept = leg.passages.find(({ capture }) => unlooked.has(String(capture)));
+  return kept === undefined
+    ? leg
+    : {
+        ...leg,
+        ...namedOnly(leg as unknown as Parameters<typeof namedOnly>[0], { stated: String(kept.capture) as Sha256Hex }),
+      };
 }
 
 // ---- what a cite names ----

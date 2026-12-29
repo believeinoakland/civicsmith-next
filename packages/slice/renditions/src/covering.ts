@@ -134,7 +134,7 @@ function gather(
 /** What looks for both in a text: whatever the finder finds, which alone says what a telephone number is, and in a
  *  table's cell besides that whatever it finds there by what stands beside the cell. Of a table's row itself only an
  *  address is told, as its house number and its street stand in two cells. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 const lookingBy =
   (finder: ContactFinder, unheaded: Gathering | null = null) =>
   (text: string, of: LookedAt = "passage", beside: CellBeside | null = null, at: Extent = WHOLE): readonly Found[] => {
@@ -251,7 +251,7 @@ function gathered(
   return { details, unread: pictures };
 }
 
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 export const printedDetails: typeof C.printedDetails = async (renditions, ctx, document) => {
   const state = RenditionsState.of(renditions);
   const usable = inUse(state, ctx, document);

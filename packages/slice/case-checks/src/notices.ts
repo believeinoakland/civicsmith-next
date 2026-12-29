@@ -154,7 +154,12 @@ const movedAgain = ({ causes, unread, withheld }: LookAgain): boolean =>
   causes.length > 0 || unread.length > 0 || withheld;
 
 /** Of what no word of the document is copied whole: named by its fingerprint, quoted, or cut to the rows cited. */
-const NOT_WHOLE: ReadonlySet<Travels["as"]> = new Set(["fingerprint", "passages_only", "register_extract"]);
+const NOT_WHOLE: ReadonlySet<Travels["as"]> = new Set([
+  "fingerprint",
+  "private_list",
+  "passages_only",
+  "register_extract",
+]);
 const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => readonly Omit<Of<N>, "notice">[] } = {
   // canon:yrg26k — The publishing warning says the case republishes these documents in full, and that judging whether it may is the team's
   republishes: ({ now: { making } }) => {

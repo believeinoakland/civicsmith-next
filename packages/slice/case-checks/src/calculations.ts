@@ -273,7 +273,7 @@ function inputStated(
  *  table left out itself; and where more of a line is covered than that, which may be the row's, a short word or number of
  *  the row isn't told by the same in that line or another, which may be another cell's: a house number that is somebody's
  *  age too. Of one that still waits for something, how it will travel isn't known, and it does not. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 function showsRows(making: Making, document: Id<string>, table: TableInput): boolean {
   const travels = making.travelling.get(document);

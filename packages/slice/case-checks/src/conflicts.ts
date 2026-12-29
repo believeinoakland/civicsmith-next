@@ -154,7 +154,11 @@ const publisherSays = (making: Making, candidate: string): string | null =>
 /** Whether something is covered in the document a side stands in. */
 function isCovered(making: Making, { document }: Pick<SideShown, "document">): boolean {
   const travels = document === null ? undefined : making.stated(document.id)?.travels;
-  return travels?.as === "covered_copy" || (travels !== undefined && "is" in travels && travels.is === "covered");
+  return (
+    travels?.as === "private_list" ||
+    travels?.as === "covered_copy" ||
+    (travels !== undefined && "is" in travels && travels.is === "covered")
+  );
 }
 /** What a side says, in its own words as they travel; or, of one that has none, why, in the case's voice. `null` where
  *  the case may not quote them. */

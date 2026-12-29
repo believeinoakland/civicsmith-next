@@ -341,7 +341,7 @@ export type FiledWhere =
  *  - `none`: no person's home address or telephone number. An office's, an organization's or a place's is none;
  *  - `not_to_show`: a person's home address or telephone number, the sender's own too. */
 // canon:yq4kcs — Only the submitter redacts its own material
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export type HomeDetails = "none" | "not_to_show";
 
 /** What a document that the team adds to a docket prints of where a person lives and how to reach them, as whoever
@@ -351,12 +351,15 @@ export type HomeDetails = "none" | "not_to_show";
  *    are covered (`mayPublish`), and each of these is covered in it. Of a file cut from a redacted archive, perhaps
  *    unchanged from the original, a member who finds nothing left uncovered in it says `none`;
  *  - `to_cover`: a person's home address or telephone number stands in it. A redacted copy is to stand in its place
- *    (`restateFiling`), or, of a photo, its area is to be marked.
+ *    (`restateFiling`), or, of a photo, its area is to be marked;
+ *  - `private_list`: it lists private persons by race, sex, age or the like. Then no copy of it goes.
+ *
+ *  Of a document that was public (`wasPublic` of `slice/renditions`) none of this holds it, and nobody need say it.
  *
  *  Said of any other document, or of a photo in whose copy nothing is covered, `covered` is read as `to_cover`. Nothing
  *  here looks for these: a member does. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-export type HomeDetailsPrinted = { readonly is: "none" | "covered" | "to_cover" };
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export type HomeDetailsPrinted = { readonly is: "none" | "covered" | "to_cover" | "private_list" };
 
 /** What a member states of an outside response: who it is from; the day it came to the team, or was made public; where
  *  it came from, as the public docket is to say it, or `null` for the address the document was captured at; whether it
@@ -679,6 +682,7 @@ export const filingOfItem: (
  *    be shown (`HomeDetails`), so that a receipt alone may be placed;
  *  - `home_not_looked_for`, `home_to_cover`: it is a document the team adds in which nobody has looked for a home
  *    address or a person's telephone number, or in which one is still to be covered (`HomeDetailsPrinted`);
+ *  - `private_list`: it is one that wasn't public and lists private persons by race, sex, age or the like (the same);
  *  - `photo_unchecked`, `copy_being_made`, `copy_impossible`: it is a document the team adds, or what a statement rests
  *    on, and the copy that goes in place of a file a member supplied and of every photo can't go: it is a photo no
  *    member has checked for areas to cover; the copy is still being made, or it is an archive kept back by what passes
@@ -714,7 +718,7 @@ export const filingOfItem: (
 // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 // canon:eft97f — A response whose sender nobody recorded may be published, and the owner is told first that a withdrawal couldn't be seen
@@ -730,6 +734,7 @@ export type PlacingBar =
   | "tells_home_details"
   | "home_not_looked_for"
   | "home_to_cover"
+  | "private_list"
   | "photo_unchecked"
   | "copy_being_made"
   | "copy_impossible"
@@ -989,7 +994,7 @@ export type KindFixed = "kind_fixed";
 // canon:yq4kcs — Only the submitter redacts its own material
 // canon:yz1ber — There are no confidential docket entries
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export type CopyNotFitting = "copy_not_fitting";
 
 /** The caller neither filed it nor owns the case's project. */

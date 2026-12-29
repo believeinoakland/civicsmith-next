@@ -72,7 +72,7 @@ export const coveredText: typeof C.coveredText = (renditions, ctx, document, dig
  *  reader may tell. They are the original's, in the document's current reading, and are given of a page on which nothing
  *  is covered, since the copy shows that one as the original does, and where they tell nothing covered elsewhere. Of a page
  *  that a machine read and on which something is covered nobody can say which of its words are gone: none is given. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 function withOtherReadings(
   state: RenditionsState,
   ctx: CallContext,
@@ -114,7 +114,7 @@ const lettersCovered = (state: RenditionsState, document: Id<string>, digest: Sh
     .rows(sql`SELECT letters FROM ${COVERED} WHERE document = ${document} AND digest = ${digest}`)
     .flatMap((row) => json<readonly { readonly letters: string }[]>(row.letters).map((one) => one.letters));
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const tellsCovered: typeof C.tellsCovered = (renditions, stated, texts) => {
   const state = RenditionsState.of(renditions);
   const letters = stated.flatMap(({ document, copy }) => lettersCovered(state, document, copy));

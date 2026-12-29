@@ -514,7 +514,7 @@ const travels: Shape<Travels> = tagged<Travels, "as">("as", {
   whole: object({ as: word("whole"), container: orNull(digest) }),
   photo_copy: object({ as: word("photo_copy"), copy: digest, pixels: digest, covered: flag }),
   cleaned_copy: object({ as: word("cleaned_copy"), copy: digest, nothingToClean: flag }),
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   covered_copy: object({
     as: word("covered_copy"),
     copy: digest,
@@ -522,6 +522,7 @@ const travels: Shape<Travels> = tagged<Travels, "as">("as", {
     leftOut: list(oneOf<LeftOutOfCopy>(LEFT_OUT)),
   }),
   fingerprint: object({ as: word("fingerprint") }),
+  private_list: object({ as: word("private_list") }),
   passages_only: object({
     as: word("passages_only"),
     citedAs: text,

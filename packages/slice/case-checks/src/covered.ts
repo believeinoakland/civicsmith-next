@@ -24,7 +24,7 @@ function readings(text: string): readonly string[] {
 }
 
 /** Where a case tells an address or a number that one of its copies covers; `null` where a file couldn't be read. */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 // canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
 export async function coveredTold(
   { making }: Composition,

@@ -196,7 +196,10 @@ function tellDocument(file: OpenCaseFile, files: Files, whose: Whose, tell: Tell
     const { sha256: material, travels, origin, archivedCopy, attestations } = one;
     const findings = whose.material(material);
     // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
-    if ((travels.as === "fingerprint" || travels.as === "passages_only") && !given.has(material))
+    if (
+      (travels.as === "fingerprint" || travels.as === "private_list" || travels.as === "passages_only") &&
+      !given.has(material)
+    )
       tell({ missing: { code: "not_included", wanted: material, origin, archivedCopy } }, findings);
     // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
     if (travels.as === "register_extract")

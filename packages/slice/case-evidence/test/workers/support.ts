@@ -134,6 +134,8 @@ export async function lookThrough(w: World, draft: string, document: string, not
     shown,
     notPersonal: notPersonal === "all" ? found.map(({ key }) => key) : [],
     marked: [],
+    lists: false,
+    publicAt: null,
   });
 }
 

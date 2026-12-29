@@ -163,8 +163,12 @@ function looksNamed(making: Making, chain: NonNullable<ChainMade["chain"]>): rea
  *  a passage of that document that a finding rests on says the same; or whom such a document names, where the search
  *  was a reading of it. An address isn't the text. */
 function isKeptBack(making: Making, chain: NonNullable<ChainMade["chain"]>, look: LookIn, asked: string): boolean {
-  const tells = (document: Id<string>) =>
-    making.travelling.get(document)?.as === "passages_only" || tellsUnfree(making.state, document);
+  const tells = (document: Id<string>) => {
+    // Nor are they given of a list of private persons that wasn't public, or of what may be one while nobody looked.
+    const as = making.stated(document)?.travels.as;
+    const isKept = as === "private_list" || as === "unchecked";
+    return isKept || making.travelling.get(document)?.as === "passages_only" || tellsUnfree(making.state, document);
+  };
   const { subject } = look;
   const isSaid = subject.kind === "reference" && isRelied(chain, making.stated(subject.document)?.stated, asked);
   return !isSaid && readFrom(look).some(tells);

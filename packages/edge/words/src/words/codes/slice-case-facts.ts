@@ -100,6 +100,7 @@ export const caseFacts = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
     home_address: "Where a person lives",
     phone_number: "A person's telephone number",
     fingerprint: "Its fingerprint alone",
+    private_list: "A list of private persons that wasn't public: named only",
     passages_only: "The passages relied on alone",
     register_extract: "The rows relied on alone",
     stands: "Still in the register",

@@ -76,7 +76,7 @@ async function materialStated(
   if (travels === null) return null;
   making.travelling.set(one.material, travels);
   // Of one that travels as its fingerprint, or by its passages, no file of its own goes along.
-  const isCarried = travels.as !== "fingerprint" && travels.as !== "passages_only";
+  const isCarried = travels.as !== "fingerprint" && travels.as !== "private_list" && travels.as !== "passages_only";
   const isInArchive = travels.as === "whole" && travels.container !== null;
   making.files.push(
     ...one.files.filter(({ is }) => is === "attestation" || (isCarried && (is !== "container" || isInArchive))),
@@ -108,6 +108,9 @@ async function travelsStated(
   unfree: UnfreeTexts,
 ): Promise<Travels | null> {
   const { travels, material: document } = one;
+  // Before the passages of a standard that it may hold: nothing of it is quoted.
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  if (travels.as === "private_list") return { as: "private_list" };
   const cited = making.standards.get(document) ?? (await unfree.heldTo(one));
   // Where nobody can tell what stands in a file, a member opens it first, whatever finding rests on it.
   const toOpen = cited === null ? unfree.toOpen(one) : [];
@@ -170,6 +173,8 @@ async function uncitedStated(
         return isRelied && travels.passes ? wantsOr({ want: "copy", document }) : { as: "fingerprint" };
       }
       return wantsOr({ want: "other_material", document, why: travels.why });
+    case "private_list":
+      return { as: "private_list" };
     case "register_extract":
       return extractsStated(making, one);
     case "held":

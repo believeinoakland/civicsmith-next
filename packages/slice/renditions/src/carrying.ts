@@ -11,7 +11,17 @@ import type { CarriageStated, Carried, ContainerCarried, CoverUnmade, Renditions
 import { copyOf } from "./copies.ts";
 import { hasText } from "./covered-text.ts";
 import { coverUnlessRegister, placesKey } from "./covering.ts";
-import { archivesOf, captureOf, type FileIs, fileIs, isSupplied, isUsed, lookAt } from "./kinds.ts";
+import {
+  archivesOf,
+  captureOf,
+  type FileIs,
+  fileIs,
+  isPublic,
+  isRegisterPublic,
+  isSupplied,
+  isUsed,
+  lookAt,
+} from "./kinds.ts";
 import { isMarkedSince, standsAt } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { RenditionsState, runIn } from "./state.ts";
@@ -25,7 +35,7 @@ import { inUse, isObservationId, isObservationSeen, isRegisterFile, type Seen, s
 // from what the call may see and what stands by then (`carriedNow`).
 
 /** What a case covers in a document: `null` where nobody looked through it for that case. */
-type Covers = (document: Id<string>) => readonly ToCover[] | null;
+type Covers = (document: Id<string>) => readonly ToCover[] | "private_list" | null;
 /** What keeps an archive here, and whether that passes by itself. */
 type Kept = Pick<Extract<ContainerCarried, { travels: false }>, "why" | "passes">;
 /** Of what an archive holds, `null` where all of it is known, or else whether all that is not passes by itself. */
@@ -196,7 +206,7 @@ function archiveRefused(asked: Asked, archive: Id<string>): Kept | null {
     known === null ? (insides.get(archive) ?? { files: [], unknown: false }) : { files: known, unknown: null };
   const kept = [...keptBy(state, archive, files, (one) => isUseAwaited(asked, one))];
   if (unknown !== null) kept.push({ why: "contents_unknown", passes: unknown });
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   const covered = covers === null ? [] : files.filter((file) => fileIs(state, file) !== "archive").map(covers);
   const isCovered = covered.some((cover) => cover !== null && cover.length > 0);
   if (isCovered) kept.push({ why: "holds_covered", passes: false });
@@ -215,7 +225,7 @@ async function prepare(asked: Asked, document: Id<string>): Promise<void> {
   const is = await kindOf(asked, usable.value);
   if (is === null || is === "photo") return;
   const cover = covers === null ? [] : covers(document);
-  if (cover === null) return;
+  if (cover === null || cover === "private_list") return;
   if (cover.length > 0) return coverNow(asked, document, cover);
   if (isSupplied(state, document)) return;
   for (const archive of archivesAbout(asked, document, is)) await readInside(asked, archive);
@@ -240,7 +250,7 @@ function isPrepared(asked: Asked, document: Id<string>): boolean {
   if (is === undefined) return false;
   if (is === null || is === "photo") return true;
   const cover = covers === null ? [] : covers(document);
-  if (cover === null) return true;
+  if (cover === null || cover === "private_list") return true;
   if (cover.length > 0)
     return uncovered.has(document) || copyOf(state, document, { covering: placesKey(state, document, cover) }) !== null;
   if (isSupplied(state, document)) return true;
@@ -282,13 +292,18 @@ function carriedNow(asked: Asked, seen: Seen): Carried | null {
   if (heldFrom !== null) return { as: "held", heldFrom, passes: isUseAwaited(asked, document) };
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
   const material = materialHeld(state.given.contents, document);
-  if (material?.is === "register_file") return { as: "register_extract", useLimit: material.useLimit };
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  if (material?.is === "register_file")
+    return covers === null || isRegisterPublic(state, document)
+      ? { as: "register_extract", useLimit: material.useLimit }
+      : { as: "private_list" };
   const is = kindIn(asked, document) ?? null;
   if (is === "photo") return carriedPhoto(asked, seen);
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   if (is !== null && covers !== null) {
     const cover = covers(document);
     if (cover === null) return { as: "unchecked", is: "document" };
+    if (cover === "private_list") return { as: "private_list" };
     if (cover.length > 0) {
       const stands = copyOf(state, document, { covering: placesKey(state, document, cover) });
       const why = uncovered.get(document) ?? null;
@@ -365,6 +380,11 @@ export async function carry(
       return seen === null ? null : carriedNow(asked, seen);
     }),
   );
+}
+
+export function wasPublic(renditions: Renditions, document: Id<string>): boolean {
+  const state = RenditionsState.of(renditions);
+  return (isRegisterFile(state, document) ? isRegisterPublic : isPublic)(state, document);
 }
 
 // ---- what a prepared case states ----

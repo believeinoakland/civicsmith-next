@@ -82,7 +82,7 @@ export const Cases = casesObject({
       assert.equal(await bytesOf(w, file, { offset: -1, length: 1 }), "range_malformed");
     },
 
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   // canon:343836 — A write over a stale base is never silently applied
   "a member looks through a document as it was shown, and marks what was not found": async (state, env) => {
     const w = world(state, env);
@@ -91,7 +91,7 @@ export const Cases = casesObject({
     const asked = { ...on(draft), document };
     const { shown, found, checked } = await w.done("bo", C.homeDetails, asked);
     assert.deepEqual([found.map(({ inTheCase }) => inTheCase.as), checked], [["covered"], null]);
-    const given = { ...asked, shown, notPersonal: [], marked: [] };
+    const given = { ...asked, shown, notPersonal: [], marked: [], lists: false, publicAt: null };
     const wrong = { ...given, notPersonal: ["nothing found"] };
     assert.equal(await w.refused("bo", C.checkHomeDetails, wrong), "detail_unknown");
     const place = { at: "extent", extent: paragraph(1) } as const;
@@ -108,7 +108,7 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", C.homeDetails, asked), "not_in_the_case");
   },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   "an area covers one number that was found without a place, and one marked for an address none": async (
     state,
     env,
@@ -142,7 +142,7 @@ export const Cases = casesObject({
   },
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   "a look from before each number asked for an area of its own counts no more where an area was marked or a PDF's words covered, and any other does":
     async (state, env) => {
       const w = world(state, env);

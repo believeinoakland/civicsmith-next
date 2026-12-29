@@ -81,7 +81,7 @@ export const Cases = casesObject({
     assert.doesNotMatch(JSON.stringify(one), /"ann"/);
   },
 
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   "a passage of a document in which something is covered is quoted as its copy has it, at an address of its own":
     async (state, env) => {
       const w = world(state, env);

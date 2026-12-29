@@ -11,13 +11,14 @@ import {
   type PrintedDetails,
   printedDetails,
   type ToCover,
+  wasPublic,
 } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { nameOf } from "./declare.ts";
 import { askedOf, contributorOn, doorFor } from "./door.ts";
 import { isPhoto, materialIn } from "./material.ts";
 import { behindOf, isObservation, reachIn, seesMaterial } from "./reach.ts";
-import { type Look, lookActOf, lookOf, readingNow } from "./said.ts";
+import { type Look, lookActOf, lookOf, readingNow, saidBefore } from "./said.ts";
 import { type Here, moved, runIn, type State } from "./state.ts";
 import { LOOK } from "./tables.ts";
 import { accept, asJson, json, refuse, refuseFor } from "./values.ts";
@@ -57,7 +58,8 @@ async function readIn(state: State, ctx: CallContext, document: Id<string>) {
 type Copy = { readonly copy: CoveredCopy | null; readonly cannot: CoverUnmade | null };
 /** The copy that would travel by the look that counts. Until somebody has looked there is none. */
 async function copyBy(state: State, ctx: CallContext, document: Id<string>, look: Look | null) {
-  if (look === null || look.covers.length === 0) return accept<Copy>({ copy: null, cannot: null });
+  if (look === null || look.lists === true || look.covers.length === 0)
+    return accept<Copy>({ copy: null, cannot: null });
   const made = await coverDocument(state.given.renditions, ctx, document, look.covers);
   if (made.ok) return accept<Copy>({ copy: made.value, cannot: null });
   if (made.code === "cover_refused") return accept<Copy>({ copy: null, cannot: made.why ?? null });
@@ -76,14 +78,25 @@ function shownBy(
   { copy, cannot }: Copy,
 ): C.HomeDetailsShown {
   const look = lookOf(state, door.here, document);
-  const isStated = (key: string) => look?.notPersonal.includes(key) ?? false;
+  const { notPersonal, marked } = saidBefore(state, door.here, document);
+  const isStated = (key: string) => notPersonal.includes(key);
+  const publicBy = wasPublic(state.given.renditions, document)
+    ? { by: "record" as const }
+    : look === null || look.publicAt === null
+      ? null
+      : { by: "member" as const, at: look.publicAt };
+  const lists = publicBy === null ? (look?.lists ?? null) : null;
   const answer = {
     document,
     found: told.details.map((one) => ({
       ...one,
-      inTheCase: { as: isStated(one.key) ? "not_personal" : "covered" } as const,
+      inTheCase: {
+        as: isStated(one.key) ? "not_personal" : publicBy !== null ? "public" : "covered",
+      } as const,
     })),
-    marked: look?.marked ?? [],
+    marked,
+    publicBy,
+    lists,
     unread: told.unread,
     unheaded: told.unheaded,
     readsStreets: told.readsStreets,
@@ -127,11 +140,18 @@ const pageOf = (extent: unknown): number | null => {
   const { page } = (extent ?? {}) as { readonly page?: unknown };
   return typeof page === "number" ? page : null;
 };
-/** Every place a look covers: where each thing found stands that is not said to be no person's, and what was marked.
+/** Every place a look covers. In a document that was public, by the record or as the member says, it is what was marked
+ *  and nothing else, and of a list that wasn't there is no copy. In any other: where each thing found stands that is not said to be no person's, and what was marked.
  *  What has no place of its own is covered by its whole page, or by an area marked for it, as the same kind of thing: one
  *  marked for an address, or for another number, says nothing of a number that stands elsewhere on the page. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-function coversOf(told: PrintedDetails, notPersonal: readonly string[], marked: readonly ToCover[]) {
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+function coversOf(
+  told: PrintedDetails,
+  { notPersonal, marked }: Pick<Look, "notPersonal" | "marked">,
+  as: "public" | "private_list" | "other",
+) {
+  if (as !== "other") return accept(as === "public" ? marked : []);
   const covers = new Map<string, ToCover>();
   /** Each area marked, once. */
   const areas = new Map(
@@ -158,6 +178,11 @@ function coversOf(told: PrintedDetails, notPersonal: readonly string[], marked: 
   return accept([...covers.values()]);
 }
 
+/** Whether words are the address of a page, and tell no name or password by which it opens. */
+const isWebAddress = (words: string): boolean =>
+  words.length <= ADDRESS_MAX && /^https?:\/\/[^\s/?#@]+\.[^\s/?#@]+([/?#]\S*)?$/i.test(words);
+const ADDRESS_MAX = 2_000;
+
 /** Whose code says why no copy could be made. */
 const ownerOf = (why: CoverUnmade) =>
   nameOf(why.by === "redaction" ? "found-redaction" : why.code === "still_shown" ? "slice-renditions" : "found-images");
@@ -171,6 +196,8 @@ export async function checkRun(
     readonly shown: string;
     readonly notPersonal: readonly string[];
     readonly marked: readonly ToCover[];
+    readonly lists: boolean | null;
+    readonly publicAt: string | null;
   },
 ) {
   const door = contributorOn(state, ctx, args);
@@ -184,7 +211,17 @@ export async function checkRun(
   const strange = args.notPersonal.findIndex((key) => !known.has(key));
   if (strange >= 0)
     return refuseFor("detail_unknown", { name: "field", code: "not_personal" }, { name: "place", value: strange });
-  const covers = coversOf(read.told, args.notPersonal, args.marked);
+  // Of a document that was public nothing more is asked, so nothing more is kept.
+  const isOnRecord = wasPublic(state.given.renditions, document);
+  const publicAt = isOnRecord ? null : args.publicAt;
+  if (publicAt !== null && !isWebAddress(publicAt)) return refuse("address_malformed");
+  const lists = isOnRecord || publicAt !== null ? null : args.lists;
+  if (!isOnRecord && publicAt === null && lists === null) return refuse("lists_unsaid");
+  const covers = coversOf(
+    read.told,
+    args,
+    isOnRecord || publicAt !== null ? "public" : lists === true ? "private_list" : "other",
+  );
   if (!covers.ok) return covers;
   const over = { act: lookActOf(state, here, document), reading: readingNow(state, document) };
   let copy: Copy = { copy: null, cannot: null };
@@ -210,12 +247,12 @@ export async function checkRun(
     if (!again.ok) return again;
     if (!seesMaterial(state, ctx, document)) return refuse("not_in_the_case");
     // Another look, or another reading of the document, while the copy was made.
-    if (lookActOf(state, here, document) !== over.act || readingNow(state, document) !== over.reading)
-      return refuse("shown_moved");
+    const isMoved = lookActOf(state, here, document) !== over.act || readingNow(state, document) !== over.reading;
+    if (isMoved || wasPublic(state.given.renditions, document) !== isOnRecord) return refuse("shown_moved");
     const act = moved(state, tx, project, { draft: here.draft, did: "cover", material: document });
     runIn(
       tx,
-      sql`INSERT INTO ${LOOK} (project, act, draft, document, reading, not_personal, marked, covers, by_actor, at) VALUES (${project}, ${act}, ${here.draft}, ${document}, ${over.reading}, ${json(args.notPersonal)}, ${json(args.marked)}, ${json(covers.value)}, ${ctx.caller}, ${state.instant()})`,
+      sql`INSERT INTO ${LOOK} (project, act, draft, document, reading, not_personal, marked, covers, lists, public_at, by_actor, at) VALUES (${project}, ${act}, ${here.draft}, ${document}, ${over.reading}, ${json(args.notPersonal)}, ${json(args.marked)}, ${json(covers.value)}, ${lists === null ? null : Number(lists)}, ${publicAt}, ${ctx.caller}, ${state.instant()})`,
     );
     return accept(shownBy(state, again.value, document, read, copy));
   });

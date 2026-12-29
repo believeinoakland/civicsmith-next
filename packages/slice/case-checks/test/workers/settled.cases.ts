@@ -159,7 +159,7 @@ export const Cases = casesObject({
   },
 
   // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   "a cover that hides the words of one rule holds the minutes back from that rule alone, and where none is left from the case":
     async (state, env) => {
       const w = world(state, env);
@@ -236,7 +236,7 @@ export const Cases = casesObject({
       assert.deepEqual([wanted, made.evidence.facts.materials, pinned(made).heldBack], [[ended.document], null, []]);
     },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   "a rule's own words out of a paper that the case doesn't carry are given where they are free and show no number, until it is removed":

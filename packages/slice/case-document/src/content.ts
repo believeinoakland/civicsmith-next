@@ -1479,7 +1479,7 @@ function travelLines(say: Say, { travels, text }: Material): readonly string[] {
         travels.nothingToClean ? say("copy.nothing_to_clean") : how,
         say("label.copy_digest", { copy: travels.copy }),
       ];
-    // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+    // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
     case "covered_copy":
       return [
         how,
@@ -1491,6 +1491,7 @@ function travelLines(say: Say, { travels, text }: Material): readonly string[] {
         say("label.copy_digest", { copy: travels.copy }),
       ];
     case "fingerprint":
+    case "private_list":
     case "register_extract":
       return [how];
   }

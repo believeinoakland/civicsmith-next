@@ -90,7 +90,7 @@ export const Cases = casesObject({
     assert.ok(!refused.ok && refused.code === "document_not_in_use" && copy.is === "held");
     assert.equal(refused.heldFor, copy.heldFrom);
   },
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   "documents that come into use while another of the same call is waited for are answered as they would be asked alone":
     async (state, env) => {
       const w = await world(state, env);

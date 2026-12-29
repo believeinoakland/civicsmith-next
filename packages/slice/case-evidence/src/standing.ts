@@ -98,18 +98,32 @@ export const confirmStands = standing(CONFIRM_TABLE);
 
 // ---- a look through one document, for one draft ----
 
-/** What is known of a look: the reading the last one was over, `null` where nobody looked, and the reading now. */
-export type LookFacts = { readonly over: string | null; readonly now: string };
-export type LookStands = "nobody" | "looked" | "read_otherwise";
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+/** What is known of a look: the reading the last one was over, `null` where nobody looked, and the reading now; and
+ *  whether it says all that is asked: of a document that was public nothing more, and of any other where anybody can get
+ *  it, or whether it lists private persons by race or the like. */
+export type LookFacts = { readonly over: string | null; readonly now: string; readonly saysAll: boolean };
+export type LookStands = "nobody" | "looked" | "lists_unsaid" | "read_otherwise";
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 export const LOOK_TABLE: readonly Row<LookStands, LookFacts>[] = [
   { reads: "nobody", when: ({ over }) => over === null, next: [{ by: "checkHomeDetails", to: ["looked"] }] },
   {
     reads: "looked",
+    when: ({ over, now, saysAll }) => over === now && saysAll,
+    next: [
+      { by: "checkHomeDetails", to: ["looked"] },
+      { by: "the document is read otherwise", to: ["read_otherwise"] },
+      { by: "it is no longer known to have been public", to: ["lists_unsaid"] },
+    ],
+  },
+  // It counts as nobody: the document may be such a list, and nobody was asked. What was marked is shown again.
+  {
+    reads: "lists_unsaid",
     when: ({ over, now }) => over === now,
     next: [
       { by: "checkHomeDetails", to: ["looked"] },
       { by: "the document is read otherwise", to: ["read_otherwise"] },
+      { by: "it comes to be public", to: ["looked"] },
     ],
   },
   // It counts as nobody: the places a member covered were places in the reading before.

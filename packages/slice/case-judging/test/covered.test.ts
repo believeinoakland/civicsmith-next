@@ -73,7 +73,7 @@ test("the original can't be found by trying house numbers against anything the c
   }
 });
 
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 test("a relied-on document may travel as a covered copy with the copy's own text, in which a quotation is found", () => {
   const doc = resting();
   for (const check of [

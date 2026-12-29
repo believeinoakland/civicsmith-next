@@ -104,7 +104,7 @@ const from = {
   other: record({ who: oneOf("other"), name: text }),
 };
 const where = anyOf(record({ on: oneOf("record_only", "public") }), record({ on: oneOf("both"), note: text }));
-const printed = orNull(record({ is: oneOf("none", "covered", "to_cover") }));
+const printed = orNull(record({ is: oneOf("none", "covered", "to_cover", "private_list") }));
 const everyone = { case: text, edition: number, reason: text };
 const outside = {
   ...everyone,

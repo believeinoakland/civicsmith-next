@@ -11918,6 +11918,27 @@ export const SCREEN_WORDS = {
   "screen.case.home-say": {
     en: "A published case never shows where a person lives or their telephone number. All that was found is covered unless you say that it is nobody's. The search misses some, so open the document and look through it yourself before you save.",
   },
+  "screen.case.home-public": {
+    en: "Civicsmith got this document from a page that anybody can open without signing in, so the case carries it as it is. There is nothing you have to do. You can still mark a place to be covered.",
+  },
+  "screen.case.home-public-said": { en: "A member said that anybody can get it at this address, so it goes as it is:" },
+  "screen.case.home-not-public": {
+    en: "Civicsmith doesn't know this document to have been public. Answer one of the next two.",
+  },
+  "screen.case.home-public-at": { en: "Where anybody can open it without signing in" },
+  "screen.case.home-public-at-help": {
+    en: "Its web address, if there is one. The case then carries it as it is, with all that it says of people, and that can't be taken back. Only what you mark is covered.",
+  },
+  "screen.case.home-lists": {
+    en: "Does it list private persons with their race, ethnicity, sex, age or the like?",
+  },
+  "screen.case.home-lists-help": {
+    en: "If you gave an address, leave this. Officials in their office aren't private persons.",
+  },
+  "screen.case.home-lists-yes": {
+    en: "Yes. The case may name it as support for a finding, and quotes nothing from it.",
+  },
+  "screen.case.home-lists-no": { en: "No" },
   "screen.case.home-unchecked": { en: "No member has looked through it yet as it stands." },
   "screen.case.home-checked": { en: "Last looked through" },
   "screen.case.home-none": { en: "Nothing was found. Look through it yourself all the same." },

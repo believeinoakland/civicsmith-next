@@ -215,7 +215,7 @@ export const Cases = casesObject({
     },
 
   // canon:0pq0q9 — The check covers every place a case names someone
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   "a person the case names without a basis is told to its owners by name, and so is where it tells what a copy covers":
     async (state, env) => {
       const w = world(state, env);

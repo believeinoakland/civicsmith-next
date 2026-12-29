@@ -133,6 +133,8 @@ export const PARSE = {
     shown: text,
     notPersonal: listOf(text, SAID_MAX),
     marked: listOf(placed, SAID_MAX),
+    lists: orNull(flag),
+    publicAt: orNull(text),
   }),
 };
 

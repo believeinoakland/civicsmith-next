@@ -1,7 +1,7 @@
 // What each leg of a finding rests on, as the case states it: one function for each kind of thing a leg may name. What
 // can't be read answers `null`, and then no part of the chain is stated.
 
-import { contentAddress } from "@civicsmith/found-passages";
+import { contentAddress, type Extent } from "@civicsmith/found-passages";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import type { CitedPassage, LegRests } from "@civicsmith/slice-case-facts";
@@ -11,7 +11,7 @@ import { type PublicTarget, publicAddressOf } from "@civicsmith/slice-public-rea
 import { editionsOfFinding } from "@civicsmith/slice-publication";
 import { acceptedStated } from "./accepted.ts";
 import { connectionStated, occurrenceStated, standardStated } from "./cited.ts";
-import type { Making } from "./making.ts";
+import type { Making, Stated } from "./making.ts";
 import { asCarried, isTyped } from "./quoted.ts";
 
 type Of<K extends LegTarget["kind"]> = Extract<LegTarget, { readonly kind: K }>;
@@ -37,10 +37,23 @@ export function editionWith(making: Making, target: Of<"published_case">) {
 export const addressOf = (making: Making, target: PublicTarget): string | null =>
   publicAddressOf(making.state.given.publicRead, target);
 
+/** A leg on a list of private persons that wasn't public: the document as a whole, without the place cited in it or any
+ *  word of it. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+export function namedOnly(
+  leg: Pick<OnContent, "target" | "version">,
+  { stated }: Pick<Stated, "stated">,
+): Pick<OnContent, "target" | "version" | "passages"> {
+  const address = contentAddress(stated, { kind: "document", ref: "document" } as Extent, null, sha256);
+  return { target: { ...leg.target, address }, version: { capture: stated }, passages: [] };
+}
+type OnContent = Extract<LegRests, { readonly passages: unknown }>;
+
 const LEG: { readonly [K in LegTarget["kind"]]: (making: Making, target: Of<K>, at: At) => Rests | Promise<Rests> } = {
   // canon:gmhdxy — Everything a conclusion rests on must be presentable
   content: (making, target, at) => {
     const material = making.stated(target.document);
+    if (material?.travels.as === "private_list") return namedOnly({ target, version: "undetermined" }, material);
     const [piece] = contentNamed(making.state.given.contents, making.ctx, [target]);
     if (material === null || piece == null) return null;
     // A document cited whole quotes nothing. What is cited as itself, as part of a photo is, has no words.

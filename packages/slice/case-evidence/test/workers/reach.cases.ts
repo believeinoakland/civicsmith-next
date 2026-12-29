@@ -419,7 +419,7 @@ export const Cases = casesObject({
   },
 
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   "a case with an archive stands no longer once somebody covers something in another file of it": async (
     state,
     env,

@@ -30,6 +30,7 @@ export const renditions = vocabulary<Met>()({
   cleaned_copy: "A copy cleaned of hidden details",
   covered_copy: "A copy with something covered",
   register_extract: "The rows relied on alone",
+  private_list: "Not at all: it lists private persons, and isn't known to have been public",
   not_fetched: "It was not fetched from its publisher.",
   holds_a_picture: "It holds a picture that can't be cleaned of hidden details.",
   contents_unknown: "It isn't known what is in it.",
