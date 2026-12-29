@@ -59,10 +59,7 @@ type Owned = Pick<
     | "teamDescription"
     | "toldOfCourt"
   > &
-  Pick<
-    typeof members,
-    "confirmExpertise" | "endorseAdministrator" | "invitations" | "membersByHandle" | "voteAdministratorRemoval"
-  > &
+  Pick<typeof members, "confirmExpertise" | "invitations" | "membersByHandle" | "voteAdministratorRemoval"> &
   Pick<typeof provenance, "determineAuthority"> &
   Pick<typeof gathering, "retryCaptureRequest" | "takeOverCaptureRequest"> &
   Pick<typeof review, "heldCaptures" | "heldDocument"> &
@@ -140,7 +137,6 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   endMute: opRef("end_mute"),
   endSnooze: opRef("end_snooze"),
   endStep: opRef("end_step"),
-  endorseAdministrator: opRef("endorse_administrator"),
   follows: opRef("follows"),
   forwardTask: opRef("forward_task"),
   heldCaptures: opRef("held_captures"),
