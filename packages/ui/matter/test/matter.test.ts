@@ -1171,7 +1171,7 @@ const better = (records: readonly object[], waits: readonly object[] = []) => ({
     each: [
       yes({
         given: { cases: CASES, next: null },
-        each: CASES.map(({ case: id }) => yes({ carried: id === "CASE-1" ? waits : [] })),
+        each: CASES.map(({ case: id }) => yes({ carried: id === "CASE-1" ? waits : [], past: [] })),
       }),
     ],
   }),
@@ -1200,6 +1200,24 @@ test("harm put right and a later act that followed the rule can be carried only 
     better([], [carried({ addressed: "HARM-1" }, { holds: false })]),
   );
   assert.ok(waits.says("screen.matter.waits-no-more") && waits.acts.includes("withdraw_carried"));
+  // It goes with the statement that was read as the form was opened, whatever was said since.
+  const kept: Partial<Memory>[] = [];
+  const read = harmed([righted()]);
+  givenTo<{ readonly does: () => void }>(
+    matterOn({}, OWN, {}, read, better([]), (some) => kept.push(some)).view,
+    "carry addressed HARM-1",
+  ).does();
+  const open = { ...kept[0]?.open, into: "CASE-2" } as Open;
+  const later = harmed([righted({ addressed: [{ ...PUT_RIGHT, why: { ...PUT_RIGHT.why, act: "r2" }, shownBy: [] }] })]);
+  const { args } = givenTo<{ readonly args: (given: object) => unknown }>(
+    matterOn({}, OWN, { open }, later, better([])).view,
+    "carry_outcome",
+  );
+  assert.deepEqual(args({ typed: () => "They paid it back" }), {
+    what: { addressed: "HARM-1", statement: "r" },
+    case: "CASE-2",
+    says: { words: "They paid it back", drafted: null },
+  });
 });
 
 // canon:m3nb22 — A count is a disclosure
@@ -1263,6 +1281,11 @@ test("an amount is taken from a fact about money that the member chose among tho
   const facts = whole({ items: [moneyFact()], next: null, removed: [] }, namedByFacts);
   const listed = matterOn({}, OWN, { open }, HARM, { facts }, (some) => kept.push(some));
   givenTo<{ readonly does: () => void }>(listed.view, "fact-MNY-7").does();
+  givenTo<{ readonly does: (given: object) => void }>(listed.view, "facts-from").does({ typed: () => "2026" });
+  assert.deepEqual((kept[1]?.open as { readonly factsFrom?: object }).factsFrom, {
+    words: "2026",
+    period: { period: { value: "2026/..", precision: "edtf", zone: "UTC" } },
+  });
   const { view } = matterOn({}, OWN, { open: kept[0]?.open as Open }, HARM);
   const { args } = givenTo<{ readonly args: (given: object) => { readonly states?: { readonly extent: object } } }>(
     view,

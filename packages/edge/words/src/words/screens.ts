@@ -14019,6 +14019,18 @@ export const SCREEN_WORDS = {
   "screen.matter.which-fact": { en: "Facts about their money, the oldest first" },
   "screen.matter.no-money-fact": { en: "The record holds no fact about their money that you can see." },
   "screen.matter.no-more-facts": { en: "There are no later facts about their money." },
+  "screen.matter.no-money-fact-from": {
+    en: "The record holds no fact about their money of {year} or later that you can see.",
+  },
+  "screen.matter.facts-from": { en: "List them from which year on?" },
+  "screen.matter.facts-from-go": { en: "List from that year" },
+  "screen.matter.facts-from-means": {
+    en: "Lists the facts about their money of that year and later. Where nothing is written, it lists all of them.",
+  },
+  "screen.matter.facts-from-now": {
+    en: "Only those of {year} or later are listed, and those whose period isn't known.",
+  },
+  "screen.matter.facts-from-needed": { en: "Write the year in four digits." },
   "screen.matter.facts-on": { en: "See later ones" },
   "screen.matter.facts-on-means": { en: "Lists the next facts about their money, by the period they are of." },
   "screen.matter.facts-first": { en: "Back to the first ones" },
@@ -14036,6 +14048,12 @@ export const SCREEN_WORDS = {
   "screen.matter.revise-success": { en: "Set this record right" },
   "screen.matter.revise-success-says": {
     en: "What is written in the earlier one stands here to be changed, except what brought it about: say that again, with what shows it. Anything withheld from you isn't taken over.",
+  },
+  "screen.matter.revised-meanwhile": {
+    en: "Somebody set this record right while you were writing, so yours can't take its place. Copy what you wrote, close this form, and begin from the record as it stands now.",
+  },
+  "screen.matter.question-left": {
+    en: "A question that the earlier one rests on isn't listed here, so it isn't taken over.",
   },
   "screen.matter.success-form-says": {
     en: "Say what changed, on which day, and what shows it. A promise is no change yet.",
@@ -14068,7 +14086,7 @@ export const SCREEN_WORDS = {
     en: "Remove words written here on what changed for the better or for a case",
   },
   "screen.matter.removing-success-says": {
-    en: "For words your team may not hold. All the words of one record go together. Who wrote them and when stays.",
+    en: "For words your team may not hold. All the words of one record go together. Who wrote them and when stays. An edition already published keeps what it printed.",
   },
   "screen.matter.carry": { en: "Carry this into a case" },
   "screen.matter.carry-success-says": {

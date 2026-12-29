@@ -347,8 +347,13 @@ function cameOf(
   const [now, earlier] = [nowOf(all), all.filter(({ replacedBy }) => replacedBy !== null)];
   const { open } = view.memory;
   const isRecording = open?.does === "harm" && open.place === harmPlace(one);
-  const into = ({ consequence }: Part, may: boolean): View | null =>
-    carrying(view, known, { addressed: String(consequence) }, { may, takesPart });
+  const into = ({ consequence, addressed: [latest] }: Part, may: boolean): View | null =>
+    carrying(
+      view,
+      known,
+      { addressed: String(consequence) },
+      { may, takesPart, statement: latest === undefined ? null : String(latest.why.act) },
+    );
   return layout(
     "stack",
     strong(ruleOf(known.things, one)),

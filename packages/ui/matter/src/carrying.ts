@@ -31,11 +31,11 @@ import {
   small,
   space,
   untold,
-  valueIn,
   wentFrom,
   wordsOf,
 } from "./parts.ts";
 import type { Rule } from "./rule-seen.ts";
+import type { OfCases } from "./successes-seen.ts";
 import type { CarryMade, Outcome } from "./telling-seen.ts";
 
 type Case = Answer<"listCases">["cases"][number];
@@ -47,26 +47,42 @@ const caseNamed = ({ case: id, title }: Case): View => {
   const name = called(title);
   return thing({ kind: "case", id: String(id), name, card: [name, said("screen.matter.published-case")] });
 };
-/** The project's published cases with what waits for each; whether that is all of them; and what of it wasn't read. */
-function casesIn(view: MatterView): {
+type Past = Answer<"outcomesCarried">["past"][number];
+/** The project's published cases with what waits for each and what waited; and what of it wasn't read. */
+type InCases = {
   readonly cases: readonly Case[];
   readonly waits: readonly Waits[];
+  readonly past: readonly Past[];
   readonly reading: Reading<unknown>;
-  readonly isMore: boolean;
-} {
-  const whole = readOf(view, "waiting");
-  const reading = whole.is === "read" ? asked(whole.value.each[0]) : whole;
-  if (reading.is !== "read") return { cases: [], waits: [], reading, isMore: false };
+};
+function pagesIn(reading: Reading<OfCases>): InCases {
+  if (reading.is !== "read") return { cases: [], waits: [], past: [], reading };
   const { given, each } = reading.value;
+  const [own, rest] = [each.slice(0, given.cases.length), each.slice(given.cases.length)];
+  const of = own.map((one) => (one.is === "read" && "carried" in one.value ? one.value : null));
+  const later = rest.map((one) =>
+    pagesIn(one.is !== "read" ? one : "given" in one.value ? { is: "read", value: one.value } : { is: "waiting" }),
+  );
+  const unread = [...own, ...later.map((one) => one.reading)].find(({ is }) => is !== "read");
   return {
-    cases: given.cases,
-    waits: given.cases.flatMap((one, at) => (valueIn(each[at])?.carried ?? []).map((it): Waits => ({ in: one, it }))),
-    reading: each.find(({ is }) => is !== "read") ?? reading,
-    isMore: given.next !== null,
+    cases: [...given.cases, ...later.flatMap(({ cases }) => cases)],
+    waits: [
+      ...given.cases.flatMap((one, at) => (of[at]?.carried ?? []).map((it): Waits => ({ in: one, it }))),
+      ...later.flatMap(({ waits }) => waits),
+    ],
+    past: [...of.flatMap((one) => one?.past ?? []), ...later.flatMap(({ past }) => past)],
+    reading: unread ?? reading,
   };
 }
-/** Every outcome that waits for a case, as it is read. */
-export const waitingIn = (view: MatterView): readonly Carried[] => casesIn(view).waits.map(({ it }) => it);
+function casesIn(view: MatterView): InCases {
+  const whole = readOf(view, "waiting");
+  return pagesIn(whole.is === "read" ? asked(whole.value.each[0]) : whole);
+}
+/** What members wrote of every outcome that they carried to a case, also of one that waits no more. */
+export function carriedIn(view: MatterView): readonly Pick<Past, "what" | "says">[] {
+  const { waits, past } = casesIn(view);
+  return [...waits.map(({ it }) => it), ...past];
+}
 
 /** Whether a harm put right or a cure of this rule may go into a case: only while the determination stands and the rule
  *  reads that it wasn't followed, since a case tells of neither without that. */
@@ -102,16 +118,20 @@ export function carrying(
   view: MatterView,
   { judged }: Known,
   what: Outcome,
-  { may, takesPart }: { readonly may: boolean; readonly takesPart: boolean },
+  {
+    may,
+    takesPart,
+    statement = null,
+  }: { readonly may: boolean; readonly takesPart: boolean; readonly statement?: string | null },
 ): View | null {
-  const { cases, waits, reading, isMore } = casesIn(view);
+  const { cases, waits, reading } = casesIn(view);
   const own = waits.filter(({ it }) => keyOf(it.what) === keyOf(what));
   const place = `carry ${keyOf(what)}`;
   const { open } = view.memory;
   const isOpen = open?.does === "carry" && open.place === place;
   // The program takes the same once for each case, but again where what waits there holds no more.
   const free = cases.filter((one) => !own.some(({ in: of, it }) => it.holds && of.case === one.case));
-  const isOffered = may && takesPart && (free.length > 0 || isMore || reading.is === "refused");
+  const isOffered = may && takesPart && (free.length > 0 || reading.is === "refused");
   const isUnread = reading.is === "refused" || reading.is === "unreached";
   if (own.length === 0 && !isOffered && !isOpen && !(may && isUnread)) return null;
   return layout(
@@ -119,7 +139,7 @@ export function carrying(
     own.length === 0 ? null : layout("sheet", ...own.map((one) => waitingRow(view, one, takesPart))),
     may && isUnread ? small(said("screen.matter.waits-unread"), untold(reading)) : null,
     isOpen
-      ? carryForm(view, open, free, [reading, isMore])
+      ? carryForm(view, open, free, reading)
       : isOffered
         ? layout(
             "acts",
@@ -134,6 +154,7 @@ export function carrying(
                   determination: String(judged.determination),
                   project: String(judged.project),
                   what,
+                  statement,
                   into: null,
                 }),
             }),
@@ -150,14 +171,9 @@ const TELLS = {
 /** The form for it: which case, and what its readers are told, in the member's words. */
 // canon:yvg4gd — Published text names a harmed person only with consent or where naming people is allowed, and a whistleblower source stays protected
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-function carryForm(
-  view: MatterView,
-  made: CarryMade,
-  cases: readonly Case[],
-  read: readonly [Reading<unknown>, isPart: boolean],
-): View {
+function carryForm(view: MatterView, made: CarryMade, cases: readonly Case[], reading: Reading<unknown>): View {
   const court = courtBefore(view.readings.court, "carry_outcome");
-  const { beside, instead } = choicesOf(read);
+  const { beside, instead } = choicesOf([reading, false]);
   const says = fieldOf(made, "carry-says");
   const kind = "success" in made.what ? "success" : "cure" in made.what ? "cure" : "addressed";
   return subsection(
@@ -193,7 +209,9 @@ function carryForm(
             const words = wording(given, says);
             if (made.into === null) return { missing: "screen.matter.carry-into-needed" };
             if (words === null) return { missing: "screen.matter.carry-says-needed" };
-            return { what: made.what, case: made.into, says: words };
+            const { what: carries, statement } = made;
+            const what = "addressed" in carries && statement !== null ? { ...carries, statement } : carries;
+            return { what, case: made.into, says: words };
           },
           then: () => view.remember({ open: null }),
         }),

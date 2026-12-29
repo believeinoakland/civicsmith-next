@@ -10,6 +10,7 @@ import {
   layout,
   press,
   said,
+  searchBox,
   state,
   strong,
   thing,
@@ -143,7 +144,15 @@ const factPage = (view: MatterView, made: Choosing, remake: Remake, take: (figur
       "stack",
       wentFrom(view, removed),
       items.length === 0
-        ? small(said(isFirst ? "screen.matter.no-money-fact" : "screen.matter.no-more-facts"))
+        ? small(
+            said(
+              !isFirst
+                ? "screen.matter.no-more-facts"
+                : made.factsFrom === null
+                  ? "screen.matter.no-money-fact"
+                  : { key: "screen.matter.no-money-fact-from", values: { year: made.factsFrom.words } },
+            ),
+          )
         : offeredRows(
             "fact",
             items.map((fact) => {
@@ -181,6 +190,41 @@ const factPage = (view: MatterView, made: Choosing, remake: Remake, take: (figur
           ),
     );
   });
+/** From which year on the facts are listed: the list begins with the oldest, so the latest of a big body's are found by
+ *  this. A year begins in the team's zone, and in UTC where the team stated none. */
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+function yearToChoose(view: MatterView, made: Choosing, remake: Remake): View {
+  const { factsFrom } = made;
+  const name = fieldOf(made, "facts-from");
+  return layout(
+    "stack",
+    strong(said("screen.matter.facts-from")),
+    searchBox(
+      { name, label: "screen.matter.facts-from", most: 4 },
+      press({
+        key: "facts-from",
+        label: "screen.matter.facts-from-go",
+        means: "screen.matter.facts-from-means",
+        tone: "primary",
+        does: ({ typed }) => {
+          const words = typed(name).trim();
+          const zone = valueIn(view.readings.zone)?.zone ?? "UTC";
+          const period = /^\d{4}$/.test(words) ? { period: { value: `${words}/..`, precision: "edtf", zone } } : null;
+          remake({ factsFrom: words === "" ? null : { words, period }, factsAfter: null });
+        },
+      }),
+    ),
+    factsFrom === null
+      ? null
+      : small(
+          said(
+            factsFrom.period === null
+              ? "screen.matter.facts-from-needed"
+              : { key: "screen.matter.facts-from-now", values: { year: factsFrom.words } },
+          ),
+        ),
+  );
+}
 /** Whose money, and then which fact about it. */
 function factToChoose(view: MatterView, made: Choosing, remake: Remake, take: (figure: FigureMade) => void): View {
   const { looking, moneyOf } = made;
@@ -204,8 +248,9 @@ function factToChoose(view: MatterView, made: Choosing, remake: Remake, take: (f
   return layout(
     "stack",
     chosenRow(MONEY_OF, moneyOf.shown, () => remake({ moneyOf: null, factsAfter: null })),
+    yearToChoose(view, made, remake),
     strong(said("screen.matter.which-fact")),
-    factPage(view, made, remake, take),
+    made.factsFrom?.period === null ? null : factPage(view, made, remake, take),
   );
 }
 function calculationToChoose(view: MatterView, made: Choosing, take: (figure: FigureMade) => void): View {

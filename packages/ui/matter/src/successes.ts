@@ -21,7 +21,7 @@ import {
   together,
   type View,
 } from "@civicsmith/ui-shell";
-import { carrying, waitingIn } from "./carrying.ts";
+import { carriedIn, carrying } from "./carrying.ts";
 import { figureShown } from "./figure-from.ts";
 import { harmOn, type Judged, type Known, type MatterView, readOf, showsOf } from "./matter-seen.ts";
 import { OPS } from "./ops.ts";
@@ -103,7 +103,9 @@ function recordShown(
 ): View {
   const { success, things } = knownOf(now);
   const { open } = view.memory;
-  const isOpen = open?.does === "success" && open.place === successPlace(success);
+  // Once somebody set this one right meanwhile, the form stays with what was typed in it, though nothing can be sent.
+  const isOpen = (one: Success) => open?.does === "success" && open.place === successPlace(one);
+  const isLate = earlier.some(({ given }) => isOpen(given.success));
   const into = (one: Success, may: boolean): View | null =>
     carrying(view, known, { success: String(one.success) }, { may, takesPart });
   return layout(
@@ -112,10 +114,10 @@ function recordShown(
       view,
       now,
       together(
-        !mayAct
-          ? null
-          : isOpen
-            ? successForm(view, open)
+        open?.does === "success" && (isLate || isOpen(success))
+          ? together(isLate ? small(said("screen.matter.revised-meanwhile")) : null, successForm(view, open))
+          : !mayAct
+            ? null
             : layout(
                 "acts",
                 press({
@@ -164,10 +166,10 @@ export function whatGotBetter(view: MatterView, known: Known, takesPart: boolean
         : small(untold(unread)),
       isMore ? small(said("screen.matter.successes-more")) : null,
       isReplaced ? small(said("screen.matter.successes-elsewhere")) : null,
-      !mayAct
-        ? null
-        : isRecording
-          ? successForm(view, open)
+      isRecording
+        ? successForm(view, open)
+        : !mayAct
+          ? null
           : layout(
               "acts",
               press({
@@ -185,13 +187,13 @@ export function whatGotBetter(view: MatterView, known: Known, takesPart: boolean
 // ---- removing words for good ----
 
 const TEXTS = "success-texts";
-/** Whether that something waits for a case may be told here: that a harm or a cure does tells how its rule reads. */
+/** Whether that something was carried to a case may be told here: that a harm or a cure was tells how its rule reads. */
 // canon:m3nb22 — A count is a disclosure
 function mayTell(
   view: MatterView,
   judged: Judged,
   all: readonly Records[],
-  what: ReturnType<typeof waitingIn>[number]["what"],
+  what: ReturnType<typeof carriedIn>[number]["what"],
 ) {
   if ("success" in what)
     return all.some(({ now, earlier }) =>
@@ -203,7 +205,8 @@ function mayTell(
     (part) => String(part.consequence) === String(what.addressed) && isTold(judged, part),
   );
 }
-/** Removing for good words of these records, and of what was carried into a case and waits there. One act wrote the words of
+/** Removing for good words of these records, and of what was carried to a case, also where it was taken back
+ *  or an edition states it. One act wrote the words of
  *  a record, so they go together. */
 // canon:2fvj3r — Expunging
 function removingFromSuccesses(view: MatterView, judged: Judged, all: readonly Records[]): View | null {
@@ -219,7 +222,7 @@ function removingFromSuccesses(view: MatterView, judged: Judged, all: readonly R
         ...(success.replaces === null ? [] : [success.replaces.why]),
       ],
     }));
-  const carried = waitingIn(view)
+  const carried = carriedIn(view)
     .filter(({ what }) => mayTell(view, judged, all, what))
     .map(({ says }) => ({ of: "screen.matter.carry-says" as const, written: [says] }));
   const written = [...records, ...carried].flatMap(({ of, written: texts }) => {

@@ -67,11 +67,12 @@ export function openSuccess(
   });
 }
 
-/** What stands in a field, `null` for nothing. Words that a machine drafted, kept or changed, keep the mark of it. */
+/** What stands in a field, `null` for nothing. Words that a machine drafted, kept or changed, keep the mark of it; those
+ *  written anew where the draft's were removed for good don't. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 function wordsGiven({ typed }: Given, name: string, was: Was): Asked["says"] | null {
   const words = typed(name).trim();
-  const mark = was?.drafted ?? null;
+  const mark = was === null || was.words === null ? null : was.drafted;
   return words === ""
     ? null
     : { words, drafted: mark && { draft: mark.draft, edited: mark.edited || words !== was?.words } };

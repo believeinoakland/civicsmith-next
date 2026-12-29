@@ -29,7 +29,7 @@ import { type Arguments, type OpRef, opRef, type RefOf } from "@civicsmith/ui-sh
 type Owned = Pick<typeof review, "heldDocument"> &
   Pick<typeof text, "readText"> &
   Pick<typeof authority, "ownProjects"> &
-  Pick<typeof instance, "courtNotice" | "toldOfCourt"> &
+  Pick<typeof instance, "courtNotice" | "teamZone" | "toldOfCourt"> &
   Pick<typeof preparation, "preparedCases"> &
   Pick<typeof content, "contentOfDocument" | "readContent"> &
   Pick<
@@ -158,6 +158,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   successRecords: opRef("success_records"),
   supersede: opRef("supersede_determination"),
   takeUpEscalation: opRef("take_up_escalation"),
+  teamZone: opRef("team_zone"),
   toldOfCourt: opRef("told_of_court"),
   whetherEscalated: opRef("whether_escalated"),
   withdrawCarried: opRef("withdraw_carried"),

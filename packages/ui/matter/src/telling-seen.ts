@@ -33,13 +33,15 @@ export type FigureMade = {
   readonly shown: View;
 };
 /** Where a figure is looked for: among the project's calculations, or among the facts about the money of somebody or
- *  something, of which `factsAfter` is the page. */
+ *  something, of which `factsAfter` is the page, and `factsFrom` the year that they are listed from, with that as the op
+ *  takes it, `null` where what was written is no year. */
 export type FigureSeeking = {
   readonly figureBy: "calculation" | "fact" | null;
   readonly moneyOf: Chosen | null;
   readonly factsAfter: string | null;
+  readonly factsFrom: { readonly words: string; readonly period: Taken<"moneyOf">["period"] } | null;
 };
-export const NO_FIGURE: FigureSeeking = { figureBy: null, moneyOf: null, factsAfter: null };
+export const NO_FIGURE: FigureSeeking = { figureBy: null, moneyOf: null, factsAfter: null, factsFrom: null };
 /** The choice of whose money it is, as it is looked for. */
 export const MONEY_OF = "money-of";
 /** A part of the harm: `revises`, the one it takes the place of, `null` for a new one; `isNothing`, whether that one is
@@ -105,6 +107,8 @@ export type Outcome = Taken<"carryOutcome">["what"];
 export type CarryMade = OnAct & {
   readonly does: "carry";
   readonly what: Outcome;
+  /** Of a harm put right, the statement that the member read as they opened the form: the words go with that one alone. */
+  readonly statement: string | null;
   readonly into: string | null;
 };
 export type Telling = HarmMade | RightedMade | CureMade | SuccessMade | CarryMade;
@@ -143,6 +147,8 @@ export type TellingReads = {
   readonly calculations?: Answer<"calculationsOf">;
   /** The facts about the money of whom the member chose. */
   readonly facts?: With<Answer<"moneyOf">>;
+  /** The team's zone, in which a year begins. */
+  readonly zone?: Answer<"teamZone">;
   /** The questions the project draws on that have an answer; and, of the one that is chosen, that answer: the project's own
    *  where it has one, else the team's. */
   readonly answered?: Answer<"questions">;
@@ -154,17 +160,19 @@ export type TellingReads = {
 const askSubjects = (words: string): object =>
   words === "" ? {} : { subjects: look(OPS.subjectsNamed, { words, kinds: null, after: null, limit: LISTED }) };
 /** What a figure is chosen from. */
-const askFigure = ({ project, figureBy, moneyOf, factsAfter, looking }: OnAct & FigureSeeking): object => ({
+const askFigure = ({ project, figureBy, moneyOf, factsAfter, factsFrom, looking }: OnAct & FigureSeeking): object => ({
   ...(looking?.slot === MONEY_OF && askSubjects(looking.words)),
   ...(figureBy === "calculation" && {
     calculations: look(OPS.calculationsOf, { focus: project, input: null, after: null, limit: LISTED }),
   }),
+  ...(figureBy === "fact" && moneyOf !== null && { zone: look(OPS.teamZone, {}) }),
   ...(figureBy === "fact" &&
-    moneyOf !== null && {
+    moneyOf !== null &&
+    (factsFrom === null || factsFrom.period !== null) && {
       facts: withThings(
         look(OPS.moneyOf, {
           entity: moneyOf.id,
-          period: null,
+          period: factsFrom?.period ?? null,
           kinds: null,
           phases: null,
           withdrawn: false,

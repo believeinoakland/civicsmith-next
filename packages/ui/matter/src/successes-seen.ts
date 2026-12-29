@@ -90,17 +90,24 @@ export function recordsIn(reading: Reading<Better>): {
 
 // ---- what waits for a case ----
 
-/** How many of the project's published cases are read. */
+/** How many of the project's published cases are read at once. */
 const CASES = 20;
-/** The project's published cases, the newest first, and what waits for the next edition of each. */
-type OfCases = {
+/** The project's published cases, the newest first, what waits for the next edition of each, and after these the cases
+ *  that follow, so that none is taken for one for which nothing waits. */
+export type OfCases = {
   readonly given: Answer<"listCases">;
-  readonly each: readonly Reading<Answer<"outcomesCarried">>[];
+  readonly each: readonly Reading<Answer<"outcomesCarried"> | OfCases>[];
 };
+const askCases = (project: string, after: string | null): Ask<OfCases> =>
+  each<Answer<"listCases">, Answer<"outcomesCarried"> | OfCases>(
+    look(OPS.listCases, { project: project as never, after, limit: CASES }),
+    ({ cases, next }) => [
+      ...cases.map(({ case: id }) => look(OPS.outcomesCarried, { case: String(id) })),
+      ...(next === null ? [] : [askCases(project, next)]),
+    ],
+  );
 export type Waiting = { readonly given: Answer<"readDetermination">; readonly each: readonly Reading<OfCases>[] };
 export const askWaiting = (determination: string): Ask<Waiting> =>
   each(look(OPS.readDetermination, { determination }), ({ determination: { project } }) => [
-    each(look(OPS.listCases, { project: project as never, after: null, limit: CASES }), ({ cases }) =>
-      cases.map(({ case: id }) => look(OPS.outcomesCarried, { case: String(id) })),
-    ),
+    askCases(String(project), null),
   ]);
