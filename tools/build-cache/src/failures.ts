@@ -40,5 +40,9 @@ export const isFailure = (code: number | null): boolean => code !== null && code
 
 /** The test files that Node's test runner names in the list of failures that it ends with. */
 export const filesFailedIn = (log: string): string[] => [
-  ...new Set([...log.slice(Math.max(0, log.lastIndexOf("✖ failing tests:"))).matchAll(/\btest at (\S+\.test\.[cm]?[jt]s):\d+/g)].map(([, file = ""]) => file)),
+  ...new Set(
+    [
+      ...log.slice(Math.max(0, log.lastIndexOf("✖ failing tests:"))).matchAll(/\btest at (\S+\.test\.[cm]?[jt]s):\d+/g),
+    ].map(([, file = ""]) => file),
+  ),
 ];
