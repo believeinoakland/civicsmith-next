@@ -386,7 +386,7 @@ export async function redactPdf(
 // looked for.
 export const UNKNOWN_WORD = /\ufffd{2}|[\p{L}\p{N}]\ufffd|\ufffd[\p{L}\p{N}]/u;
 
-const drawnOver = ({ rect, black }: Area): string => blackOver(black ?? rect);
+const drawnOver = ({ rect, line }: Area): string => blackOver(line?.black ?? rect);
 const blackOver = ([x0, y0, x1, y1]: Rect): string =>
   `q 0 g ${[x0, y0, x1 - x0, y1 - y0].map(numberText).join(" ")} re f Q\n`;
 

@@ -33,12 +33,39 @@ export type Matrix = readonly [number, number, number, number, number, number];
 /** A rectangle, its corners in order. */
 export type Rect = readonly [number, number, number, number];
 
-/** An area of a page whose content goes, and the index of the place that names it. Where it was made to fit some words,
- *  `black` is what is drawn over it and goes from a picture beneath it, which doesn't tell how wide they were. */
+/** An area of a page whose content goes, and the index of the place that names it; and the line it lies on, where it was
+ *  made to fit some words. */
 export interface Area {
   readonly rect: Rect;
   readonly place: number;
-  readonly black?: Rect;
+  readonly line?: Line;
+}
+/** The line of the words that an area was made to fit: whether it runs across the page (0) or up and down it (1), and which
+ *  way it goes on there; and `black`, which is drawn over the area and goes from a picture beneath it, and doesn't tell how
+ *  wide the words were. */
+export interface Line {
+  readonly along: 0 | 1;
+  readonly goes: 1 | -1;
+  readonly black: Rect;
+}
+
+/** A letter where it stands: its rectangle, how far the pen went over it, and whether its script is written from the
+ *  right. */
+export interface Letter {
+  readonly box: Rect;
+  readonly pen: readonly [number, number];
+  readonly isFromRight: boolean;
+}
+const FROM_RIGHT = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
+
+/** Whether a line of letters runs across the page or up and down it: by where its first and last stand, and of one alone by
+ *  the pen, since a figure is higher than it is wide. */
+export function alongOf(letters: readonly Pick<Letter, "box" | "pen">[]): 0 | 1 {
+  const [a, b] = [letters[0], letters.at(-1)];
+  if (a === undefined || b === undefined) return 0;
+  const apart = (k: 0 | 1): number => Math.abs(b.box[k] + b.box[k + 2]! - a.box[k] - a.box[k + 2]!);
+  const [x, y] = apart(0) + apart(1) > SLACK ? [apart(0), apart(1)] : [Math.abs(a.pen[0]), Math.abs(a.pen[1])];
+  return x >= y ? 0 : 1;
 }
 
 /** What becomes of a picture that reaches into an area and beyond it: the stream that stands in its place. */
@@ -325,10 +352,12 @@ export class Shown {
   text = "";
   /** Where each letter stands, for a walk that is asked: its stretch of the text and the rectangle that takes it and no
    *  letter of another line, or `null` where its place can't be told. */
-  readonly placed: { readonly from: number; readonly to: number; readonly box: Rect | null }[] | null;
-  /** What the page paints, for a walk that is asked: the rectangle that the ink of each letter reaches, blanks aside, and
-   *  that of each picture and shape. */
-  readonly marks: { readonly letters: Rect[]; readonly drawn: Rect[] } | null;
+  readonly placed:
+    | { readonly from: number; readonly to: number; readonly box: Rect | null; readonly pen: Letter["pen"] }[]
+    | null;
+  /** What the page paints, for a walk that is asked: each letter by the rectangle that its ink reaches, blanks aside, and
+   *  the rectangle of each picture and shape. */
+  readonly marks: { readonly letters: Letter[]; readonly drawn: Rect[] } | null;
   private end: readonly [number, number] | null = null;
   private readonly room = new Room(SHOWN_MOST);
 
@@ -354,8 +383,9 @@ export class Shown {
     this.room.take((this.placed || this.marks ? PLACED_WEIGHT : LETTER_WEIGHT) + 2 * letters.length);
     const gap = this.end ? Math.hypot(from[0] - this.end[0], from[1] - this.end[1]) : 0;
     if (gap > 0.15 * Math.max(box[3] - box[1], 0.01)) this.text += " ";
-    this.placed?.push({ from: this.text.length, to: this.text.length + letters.length, box: within });
-    if (letters.trim() !== "") this.marks?.letters.push(box);
+    const pen = [to[0] - from[0], to[1] - from[1]] as const;
+    this.placed?.push({ from: this.text.length, to: this.text.length + letters.length, box: within, pen });
+    if (letters.trim() !== "") this.marks?.letters.push({ box, pen, isFromRight: FROM_RIGHT.test(letters) });
     this.text += letters;
     this.end = to;
   }
@@ -904,7 +934,7 @@ class Content {
         this.walk.cutPictures.set(n, hit[0]!.place);
       if (hit.some((a) => inside(box, a.rect))) return;
       // It loses what it shows beside words on their line too, which may be more than they were.
-      if (hit.some((a) => a.black !== undefined)) this.walk.cutShapes = true;
+      if (hit.some((a) => a.line !== undefined)) this.walk.cutShapes = true;
       return use(this.walk.cut ? await this.walk.cut(x, this.state.ctm, hit) : null);
     }
     if (nameOf(x.dict.Subtype) !== "Form") {
@@ -1083,7 +1113,9 @@ class Content {
       // A rule has no height of its own to meet an area by.
       const thick: Rect = [box[0] - 2 * SLACK, box[1] - 2 * SLACK, box[2] + 2 * SLACK, box[3] + 2 * SLACK];
       const hit = this.areas.filter(
-        (a) => (meets(thick, a.rect) && !plainAcross(s, box, a.rect)) || isFittedTo(box, a),
+        (a) =>
+          (meets(thick, a.rect) && !plainAcross(s, box, a.rect)) ||
+          (a.line !== undefined && isFittedTo(box, a.rect, a.line)),
       );
       if (!hit.length) {
         left.push(s);
@@ -1108,11 +1140,31 @@ class Content {
       // Only what is painted within the shape shows, so an outline there would tell as much as a shape: what it bounds
       // is kept, and its outline is not.
       const [x0, y0, x1, y1] = around(shapes.flatMap((s) => s.user));
-      this.wait("clip", bytesOf(`${[x0, y0, x1 - x0, y1 - y0].map(numberText).join(" ")} re W n`));
+      const wider = this.widened(around(shapes.flatMap((s) => s.points)));
+      this.wait("clip", bytesOf(wider ?? `${[x0, y0, x1 - x0, y1 - y0].map(numberText).join(" ")} re W n`));
     }
     if (paint === "n" || !left.length) return;
     for (const s of left) this.keep(s);
     this.put(paint);
+  }
+
+  // A clip that ends as the words of an area do, written so that it ends where the black over them does; `null` for one
+  // that doesn't. Nothing that stays stands between the two.
+  private widened(box: Rect): string | null {
+    const wide = [...box] as [number, number, number, number];
+    for (const { rect, line } of this.areas) {
+      if (line === undefined || !isFittedTo(box, rect, line)) continue;
+      const { along, goes, black } = line;
+      if (goes > 0) wide[along + 2] = Math.max(wide[along + 2]!, black[along + 2]!);
+      else wide[along] = Math.min(wide[along], black[along]);
+    }
+    const [a, b, c, d, e, f] = this.state.ctm;
+    const det = a * d - b * c;
+    if (wide.every((n, i) => n === box[i]) || Math.abs(det) < 1e-12) return null;
+    const own = (x: number, y: number): string =>
+      [(d * (x - e) - c * (y - f)) / det, (a * (y - f) - b * (x - e)) / det].map(numberText).join(" ");
+    const [x0, y0, x1, y1] = wide;
+    return `${own(x0, y0)} m ${own(x1, y0)} l ${own(x1, y1)} l ${own(x0, y1)} l h W n`;
   }
 }
 
@@ -1122,20 +1174,19 @@ const NEWLINE = Uint8Array.of(10);
 const entriesOf = (args: readonly PdfValue[]): Dict =>
   copyOf(Object.fromEntries(args.flatMap((v, i) => (i % 2 === 0 ? [[nameOf(v) ?? "", args[i + 1] ?? null]] : []))));
 
-// Whether a shape was drawn to fit the words of an area, as the line beneath them or the ground behind them: it begins and
-// ends about where they do, or within them, and would tell how wide they were as well as they themselves.
-function isFittedTo(box: Rect, { rect, black }: Area): boolean {
-  if (black === undefined) return false;
-  const [along, across] = rect[2] - rect[0] >= rect[3] - rect[1] ? ([0, 1] as const) : ([1, 0] as const);
+/** Whether a shape on the line of an area's words, as the line beneath them or the ground behind them, ends where they do, or
+ *  begins or ends among them, and so would tell how wide they were as well as they themselves; wherever it begins before
+ *  them, as one beneath the words before too does. */
+export function isFittedTo(box: Rect, rect: Rect, { along, goes }: Pick<Line, "along" | "goes">): boolean {
+  const across = along === 0 ? 1 : 0;
   const high = rect[across + 2]! - rect[across];
-  const near = high / 2;
-  return (
-    box[along] >= rect[along] - near &&
-    box[along + 2]! <= rect[along + 2]! + near &&
-    box[across] < rect[across + 2]! + near &&
-    box[across + 2]! > rect[across] - near &&
-    box[across + 2]! - box[across] <= 3 * high
-  );
+  // A box drawn about words stands off them by less than their height.
+  if (box[across] >= rect[across + 2]! + high || box[across + 2]! <= rect[across] - high) return false;
+  if (box[across + 2]! - box[across] > 3 * high) return false;
+  // From where the words begin, on along their line.
+  const [begin, end] = goes > 0 ? [rect[along], rect[along + 2]!] : [-rect[along + 2]!, -rect[along]];
+  const [from, to] = goes > 0 ? [box[along], box[along + 2]!] : [-box[along + 2]!, -box[along]];
+  return (to > begin && to <= end + high) || (from > begin + high / 2 && from < end - SLACK);
 }
 
 // Whether a shape is a rule or a box that runs across an area from side to side and as far again beside it, as a page's

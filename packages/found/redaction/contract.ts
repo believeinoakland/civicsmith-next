@@ -122,10 +122,12 @@ export type LeftOut =
  * file that is itself a picture, `unsought` tells it. Of a web page, a text, JSON, XML and a delimited file it is empty: a
  * page's copy holds nothing that was not read, and a text in which something can't be is refused.
  *
- * `followed` lists, by their index, the places of a PDF given by a rectangle of the page's own space right after which a
- * letter stays on the line, less than about two letters' width on: the gap shows how wide the words were, so whoever knows
- * them for one of a few could measure which. Not one after which a column of the lines beside it begins, since the gap ends
- * where the column does. Of any other file it is empty.
+ * `followed` lists, by their index, the places of a PDF given by a rectangle of the page's own space by which the page
+ * still shows how wide the words were, so that whoever knows them for one of a few could measure which: those right after
+ * which a letter, or a drawing no larger than one, stays on the line, less than about two letters' width on, to the left
+ * where a script written from the right stays; and those on a line that isn't level, over which the black is the higher the
+ * longer they were. Not one after which a column of the lines beside it begins, since the gap ends where the column does. A
+ * larger area drawn there by hand hides it. Of any other file it is empty.
  *
  * Not looked for: a passage of one word, or of fewer than eight letters or digits, where it is run on to another word
  * (any other is found run on too, but for a figure run on to a figure); a word or a figure among the format's own, such

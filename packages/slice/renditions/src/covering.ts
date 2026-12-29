@@ -329,7 +329,7 @@ async function makeCover(
     leftOut,
     unsought: made.unsought.flatMap((at) => asked[at] ?? []),
     unread,
-    // The figures of a number are all as wide.
+    // Nearly every font sets all figures equally wide.
     followed: made.followed.flatMap((at) => (asked[at]?.what === "home_address" ? [asked[at]] : [])),
   };
   if (toClean === null) return { ...copy, file: made.bytes };

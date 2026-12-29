@@ -23,8 +23,8 @@ type Box = [number, number, number, number];
 export function samplesIn(areas: readonly Area[], m: Matrix, w: number, h: number): Box[] {
   const det = m[0] * m[3] - m[1] * m[2];
   if (Math.abs(det) < 1e-12) return [[0, 0, w, h]];
-  return areas.map(({ rect, black }) => {
-    const [x0, y0, x1, y1] = black ?? rect;
+  return areas.map(({ rect, line }) => {
+    const [x0, y0, x1, y1] = line?.black ?? rect;
     const corners = [
       [x0, y0],
       [x1, y0],

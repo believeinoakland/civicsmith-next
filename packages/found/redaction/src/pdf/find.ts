@@ -6,7 +6,7 @@ import type { CellBeside, FoundPlace, LookedAt, Place, PlacesFound, Stretch } fr
 import { pause } from "../reading.ts";
 import { Refused, unreadable } from "../refusal.ts";
 import { fold } from "../words.ts";
-import { type Rect, Shown, Walk, walkContent } from "./content.ts";
+import { alongOf, type Letter, type Rect, Shown, Walk, walkContent } from "./content.ts";
 import { Graph, isStream } from "./graph.ts";
 import { annotationsOf, contentOf, drawnBy, isCutShort, place, SEEN, UNKNOWN_WORD, wordsOf } from "./redact.ts";
 
@@ -131,26 +131,20 @@ const areaOf = (page: number, rect: Rect): Place => {
  *  be told. Each is a little narrower than its letters, so that it takes none beside them. */
 function linesAt(shown: Shown, { from, to }: Stretch): readonly Rect[] {
   const letters = (shown.placed ?? []).filter((one) => one.from < to && one.to > from);
-  const lines: Rect[] = [];
-  let last: Rect | null = null;
-  for (const { box, from: at, to: end } of letters) {
+  const lines: Pick<Letter, "box" | "pen">[][] = [];
+  for (const { box, pen, from: at, to: end } of letters) {
     if (shown.text.slice(at, end).trim() === "") continue;
     if (box === null) return [];
     const line = lines.at(-1);
-    if (line !== undefined && last !== null && isBeside(last, box)) {
-      lines[lines.length - 1] = [
-        Math.min(line[0], box[0]),
-        Math.min(line[1], box[1]),
-        Math.max(line[2], box[2]),
-        Math.max(line[3], box[3]),
-      ];
-    } else lines.push(box);
-    last = box;
+    if (line !== undefined && isBeside(line.at(-1)!.box, box)) line.push({ box, pen });
+    else lines.push([{ box, pen }]);
   }
-  return lines.map(([x0, y0, x1, y1]): Rect => {
-    // A line set upright has its letters one above another.
+  return lines.map((line): Rect => {
+    const [x0, y0, x1, y1] = [0, 1, 2, 3].map((k) =>
+      line.reduce((n, { box }) => (k < 2 ? Math.min(n, box[k]!) : Math.max(n, box[k]!)), k < 2 ? Infinity : -Infinity),
+    ) as [number, number, number, number];
     const by = Math.min(x1 - x0, y1 - y0) * EDGE;
-    return x1 - x0 >= y1 - y0 ? [x0 + by, y0, x1 - by, y1] : [x0, y0 + by, x1, y1 - by];
+    return alongOf(line) === 0 ? [x0 + by, y0, x1 - by, y1] : [x0, y0 + by, x1, y1 - by];
   });
 }
 

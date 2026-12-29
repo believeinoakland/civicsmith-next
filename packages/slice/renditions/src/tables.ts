@@ -89,8 +89,9 @@ export const ARCHIVE = table("archive", { key: ["document"], ...working }, (t) =
 /** Each copy of a document in which something is covered: the places it was made of, and the reading they were places
  *  in, by their digest (`of`, by which it is found again); its file; whether it was made for a member's document
  *  (`cleaned`), and it stands only while the document is one still, the other of the same places being kept beside it,
- *  since a case may state it; what is covered and what it leaves out besides; which places a gap tells of (`followed`); and, for whoever asks whether another text
- *  tells the same, the letters and digits of what is covered (`letters`). */
+ *  since a case may state it; what is covered and what it leaves out besides; which places
+ *  still tell how wide the words were (`followed`); and, for whoever asks whether another text tells the same, the letters
+ *  and digits of what is covered (`letters`). */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 export const COVERED = table(
   "covered",

@@ -1369,3 +1369,32 @@ test("words that a letter follows on their line are told of, and those of a colu
   const row = (y: number, words: string) => line(100, y, words) + line(147, y, "Black");
   assert.deepEqual(await told(row(712, "9 Oak"), row(700, "4 Elm St"), row(688, "8 Bay Rd")), []);
 });
+
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+test("one figure is covered along its line, and what ends where the words do goes wherever it begins and stops no black", async () => {
+  const [short, long] = ["4 Elm St", "12345 Martin Luther King Junior Way"];
+  assert.deepEqual(blackOn((await without("4", line(100, 700, "4"))).bytes), ["0 600"]);
+  // A line and a ground beneath the words before too, a box of four lines about the words, and a clip.
+  const about = (words: string, across: number) =>
+    without(
+      words,
+      `50 698 ${across + 51} 0.5 re f 1 1 0 rg 20 694 ${across + 82} 18 re f 0 g
+${across + 102} 694 0.5 18 re f 98 694 ${across + 4} 0.5 re f 98 711 ${across + 4} 0.5 re f
+q 50 694 ${across + 52} 18 re W n ${line(60, 700, "At")}${line(100, 700, words)}Q
+`,
+    );
+  const one = await about(short, 38);
+  assert.deepEqual(one.bytes, (await about(long, 165)).bytes);
+  assert.deepEqual(one.followed, []);
+  assert.match(holds(one.bytes), /At/);
+});
+
+test("words whose width the page still tells otherwise are told of: on a slanted line, before a small drawing, or read upside down", async () => {
+  const told = async (content: string) => (await without("4 Elm St", content)).followed;
+  const set = (matrix: string, words: string) => `BT /F1 10 Tf ${matrix} Tm (${words}) Tj ET\n`;
+  assert.deepEqual(await told(set("0.9994 0.0349 -0.0349 0.9994 100 700", "4 Elm St")), [0]);
+  assert.deepEqual(await told(`${line(100, 700, "4 Elm St")}142 700 6 6 re f\n`), [0]);
+  // Upside down, the words before stand to the right and those after to the left.
+  assert.deepEqual(await told(set("-1 0 0 -1 300 700", "4 Elm St, Oakland")), [0]);
+  assert.deepEqual(await told(set("-1 0 0 -1 300 700", "Seen at 4 Elm St")), []);
+});
