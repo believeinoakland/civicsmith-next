@@ -67,7 +67,7 @@
 // Rule: what is kept inside the team. A table's cells and headings are its file's words. Where any place it was declared
 // from lies in a text kept inside the team, or touches one, no word of it goes to a caller but a member, signed in or
 // away, and the scheduler's own call: `keptFrom` of `intake/text`, which this package is given at its start, says which.
-// So is a frozen table of acts kept whole, where a reason or a class in it was read at such a place.
+// So is a frozen table of acts kept whole, where a reason, a decision or a class in it was read at such a place.
 // The words by which another document says how settled its data is are judged by their own passage: where that is kept so,
 // the standing is told, and the words and the passage are `null`.
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
@@ -515,7 +515,8 @@ export const COLUMN_ROLES: readonly ColumnRole[] = COLUMN_ROLESImpl;
  *  documents that state different kinds of date can; `null` for none; rule: which of two tables is the later); how
  *  settled its source calls its data, its natural resolution, and the date a member stated for its source (`null` for
  *  none), a frozen table of acts having none of the three; the project it names as its focus; who declared it and when;
- *  and `frozen`, of a frozen table of acts what it was asked for, `null` for any other. `standingRemoved` tells whoever
+ *  and `frozen`, of a frozen table of acts what it was asked for, `null` for any other and for one frozen before this
+ *  was held. `standingRemoved` tells whoever
  *  may see a letter that something it said of how settled the data is went, a passage of the letter having been
  *  removed, and the day (`removedNotes` of `kernel/passages`, which says who is told where a document is itself gone),
  *  so that `standing` is what is left: till somebody says something later. It is empty for anybody else, for a caller
@@ -562,8 +563,9 @@ export type SchemaRefused = "schema_refused";
  *  where the act names the capture and the project too, none that the call sees was declared from that capture there. A
  *  frozen table of acts is seen only by who may see each act in it, each power it used or was asked for, or its duty,
  *  and a document that states each thing its rows tell: its kind, who decided, whom it concerned, its day and its
- *  grade; the reason or the decision, or that a document states none; what says how the source stood that day; the
- *  amounts that put it within the duty's condition; the match, the evidence and the due date by which it has its state;
+ *  grade; that it names whom the duty's trigger names; the reason or the decision, or that a document states none; what says how
+ *  the source stood that day; the amounts that put it within the duty's condition; the match or the calculation, and the
+ *  days, by which it has its state;
  *  each line that makes a relationship; and what states the class, a table it was read from among it. So it is with
  *  each act told beside the rows, since its number would tell of it. That something isn't held or wasn't looked for
  *  rests on nothing: it is so as whoever froze the table saw the record, on that day. */
@@ -674,7 +676,8 @@ export const tablesHeld: Op<
 /** Takes a document, and answers what the call is told went from the tables read of it, for whatever shows them
  *  (`removedNotes` of `kernel/passages`): that one was read in the letter that the document is, or, of a frozen table
  *  of acts, was told by it, before a passage of the letter was removed; and the day, whatever is declared from its copy
- *  since. It is empty where nothing went, and for a caller that any of the document's words are kept from. */
+ *  since. One that a calculation or a money fact gave a state goes with that, which its own package tells. It is empty
+ *  where nothing went, and for a caller that any of the document's words are kept from. */
 // canon:tnxf4b — The removal of cited material is never silent
 export const tablesRemoved: Op<
   { readonly document: string },
@@ -1066,7 +1069,7 @@ export type FrozenUses = { readonly table: Table; readonly grade: Grade; readonl
  *  the crosswalk it is read through, was declared in a project alone that isn't the one this table names as its focus
  *  (`class_project`); it has no such column (`class_column`); no other column of it, or more than one, resolves an entity
  *  (`class_names`); or the member said that the column is not of people, and a subject is a person (`class_people`). */
-export type ClassRefused = "class_refused";
+export type SubjectClassRefused = "subject_class_refused";
 
 /** Takes the powers whose uses are asked for (or `null` for every one), an office (or `null` for every one), the
  *  inclusive local days (each `null` for open), the class (or `null` for none) and a project as focus (or `null`), and
@@ -1095,7 +1098,7 @@ export const freezeUses: Op<
   | DateMalformed
   | FocusRefused
   | TableUnknown
-  | ClassRefused
+  | SubjectClassRefused
   | TableOver,
   "authored"
 > = freezeUsesImpl;
@@ -1108,8 +1111,8 @@ export type OccurrencesUnread = "occurrences_unread";
 /** Takes a duty or a prohibition, the instant it is read as of, the first and the last day, inclusive, the class (or
  *  `null`) and a project as focus (or `null`), and freezes the acts that set it running, as `occurrencesFor` and
  *  `occurrenceAt` of `substrate/obligations` answer them to the caller, as the caller's act. Every dated event is a
- *  row, one too that gives no occurrence for its day (`covered` is `no`), but those told beside (`FrozenOf`): nobody
- *  picks the acts, which are those that `slice/policy-use` counts. All the rest is read in the turn that writes. Over
+ *  row, one too that gives no occurrence for its day (`covered` is `no`), but those told beside (`FrozenOf`) and those
+ *  from after the duty was withdrawn, of which it never asked anything: nobody picks the acts, which are those that `slice/policy-use` counts. All the rest is read in the turn that writes. Over
  *  5,000 acts, those told beside among them, are refused. It carries no rung, on the ground of an observation. */
 // canon:af60xm — A table of a duty's occurrences gives their states, and never says whether the duty was followed
 // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
@@ -1132,14 +1135,14 @@ export const freezeOccurrences: Op<
   | DateMalformed
   | FocusRefused
   | TableUnknown
-  | ClassRefused
+  | SubjectClassRefused
   | TableOver,
   "authored"
 > = freezeOccurrencesImpl;
 
 /** Takes a frozen table of acts, and answers whether the same asking would give this call the `same` cells now, or they
- *  would `differ`, as where a reason was found or an act came in since; or that it can't be asked any more, as of a
- *  duty withdrawn (`untold`). It writes nothing, and no calculation becomes stale by it: a member freezes anew. */
+ *  would `differ`, as where a reason was found or an act came in since; or that it can't be asked any more, as where
+ *  the class's table went (`untold`). It writes nothing, and no calculation becomes stale by it: a member freezes anew. */
 export const frozenStands: Op<
   { readonly table: string },
   { readonly now: "same" | "differ" | "untold" },
@@ -1167,7 +1170,7 @@ export type TableWhole = {
 export const tableWhole: (datasets: Datasets, ctx: CallContext, table: TableKey) => Outcome<TableWhole, TableUnknown> =
   tableWholeImpl;
 
-/** What the rows of a frozen table of acts are of: which table it is; the powers used, or the one duty; the event of
+/** What the rows of a frozen table of acts are of: which table it is; the powers used or asked for, or the one duty; the event of
  *  each row, in the rows' order; and each column by which acts can be alike, but the reason, since its words are the
  *  office's own: `act`, `provision`, `decider`, `subject`, `subject_class` where a class was picked, `relationship`,
  *  `month` and `year`. `called` is the heading that a class read from a declared table has there, and `null` for every

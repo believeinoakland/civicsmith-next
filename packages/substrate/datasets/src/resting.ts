@@ -91,7 +91,7 @@ class Outside {
     return rests.map((statements) => byAny(statements.map((ids) => together(ids.map(how)))));
   }
 
-  /** What a declaration of a table is seen by: its document, or, frozen from uses, every event it rests on and what
+  /** What a declaration of a table is seen by: its document, or, frozen from acts, every event it rests on and what
    *  states what its rows tell of them. */
   #seenBy(row: Row): readonly Told[] {
     const how = this.#read(text(row.made_at) as Instant);

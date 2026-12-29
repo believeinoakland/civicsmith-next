@@ -83,7 +83,14 @@ export const Cases = casesObject({
       "set_unknown",
     );
     const uses = await heldUses(w, ["waiver"]);
-    const frozen = await wrote(w, freezeUses, { office: uses.clerk, from: null, to: null, ...own });
+    const frozen = await wrote(w, freezeUses, {
+      powers: null,
+      classBy: null,
+      office: uses.clerk,
+      from: null,
+      to: null,
+      ...own,
+    });
     refusedWith(await read(frozen.table.key), "table_unknown");
     // The tables are listed and paged without a word of those the call may not see.
     const list = async (after: unknown, limit: number, ctx = w.ctx.bo) => {
@@ -136,7 +143,12 @@ export const Cases = casesObject({
       ),
       await act(w, freezeSet, { query: "q", ids, focus: PROJECT_A }, w.ctx.ada),
       await act(w, recordDraw, { set: set.key, n: 1, seed: "s", question: null, focus: PROJECT_A }, w.ctx.ada),
-      await act(w, freezeUses, { office: null, from: null, to: null, focus: PROJECT_A }, w.ctx.ada),
+      await act(
+        w,
+        freezeUses,
+        { powers: null, classBy: null, office: null, from: null, to: null, focus: PROJECT_A },
+        w.ctx.ada,
+      ),
     ];
     for (const position of ["uninvited", "invited"] as const) {
       w.fakes.positions.set(`ada ${PROJECT_A}`, position);

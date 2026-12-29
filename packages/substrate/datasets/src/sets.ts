@@ -183,7 +183,7 @@ export const drawOf = (state: DatasetsState, ctx: CallContext, row: Row): Record
   sample: sampleOf(state, row),
 });
 
-/** The names a draw is made over: a frozen set's ids; a frozen table of uses's acts, each its event; or a declared
+/** The names a draw is made over: a frozen set's ids; a frozen table of acts, each by its event; or a declared
  *  table's rows, each by its table and its number, with `held` by which one drawn is kept. */
 // canon:h1g4tx — Members spot-check a sample picked by a recorded random draw
 function frameOf(
@@ -199,7 +199,7 @@ function frameOf(
   return { names, held: (name) => Number(name.slice(key.length + 1)) };
 }
 
-/** Records a draw over a frozen set, a frozen table of uses or a declared table, as the member's act: `found/calc`'s
+/** Records a draw over a frozen set, a frozen table of acts or a declared table, as the member's act: `found/calc`'s
  *  draw, which ranks every key on the SHA-256 of the seed and the key and reads no clock. The same draw is looked for
  *  by what was asked, among those the call sees, and never by its key, which nobody can work out. */
 // canon:mwxrgv — A draw is made over a frozen set and reproduces exactly from its seed, the set's fingerprint and the items drawn

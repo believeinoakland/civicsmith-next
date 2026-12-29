@@ -15729,9 +15729,15 @@ importers:
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@civicsmith/substrate-office-acts':
+        specifier: workspace:*
+        version: link:../office-acts
       '@civicsmith/substrate-organisations':
         specifier: workspace:*
         version: link:../organisations
+      '@civicsmith/substrate-people':
+        specifier: workspace:*
+        version: link:../people
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../traverse
@@ -19586,9 +19592,15 @@ importers:
       '@civicsmith/substrate-obligations':
         specifier: workspace:*
         version: link:../../packages/substrate/obligations
+      '@civicsmith/substrate-office-acts':
+        specifier: workspace:*
+        version: link:../../packages/substrate/office-acts
       '@civicsmith/substrate-organisations':
         specifier: workspace:*
         version: link:../../packages/substrate/organisations
+      '@civicsmith/substrate-people':
+        specifier: workspace:*
+        version: link:../../packages/substrate/people
       '@civicsmith/substrate-policies':
         specifier: workspace:*
         version: link:../../packages/substrate/policies

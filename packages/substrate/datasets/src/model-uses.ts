@@ -16,7 +16,7 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   },
   tables_held: {
     purpose:
-      "List the tables declared from captured files, and the frozen tables of uses, the last declared first. Where `membersOnly` is given, some were left out, being of a text that only members may read.",
+      "List the tables declared from captured files, and the frozen tables of acts, the last declared first. Where `membersOnly` is given, some were left out, being of a text that only members may read.",
     args: record("Which page.", { after, limit: limit(100) }),
   },
   tables_removed: {

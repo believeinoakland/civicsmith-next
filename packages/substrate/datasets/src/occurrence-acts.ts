@@ -33,7 +33,7 @@ import { accept, refuse } from "./outcome.ts";
 import { about, over } from "./refusals.ts";
 import { idText } from "./shapes.ts";
 import { type DatasetsState, isMember } from "./state.ts";
-import { powersRest, restsSeen, Stated } from "./stated.ts";
+import { idsOf, powersRest, restsSeen, Stated } from "./stated.ts";
 import { obligationReader } from "./uses.ts";
 
 export type OccurrencesAsked = {
@@ -51,7 +51,7 @@ type Code =
   | "occurrences_unread"
   | "date_malformed"
   | "table_unknown"
-  | "class_refused"
+  | "subject_class_refused"
   | "table_over";
 
 /** How a duty stood to an act, by the first line that holds: the table at the head of `substrate/dataset-forms`. */
@@ -88,17 +88,23 @@ export async function composeOccurrences(
     const composed = composedNow(state, ctx, asked, focus, waited.value);
     if (!composed.ok) return composed;
     if (composed.value === null || filesGone() !== before) continue;
-    if (restsSeen(state, ctx, composed.value.stated.all(), state.nowOf([]))) return accept(composed.value);
+    const rests = composed.value.stated.all();
+    if (restsSeen(state, ctx, rests, state.nowOf(rests.flat(2)))) return accept(composed.value);
   }
   return refuse("occurrences_unread");
 }
 
+/** How a duty stood to one event: an occurrence, none for the source's day, or outside the condition; with what must be
+ *  seen to be told so, asked in the turn that answered it. */
+type Stood = {
+  readonly as: Occurrence | "not_owed" | "outside";
+  readonly on: readonly string[];
+};
+
 type Derived = {
   readonly version: number;
   readonly asOf: Instant;
-  readonly occurrences: readonly Occurrence[];
-  readonly outside: ReadonlySet<string>;
-  readonly notOwed: ReadonlySet<string>;
+  readonly stood: ReadonlyMap<string, Stood>;
   /** Every event that sets the duty running, by id: of the days asked, and with no known day. */
   readonly events: ReadonlySet<string>;
 };
@@ -132,22 +138,35 @@ async function derived(
   if (!first.ok) return first;
   const read = await occurrencesFor(state.obligations, ctx, { obligation, asOf, from, to });
   if (!read.ok) return refuse(read.code);
-  const { version, occurrences, undated, unread } = read.value;
-  if (unread.some(({ source }) => source !== RECORDED)) return refuse("occurrences_unread");
-  const outside = new Set(read.value.outside.map(({ trigger }) => trigger.ref));
-  const notOwed = new Set<string>();
-  const known = new Set([...occurrences, ...undated].map(({ trigger }) => trigger.ref));
-  for (const { id } of first.value.events) {
-    if (known.has(id) || outside.has(id)) continue;
+  const isUnread = (unread: readonly { readonly source: string }[]) => unread.some(({ source }) => source !== RECORDED);
+  if (isUnread(read.value.unread)) return refuse("occurrences_unread");
+  const given = new Map(first.value.events.map((event) => [event.id as string, event]));
+  const stood = new Map<string, Stood>();
+  const stands = (id: string, as: Stood["as"]): void => {
+    const event = given.get(id);
+    if (event === undefined) return;
+    const occurrence = typeof as === "string" ? null : as;
+    const ask = { obligation: first.value.duty.id, days: daysOf(event), occurrence };
+    const { on } = standsOn(state.obligations, ctx, as === "outside" ? { ...ask, event: event.id } : ask);
+    stood.set(id, { as, on });
+  };
+  for (const { trigger } of read.value.outside) stands(trigger.ref, "outside");
+  for (const one of read.value.occurrences) stands(one.trigger.ref, one);
+  const undated = new Set<string>(read.value.undated.map(({ trigger }) => trigger.ref));
+  for (const id of given.keys()) {
+    if (stood.has(id) || undated.has(id)) continue;
     const occurrence = occurrenceKeyOf(obligation as ObligationId, "event", id);
     const one = await occurrenceAt(state.obligations, ctx, { obligation, occurrence, asOf });
-    if (one.ok) continue;
+    if (one.ok) {
+      if (isUnread(one.value.unread)) return refuse("occurrences_unread");
+      stands(id, one.value.occurrence);
+      continue;
+    }
     if (one.code === "occurrence_unread") return refuse("occurrences_unread");
-    if (one.outside !== undefined) outside.add(id);
-    else if (one.notOwed !== undefined) notOwed.add(id);
+    if (one.outside !== undefined) stands(id, "outside");
+    else if (one.notOwed !== undefined) stands(id, "not_owed");
   }
-  const events = new Set<string>(first.value.events.map(({ id }) => id));
-  return accept({ version, asOf: read.value.asOf, occurrences, outside, notOwed, events });
+  return accept({ version: read.value.version, asOf: read.value.asOf, stood, events: new Set(given.keys()) });
 }
 
 /** The table by what was derived, read in one turn; `null` where the events are others than when it was derived. */
@@ -156,7 +175,7 @@ function composedNow(
   ctx: CallContext,
   asked: OccurrencesAsked,
   focus: string | null,
-  { version, asOf, occurrences, outside, notOwed, events }: Derived,
+  { version, asOf, stood, events }: Derived,
 ): Outcome<Composed | null, Code, OffendingItems> {
   const now = eventsOf(state, ctx, asked);
   if (!now.ok) return now;
@@ -169,7 +188,8 @@ function composedNow(
   stated.by(obligation);
   const classes = classesOf(state, ctx, asked.classBy, focus, stated, places);
   if ("ok" in classes) return classes;
-  const byEvent = new Map(occurrences.map((one) => [one.trigger.ref, one]));
+  const { trigger } = duty.fields;
+  const named = trigger.kind === "event" ? idsOf(state, ctx, trigger.entity) : new Set<string>();
   const count = { outside: 0, canceled: 0, undated: 0 };
   const acts: { readonly event: Event; readonly occurrence: Occurrence | null }[] = [];
   const isDated = (event: Event) => dateGiven(event) !== null;
@@ -178,15 +198,20 @@ function composedNow(
     order(a) === order(b) ? (a.id < b.id ? -1 : 1) : order(a) < order(b) ? -1 : 1,
   );
   for (const event of sorted) {
-    const occurrence = byEvent.get(event.id) ?? null;
-    const lies = outside.has(event.id);
+    const how = stood.get(event.id);
+    const lies = how?.as === "outside";
+    // One from after the duty was withdrawn, of which nothing was ever asked, is neither.
+    if (!lies && isDated(event) && how === undefined) continue;
+    // That it is counted at all tells that it names the one whose act sets the duty running.
+    stated.naming(event, named);
     if (!lies && isDated(event)) {
-      if (occurrence !== null || notOwed.has(event.id)) acts.push({ event, occurrence });
+      stated.byAll(how?.on ?? []);
+      acts.push({ event, occurrence: typeof how?.as === "object" ? how.as : null });
       continue;
     }
     // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
     stated.beside(event);
-    if (lies) stated.byAll(standsOn(state.obligations, ctx, { obligation, days: daysOf(event), occurrence: null }).on);
+    if (lies) stated.byAll(how.on);
     count[lies ? "outside" : event.status === "canceled" ? "canceled" : "undated"] += 1;
   }
   const askings: readonly ActHeld[] = acts.map(({ event, occurrence }) => ({
@@ -199,7 +224,6 @@ function composedNow(
   const office = duty.fields.obligor;
   const rows = acts.map(({ event, occurrence }, i) => {
     const { deciders, subjects, cells } = eventCells(event, [office], stated);
-    stated.byAll(standsOn(state.obligations, ctx, { obligation, days: daysOf(event), occurrence }).on);
     const more: Cells = {
       provision: provisionOf(obligation, duty.fields.source),
       covered: coveredOf(occurrence),
@@ -211,7 +235,7 @@ function composedNow(
     };
     return { event, cells: { ...cells, ...more } };
   });
-  if (classes.metPerson()) return about("class_refused", "class_people");
+  if (classes.metPerson()) return about("subject_class_refused", "class_people");
   const frozen = { of: "occurrences", obligation, version, asOf, from: asked.from, to: asked.to } as const;
   return accept({
     frozen: { ...frozen, classBy: asked.classBy, ...count } as FrozenOf,

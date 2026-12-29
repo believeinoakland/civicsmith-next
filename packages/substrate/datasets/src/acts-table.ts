@@ -27,7 +27,7 @@ import {
 import { weakest } from "./drawing.ts";
 import { must } from "./outcome.ts";
 import { json } from "./shapes.ts";
-import { holdStandIn, standInOf } from "./stand-in.ts";
+import { holdStandIn, secretOf, standInOf } from "./stand-in.ts";
 import { type DatasetsState, runIn } from "./state.ts";
 import { governingOf, type PowerRests, Stated } from "./stated.ts";
 import { DATA_TABLE, TABLE_ROW } from "./tables.ts";
@@ -181,6 +181,9 @@ function officeSaid(
     const by = new Map<string, string[][]>();
     for (const one of part.statements) by.set(one.decided, [...(by.get(one.decided) ?? []), [documentOf(one)]]);
     for (const documents of by.values()) stated.byAny(documents);
+    // What is made of a text kept inside the team stays there, a decision's code too.
+    for (const { cites } of part.statements)
+      if (cites !== null) places.push({ document: cites.document, extent: cites.extent as unknown as Extent });
     return { said, value: part.decided === null || part.decided === "differ" ? NOT_SETTLED : part.decided };
   }
   const by = new Map<string, string[][]>();
@@ -265,6 +268,8 @@ export function bytesOf(state: DatasetsState, { frozen, acts }: Composed) {
 // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
 // canon:4x1he7 — Each row of a frozen table of acts takes its act's governing attestation's grade, and the table its weakest row's
 export function holdActs(state: DatasetsState, ctx: CallContext, composed: Composed, focus: string | null): FrozenUses {
+  // The secret is there before a class table's stand-in is asked for.
+  secretOf(state, ctx);
   const { columns, header, rows, undetermined, bytes } = bytesOf(state, composed);
   const key = sha256(bytes);
   const grades = composed.acts.map(

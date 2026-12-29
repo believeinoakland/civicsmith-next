@@ -1,8 +1,9 @@
 // Helpers shared by the cases run in workerd: a store over the case's own object; the record bound in every scope with
 // an intake package that owns captured documents and provenance beside it; the ops kernel with callers admitted through
 // it; entities, traverse, the scheduler, work, time, money, contracts, organisations, the norms core (with test layers
-// for laws and judgments), policies and obligations started over them as the composition root would; datasets started
-// over them, its capture reader a fake the cases change, its slot filled; and the test jurisdiction Port Ellery.
+// for laws and judgments), policies, obligations, office-acts and people started over them as the composition root would;
+// datasets started over them, its capture reader a fake the cases change, its slot filled; calculations as a fake row
+// kind, with what obligations is told they measure; and the test jurisdiction Port Ellery.
 import assert from "node:assert/strict";
 import { type WriteTable, writeSpreadsheet } from "@civicsmith/found-formats";
 import { combine, get, type Profile, profileId } from "@civicsmith/found-jurisdictions";
@@ -61,6 +62,7 @@ import {
   type RecordHold,
   readBundle,
   registerProjectReader,
+  registerRowKind,
   registerTeamReader,
   registerUseReader,
   replaceOriginal,
@@ -128,11 +130,19 @@ import {
   OBLIGATIONS_PACKAGE,
   OBLIGATIONS_WORK_KINDS,
   type Obligations,
+  type OccurrenceEvidence,
   occurrencesOf,
   registerHypothesisTest as registerObligationsHypothesisTest,
+  registerOccurrenceEvidence,
   registerProceedingReader,
   startObligations,
 } from "@civicsmith/substrate-obligations";
+import {
+  OFFICE_ACTS_PACKAGE,
+  OFFICE_ACTS_WORK_KIND,
+  registerTextReader,
+  startOfficeActs,
+} from "@civicsmith/substrate-office-acts";
 import {
   lineReader,
   ORGANISATIONS_PACKAGE,
@@ -142,6 +152,7 @@ import {
   registerRosterSource,
   startOrganisations,
 } from "@civicsmith/substrate-organisations";
+import { PEOPLE_PACKAGE, startPeople } from "@civicsmith/substrate-people";
 import {
   POLICIES_PACKAGE,
   type Policies,
@@ -292,11 +303,12 @@ const JUDGMENTS: LayerRegistration = {
 // ---- the world ----
 
 const DOC = value(declareIdKind("DOC", "sequential", null, false));
+const CALCULATION = value(declareIdKind("CALC", "sequential", null, false));
 const INTAKE: PackageDeclaration<"corpus"> = {
   name: pkg("slice-intake"),
   scope: "corpus",
   tables: [],
-  idKinds: [DOC],
+  idKinds: [DOC, CALCULATION],
   dependsOn: [PROVENANCE_PACKAGE.name],
 };
 const machine = { states: ["captured"], legacyStates: [], transitions: [], retired: [], lowest: "captured" };
@@ -328,6 +340,10 @@ export type Fakes = {
   readonly discoverable: Set<string>;
   /** Letters of which Bo couldn't see the document that was removed, so that he is told of nobody what went. */
   readonly unawareOf: Set<string>;
+  /** What obligations is told that calculations measured of an occurrence. */
+  readonly evidence: { read: OccurrenceEvidence };
+  /** Who may see each calculation that is held. */
+  readonly calculations: Map<string, (ctx: CallContext) => boolean>;
   /** What of a document is kept inside the team, and so from the assistant. */
   readonly keptIn: Map<string, (place: Extent) => boolean>;
 };
@@ -557,8 +573,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     positions: new Map(),
     discoverable: new Set(),
     unawareOf,
+    evidence: { read: () => ({ ok: true, value: { evidence: [], removed: [] } }) },
+    calculations: new Map(),
     keptIn: new Map(),
   };
+  value(registerRowKind(intakeHold, CALCULATION, (id, ctx) => fakes.calculations.get(id)?.(ctx) === true));
   const sees = (ctx: CallContext, project: string) =>
     ctx.sight.projects === "all" || (ctx.sight.projects as readonly string[]).includes(project);
   const position = (ctx: CallContext, project: string) =>
@@ -586,6 +605,34 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   );
   value(registerObligationsHypothesisTest(obligations, () => false));
   value(registerProceedingReader(obligations, () => false));
+  value(registerOccurrenceEvidence(obligations, "analysis", (ctx, ask) => fakes.evidence.read(ctx, ask)));
+  const officeActs = value(
+    startOfficeActs({
+      store: value(bindPackage(store, OFFICE_ACTS_PACKAGE)),
+      ops: value(bindOpsPackage(ops, OFFICE_ACTS_PACKAGE)),
+      record: value(bindRecordPackage(kernel, stores.meaning, OFFICE_ACTS_PACKAGE, [])),
+      work: value(bindWorkPackage(work, OFFICE_ACTS_PACKAGE.name, [OFFICE_ACTS_WORK_KIND as never])),
+      obligations,
+      time,
+      readAs: (office) => office,
+      clock,
+    }),
+  );
+  value(registerTextReader(officeActs, async () => true));
+  const people = value(
+    startPeople({
+      store: value(bindPackage(store, PEOPLE_PACKAGE)),
+      ops: value(bindOpsPackage(ops, PEOPLE_PACKAGE)),
+      dimension: value(bindDimensionPackage(dimensions, PEOPLE_PACKAGE)),
+      record: value(bindRecordPackage(kernel, stores.meaning, PEOPLE_PACKAGE, [])),
+      entities,
+      time,
+      organisations,
+      jurisdiction: () => current,
+      clock,
+      linkKey: "a key links' fingerprints are made under, of these cases",
+    }),
+  );
   // As the contract has it: a capture not released is refused by the reader itself, and so is one over the bytes asked.
   const captures: CaptureReader = async (ctx, capture, maxBytes) => {
     const held = fakes.captures.get(capture);
@@ -606,6 +653,10 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     money,
     time,
     obligations,
+    officeActs,
+    entities,
+    organisations,
+    people,
     jurisdiction: () => current,
     position,
     fence: (ctx, project) => (sees(ctx, project) || fakes.discoverable.has(project) ? "open" : "fenced"),
@@ -631,6 +682,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       dependsOn: [
         DATASETS_PACKAGE.name,
         OBLIGATIONS_PACKAGE.name,
+        OFFICE_ACTS_PACKAGE.name,
+        PEOPLE_PACKAGE.name,
         ...NORMS_FAMILY.map(({ name }) => name),
         POLICIES_PACKAGE.name,
         ORGANISATIONS_PACKAGE.name,

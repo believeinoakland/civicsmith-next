@@ -41,7 +41,7 @@ const READ_IN: readonly Migration[] = [
 
 /** Every declaration of a table, numbered in the order declared: its key; the capture and extent it was read from
  *  (a sheet's place in it where something is left out of the sheet's name), the document whose sight it follows (`null`
- *  for a frozen table of uses, which follows its events) and the capture's grade (as JSON); its columns, declared header, row and byte counts and undetermined cells (as JSON); its vintage's
+ *  for a frozen table of acts, which follows its events) and the capture's grade (as JSON); its columns, declared header, row and byte counts and undetermined cells (as JSON); its vintage's
  *  key and vintage (as JSON); its focus; who declared it and when; and what was left out of its cells (as JSON; `null`
  *  for a frozen table of acts, and for one declared before step 2); and, of a frozen table of acts, what it was asked
  *  for with what is told beside its rows (`FrozenOf`, as JSON; `null` for any other, and for one frozen before step 4).

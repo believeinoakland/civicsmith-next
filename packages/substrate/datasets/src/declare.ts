@@ -51,6 +51,8 @@ export const DATASETS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze(
     named("@civicsmith/substrate-money"),
     named("@civicsmith/substrate-organisations"),
     named("@civicsmith/substrate-obligations"),
+    named("@civicsmith/substrate-office-acts"),
+    named("@civicsmith/substrate-people"),
   ]),
 }) as PackageDeclaration<MeaningScope>;
 

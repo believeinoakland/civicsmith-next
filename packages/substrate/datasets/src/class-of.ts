@@ -20,7 +20,7 @@ import type { Stated } from "./stated.ts";
 
 const NOT_SETTLED = { why: "not_settled" } as const;
 
-type ClassRefusal = Refused<"arguments_malformed" | "table_unknown" | "class_refused", OffendingItems>;
+type ClassRefusal = Refused<"arguments_malformed" | "table_unknown" | "subject_class_refused", OffendingItems>;
 
 /** A class as asked, from outside; `undefined` where it isn't written as one. */
 export function classAsked(value: unknown): ClassBy | null | undefined {
@@ -144,22 +144,22 @@ function fromTable(
     );
   const seen = declarationsOf(state, by.table).filter((row) => tableSeen(state, ctx, row));
   if (seen.length === 0) return refuse("table_unknown");
-  if (seen.every((row) => row.document === null)) return about("class_refused", "class_frozen");
+  if (seen.every((row) => row.document === null)) return about("subject_class_refused", "class_frozen");
   const own = shown(by.table);
   const [first] = own;
-  if (first === undefined) return about("class_refused", "class_project");
+  if (first === undefined) return about("subject_class_refused", "class_project");
   const columns = json<readonly Column[]>(first.columns);
   const at = columns.findIndex(({ name }) => name === by.column);
-  if (at < 0) return about("class_refused", "class_column");
+  if (at < 0) return about("subject_class_refused", "class_column");
   const naming = columns.flatMap((column, i) => (i !== at && column.resolves !== null ? [i] : []));
   const [names] = naming;
-  if (names === undefined || naming.length > 1) return about("class_refused", "class_names");
+  if (names === undefined || naming.length > 1) return about("subject_class_refused", "class_names");
   const column = columns[names] as Column;
   // The table is named by what the frozen one was asked for, so whoever sees this one sees that one, whatever it told.
   const rests = [own];
   if (column.resolves !== null && "crosswalk" in column.resolves) {
     const walk = shown(column.resolves.crosswalk);
-    if (walk.length === 0) return about("class_refused", "class_project");
+    if (walk.length === 0) return about("subject_class_refused", "class_project");
     rests.push(walk);
   }
   for (const rows of rests) {

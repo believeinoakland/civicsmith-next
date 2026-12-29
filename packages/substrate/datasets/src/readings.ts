@@ -28,7 +28,7 @@ function naming(digest: unknown): RowNames | null {
   return read.ok ? { ...said, names: [{ held: "file", files: "captured", sha256: read.value, size: null }] } : null;
 }
 
-/** A declaration names the captured file its table was read from; a frozen table of uses names none, nor does one whose
+/** A declaration names the captured file its table was read from; a frozen table of acts names none, nor does one whose
  *  document is expunged. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
 const DECLARED: TableReading = Object.freeze({

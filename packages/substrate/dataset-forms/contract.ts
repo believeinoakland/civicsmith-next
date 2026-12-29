@@ -290,7 +290,8 @@ export type ClassBy =
  *  act once, by the first of these that holds: of a duty, how many lie outside its condition (`outside`), of the days
  *  asked or of no known day; how many were canceled (`canceled`); and how many have no known day, so that they may lie
  *  in the days asked or not (`undated`). Of uses besides, how many acts of a kind that uses a power, of these days and
- *  by the office asked for, or else by one whose powers these are, are linked to no power the member saw (`unlinked`):
+ *  by the office asked for, or else by one whose powers these are, are linked to no power of that office that the
+ *  member saw (`unlinked`):
  *  who linked only denials would have a table of denials. */
 // canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
 export type FrozenOf = {

@@ -5,7 +5,7 @@ import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
-import { passageStands } from "@civicsmith/kernel-passages";
+import { type OutsideReader, passageStands, standsOutside } from "@civicsmith/kernel-passages";
 import {
   bundleHeld,
   expungedSeen,
@@ -53,6 +53,8 @@ export class DatasetsState {
   readonly organisations: Organisations;
   readonly people: People;
   readonly #jurisdiction: () => Jurisdiction;
+  /** The record's own answer of what an id names, `null` for a row alone, since no package's reader is given. */
+  readonly #rowKind: ReturnType<OutsideReader>;
   readonly position: PositionReader;
   readonly fence: ProjectFence;
   readonly captures: CaptureReader;
@@ -83,6 +85,7 @@ export class DatasetsState {
     this.#keptFrom = given.keptFrom;
     this.randomness = given.randomness;
     this.#clock = given.clock;
+    this.#rowKind = standsOutside(given.record, {})({ documents: [], within: [], projects: [] });
   }
 
   static of(value: unknown): DatasetsState {
@@ -119,6 +122,11 @@ export class DatasetsState {
   /** Whether the record holds the id (a document's bundle, or a row) and the call may see it. */
   sees(ctx: CallContext, id: string): boolean {
     return heldAndVisible(this.record, ctx, id as Id<string>).ok;
+  }
+
+  /** Whether an id names another package's row, and so nothing that the record holds itself. */
+  isRow(id: string): boolean {
+    return this.#rowKind(id as Id<string>) === null;
   }
 
   /** Whether the call sees the document, or could as it was expunged. */

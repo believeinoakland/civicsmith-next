@@ -168,7 +168,14 @@ export const Cases = casesObject({
   "a frozen table of uses rests on each event, and nothing is told where how one stands can't be": async (s) => {
     const w = await world(s);
     const { events } = await heldUses(w, ["waiver", "discretion"]);
-    const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+    const uses = await wrote(w, freezeUses, {
+      powers: null,
+      classBy: null,
+      office: null,
+      from: null,
+      to: null,
+      focus: null,
+    });
     const doc = captured(w);
     const saying =
       (said: "goes" | "apart" | null): OutsideReader =>
@@ -184,7 +191,14 @@ export const Cases = casesObject({
     const only = await attested(w, events[0]?.id ?? "", "2026-02-10");
     const subject = { event: events[0]?.id, entity: await entity(w), role: "subject", vote: null };
     await wrote(w, addParticipant, { ...subject, attestation: only.attestation });
-    const told = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+    const told = await wrote(w, freezeUses, {
+      powers: null,
+      classBy: null,
+      office: null,
+      from: null,
+      to: null,
+      focus: null,
+    });
     const over = (key: TableKey) => standing(w, only.document, { table: key });
     assert.deepEqual([over(uses.table.key), over(told.table.key)], ["loses", "goes"]);
   },
@@ -422,7 +436,14 @@ export const Cases = casesObject({
       const only = await attested(w, events[0]?.id ?? "", "2026-02-10");
       const subject = { event: events[0]?.id, entity: await entity(w), role: "subject", vote: null };
       await wrote(w, addParticipant, { ...subject, attestation: only.attestation });
-      const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+      const uses = await wrote(w, freezeUses, {
+        powers: null,
+        classBy: null,
+        office: null,
+        from: null,
+        to: null,
+        focus: null,
+      });
       assert.ok(says(subject.entity).includes("table_row"));
       await expunged(only.document);
       assert.ok(!says(subject.entity).includes("table_row") && !says(uses.table.key).includes("data_table"));
@@ -431,7 +452,14 @@ export const Cases = casesObject({
       const report = captured(w);
       const from = { kind: "recommendation", cites: page(report), by: null };
       const kept = await heldUses(w, ["waiver"], false, undefined, from);
-      const offices = await wrote(w, freezeUses, { office: kept.clerk, from: null, to: null, focus: null });
+      const offices = await wrote(w, freezeUses, {
+        powers: null,
+        classBy: null,
+        office: kept.clerk,
+        from: null,
+        to: null,
+        focus: null,
+      });
       const heldRows = () => rows("table_row").filter((row) => row.data_table === offices.table.key).length;
       assert.equal(heldRows(), 1);
       await expunged(report);
@@ -500,7 +528,14 @@ export const Cases = casesObject({
       const report = await attested(w, events[0]?.id ?? "", "2026-02-10");
       const subject = { event: events[0]?.id, entity: await entity(w), role: "subject", vote: null };
       await wrote(w, addParticipant, { ...subject, attestation: report.attestation });
-      const uses = await wrote(w, freezeUses, { office: null, from: null, to: null, focus: null });
+      const uses = await wrote(w, freezeUses, {
+        powers: null,
+        classBy: null,
+        office: null,
+        from: null,
+        to: null,
+        focus: null,
+      });
 
       const seen = async (table: TableKey) => {
         const read = await act(w, readTable, { table, after: null, limit: 10 });
@@ -653,7 +688,14 @@ export const Cases = casesObject({
       const { clerk } = await heldUses(w, ["waiver"], false, undefined, {
         ...{ kind: "recommendation", cites: page(report), by: null },
       });
-      const uses = await wrote(w, freezeUses, { office: clerk, from: null, to: null, focus: null });
+      const uses = await wrote(w, freezeUses, {
+        powers: null,
+        classBy: null,
+        office: clerk,
+        from: null,
+        to: null,
+        focus: null,
+      });
       const noted = async () => (await looked(w, tablesRemoved, { document: report })).removed.length;
       assert.deepEqual([await seen(w.ctx.assistant), await noted()], ["shown", 0]);
 

@@ -42,7 +42,7 @@ import { accept, refuse } from "./outcome.ts";
 import { about, over } from "./refusals.ts";
 import { idText } from "./shapes.ts";
 import { type DatasetsState, isMember } from "./state.ts";
-import { powersRest, Stated } from "./stated.ts";
+import { idsOf, powersRest, Stated } from "./stated.ts";
 
 /** The kinds of event that use a power. */
 const USE_KINDS: readonly EventKind[] = ["discretion", "waiver", "assessment"];
@@ -92,7 +92,7 @@ export function composeUses(
   | "obligation_unknown"
   | "date_malformed"
   | "table_unknown"
-  | "class_refused"
+  | "subject_class_refused"
   | "table_over",
   OffendingItems
 > {
@@ -136,11 +136,9 @@ export function composeUses(
   }
   const beside = unlinkedOf(state, ctx, { office, powers, from, to }, held.value.uses);
   if (beside === null || byEvent.size + beside.length > ACTS_MAX) return over("table_over", null, ACTS_MAX);
-  for (const event of beside) {
+  for (const { event, office: by } of beside) {
     stated.beside(event);
-    for (const role of ["decider", "subject"] as const)
-      for (const { attestation } of event.participants.filter((one) => one.role === role))
-        stated.attested(event, [attestation]);
+    stated.naming(event, idsOf(state, ctx, by), "subject");
   }
 
   const askings: ActHeld[] = [];
@@ -178,7 +176,7 @@ export function composeUses(
     };
     return { event, cells: { ...cells, ...more } };
   });
-  if (classes.metPerson()) return about("class_refused", "class_people");
+  if (classes.metPerson()) return about("subject_class_refused", "class_people");
   return accept({
     frozen: { of: "uses", classBy, undated, canceled, powers, office, from, to, unlinked: beside.length } as FrozenOf,
     acts: rows,
@@ -191,7 +189,7 @@ export function composeUses(
 const versionIn = (read: Obligation["inForce"]): string | null => ("answer" in read ? read.answer.version : null);
 
 /** The dated acts of a kind that uses a power, by the office asked for or by those whose powers these are, that are
- *  linked to no power the call sees; `null` where they can't all be read. One that was only done to the office is none
+ *  linked to no power of its own that the call sees; `null` where they can't all be read. One that was only done to the office is none
  *  of its own. */
 // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
 function unlinkedOf(
@@ -199,7 +197,7 @@ function unlinkedOf(
   ctx: CallContext,
   { office, powers, from, to }: Omit<UsesAsked, "classBy">,
   uses: readonly HeldUse[],
-): readonly Event[] | null {
+): readonly { readonly event: Event; readonly office: EntityId }[] | null {
   const offices = new Set<EntityId>(uses.map((use) => use.office));
   if (office !== null) offices.add(office as EntityId);
   else
@@ -207,7 +205,7 @@ function unlinkedOf(
       const read = obligationOf(state.obligations, ctx, power, state.now().slice(0, 10));
       if (read.ok) offices.add(read.value.fields.obligor);
     }
-  const found = new Map<string, Event>();
+  const found = new Map<string, { readonly event: Event; readonly office: EntityId }>();
   const known = new Set<string>();
   for (const one of offices) {
     const linked = heldUses(state.obligations, ctx, { office: one, from, to, limit: ACTS_MAX });
@@ -217,10 +215,11 @@ function unlinkedOf(
   for (const one of offices) {
     const read = eventsConcerning(state.time, ctx, one, USE_KINDS, EVENTS_CONCERNING_MAX, { from, to });
     if (!read.ok || read.value.truncated) return null;
+    const ids = idsOf(state, ctx, one);
     for (const event of read.value.events) {
-      const roles = event.participants.filter(({ entity }) => entity === one).map(({ role }) => role);
+      const roles = event.participants.filter(({ entity }) => ids.has(entity)).map(({ role }) => role);
       const isDoneTo = roles.includes("subject") && !roles.includes("decider");
-      if (!known.has(event.id) && !isDoneTo && dateGiven(event) !== null) found.set(event.id, event);
+      if (!known.has(event.id) && !isDoneTo && dateGiven(event) !== null) found.set(event.id, { event, office: one });
     }
   }
   return [...found.values()];
@@ -244,7 +243,7 @@ export async function freezeUsesRun(
     | "date_malformed"
     | "focus_refused"
     | "table_unknown"
-    | "class_refused"
+    | "subject_class_refused"
     | "table_over",
     OffendingItems
   >

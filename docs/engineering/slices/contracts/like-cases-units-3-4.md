@@ -57,6 +57,19 @@ The new contract type-checks. So does the diff; of the code of `substrate/datase
 24. **A power asked for that the member can't see is refused,** and a table is seen only by who sees each power it was asked for. *Why:* `heldUses` passes an unknown one over in silence, so a table would be empty for a wrong id; and its id, told in `Table.frozen`, would say that it is held.
 25. **Items 1109, 1114, 1180, 1185, 1207, 1216 and 1218 ask nothing more of these tables:** each binds what a case says or carries, and these stay inside the team. What a case will ask is there: the event of each row, by which two editions are compared (1109); the class's own table, whose document tells whether it was public (1207, 1216); `ofPeople`; and `subject`, for a person named with a reason (1185). No cell gives an outcome, so none has a part to name (1114).
 
+**What changed as unit 3 was built,** 29 December 2026 (item 1221):
+
+26. **What a table was asked for is part of its key,** a class table by its stand-in. *Why:* two duties whose acts read alike would else be one table, and `frozen`, `actsOfTable` and `frozenStands` would answer for whichever was frozen first.
+27. **A class table that was declared in a project alone gives a class only to a table frozen in that same project** (`class_project`). *Why:* its cells and its key would else be shown outside it. *Tradeoff:* the member freezes there. And a table always rests on the documents of its class's table, and of a crosswalk's, though no class was found: `Table.frozen` tells its key.
+28. **Why a class can't be read is told in five ways** (`RefusedPart`), and the code is `subject_class_refused`: `class_refused` is already what `kernel/ops` answers a caller whose class may not act. A "no" to `ofPeople` over a person is refused, not taken as a yes.
+29. **Where somebody lived is told by every locality held for the day,** joined. *Why:* a town, a postal code and a neighborhood are facts of one kind, so that two don't agree can't be told from there being both. *Tradeoff:* groups by locality are finer than by town.
+30. **An act that was only done to an office isn't among its unlinked ones,** and "linked to a power" is asked of that office's own powers.
+31. **A table is seen by more than ruling 12 lists:** that each act names whom the duty's trigger names, since the act stands there for that alone, and of the office that a table was asked for, that the reader sees it. What an event concerns is held of no one attestation, so where no participant states it, all that the member saw of the event must be seen. *Tradeoff:* such a table may be hidden from somebody who could have been told the act by another document.
+32. **What a state stands by is asked in the turn that answers it,** and the table is worked out anew, three times at the most, where any of it went before the last wait was over. *Why:* asked later, it would leave out what went, and an "overdue" would stand with nothing behind it.
+33. **An act from after the duty was withdrawn is in no number.** The duty never asked anything of it. `frozenStands` answers of a withdrawn duty as of any other, by what is held.
+34. **A table whose state a calculation or a money fact of a table gave goes with that.** `tablesRemoved` doesn't tell of it on the document, since only that fact's own package knows which document it was; that package tells it.
+35. **A decision that was read in a text kept inside the team keeps the table whole,** as a reason does: `substrate/office-acts` asks it of whoever shows any of it.
+
 ## Unit 4: rulings
 
 1. **It holds nothing.** `composeMeasure` makes the recipe, the member gives it to `createCalculation`, and `readMeasure` counts the groups again out of the same table, whose rows never change. *Why:* one engine, one holder of results (`fwyep3`). A calculation is known for one of these by its recipe, to the letter (`measureIn`); one of a member's own is a calculation like any other.
@@ -140,8 +153,8 @@ the others, by a column C, beside all
 
 | Package | What |
 |---|---|
-| `edge/words` | Unit 3: `not_settled`, `none_stated`, `class_refused`, `not_owed`, `duty_without_acts`, `occurrences_unread`, the columns' names and the codes in `covered`, `reason_said` and `decision_said`; `not_looked_for` no longer says that Civicsmith doesn't look for it. Unit 4: why an act is counted apart, `measure_refused`, `not_a_measure`, and a definition for each kind |
-| `app/plane` | Unit 3: four more handles to `startDatasets`, after `startOfficeActs`; the reader of limiting asks the packages of lines, person facts and statements too. Unit 4: `startLikeCases` |
+| `edge/words` | Unit 3: `not_settled`, `none_stated`, `subject_class_refused` with its five reasons, `not_owed`, `duty_without_acts`, `occurrences_unread`; `not_looked_for` no longer says that Civicsmith doesn't look for it. Unit 5: the columns' names and the codes in `covered`, `reason_said` and `decision_said`, which no screen shows before. Unit 4: why an act is counted apart, `measure_refused`, `not_a_measure`, and a definition for each kind |
+| `app/plane` | Unit 3: four more handles to `startDatasets`, after `startOfficeActs`. The reader of limiting needs nothing more: a table rests on documents, norms, events, obligations, money facts and calculations, never on the id of a line, a person fact or a statement. Unit 4: `startLikeCases` |
 | `substrate/people` | `localitiesFor` |
 | `substrate/analysis` | No contract. Its tests call `freezeUses` with new arguments |
 | `slice/policy-use`, `slice/use-counts` (paper) | As above |

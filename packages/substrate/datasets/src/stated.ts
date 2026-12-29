@@ -2,11 +2,12 @@
 // and when, as whoever froze it could read them. It is seen only by who may see a document, or a record, that states
 // each. So every cell that says something of a document says here which, as do the numbers told beside the rows; one that
 // says only that nothing is held, or that nobody looked, rests on nothing.
-import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { readBefore } from "@civicsmith/kernel-passages";
 import { expungedAt } from "@civicsmith/kernel-record";
-import { OBLIGATION_ID, obligationOf, obligationRests } from "@civicsmith/substrate-obligations";
+import { entityOf } from "@civicsmith/substrate-entities";
+import { obligationOf, obligationRests } from "@civicsmith/substrate-obligations";
 import {
   type Attestation,
   type AttestationId,
@@ -24,9 +25,9 @@ export type Rests = readonly (readonly (readonly string[])[])[];
 const isEvent = (id: string): boolean => id.startsWith("EVT-");
 
 /** Whether what was read at an instant of an id that something kept here rests on still stands, whoever may see it: of a
- *  document; an event and an obligation are asked of themselves. */
+ *  document or a norm; another package's row (an event, an obligation, a money fact, a calculation) is asked of itself. */
 export const restStands = (state: DatasetsState, id: string, at: Instant): boolean =>
-  isEvent(id) || parseId(OBLIGATION_ID, id).ok || state.standsIn(id, at);
+  state.isRow(id) || state.standsIn(id, at);
 
 /** Whether the call may see an id that something kept here rests on, as it was read at that instant: an event through
  *  time, anything else through the record. */
@@ -93,6 +94,12 @@ export const governingOf = (event: Event): Attestation | undefined =>
 /** The most events one page of time's listing answers. */
 const EVENTS_PAGE = 1_000;
 
+/** The ids an entity is known by to the call: the one given, and the one it stands under since a merge. */
+export function idsOf(state: DatasetsState, ctx: CallContext, entity: string): ReadonlySet<string> {
+  const read = entityOf(state.entities, ctx, entity);
+  return new Set(read.ok ? [entity, read.value.id] : [entity]);
+}
+
 /** Gathers what the values told rest on, each once. */
 export class Stated {
   readonly #state: DatasetsState;
@@ -132,6 +139,19 @@ export class Stated {
     this.by(event.id);
     if (event.kindBy !== null) this.attested(event, [event.kindBy]);
     this.dated(event);
+  }
+
+  /** That an event names an entity, by the ids given: any attestation that states a participant so; else, as what it
+   *  concerns is held of no one attestation, all that the call sees. */
+  // canon:vehp3e — Each participant cites the attestation that states it
+  naming(event: Event, ids: ReadonlySet<string>, but?: Event["participants"][number]["role"]): void {
+    const by = event.participants.filter(({ entity, role }) => ids.has(entity) && role !== but);
+    if (by.length > 0)
+      this.attested(
+        event,
+        by.map(({ attestation }) => attestation),
+      );
+    else for (const { id } of event.attestations) this.attested(event, [id]);
   }
 
   /** A value told by any of an event's attestations. One by a source's row or a member's testimony names no document,

@@ -21,7 +21,9 @@
     { "path": "../../packages/substrate/norm-binding" },
     { "path": "../../packages/substrate/norms" },
     { "path": "../../packages/substrate/obligations" },
+    { "path": "../../packages/substrate/office-acts" },
     { "path": "../../packages/substrate/organisations" },
+    { "path": "../../packages/substrate/people" },
     { "path": "../../packages/substrate/policies" },
     { "path": "../../packages/substrate/time" }
   ]

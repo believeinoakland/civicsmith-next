@@ -1176,6 +1176,7 @@ export const ACTS = {
   declare_table: ["Read in this table", "Its rows are kept as they stand, with the columns you name."],
   state_table_data: ["Say this of the table", "It is shown with the table as your word. What was said before is kept."],
   freeze_set: ["Keep this set as it is", "What is in it no longer changes."],
+  freeze_occurrences: ["Make a table of what this duty covered", "It holds the acts as they stand today."],
   freeze_uses: ["Make a table of these decisions", "It holds the decisions as they stand today."],
   note_lint: ["Answer this remark", "Your note is shown beside it."],
   propose_to_analysis: ["Propose", "It waits until a member decides."],
