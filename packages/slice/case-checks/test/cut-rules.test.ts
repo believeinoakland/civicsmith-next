@@ -50,7 +50,7 @@ test("a number read where nobody looked is in no passage, no word on a sum and n
   const kept = JSON.stringify(made).match(/[^"]*510-555-0142[^"]*/g);
   // The rule's words are held in no document here, and what is said of the contract was looked through.
   assert.deepEqual(kept, [`The rule gives ${HIDDEN}.`, `It is of ${HIDDEN}.`]);
-  assert.equal(JSON.stringify(made).split("[left out]").length - 1, 5);
+  assert.equal(JSON.stringify(made).split("[left out]").length - 1, 6);
 });
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
@@ -80,7 +80,7 @@ test("a cause is cut where nothing tells whether what shows it was looked throug
     { connection: { ...named, heldIn: [document] } },
     { occurrence: { ...owed, heldIn: [document] } },
   ];
-  const silent = { ...one, cause: null } as never;
+  const silent = { ...one, cause: "not_established" } as never;
   const saysOf = (document: string) => saidWith([{ key: "F-1", claim: "", legs: legsHeldIn(document) }], silent);
   assert.deepEqual([saysOf(MINUTES), saysOf(CONTRACT)], [false, true]);
   // What the case doesn't carry nobody is asked to look through, though all that it does carry was.

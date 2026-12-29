@@ -165,7 +165,7 @@ export const Cases = casesObject({
       const w = world(state, env);
       const { lease, question } = await begun(w);
       const said = ["The Board met without a notice.", "Mr. Dow of 510-555-0142 voted no."];
-      const { document: minutes } = await bring(w, said.join("\n\n"));
+      const { document: minutes } = await capture(w, "https://port.example.gov/minutes?sig=1", said.join("\n\n"));
       const read = (n: 0 | 1): WordsRead<Id<string>> => ({
         passage: { document: minutes as Id<string>, extent: paragraph(n) as never },
         words: said[n] ?? "",

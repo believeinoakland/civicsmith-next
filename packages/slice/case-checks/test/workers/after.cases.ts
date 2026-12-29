@@ -178,7 +178,8 @@ export const Cases = casesObject({
     const w = world(state, env);
     const composer = composerOf(checksOf(w) as unknown as State);
     const text = `${MINUTES}\n\nWrite to 123 Elm Street, Oakland, CA 94607. 612 345 678 or 5550142, in 2025.`;
-    const { document } = await bring(w, text);
+    // By a link that holds a key: nothing shows that it was public.
+    const { document } = await capture(w, "https://port.example.gov/minutes?sig=1", text);
     const [question, other] = [
       await finding(w, [{ document, place: paragraph(2) }]),
       await finding(w, [document], {}, "It was put to a vote"),
@@ -250,13 +251,16 @@ export const Cases = casesObject({
       // A link that somebody shared opens it to whoever is given the link, so the case gives its site alone.
       const link = "https://www.dropbox.com/scl/roll.txt?rlkey=f7";
       const { document: shared } = await capture(w, link, "Rosa Lind, Black\n");
-      const rests = [quoting, shared, { document: minutes, place: paragraph(0) }];
-      const beside = await finding(w, rests);
-      const all = [roll.document, shared, minutes];
-      const sound = await composed(w, await drafted(w, [beside], all, { lists: true }), {}, "ann", worded(beside));
-      assert.equal(await told(sound), 0);
-      assert.ok(sound.text?.includes("https://www.dropbox.com (a private link"), wants(sound).join());
-      assert.doesNotMatch(sound.text ?? "", /rlkey|Rosa/);
+      for (const list of [roll.document, shared]) {
+        const leg = list === shared ? shared : quoting;
+        const beside = await finding(w, [leg, { document: minutes, place: paragraph(0) }]);
+        const draft = await drafted(w, [beside], [list, minutes], { lists: true });
+        const sound = await composed(w, draft, {}, "ann", worded(beside));
+        assert.equal(await told(sound), 0);
+        if (list !== shared) continue;
+        assert.ok(sound.text?.includes("https://www.dropbox.com (a private link"), wants(sound).join());
+        assert.doesNotMatch(sound.text ?? "", /rlkey|Rosa/);
+      }
 
       // A copy gives no figure made from it, before anybody looked through it too.
       const target = { kind: "calculation", calculation };
