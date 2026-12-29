@@ -14,7 +14,7 @@ import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { stateInCase } from "@civicsmith/world/stated-cases";
-import { determinationsOf } from "@civicsmith/world-actions";
+import { aboveOf, determinationsOf } from "@civicsmith/world-actions";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged } from "@civicsmith/world-determinations/cases";
 import { beforePreparing, FILINGS_PACKAGE, type OutgoingShown, statementOutside } from "../../contract.ts";
@@ -88,8 +88,22 @@ export const Cases = casesObject({
       ["approved_basis_moved"],
     );
     // Held again, the same approval gives its file, with nobody's act.
-    stateInCase(w, one);
+    const heldAgain = stateInCase(w, one);
     assert.deepEqual(await given(), [null, false, "stands", false]);
+    // Whom a published case let into the project isn't told of a held one: it reads as where there is none.
+    aboveOf(w).opened.set(one.project, "team");
+    const ofDee = async () => {
+      const { statements, approvals, basisMoved, withheld } = await readAs(w, text, "dee");
+      const [placed] = statements;
+      return [placed?.stands, placed?.statedBy, approvals[0]?.gone, basisMoved, withheld];
+    };
+    const kept = [null, null, "withheld", false, true];
+    assert.deepEqual(await ofDee(), kept);
+    heldAgain();
+    assert.deepEqual(await ofDee(), kept);
+    const as = { published: { case: "CASE-2026-aaaaaaaaaaaaaaaa", edition: 1 } };
+    stateInCase(w, { ...one, in: as });
+    assert.deepEqual(await ofDee(), ["stands", as, null, false, false]);
     // A packet waits for no case, and is told the same words.
     const of = { determination: one.determination, norm: one.norm as never, portion: null };
     assert.equal(value(statementOutside(filingsOf(w), await w.as("ann"), of)).says, said);

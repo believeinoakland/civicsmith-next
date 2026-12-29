@@ -45,7 +45,8 @@
 //
 // No version is approved with one that doesn't stand, nor with the blank empty while the action carries one. An approval
 // given before stands and says that its basis moved; a text sent stays as it was, says beside each how it reads now, and
-// is never `no_case`. It is the one form built in which a text says that a rule was not followed; a proposed determination
+// is never `no_case`. To a call that takes no part in the project a held case is as none: of a statement that no published
+// case states it is told neither that it stands nor that it doesn't, nor given the approved file while the text isn't sent. It is the one form built in which a text says that a rule was not followed; a proposed determination
 // that a member agreed to would stand under a word of its own (`OutgoingFile.statements`), held to a case alike.
 //
 // Rule: words that accuse. No version is approved in which the team's own words say that somebody violated, broke or
@@ -924,10 +925,11 @@ export type TextListed = {
 /** One of Civicsmith's statements as a version places it: of which determination and norm; its words, `null` once removed;
  *  how it stands, `null` then too, since nothing tells whether they would be the same; what Civicsmith would say now in its place, whole, `null` for nothing, beside a text sent too; the case
  *  that states it, `null` where none does or none is needed; and the documents it was worked out from, as whoever reads it
- *  can infer that the team has them. Where the call may not see all of these, only the words are given, `withheld` saying
- *  so (rule: Civicsmith's statement in a text). */
+ *  can infer that the team has them. Where the call may not see all of these, a held case or that there is none among
+ *  them, only the words are given, `withheld` saying so (rule: Civicsmith's statement in a text). */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:eaw7h9 — Where Civicsmith's statement in a letter already sent has changed since, the letter's page shows both, and nobody has to write again
+// canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 export type StatementPlaced = {
   readonly determination: DeterminationId;
   readonly norm: NormId;
