@@ -2028,6 +2028,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1162** [A duty whose law ended first has no due day in a case, and its own page says that the law ended, and when](rulings/1162.md). 29 December, a session, under Bob's delegation
 - **1163** [A letter can say that a rule was not followed once a case of the team states the same](rulings/1163.md). 29 December, a session, under Bob's delegation
 - **1164** [Whoever pays for the AI's own look through private documents sees only the total, without names](rulings/1164.md). 29 December, Bob
+- **1165** [A packet for the team's lawyer carries Civicsmith's own statement whole, or says why there is none](rulings/1165.md). 29 December, a session, under Bob's delegation
+- **1166** [An answer keeps what still stands when a document goes, and a change to a duty is told to who sees only a part by their own reading](rulings/1166.md). 29 December, a session, under Bob's delegation
+- **1167** [An administrator agrees to make a member one too on Members alone, where the links used on that account are told first](rulings/1167.md). 29 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
