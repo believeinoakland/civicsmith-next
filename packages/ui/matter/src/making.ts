@@ -62,7 +62,7 @@ import {
 } from "./parts.ts";
 import { isWithheld, partOf } from "./rule-seen.ts";
 import { otherDays, outcomeWord } from "./standing.ts";
-import { partKey, thingsOf, whenIt, whichEvent } from "./things.ts";
+import { numbersOf, partKey, thingsOf, whenIt, whichEvent } from "./things.ts";
 
 const FORM = "making";
 const missing = (what: Phrase): Missing => ({ missing: what });
@@ -134,14 +134,19 @@ function itsEvents(view: MatterView, office: string, remake: Remake): View {
     strong(said("screen.matter.which-event")),
     state(asked(view.readings.events), (all) => {
       const { items, next } = all.given;
-      const labels = thingsOf(all, namedByEvents).read("labels");
+      const things = thingsOf(all, namedByEvents);
+      const labels = things.read("labels");
+      const numbers = (id: string): readonly string[] => {
+        const read = things.read("numbered", id);
+        return read.is === "read" ? numbersOf(read.value) : [];
+      };
       return together(
         items.length === 0
           ? small(said("screen.matter.no-event"))
           : offeredRows(
               "event",
               items.map((event) => {
-                const which = whichEvent(event, labels.is === "read" ? labels.value : null, office);
+                const which = whichEvent(event, labels.is === "read" ? labels.value : null, office, numbers);
                 const shown = line(which, whenIt(event));
                 return {
                   key: String(event.id),

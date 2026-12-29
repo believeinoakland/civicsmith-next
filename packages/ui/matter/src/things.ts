@@ -32,6 +32,8 @@ export const plain = ({ document, address }: { readonly document: unknown; reado
 /** What a record names, by kind; each asked for once, however often it is named. */
 export type Named = {
   readonly labels?: readonly string[];
+  /** Things that are told by their published numbers too. */
+  readonly numbered?: readonly string[];
   readonly events?: readonly string[];
   readonly norms?: readonly string[];
   readonly pieces?: readonly Piece[];
@@ -60,6 +62,7 @@ type OfAbout =
 type About = { readonly given: Answer<"readEvent">; readonly each: readonly Reading<OfAbout>[] };
 type Told =
   | { readonly of: "labels"; readonly is: Answer<"labelsOf"> }
+  | { readonly of: "numbered"; readonly is: Answer<"readEntity"> }
   | { readonly of: "names"; readonly is: Answer<"namesOfNorms"> }
   | { readonly of: "event"; readonly is: Answer<"readEvent"> }
   | { readonly of: "about"; readonly is: About }
@@ -128,6 +131,13 @@ function asksOf(named: Named): readonly (readonly [key: string, ask: Ask<Told>])
     ...(labels.length === 0
       ? []
       : [["labels", taken(look(OPS.labelsOf, { ids: labels }), (is) => ({ of: "labels", is }) as const)] as const]),
+    ...once(named.numbered).map(
+      (entity) =>
+        [
+          `numbered ${entity}`,
+          taken(look(OPS.readEntity, { entity }), (is) => ({ of: "numbered", is }) as const),
+        ] as const,
+    ),
     ...(norms.length === 0
       ? []
       : [["names", taken(look(OPS.namesOfNorms, { ids: norms }), (is) => ({ of: "names", is }) as const)] as const]),
@@ -245,6 +255,9 @@ export const whenIt = ({ when, putOff }: Pick<Answer<"readEvent">, "when" | "put
     : when === null
       ? undetermined(said("screen.person.event-undated"))
       : whenOf(when);
+/** The published numbers of an entity as it was read. */
+export const numbersOf = (entity: Answer<"readEntity"> | undefined): readonly string[] =>
+  entity?.identifiers.map(({ value }) => value) ?? [];
 /** Which act an event is, in words: its kind, what it concerned, each with its numbers, the other parties, and the larger
  *  event; its day stands beside it. `office`, whose act it is, is told apart. A name not read yet is passed over, and that
  *  it concerned nothing known is said. */
@@ -258,6 +271,8 @@ export function whichEvent(
 ): View {
   const named = (ids: readonly string[]): readonly View[] => {
     const all = ids.flatMap((id) => {
+      // An act among them, as the award that a payment is of, has no name.
+      if (id.startsWith("EVT-")) return [said("screen.explore.an-event")];
       const label = labels?.find((one) => String(one.id) === id)?.label ?? null;
       if (label === null || id === office) return [];
       const rest = numbers(id).filter((one) => !label.includes(one));
@@ -304,7 +319,7 @@ function eventTold(event: Answer<"readEvent">, about: Reading<About>, office: st
     event,
     isRead ? labels : null,
     office,
-    (id) => entities.find((one) => String(one.id) === id)?.identifiers.map(({ value }) => value) ?? [],
+    (id) => numbersOf(entities.find((one) => String(one.id) === id)),
     larger,
   );
   return unread === undefined ? words : line(words, untold(unread));

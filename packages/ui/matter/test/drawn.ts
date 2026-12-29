@@ -99,6 +99,7 @@ export const foldedUnder = (text: string, title: string): readonly string[] => {
 /** Which op tells of a thing, by the first word of its key. */
 const TELLS: Readonly<Record<string, readonly [op: string, argument: string]>> = {
   labels: ["labels_of", "ids"],
+  numbered: ["read_entity", "entity"],
   names: ["names_of_norms", "ids"],
   event: ["read_event", "event"],
   norm: ["read_norm", "norm"],

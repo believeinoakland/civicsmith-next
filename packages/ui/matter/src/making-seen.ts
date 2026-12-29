@@ -110,10 +110,25 @@ export const namedByComparisons = (all: Answer<"openComparisons">): Named => ({
 });
 /** The most ids that one call for names takes. */
 const LABELS_MAX = 500;
-/** What the events that an act may be chosen from concerned, and with whom. More than one call takes are told less. */
-export const namedByEvents = ({ items }: Answer<"eventsFor">): Named => ({
-  labels: [...new Set(items.flatMap(toldBy))].slice(0, LABELS_MAX),
-});
+/** The most things whose numbers are asked for, each by a call of its own. */
+const NUMBERED_MAX = 20;
+/** What the events that an act may be chosen from concerned, and with whom, by name; and what two of one kind and day
+ *  concerned that the other didn't, by its numbers too, since two contracts may have one name. More than this are told
+ *  less. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export const namedByEvents = ({ items }: Answer<"eventsFor">): Named => {
+  const isBeside = (one: (typeof items)[number], other: (typeof items)[number]): boolean =>
+    one.id !== other.id && one.kind === other.kind && one.when?.value.slice(0, 10) === other.when?.value.slice(0, 10);
+  const parting = items.flatMap((one) =>
+    items
+      .filter((other) => isBeside(one, other))
+      .flatMap((other) => one.concerns.filter((id) => !other.concerns.includes(id)).map(String)),
+  );
+  return {
+    labels: [...new Set(items.flatMap(toldBy))].slice(0, LABELS_MAX),
+    numbered: [...new Set(parting)].filter((id) => id.startsWith("ENT-")).slice(0, NUMBERED_MAX),
+  };
+};
 export const namedByCase = ({ findings }: Answer<"readCase">): Named => ({
   questions: findings.map(({ question }) => String(question)),
 });

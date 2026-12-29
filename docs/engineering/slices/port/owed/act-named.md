@@ -27,7 +27,9 @@ One place fills it and makes the words, `actNamed` of `slice/determinations`, by
 
 ## How two are compared
 
-`isSameAct` of `found/rule-questions`, pure, for the program and for a stranger's checker. The same only if the offices judged have a number in common, since one vote may be judged of two; and one register gives both one number, or both settle and all of this holds: one kind that happens once to a thing (`award`, `renewal`, `termination`, `expiry` to a contract; `adoption`, `enactment` to an enactment); one certain day, the same; the same things concerned, each by a number in common, one of them such a thing, since many contracts are awarded in an evening out of one fund; no party, larger event or row numbered otherwise in the same scheme. No name, amount, shared document or likeness counts.
+`isSameAct` of `found/rule-questions`, pure, for the program and for a stranger's checker. The same only if the offices judged have a number in common, since one vote may be judged of two; and one register gives both one number, or both settle and all of this holds: one kind that happens once to a contract (`award`, `renewal`, `termination`, `expiry`); one certain day, the same; the same things concerned, each by a number in common, a contract among them, since many are awarded in an evening out of one fund; no party, larger event or row numbered otherwise in the same scheme. No name, amount, shared document or likeness counts. An adoption is the same by a register's number alone: several ordinances that amend one, such as a city's salary ordinance, are adopted in one evening, and what an event concerns doesn't say whether it was adopted or amended.
+
+What this leaves out: an act of an office of which neither or only one team holds a published number, by a register's row either, and few but the city's bodies have one; and an act of which one team recorded a thing more than the other, or a contract without its number.
 
 ## Decided, with the reason
 
@@ -51,7 +53,7 @@ Until a case carries an act as data (B), no act of an imported case settles, so 
 
 **Built:** all of A but one screen. The space `contract` (`found/jurisdictions`); `eventDetails`, `eventsOfDays` (`substrate/time`); `ActNamed`, `isSameAct`, `fitsToo` (`found/rule-questions`); `actNamed` (`slice/determinations`), and by it a page's statement, a case's `what` (`slice/success-records`) and a letter's statement (`slice/filings`), which also withholds a kind or a day that only a paper which can't go gives, and goes with the documents that its details were read in; `outcomesInHand` (`slice/import-keeping`); the accepted case, as above. A thing whose name accuses somebody and that has no number is told as missing: before, it read "a person".
 
-`eventNamed` of `ui/matter` (`src/things.ts`) tells an event by its kind, what it concerned with its numbers, the other parties and the larger event, the day beside it; and where the act is chosen from an office's events, `whichEvent` tells them apart by names.
+`eventNamed` of `ui/matter` (`src/things.ts`) tells an event by its kind, what it concerned with its numbers, the other parties and the larger event, the day beside it; and where the act is chosen from an office's events, `whichEvent` tells them apart by names, with the numbers of what two of one kind and day concerned.
 
 **Left of A: a screen.** `eventSaid` of `ui/subjects` (`src/timeline-page.ts`), which `eventNamed` of `standard.ts` and `calculation-draw.ts` use, by its kind, day and whoever first took part. It doesn't say what it concerned. It has the ids (`concerns` of `readEvent`), but not all the names.
 

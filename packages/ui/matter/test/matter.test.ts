@@ -923,12 +923,17 @@ test("an act is told by what it concerned, with its number, and not by its offic
     ...{ id, kind: "award", concerns: ["ENT-1", ...concerns], participants: [], within: null, putOff: false },
     when: { value: "2024-03-12", precision: "day", zone: "America/Los_Angeles" },
   });
-  const items = [award("EVT-7", ["ENT-3"]), award("EVT-8", ["ENT-2"]), award("EVT-9", [])];
+  const items = [award("EVT-7", ["ENT-3"]), award("EVT-8", ["ENT-2"]), award("EVT-9", []), award("EVT-10", ["ENT-4"])];
   const office = { id: "ENT-1", shown: { is: "text", text: "Oakland" } };
   const making = { ...NOTHING_YET, project: "PROJ-1", office, inPlaceOf: "DETR-1" };
   const events = whole({ items, next: null }, namedByEvents);
   const offered = matterOn({}, OWN, { making }, HARM, { events });
-  for (const name of ["Coliseum lease", "Edward Reiskin", "screen.matter.concerned-untold"])
+  for (const name of [
+    "Coliseum lease (2024-17)",
+    "Coliseum lease (2024-18)",
+    "Edward Reiskin",
+    "screen.matter.concerned-untold",
+  ])
     assert.ok(offered.text.includes(name), name);
 });
 

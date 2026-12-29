@@ -43,6 +43,9 @@ test("two acts are one by a register's number, or by published numbers that leav
   }
   // One contract is paid many times on a day.
   assert.equal(isSameAct({ ...award, kind: "payment" }, { ...award, kind: "payment" }), false);
+  // Two ordinances adopted in one evening, each amending the same one.
+  const amended = { kind: "adoption", concerned: [{ name: null, numbers: no("12187", "ellery/enactment/#####") }] };
+  assert.equal(isSameAct(theirs(amended), theirs(amended)), false);
   // Two contracts awarded in one evening out of one fund.
   const fund = { concerned: [{ name: "General fund", numbers: no("100-10", "ellery/fund/###-##") }] };
   assert.equal(isSameAct(theirs(fund), theirs(fund)), false);

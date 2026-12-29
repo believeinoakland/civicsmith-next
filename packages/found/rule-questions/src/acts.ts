@@ -1,17 +1,11 @@
 // Whether two acts, as they are told, are one; and whether what is told of one fits another too.
 import type { ActNamed, Numbered, ThingNamed } from "../contract.ts";
 
-/** The kinds that happen once to a thing, each with the space of the numbers that such a thing has: one contract is
- *  awarded once, and paid or voted on many times; and out of one fund many contracts are awarded in an evening. */
-const ONCE: ReadonlyMap<string, string> = new Map([
-  ["award", "contract"],
-  ["renewal", "contract"],
-  ["termination", "contract"],
-  ["expiry", "contract"],
-  ["adoption", "enactment"],
-  ["enactment", "enactment"],
-]);
-const spaceOf = ({ scheme }: Numbered): string | undefined => scheme.split("/")[1];
+/** The kinds that happen once to a contract, which is paid or voted on many times; and out of one fund many contracts are
+ *  awarded in an evening. An adoption isn't among them: an ordinance is adopted once, but several that amend it are adopted
+ *  in one evening, and what an adoption concerned doesn't say whether it was adopted or amended. */
+const ONCE: ReadonlySet<string | null> = new Set(["award", "renewal", "termination", "expiry"]);
+const isOfContract = ({ scheme }: Numbered): boolean => scheme.split("/")[1] === "contract";
 
 const isIn = (all: readonly Numbered[], one: Numbered): boolean =>
   all.some(({ scheme, value }) => scheme === one.scheme && value === one.value);
@@ -47,11 +41,10 @@ export function isSameAct(first: ActNamed, second: ActNamed): boolean {
   if (shareOne(first.rows, second.rows)) return true;
   if (!first.settles || !second.settles) return false;
   const day = dayOf(first.days);
-  const space = first.kind === null || first.kind !== second.kind ? undefined : ONCE.get(first.kind);
-  if (space === undefined || day === null || day !== dayOf(second.days)) return false;
+  if (!ONCE.has(first.kind) || first.kind !== second.kind) return false;
+  if (day === null || day !== dayOf(second.days)) return false;
   if (!areAlikeByNumber(first.concerned, second.concerned)) return false;
-  const its = numbersOf(first.concerned).filter((one) => spaceOf(one) === space);
-  if (!shareOne(its, numbersOf(second.concerned))) return false;
+  if (!shareOne(numbersOf(first.concerned).filter(isOfContract), numbersOf(second.concerned))) return false;
   return !differs(first, second);
 }
 /** Whether a detail beside those that settle it tells the two apart. */

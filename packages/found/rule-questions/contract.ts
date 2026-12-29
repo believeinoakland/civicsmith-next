@@ -1186,8 +1186,9 @@ export type ActNamed = {
 };
 /** Takes two acts as they are told, and returns whether their details settle that they are one: the offices judged have a
  *  number in common; and one register gives both acts one number, or both settle, and they are of one kind that happens
- *  once to a thing, on one certain day, and concerned the same things, each by a number in common, such a thing among them
- *  (a contract for an award, not the fund it is paid from), while no other detail is numbered or dated otherwise. No name, amount or likeness counts, and `false` says that nothing settles it. */
+ *  once to a contract (an award, a renewal, a termination, an expiry), on one certain day, and concerned the same things,
+ *  each by a number in common, a contract among them and not only the fund it is paid from, while no other detail is
+ *  numbered or dated otherwise. No name, amount or likeness counts, and `false` says that nothing settles it. */
 // canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
 export const isSameAct: (first: ActNamed, second: ActNamed) => boolean = isSameActImpl;
 /** Takes an act as it is told, and another as the record holds it, and returns whether all that is told of the one is

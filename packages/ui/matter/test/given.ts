@@ -224,12 +224,17 @@ export const THINGS: Readonly<Record<string, (args: Readonly<Record<string, unkn
   labels_of: ({ ids }) =>
     (ids as readonly string[]).map((id) => ({
       id,
-      label: { "ENT-1": "City of Oakland", "ENT-2": "Edward Reiskin", "ENT-3": "Coliseum lease" }[id] ?? null,
+      label:
+        { "ENT-1": "City of Oakland", "ENT-2": "Edward Reiskin", "ENT-3": "Coliseum lease", "ENT-4": "Coliseum lease" }[
+          id
+        ] ?? null,
       kind: "office",
     })),
   read_entity: ({ entity: id }) => ({
     id,
-    identifiers: id === "ENT-3" ? [{ space: "contract", value: "2024-17" }] : [],
+    identifiers: ["ENT-3", "ENT-4"].includes(String(id))
+      ? [{ space: "contract", value: id === "ENT-3" ? "2024-17" : "2024-18" }]
+      : [],
   }),
   read_text: () => ({
     items: [
