@@ -469,8 +469,8 @@ export type CommentUnknown = "comment_unknown";
  *    states no rule, which it may.
  *  - `comments` are the reviewers' comments the case is to carry, by id. A comment not here does not travel.
  *  - `offices` are telephone numbers and street addresses in the draft's words that are an office's, an organization's
- *    or a place's, and nobody's own or their home's, by the word of whoever writes this part; each as it is written
- *    there. A reader outside is shown these, and no other number or address (`WordsCovered` of `slice/review-copies`);
+ *    or a place's, or none at all, as a case's number that only reads as one, and nobody's own or their home's, by the
+ *    word of whoever writes this part; each as it is written there. A reader outside is shown these, and no other number or address (`WordsCovered` of `slice/review-copies`);
  *    and a case whose own words hold another isn't signed. No case states this part.
  *  - `person_facts` are the facts about people that the case gives. */
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check

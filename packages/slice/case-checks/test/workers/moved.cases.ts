@@ -471,6 +471,26 @@ export const Cases = casesObject({
       assert.deepEqual([third.untold, third.expunged], [false, true]);
     },
 
+  // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+  "a case is void once a fact it calls material, or an office's address in its words, is taken back in its draft":
+    async (state, env) => {
+      const w = world(state, env);
+      const { draft, question } = await prepared(w);
+      const cites = [{ to: "finding", question }];
+      const race = { key: null, fact: "Race", why: "The rule is of it.", cites };
+      const says = { offices: ["1221 Oak Street"], person_facts: [race] };
+      await written(w, draft, says);
+      const account = [{ text: "Its office is at 1221 Oak Street.", cites, as: "fact", framedBy: null }];
+      const of = kept(await composed(w, draft, {}, "ann", { ...worded(question), account }));
+      const voids = () => moved(w, of).causes;
+      assert.deepEqual(voids(), []);
+      await written(w, draft, { offices: null });
+      assert.deepEqual(voids(), ["check_fails"]);
+      await written(w, draft, { offices: says.offices, person_facts: null });
+      assert.deepEqual(voids(), ["check_fails"]);
+    },
+
   // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
   // canon:8ghvb1 — Undetermined is a first-class answer
   "the last look finds nothing in a case as it was composed, and each thing moved since as the fault of its check":

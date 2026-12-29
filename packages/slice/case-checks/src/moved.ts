@@ -25,7 +25,7 @@ import { ruleKey, sideKey } from "./conflicts.ts";
 import { type EntryOf, type FeedName, type Heads, type Kept, lastAct, readOn, slotMoved } from "./feeds.ts";
 import { foresee } from "./foreseen.ts";
 import { groundsMark } from "./grounds.ts";
-import { factStood } from "./person-facts.ts";
+import { contactsTold, factStood } from "./person-facts.ts";
 import { type Pins, pinsOf } from "./pins.ts";
 import { isLimited, maySeeAll, versionHeld } from "./seen.ts";
 import { acknowledgedAct } from "./standing.ts";
@@ -562,6 +562,10 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
     ];
     for (const found of peopleMoved(pins.people, people, document))
       looking.move("person_without_basis", "check_fails", found);
+    // One that a member takes off the list of offices is held to be somebody's own again.
+    const offices = held.parts.offices.words ?? [];
+    for (const found of looking.ask(() => contactsTold(given.jurisdiction().view, document, offices), []))
+      looking.move("home_detail_told", "check_fails", found);
   }
   // The names the record holds of a person may be kept since, and so may that this is a member's own matter.
   const judging = { state, ctx: given.whole(), project, document };

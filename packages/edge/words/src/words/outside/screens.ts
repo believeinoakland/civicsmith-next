@@ -1064,7 +1064,7 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "Why the case's owners name them beside their race, sex, age or the like:",
   },
   "screen.published.person-fact": {
-    en: "A fact about people that this case gives, since it matters to it:",
+    en: "A fact about people that this case gives, since its owners say it matters to it:",
   },
   "screen.published.leg-of": { en: "leg {n}" },
   "screen.published.leg-published": { en: "A finding of another published edition" },

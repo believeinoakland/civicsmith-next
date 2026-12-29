@@ -311,7 +311,10 @@ export async function judgeCase(
     isNew,
   );
   const still = stillOf(state, ctx, draft, judged.evidencePins);
-  const contacts = orElse(() => contactsTold(now.making, document), [{ isUnmade: true }]);
+  const contacts = orElse(
+    () => contactsTold(state.given.jurisdiction().view, document, now.making.asked.draft.parts.offices.words ?? []),
+    [{ isUnmade: true }],
+  );
   const judging: Judging = { ...asked, tells: toldOnce(tells ?? [], contacts), refused, still };
   // What an owner is shown beside the faults is as much of the answer: what can't be read of it is wanted too.
   const shown = noticesOf({ document, now, stances });

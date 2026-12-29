@@ -1,0 +1,50 @@
+// Which texts of a case are looked through for a telephone number or a street address, and that no code is taken for one.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { combine, get, profileId } from "@civicsmith/found-jurisdictions";
+import type { CaseDocument } from "@civicsmith/slice-case-document";
+import { contactsTold } from "../src/person-facts.ts";
+
+const HOME = "1221 Oak Street";
+const says = `She lives at ${HOME}.`;
+/** A digest and an amount in which ten digits run as a telephone number's do. */
+const [DIGEST, AMOUNT] = [`${"ab".repeat(27)}5105550142`, "2215550142"];
+const NOTHING = { chain: [], materials: [], calculations: [], determinations: [], outcomes: [], statements: {} };
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+test("an address is found in each place where a member wrote, and in no quotation, rule, digest or figure", () => {
+  const id = profileId("test-port-ellery");
+  const profile = id === null ? null : get(id);
+  assert.ok(profile);
+  const made = combine([profile]);
+  assert.ok(made.ok);
+  const told = (part: object, offices: readonly string[] = []) =>
+    contactsTold(made.view, { ...NOTHING, account: [], ...part } as unknown as CaseDocument, offices).map(
+      ({ name }) => name,
+    );
+  const rule = (of: object) => ({ determinations: [{ rules: [of] }] });
+  const leg = (of: object) => ({ chain: [{ key: "f", legs: [of] }] });
+  for (const its of [
+    { title: says },
+    { people: [{ name: "Dana Ruiz", basis: "act", beside: says }] },
+    { personFacts: [{ fact: "Race", why: says }] },
+    { calculations: [{ question: says }] },
+    { calculations: [{ results: { output: { rows: [[HOME, "2"]] } } }] },
+    { comments: [{ text: says }] },
+    leg({ accepted: { accepted: { reason: says } } }),
+    rule({ rows: [{ requires: "", did: { says } }] }),
+    rule({ leftOut: [{ says }] }),
+    rule({ answers: [{ laid: [{ sums: { each: [{ said: says }] } }] }] }),
+  ]) {
+    assert.deepEqual(told(its), [HOME], JSON.stringify(its));
+    assert.deepEqual(told(its, [HOME]), []);
+  }
+  for (const its of [
+    { findings: [{ sha256: DIGEST }] },
+    { calculations: [{ resultKey: DIGEST, results: { output: { figure: { value: AMOUNT, asRead: AMOUNT } } } }] },
+    leg({ passages: [{ quoted: says }], standard: { title: says, text: says } }),
+    rule({ says, words: says, questions: [{ asks: says, quotes: [says] }], rows: [{ requires: says }] }),
+    rule({ worked: { reads: [{ gave: [{ sentences: [says] }] }] } }),
+  ])
+    assert.deepEqual(told(its), [], JSON.stringify(its));
+});

@@ -11882,7 +11882,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.not-written": { en: "Nobody has written this yet." },
   "screen.case.of-project": { en: "Drafts and cases" },
   "screen.case.offices-help": {
-    en: "Write each telephone number or street address in the draft that belongs to an office or an organization on a line of its own, as it is written there. Somebody outside who reads the draft is shown these and no others, and the case can't be signed while its own words hold another. Never list anybody's home.",
+    en: "Write each telephone number or street address in the draft that belongs to an office or an organization on a line of its own, as it is written there. Somebody outside who reads the draft is shown these and no others, and the case can't be signed while its own words hold another. A case number that reads as a phone number is listed here too. Never list anybody's home.",
     protected: true,
   },
   "screen.case.outside": { en: "Drafts are written and read by those who have joined this project.", protected: true },
@@ -12138,7 +12138,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.case.knows-needed": { en: "Choose one, and write the words if there are any." },
   "screen.case.contact-told": {
-    en: "Its own words hold this. If it is where somebody lives or their own number, write them again without it. If it is an office's or a place's, list it under the phone numbers and addresses of offices.",
+    en: "Its own words hold this. If it is where somebody lives or their own number, write them again without it. If it is an office's or a place's, or no phone number or address at all, list it under the phone numbers and addresses of offices.",
   },
   "screen.case.fact-add": {
     en: "Add this fact",
@@ -12195,7 +12195,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Why the case names them beside their race, sex, age or the like",
   },
   "screen.case.person-beside-help": {
-    en: "Only an owner writes this. The published case gives it with their name, and it can't be taken back. Leave it empty if the case doesn't tell such a fact about them.",
+    en: "Only an owner writes this. The published case gives it with their name, and it can't be taken back. A document that the finding rests on has to state the fact in its own words. Leave it empty if the case doesn't tell such a fact about them.",
   },
   "screen.case.person-beside-is": {
     en: "Why they are named beside their race, sex, age or the like:",
@@ -12435,7 +12435,7 @@ const INSIDE_SCREEN_WORDS = {
     en: "Nobody said that such a fact matters to this case, so its words have to give none.",
   },
   "screen.publish.facts-read": {
-    en: "No program can tell this from words. Read the case for it, captions and quotations too, before you agree to it.",
+    en: "No program can tell this from words. Read the case for it, captions and quotations too, before you agree to it. Where somebody is named beside such a fact, a document that the finding rests on has to state it in its own words.",
   },
   "screen.publish.covered-left-out": { en: "Its copy also leaves out:" },
   "screen.publish.covered-unread": { en: "It may show words that nobody could read." },

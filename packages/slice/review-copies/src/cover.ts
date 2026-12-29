@@ -39,6 +39,9 @@ function fieldsIn({ parts }: DraftHeld): readonly Field[] {
     for (const field of ["to", "for"] as const) add("addressed", { entry: null, field }, addressed[field]);
   each("related_work", parts.related_work.words, ["team", "title", "address"]);
   each("disclosures", parts.disclosures.words, ["says"]);
+  parts.people.words?.forEach(({ beside }, entry) => {
+    if (beside !== null) add("people", { entry, field: "beside" }, beside);
+  });
   each("person_facts", parts.person_facts.words, ["fact", "why"]);
   return fields.sort((a, b) => PARTS.indexOf(a.part) - PARTS.indexOf(b.part));
 }
@@ -80,8 +83,10 @@ function outside(found: readonly Stretch[], text: string, offices: readonly stri
 /** What a stretch holds, without the full stop of its sentence, which is no part of an address. */
 const told = (text: string, { from, to }: Stretch): string => text.slice(from, to).replace(/[\s\p{P}]+$/u, "");
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-export const contactsOutside = (view: View, text: string, offices: readonly string[]): readonly string[] =>
-  outside(contactFinder(view).in(text), text, offices).map((one) => told(text, one).trim());
+export function contactsOutside(view: View, offices: readonly string[]): (text: string) => readonly string[] {
+  const finder = contactFinder(view);
+  return (text) => outside(finder.in(text), text, offices).map((one) => told(text, one).trim());
+}
 
 /** A draft's words as a reader outside is shown them. */
 export type Cover = {

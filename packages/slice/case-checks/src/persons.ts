@@ -38,18 +38,22 @@ const SAID_OF_A_DOCUMENT: ReadonlySet<string> = new Set([
 const isItsWords = (path: readonly string[]): boolean =>
   path[0] === "materials"
     ? SAID_OF_A_DOCUMENT.has(path.slice(1).join("."))
-    : !path.some((field) => NOT_ITS_WORDS.has(field)) &&
-      (path[0] === "stakes" || !path.includes("team")) &&
-      !(path.at(-1) === "text" && path.includes("standard"));
+    : // Of a person named, why the owners name them beside their race or the like is the owners' own.
+      path[0] === "people"
+      ? path[1] === "beside"
+      : !path.some((field) => NOT_ITS_WORDS.has(field)) &&
+        (path[0] === "stakes" || !path.includes("team")) &&
+        !(path.at(-1) === "text" && path.includes("standard"));
 
-/** Of those, what no law, list or document says: not what a rule asks and reads, nor how a standard is called. */
+/** Of those, what no law, list or document says: of a standard or a rule, only why it was in force or binds, what was
+ *  asked, done or left out, and what a member said of an answer. */
 export const itsWords = (path: readonly string[]): boolean => {
   const [part, within, ...under] = path;
+  const last = path.at(-1);
   if (!isItsWords(path) || part === "rulesLeftOut") return false;
+  if (path.includes("standard")) return last === "because";
   if (part !== "determinations" || (within !== "rules" && within !== "norms")) return true;
-  const last = under.at(-1) ?? "";
-  if (under[0] === "answers") return last === "said";
-  return under.length > 1 || !["says", "words", "title", "citedAs", "portion"].includes(last);
+  return last === "because" || last === "said" || (last === "says" && under.length > 1);
 };
 
 // ---- how a name is written ----

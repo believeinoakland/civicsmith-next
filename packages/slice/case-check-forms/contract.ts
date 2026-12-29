@@ -474,7 +474,7 @@ export const CHECKED: EachOnce<{
   readonly copy_outdated: CheckedLine<[], ["copy_lapsed"], ["pinned"]>;
   readonly home_details_unchecked: CheckedLine<["home_details_check", "cover"], ["copy_lapsed"], ["evidence"]>;
   readonly private_list_told: CheckedLine<[], ["check_fails"], ["pinned"]>;
-  readonly home_detail_told: CheckedLine<[], ["check_fails"], ["pinned"], "now", false>;
+  readonly home_detail_told: CheckedLine<[], ["check_fails"], ["pinned", "now"], "now", false>;
   readonly person_fact_unsaid: CheckedLine<["person_facts_said"], ["check_fails"], ["acknowledged", "now"]>;
   readonly unpublished_reference: CheckedLine<[], ["check_fails"], ["published"]>;
   readonly independence_misstated: CheckedLine<[], ["check_fails"], ["questions", "sources", "pinned"], "now", false>;

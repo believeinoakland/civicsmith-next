@@ -897,7 +897,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.publisher_says": "The publisher says: {words}",
   "label.person": "{name}: {basis}",
   "label.person_beside": "Why the case's owners name them beside their race, ethnicity, sex, age or the like: {why}",
-  "label.person_facts": "Facts about people that this case gives, since they are material to it:",
+  "label.person_facts": "Facts about people that this case gives, since its owners say they are material to it:",
   "label.person_fact": "{fact}: {why}",
   "label.rests_on": "rests on {cites}",
   "label.thinking_question": "A question the project drew on: {text}",

@@ -2,7 +2,7 @@
 // and their race, ethnicity, sex, age or the like, which no program reads in a sentence. So it is found where a
 // calculation goes by such a fact, and where somebody is named in a case that gives one, and an owner says of the rest.
 
-import { personHeading } from "@civicsmith/found-jurisdictions";
+import { personHeading, type View } from "@civicsmith/found-jurisdictions";
 import { canonicalJson, type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { PersonFactFound } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument, Cite } from "@civicsmith/slice-case-document";
@@ -33,16 +33,20 @@ export const factStood = ({ key, fact, why, cites }: DraftFact) => ({
   stood: sha256(canonicalJson(asJson({ fact, why, cites }))),
 });
 
+/** What no reader takes for words: a digest anywhere, and a figure of a calculation, whose digits may run as those of a
+ *  telephone number do. */
+const isCode = (text: string, [part]: readonly string[]): boolean =>
+  /^[\da-f]{64}$/.test(text) || (part === "calculations" && /^[+-]?\d+(?:\.\d+)?$/.test(text));
+
 /** Every telephone number and street address that stands in the case's own words, but those that a member said are an
  *  office's or a place's. A document's words, quoted or as its title, are its own. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
-export function contactsTold(making: Making, document: CaseDocument): readonly Found[] {
-  const { view } = making.state.given.jurisdiction();
-  const offices = making.asked.draft.parts.offices.words ?? [];
+export function contactsTold(view: View, document: CaseDocument, offices: readonly string[]): readonly Found[] {
+  const contactsIn = contactsOutside(view, offices);
   return textsOf(document)
-    .filter(({ path }) => itsWords(path))
-    .flatMap(({ text, at }) => contactsOutside(view, text, offices).map((name) => ({ ...at, name })));
+    .filter(({ text, path }) => itsWords(path) && !isCode(text, path))
+    .flatMap(({ text, at }) => contactsIn(text).map((name) => ({ ...at, name })));
 }
 
 /** The columns by which a calculation goes whose headings read as a fact about a person. Of a workbook nobody can tell
