@@ -25,6 +25,7 @@ import { ruleKey, sideKey } from "./conflicts.ts";
 import { type EntryOf, type FeedName, type Heads, type Kept, lastAct, readOn, slotMoved } from "./feeds.ts";
 import { foresee } from "./foreseen.ts";
 import { groundsMark } from "./grounds.ts";
+import { factStood } from "./person-facts.ts";
 import { type Pins, pinsOf } from "./pins.ts";
 import { isLimited, maySeeAll, versionHeld } from "./seen.ts";
 import { acknowledgedAct } from "./standing.ts";
@@ -555,7 +556,10 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null, withi
   const held = looking.ask(() => draftHeld(given.caseDrafts, project, draft.draft), null);
   if (held === null) looking.untold = true;
   else {
-    const people = (held.parts.people.words ?? []).map((one) => ({ key: one.key, stood: personStood(one) }));
+    const people = [
+      ...(held.parts.people.words ?? []).map((one) => ({ key: one.key as string, stood: personStood(one) })),
+      ...(held.parts.person_facts.words ?? []).map(factStood),
+    ];
     for (const found of peopleMoved(pins.people, people, document))
       looking.move("person_without_basis", "check_fails", found);
   }

@@ -3,9 +3,10 @@
 // calculation goes by such a fact, and where somebody is named in a case that gives one, and an owner says of the rest.
 
 import { personHeading } from "@civicsmith/found-jurisdictions";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { PersonFactFound } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument, Cite } from "@civicsmith/slice-case-document";
+import type { DraftFact } from "@civicsmith/slice-case-drafts";
 import { contactsOutside } from "@civicsmith/slice-review-copies";
 import type { Found } from "./checks.ts";
 import { type Making, thingKey } from "./making.ts";
@@ -14,16 +15,23 @@ import { saidBy } from "./own-matter.ts";
 import { itsWords } from "./persons.ts";
 import { standingOf } from "./standing.ts";
 import { textsOf } from "./texts.ts";
+import { asJson } from "./values.ts";
 
 /** Which facts about people the draft calls material, as the case states them, each with the findings and the
  *  calculations it names there: one that the case doesn't have is left out. */
 // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
 export const personFactsStated = (making: Making): NonNullable<CaseDocument["personFacts"]> =>
-  (making.asked.draft.parts.person_facts.words ?? []).map(({ fact, why, cites }) => ({
-    fact,
-    why,
-    cites: cites.flatMap((cite) => ("to" in cite ? (making.cite(cite) ?? []) : [])),
-  }));
+  (making.asked.draft.parts.person_facts.words ?? []).map((one) => {
+    making.rests.people.push(factStood(one));
+    const { fact, why, cites } = one;
+    return { fact, why, cites: cites.flatMap((cite) => ("to" in cite ? (making.cite(cite) ?? []) : [])) };
+  });
+/** How a fact stands in the draft, kept after the persons it names: one that a member takes back, or says otherwise,
+ *  bears out no case that states it. */
+export const factStood = ({ key, fact, why, cites }: DraftFact) => ({
+  key: `fact ${key}`,
+  stood: sha256(canonicalJson(asJson({ fact, why, cites }))),
+});
 
 /** Every telephone number and street address that stands in the case's own words, but those that a member said are an
  *  office's or a place's. A document's words, quoted or as its title, are its own. */
