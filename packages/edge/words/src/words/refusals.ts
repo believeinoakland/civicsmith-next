@@ -103,6 +103,7 @@ import type * as Entities from "@civicsmith/substrate-entities";
 import type * as InterestChecks from "@civicsmith/substrate-interest-checks";
 import type * as Judgments from "@civicsmith/substrate-judgments";
 import type * as Law from "@civicsmith/substrate-law";
+import type * as LikeCases from "@civicsmith/substrate-like-cases";
 import type * as Money from "@civicsmith/substrate-money";
 import type * as MoneySums from "@civicsmith/substrate-money-sums";
 import type * as NormBinding from "@civicsmith/substrate-norm-binding";
@@ -225,6 +226,7 @@ type OfOps =
   | RefusedBy<typeof InterestChecks>
   | RefusedBy<typeof Judgments>
   | RefusedBy<typeof Law>
+  | RefusedBy<typeof LikeCases>
   | RefusedBy<typeof Money>
   | RefusedBy<typeof MoneySums>
   | RefusedBy<typeof NormBinding>
@@ -3162,6 +3164,11 @@ export const REFUSALS = {
     "Not everything that sets this duty off, or meets it, could be read.",
     "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
   ],
+  measure_refused: ["This table can't be measured in this way.", "Change what you ask, or choose another table."],
+  not_a_measure: [
+    "This calculation is none of the measures Civicsmith makes of what an office did.",
+    "Open the calculation to see its own steps.",
+  ],
   subject_class_refused: [
     "Those concerned can't be grouped by this table.",
     "Choose another table or column, or group them another way.",
@@ -4484,6 +4491,9 @@ export const OWNERS_REFUSALS = {
   law: {
     text_malformed: NORM_TEXT_MALFORMED,
   },
+  "like-cases": {
+    table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
+  },
   looks: {
     part_unknown: ["That is not a part of the list of places nobody has looked.", "Choose one of the parts offered."],
   },
@@ -4679,6 +4689,7 @@ export const OWNERS_REFUSALS = {
   interpretation: OwnRefusals<typeof Interpretation>;
   judgments: OwnRefusals<typeof Judgments>;
   law: OwnRefusals<typeof Law>;
+  "like-cases": OwnRefusals<typeof LikeCases>;
   "litigation-holds": OwnRefusals<typeof LitigationHolds>;
   looks: OwnRefusals<typeof Looks>;
   money: OwnRefusals<typeof Money>;

@@ -1703,6 +1703,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "TextIn",
     ],
   },
+  "substrate/like-cases": {
+    between_packages: ["ActBehind", "ActsMoved"],
+    names: ["MeasureGiven"],
+    // By what a table's acts ended: a screen says it by the endings themselves.
+    shape: ["Measure", "measureColumns"],
+  },
   "substrate/obligations": {
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
     between_packages: ["ObligationChanged", "SightNotWhole"],
