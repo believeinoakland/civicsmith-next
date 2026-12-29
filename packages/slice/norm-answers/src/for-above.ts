@@ -30,6 +30,7 @@ import { bearingOnAny, normShown } from "./reading.ts";
 import { isOpen } from "./removed.ts";
 import { type Pair, pairNamed, pairNow, spellingsOf } from "./spelling.ts";
 import { idOf, State } from "./state.ts";
+import { lackingOuts } from "./statement.ts";
 import { HAD } from "./tables.ts";
 import { type ActDay, actDay, documentsIn, normTold, zoneOf } from "./then.ts";
 import { accept, refuse } from "./values.ts";
@@ -142,16 +143,21 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
 /** What of a norm that has a list nobody laid or left out, and what a removal holds. */
 // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
 function lacking(state: State, working: Working): NonNullable<ReturnType<typeof C.stoodFor>>["lacks"] {
-  const parts = "none" in working ? [] : [...working.parts.values()];
+  if ("none" in working) return { unread: [], held: [], reasonsGone: [] };
+  const parts = [...working.parts.values()];
+  const { held: outs, reasonsGone } = lackingOuts(state, working);
+  const holding = parts
+    .filter((one) => one.held)
+    .map(({ key, lost }) => ({
+      question: key === ACT_DAYS || key === RULE ? "" : key,
+      gone: lost.some((one) => isOpen(one) && isGone(state, one.document)),
+    }));
   const held = new Map<string, boolean>();
-  for (const { key, lost } of parts.filter((one) => one.held)) {
-    const question = key === ACT_DAYS || key === RULE ? "" : key;
-    const isForGood = lost.some((one) => isOpen(one) && isGone(state, one.document));
-    held.set(question, held.get(question) === true || isForGood);
-  }
+  for (const { question, gone } of [...holding, ...outs]) held.set(question, held.get(question) === true || gone);
   return {
     unread: [...new Set(parts.flatMap(({ unread }) => unread))].sort().map(idOf),
     held: [...held].map(([question, gone]) => ({ question, gone })),
+    reasonsGone,
   };
 }
 /** It is read by the days that what may go gives of the act, in the zone of the list's place where the norm has a list, and

@@ -847,7 +847,9 @@ export const normsHeld: (
  *  the office that count there, one that no longer held among them, by which its list is found or isn't (`partOf`); and
  *  what `lacks` there by all that counts, none for a norm without a list: the documents tied to the act that were neither
  *  laid nor left out (`unread`), and each question that a removal holds, `""` standing for the act's days and how the rule
- *  stood, with whether something that holds it was removed for good (`gone`) or is only out of use or limited since; or
+ *  stood, with whether something that holds it was removed for good (`gone`) or is only out of use or limited since, a
+ *  document that a member left out on their word alone among them; and each question of which the words of such a reason
+ *  were expunged (`reasonsGone`), for each of which `normStatement` gives none outside; or
  *  `null` where the event, the office or the norm isn't held. What doesn't count there it doesn't say. Internal: it applies
  *  no sight. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
@@ -867,6 +869,7 @@ export const stoodFor: (
       readonly lacks: {
         readonly unread: readonly Id<string>[];
         readonly held: readonly { readonly question: string; readonly gone: boolean }[];
+        readonly reasonsGone: readonly string[];
       };
     })
   | null = above.stoodFor;
