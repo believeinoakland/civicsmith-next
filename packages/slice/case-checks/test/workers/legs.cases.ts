@@ -273,6 +273,20 @@ export const Cases = casesObject({
     );
     assert.equal((over.legs[0] as Leg<"occurrence">).occurrence.due, null, "its law ended first, so it never fell due");
 
+    // canon:qv9g37 — An exception that lawfully discharges a duty is held with it
+    const exceptions = [{ words: "a pier closed for the year", cites: { document, extent: paragraph(0) } }];
+    const source = { kind: "norm", norm, path: null };
+    const excused = await dutyOf(w, port, norm, { source, exceptions });
+    const one = { obligation: excused, occurrence: await occurrenceOf(w, excused) };
+    const why = { event: null, exception: 0, payment: null, reason: "It was closed all year." };
+    await w.done("ann", matchOccurrence, { ...one, ...why } as never);
+    const spared = await legsOf(w, [{ kind: "occurrence", ...one }], [document]);
+    assert.deepEqual(
+      (spared.legs[0] as Leg<"occurrence">).occurrence.due,
+      day("2026-12-01"),
+      "it was due all the same",
+    );
+
     // Whose legs share an origin no mark tells here: whatever that turns on is told as untold until the case is judged.
     const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
     const draft = await drafted(w, [question], [document]);
