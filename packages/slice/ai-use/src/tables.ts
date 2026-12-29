@@ -50,8 +50,9 @@ export const SEEN = table("seen", (t) => [
 /** Each step's room on an account: whose work, the AI with the names it answers under and the prices then, the adapter
  *  and the door it was given to ask it by, whether it was chosen with nobody there, by which each call under it is judged
  *  again, and the room held. `whose` is the member a look through limited documents is for, which is counted as
- *  nobody's: it is read to judge the step again, and told to none. Kept after it ends, so that a
- *  late call is still counted to it. `owner` is `NULL` once it was a project that is purged. */
+ *  nobody's: it is read to judge the step again, and told to none. `told_looks` is 1 once a
+ *  statement that tells of those looks was handed out under the hold, and `NULL` for one handed out by a release before
+ *  there were any. Kept after it ends, so that a late call is still counted to it. `owner` is `NULL` once it was a project that is purged. */
 // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
 export const USE_HOLD = table(
   "use_hold",
@@ -66,7 +67,7 @@ export const USE_HOLD = table(
     sql`CREATE INDEX ${t}_by_owner ON ${t} (owner)`,
   ],
   "never",
-  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN whose TEXT`]],
+  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN whose TEXT`, sql`ALTER TABLE ${t} ADD COLUMN told_looks INTEGER`]],
 );
 
 /** Each call made. `tokens` and `cost` are `NULL` where nobody has said; `cost_by` says whether the cost was stated or

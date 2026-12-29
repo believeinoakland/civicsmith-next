@@ -77,11 +77,12 @@ const QUARTER = 15 * 60_000;
 export async function aiLooksCost(
   state: UseState,
   ctx: CallContext,
-  { account, month }: { readonly account: Accounts.AiAccountId; readonly month: C.Month },
+  { account, month: asked }: { readonly account: Accounts.AiAccountId; readonly month: C.Month | null },
 ): Promise<Outcome<C.LooksCost, Accounts.AccountCode>> {
   const days = await daysFor(state, ctx);
   const may = await state.accounts.maySet(ctx, account, true);
   if (!may.ok) return may;
+  const month = asked ?? (days.of(state.nowMs()).slice(0, 7) as C.Month);
   const { begins, ends } = days.month(month);
   const rows = state.rows(
     sql`SELECT cost, currency, COUNT(*) AS calls, SUM(tokens) AS tokens, SUM(tokens IS NULL) AS untold FROM ${AI_CALL}

@@ -6,7 +6,7 @@ Item [1161](../../../../harvest/rulings/1161.md) (Bob's words, and what is only 
 
 - `slice/watches` * -> none: `GovernmentReader` and `registerGovernmentReader` are new, and `app/plane` fills the slot here. `LIMITED_BEARS` and `limitedBearings` tell of more questions in the same form. Whoever starts the package without the slot has every institution's name count, as in the tests' worlds.
 - `slice/ai-accounts` `AccountUses`, `AiUse`, `AiAccount`, `setAccountUses`, `ownersAi` -> none: `limited_look` is new among the uses, and `edge/words` and `ui/ai` have it here. Whoever sends `setAccountUses` names it too.
-- `slice/ai-accounts` `openingStatement`, `AccountsHeld`, `AccountWaits`, `OpeningGiven` -> none: the statement tells of the new use, and `presents` takes the use; `slice/ai-use` alone asks it, and does so here.
+- `slice/ai-accounts` `openingStatement`, `AccountsHeld`, `AccountWaits`, `OpeningGiven` -> none: the statement tells of the new use, `presents` takes the use, and `noteOpening` takes whether the statement told of it; `slice/ai-use` alone asks these, and does so here.
 - `slice/ai-accounts` * -> none: the other items' comments name the new use, and promise what they did.
 - `slice/ai-use` `AccountsForWork`, `AiUseStart` -> none: `chooseToLook` and `looksTested` are new. `app/plane` answers here that no AI is tested; the unit `look-asked` is the first to ask.
 - `slice/ai-use` `aiLooksCost`, `LooksCost`, `Month` -> none: new, and `ui/ai` shows it here.

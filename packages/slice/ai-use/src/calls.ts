@@ -186,7 +186,9 @@ export async function credential(
     // The room is held for as long as the call may last, though the step has gone on for a while.
     // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
     state.write(ctx.caller, (put) =>
-      put(sql`UPDATE ${USE_HOLD} SET lapses_ms = MAX(lapses_ms, ${state.nowMs() + HOLD_MS}) WHERE hold = ${id}`),
+      put(
+        sql`UPDATE ${USE_HOLD} SET lapses_ms = MAX(lapses_ms, ${state.nowMs() + HOLD_MS}), told_looks = COALESCE(told_looks, ${presented.value.opening === null ? null : 1}) WHERE hold = ${id}`,
+      ),
     );
     return presented;
   }
@@ -320,6 +322,8 @@ export function count(
     if (opening !== null)
       state.accounts.noteOpening(put.tx, {
         ...opening,
+        // One sent by the release before may be reported to this one, and said nothing of those looks.
+        toldOfLooks: held.row.told_looks !== null,
         account,
         connecting,
         hold: made.hold,

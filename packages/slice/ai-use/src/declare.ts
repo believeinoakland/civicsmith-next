@@ -57,6 +57,6 @@ export const OPS = {
       to: day,
     }),
   ),
-  aiLooksCost: look<typeof C.aiLooksCost>("ai_looks_cost", record({ account, month })),
+  aiLooksCost: look<typeof C.aiLooksCost>("ai_looks_cost", record({ account, month: orNull(month) })),
   aiAttention: look<typeof C.aiAttention>("ai_attention", record({})),
 };

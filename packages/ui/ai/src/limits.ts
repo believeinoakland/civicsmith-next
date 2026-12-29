@@ -88,8 +88,10 @@ export function spanOf(
   const today = dayIn(now(), "UTC");
   return { from: daysAfter(today, -SHOWN * (back + 1)), to: daysAfter(today, 1 - SHOWN * back) };
 }
-/** The month that runs, or the one so many before it: a month is told whole, and not by the thirty days. */
-function monthOf({ back }: Pick<Looked, "back">, now: () => number): string {
+/** `null` for the month that runs, which the team's zone decides, or the one so many before it: a month is told whole,
+ *  and not by the thirty days. */
+function monthOf({ back }: Pick<Looked, "back">, now: () => number): string | null {
+  if (back === 0) return null;
   const [year, month] = dayIn(now(), "UTC").split("-").map(Number);
   return new Date(Date.UTC(year ?? 0, (month ?? 1) - 1 - back, 1)).toISOString().slice(0, 7);
 }

@@ -189,6 +189,7 @@ export const Cases = casesObject({
     const month = from<Month>("2026-12");
     const sum = { month, money: [{ amount: "0.004", currency: "USD" }], tokens: null, whole: true };
     assert.deepEqual(await w.look(w.fay, aiLooksCost, { account, month }), sum);
+    assert.deepEqual(await w.look(w.fay, aiLooksCost, { account, month: null }), sum);
     const before = { account, month: from<Month>("2026-11") };
     assert.deepEqual((await w.look(w.fay, aiLooksCost, before)).money, []);
     refusedWith(await w.act(w.fay, aiLooksCost, { account, month: from<Month>("2026-13") }), "arguments_malformed");
@@ -219,6 +220,22 @@ export const Cases = casesObject({
       items: waits.flatMap((one) => (one.about === "looks_on" ? [one.item] : [])),
     });
     assert.ok(!(await w.look(w.fay, aiAttention, {})).some((one) => one.about === "looks_on"));
+  },
+
+  // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
+  "an AI that a call of the release before told, reported to this one, is told again ahead of a look": async (
+    state,
+  ) => {
+    const { w, ann, project } = await harbor(state);
+    await w.account(ann, of(project));
+    const { hold } = value(await looks(w, "ann", [project]));
+    const opening = async () => value(await w.seam.credential(await w.admit(w.scheduler), hold, false)).opening;
+    const told = { opening: { reply: null, objected: false } };
+    // Nothing was handed out under the hold by this release yet.
+    value(w.seam.count(w.made(hold, told)));
+    assert.ok((await opening()) !== null);
+    value(w.seam.count(w.made(hold, told)));
+    assert.equal(await opening(), null);
   },
 
   "a look's hold presents nothing more once its holder has left, and a sum with no price is told in tokens": async (

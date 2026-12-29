@@ -1390,13 +1390,16 @@ export type AccountsHeld = {
     stop: { readonly account: AiAccountId; readonly charged: Money | null; readonly by: Actor },
   ) => void;
   /** Writes that a call carried the statement on the connecting it presented, though the account was connected again or
-   *  removed since; a later report of the same call adds a reply it left out, or an objection. */
+   *  removed since; a later report of the same call adds a reply it left out, or an objection. `toldOfLooks` is `false`
+   *  for a statement handed out before it told of `limited_look`, which is then written as it read, so that the AI is
+   *  told again ahead of the first such call. */
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
   readonly noteOpening: (
     tx: Transaction,
     sent: Pick<OpeningGiven, "for" | "reply" | "objected"> & {
       readonly account: AiAccountId;
       readonly connecting: number;
+      readonly toldOfLooks: boolean;
       readonly hold: string;
       readonly call: string;
       readonly at: Instant;
