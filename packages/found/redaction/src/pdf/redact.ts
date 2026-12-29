@@ -668,7 +668,7 @@ async function provePdf(
     if (passages.inShown(words)) shownAt.add(i);
     if (walk.pictures > before || UNKNOWN_WORD.test(words)) unread.push(i);
     for (const a of annotationsOf(g, page))
-      if ((await wordsOf(g, g.dict(a) ?? {}, SEEN)).some((said) => passages.inShown(said))) shownAt.add(i);
+      if ((await wordsOf(g, g.dict(a) ?? {}, SEEN)).some((said) => passages.isIn(said))) shownAt.add(i);
     const cut = cuts.get(i);
     if (!cut) continue;
     if (cut.whole !== null) {
@@ -689,7 +689,7 @@ async function provePdf(
   const twice = [...made.cutPictures.keys()].filter((n) => made.painted.has(n));
   if (twice.length) for (const i of await pagesPainting(made, twice)) shownAt.add(i);
 
-  if (walk.inGlyphs.some((said) => passages.shownIn(said) > 0)) throw unproven("still_hidden");
+  if (walk.inGlyphs.some((said) => passages.isIn(said))) throw unproven("still_hidden");
   await rest();
   await proveHidden(g, held, walk, passages, rest);
   await proveReading(g, copy, original, cuts, shownAt, passages);

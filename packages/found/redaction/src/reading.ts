@@ -18,6 +18,7 @@ import { bare, weightOf } from "./xml.ts";
  *  as, each with where its text begins in the whole. */
 export interface Piece {
   readonly kind: Unit["kind"];
+  readonly hidden: boolean;
   readonly text: string;
   readonly place: Extent;
   readonly anchor: Extent | null;
@@ -90,9 +91,10 @@ export async function readPieces(
         for (const c of u.cells ?? []) last.cells.push({ ...c, from: c.from + from, to: c.to + from });
       } else {
         if (last) await each(last);
-        const { kind, text, place, anchor, cell } = u;
+        const { kind, hidden, text, place, anchor, cell } = u;
         last = {
           kind,
+          hidden,
           text,
           place,
           anchor,

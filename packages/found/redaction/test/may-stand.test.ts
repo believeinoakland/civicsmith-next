@@ -71,8 +71,38 @@ test("words that may stand are looked for in every hidden part: emptied there, o
   const beside = '<c r="A50"><v>5</v><is><t>To Maria Gonzalez, 12 May</t></is></c>';
   assert.equal(refused(await redactFile(row(beside + again), cell, FIRST)), HIDDEN);
 
+  // Out of sight a remark or a deletion is no place for them, and is told where the caller allows that.
+  const deleted = changed(report, {
+    "word/document.xml": (s) =>
+      s.replace(
+        "<w:sectPr",
+        '<w:p><w:del w:id="9" w:author="A"><w:r><w:delText>Maria Gonzalez Ruiz</w:delText></w:r></w:del></w:p><w:sectPr',
+      ),
+  });
+  const remark =
+    '<comments xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><authors><author/></authors><commentList>' +
+    '<comment ref="A1" authorId="0"><text><t>Maria Gonzalez again</t></text></comment></commentList></comments>';
+  const noted = changed(fixture("payments.xlsx"), { "xl/comments1.xml": () => remark });
+  for (const [aside, at] of [
+    [deleted, [name]],
+    [noted, cell],
+  ] as const) {
+    assert.equal(refused(await redactFile(aside, at, FIRST)), SHOWN);
+    const told = copied(await redactFile(aside, at, { shownElsewhere: "allow", ...FIRST }));
+    assert.equal(told.stillShown.length, 1);
+  }
+
+  // One that no sheet names, whose words are in two runs, is shown to nobody.
+  const runs = remark.replace("<t>Maria Gonzalez again</t>", "<r><t>Mar</t></r><r><t>ia Gonzalez</t></r>");
+  const loose = copied(await redactFile(changed(fixture("payments.xlsx"), { "xl/comments9.xml": runs }), cell, FIRST));
+  assert.doesNotMatch(holds(loose.bytes), /ia Gonzalez/);
+
   // Of a text what is written by codes, and of a web page what its menu says, whatever its passages show.
   const json = utf8('{"name": "Zoë Quick",\n\n"again": "Zoë Quick",\n\n"coded": "Zo\\u00eb Quick"}');
+  // One that stands less often once the codes are undone excuses no other.
+  const csv = utf8('Last,Race\nJane Doering,x\nBlack,Black\n\\black\\black,"Jane D\\u006fering"\n');
+  const two = [cells("csv", "A3"), cells("csv", "A2")];
+  assert.equal(refused(await redactFile(csv, two, { declaredType: "text/csv", ...FIRST })), HIDDEN);
   const zoe = [para(0, [10, 19])];
   assert.equal(refused(await redactFile(json, zoe, { declaredType: "application/json", ...FIRST })), HIDDEN);
   const page = (menu: string, title: string) =>
@@ -118,4 +148,7 @@ test("a list of thousands of names is looked through in one pass, and a name of 
   copied(await redactFile(file(`,,Black,for ${shown}`), names, { ...type, ...FIRST }));
   assert.equal(refused(await redactFile(file(`,,Black,for ${coded}`), names, { ...type, ...FIRST })), HIDDEN);
   copied(await redactFile(file(`,,Black,for x${shown}`), names, type));
+  // The same letters taken out in one word and in two are found wherever either would be.
+  const runOn = utf8("Name,Note\nMary Anne,xMaryAnnex\nMaryAnne,\n");
+  assert.equal(refused(await redactFile(runOn, [cells("csv", "A2:A3")], type)), SHOWN);
 });

@@ -5,7 +5,7 @@
 import { asShown } from "./entities.ts";
 import { Refused, unproven } from "./refusal.ts";
 import { sayings } from "./said.ts";
-import type { LeftOuts, Passages } from "./words.ts";
+import type { LeftOuts, Passages, Times } from "./words.ts";
 import { Edits, type Element, type Markup, scan } from "./xml.ts";
 
 const listed = (names: string): ReadonlySet<string> => new Set(names.split(" "));
@@ -258,12 +258,12 @@ export function onlyKept(source: string, passages: Passages, leftOut: LeftOuts):
 }
 
 /** Refuses a page's copy that holds anything its copy is not to hold; or in which, read as one text whatever its markup
- *  makes of it, what was removed stands more than `shown` times. */
-export function proveKept(copy: string, passages: Passages, shown: number): void {
+ *  makes of it, what was removed stands more often than `shown` has it. */
+export function proveKept(copy: string, passages: Passages, shown: Times): void {
   const m = scan(copy, "html");
   if (!m) throw unproven("copy_differs");
   unkept(m, passages, () => {
     throw unproven("still_hidden");
   });
-  for (const one of sayings(copy, "style")) if (passages.shownIn(one, OWN) > shown) throw unproven("still_hidden");
+  for (const one of sayings(copy, "style")) if (passages.isPast(shown, one, OWN)) throw unproven("still_hidden");
 }

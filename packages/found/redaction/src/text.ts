@@ -13,7 +13,7 @@ import { concat, utf8 } from "./platform.ts";
 import { isWithout, pause, type Reading, readPieces, readWhole, type Stretch, stretchesIn } from "./reading.ts";
 import { HELD_MOST, noPlace, Room, unlike, unproven, unreadable } from "./refusal.ts";
 import { sayings } from "./said.ts";
-import { type Copy, type LeftOuts, MARK, type Passages, shownOr } from "./words.ts";
+import { addTimes, type Copy, type LeftOuts, MARK, type Passages, shownOr, type Times } from "./words.ts";
 import { Edits, type Markup, scan, type Text, textOf, weightOf } from "./xml.ts";
 
 /** The formats a text is read as. */
@@ -124,7 +124,7 @@ export async function redactText(
     const m = format === "xml" ? scan(written) : null;
     let all = "";
     if (m) for (const t of m.texts) all += ` ${textOf(m, t)}`;
-    if (passages.shownIn(all) > inPlaces) throw unproven("still_hidden");
+    if (passages.isPast(inPlaces, all)) throw unproven("still_hidden");
   }
   if (again.holdsFiles) throw unproven("part_unread");
   return { bytes: copy, stillShown: shownOr(shownAt, options.allow), unread: [] };
@@ -146,8 +146,8 @@ function byParagraph({ pieces }: Reading): (extent: Extent) => readonly number[]
 
 // All of a plain text is what its paragraphs say: a passage that stands in the whole more often than in them runs over
 // two of them, or is written in another way, or broken by tags.
-function provePlain(text: string, passages: Passages, inPlaces: number): void {
-  for (const one of sayings(text)) if (passages.shownIn(one) > inPlaces) throw unproven("still_hidden");
+function provePlain(text: string, passages: Passages, inPlaces: Times): void {
+  for (const one of sayings(text)) if (passages.isPast(inPlaces, one)) throw unproven("still_hidden");
 }
 
 // The stretches of one text, in order and joined where they touch.
@@ -334,12 +334,15 @@ function proveHtml(text: string, passages: Passages, again: Reading): void {
     all += `${runsOn(text.slice(last, t.from)) ? "" : " "}${asShown(text.slice(t.from, t.to))}`;
     last = t.to;
   }
-  if (passages.shownIn(all) > shown) throw unproven("still_hidden");
+  if (passages.isPast(shown, all)) throw unproven("still_hidden");
 }
 
 // How often the passages of a reading show what was removed.
-const placed = (passages: Passages, again: Reading, says: (s: string) => string): number =>
-  again.pieces.reduce((n, p) => n + passages.shownIn(says(p.text)), 0);
+function placed(passages: Passages, again: Reading, says: (s: string) => string): Times {
+  const times: Times = new Map();
+  for (const p of again.pieces) addTimes(times, passages.timesIn(says(p.text)));
+  return times;
+}
 
 // ---- a delimited file ----
 
@@ -438,11 +441,11 @@ async function redactRows(
   const now = cellsAt(again);
   if (now.size !== at.size) throw unproven("copy_differs");
   const shownAt: Extent[] = [];
-  let inCells = 0;
+  const inCells: Times = new Map();
   for (const f of fields) {
     const left = now.get(`${f.row}:${f.column}`) ?? "";
     if (left !== (removed.has(f) ? MARK : f.says)) throw unproven("copy_differs");
-    inCells += passages.shownIn(left);
+    addTimes(inCells, passages.timesIn(left));
     if (passages.inShown(left)) {
       const cell = `${letters(f.column)}${f.row}`;
       shownAt.push({ kind: "sheet-cell", ref: `csv!${cell}`, sheet: "csv", cell });
