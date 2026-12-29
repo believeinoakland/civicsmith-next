@@ -38,6 +38,7 @@ import {
   answersAsked,
   emptyRow,
   type Making,
+  namedByEvents,
   namedByRules,
   type Picked,
   projectIn,
@@ -62,7 +63,7 @@ import {
 } from "./parts.ts";
 import { isWithheld, partOf } from "./rule-seen.ts";
 import { otherDays, outcomeWord } from "./standing.ts";
-import { partKey, thingsOf, whenIt } from "./things.ts";
+import { numbersOf, partKey, thingsOf, whenIt, whichEvent } from "./things.ts";
 
 const FORM = "making";
 const missing = (what: Phrase): Missing => ({ missing: what });
@@ -132,25 +133,33 @@ function itsEvents(view: MatterView, office: string, remake: Remake): View {
   return layout(
     "stack",
     strong(said("screen.matter.which-event")),
-    state(asked(view.readings.events), ({ items, next }) =>
-      together(
+    state(asked(view.readings.events), (all) => {
+      const { items, next } = all.given;
+      const things = thingsOf(all, namedByEvents);
+      const labels = things.read("labels");
+      const numbers = (id: string): readonly string[] => {
+        const read = things.read("numbered", id);
+        return read.is === "read" ? numbersOf(read.value) : [];
+      };
+      return together(
         items.length === 0
           ? small(said("screen.matter.no-event"))
           : offeredRows(
               "event",
               items.map((event) => {
-                const shown = line(said(codeWord("time", event.kind)), whenIt(event));
+                const which = whichEvent(event, labels.is === "read" ? labels.value : null, office, numbers);
+                const shown = line(which, whenIt(event));
                 return {
                   key: String(event.id),
-                  shown: strong(said(codeWord("time", event.kind))),
+                  shown: strong(which),
                   says: whenIt(event),
                   take: () => remake({ event: { id: String(event.id), shown } }),
                 };
               }),
             ),
         next === null ? null : small(said("screen.find.look-more")),
-      ),
-    ),
+      );
+    }),
     layout(
       "links",
       link(screenAddress(AT.timeline, { subject: office }), withIcon("timeline", said("screen.matter.record-event"))),

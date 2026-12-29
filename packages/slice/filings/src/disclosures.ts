@@ -44,6 +44,7 @@ function ofAction(eyes: Eyes, action: string): readonly C.FaceDisclosure[] {
       eyes.withheld = true;
       return [];
     }
+    if (one.discloses === "another_teams_case") return one.findings.map((finding) => anotherTeams(state, finding));
     if (one.discloses !== "another_team") return [one];
     const under = determinationWhole(state, one.determination)?.rests ?? [];
     return under.flatMap((rests) => (rests.from === "accepted" ? ofFinding(eyes, rests) : []));

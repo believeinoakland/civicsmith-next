@@ -2,7 +2,7 @@
 // one, as whoever counts the weeks of work reads it; the held cases that a determination may rest on; and what cases state
 // of a rule, by which an action may say that it was not followed.
 import type { Id } from "@civicsmith/kernel-grammar";
-import type { CasesStating } from "@civicsmith/slice-action-keeping";
+import type { CasesAccepted, CasesStating } from "@civicsmith/slice-action-keeping";
 import { acknowledgedAfter, type Checking } from "@civicsmith/slice-case-checks";
 import { type Evidencing, evidenceMovedAfter } from "@civicsmith/slice-case-evidence";
 import {
@@ -14,6 +14,14 @@ import {
   rulesInCases,
 } from "@civicsmith/slice-case-preparation";
 import type { HeldCases } from "@civicsmith/slice-determinations";
+import { acceptedFindings, type Importing } from "@civicsmith/slice-import";
+import {
+  casesInHand,
+  editionPage,
+  type ImportsHeld,
+  outcomesInHand,
+  type PublisherSays,
+} from "@civicsmith/slice-import-keeping";
 import type { PreparationsWorked, RowsWorked } from "@civicsmith/slice-network";
 
 type Positioned = { readonly position: number; readonly at: ReturnType<RowsWorked>[number]["at"] };
@@ -76,3 +84,29 @@ export const casesStating =
   (preparing: Preparing): CasesStating =>
   (project, norm) =>
     rulesInCases(preparing, project, norm) as ReturnType<CasesStating>;
+/** The stake that a publisher declares in the matter of its case, as last read; one expunged here since is as unread. */
+const stakeOf = (says: PublisherSays | null) => {
+  const stake = says?.matterStake ?? "stake_untold";
+  if (stake === "stake_none") return "none_declared";
+  return stake !== "stake_untold" && "says" in stake ? { says: stake.says } : "not_read";
+};
+/** Which outcomes the accepted cases of other teams state, as `slice/action-keeping` asks for them: of the newest edition
+ *  that this team knows of, not withdrawn, those whose every finding is accepted and rests on no other edition's. */
+// canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+// canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
+export const casesAccepted =
+  (held: ImportsHeld, importing: Importing): CasesAccepted =>
+  () => {
+    const accepted = acceptedFindings(importing);
+    return [...casesInHand(held, "all")].flatMap(({ team, case: of, editions }) => {
+      const [newest] = editions;
+      if (newest === undefined || newest.publisher.newer !== null || newest.publisher.withdrawn !== null) return [];
+      const { id, edition } = newest;
+      const stake = stakeOf(editionPage(held, id).says);
+      return outcomesInHand(held, id).flatMap(({ act, list, part, reads, findings: on, restsElsewhere }) => {
+        const findings = on.map((finding) => ({ kind: "imported_finding", imported: id, edition, finding }) as const);
+        const isCovered = !restsElsewhere && on.length > 0 && findings.every((one) => accepted(one)?.inForce === true);
+        return isCovered ? [{ act, list, part, reads, in: { team, case: of, edition, findings, stake } }] : [];
+      });
+    });
+  };

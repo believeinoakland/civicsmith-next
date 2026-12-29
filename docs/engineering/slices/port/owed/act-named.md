@@ -1,73 +1,73 @@
 # Unit `act-named`: a case says exactly which act it speaks of
 
-Item [1157](../../../../harvest/rulings/1157.md) (Bob's words, and what is only read); canon `s4een1`, `bcw5xd`, `jehzrp`, `cg6zej`. **When:** in the main line after part 3a of notices unit 10, and in any case before a first case is published. **9b-3 doesn't wait for it:** it serves the team's own cases by event and office.
+Item [1157](../../../../harvest/rulings/1157.md) (Bob's words, and what is only read); canon `s4een1`, `bcw5xd`, `jehzrp`, `cg6zej`. Cut in two. **A** is all beneath and beside the case, and is built (below, "Where it stands"). **B** is what the case takes of it and prints, once the branches on the case's packages have landed; it stands before a first case is published.
 
-Today `actCalled` gives "An award of 2041-05-03", and two awards of one evening read alike.
+## What names an act
 
-## What the record holds
+| Detail | Where it comes from | Who may be told it, outside the team |
+|---|---|---|
+| kind, day | the event (`substrate/time`), the days by the outcome | where a paper that gives it goes; as before |
+| office | the determination | always |
+| what it concerned | the entities that the event `concerns`, but for the office itself | where a paper that states that the event concerns it goes |
+| the other party | who took part as `party` or `recipient` | the same |
+| the larger event | `within`, by its own kind and day | the same, and a paper of the larger event's day |
+| a register's number | the event's row (`{system, key}`) | always: the register publishes it |
+| a number of an office, a thing or a party | `SchemeIdentifier` of the entity, read by the profile's forms | where the passage it was read from goes |
 
-- **A register's own row** (`{system, key}`) attests only events that `importSourceRows` wrote: a meeting, and what the register numbers in it. An event from a document or a member has no number. Its day may be unknown or removed.
-- **No field is needed on the event.** What it `concerns` is an entity, such as the contract (`4f0xx6`), and an entity holds its numbers each with its passage (`SchemeIdentifier.basis`). But `idSpaces` of `found/jurisdictions` has no space for a contract's number, so `addIdentifier` refuses one. *Smallest change:* the space `contract`, with its forms in the profiles (Oakland's purchase orders have theirs in `standard_sources`). A resolution has `enactment`. Warrants and invoices have none and aren't needed: a payment is named by its contract; payee and amount are the money fact's.
+`eventDetails` of `substrate/time` says by which attestation each is stated. What only a member's word gives is told outside only where no paper attests the event at all, as its kind and day are. A number without a passage isn't told outside. A private or public person is told as "a person": who may be named in a case is for the people rules (`277yj4`), and no number of theirs is given. The same goes for a thing or a party in whose name a person's stands whom the project's registry knows ("Loan to Jo Marsh's kiosk"): it is told by its number alone, or as missing. A person whom the registry doesn't hold isn't found so.
 
-## In this order
+One place fills it and makes the words, `actNamed` of `slice/determinations`, by what the project sees; whoever asks says which passages may go. It takes the place of `actCalled`, which knew kind and day alone.
 
-1. `found/jurisdictions`: that space.
-2. `substrate/time` `Event`: by which attestation each of `concerns`, and `within`, is stated. Its tables hold it; without it nobody can tell whether a detail's paper may go.
-3. `slice/follow-readings`: a proceeding's entry is keyed by this copy's own id of the proceeding, which no other team shares. It takes the proceeding's number.
-4. `slice/case-facts`: `ActNamed` and `isSameAct(a, b)`, pure.
-5. `slice/determinations`: `actCalled` makes the words of an `ActNamed` that its caller filled: "An award of 2041-05-03 to Acme Paving, of contract 1204, at a meeting of that day". Its own page fills it by the call's sight.
-6. `slice/case-document`: `act.named` (version 1 is open until a first case is signed). `slice/success-records` fills it, each detail only where its passages go as they travel. `tool/case-checker` works the words out again.
-7. `slice/case-checks`: the refusal below; `ui/case` shows it. `slice/filings`: by what may stand outside.
-8. `slice/import-keeping`: what an edition states of its acts and rules. `app/plane` gives `slice/action-keeping` what rests on a finding in force as accepted; `RuleInCases` gets the arm `accepted`, with `ActNamed` and the list's digest for this team's ids; `caseStating` compares.
+## What is said
 
-## What a case carries
-
-```ts
-type Numbered = { scheme: string; value: string }; // published; the scheme names the profile; never a copy's own id
-type ActNamed = {
-  kind: EventKind | null;
-  days: { first: CaseDay; last: CaseDay } | null;
-  office: { name: string; numbers: Numbered[] };
-  concerned: { name: string; numbers: Numbered[] }[]; // not the office, which every imported row "concerns"
-  parties: { name: string; numbers: Numbered[] }[]; // `party` on the event, or the contract's lines; not `actedBy`
-  within: { kind: EventKind; days: ActNamed["days"]; rows: Numbered[] } | null;
-  rows: Numbered[]; // the act's own
-  settles: boolean; // false where a detail was left out, or another act fits: never which
-};
-```
-
-A contract's number is that identifier, else its instrument key where its terms are held. "Unpublished at source" is none. A person is named by the rules for people in a case (`277yj4`; `qy8bfg5vf` is open).
+- **All held:** "An award of 2041-05-03 to Acme Paving, concerning Harbour resurfacing (number 2041-17), at a meeting of the same day".
+- **Missing, or not to be told here:** the same words for both: "An award of 2041-05-03 (what it concerned isn't given here)". Said of the kind, the day and what it concerned, without which two acts read alike; another party or larger event is only given.
+- **In dispute:** days that papers give otherwise read "of 2041-05-03 to 2041-05-04", as before. Larger events that papers give otherwise are told as none.
+- **Two acts still alike:** `alike` names, for the team alone, each other act that the project sees and that holds all that is told; `lacks`, each detail that isn't told, which could part them; `mayBeMore`, that not all were looked through. `settles` is then false, and never says why.
 
 ## How two are compared
 
-The same only if both settle, and one row stands in both; or all of this holds:
+`isSameAct` of `found/rule-questions`, pure, for the program and for a stranger's checker. The same only if the offices judged have a number in common, since one vote may be judged of two; and one register gives both one number, or both settle and all of this holds: one kind that happens once to a contract (`award`, `renewal`, `termination`, `expiry`); one certain day, the same; the same things concerned, each by a number in common, a contract among them, since many are awarded in an evening out of one fund; no party, larger event or row numbered otherwise in the same scheme. No name, amount, shared document or likeness counts. An adoption is the same by a register's number alone: several ordinances that amend one, such as a city's salary ordinance, are adopted in one evening, and what an event concerns doesn't say whether it was adopted or amended.
 
-- one kind, that happens once to a thing: `award`, `adoption`, `enactment`, `renewal`, `termination`, `expiry`;
-- one certain day, the same;
-- an office with a number in common;
-- the same things concerned, none missing on either side, each by a number in common;
-- no party, meeting or row numbered otherwise in the same scheme.
+What this leaves out: an act of an office of which neither or only one team holds a published number, by a register's row either, and few but the city's bodies have one; and an act of which one team recorded a thing more than the other, or a contract without its number.
 
-Nothing else counts: no name, amount, shared document or likeness. The team's own act is read by its project's sight.
+## Decided, with the reason
 
-## What is refused, and told
+- **`ActNamed` stands in `found/rule-questions`,** not in `slice/case-facts` as first drawn: the checker needs it, and `setBeside` there already leaves "is it one act" to its caller.
+- **`Event` stays as it is.** `eventDetails` and `eventsOfDays` stand beside it: a changed `Event` would run nearly every suite again and tell no more.
+- **A register's number alone is enough,** though one side doesn't settle: `bcw5xd` says so.
+- **A register's entry keeps its key** (`ns5wn875m`). The key holds this copy's id of the proceeding, and must: courts add letters to a docket's number, and a key made of the number would then write every entry anew. `actNamed` tells the entry under the proceeding's published number instead, and not at all where none is held; the copy's own id never leaves. Whose number it is goes with it as data, since a kind of register (`docket`) names no court and two courts give one number.
+- **A contract's number is held in the space `contract`,** with the forms of the city's purchase orders and the county's contracts as the profiles' `standard_sources` write them.
 
-- `act_not_told_apart`, before signing: a case states an outcome, and another event that the project sees holds all that the case would say of the act. It names that event and the kind of detail that is missing, in the same words whether that is unknown or can't go. *Ways on:* a document that gives it; merging the two if they are one; taking the act out.
-- With no outcome, the reason stands as today (`d35sdn`).
-- A letter: `no_case`, saying where an accepted case has the rule and part but isn't known to be of the act.
+## How another team's case serves
 
-## Hard cases, each a test
+`caseStating` of `slice/action-keeping` gives the team's own published case first, then its own held one, then another team's. That one is given only where `isSameAct` says that the act is the same, by all that the team's own record holds of it (sight outside the team doesn't matter to a comparison that is shown to nobody), and the outcome is by the same published list, by its digest, on the same part.
 
-| Case | Comes out as |
-|---|---|
-| Two contracts in one vote | Two awards within one vote. The vote itself concerns both, and is matched only by its row |
-| One contract, several payments | Never matched; named by day and contract, and refused where two fit |
-| No number | Named in words; never matched, so the team prepares its own case |
-| The only paper can't go | "An act", with no outcome |
-| A day loose, unknown or given twice | Words as today; matched only by a row |
-| One act held as two events | Told where both fit. Until merged, a case on one doesn't serve a letter on the other |
-| A detail comes or goes | An unsent letter's statement reads `moved`; a prepared case is judged again; a signed edition stays |
+`app/plane` (`casesAccepted`, `src/prepared.ts`) says which outcomes count: of the newest edition that this team knows of, held here and not withdrawn; each finding that the outcome rests on accepted, the acceptance in force; and none of another edition's beneath it, which no acceptance of this one covers. A withdrawal that a publisher's page only lists, unsigned, moves nothing, as everywhere.
 
-## Not covered
+A letter and an action that stand by such a case name that team, the case, the edition and the stake it declares (`hy2tqr`): `another_teams_case` of `DisclosureHeld`, and in a letter's file the lines `another_team`, one for each finding.
 
-An award in the minutes that nobody recorded; warrants and invoices; `bcw5xd` on a page, which will use `isSameAct`.
+Until a case carries an act as data (B), no act of an imported case settles, so none serves yet. That is meant.
+
+## Where it stands (29 December 2026)
+
+**Built:** all of A. The space `contract` (`found/jurisdictions`); `eventDetails`, `eventsOfDays` (`substrate/time`); `ActNamed`, `isSameAct`, `fitsToo` (`found/rule-questions`); `actNamed` (`slice/determinations`), and by it a page's statement, a case's `what` (`slice/success-records`) and a letter's statement (`slice/filings`), which also withholds a kind or a day that only a paper which can't go gives, and goes with the documents that its details were read in; `outcomesInHand` (`slice/import-keeping`); the accepted case, as above. A thing whose name accuses somebody and that has no number is told as missing: before, it read "a person".
+
+`eventNamed` of `ui/matter` (`src/things.ts`) tells an event by its kind, what it concerned with its numbers, the other parties and the larger event, the day beside it; and where the act is chosen from an office's events, `whichEvent` tells them apart by names, with the numbers of what two of one kind and day concerned.
+
+`eventSaid` of `ui/subjects` (`src/timeline-page.ts`), by which all of that package's pages tell an event, says the same: an event read by its id brings the names, the numbers and the larger event with it (`askEvent` of `src/parts.ts`, for the first twenty of an answer; the rest by kind and day), and one in a list the names, with the numbers of what two of one kind and day concerned.
+
+**B, the case's packages**
+
+1. `slice/case-document`: `act.named: ActNamed`; `actUnsettled` of `slice/import-keeping` (`src/findings.ts`) then gives way to it. `actTold` of `slice/success-records` has it already from `actNamed` and drops it. `tool/case-checker` asks `isSameAct` and works the words out again: for that `actCalled` of `slice/determinations/src/called.ts`, which is pure, moves down to `slice/case-facts`.
+2. `slice/case-checks`: `act_not_told_apart`, before signing, where a case states an outcome and `alike` isn't empty or `mayBeMore`: it names the other acts and the details of `lacks`. `ui/case` shows it, with the ways on: a document that gives the detail; merging the two events; taking the act out.
+3. A case's `what` is longer already, with names of things and parties in it: the case's checks of names and accusing words read it as a member's text, as before.
+
+**Judged by the session:** outside the team a person who is another party, or whom an act concerned, is told as "a person", without a number. Who may be named in a case is for the people rules (`277yj4`), and an act told so never settles that it is another case's. A contract whose terms are held as an instrument, but which has no number as an entity, is told by its name alone.
+
+## Must act
+
+- `slice/filings` `sentLetters` -> none: gone, since nobody uses it; the rule on words that accuse says which documents are letters of the team's own.
+- `slice/action-keeping` `caseStating` -> none: it may answer with `accepted`; `slice/action` and `slice/filings` are in step.
+- `slice/action-keeping` `DisclosureHeld` -> none: a new arm, `another_teams_case`; `slice/action-dates` hands it on, and `slice/filings` prints it.
+- `slice/determinations` `actCalled` -> none: `actNamed` takes its place, and all its users are in step.
