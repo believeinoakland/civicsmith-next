@@ -55,3 +55,7 @@ Tue Dec 29 21:25:01 UTC 2026
 - 2b: 10 of 14 built untested; second builder going (operations, register-imports, contradiction+acts; reads the ten)
 - 1271: ci failed once (plan-replies' case > 30 s in one storage operation on a slow runner; mended by `apart`), pushed again, lander runs
 - aside part 1 BUILT + TESTED e10995428; reader going. acts READ sound 17a70393e (to be read by me/another). 2a: reader+runner going. n2qxdsb3z stays open for slices/screens
+- 5d DRAWN cd63c308c (sm-b14-duties; owed/like-cases-duties.md; p19/b14-duties/unit-5d.md): step 1 (n6fm377m1) builder going on sm-b14-duties; step 2 (nzsa10zvv + n2j97jjcy) needs its contract read blind; 3 entering a duty; 4 after 5c
+- aside part 1 READ sound ec9db3f5b. JOINT-2 = claude/sm-b14-joint-2 = aside + acts (+ signing when passed): opens after 1271 is in
+- 1271 MERGED, 8 closed, Arch told. joint-2 merged (one conflict in edge/words acts.ts by hand)
+- 1274: folds of 1271 in. Power = 71c24g (ui/subjects). Five notices on ui/subjects: na1xhpyhd na6sz375q nbn2x3cbf nm7053877 nwtzfnste: close with 1241 what it does
