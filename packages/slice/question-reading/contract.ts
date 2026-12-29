@@ -775,9 +775,10 @@ export type OriginsShown = {
 };
 
 /** What a claim is worth: the question; the version read, `null` for the live basis; the method; one answer on each
- *  axis, side by side, and no figure that joins them; whether anything for it counts (`support`); how many hunches the caller may see were left out; the legs
- *  that count on no axis, of those they may see; whether the sets of reasons share an origin; whether anyone has
- *  said how the legs belong together, as whoever wrote a version did, since until then every one is taken as needed;
+ *  axis, side by side, and no figure that joins them; whether anything for it counts (`support`); how many hunches the
+ *  caller may see were left out; the legs that count on no axis, of those they may see; whether the sets of reasons
+ *  share an origin; whether anyone has said how the legs belong together, as whoever wrote a version did, since until
+ *  then every one is taken as needed;
  *  what has become of what was read, at each leg the caller may see, here and beneath; whether it is a "what if",
  *  which is exploration and never the record's; and whether something the caller may not see is among what was read.
  *  The answer on each axis is read from everything the question rests on, whoever asks, so that two members are
