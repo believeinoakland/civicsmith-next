@@ -1059,7 +1059,10 @@ async function waitsApart(): Promise<void> {
   store(db, "other", "claim", other.id);
   // Two waits for each test, 0.4 s each: with the seventh they come to more than the 5 s for a place.
   const run = model(db, [`--only=${names}`], "one", `each_fast:${join(scratch, "count")}`);
-  await comesToSay(run.child, /(^ {2}check_\w+@1: [^]*){7}/m);
+  let out = "";
+  run.child.stdout?.on("data", (some) => (out += some));
+  // One after another, since on a busy machine all seven take longer than is waited for one thing.
+  for (let many = 1; many <= 7; many++) await until(() => (out.match(/^ {2}check_\w+@1: /gm)?.length ?? 0) >= many, `${many} tests are over`);
   store(db, "bob", "limit", "openai", "20", "--at-once", "1");
   await comesToSay(run.child, /waiting: as many ask openai already|stopped: /);
   store(db, "other", "release", other.id);
