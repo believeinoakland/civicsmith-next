@@ -34,3 +34,8 @@
 - 06:46 C3 READ BLIND (four mends to 3d8d0b505). STARTED: E on claude/br-6b2 (reads them, joins part, D, main). D's and 1162's and 9b-1's readers run.
 - 07:05 D READ BLIND (e449123f9); its five points given to E. Free place: 1162's and 9b-1's readers run; next 9b-2 when 9b-1's paper is read.
 - 07:07 9b-1 READ (91d0908f1 by me): PR 1169, merge26 runs. STARTED: 9b-2 on claude/br-9b2 (worktree /home/user/br-9b); paper for notices unit 10 on claude/br-people.
+- 07:09 1162 SECOND READING done (28a8dbe80, read by me); one edge of partsBroken goes back to its writer; then merge with the 54 ids in units/br-6b2/part/ids.txt.
+- 07:14 PAPER on people in a case written (claude/br-people 10b1dd7d6; notices unit 10, four parts; the hole confirmed); second reader STARTED. No case published, no review link to an outsider on such a case, before its part 3.
+- 07:16 1162's edge mended (e7c8ecd53, read by me); merge26 runs with units/br-6b2/part/ids.txt.
+- 07:21 1169 MERGED (9b-1).
+- 07:21 PAPER on people READ TWICE (1be566449, unread since its mends: part 1's writer reads it first). Parts 1, 2a, 2b, 3a, 3b, 4 after 6b-2. Hold: no case, no review link to an outsider before 3a. QUESTION qy8bfg5vf (6mfsp9).
