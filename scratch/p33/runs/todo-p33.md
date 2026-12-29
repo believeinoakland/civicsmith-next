@@ -47,3 +47,18 @@
 - 21:18 material-trait WRITTEN (5bea62871); blind reader STARTED. ONE NEEDLESS RUN: its worker reran case-judging/checks judging.test on the same code after a FAILED whose cause it hadn't found (own 118 s limit likely); worker.md now forbids own time limits. TOLD BOB.
 - 21:23 1228 (Bob): set-aside suggestions stay visible in the project, marked as set aside, not factored in; over 1227's reading; 12a builds from the ruling once on main. Next free 1229.
 - 21:24 PORT B #14 = session_012hdw2UL1qonL8zuvEqXisu. sm-b13-tables lands after act-named and Y; TELL IT when both are in.
+- 21:28 TEST GATE on main (1248, 1250): take main into every branch before its next run; workers told; worker.md says it.
+- 21:28 material-trait READ (cf002a3e9; digests read as telephone numbers, mended); SECOND READER and lander STARTED; closes the ten of its ids.txt.
+- 21:28 1228 on main (1262): the signing part is 12a's; the rest = 1229, Port B #14's: settle the read of set-aside suggestions with it. Next free 1230.
+- 21:29 br-material at ff9a3a61b (main in, two conflicts by hand); act-named's ui/subjects change (fe79a7d2a) read by me: all of it is read.
+- 21:30 PHOTOS (1217) WRITTEN (94c6dfad4, main in); blind reader STARTED. The four: Y (landing), act-named (landing), material-trait (2nd reader), photos (reader). 1224 waits for Y.
+- 21:31 12a: the two readings of 1228 on set-aside suggestions at signing are under Bob's review in the viewer (3 of 6, 4 of 6): nothing built on them before Arch tells his answers.
+- 21:34 PORT B #14: tables waits for act-named and Y. To judge: slice/norm-answers partOfHeld (corrected office; first 1,000 lines). n0x0z867a has 1216, 1218 joined: judge again before closing.
+- 21:33 FLAW raised on slice/norm-answers normsRead (units/norm-answers/notice-part-of.md): lines of a corrected office passed over; small, alone, when a place is free. The 1,000 lines: no real case, not raised.
+- 21:37 PORT B #14 adds determinationsOfActs (slice/determinations, after act-named), actsHere and documentsCount (slice/norm-answers), and mends the corrected-office flaw there. Write to it before 12a opens either.
+- 21:39 material-trait READ TWICE (b4ed0b29a); THIRD READER and lander STARTED (also the shape of itsWords). Closes nr9s9jwkg nfvs6zsw7 nqek36sne njed4bs98 npwxkjqzq ncb3ntjbn neya5d1wd; the three on 23w6jr stay open (unit 11).
+- 21:41 PHOTOS READ (5a7b23550); SECOND READER and lander STARTED, who also makes copies of public GIF, WebP and any JPEG without decoding (camera details out).
+- 21:42 12a's read settled: suggestedAgainst in slice/citing (Port B #14), called by ui/case.
+- 21:43 suggestedAgainst also gives exploring's cuts_against (Arch); Port B #14 told.
+- 21:44 material-trait READ THRICE (bdc0198f7; the own words now go by one table over the case's type). Closes also nhr7t5crd. Flaw ny98cshqq raised (names in a signed account). I read bdc0198f7. Lands after Y: main in, checks, PR (body.md ready).
+- 21:45 CONTEXT 44%: no large unit begun any more. STARTED: cells (1226), claude/br-cells on claude/br-after-x. Then land, hand over at 50%.

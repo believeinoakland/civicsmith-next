@@ -10,6 +10,8 @@ Read: Bob's words and readings in 1207, 1216, 1218; the six canon entries; the w
 7. Words for a rule: a private list passed by `default` in `carriedIn`; held already by `mayGo`, now said there too.
 8. The contract of intake/capture stood at 100,076 bytes, over the limit: 99,986 now.
 9. The help beside "where anybody can open it" now says which link counts.
+10. The same link stood in a docket's entry of a photo with something covered (`goes` of slice/docket).
+
 ## Judged and left
 - (a) keeps to Bob's D as a reading, stricter than its words; told in body.md, 2.
 - (b) a notice (ny9m7gf7q): slice/docket HomeDetailsPrinted. It errs to the safe side, a web page can be fetched instead, and the mend needs a contract near its limit and four packages.

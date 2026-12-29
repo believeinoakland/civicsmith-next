@@ -90,3 +90,11 @@ If 12a passes 350,000 tokens before `ui/published`, it stops there and a fresh w
 **Arch #32, 21:10 UTC:** the readings of 1227 stand in docs/harvest/rulings/1227.md: marked as the AI's, holds nothing up, asks no reason; one that a member set aside isn't shown again. Both halves of q0306b (1089 and 1227) belong to 12a.
 
 **Item 1228 (Bob, in chat to Arch #32, 29 December, about 21:20 UTC, as Arch passed it on):** "Set aside suggestions should still be visible in the project, though not factored into the project, and visually indicated to have been set aside (and perhaps even kept separate from those that have been accepted)." It replaces the reading of 1227 that one set aside isn't shown again. Build that part only from docs/harvest/rulings/1228.md once it is on main.
+
+**1228 is on main (1262), confirmed by Bob in chat, as Arch says:** at signing the owners are shown the untaken AI suggestions against the claims, and beside them how many were set aside, with the way to them; the case mentions neither. That is 12a's. The rest, from kernel/work up, is item 1229, Port B #14's, which also gives the read of the set-aside ones: settle its shape with it before 12a is built.
+
+**HOLD (Arch #32, 21:30 UTC):** which set-aside suggestions the owners are told of at signing, and that the case is silent on them, are readings that Bob reviews in the viewer now (3 of 6 and 4 of 6). Build nothing that hangs on those two before Arch passes on his answers.
+
+**Settled with Port B #14, 21:43 UTC:** the AI's open suggestions come by one look of its own, `suggestedAgainst` (up to 20 questions) in slice/citing, which ui/case calls itself; slice/case-checks and case-check-forms need nothing for it. Drawn in port/owed/set-aside.md on claude/sm-b14-aside.
+
+**Arch #32, 21:42 UTC:** the owners are shown also what the AI's exploring judged `cuts_against` a claim's question and no member took up; `suggestedAgainst` gives both (asked of Port B #14).
