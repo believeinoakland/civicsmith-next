@@ -95,6 +95,8 @@ function leftOf(view: CeremonyView, what: Extract<CaseNotice, { readonly notice:
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
 function detail(view: CeremonyView, one: CaseNotice): View | null {
   switch (one.notice) {
+    // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+    case "brought_by_rules":
     case "republishes":
       return list(one.documents.map((document) => documentHere(view, document)));
     case "covered":
@@ -224,10 +226,11 @@ function detail(view: CeremonyView, one: CaseNotice): View | null {
         ),
         partSaid(one.part),
       );
+    case "cause_not_shown":
     case "determination_left_out":
       return small(identifier(one.determination));
     case "outcome_left_out":
-      return small(identifier(one.carried));
+      return small(line(identifier(one.carried), said(codeWord("case-checks", one.why))));
     case "waits_for_publication":
       return small(identifier("determination" in one.what ? one.what.determination : one.what.carried));
     case "rests_on_what_is_left":

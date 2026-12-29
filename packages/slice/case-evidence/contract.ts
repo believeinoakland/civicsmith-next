@@ -713,9 +713,10 @@ export const materialOf: (
  *  made of it (`no_copy`); its source is withheld and nothing shows it genuine (`source_unconfirmed`); or it is gone, or
  *  out of the call's sight (`not_told`).
  *
- *  A case that states no outcome never says why, and neither does anything a member is shown who may not see the
- *  document: they are told that none is stated, and no more. So `not_told` is told to nobody. Each other is told to the
- *  members who may see it, as every call is that gets one of them here. */
+ *  A case that states no outcome tells of these no more than the kind of reason, that the team holds something it can't
+ *  publish, and neither does anything a member is shown who may not see the document. So `not_told` is told to nobody.
+ *  Each other is told to the members who may see it, as every call is that gets one of them here. */
+// canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type CannotCarry = "limited_to_projects" | "not_in_use" | "no_copy" | "source_unconfirmed" | "not_told";
 /** Takes a document as a case may tell it and returns why an outcome can't be stated by it, or `null` where it can, or

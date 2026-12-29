@@ -758,7 +758,7 @@ export type CaseNotice =
   | { readonly notice: "determination_left_out"; readonly determination: Id<string> }
   /** An outcome that a member carried to this case is left out, by the act that carried it: it holds no more (`over`),
    *  until whoever carried it withdraws it or it holds again; or the case doesn't state that the rule was not followed, or,
-   *  of a cure, that the later act followed it (`breach_not_stated`), and it stays carried: so it is too where the owners
+   *  of a cure, that the later act followed it on every part that was broken (`breach_not_stated`), and it stays carried: so it is too where the owners
    *  put that rule into no case, since an outcome brings none in by itself. That what showed it was removed for good is
    *  told by `shown_no_more`. */
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome

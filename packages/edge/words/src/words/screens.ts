@@ -12138,7 +12138,7 @@ export const SCREEN_WORDS = {
     en: "Where an owner looks a case over, signs it and publishes it. Publishing is for good.",
   },
   "screen.publish.read-then": { en: "It said:" },
-  "screen.publish.reads-nothing": { en: "No outcome" },
+  "screen.publish.reads-nothing": { en: "Nothing of that" },
   "screen.publish.reads-now": { en: "This one says:" },
   "screen.publish.reason-removed-says": {
     en: "Without its reason the case can't rely on the document this way, and a case prepared with it has to be prepared again.",
