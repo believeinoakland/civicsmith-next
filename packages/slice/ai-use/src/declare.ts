@@ -19,7 +19,7 @@ export const AI_USE_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze(
     [
-      ...["grammar", "store", "ops", "members", "authority", "credentials", "scheduler", "instance"].map(
+      ...["grammar", "store", "ops", "members", "authority", "credentials", "scheduler", "instance", "notice"].map(
         (name) => `kernel-${name}`,
       ),
       "slice-ai-catalog",

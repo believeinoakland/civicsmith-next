@@ -110,7 +110,7 @@ export type LeftOut =
  * they are too few to be told from chance (under four letters or digits; under two of a script written without spaces)
  * or are in a picture, which is not read here: what is proved of those is that they are gone from the place itself.
  * `stillShown` lists where a removed passage still stands in the copy, where the caller asked for that to be allowed;
- * else it is empty. `unread` lists where the copy may show words that could not be looked through, so that a person must:
+ * else it is empty. Of the places in `mayStand` it says only where their words stand out of sight. `unread` lists where the copy may show words that could not be looked through, so that a person must:
  * each picture of an office file no place named, by its hash; each page of a PDF that still shows a picture, or letters
  * whose font does not say which they are; and the whole of a document whose pictures have no place of their own. Of a
  * file that is itself a picture, `unsought` tells it. Of a web page, a text, JSON, XML and a delimited file it is empty: a
@@ -224,11 +224,22 @@ export interface RedactRefusal {
 /** How a copy is made. `declaredType` is the media type the file was served or stored under, which tells a delimited
  *  file, JSON and XML from other text. `shownElsewhere` says what becomes of a removed passage that stands in another
  *  place where a reader sees it: `refuse` (the default), or `allow`, which gives the copy and says where
- *  (`stillShown`); in a hidden part it is never allowed. `yieldNow` is awaited between slices of long work; no answer
- *  depends on it, and one that throws is ignored. */
+ *  (`stillShown`); in a hidden part it is never allowed. `mayStand` allows it for some places alone, each by its index in
+ *  `places`, whatever `shownElsewhere` says: the words taken out there are gone from the place, are looked for in every
+ *  hidden part, and may stand anywhere the document shows them, as the "Black" of a race's column may where James Black
+ *  is taken out of the names. The copy isn't refused for them there, and `stillShown` doesn't list them: the caller
+ *  answers for where else they are read. **Out of sight they are held to `shownElsewhere` as any others are:** in an
+ *  office file's comments, notes to a speaker, tracked deletions, words said of a picture, and hidden sheets, slides,
+ *  shapes and paragraphs; in what a PDF lays over its pages, a form's fields among it; and in what a web page's element
+ *  hides by `hidden` or a style of its own. A row or a column that a sheet hides, hidden words within a paragraph that
+ *  shows others, what a style sheet hides, and all that a page of a PDF writes, off its edge, invisible or on a layer
+ *  switched off too, count as in sight. What another place takes out in the same words is looked for all the same, and
+ *  an index that no place has changes nothing. `yieldNow` is awaited between slices of long work; no answer depends on
+ *  it, and one that throws is ignored. */
 export interface RedactOptions {
   readonly declaredType?: string | null;
   readonly shownElsewhere?: "refuse" | "allow";
+  readonly mayStand?: readonly number[];
   readonly yieldNow?: () => unknown;
 }
 
