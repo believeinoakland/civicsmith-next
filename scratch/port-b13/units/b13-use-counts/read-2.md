@@ -44,3 +44,11 @@ Against the cases: 25 people refused (five of a kind don't fit beside ten); two 
 
 ## pr.md
 Its claim of proof was too wide: corrected, with a ruling for 3, and a line that 1 and 2 are open. That line goes when they are mended. The rest agrees with the code.
+
+# Built since, by the coordinator's decision, 29 December 2026
+Findings 1 and 2 are mended and the simpler rule is in place of the search. Found while proving, and mended by refusing or saying less:
+- With people or acts in common with another edition there is no "rest": everybody needs people alike. Else moving the rest would change how earlier editions came out, and the proof fails.
+- "Another column is told" is said of every further column, never whether it could have been.
+- That earlier numbers were wrong was said only where the totals changed: with two people corrected opposite ways, silence told that both are of one group. Now it is said wherever an act of them counts otherwise today ("were counted wrongly, by what was corrected since").
+- An earlier refusal by another column is not compared: it says nothing of this one.
+- A refusal beside public numbers is now proved (part 3 in groups.ts).

@@ -32,3 +32,8 @@
 - unit 1 READ sound, 35c12c1838 read by me
 - br-route-3 in (1251); ui/subjects ours: builder on sm-b13-subjects (main+binding+condition), screens of units 7 and 2; item number to ask
 - 9a: 2nd reading NOT SOUND (refusal said; few people); simpler rule without search adopted, 2nd reader builds it; then a30140 (first reader) reads. 9a does NOT hold the joint PR (7,2,1,split) up: lands alone later
+- unit 3 needs standsOn(obligations, ctx, {obligation, days, occurrence}) -> {on} in substrate/obligations: unit 2's READER adds it on sm-b13-condition; I read it; then tell unit 3's builder
+- unit 2 BUILT 347bce1e5e; blind reader going, then adds standsOn
+- JOINT branch claude/sm-b13-joint: main+binding+datasets+office-acts+condition(347bce1)+papers; merge condition's later commits, then main, then PR
+- 9a simpler rule BUILT cf009ad32f, third reading by a30140 going (read-3.md); joint pr.md by runs/join13.py -> p19/b13-joint
+- unit 3 code written 912b75dc4a untested; second builder took over; standsOn needs the event outside too (told reader of unit 2)
