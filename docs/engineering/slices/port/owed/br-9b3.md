@@ -4,7 +4,7 @@
 
 ## Owes
 
-- How another team's case serves waits for Bob (`qy34mxaqn`). Until he answers, none does.
+- Another team's accepted case serves no letter yet. It waits for the unit by which a published case says exactly which act it speaks of (`qy34mxaqn`). It then comes in where `cases` is given (`casesStating` of `app/plane`) and where the act is judged (`caseStating` of `slice/action-keeping`), and nowhere else.
 
 ## Must act
 

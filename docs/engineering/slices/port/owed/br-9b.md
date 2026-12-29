@@ -17,7 +17,7 @@ Unit 9b of [`action-answers.md`](../../contracts/action-answers.md) §1 (5 to 8,
 ## Owes
 
 - 9b-2: the statement in a text. Until then a letter can carry none, and the risk and the basis of a text go by what a member claims of the action.
-- 9b-3: the case that states it. How another team's case serves waits for Bob (`qy34mxaqn`).
+- 9b-3: the case that states it. Another team's case serves once a published case says exactly which act it speaks of (`qy34mxaqn`).
 
 ## Must act
 
