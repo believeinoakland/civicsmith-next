@@ -190,7 +190,14 @@ if (again !== undefined) for (const one of JSON.parse(readFileSync(again, "utf8"
 const waiting = again === undefined ? [...ids] : [];
 await Promise.all(
   Array.from({ length: 8 }, async () => {
-    for (let id = waiting.shift(); id !== undefined; id = waiting.shift()) results.push(await read(id));
+    // One that fails takes nothing from the others, which are paid for.
+    for (let id = waiting.shift(); id !== undefined; id = waiting.shift())
+      try {
+        results.push(await read(id));
+      } catch (failure) {
+        process.exitCode = 1;
+        console.error(`  ${id}: not read: ${failure instanceof Error ? failure.message : "unknown"}`);
+      }
   }),
 );
 results.sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));

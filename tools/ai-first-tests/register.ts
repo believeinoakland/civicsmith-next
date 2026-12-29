@@ -1,9 +1,9 @@
 // Writes for each form the file by which the tests' store takes it as a test, and prints the commands that would store them.
-// It stores nothing itself:
+// A form whose answers hold sentences that code can't judge is stored as one to be read (`--to-read`). It stores nothing itself:
 //   node --no-warnings tools/ai-first-tests/register.ts --to=<folder outside the repository> [--forms=<name,name>]
 //     [--papers=<folder> --material=<digest of that folder in the store>] [--anew=<name,name> --why=<reason>]
 // `--anew` gives these forms a new mark by hand, by a line for each in `anew.csv`, which is to be committed; without
-// `--forms` it writes the files of these alone.
+// `--forms` it writes the files of these alone. All is checked before anything is written.
 import { appendFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { ANEW, inventedForms, paperForms, testFile } from "./test-file.ts";
@@ -53,15 +53,9 @@ const NOT_ASKED = [
   ["web_official", "18"],
   ["real_pairs", "24"],
   ["opinion_claims", "35"],
-  ["link_case", "10"],
-  ["real_translation", "37"],
-  ["real_account", "17"],
-  ["hard_policy", "11"],
-  ["table_recipe", "12"],
   ["standing_terms", "3"],
   ["same_or_other", "21"],
   ["real_lines", "9"],
-  ["speech_text", "41"],
   ["hard_editions", "36"],
   ["help_fields", "32"],
   ["web_standard", "20"],
@@ -78,23 +72,22 @@ const jobs = new Map<string, string>([
     .map((line) => line.split(","))
     .map(([job = "", form = ""]) => [form, job] as const),
 ]);
-const found = () => (papers === undefined ? inventedForms() : paperForms(papers));
-let forms = found();
-for (const form of [...(wanted ?? []), ...(anew ?? [])]) if (!forms.has(form)) throw new Error(`there is no form ${form}`);
-if (anew !== undefined) {
-  appendFileSync(ANEW, anew.map((form) => `${form},"${why?.replaceAll('"', '""')}"\n`).join(""));
-  forms = found();
+const forms = papers === undefined ? inventedForms(anew) : paperForms(papers, anew);
+for (const form of wanted ?? []) if (!forms.has(form)) throw new Error(`there is no form ${form}`);
+for (const form of anew ?? []) if (!wanted?.includes(form)) throw new Error(`${form} is made anew, and --forms leaves its file out`);
+if (anew !== undefined && new Set(anew).size !== anew.length) throw new Error("--anew names a form twice");
+const lines = (anew ?? []).map((form) => `${form},"${why?.replaceAll('"', '""')}"\n`);
+const standing = readFileSync(ANEW, "utf8");
+if (!standing.endsWith("\n")) throw new Error("the last line of anew.csv isn't whole");
+for (const line of lines) if (standing.includes(`\n${line}`)) throw new Error(`anew.csv has this line already, so the mark was made anew before: ${line.trim()}`);
+const files = [...forms.values()].filter(({ form }) => wanted?.includes(form) ?? true);
+const without = files.filter(({ form }) => !jobs.has(form)).map(({ form }) => form);
+if (without.length > 0) throw new Error(`no job in map/forms.csv, so nothing is written: ${without.join(", ")}`);
+
+// Nothing is written until all of it is made.
+const written = files.map((asked) => ({ ...asked, job: jobs.get(asked.form) ?? "", file: join(folder, `${asked.form}.md`), text: `${testFile(asked, jobs.get(asked.form) ?? "", material ?? null)}\n` }));
+for (const { form, job, read, file, text } of written) {
+  writeFileSync(file, text);
+  console.log(`node tools/canon/cli/canon.mjs ai-tests test ${form} '${file}' --job ${job}${read === undefined ? "" : " --to-read"}`);
 }
-const without: string[] = [];
-for (const [form, asked] of forms) {
-  if (wanted !== undefined && !wanted.includes(form)) continue;
-  const job = jobs.get(form);
-  if (job === undefined) {
-    without.push(form);
-    continue;
-  }
-  const file = join(folder, `${form}.md`);
-  writeFileSync(file, `${testFile(asked, job, material ?? null)}\n`);
-  console.log(`node tools/canon/cli/canon.mjs ai-tests test ${form} '${file}' --job ${job}`);
-}
-if (without.length > 0) console.error(`no job in map/forms.csv, so no file: ${without.join(", ")}`);
+if (lines.length > 0) appendFileSync(ANEW, lines.join(""));

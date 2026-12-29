@@ -4,14 +4,15 @@
 //     --most=<dollars for the whole of it> [--drafts] [--only=<test,test>] [--dry]
 // It asks the real model, for money, unless `CANON_DB` names a store on this machine: then a stand-in answers.
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { askOf, formsIn, inTurn, type Listed, once, Refused, Stop, type Test } from "./from-store.ts";
 import { PROTOCOLS } from "./protocols.ts";
 import { FULL_TRIAL, inDollars, lowered, modelOf, PICTURE, type Provider, TRIAL_WRITES } from "./settings.ts";
-import { commandOf, NAMED } from "./store.ts";
-import { type FormAsked, inventedForms, paperForms } from "./test-file.ts";
+import { commandOf, NAMED, UNREACHED } from "./store.ts";
+import type { FormAsked } from "./test-file.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 /** How many answers the store wants of a test. */
@@ -35,6 +36,8 @@ const isReal = !process.env.CANON_DB;
 if (isReal && !isDry && most === Number.POSITIVE_INFINITY) throw new Error("it asks for money: give the most that all of it may cost, --most=<dollars>");
 /** How long is waited for a place or for money that others hold: between two looks, and in the whole run. */
 const [PAUSE, WAITS] = isReal ? [30_000, 30 * 60_000] : [200, 5_000];
+/** After so long an answer that is still kept here is on its way from no other run. */
+const OLD = isReal ? 2 * 60_000 : 2_000;
 /** A claim holds for twenty minutes. */
 const [RENEWS, LAPSES] = [5 * 60_000, 15 * 60_000];
 /** Where `trial.ts` keeps an answer until the store has it. */
@@ -49,37 +52,18 @@ type Money = {
   readonly open_holds: readonly { readonly id: string; readonly provider: string; readonly amount: number; readonly by: string; readonly at: string }[];
 };
 type Queue = readonly { readonly kind: string; readonly provider: string; readonly claimed: number | null }[];
-/** `cost`: of one item, by the mean of them. */
-type Group = { readonly test: string; readonly version: number; readonly protocol: string; readonly items: number; readonly flawless: number; readonly unread: number; readonly cost: number | null };
+/** `by_code`: passed by the program, and its sentences wait for a reader. `cost`: of one item, by the mean of them. */
+type Group = { readonly test: string; readonly version: number; readonly protocol: string; readonly items: number; readonly flawless: number; readonly unread: number; readonly by_code?: number; readonly cost: number | null };
 type Status = { readonly answers: readonly Group[]; readonly imported: readonly Group[]; readonly queue: Queue; readonly money: Money };
 type Task = { readonly id: string; readonly kind: string; readonly test: string; readonly version: number; readonly model: string; readonly protocol: string };
-type Test = { readonly name: string; readonly version: number; readonly state: string; readonly digest: string };
 type Missing = { readonly test: string; readonly version: number; readonly state: string; readonly set_aside: string | null };
 
-/** What the store refused, by its own word for it. */
-class Refused extends Error {
-  readonly code: string;
-  constructor(why: string) {
-    super(why);
-    this.code = /\((\w+)\)$/.exec(why)?.[1] ?? "";
-  }
-}
-/** Why nothing more is asked at all. */
-class Stop extends Error {}
 const codeOf = (failure: unknown): string => {
   if (failure instanceof Refused) return failure.code;
   throw failure;
 };
 const command = commandOf(resolve(canon));
-async function ask<Answer>(...args: string[]): Promise<Answer> {
-  for (let tries = 1; ; tries++) {
-    const { code, out, why } = await command(...args, "--json");
-    if (code === 0) return JSON.parse(out || "null");
-    if (code !== 3) throw new Refused(why);
-    if (tries === 3) throw new Stop(why);
-    await sleep(PAUSE / 10);
-  }
-}
+const ask = askOf(canon, () => sleep(PAUSE / 10));
 const status = (): Promise<Status> => ask("status", model);
 
 // ---------- what a stop does ----------
@@ -97,6 +81,7 @@ const sleep = (ms: number): Promise<void> =>
 function stop(why: string): void {
   if (stopped !== null) return;
   stopped = why;
+  process.exitCode ||= 1;
   child?.kill("SIGTERM");
   wake();
 }
@@ -111,45 +96,7 @@ process.stdout.on("error", () => stop("its output was closed"));
 // ---------- what there is to ask ----------
 
 const scratch = mkdtempSync(join(tmpdir(), "ai-model-"));
-/** Writes a material's files out, {path: text}, into a folder of their own. A folder of items without texts gets the ones
- *  that the material holds for all. */
-function unpack(held: string, name: string): string {
-  const into = join(scratch, name);
-  if (!relative(realpathSync(join(here, "../..")), realpathSync(scratch)).startsWith("..")) throw new Error("papers are never written into the repository");
-  const files: unknown = JSON.parse(held);
-  if (typeof files !== "object" || files === null) throw new Error("the material isn't {path: text}");
-  const written: string[] = [];
-  for (const [path, text] of Object.entries(files)) {
-    const to = resolve(into, path);
-    if (isAbsolute(path) || !to.startsWith(into + sep) || typeof text !== "string") throw new Error(`the material has a path that isn't its own: ${path}`);
-    mkdirSync(dirname(to), { recursive: true, mode: 0o700 });
-    writeFileSync(to, text, { flag: "wx", mode: 0o600 });
-    written.push(to);
-  }
-  const texts = join(into, "text");
-  for (const folder of itemsIn(into)) if (existsSync(texts) && !existsSync(join(folder, "text"))) symlinkSync(relative(folder, texts), join(folder, "text"));
-  return into;
-}
-const itemsIn = (into: string): readonly string[] =>
-  readdirSync(into, { recursive: true, encoding: "utf8" }).filter((path) => path.split(sep).at(-1) === "items.json").map((path) => dirname(join(into, path)));
-
-/** What is asked for once is kept, so that a material of many tests is fetched and read once. */
-function once<Value>(make: (key: string) => Promise<Value>): (key: string) => Promise<Value> {
-  const made = new Map<string, Promise<Value>>();
-  return (key) => {
-    const known = made.get(key) ?? make(key);
-    made.set(key, known);
-    return known;
-  };
-}
-async function fetched(digest: string): Promise<string> {
-  const file = join(scratch, `file-${digest}`);
-  await ask("material", digest, "--out", file);
-  return readFileSync(file, "utf8");
-}
-type Asked = { readonly folder: string | null; readonly forms: ReadonlyMap<string, FormAsked> };
-/** Every folder of a material that holds items, with its forms. */
-const papersOf = once(async (digest): Promise<readonly Asked[]> => itemsIn(unpack(await fetched(digest), digest)).map((folder) => ({ folder, forms: paperForms(folder) })));
+const formOf = formsIn(ask, scratch);
 
 const table = readFileSync(join(here, "map/protocols.csv"), "utf8").trim().split("\n").slice(1).map((line) => line.split(","));
 /** The protocol by which this model is asked a form: `map/protocols.csv`, where `*` is every form that has no row. Where it
@@ -200,26 +147,20 @@ type Wanted = {
 };
 function countOf({ answers }: Status, { test, version, way }: { test: string; version: number; way: string }) {
   const own = answers.find((one) => one.test === test && one.version === version && one.protocol === way);
-  return { all: own?.items ?? 0, passed: own?.flawless ?? 0, unread: own?.unread ?? 0 };
+  const byCode = own?.by_code ?? 0;
+  return { all: own?.items ?? 0, passed: (own?.flawless ?? 0) + byCode, unread: (own?.unread ?? 0) + byCode };
 }
 /** How many of a test's items are asked: ten, or all that its folder holds. */
 const allOf = ({ folder, form }: { folder: string | null; form: FormAsked }): number => (folder === null ? ENOUGH : Math.min(ENOUGH, form.items.length));
-let invented: ReadonlyMap<string, FormAsked> | null = null;
-async function prepared({ test, version, set_aside }: Missing, digest: string, began: Status): Promise<Wanted> {
+async function prepared({ set_aside }: Missing, present: Test, began: Status): Promise<Wanted> {
   if (set_aside !== null) throw new Error(`set aside: ${set_aside}`);
-  if (digest === "") throw new Error("its words aren't in the store");
-  const words = await fetched(digest);
-  const material = /store's material ([0-9a-f]{64})/.exec(words)?.[1];
-  const all: readonly Asked[] = material === undefined ? [{ folder: null, forms: (invented ??= inventedForms()) }] : await papersOf(material);
-  const found = all.find(({ forms }) => forms.has(test));
-  const form = found?.forms.get(test);
-  if (found === undefined || form === undefined) throw new Error("this program has no such form: bring this checkout up to date");
-  if (!words.includes(form.mark)) throw new Error("the store's words are of another question or scoring than this program's");
+  const { name: test, version } = present;
+  const { form, folder } = await formOf(present);
   const protocol = protocolOf(test);
   const way = await wayOf(protocol);
   const { all: before, passed } = countOf(began, { test, version, way });
-  if (before >= allOf({ folder: found.folder, form })) throw new Error(`its folder holds only ${form.items.length} items, and all are asked`);
-  return { ...{ test, version, form, folder: found.folder, protocol, way, before, passed }, ...{ task: null, cost: 0, isOver: false, why: "" } };
+  if (before >= allOf({ folder, form })) throw new Error(`its folder holds only ${form.items.length} items, and all are asked`);
+  return { ...{ test, version, form, folder, protocol, way, before, passed }, ...{ task: null, cost: 0, isOver: false, why: "" } };
 }
 
 /** What so many items of a form need held, by how the guard reckons: `least` is all that the calls under way at one time
@@ -378,14 +319,9 @@ async function trial({ test, form, folder, protocol }: Wanted, items: readonly n
   const why = /^stopped: .*/m.exec(said)?.[0] ?? /Error: (.*)/.exec(said)?.[1] ?? /not whole: .*/.exec(said)?.[0] ?? (code === 0 ? "" : `the program that asks ended with ${code}`);
   return { cost, why };
 }
-/** Which items of a test have an answer, whoever asked them. The store lists answers for a task to read them alone. */
-async function answered({ test, way }: Wanted): Promise<ReadonlySet<string>> {
-  const file = join(scratch, "subject");
-  writeFileSync(file, `The answers of ${new Date().toISOString()}, listed to ask only the items that have none.`);
-  const { id } = await ask<Task>("task", "read", file, "--test", test, "--model", model ?? "", "--protocol", way);
-  const { answers } = await ask<{ answers: readonly { item: string }[] }>("read", id);
-  // It is done where no fault is unread. Else it stays, as a task like any other to read them.
-  await ask("claim", id).then(() => ask("done", id)).catch((failure) => (codeOf(failure), release(id)));
+/** Which items of a test have an answer, whoever asked them. */
+async function answered({ test, version, way }: Wanted): Promise<ReadonlySet<string>> {
+  const { answers } = await ask<{ answers: readonly Listed[] }>("answers", `${test}@${version}`, model ?? "", "--protocol", way);
   return new Set(answers.map(({ item }) => item));
 }
 /** Asks a claimed test what it lacks: one item, and the rest once that came through. Answers whether the first did. */
@@ -393,9 +329,11 @@ async function work(one: Wanted): Promise<boolean> {
   const now = countOf(await status(), one);
   [one.before, one.passed] = [now.all, now.passed];
   let count = now.all;
-  const known = count === 0 ? new Set<string>() : await answered(one);
+  // What is kept here is paid for, and will be sent.
+  const waiting = waitingFor(one);
+  const known = new Set([...(count === 0 ? [] : await answered(one)), ...waiting]);
   // An invented item is drawn anew each time, and its number says of what kind it is.
-  const numbers = Array.from({ length: allOf(one) }, (_, n) => n).filter((n) => !known.has(`${one.test}-${n}`)).slice(0, Math.max(0, ENOUGH - count));
+  const numbers = Array.from({ length: allOf(one) }, (_, n) => n).filter((n) => !known.has(`${one.test}-${n}`)).slice(0, Math.max(0, ENOUGH - count - waiting.size));
   for (const [round, items] of [numbers.slice(0, 1), numbers.slice(1)].entries()) {
     if (items.length === 0 || stopped !== null) continue;
     const asked = async () => trial(one, items, await ceiling(needOf(one, items.length)));
@@ -410,21 +348,53 @@ async function work(one: Wanted): Promise<boolean> {
     count = came;
   }
   if (count >= ENOUGH) await ask("done", one.task ?? "");
+  else if (waiting.size > 0 && one.why === "") one.why = `${waiting.size} answers of an earlier run are still to be sent`;
   else if (one.why === "" && stopped === null) one.why = `its folder holds only ${one.form.items.length} items`;
   return true;
+}
+/** Puts an answer that the store refuses out of the way, with the reason beside it. */
+function setAside(file: string, why: string): void {
+  const aside = join(KEPT, "refused");
+  mkdirSync(aside, { recursive: true, mode: 0o700 });
+  const to = join(aside, basename(file));
+  for (const end of [".json", ".whole.json"]) if (existsSync(file + end)) renameSync(file + end, to + end);
+  writeFileSync(`${to}.why`, `${why}\n`);
+  refused.push(to);
+  console.error(`!!! the store refuses an answer of an earlier run, which is set aside as ${to}: ${why}`);
+}
+const refused: string[] = [];
+/** The answers kept on this machine, each by its path without an ending. */
+const keptFiles = (): readonly string[] =>
+  existsSync(KEPT) ? readdirSync(KEPT).filter((name) => name.endsWith(".json") && !name.endsWith(".whole.json")).map((name) => join(KEPT, name.slice(0, -5))) : [];
+/** The items of a test whose answers wait here to be sent. */
+function waitingFor({ test, version, way }: Wanted): ReadonlySet<string> {
+  return new Set(
+    keptFiles().flatMap((file) => {
+      try {
+        const one = JSON.parse(readFileSync(`${file}.json`, "utf8"));
+        return one.test === `${test}@${version}` && one.model === model && one.protocol === way ? [one.item as string] : [];
+      } catch {
+        // It is gone by now, or was cut off as it was written; `sendKept` sees to it.
+        return [];
+      }
+    }),
+  );
 }
 /** Sends what an earlier run was cut off from sending. Asked again, those items would be paid for and stored twice. */
 async function sendKept(): Promise<void> {
   if (!existsSync(KEPT)) return;
-  // One of the last minutes may be on its way from another run.
-  const isOld = (file: string) => Date.now() - (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? Date.now()) > 2 * 60_000;
-  const files = readdirSync(KEPT).filter((name) => name.endsWith(".json") && !name.endsWith(".whole.json")).map((name) => join(KEPT, name.slice(0, -5)));
-  for (const file of files.filter((one) => isOld(`${one}.json`))) {
+  const isOld = (file: string) => Date.now() - (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? Date.now()) > OLD;
+  for (const file of keptFiles().filter((one) => isOld(`${one}.json`))) {
     const { code, why } = await command("answer", `${file}.json`, `${file}.whole.json`);
-    if (code !== 0) throw new Stop(`the store doesn't take ${file}.json, an answer of an earlier run, which is to be put right first: ${why}`);
-    for (const end of [".json", ".whole.json"]) rmSync(file + end, { force: true });
-    console.log(`  an answer of an earlier run is now in the store: ${file}`);
+    if (code === 0) {
+      for (const end of [".json", ".whole.json"]) rmSync(file + end, { force: true });
+      console.log(`  an answer of an earlier run is now in the store: ${file}`);
+    } else if (code === UNREACHED) throw new Stop(`the store can't be reached, and ${file}.json waits to be sent: ${why}`);
+    // It will be refused each time, as one to a version that the store doesn't have. The run goes on without it.
+    else setAside(file, why);
   }
+  // One that was cut off while it was written down has no word of its test.
+  for (const name of readdirSync(KEPT)) if (name.endsWith(".whole.json") && !existsSync(join(KEPT, name.replace(".whole", ""))) && isOld(join(KEPT, name))) setAside(join(KEPT, name.slice(0, -11)), "nothing beside it says what test it is of");
 }
 
 // ---------- the whole of it ----------
@@ -433,14 +403,6 @@ const row = (cells: readonly string[], wide: readonly number[]): string => cells
 function print(rows: readonly (readonly string[])[]): void {
   const wide = (rows[0] ?? []).map((_, n) => Math.max(...rows.map((cells) => cells[n]?.length ?? 0)));
   for (const cells of rows) console.log(row(cells, wide));
-}
-async function inTurn<Of>(list: readonly Of[], work: (one: Of) => Promise<void>): Promise<void> {
-  const left = [...list];
-  await Promise.all(
-    Array.from({ length: AT_ONCE }, async () => {
-      for (let next = left.shift(); next !== undefined && stopped === null; next = left.shift()) await work(next);
-    }),
-  );
 }
 /** What this machine lacks for a real call, each by its name. No key is among them: none is ever here. */
 async function lacking(): Promise<readonly string[]> {
@@ -463,14 +425,16 @@ try {
   const lacked = missing.filter(({ test }) => only?.includes(test) ?? true);
   const drafts = given.includes("--drafts") ? [] : lacked.filter(({ state }) => state === "draft");
   const began = await status();
-  await inTurn(lacked.filter((one) => !drafts.includes(one)), async (one) => {
+  await inTurn(lacked.filter((one) => !drafts.includes(one)), AT_ONCE, async (one) => {
     try {
-      wanted.push(await prepared(one, tests.find((test) => test.name === one.test && test.version === one.version)?.digest ?? "", began));
+      const present = tests.find((test) => test.name === one.test && test.version === one.version);
+      if (present === undefined) throw new Error("the store has a new version of it since a moment ago: run this again");
+      wanted.push(await prepared(one, present, began));
     } catch (failure) {
       if (failure instanceof Stop) throw failure;
       not.push([one.test, failure instanceof Error ? (failure.message.split("\n")[0] ?? "") : "unknown"]);
     }
-  });
+  }, () => stopped !== null);
   wanted.sort((a, b) => (a.test < b.test ? -1 : 1));
   console.log(`${model}, ${isReal ? "asked for money" : "a stand-in"}: ${wanted.length} tests to ask, ${not.length} that can't be${drafts.length > 0 ? `, and ${drafts.length} drafts that wait for their confirming` : ""}`);
 
@@ -508,6 +472,11 @@ try {
       failed = isThrough ? 0 : failed + 1;
       if (failed === 2) throw new Stop(`the first call of two tests in a row failed: ${one.why}`);
     }
+    // Those that were too new to be sent at the beginning.
+    for (const until = Date.now() + 2 * OLD; keptFiles().length > 0 && Date.now() < until && stopped === null; ) {
+      await sleep(OLD / 10);
+      await sendKept();
+    }
   }
 } catch (failure) {
   stopped ??= failure instanceof Error ? failure.message : "unknown";
@@ -524,16 +493,22 @@ try {
       const why = all >= ENOUGH ? "" : `${ENOUGH - all} missing: ${one.why || (one.isOver ? "stopped" : stopped === null ? "another session has it, or queued it" : "not reached")}`;
       return { asked: isMine ? all - one.before : 0, passed: isMine ? passed - one.passed : 0, one, why: all >= ENOUGH && !isMine ? "another session asked it" : why };
     });
-    print([["test", "asked", "flawless", "failed", "spent", "still waits"], ...rows.map(({ asked, passed, one, why }) => [`${one.test}@${one.version}`, `${asked}`, `${passed}`, `${asked - passed}`, inDollars(one.cost), why])]);
+    print([["test", "asked", "passed", "failed", "to read", "spent", "still waits"], ...rows.map(({ asked, passed, one, why }) => [`${one.test}@${one.version}`, `${asked}`, `${passed}`, `${asked - passed}`, `${countOf(now, one).unread}`, inDollars(one.cost), why])]);
     const [asked, passed] = [rows.reduce((sum, one) => sum + one.asked, 0), rows.reduce((sum, one) => sum + one.passed, 0)];
-    console.log(`${asked} answers stored, ${passed} flawless by the program, ${asked - passed} failed, ${inDollars(spent)} spent; ${rows.filter(({ why }) => / missing: /.test(why)).length} tests still wait`);
-    const unread = wanted.map((one) => countOf(now, one).unread).filter((faults) => faults > 0);
-    console.log(`Every answer is still to be read, passed ones too. ${unread.length} reading tasks wait in the store for ${unread.reduce((sum, one) => sum + one, 0)} answers that fell short.`);
-    for (const { id, provider: of, amount, by, at } of now.money.open_holds)
+    console.log(`${asked} answers stored, ${passed} passed by the program, ${asked - passed} failed, ${inDollars(spent)} spent; ${rows.filter(({ why }) => / missing: /.test(why)).length} tests still wait`);
+    const unread = wanted.map((one) => countOf(now, one).unread).filter((answers) => answers > 0);
+    console.log(`To be read: ${unread.reduce((sum, one) => sum + one, 0)} answers of ${unread.length} tests, those that fell short and those with sentences that code can't judge. Until then the latter are passed by the program alone, and not flawless.`);
+  }
+  if (!isDry) {
+    for (const { id, provider: of, amount, by, at } of (await status()).money.open_holds)
       if (of === NAMED[provider]) console.log(`still held: ${id}, ${inDollars(amount)} by ${by} since ${at}. Where that run is gone: canon ai-tests settle ${id} <what it cost>, by that same session (README.md)`);
   }
-  for (const [test, why] of not.sort(([a], [b]) => (a < b ? -1 : 1))) console.log(`not asked: ${test}: ${why}`);
-  if (stopped !== null) console.log(`stopped: ${stopped}`);
-} finally {
-  rmSync(scratch, { recursive: true, force: true });
+} catch (failure) {
+  // What was asked and spent is told all the same.
+  process.exitCode ||= 1;
+  console.error(`the end can't be told from the store (${failure instanceof Error ? failure.message : "unknown"}); by this program's own count ${inDollars(spent)} was spent: ${wanted.filter(({ cost }) => cost > 0).map(({ test, cost }) => `${test} ${inDollars(cost)}`).join(", ") || "nothing"}`);
 }
+for (const [test, why] of not.sort(([a], [b]) => (a < b ? -1 : 1))) console.log(`not asked: ${test}: ${why}`);
+if (refused.length > 0) console.log(`${refused.length} answers of earlier runs were refused by the store and stand in ${join(KEPT, "refused")}, each with the reason. Their money was settled when they were asked.`);
+if (stopped !== null) console.log(`stopped: ${stopped}`);
+rmSync(scratch, { recursive: true, force: true });
