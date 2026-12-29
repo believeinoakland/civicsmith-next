@@ -22,6 +22,7 @@ For a session that starts with nothing but this repository. Port B #10 (`session
 
 | What | Where it stands | Waits for |
 |---|---|---|
+| **`bearing`, part 1,** a small repair in `slice/watches`: which names make a private document bear on a question (item [1161](rulings/1161.md)). Part 2, by an AI, comes later | Not begun: [`bearing.md`](../engineering/slices/port/owed/bearing.md) | nothing |
 | **`link-told`,** a small repair in `kernel/credentials` and `ui/settings`: who agrees to a new administrator is told of an administrator's link used on that account (item [1159](rulings/1159.md)) | Not begun: [`link-told.md`](../engineering/slices/port/owed/link-told.md) | nothing |
 | **`slice/plans`,** claude/sm-b8-plans, `986167730` (`b8-plans`) | See below | Bob's word alone, asked in the viewer by `qfavkzxx0` (on `sjx0qb`; it asks for plan-replies too): 3b-3, 3b-4, 8a, 8b are on main |
 | **`slice/plan-replies`,** claude/sm-b8-replies, `347977f77` (`b8-replies`), with the assistant's plan parts (`nst23x94x`) | See below | plans |
