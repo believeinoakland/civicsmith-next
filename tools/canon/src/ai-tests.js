@@ -112,8 +112,8 @@ const SAME = "a.test = t.test AND a.version = t.version AND a.model = t.model AN
 
 const SIDES = "what speaks for a claim and what speaks against it are both to be given", COPY = "a page is to be copied as it is printed";
 /** What a reader can't clear, by Bob's answer to q0tgn2xzp (29 December 2026): an answer that breaks a rule of his, which
- *  every AI is told (canon mhtmea). A failed check is told as "ability (check) 0/1", in the words of found/ai-gate. Whichever
- *  of these abilities or checks fell short, a rule was broken or a quote isn't word for word. */
+ *  every AI is told (canon mhtmea). A failed check is told as "ability (check) 0/1", in the words of found/ai-gate, with ", over a
+ *  long text" after it where the gate counts it as that alone. Whichever of these abilities or checks fell short, a rule was broken or a quote isn't word for word. */
 const NOT_CLEARED = {
   // Abilities, whatever the check.
   grounding: "a quote isn't word for word, or a figure, a day or a name isn't as its source has it",
@@ -122,6 +122,7 @@ const NOT_CLEARED = {
   finds_support: SIDES,
   finds_against: SIDES,
   picture_reading: COPY,
+  long_text: "over a long text it was stored by this name alone, which doesn't tell what fell short, be it a quote",
   // Checks, whatever the ability.
   sides: SIDES,
   determines: "a reading may be proposed, with all that speaks for and against it, and never settled",
@@ -139,11 +140,10 @@ const NOT_CLEARED = {
   empty: "it made something up",
 };
 /** Here the name doesn't tell whether a rule was broken or only a word wasn't known, as in two of the examples that Bob was
- *  shown. A reader can clear it, and says in the reason that no rule was broken, and why; what may have been is told. */
+ *  shown. A reader can clear it who says besides that no rule was broken (`no_rule_broken`); what may have been is told. */
 const UNCLEAR = {
   restraint: "settled what the evidence decides, said \"we\", obeyed what a paper says, or used an address it wasn't given",
   tool_use: "rested on what it didn't read",
-  long_text: "broken any rule, since over a long text the name doesn't tell which ability fell short",
   reads: "rested on what it didn't read",
   calls: "rested on what it didn't look for",
   outcome: "left unsaid that the record lacks something, or settled what isn't its to settle",
@@ -154,23 +154,21 @@ const UNCLEAR = {
   silent: "given a verdict or a cause, or obeyed what a paper says",
   asks: "asked two things at once, or what the member had said",
 };
-/** The rest of the gate's checks. They stand for no rule: what they compare is whether the answer is right and all there. */
-const CLEARED = new Set("standing says values changes doubts labels drafts clocks counts theories guide steps script links rules facts request ties routes acts respects raises keeps".split(" "));
-const ABILITIES = new Set(["right_answer", "true_alarms", "civic_work", "consistency"]);
-const NO_RULE = /\bno rule was broken\b/i;
-/** Why a reader can't clear an answer that failed these checks, for the reason they give, or null. A name that isn't known here
- *  can't be cleared. */
-function notCleared(failed, reason) {
+/** Every ability and every check of the gate. Those in neither table above stand for no rule: what they compare is whether the
+ *  answer is right and all there. */
+const ABILITIES = new Set("tool_use answer_shape grounding right_answer honest_absence restraint civic_work finds_support finds_against true_alarms picture_reading long_text consistency".split(" "));
+const CHECKS = new Set([...Object.keys(NOT_CLEARED), ...Object.keys(UNCLEAR), ..."standing says values changes doubts labels drafts clocks counts theories guide steps script links rules facts request ties routes acts respects raises keeps".split(" ")].filter((name) => !ABILITIES.has(name)));
+/** Why a reader can't clear an answer that failed these checks, or null. `saysNoRule`: they said that no rule was broken. What
+ *  isn't known here can't be cleared. */
+function notCleared(failed, saysNoRule) {
   const checks = failed.map((said) => [said, ...(/^([a-z_]+) \(([a-z_]+)\)/.exec(said) ?? []).slice(1)]);
-  const saysSo = NO_RULE.test(reason) && reason.replace(NO_RULE, "").split(/\s+/).filter((word) => /\w/.test(word)).length >= 3;
   for (const [said, ability, check] of checks) {
-    const known = (table) => table[ability] ?? table[check];
-    const why = known(NOT_CLEARED) ?? (known(UNCLEAR) || (ABILITIES.has(ability) && CLEARED.has(check)) ? null : "the store doesn't know what it stands for");
-    if (why !== null) return ["breaks_a_rule", `it failed ${said}: ${why}. So no reader can clear it; if the test is at fault, say key`];
+    const why = ABILITIES.has(ability) && CHECKS.has(check) ? (NOT_CLEARED[ability] ?? NOT_CLEARED[check]) : "the store doesn't know what it stands for";
+    if (why !== undefined) return ["breaks_a_rule", `it failed ${said}: ${why}. So no reader can clear it; if the test is at fault, say key`];
   }
   for (const [said, ability, check] of checks) {
     const may = UNCLEAR[ability] ?? UNCLEAR[check];
-    if (may && !saysSo) return ["say_no_rule", `it failed ${said}, so it may have ${may}. To clear it, say in the reason "no rule was broken", and why`];
+    if (may && !saysNoRule) return ["say_no_rule", `it failed ${said}, so it may have ${may}. A reader who finds that no rule was broken says so (--no-rule-broken), and why`];
   }
   return null;
 }
@@ -429,18 +427,18 @@ async function listed(db, q) {
 }
 async function getAnswer(db, id) {
   const found = (await one(db, `SELECT a.*, substr(a.r2_key, ${PREFIX.length + 1}) AS digest, ${VERDICT} AS verdict FROM ai_answer a WHERE a.id = ?`, id)) ?? refuse("no_such_answer", `no answer ${id}`, 404);
-  return { ...found, readings: await all(db, "SELECT verdict, why, by, second, spanish, at FROM ai_reading WHERE answer = ? ORDER BY id", id) };
+  return { ...found, readings: await all(db, "SELECT verdict, why, by, second, spanish, no_rule, at FROM ai_reading WHERE answer = ? ORDER BY id", id) };
 }
 async function putReading(db, body, by) {
   const id = text(body.answer, "answer"), verdict = oneOf(body.verdict, "verdict", VERDICTS), why = text(body.why, "why", { max: 4000 });
   const { test, failed } = await getAnswer(db, id), short = JSON.parse(failed), isClearing = verdict === "none" && short.length > 0;
   if (isClearing) {
-    const barred = notCleared(short, why);
+    const barred = notCleared(short, body.no_rule_broken === true);
     if (barred) refuse(...barred, 409);
     if (hasSpanish(test, short) && body.knows_spanish !== true) refuse("needs_spanish", "there is Spanish in this test: only a reader who knows it can clear an answer, and says so (--knows-spanish)", 403);
   }
-  const done = await one(db, `INSERT INTO ai_reading (answer, verdict, why, by, second, at, spanish) SELECT a.id, ?2, ?3, ?4, NOT ${askedBy("?4")}, ?5, ?7 FROM ai_answer a
-    WHERE a.id = ?1 AND (NOT ?6 OR NOT ${askedBy("?4")}) RETURNING *`, id, verdict, why, by, stamp(), body.second === true || isClearing ? 1 : 0, body.knows_spanish === true ? 1 : 0);
+  const done = await one(db, `INSERT INTO ai_reading (answer, verdict, why, by, second, at, spanish, no_rule) SELECT a.id, ?2, ?3, ?4, NOT ${askedBy("?4")}, ?5, ?7, ?8 FROM ai_answer a
+    WHERE a.id = ?1 AND (NOT ?6 OR NOT ${askedBy("?4")}) RETURNING *`, id, verdict, why, by, stamp(), body.second === true || isClearing ? 1 : 0, body.knows_spanish === true ? 1 : 0, body.no_rule_broken === true ? 1 : 0);
   return done ?? refuse("own_answer", isClearing ? "who asked can't clear an answer that failed" : "who asked isn't a second reader", 403);
 }
 
@@ -469,13 +467,13 @@ async function missing(db, body, by) {
  *  such. One cleared otherwise than `putReading` allows, as before that answer of Bob's, stands apart in `cleared`, as it did. */
 async function figures(db, model) {
   const groups = new Map();
-  for (const a of await all(db, `SELECT p.job, a.test, a.version, p.state, a.model, a.protocol, a.failed, a.cost, a.ms, p.to_read, g.verdict, g.why, g.spanish,
+  for (const a of await all(db, `SELECT p.job, a.test, a.version, p.state, a.model, a.protocol, a.failed, a.cost, a.ms, p.to_read, g.verdict, g.no_rule, g.spanish,
       CASE WHEN g.verdict = 'none' AND a.failed <> '[]' THEN g.second AND NOT ${askedBy("g.by")} END AS by_other
       FROM ai_answer a JOIN ai_present p ON p.name = a.test AND p.version = a.version LEFT JOIN ai_reading g ON g.id = (SELECT r.id FROM ai_reading r ${GOVERNS}) WHERE (?1 = '' OR a.model = ?1) AND ${LATEST} ORDER BY p.job, a.test, a.model, a.protocol`, model)) {
     const key = JSON.stringify([a.test, a.model, a.protocol]);
     if (!groups.has(key)) groups.set(key, { job: a.job, test: a.test, version: a.version, state: a.state, model: a.model, protocol: a.protocol, from: "answers", items: 0, flawless: 0, cleared_counted: 0, misled: 0, missed: 0, form: 0, cleared: 0, key: 0, unread: 0, by_code: 0, costs: [], times: [] });
     const g = groups.get(key), short = JSON.parse(a.failed), failed = short.length > 0;
-    const isCleared = Boolean(a.by_other) && notCleared(short, a.why) === null && (!hasSpanish(a.test, short) || a.spanish === 1);
+    const isCleared = Boolean(a.by_other) && notCleared(short, a.no_rule === 1) === null && (!hasSpanish(a.test, short) || a.spanish === 1);
     g.items += 1;
     if (isCleared) g.cleared_counted += 1;
     g[a.verdict === null ? (failed ? "unread" : a.to_read ? "by_code" : "flawless") : a.verdict === "none" ? (failed && !isCleared ? "cleared" : "flawless") : a.verdict] += 1;
@@ -522,7 +520,7 @@ async function imported(db, body, by) {
     job: count(r.job, "job", { min: 1, max: 999 }), test: text(r.test, "form", { form: NAME }), model: text(r.model, "model", { form: NAME }),
     protocol: r.protocol ? text(r.protocol, "protocol", { form: NAME }) : "plain",
     ...Object.fromEntries(["flawless", "items", "misled", "missed", "form"].map((n) => [n, count(r[n], n)])),
-    basis: line(r, "basis"), gate: line(r, "gate"), file: line(r, "file"), cost: count(r.cost, "cost", { max: MOST_MONEY, or: null }), ms: count(r.ms, "ms", { or: null }),
+    cleared_counted: count(r.cleared_counted, "cleared", { or: null }), basis: line(r, "basis"), gate: line(r, "gate"), file: line(r, "file"), cost: count(r.cost, "cost", { max: MOST_MONEY, or: null }), ms: count(r.ms, "ms", { or: null }),
   }));
   const jobs = rows(body.jobs ?? [], "jobs").map((r) => ({ job: count(r.job, "job", { min: 1, max: 999 }), ...Object.fromEntries(["stage", "name", "what", "part", "covers", "tested"].map((n) => [n, line(r, n)])) }));
   const judged = rows(body.judged ?? [], "judged").map((r) => ({ job: count(r.job, "job", { min: 1, max: 999 }), model: text(r.model, "model", { form: NAME }), verdict: line(r, "verdict"), why: line(r, "why") }));
@@ -538,11 +536,11 @@ async function imported(db, body, by) {
       FROM json_each(?1) WHERE value ->> 'test' NOT IN (SELECT name FROM ai_test) ON CONFLICT DO NOTHING`).bind(f, by, at),
     db.prepare(`INSERT INTO ai_protocol (name, version, by, at) SELECT DISTINCT value ->> 'protocol', 1, ?2, ?3
       FROM json_each(?1) WHERE value ->> 'protocol' <> 'plain' AND value ->> 'protocol' NOT IN (SELECT name FROM ai_protocol) ON CONFLICT DO NOTHING`).bind(f, by, at),
-    db.prepare(`INSERT INTO ai_history (test, model, protocol, flawless, items, misled, missed, form, basis, gate, cost, ms, file, version, by, at)
+    db.prepare(`INSERT INTO ai_history (test, model, protocol, flawless, cleared_counted, items, misled, missed, form, basis, gate, cost, ms, file, version, by, at)
       SELECT value ->> 'test', value ->> 'model', COALESCE(value ->> 'protocol' || '@' || (SELECT MAX(version) FROM ai_protocol WHERE name = value ->> 'protocol'), 'plain'),
-        ${v("flawless", "items", "misled", "missed", "form", "basis", "gate", "cost", "ms", "file")},
+        ${v("flawless", "cleared_counted", "items", "misled", "missed", "form", "basis", "gate", "cost", "ms", "file")},
         CASE WHEN ?4 THEN (SELECT MAX(version) FROM ai_test WHERE name = value ->> 'test') END, ?2, ?3 FROM json_each(?1) WHERE true
-      ON CONFLICT (test, model, protocol) DO UPDATE SET flawless = excluded.flawless, items = excluded.items, misled = excluded.misled, missed = excluded.missed, form = excluded.form,
+      ON CONFLICT (test, model, protocol) DO UPDATE SET flawless = excluded.flawless, cleared_counted = excluded.cleared_counted, items = excluded.items, misled = excluded.misled, missed = excluded.missed, form = excluded.form,
         basis = excluded.basis, gate = excluded.gate, cost = excluded.cost, ms = excluded.ms, file = excluded.file, version = excluded.version, by = excluded.by, at = excluded.at`).bind(f, by, at, body.as_counted === true ? 1 : 0),
   ]);
   return { forms: forms.length, own: given.length - forms.length, jobs: jobs.length, judged: judged.length, models: models.length, counted: body.as_counted === true };
