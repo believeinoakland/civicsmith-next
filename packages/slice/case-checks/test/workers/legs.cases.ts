@@ -150,7 +150,9 @@ async function inspectedOn(
   kind = "inspection",
 ): Promise<string> {
   const passage = { document, extent: paragraph(0) };
-  const when = { value, precision: "day", zone: "America/Los_Angeles" };
+  const when = value.endsWith("Z")
+    ? { value: value.slice(0, -1), precision: "second", zone: "UTC" }
+    : { value, precision: "day", zone: "America/Los_Angeles" };
   const date = { passage, kind: "meeting", value: when, method: "read" };
   const { id } = await w.done("ann", holdEventFound, {
     ...{ kind, status: "scheduled", passage, date, directness: "direct" },
@@ -337,6 +339,23 @@ export const Cases = casesObject({
       );
       assert.ok(!wants(again).includes("readable materials"));
     },
+
+  // canon:exh7c2 — Every world date-time is held with its precision and its zone
+  "an event of an evening is told by its day in the team's zone, and not by the next day's elsewhere": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const port = await portOf(w);
+    const { document: code, norm } = await normOf(w, {});
+    const text = "The piers were inspected at 8:30 in the evening of November 20, 2026.";
+    const { document } = await capture(w, "https://port.example.gov/visit", text);
+    const duty = await dutyOf(w, port, norm);
+    await matched(w, duty, await inspectedOn(w, document, port, "2026-11-21T00:30:00Z"));
+    const { legs } = await legsOf(w, [await derivedOf(w, duty, "metBy")], [code, document]);
+    const { connection } = legs[0] as Leg<"connection">;
+    assert.equal(connection.to, "an inspection of 2026-11-20, concerning Port of Port Ellery");
+  },
 
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   "a standard that is sold goes along as the passages relied on where a duty rests on it, and no leg names it": async (

@@ -347,12 +347,12 @@ async function dutySaid(
   };
 }
 type When = NonNullable<ReturnType<typeof dateGiven>>;
+export const isTime = ({ precision, value }: When): boolean => precision !== "edtf" && value.includes("T");
 /** The day of an event as it is given, however exact that is, and a time by its day in the team's zone: an hour of the
  *  evening is held as one of the next day elsewhere. `null` where that day can't be told. */
 // canon:exh7c2 — Every world date-time is held with its precision and its zone
-function daySaid(making: Making, when: When): string | null {
-  const isTime = when.precision !== "edtf" && when.value.includes("T");
-  return isTime ? (daysGiven(when, zoneOf(making) ?? when.zone)?.first ?? null) : when.value;
+export function daySaid(making: Making, when: When): string | null {
+  return isTime(when) ? (daysGiven(when, zoneOf(making) ?? when.zone)?.first ?? null) : when.value;
 }
 /** An event by its kind, its day and the bodies it concerns, and never by a person, as the timeline tells one, and
  *  whether it was canceled or put off; `null` for one whose standing isn't known. */
