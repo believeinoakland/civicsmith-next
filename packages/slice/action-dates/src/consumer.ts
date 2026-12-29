@@ -53,8 +53,8 @@ function overForAll(whole: Eyes): (date: HeldClock, days: Days) => boolean {
   return (date, days) => endedOf(whole, date, days) !== null && endedOf(within(date.project), date, days) !== null;
 }
 /** The dates whose passing is still to be told, the first to pass first: open, with a day later than any told before,
- *  of an action that goes on, whose law hadn't ended before that day for all to see. What nobody can tell the day of
- *  passes at no instant. */
+ *  of an action that goes on, whose law hadn't ended before that day for all to see, which is asked only once the day is
+ *  over, since it is dear and may change till then. What nobody can tell the day of passes at no instant. */
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 export function* passing(state: State): Generator<Passing> {
   const eyes = new Eyes(state, state.given.whole());
@@ -69,7 +69,7 @@ export function* passing(state: State): Generator<Passing> {
   const isOver = overForAll(eyes);
   for (const one of running) {
     // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
-    if (goesOn(eyes, one.date.action) && !isOver(one.date, one.days)) yield one;
+    if (goesOn(eyes, one.date.action) && (one.over > state.instant() || !isOver(one.date, one.days))) yield one;
   }
 }
 /** When there is something to do, asked afresh of what is held: now, where a date has passed, or the profile says
