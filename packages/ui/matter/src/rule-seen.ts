@@ -22,6 +22,34 @@ export const ruleKey = ({ norm, portion }: Pick<Rule, "norm" | "portion">): stri
  *  told anywhere on the page: only that something is withheld, once. */
 // canon:m3nb22 — A count is a disclosure
 export const isWithheld = ({ shows }: Pick<Rule, "shows">): boolean => "none" in shows && shows.none === "withheld";
+/** Whether something recorded of a rule, such as harm or a cure, may be spoken of here: not where that rule's answers are
+ *  withheld, since that anything is recorded tells how it read. */
+// canon:m3nb22 — A count is a disclosure
+export const isTold = (
+  { norms }: Pick<Judged, "norms">,
+  { norm, portion }: { readonly norm: Rule["norm"] | null; readonly portion: Rule["portion"] },
+): boolean => norms.some((one) => norm !== null && ruleKey(one) === ruleKey({ norm, portion }) && !isWithheld(one));
+type Part = Extract<Rule["shows"], { readonly by: unknown }>["part"];
+/** The part of a rule that an outcome speaks of, none for all of it. */
+export const partOf = ({ shows }: Pick<Rule, "shows">): Part => ("by" in shows ? shows.part : null);
+const isShownOtherwise = (outcome: Rule["reads"]): boolean => outcome === "followed" || outcome === "asked_nothing";
+/** Whether what an outcome says of one part of a rule says it of another too: it is the same, or the first is all of it. */
+const covers = (later: Part, of: Part): boolean => later === null || later.key === (of?.key ?? null);
+/** Each part on which a rule wasn't followed and hasn't been shown since to have been, or to have asked nothing: an
+ *  outcome of another part says nothing of it. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export const partsNotFollowed = (rule: Pick<Rule, "had" | "reads" | "shows">): readonly Part[] =>
+  [...rule.had.toReversed(), { outcome: rule.reads, part: partOf(rule) }].reduce<readonly Part[]>(
+    (all, { outcome, part }) =>
+      isShownOtherwise(outcome)
+        ? all.filter((one) => !covers(part, one))
+        : outcome === "not_followed"
+          ? [...all, part]
+          : all,
+    [],
+  );
+/** Whether a later act that followed a rule on this part of it followed it on every part that wasn't. */
+export const followsAll = (rule: Rule, part: Part): boolean => partsNotFollowed(rule).every((one) => covers(part, one));
 /** What was worked out of a rule, `null` where no outcome is stated of it to the reader. */
 export const workedOut = ({ shows }: Rule) => ("none" in shows ? null : shows);
 /** How a question reads, `null` where that is withheld, as it is of each question of a rule that is. */

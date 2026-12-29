@@ -188,7 +188,6 @@ export const READ_AS: Readonly<
   "slice/action-keeping": {
     // What `slice/action` passes on is said under it.
     action: [
-      "ActionHeld",
       "ActionState",
       "BasisKept",
       "BasisShown",
@@ -200,10 +199,12 @@ export const READ_AS: Readonly<
       "Resolution",
       "SentStage",
       "StatementStands",
+      "ThanksFor",
       "VenueForOffice",
       "WhoseMove",
     ],
     "action-dates": ["ActionDeed", "ActionField", "DisclosureHeld"],
+    determinations: ["BreachShown"],
     refusal: [
       "ActionMoved",
       "AddresseeFixed",

@@ -23,6 +23,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { lookingAgain, removingWords, replacing } from "./again.ts";
 import { whyItHappened } from "./cause.ts";
+import { whatCameOfIt } from "./harm.ts";
 import { makingForm } from "./making.ts";
 import { fromSides, waitingComparisons } from "./making-from.ts";
 import { type Making, NOTHING_YET, projectIn } from "./making-seen.ts";
@@ -52,8 +53,9 @@ import {
   valueIn,
 } from "./parts.ts";
 import { publishedForm } from "./published-form.ts";
+import { whatTheTeamDoes } from "./pursued.ts";
 import { ruleShown } from "./rule.ts";
-import { isWithheld, ruleKey } from "./rule-seen.ts";
+import { isTold } from "./rule-seen.ts";
 import { actNamed, before, howItStands, outcomesInLine, restsShown, theActShown, whoSet } from "./standing.ts";
 
 // ---- an act being set beside its rules ----
@@ -133,10 +135,7 @@ function made(view: MatterView): View {
 // canon:m3nb22 — A count is a disclosure
 const effectOf = (view: MatterView, { judged }: Known): View =>
   state(harmOn(view), ({ harm: { addressed, parts } }) => {
-    const told = judged.norms.filter((one) => !isWithheld(one)).map(ruleKey);
-    const own = !judged.withheld
-      ? parts
-      : parts.filter(({ norm, portion }) => norm !== null && told.includes(ruleKey({ norm, portion })));
+    const own = parts.filter((part) => isTold(judged, part));
     return sentences(
       own.length === 0
         ? said(codeWord("breach-effects", "none_recorded"))
@@ -178,6 +177,8 @@ function shown(view: MatterView, known: Known): View {
     theActShown(view, known),
     restsShown(known),
     whyItHappened(view, known, mayAct),
+    whatCameOfIt(view, known, takesPart),
+    whatTheTeamDoes(view, known, takesPart),
     publishedForm(known, effectOf(view, known)),
     before(known),
     takesPart ? removingWords(view, known) : null,

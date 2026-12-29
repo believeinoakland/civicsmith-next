@@ -1585,7 +1585,7 @@ export const REFUSALS = {
     "Cite what somebody else said, did or recorded. Without that, you may still tell the order of events.",
   ],
   nothing_to_carry: [
-    "This is nothing that a case may state now: a later record took its place, it isn't said to be put right, or the breach it is of is no longer found.",
+    "This is nothing that a case may state now: a later record took its place, it isn't said to be put right, or the evidence no longer shows that the rule wasn't followed.",
     "Look at it as it now stands. If the rule is kept now, record what changed for the better, and carry that.",
   ],
   own_acts_unreadable: [
@@ -1604,12 +1604,12 @@ export const REFUSALS = {
   ],
   consequence_unknown: ["There is no such record of harm that you can see.", "Go back to the determination."],
   cure_stands: [
-    "This breach has a cure already, and it still stands.",
+    "Something is linked already as what put this right, and that still stands.",
     "End that link first, if it was made in error.",
   ],
   cure_unknown: [
     "There is no such cure that you can see, or its link was ended already.",
-    "Go back to the determination of the breach.",
+    "Go back to the determination it was linked to.",
   ],
   denominator_missing: [
     "This calculation doesn't say what it is out of, so it doesn't show how often a rule was kept.",
@@ -1636,9 +1636,9 @@ export const REFUSALS = {
     "Something that this rests on is withheld from you, so you aren't told all of what the evidence shows here.",
     "Ask somebody on the project who may see it to do this.",
   ],
-  already_escalated: ["This breach is being escalated already.", "Open that escalation, and go on there."],
+  already_escalated: ["This is being escalated already.", "Open that escalation, and go on there."],
   breach_ended: [
-    "The escalation of this breach has ended for good.",
+    "The escalation of this has ended for good.",
     "If the office acts so again, record a determination of that act, and escalate that one. If the evidence on this act has changed, make a new determination in this one's place first.",
   ],
   escalation_over: [
@@ -1650,7 +1650,7 @@ export const REFUSALS = {
     "Actions are attached while you notify the office, use legal tools, or seek political accountability.",
   ],
   not_of_this_breach: [
-    "This action doesn't rest on the determination of this breach, or it only asks for records or comment, or thanks.",
+    "This action doesn't rest on the determination that is escalated here, or it only asks for records or comment, or thanks.",
     "Have the action rest on that determination first, or choose another. It need not carry Civicsmith's statement.",
   ],
   already_attached: ["This action is attached already.", "Open the escalation that has it."],
@@ -1700,16 +1700,16 @@ export const REFUSALS = {
     "Only an open one is suspended, only a suspended one resumed, and only a stopped one reopened.",
   ],
   compliance_not_restored: [
-    "Not every breach this is about is shown to be put right, or none is: where the evidence shows that there never was a breach, nothing was put right.",
-    "Link what cured each breach: a later act by which the office followed the rule, or its own document that shows the act undone. Where the evidence shows no breach at all, end it as no breach.",
+    "Not all that this is about is shown to be put right, or none of it is: where the evidence shows no breach, nothing was put right.",
+    "Link what put each act right: a later act by which the office followed the rule, or its own document that shows the act undone. Where the evidence shows no breach at all, end it as no breach.",
   ],
   consequences_not_addressed: [
-    "What the breach did isn't all put right, or nothing is recorded of it.",
-    "Say of each part how it was put right. If the breach did no harm, record a part that says so.",
+    "What came of this isn't all put right, or nothing is recorded of it.",
+    "Say of each part how it was put right. If no harm came of it, record a part that says so.",
   ],
   breach_not_cleared: [
-    "The evidence doesn't show that there was no breach: one of these rules reads otherwise than followed, or than asking nothing of this act, or doesn't read so on every part of it that was broken; or that changed so lately that its history doesn't tell it yet; or the latest determination doesn't stand.",
-    "Bring what is missing to the rule's questions, or look at the determination again. If a rule came to read otherwise just now, try again tomorrow. If its questions don't ask any more about a part that was broken, you can stop pursuing it. A breach that was cured was one, and ends as put right.",
+    "The evidence doesn't show that there was no breach: one of these rules reads otherwise than followed, or than asking nothing of this act, or doesn't read so on every part of it that wasn't followed; or that changed so lately that its history doesn't tell it yet; or the latest determination doesn't stand.",
+    "Bring what is missing to the rule's questions, or look at the determination again. If a rule came to read otherwise just now, try again tomorrow. If its questions don't ask any more about a part that wasn't followed, you can stop pursuing it. What was put right since ends as put right, and not as no breach.",
   ],
   findings_missing: ["No finding is named for this to rest on.", "Choose at least one."],
   norm_not_in_force: [
@@ -1718,11 +1718,11 @@ export const REFUSALS = {
   ],
   norms_malformed: ["No rule is named, or the same one twice.", "Name each rule once."],
   not_a_breach: [
-    "The evidence doesn't show here that this act broke that rule, so nothing is recorded as done by it.",
+    "The evidence doesn't show here that this act didn't follow that rule, so nothing is recorded as done by it.",
     "Choose a rule that wasn't followed. If harm was recorded before, and the evidence now shows that the rule was followed or asked nothing here, on all of it that had not been followed, say of that harm that it measured zero.",
   ],
   not_a_cure: [
-    "What you chose doesn't show that this breach was put right.",
+    "What you chose doesn't show that this was put right.",
     "Choose the determination of a later act by which the same office followed the same rule; if the dates don't say which act came first, say so between the two events. Or choose the passage of the office's own document that shows the act undone; first record from that document who wrote, sent or signed it, and on what day.",
   ],
   person_not_named: [
@@ -4228,8 +4228,8 @@ export const OWNERS_REFUSALS = {
       "Read the escalation again, and choose among the replies that wait.",
     ],
     not_a_breach: [
-      "This determination finds no rule broken, so there is nothing to escalate.",
-      "Open the determination to see what it finds.",
+      "The evidence shows of no rule here that it wasn't followed, so there is nothing to escalate.",
+      "Open the determination to see what the evidence shows.",
     ],
   },
   assistant: {
