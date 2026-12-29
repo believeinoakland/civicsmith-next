@@ -174,7 +174,7 @@ export type Wanted =
   | { readonly want: "photo_check"; readonly document: Id<string> }
   /** No member looked through the document for a person's home address or telephone number, as it stands, for this case
    *  (`checkHomeDetails` of `slice/case-evidence`). */
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   | { readonly want: "home_details_check"; readonly document: Id<string> }
   /** Civicsmith can't tell whether a standard that is sold stands in this file, whose words aren't all read, or which has
    *  others in it, or may: of an archive, a file there. It may be one published in an earlier edition or on the docket,
@@ -626,7 +626,7 @@ export type CaseNotice =
    *  the whole to anyone; and whether an edition already published states the document's own fingerprint unsealed, by
    *  which what is covered may be found by trying. */
   // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   | {
       readonly notice: "covered";
       readonly document: Id<string>;

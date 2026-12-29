@@ -82,7 +82,7 @@ export const registerListRegisterKind = vocabulary<Codes<RegisterList.RegisterKi
 });
 
 /** What a column holds, or why it is left out; and of a number, which kind it is. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const registerListColumn = vocabulary<
   Codes<
     | RegisterList.ColumnLeftOut

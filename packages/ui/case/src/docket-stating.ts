@@ -310,7 +310,7 @@ function fromOutside(view: DocketView, preset: Preset, kind: FilingKind): readon
 }
 
 /** What a document of the team's own prints of where a person lives, by the member's reading. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const printedField = (view: DocketView, preset: Preset): View =>
   pick(view, preset, "printed", {
     label: "screen.docket.printed",

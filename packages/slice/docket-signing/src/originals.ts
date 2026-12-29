@@ -71,7 +71,7 @@ const STARTS = /(?<![\p{L}\p{N}@._-])[\p{L}\p{N}]|https?:/giu;
 /** Whether an entry that carries a file of a document points to a fuller original: by an address in where it came from, or
  *  by its copy in a public archive. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export function pointsToOriginal(
   state: State,
   ctx: CallContext,

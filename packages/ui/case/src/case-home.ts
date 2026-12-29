@@ -103,7 +103,7 @@ export function lookThrough(view: CaseView, document: string, from: Looking["fro
 }
 
 /** What was found, for the member to say which of it is no person's: all of it is covered until they do. */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 function found(shown: Shown, name: string, may: boolean): View {
   const all = shown.found;

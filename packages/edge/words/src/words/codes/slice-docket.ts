@@ -147,7 +147,7 @@ export const docketHomeDetails = vocabulary<Codes<Docket.HomeDetails>>()({
 
 /** What a document that the team itself adds to a docket prints. A file cut from a redacted archive, in which nothing is
  *  left to cover, is one with none, and not one with parts covered. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const docketHomeDetailsPrinted = vocabulary<Codes<At<Docket.HomeDetailsPrinted, "is">>>()({
   none: "Nobody's home address or personal phone number stands in it (an office's is fine), and it is no list of private persons by race, sex, age or the like. Choose this too for a file taken from a redacted archive, if none is left in it.",
   covered:

@@ -594,7 +594,7 @@ function wordsIn(body: EntryBody): readonly (readonly [C.ContactTold["in"], stri
   ];
 }
 /** Where an entry's words read as a telephone number or a street address, whosever it is. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 function contactsIn(state: State, body: EntryBody): C.EntryTold["contacts"] {
   const finder = contactFinder(state.given.jurisdiction().view);
   const found = wordsIn(body).flatMap(([where, words]) =>

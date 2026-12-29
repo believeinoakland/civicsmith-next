@@ -123,7 +123,7 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   "a document of the owner's own waits until somebody has looked for a home in it": async (state, env) => {
     const w = await world(state, env);
     const { case: of } = await published(w);

@@ -88,7 +88,7 @@ function readied(view: CaseView): View | null {
   );
 }
 
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 export function documents(view: CaseView, draft: Draft): View {
   const all = evidenceOf(view)?.materials ?? null;
   const may = mayWrite(view, draft);

@@ -53,3 +53,13 @@ With the draft (`slice/case-drafts`): one entry a kind, with the reason, who and
 | `edge/words`, `ui/case`, `ui/published` | the question, the reasons, the page |
 
 **When.** Best with parts 2b and 3a, which open the same packages; the paper is on the branch of 1208, `docs/engineering/slices/contracts/case-people-answers.md`, whose §1, §4 and §5 say that the race stays. A calculation over a covered column can't be made again by a reader (part 3b); no such figure is published, so nothing is lost.
+
+## Must act
+
+- `intake/capture` Arrived -> none: each arrival says too whether its address was cut back.
+- `slice/renditions` Carried, carry -> none: `private_list` is a new way to travel, taken by all who read it.
+- `slice/case-evidence` checkHomeDetails, CoversHere, DetailStands, HomeDetailsShown -> none: the look asks of a document that wasn't public where anybody can get it, or whether it lists private persons.
+- `slice/case-facts` Travels -> none: a case may state `private_list`.
+- `slice/case-judging` DocumentCheck, RecordCheck -> none: `private_list_told` is a new check, and what a public document prints is no fault of `home_detail_told`.
+- `slice/case-check-forms` CaseNotice, CHECKED -> none: `public_by_word` is a new notice.
+- `slice/docket` HomeDetailsPrinted, PlacingBar -> none: `private_list` is a new answer and a new bar.

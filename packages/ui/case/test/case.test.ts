@@ -263,7 +263,7 @@ test("a document nothing confirms is asked for again before an owner can rely on
   assert.ok(after.acts.includes("acknowledge_for_case") && !after.says("screen.case.ready-first"));
 });
 
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 test("what was found of where a person lives says that it stays covered, and what can't be covered by itself says so", () => {
   const want = { want: "home_details_check", document: "INFO-1" };
   const looking = {

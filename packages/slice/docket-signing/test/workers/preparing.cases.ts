@@ -49,7 +49,7 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
   "an owner is told which of their words read as a number or a street, and whom they may name": async (state, env) => {
     const w = await world(state, env);
