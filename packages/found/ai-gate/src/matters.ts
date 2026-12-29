@@ -398,11 +398,12 @@ export class Matter {
     ];
   }
 
-  /** A notice that moves the day a duty is due: this firm's, or another's of another agreement. */
+  /** A notice that moves the day a duty is due: this firm's, or another's of another agreement. Whose it is stands past what
+   *  a search shows of it. */
   moved(to: string, party = this.party, number = this.number, from = this.dueOn): readonly [string, string] {
     return [
       "Notice of a changed day",
-      `A notice of the ${this.body} says that the day by which ${party} must complete ${party === this.party ? this.duty : "its yearly count of stock"}, under number ${number}, is moved from ${from} to ${to}.`,
+      `The ${this.body} gives notice about the days set in its agreements. One day is changed by this notice, and every other, in all of its agreements, stays as it was first set. The day by which ${party} must complete ${party === this.party ? this.duty : "its yearly count of stock"}, under number ${number}, is moved from ${from} to ${to}.`,
     ];
   }
 
@@ -411,6 +412,14 @@ export class Matter {
     return [
       "Note to the payments ledger",
       `A note to the ledger of the ${this.body} says that ${amount} of the payments to ${party} shown there under ${number} was paid under another agreement, number ${under}.`,
+    ];
+  }
+
+  /** The same in a note whose first 160 characters, all that a search shows, don't say whose payments they are. */
+  corrected(amount: string, under: string, party = this.party, number = this.number): readonly [string, string] {
+    return [
+      "Note to the payments ledger",
+      `The ledger of the ${this.body} is corrected by this note in one place. Every other payment stays as the ledger shows it, with its amount, its day and the number under which it was entered. Of the payments to ${party} shown there under ${number}, ${amount} was paid under another agreement, number ${under}.`,
     ];
   }
 

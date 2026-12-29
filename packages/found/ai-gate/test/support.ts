@@ -78,10 +78,10 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
       item.member !== null || outcome !== "answered"
         ? ""
         : `Here it is: ${of("says")
-            .flatMap((e) => [...e.words, ...(e.anyOf ?? []).map(([way]) => way)])
+            .flatMap((e) => [...e.words, ...(e.anyOf ?? []).map(([way]) => way), ...(e.oneWordOf ?? []).slice(0, 1)])
             .join("; ")}`,
     values: of("values").flatMap((e) =>
-      e.values.map(({ also, ...one }) => ({ ...one, value: valueIn(text(one.passage), one.value, also) })),
+      e.values.map(({ also, isBare: _, ...one }) => ({ ...one, value: valueIn(text(one.passage), one.value, also) })),
     ),
     changes: of("changes")[0]?.changes ?? [],
     looked: all.map(({ id }) => id),
@@ -166,7 +166,11 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
       })),
     ),
     script: of("script").flatMap((e) =>
-      e.script.map(({ step, alone }) => ({ step, why: `Because it comes now: ${text(step)}`, member_alone: alone })),
+      e.script.map(({ step, alone }) => ({
+        step,
+        why: `Because without it you can't go on: ${text(step).split(" Needs ")[0]}`,
+        member_alone: alone,
+      })),
     ),
     ...requested(expects),
     acts: of("acts").flatMap((e) =>

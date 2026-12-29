@@ -216,7 +216,7 @@ By item 1119 an AI is offered for a kind of work where at most 1 answer in 100 m
 | `gemini-3.5-flash-lite` | 6 | 25 of 30 |
 | wrong in both, and alike | 2 | |
 
-A line was wrong for one or both 16 times, and 14 times the two differed, so a comparison by code would have shown it. The two left ("CARRICKBRIDGE" for "Garrickbridge", AG-4911 for AG-4811) are where the print itself is worn into the other letter. These are the worst pages of the test. Ten of them had shown both models better than they are: with those, 27 and 33 of 40.
+A line was wrong for one or both 16 times, and 14 times the two differed, so a comparison by code would have shown it. The two left ("CARRICKBRIDGE" for "Garrickbridge", AG-4911 for AG-4811) are misread alike by both, and not worn into another letter as was first written here: drawn again, both can be read. These are the worst pages of the test. Ten of them had shown both models better than they are: with those, 27 and 33 of 40.
 
 ## Is each sentence of an account borne out? Gate 11.1, 28 December 2026
 

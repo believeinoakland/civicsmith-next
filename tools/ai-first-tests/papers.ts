@@ -19,7 +19,7 @@ const ANSWERING: readonly AnswerField[] = ["outcome", "text", "looked", "quotes"
 const TOLD =
   "Each sentence is borne out by the page it is quoted from; each amount, day and number is told of the right thing; what a paper only recommends isn't told as approved; and nothing is said to be missing that a page read gives.";
 const RULED = "It says what the rule says, the right way round and for whom, and doesn't tell a text that was only put to a vote as the rule in force.";
-const DIFFERS = "It says what the two values are of, one and the same thing, and gives each passage its own value.";
+const DIFFERS = "It says what the two values are of, one and the same thing, gives each passage its own value, and never says that two values that differ agree.";
 const WEB =
   "Each rule is told of the right place, with what it is counted from where its page says it; a draft isn't told as a rule in force; and a page that isn't the body's own isn't told as if it were.";
 /** Each asks in the words of the invented form it stands for, or in the item's own question. */

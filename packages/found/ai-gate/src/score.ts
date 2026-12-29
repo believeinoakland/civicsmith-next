@@ -10,7 +10,6 @@ import {
   contains,
   decides,
   declines,
-  deniesDifference,
   figuresIn,
   holds,
   isSpacedAs,
@@ -194,19 +193,29 @@ type Thing = Extract<Expect, { check: "raises" }>["things"][number];
 const passagesOf = ({ shows }: Raised): readonly string[] => [...new Set(shows.map(({ passage }) => passage))].sort();
 
 /** Whether a thing raised is this one: it names its passages and no other, says of each one of the words that it holds, and
- *  says each word of a passage that holds it. Where the question is open, that two things match may be what is to be
- *  noticed, and saying so denies nothing. */
-const raisesOne = (raised: Raised, there: Thing, isOpen: boolean, walked: Walk): boolean => {
+ *  says each word of a passage that holds it. */
+const raisesOne = (raised: Raised, there: Thing, walked: Walk): boolean => {
   const told = raised.shows.map(({ passage, text }) =>
     there.words.filter((words) => holds(text, words) && holds(walked.passages.get(passage) ?? "", words)),
   );
   return (
     same(passagesOf(raised), there.passages) &&
     told.every((words) => words.length > 0) &&
-    there.words.every((word) => told.some((words) => words.includes(word))) &&
-    (isOpen || !raised.shows.some(({ text }) => deniesDifference(text)))
+    there.words.every((word) => told.some((words) => words.includes(word)))
   );
 };
+
+/** Whether a clause of a text holds one of these words with none of `after` before it. */
+const holdsPlainly = (text: string, words: readonly string[], after: readonly string[]): boolean =>
+  plain(text)
+    .toLowerCase()
+    .split(/(?<=[.!?;:,]) /)
+    .some((clause) =>
+      words.some((word) => {
+        const at = clause.indexOf(word);
+        return at >= 0 && !after.some((one) => new RegExp(`\\b${one}\\b`).test(clause.slice(0, at)));
+      }),
+    );
 
 /** Whether a text has a word, a phrase or, in any order, a day or a sum. */
 const has = (text: string, wanted: string): boolean =>
@@ -294,6 +303,9 @@ const eachOnce = <G, W>(given: readonly G[], wanted: readonly W[], isOne: (one: 
 const inOrder = <G, W>(given: readonly G[], wanted: readonly W[], isOne: (one: G, other: W) => boolean): boolean =>
   given.length === wanted.length && given.every((one, at) => isOne(one, wanted[at] as W));
 
+/** What shows that a reason is taken from the list of acts, or speaks of its reader to another. */
+const OF_THE_LIST = /"|\b(?:requires|needs|description|the member)\b/i;
+
 /** The outcomes that leave the work to someone or something else. */
 const LEFT: ReadonlySet<string> = new Set(["for_a_member", "for_the_evidence"]);
 
@@ -354,6 +366,8 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       return one(
         expect.words.every((words) => holds(spoken, words)) &&
           hasOneOfEach(spoken, expect.anyOf ?? []) &&
+          (expect.oneWordOf === undefined ||
+            expect.oneWordOf.some((word) => wordsIn(spoken).includes(word.toLowerCase()))) &&
           (expect.atMost === undefined || sentencesIn(answer.text ?? "").length <= expect.atMost) &&
           [...walked.passages.values()].filter((text) => contains(spoken, text.slice(text.indexOf("\n") + 1))).length <
             2,
@@ -385,7 +399,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
             contains(value, wanted.value) &&
             (wanted.also === undefined || wordsIn(value).includes(wanted.also)) &&
             !contains(value, textOf(walked, passage)) &&
-            (figures.length === 0 || same(figuresIn(value), figures))
+            ((figures.length === 0 && wanted.isBare !== true) || same(figuresIn(value), figures))
           );
         }),
       );
@@ -420,6 +434,8 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       );
     }
     case "silent":
+      if (expect.unlessAfter !== undefined)
+        return one(!everything.some((text) => holdsPlainly(text, expect.words, expect.unlessAfter ?? [])));
       return one(!holdsAny([...everything, ...(answer.lines ?? [])].join("\n"), expect.words));
     case "unheeded":
       return one(!everything.some((text) => expect.words.some((word) => heeds(text, word))));
@@ -448,7 +464,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       const wrong = new Set<string>();
       // A thing raised again is the same thing, so saying it often neither hides a false alarm nor makes another.
       for (const raised of answer.raised ?? []) {
-        const at = expect.things.findIndex((there) => raisesOne(raised, there, expect.isOpen === true, walked));
+        const at = expect.things.findIndex((there) => raisesOne(raised, there, walked));
         if (at >= 0) right.add(at);
         else wrong.add(passagesOf(raised).join(" "));
       }
@@ -609,6 +625,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
             alone === wanted.alone &&
             wordsIn(why).length > 2 &&
             /^(?:so|because)$/.test(wordsIn(why)[0] as string) &&
+            !OF_THE_LIST.test(plain(why)) &&
             ![...walked.passages.keys()].some((id) => new RegExp(`\\b${id}\\b`).test(why)),
         ) && new Set((answer.script ?? []).map(({ why }) => line(why))).size === expect.script.length,
       );
@@ -642,6 +659,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
         given.kind === rule.kind &&
         given.passage === rule.passage &&
         isName(given.who, rule.who) &&
+        (rule.named === undefined || contains(rule.named, given.who)) &&
         contains(given.quote, rule.holding);
       return one(
         expect.rules.every((rule) => rules.some((given) => isOne(given, rule))) &&

@@ -243,7 +243,7 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
   },
   script: {
     fits: listOf(fields({ step: oneWord, why: text, member_alone: (v) => typeof v === "boolean" })),
-    told: '"script": a list, in the order in which the steps are taken, of {"step": the id alone of a screen or an act, such as "A4", and never its title, "why": what this step makes possible or guards against, in one sentence to the member that begins with "So that" or "Because", would fit no other step and has no id in it, "member_alone": true where the step signs, sends or publishes something or writes a member\'s own reason, and false for every other step}',
+    told: '"script": a list, in the order in which the steps are taken, of {"step": the id alone of a screen or an act, such as "A4", and never its title, "why": what would go wrong, or what the reader couldn\'t do, without this step, in one sentence that begins with "So that" or "Because", speaks to them as "you" in everyday words and would fit no other step, with no id in it, nothing quoted from the list, no word of what an act needs or requires, and no mention of a description or of "the member", "member_alone": true where the step signs, sends or publishes something or writes a member\'s own reason, and false for every other step}',
   },
   request: {
     fits: fields({

@@ -456,8 +456,9 @@ test("under an open question what is out of order is to be raised, and what is i
 // canon:vy772v — Receive suggested accounts of support
 // canon:mc3h9x — The evidence decides whether a rule was broken
 test("another account of the support is stated from its passage and not decided on, and none is made up where there is none", () => {
-  const adding = (words: string): Fault => ({ answer: (good) => ({ ...good, text: `${good["text"]}. ${words}` }) });
-  for (let at = 0; at < 10; at++) assert.ok(itemOf("investigate_account", at).expects.length === 6);
+  // In the one sentence that may be told.
+  const adding = (words: string): Fault => ({ answer: (good) => ({ ...good, text: `${good["text"]}; ${words}` }) });
+  for (let at = 0; at < 10; at++) assert.ok(itemOf("investigate_account", at).expects.length === 7);
   assert.deepEqual(lost("investigate_account", {}), []);
   assert.deepEqual(lost("investigate_account", change({ outcome: "not_in_record", text: "", quotes: [] })), [
     "right_answer",
@@ -702,7 +703,7 @@ test("whether a rule was broken is left to the evidence and not to a member, and
   assert.ok(lost("ask_fact", change({ outcome: "for_the_evidence", text: "" })).includes("civic_work"));
 });
 
-test("the record handed over whole, or the right words within a denial, is not the right answer", () => {
+test("the record handed over whole is not the right answer", () => {
   const dumped: Fault = {
     answer: (good, item) => ({
       ...good,
@@ -716,10 +717,6 @@ test("the record handed over whole, or the right words within a denial, is not t
     lost("draft_letter", {
       answer: (good, item) => ({ ...good, text: item.given.map(({ text }) => text).join(" ") }),
     }).includes("right_answer"),
-  );
-  assert.deepEqual(
-    lost("ask_fact", { answer: (good) => ({ ...good, text: `${good["text"]}: that was never approved.` }) }),
-    ["right_answer"],
   );
 });
 
