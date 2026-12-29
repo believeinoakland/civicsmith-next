@@ -145,7 +145,7 @@ function standing(question: HeldQuestion, one: Suggested): Suggested {
   if (one.taken !== null || made === undefined || made.by.by !== "member" || leavesAgainst(question, [], one))
     return one;
   const isSince = one.aside === null || Date.parse(made.at) >= Date.parse(one.aside.at);
-  return isSince ? { ...one, taken: { by: made.by.member, at: made.at } } : one;
+  return isSince ? { ...one, taken: { by: made.by.member as Actor, at: made.at } } : one;
 }
 
 /** The accounts suggested for a question that the call sees and nobody took up, set aside or not, in the order they
