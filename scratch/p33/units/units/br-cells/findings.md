@@ -10,3 +10,5 @@ Mended:
 Looked at and sound: comments, validation lists, names, conditional formats, external caches, sheet views (all searched as hidden parts for the whole passage and four words together), pivot caches (refused), filters (gone).
 The two changed cases of covering.cases.ts: right. The first marks A2 whole since the found place is now part of it; the second's new reading, "Jane [mark] or evenings 5550199", is what vdyj3p asks.
 Words for whole_cells: changed, since results of formulas are among them.
+State at the close of Port #33: branch claude/br-cells pushed at 7221ca3ee, working tree clean, origin/main (0878f6aee) and claude/br-after-x (4dffc8db5) in. `pnpm check packages/found/redaction` passed on 7221ca3ee. My mends are one commit, 23086b99a, read by nobody but me: a reader begins with found/redaction src/formulas.ts, then tellingOf/withoutCells in cells.ts, `together` in words.ts, standingAt in slice/renditions src/covering.ts.
+Of the formula leak nothing known is left. What is given up for it: see left.md (structured references).
