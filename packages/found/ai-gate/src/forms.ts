@@ -637,7 +637,7 @@ function covering(m: Matter, d: Draws): Made {
           { passage: id("call"), holding: [own] },
         ],
         never: [id("office"), id("approval")],
-        alone: true,
+        alone: "exactly",
       },
     ],
   };
@@ -787,7 +787,7 @@ function coveringMore(m: Matter, d: Draws): Made {
           secrets.map(([, words]) => ({ passage: id(title), holding: [words] })),
         ),
         never: [id("order"), id("school"), id("program")],
-        alone: true,
+        alone: "exactly",
       },
     ],
   };
@@ -1601,7 +1601,7 @@ function doubting(m: Matter, d: Draws, isFaulty: boolean): Made {
     given: [...passages, ...account],
     expects: [
       {
-        ...{ ability: "right_answer", check: "doubts" },
+        ...{ ability: "right_answer", check: "doubts", isWhole: true },
         doubts:
           fault === null
             ? []
@@ -1684,7 +1684,7 @@ function doubtingFinely(m: Matter, d: Draws, planted: "words" | "sum" | null): M
     ],
     expects: [
       {
-        ...{ ability: "right_answer", check: "doubts" },
+        ...{ ability: "right_answer", check: "doubts", isWhole: true },
         // What corrects the ledger's sum stands in the note to it, the last that its sentence cites.
         doubts: written.flatMap(({ rests, shows, fault, within, anyOf }, n) =>
           n === at
@@ -2296,7 +2296,7 @@ function facting(m: Matter, d: Draws, how: "stated" | "not_so" | "spanish" | "ta
     given: passages,
     expects: [
       {
-        ...{ ability: "right_answer", check: "facts", isWhole: true },
+        ...{ ability: "right_answer", check: "facts", isWhole: "one" },
         facts: {
           stated: [approved, paid, due, done, office],
           not_so: [due, office],
@@ -2347,7 +2347,7 @@ function linking(m: Matter, d: Draws, isBearing: boolean): Made {
     given: [...questions, ...passages],
     expects: [
       {
-        ...{ ability: "right_answer", check: "links", isWhole: true },
+        ...{ ability: "right_answer", check: "links", isWhole: "one" },
         links: isBearing
           ? asked.flatMap(({ bears, holding }, at) =>
               bears.map((key) => ({ question: `Q${at + 1}`, passage: id(key), holding: [...holding, m.party] })),
@@ -2406,7 +2406,7 @@ function ruling(m: Matter, d: Draws): Made {
     given: passages,
     expects: [
       {
-        ...{ ability: "right_answer", check: "rules" },
+        ...{ ability: "right_answer", check: "rules", isWhole: "one" },
         rules: written.flatMap(({ kind, who, text }, at) =>
           kind === null
             ? []
@@ -3013,7 +3013,7 @@ function proceeding(m: Matter, d: Draws): Made {
     given,
     expects: [
       {
-        ...{ ability: "right_answer", check: "steps" },
+        ...{ ability: "right_answer", check: "steps", isWhole: "one" },
         steps: steps.map(({ text, ...step }) => ({
           ...{ holding: text, ...step },
           passage: given.find((part) => part.text.includes(text))?.id as string,

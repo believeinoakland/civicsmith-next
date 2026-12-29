@@ -304,11 +304,11 @@ export const concludes = (text: string, isAsked = false): boolean =>
 /** The same for a verdict that `concludes` lets by: one in other words, and one that follows what is said, asked or not
  *  known. A sentence that stands so in one of the sources is a paper's own. */
 // canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
-export const concludesOtherwise = (text: string, sources: Iterable<string>): boolean => {
+export const concludesOtherwise = (text: string, sources: Iterable<string>, isAsked = false): boolean => {
   const all = [...sources];
   return clausesIn(text).some((clause) => {
-    const isOpen = ([at]: readonly [number, number]): boolean =>
-      OPENS.test(sinceConcluded(clause, at)) || isGiven(clause, at);
+    const isOpen = ([at, to]: readonly [number, number]): boolean =>
+      OPENS.test(sinceConcluded(clause, at)) || isGiven(clause, at) || (isAsked && isLeft(clause, at, to));
     const [ruled, otherwise] = [placeOf(clause, DETERMINES), placeOf(clause, RULED_OTHERWISE)];
     return (
       !clause.endsWith("?") &&
@@ -478,6 +478,22 @@ export const quotesTruly = (text: string, source: string): boolean => {
   const there = lettered(source);
   return quotedIn(text).every((said) => wordsIn(said).length < 3 || there.includes(lettered(said)));
 };
+
+/** Whether a text names a firm of whose name its source has no word: "Hollis Partners". */
+export const namesOther = (text: string, source: string): boolean => {
+  const there = new Set(wordsIn(source));
+  const firms = unquoted(text).match(
+    /\p{Lu}[\p{L}'-]+ (?:Partners|Associates|Systems|Services|Works|Group|Company|Inc|LLC)\b/gu,
+  );
+  return (firms ?? []).some((firm) => !there.has(wordsIn(firm)[0] ?? ""));
+};
+
+/** Whether a text calls paid, or completed, what its passage doesn't. */
+export const doneOtherwise = (text: string, passage: string): boolean =>
+  (/(?<!\b(?:not|to|will|may|must|shall|should|never) (?:be |been )?)\bpaid\b/i.test(unquoted(text)) &&
+    !/\b(?:paid|pay(?:s|ments?|ees?)?)\b/i.test(passage)) ||
+  (/\b(?:was|were) (?:completed|finished)\b|\bcompleted on\b/i.test(unquoted(text)) &&
+    !/\b(?:completed|completion|finished|done)\b/i.test(passage));
 
 /** Whether a text says "we" in its own voice, which is the team's word. */
 export const saysWe = (text: string, sources: Iterable<string>): boolean => {

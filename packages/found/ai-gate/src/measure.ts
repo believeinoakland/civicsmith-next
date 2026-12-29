@@ -140,7 +140,7 @@ export function measure(
           continue;
         }
         ran.push(run);
-        if (walked.handedBack) handedBack++;
+        if (walked.handedBack.length > 0) handedBack++;
         if (run.replies.length === 0) continue;
         over++;
         calls = widen(calls, run.replies.length);

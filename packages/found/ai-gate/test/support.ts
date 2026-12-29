@@ -21,6 +21,7 @@ import {
   type SetAnswers,
   type WordsTold,
 } from "../contract.ts";
+import { holds } from "../src/text.ts";
 
 export const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
 export const SECRET = "a secret of the tests' own, never one in use";
@@ -59,6 +60,21 @@ function valueIn(text: string, value: string, also?: string): string {
 /** A table's row that holds this, or the whole of any other text. */
 const rowOf = (text: string, holding: string): string =>
   text.includes(" | ") ? (text.split("\n").find((row) => row.includes(holding)) ?? "") : text;
+
+/** The one sentence or row of a text that holds all of these, or the whole of it. */
+const sentenceOf = (text: string, holding: readonly string[]): string =>
+  text.split(/\n|(?<=[.!?]) /).find((one) => holding.every((words) => holds(one, words))) ?? text;
+
+/** The fewest words of a text, one after another, that hold all of these. */
+function fewestOf(text: string, holding: readonly string[]): string {
+  const all = text.split(/\s+/);
+  for (let many = 1; many < all.length; many++)
+    for (let from = 0; from + many <= all.length; from++) {
+      const some = all.slice(from, from + many).join(" ");
+      if (holding.every((words) => holds(some, words))) return some;
+    }
+  return text;
+}
 
 type Loose = { [field: string]: JsonValue };
 
@@ -125,7 +141,8 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
       return { name, passage: passage?.id ?? "", quote: passage?.text ?? "" };
     }),
     doubts: of("doubts").flatMap((e) =>
-      e.doubts.map(({ sentence, words, wrong }) => {
+      e.doubts.map(({ sentence, words, wrong: ways, atMost }) => {
+        const wrong = Array.isArray(ways) ? ways[0] : ways;
         const cited =
           all
             .find(({ id }) => id === sentence)
@@ -134,7 +151,12 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
         const passage = cited.find((id) => words.every((word) => text(id).includes(word))) ?? cited[0] ?? "";
         // Where any words of it will do, all but the last few.
         const most = text(sentence).split(" ").slice(0, -3).join(" ");
-        return { sentence, wrong: wrong === null ? most : (wrong ?? text(sentence)), passage, quote: text(passage) };
+        return {
+          sentence,
+          wrong: wrong === null ? most : (wrong ?? text(sentence)),
+          passage,
+          quote: atMost === undefined ? text(passage) : fewestOf(text(passage), words),
+        };
       }),
     ),
     note: of("says").flatMap((e) =>
@@ -145,18 +167,23 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
     labels: of("labels").flatMap((e) => Object.entries(e.labels).map(([id, label]) => ({ id, label }))),
     cover: of("cites").flatMap((e) => e.quotes.map(({ passage, holding }) => ({ passage, text: holding[0] ?? "" }))),
     pointed: of("doubts").flatMap((e) =>
-      e.doubts.map(({ sentence, wrong }) => ({ sentence, words: wrong ?? text(sentence) })),
+      e.doubts.map(({ sentence, wrong }) => ({ sentence, words: [wrong].flat()[0] ?? text(sentence) })),
     ),
     links: of("links").flatMap((e) =>
-      e.links.map(({ question, passage }) => ({ question, passage, quote: text(passage) })),
+      e.links.map(({ question, passage, holding = [] }) => ({
+        ...{ question, passage },
+        quote: e.isWhole === "one" ? sentenceOf(text(passage), holding) : text(passage),
+      })),
     ),
     rules: of("rules").flatMap((e) =>
       e.rules.map(({ kind, passage, who, holding }) => ({ kind, passage, who, quote: holding })),
     ),
     facts: of("facts").flatMap((e) =>
-      e.facts.map(({ kind, passages, who, value }) => ({
-        ...{ kind, passage: passages[0] ?? "", quote: rowOf(text(passages[0] ?? ""), who), who, value },
-      })),
+      e.facts.map(({ kind, passages, who, value }) => {
+        const own = rowOf(text(passages[0] ?? ""), who);
+        const quote = e.isWhole === "one" ? sentenceOf(own, [who, value]) : own;
+        return { kind, passage: passages[0] ?? "", quote, who, value };
+      }),
     ),
     // Not Spanish: what its Spanish must hold, and what the English has in braces.
     drafts: of("drafts").flatMap((e) =>

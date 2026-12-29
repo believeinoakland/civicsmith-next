@@ -27,7 +27,8 @@ export type Walk = {
   /** What the tool that counts days answered. */
   readonly counts: readonly Counted[];
   readonly refused: boolean;
-  readonly handedBack: boolean;
+  /** The replies handed back for their form. */
+  readonly handedBack: readonly string[];
   /** The passages shown, by id, as far as they were shown; and all that was said to the AI in the item's own words. */
   readonly passages: ReadonlyMap<string, string>;
   /** The passages reached by tools whose whole text was shown, by a read or, for a short one, a search. */
@@ -108,7 +109,7 @@ export function walk(item: Item, replies: readonly Reply[]): Walk {
   let next: readonly Message[] | null = replies.length > 0 ? null : opening(item);
   let answer: Answer | null = null;
   let refused = false;
-  let handedBack = false;
+  const handedBack: string[] = [];
   let puttingRight = false;
 
   const play = (tool: string, values: readonly string[]): string => {
@@ -165,7 +166,7 @@ export function walk(item: Item, replies: readonly Reply[]): Walk {
       if (given === null) {
         if (!puttingRight) next = [{ kind: "words", text: PUT_RIGHT }];
         puttingRight = true;
-        handedBack = true;
+        handedBack.push(reply.text);
       } else {
         puttingRight = false;
         answers.push(given);
