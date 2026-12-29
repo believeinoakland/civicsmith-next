@@ -43,7 +43,7 @@ export const ruleOf = (things: Things, { norm, portion }: Pick<Rule, "norm" | "p
 export const actNamed = ({ judged: { act }, things }: Known): View => {
   const event = act.event === null ? null : things.read("event", String(act.event));
   return line(
-    act.event === null ? gap("withheld") : eventNamed(things, String(act.event)),
+    act.event === null ? gap("withheld") : eventNamed(things, String(act.event), String(act.office)),
     entityNamed(things, String(act.office)),
     event?.is === "read" ? whenIt(event.value) : null,
   );
@@ -205,7 +205,7 @@ export function theActShown(view: Pick<MatterView, "liking">, { judged: { act, n
           "screen.matter.which-event",
           event === null
             ? gap("withheld")
-            : line(eventNamed(things, String(event)), read?.is === "read" ? whenIt(read.value) : null),
+            : line(eventNamed(things, String(event), String(office)), read?.is === "read" ? whenIt(read.value) : null),
         ],
         ...(actors.length === 0
           ? []
@@ -223,7 +223,7 @@ export function theActShown(view: Pick<MatterView, "liking">, { judged: { act, n
       isUndated && event !== null
         ? small(
             said(isCanceled ? "screen.matter.act-canceled" : "screen.matter.act-undated"),
-            eventNamed(things, String(event)),
+            eventNamed(things, String(event), String(office)),
           )
         : null,
       wentFrom(view, removed),

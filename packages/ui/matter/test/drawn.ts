@@ -99,6 +99,7 @@ export const foldedUnder = (text: string, title: string): readonly string[] => {
 /** Which op tells of a thing, by the first word of its key. */
 const TELLS: Readonly<Record<string, readonly [op: string, argument: string]>> = {
   labels: ["labels_of", "ids"],
+  numbered: ["read_entity", "entity"],
   names: ["names_of_norms", "ids"],
   event: ["read_event", "event"],
   norm: ["read_norm", "norm"],
@@ -117,6 +118,15 @@ export const whole = <T>(given: unknown, namedBy: (answer: T) => Named, answers:
         const each = ["read_text", "held_document"].map((op, at) =>
           yes({ of: at === 0 ? "text" : "document", is: THINGS[op]?.({ document: "INFO-1" }) }),
         );
+        return yes({ of, is: { given, each } });
+      }
+      if (of === "about") {
+        const given = THINGS.read_event?.({ event: id }) as { readonly concerns: readonly string[] };
+        const { concerns: ids } = given;
+        const each = [
+          yes({ of: "labels", is: THINGS.labels_of?.({ ids }) }),
+          ...ids.map((entity) => yes({ of: "entity", is: THINGS.read_entity?.({ entity }) })),
+        ];
         return yes({ of, is: { given, each } });
       }
       if (of === "answers") return yes({ of, is: answers });

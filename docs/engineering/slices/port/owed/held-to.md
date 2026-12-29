@@ -10,7 +10,7 @@ From which a port builds items [957](../../../../harvest/rulings/957.md), [961](
 
 | Package | Where | Bytes now, then |
 |---|---|---|
-| `substrate/norm-binding`, `substrate/time` | units 7 and 8a are built; [8b](../../contracts/held-to/norm-binding-unit-8.diff) goes on top of them | 62,242, 67,254; time 99,836 |
+| `substrate/norm-binding`, `substrate/time` | units 7 and 8a are built; [8b](../../contracts/held-to/norm-binding-unit-8.diff) goes on top of them | 62,242, 67,254; time 99,995 |
 | `slice/norm-answers`, `slice/case-checks`, `slice/determinations`, `substrate/analysis` | [comments of 8b](../../contracts/held-to/norm-binding-unit-8-slices.diff) | some 100 to 600 more each |
 | `substrate/standards` | [diff](../../contracts/held-to/standards.diff) | 16,449, 17,013 |
 | `slice/use-counts`, new, pure | [contract](../../../../../packages/slice/use-counts/contract.ts), built (item 1211) | 21,939 |

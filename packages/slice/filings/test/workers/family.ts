@@ -12,6 +12,7 @@ import {
 import {
   ACTION_KEEPING_PACKAGE,
   ACTION_TYPES,
+  type CasesAccepted,
   ownActsReader,
   requestsSent,
   startActionKeeping,
@@ -44,8 +45,12 @@ import { normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
 import { determinationsOf, docketOf, stancesOf, stepsOf, successesOf } from "@civicsmith/world-actions";
 
+/** What the accepted cases of other teams state, which a test sets, since none is brought in here. */
+export const acceptedOf = starter("accepted-cases", (): { states: ReturnType<CasesAccepted> } => ({ states: [] }));
+
 /** The held actions, by whose writing a test states what an act of `slice/action` would. */
 export const keepingOf = starter("slice-action-keeping", (w) => {
+  const accepted = acceptedOf(w);
   const own = w.holds(ACTION_KEEPING_PACKAGE);
   const { authority } = w;
   const successes = successesOf(w);
@@ -71,6 +76,7 @@ export const keepingOf = starter("slice-action-keeping", (w) => {
       },
       sources: sourcesOf(w),
       cases: casesOf(w),
+      accepted: () => accepted.states,
       profiles: () => w.jurisdiction(),
       whole: w.whole,
       clock: w.clock,

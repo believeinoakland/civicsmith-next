@@ -15,6 +15,7 @@ type Met = Codes<
   | Extract<ActionKeeping.SaidBy, string>
   | At<ActionKeeping.EntryShown, "came">
   | At<Exclude<ActionKeeping.EntryShown["receipt"], null>, "how">
+  | Extract<ActionKeeping.AcceptedCase["stake"], string>
 >;
 
 export const actionKeeping = vocabulary<Met>()({
@@ -47,4 +48,6 @@ export const actionKeeping = vocabulary<Met>()({
   addressee: "In the words of whom it was sent to",
   to_us: "It came to the team",
   found_elsewhere: "Found elsewhere",
+  none_declared: "That team declares no stake in this matter.",
+  not_read: "It isn't known whether that team has a stake in this matter: what it says of itself wasn't read.",
 });
