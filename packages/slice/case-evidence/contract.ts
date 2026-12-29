@@ -126,6 +126,7 @@ import type {
   CoverRefused,
   CoverUnmade,
   PrintedDetails,
+  WhereToGet as PlaceToGet,
   Renditions,
   ToCover,
 } from "@civicsmith/slice-renditions";
@@ -552,7 +553,7 @@ export type LeavesOut = "timestamp" | "archived_copy" | "signed_accounts";
 /** Where anybody can get a document, as a member says it: at a web address without signing in, or from an office that gives
  *  it to anybody who asks. */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
-export type WhereToGet = { readonly address: string } | { readonly office: string };
+export type WhereToGet = PlaceToGet;
 
 /** How something found in a document stands in a case: `covered`, which it is unless a member says otherwise;
  *  or `not_personal`, as a member said of an office's, an organization's or a place's address or number, or of words
@@ -614,13 +615,14 @@ export type ConfirmedHere = {
 };
 
 /** What is covered in a document for this case: who last looked through it as it stands, `null` for nobody;
- *  by what it counts as public, `null` for not (`HomeDetailsShown`); whether its own address, that of an archive file it was cut from, or an archive's copy of either, still shows the whole
+ *  by what it counts as public, `null` for not (`HomeDetailsShown`): the record, or a member, `null` where it is a
+ *  photo, whose marks name nobody (`PhotoMark` of `slice/renditions`); whether its own address, that of an archive file it was cut from, or an archive's copy of either, still shows the whole
  *  to anyone; and whether an edition already published states its own fingerprint unsealed. The copy itself is in how
  *  it travels. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 export type CoversHere = {
   readonly looked: { readonly by: Actor; readonly at: Instant } | null;
-  readonly publicBy: { readonly by: "record" } | { readonly by: Actor; readonly where: WhereToGet } | null;
+  readonly publicBy: { readonly by: "record" } | { readonly by: Actor | null; readonly where: WhereToGet } | null;
   readonly publicElsewhere: boolean;
   readonly fingerprintPublic: boolean;
 };

@@ -64,8 +64,8 @@ test("where the check or the signing was overtaken the checks are run again, and
 });
 
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-test("an observation is no document of the case, and hides no photo", () => {
-  const its = { coAttested: false, lacking: [], acknowledged: null, accounts: [] };
+test("an observation is no document of the case", () => {
+  const its = { coAttested: false, lacking: [], acknowledged: null, photo: null, accounts: [] };
   const documents = [
     { ...its, document: "INFO-1", grade: "B" },
     { ...its, document: "OBS-1", grade: null },
@@ -73,10 +73,33 @@ test("an observation is no document of the case, and hides no photo", () => {
   const read = [{ document: "INFO-1", mediaType: "application/pdf", name: "a.pdf" }];
   const { keys, says } = at({ check: beside(checked({ documents, over: "o", replaces: null }), read) });
   assert.equal(keys.filter((one) => one === "screen.publish.unconfirmed").length, 1);
-  assert.ok(says("screen.publish.photos-none") && !says("screen.publish.photos-untold"));
-  const more = { ...its, document: "INFO-2", grade: "B" };
-  const part = at({ check: beside(checked({ documents: [...documents, more], over: "o", replaces: null }), read) });
-  assert.ok(part.says("screen.publish.photos-untold"));
+  assert.ok(says("screen.publish.photos-none"));
+});
+
+// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+test("of a photo that was public the Photos step says why nothing is asked, and of any other it asks both things", () => {
+  const its = { coAttested: true, lacking: [], acknowledged: null, accounts: [], grade: "B" };
+  const opened = (stands: string, publicBy: object | null, marks: readonly object[] = []) =>
+    at(
+      {
+        check: beside(
+          checked({ documents: [{ ...its, document: "INFO-1", photo: stands }], over: "o", replaces: null }),
+        ),
+        photo: yes({
+          ...{ document: "INFO-1", checked: publicBy === null ? "unchecked" : "public", publicBy, marks },
+          copy: { is: publicBy === null ? "unmarked" : "waiting" },
+        }),
+      },
+      "owner",
+      { photo: "INFO-1" },
+    );
+  const open = opened("public", { by: "record" });
+  assert.ok(open.says("screen.publish.photo-public") && open.says("screen.document.photo-public"));
+  assert.ok(!open.acts.includes("mark_photo"));
+  const old = { mark: "mark-1", mine: false, areas: [], lists: null, publicAt: null, withdrawn: null };
+  const own = opened("unchecked", null, [old]);
+  assert.ok(own.acts.includes("mark_photo") && own.says("screen.document.photo-lists"));
+  assert.ok(own.says("screen.document.photo-before") && !own.says("screen.publish.photo-looked-at"));
 });
 
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in

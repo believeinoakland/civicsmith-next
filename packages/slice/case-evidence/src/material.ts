@@ -11,7 +11,7 @@ import type { CaseDay, ExtractedUnit } from "@civicsmith/slice-case-facts";
 import { writeExtractedText } from "@civicsmith/slice-case-judging";
 import { CONTENT_PAGE_MAX, observationsNamed, placeInDocument, readObservation } from "@civicsmith/slice-content";
 import { whereStands } from "@civicsmith/slice-publication";
-import { type Carried, carry, coveredText, originalSeal, wasPublic } from "@civicsmith/slice-renditions";
+import { type Carried, carry, coveredText, originalSeal, photoSaid, wasPublic } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { type Account, accountsOf, confirmedHere, servedAround } from "./confirmed.ts";
 import { whose } from "./credit.ts";
@@ -273,6 +273,7 @@ function tell(
   const look = isObservation(material) ? null : lookOf(state, draft, material);
   const isOpen = (id: Id<string>): boolean =>
     arrivalsOf(capturing, id).some(({ came, signedIn }) => came === "fetched" && signedIn === false);
+  const photo = isPhoto(travels) ? photoSaid(renditions, material).publicBy : null;
   const use = isObservation(material) ? null : useOf(safety, ctx, material, null);
   return {
     material,
@@ -292,6 +293,8 @@ function tell(
         ? null
         : wasPublic(renditions, material)
           ? { by: "record" }
+          : photo?.by === "member"
+            ? { by: null, where: photo.where }
           : look === null || look.publicAt === null
             ? null
             : { by: look.by, where: look.publicAt },

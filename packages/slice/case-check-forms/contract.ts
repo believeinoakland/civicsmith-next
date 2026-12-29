@@ -169,7 +169,8 @@ export type Wanted =
    *  no more, whether or not they answer. Whose it is is not said. */
   // canon:9xr2xx — Choose how I am named for my observation in a case
   | { readonly want: "credit_asked"; readonly for: Exclude<CreditedFor, "everything_else" | "publishing"> }
-  /** A photo, one that only supports a finding included, that no member has checked. */
+  /** A photo that wasn't public, one that only supports a finding included, that no member has checked, or of which none
+   *  has said whether it shows a list of private persons (`markPhoto` of `slice/renditions`). */
   // canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
   | { readonly want: "photo_check"; readonly document: Id<string> }
   /** No member looked through the document for a person's home address or telephone number, as it stands, for this case
@@ -637,12 +638,12 @@ export type CaseNotice =
       readonly fingerprintPublic: boolean;
     }
   /** A member said where anybody can get this document, which the record doesn't show to have been public, so the case
-   *  carries it with nothing of a person covered but what a member marked: who said it, and where. */
+   *  carries it with nothing of a person covered but what a member marked, and in a photo nothing: who said it, `null` of a photo, whose marks name nobody, and where. */
   // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
   | {
       readonly notice: "public_by_word";
       readonly document: Id<string>;
-      readonly by: Actor;
+      readonly by: Actor | null;
       readonly where: WhereToGet;
     }
   /** What the case would tell of a source, which is permanent once published, and why it may. */
@@ -898,20 +899,27 @@ export type FindingWeighed = {
 
 /** One document of the case as its owners are shown it before signing: the grade of its capture, `null` for an
  *  observation; whether the case shows it co-attested, and what it could not show; which owner acknowledged that and
- *  why, `null` where none did; and the signed accounts of its capture, with whether the case shows each. The case says whose
+ *  why, `null` where none did; what holds of a photo, `null` of anything else; and the signed accounts of its capture, with whether the case shows each. The case says whose
  *  one is only of a member credited by name. */
 // canon:jnt858 — A co-attested Grade B is sufficient to publish
 // canon:cg6zej — Publication ceremony
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
+// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
 export type DocumentShown = {
   readonly document: Id<string>;
   readonly grade: ReceivedLetter | null;
   readonly coAttested: boolean;
   readonly lacking: readonly Lacking[];
   readonly acknowledged: (Acknowledged & { readonly reason: string }) | null;
+  readonly photo: PhotoStands | null;
   readonly accounts: readonly { readonly words: string; readonly at: Instant; readonly inTheCase: boolean }[];
 };
+/** What holds of a photo of the case: it was public, by the record or as a member said (`public_by_word`), so it is shown
+ *  as it is and nobody is asked; it shows a list of private persons and wasn't public, so it is only named; a member
+ *  checked it; or none has. */
+// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+export type PhotoStands = "public" | "private_list" | "looked_at" | "unchecked";
 
 /** Someone or some body the case concerns, an office whose act it sets beside a rule and a vendor its money facts name included,
  *  against whom an owner looks for a tie of their own before saying that they have none undeclared: which, by name;

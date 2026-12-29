@@ -207,6 +207,11 @@ const custodyOf = ({ custody }: Material): View =>
  *  reader is told there. A draft has none, and none of its files can be opened: nothing of it is published. */
 export type Gone = ReadonlyMap<number, View> | "draft";
 
+/** What was done to a photo, beside the copy that is shown of it. */
+// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+export const photoLabel = (covered: boolean): Phrase =>
+  covered ? "screen.published.photo-covered" : "screen.published.photo-as-taken";
+
 /** How it travels with the case, and the way to its file, where one can be opened. */
 const travelsAs = (material: Material, opens: boolean): View => {
   const { travels: held } = material;
@@ -219,6 +224,9 @@ const travelsAs = (material: Material, opens: boolean): View => {
       held.leftOut.length > 0 ? layout("small", said("screen.published.copy-leaves-out")) : null,
       file,
     );
+  // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+  if ("pixels" in held)
+    return together(layout("small", said(photoLabel(held.covered))), file);
   if ("rows" in held) return together(is, ...held.rows.map(rowOf));
   if ("howToRead" in held) return together(is, layout("small", line(called(held.citedAs), written(held.howToRead))));
   return together(is, file);

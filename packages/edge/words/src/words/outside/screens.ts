@@ -908,6 +908,12 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.contradictions-unshown": {
     en: "The findings this case puts forward rest, directly or through others, on one or more findings that are not shown here. What those claim, and what they rest on, was not looked through for contradictions unless this case puts it forward itself, or a finding that it puts forward rests on it directly. So there may be contradictions that are not listed.",
   },
+  "screen.published.photo-covered": {
+    en: "Faces, plates and camera details removed for publication; the team holds the original.",
+  },
+  "screen.published.photo-as-taken": {
+    en: "Shown as it was taken, with only the camera details removed; the team holds the original.",
+  },
   "screen.published.copy-leaves-out": {
     en: "The copy leaves out some of the file's hidden details, since they could show what is covered.",
   },

@@ -976,7 +976,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     };
     return [
       ...doc.materials
-        .filter((one) => isKept(one) && (one.is === "observation" || one.is === "photo"))
+        .filter((one) => isKept(one) && one.is === "observation")
         .map(({ sha256: material }) => ({ material })),
       ...legs.flatMap((one) =>
         "version" in one.leg && isNamedWhole(one.leg)

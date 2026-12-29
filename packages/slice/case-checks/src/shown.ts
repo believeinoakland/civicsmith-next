@@ -2,13 +2,23 @@
 // project's bar, and whom the case concerns.
 
 import { againstBar } from "@civicsmith/slice-basis";
-import type { ConcernsShown, DocumentShown, FindingWeighed } from "@civicsmith/slice-case-check-forms";
+import type { ConcernsShown, DocumentShown, FindingWeighed, PhotoStands } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { officeReadAs, tiesConcerning } from "@civicsmith/substrate-organisations";
 import type { Composition } from "./compose.ts";
+import type { Stated } from "./making.ts";
 import { concernedBy } from "./concerned.ts";
 import { acknowledgedAct } from "./standing.ts";
+
+/** What holds of a photo, by how it travels and by what it counts as public. */
+// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+function photoStands({ is, travels, covers }: Stated): PhotoStands | null {
+  if (is !== "photo") return null;
+  if (covers.publicBy !== null) return "public";
+  if (travels.as === "private_list") return "private_list";
+  return travels.as === "unchecked" ? "unchecked" : "looked_at";
+}
 
 /** Each document of the case, with who confirms its capture and which owner relies on it all the same. */
 // canon:cg6zej — Publication ceremony
@@ -28,6 +38,7 @@ export function documentsShown({ making, pins }: Composition): readonly Document
         coAttested: lacking.length === 0,
         lacking,
         acknowledged: act === undefined ? null : { by: act.by, at: act.at, reason: act.reason ?? "" },
+        photo: photoStands(one),
         accounts: accounts.map(({ words, at, inTheCase }) => ({ words, at, inTheCase })),
       },
     ];

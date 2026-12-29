@@ -126,7 +126,9 @@ export function documents(view: CaseView, draft: Draft): View {
                         }),
                   beneath: line(
                     said(codeWord("case-facts", travels.as)),
-                    is === "photo" ? said("screen.case.mark-on-its-page") : null,
+                    travels.as === "photo_copy"
+                      ? said(travels.covered ? "screen.published.photo-covered" : "screen.published.photo-as-taken")
+                      : null,
                   ),
                   says: layout(
                     "stack",

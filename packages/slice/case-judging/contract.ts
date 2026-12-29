@@ -227,7 +227,7 @@ export type DocumentCheck =
   /** More is told of a list of private persons that wasn't public (`private_list` of `Travels`) than that it supports a
    *  finding: a leg quotes a passage of it or gives the address of a place in it, or rests on it through a standard, an occurrence or a connection; a
    *  calculation, an event of what was done, a rule or the words of a side of a contradiction name it; or what travels
-   *  so is an observation or a photo. Or no leg that supports a finding rests on anything but such documents and
+   *  so is an observation. Or no leg that supports a finding rests on anything but such documents and
    *  standards. */
   // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
   | "private_list_told"
