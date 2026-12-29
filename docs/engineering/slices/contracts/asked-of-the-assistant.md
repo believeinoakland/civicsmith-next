@@ -30,4 +30,6 @@ An answer of the assistant's may offer this act by name (`OFFERED`).
 | **Written** | Nothing. "After" says that the day is over, never that something was late or a rule broken |
 | **Which parts** | Asking, explaining a rule, and checking |
 
+*Tradeoff:* an AI knows a rule only by the key that a duty or an action it read names; the list of the places' rules stays a member's. So where nothing held names the rule, it can judge a day stated, and leaves the count open.
+
 No screen changes: How this date was worked out has its own.
