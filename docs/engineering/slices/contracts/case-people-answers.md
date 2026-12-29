@@ -51,7 +51,7 @@ So the six notices on `0wm9wa` and `894grr` can't be closed as they stand. §6 m
 
 **`slice/case-facts`** (part 1). `HomeDetail` gains `"listed_person"`. Its comment gains: "or, in a list that gives private persons with their race, ethnicity, sex, age or the like, what tells who one of them is: a name, a full date of birth, a number by which another paper names them, whatever else. The race, the age or the like is never such, nor is an official named there for what they did." The comment says it of a document alone until part 3a adds the row of a register, and the flaw `nv1kw2js3` stands till then. The type and the ops, checks and wants that say "home" keep their names (§11, 1).
 
-**`slice/case-document`**, `src/document-shape.ts` and `src/words.ts` (part 1): the kind, and `copy.covered.listed_person`: "Covered: what tells who the private persons listed here are, since the document gives their race, ethnicity, sex, age or the like. That stays, so that the figures can be checked."
+**`slice/case-document`**, `src/document-shape.ts` and `src/words.ts` (part 1): the kind, and `copy.covered.listed_person`: "Covered: what tells who the private persons listed here are, since the document gives their race, ethnicity, sex, age or the like. That itself is left readable where it stands apart from them, so that the figures can be checked."
 
 ### What the member says (`slice/case-evidence`)
 
@@ -221,3 +221,5 @@ It ran nothing. *Closed:* a name beside its own covered row; the digest of an an
 ## 13. What part 1's writer changed
 
 The mends of §12 were read against the rulings they cite and the code on `main` at da7a7e9d8, and hold, but for these. *The words of `list_uncovered`* told only one of its two cases, and spoke of columns, which part 1 hasn't. *Two buttons where nothing can be covered:* the second could only be refused, so there is one. *A name in a cell with a number* would have stood in the copy's text (§4): closed in part 1. *A review copy drawn before* over a document that was looked through then is already not shown, since the mark of what is covered moved (`cover_changed`); the field that `Rests` gains in 3a is for the others. *The state* of a look from before has a row of its own in `LOOK_TABLE`, `lists_unsaid`.
+
+*Its blind reader mended four more.* An area marked for a name let a number pass that a machine had read elsewhere on the same page, and that nothing covered: what has no place of its own is now covered only by its whole page, or by an area marked as the same kind (`coversOf`). A copy made before part 1 kept a text that told what stood in a cell marked by hand: every covered copy is made again (`COVERED`, a second step of its table). The page said that the race "stays", also where a member could only cover a whole passage with it. The two screens where a photo is marked said nothing of such lists.

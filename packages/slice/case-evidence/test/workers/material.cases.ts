@@ -110,6 +110,24 @@ export const Cases = casesObject({
   },
 
   // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "an area marked for a listed person's name covers no number that was found without a place": async (state, env) => {
+    const w = world(state, env);
+    const page = "<html><body><nav>Call Ann at (510) 555-0142</nav><p>Jane Doe, Black, denied.</p></body></html>";
+    const { document } = await bring(w, page, { name: "applicants.html" });
+    const draft = await draftOn(w, [{ question: await finding(w, [document]) }]);
+    const asked = { ...on(draft), document };
+    const { shown, found } = await w.done("ann", C.homeDetails, asked);
+    assert.deepEqual(
+      found.map(({ what, stands }) => [what, stands.map(({ places }) => places.length)]),
+      [["phone_number", [0]]],
+    );
+    const marked = [{ what: "listed_person", place: { at: "area", page: 0, box: [0, 0, 90, 20] } }] as const;
+    const given = { ...asked, shown, notPersonal: [], marked, lists: { is: "covered" } } as const;
+    assert.equal(await w.refused("ann", C.checkHomeDetails, given), "detail_unplaced");
+  },
+
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "whoever looks says whether it lists private persons, as they covered it, and a look from before that was asked counts for nothing":
     async (state, env) => {

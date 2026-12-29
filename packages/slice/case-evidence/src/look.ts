@@ -128,15 +128,20 @@ const pageOf = (extent: unknown): number | null => {
   const { page } = (extent ?? {}) as { readonly page?: unknown };
   return typeof page === "number" ? page : null;
 };
-/** Every place a look covers: where each thing found stands that is not said to be no person's, and what was marked. */
+/** Every place a look covers: where each thing found stands that is not said to be no person's, and what was marked. What
+ *  has no place of its own is covered by its whole page, or by an area marked as the same kind of thing: one marked for a
+ *  name says nothing of a number that stands elsewhere on the page. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 function coversOf(told: PrintedDetails, notPersonal: readonly string[], marked: readonly ToCover[]) {
   const covers = new Map<string, ToCover>();
   for (const [index, { key, what, stands }] of told.details.entries()) {
     if (notPersonal.includes(key)) continue;
     for (const { at, places } of stands) {
-      const isMarked = marked.some(
-        ({ place }) => place.at === "area" && (pageOf(at) === null || place.page === pageOf(at)),
+      const page = pageOf(at);
+      const isMarked = marked.some(({ what: as, place }) =>
+        place.at === "page"
+          ? place.page === page
+          : place.at === "area" && as === what && (page === null || place.page === page),
       );
       if (places.length === 0 && !isMarked) return refuseFor("detail_unplaced", { name: "place", value: index });
       for (const place of places) covers.set(json({ what, place }), { what, place });

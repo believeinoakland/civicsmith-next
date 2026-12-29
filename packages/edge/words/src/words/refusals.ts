@@ -1435,7 +1435,7 @@ export const REFUSALS = {
   ],
   detail_unplaced: [
     "Something found here can't be covered by itself, because a machine read it in a picture or it stands in a menu of the page.",
-    "Mark the area where it stands, say that it is no person's, or let the finding do without this document.",
+    "Mark the whole page, or the area where it stands as what it is, an address or a number; say that it is no person's, or let the finding do without this document.",
   ],
   list_uncovered: [
     "What you said of a list in this document doesn't agree with what is covered.",

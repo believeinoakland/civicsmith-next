@@ -22,7 +22,12 @@ type Kept = {
 
 // canon:h6t7f0 — Every change to a package's tables ships with its migration
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
-const table = (name: string, kept: Kept, statements: Migration["statements"]): TableDeclaration =>
+const table = (
+  name: string,
+  kept: Kept,
+  statements: Migration["statements"],
+  ...since: readonly Migration["statements"][]
+): TableDeclaration =>
   must(
     declareTable({
       name,
@@ -32,7 +37,7 @@ const table = (name: string, kept: Kept, statements: Migration["statements"]): T
       exportClass: kept.exportClass ?? "exported",
       derivedFrom: [],
       bundleColumn: kept.ofNone === true ? null : "document",
-      migrations: [{ step: 1, statements }],
+      migrations: [statements, ...since].map((one, before) => ({ step: before + 1, statements: one })),
     }),
     `the table ${name}`,
   );
@@ -91,10 +96,17 @@ export const ARCHIVE = table("archive", { key: ["document"], ...working }, (t) =
  *  letters and digits of what is covered, each with the places it stands at (`letters`), and the places covered whose
  *  words are not known (`by_hand`). */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-export const COVERED = table("covered", { key: ["document", "of", "cleaned"], ...working }, (t) => [
-  sql`CREATE TABLE ${t} (document TEXT NOT NULL, of TEXT NOT NULL, digest TEXT NOT NULL, bytes INTEGER NOT NULL, format TEXT NOT NULL, cleaned INTEGER NOT NULL, covered TEXT NOT NULL, left_out TEXT NOT NULL, unsought TEXT NOT NULL, unread TEXT NOT NULL, letters TEXT NOT NULL, by_hand TEXT NOT NULL, PRIMARY KEY (document, of, cleaned))`,
-  sql`CREATE INDEX ${t}_by_digest ON ${t} (digest)`,
-]);
+export const COVERED = table(
+  "covered",
+  { key: ["document", "of", "cleaned"], ...working },
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, of TEXT NOT NULL, digest TEXT NOT NULL, bytes INTEGER NOT NULL, format TEXT NOT NULL, cleaned INTEGER NOT NULL, covered TEXT NOT NULL, left_out TEXT NOT NULL, unsought TEXT NOT NULL, unread TEXT NOT NULL, letters TEXT NOT NULL, by_hand TEXT NOT NULL, PRIMARY KEY (document, of, cleaned))`,
+    sql`CREATE INDEX ${t}_by_digest ON ${t} (digest)`,
+  ],
+  // The second step lets every copy made before it go, to be made again: `by_hand` then lacked a place marked by hand
+  // where something of another kind was found too, so such a copy's text told what the copy covers.
+  (t) => [sql`DELETE FROM ${t}`],
+);
 /** The secret that seals the fingerprint of each original a copy was ever stated of. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export const SEAL = table("seal", { key: ["document"] }, (t) => [

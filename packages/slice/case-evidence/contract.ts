@@ -1133,7 +1133,7 @@ export const homeDetails: Op<
 /** A key given names nothing found in the document, or a mark is no place in it. */
 export type DetailUnknown = "detail_unknown";
 /** Something found that is to be covered has no place that takes it out, being read by a machine in a picture or standing
- *  in a web page's menus, and no member marked an area there. It is marked, or said to be no person's, or
+ *  in a web page's menus, and no member marked its whole page, or an area there as the same kind of thing. It is marked, or said to be no person's, or
  *  the finding does without the document. */
 export type DetailUnplaced = "detail_unplaced";
 /** What is said of a list doesn't agree with what is covered: the document is said to list private persons by race or the

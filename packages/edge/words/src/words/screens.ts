@@ -4628,7 +4628,7 @@ export const SCREEN_WORDS = {
   "screen.document.photo-or": { en: "Or" },
   "screen.document.photo-picture": { en: "The photo as it was taken" },
   "screen.document.photo-says": {
-    en: "If a case relies on this photo, a copy travels with it in which these areas are covered. The photo itself stays with your team as it was taken.",
+    en: "If a case relies on this photo, a copy travels with it in which these areas are covered. If it shows a list of private persons by race, sex, age or the like, mark as a person what tells who each of them is. The photo itself stays with your team as it was taken.",
   },
   "screen.document.photo-unmarked": { en: "Nobody has marked this photo yet." },
   "screen.document.photo-withdrawn": { en: "{member} took this mark off:" },
@@ -12121,7 +12121,7 @@ export const SCREEN_WORDS = {
   },
   "screen.publish.photos-none": { en: "This case carries no photo." },
   "screen.publish.photos-say": {
-    en: "Mark anyone in a photo who is not part of a finding, and any license plate. City staff at work are covered only with a reason. The public copy shows these places covered and leaves out the camera's details. Your team keeps the photo as it was taken. No AI looks at the photos.",
+    en: "Mark anyone in a photo who is not part of a finding, and any license plate. If the photo shows a list of private persons by race, sex, age or the like, mark as a person what tells who each of them is. City staff at work are covered only with a reason. The public copy shows these places covered and leaves out the camera's details. Your team keeps the photo as it was taken. No AI looks at the photos.",
   },
   "screen.publish.photos-untold": { en: "Not every document of the case could be read, so there may be more photos." },
   "screen.publish.prepare-again": { en: "Prepare it again" },
