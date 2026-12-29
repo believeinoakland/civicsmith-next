@@ -583,6 +583,18 @@ export type BasisKept = {
   readonly as: "rests_on" | "advances";
 };
 
+/** A norm of a determination whose outcome is told, `portion` being `null` for the whole norm, with the `part` of it that the
+ *  outcome speaks of and what wasn't looked at, `null` for all of it. Wherever the outcome is shown, that stands beside it. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export type NormTold = {
+  readonly norm: NormId;
+  readonly portion: PortionPath | null;
+  readonly part: ListPart | null;
+};
+/** Whether a determination finds a breach now (`BreachStands` of `slice/determinations`), each norm broken with its part. */
+export type BreachShown =
+  { readonly is: "live"; readonly norms: readonly NormTold[] } | Exclude<BreachStands, { readonly is: "live" }>;
+
 /** The same as it is read; a determination with whether it finds a breach now, by those norms of it alone of which the call
  *  is told that, `null` where it is told that of none and how one reads is withheld from it; and with what the call is told went of when the act was, of whether its norms
  *  applied and of what was done (`ActShown`, `NormThen` and `Row` of what it rests on), a passage of a letter removed since,
@@ -594,7 +606,7 @@ export type BasisShown = {
   readonly on:
     | {
         readonly determination: DeterminationId;
-        readonly breach: BreachStands | null;
+        readonly breach: BreachShown | null;
         readonly removed: readonly RemovedNote[];
       }
     | { readonly success: SuccessId }
@@ -725,14 +737,30 @@ export type ActionBrief = {
   readonly at: Instant;
 };
 
+/** What a letter of thanks is for, the first that fits:
+ *
+ *  - `compliant`: a norm that was followed, by a live determination the action rests on of which none reads `not_followed`,
+ *    or by that of a later act that cured the breach it rests on;
+ *  - `undone`: the office undid the act by which a norm was broken, never told as the norm followed;
+ *  - `success`: a success record;
+ *  - `promise_only`: only what was promised.
+ *
+ *  The first two name in `norms` each norm they go by, one at least, with the part of it that was followed, or was broken by
+ *  the act undone, and the determination that shows it: of a cure by a later act, the later one's. */
+// canon:kcwkwe — Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export type ThanksFor =
+  | {
+      readonly is: "compliant" | "undone";
+      readonly norms: readonly (NormTold & { readonly determination: DeterminationId })[];
+    }
+  | { readonly is: "success" | "promise_only" };
+
 /** An action whole, but for its dates and holds, which `slice/action-dates` and `slice/litigation-holds` keep: what
  *  a list shows; what it asks; whom it copies, its partners, its contact and its press terms; its laws; what it
  *  rests on; the statements it carries, in the order a member gave them; whether a member claims a breach by it, with the
- *  override or `null`; what everything prepared from it discloses; for a kind that thanks, what for, the first that fits:
- *  `compliant`, a live determination it rests on of which a norm reads `followed` and none `not_followed`, or a cure of one by a
- *  later act that followed; `undone`, a cure of one by which the office undid the act, never told as followed; a success
- *  record; or only what was promised; and `null` too where that turns on what is withheld from the call, a norm that may
- *  read `not_followed` among it; what a records request seeks; whether a reply is owed, `null` until a member says; its stake; the
+ *  override or `null`; what everything prepared from it discloses; for a kind that thanks, what for, and `null` too where
+ *  that turns on what is withheld from the call, a norm that may read `not_followed` among it; what a records request seeks; whether a reply is owed, `null` until a member says; its stake; the
  *  action it follows and those that follow it; the step it was started for; the plan and option it came from; its
  *  promises; what came of it, in words; and how it read. All of it is answered at once, as the call may see it. */
 // canon:xh9rrm — Action
@@ -750,7 +778,7 @@ export type ActionHeld = ActionBrief & {
   readonly claimsBreach: boolean;
   readonly override: OverrideShown | null;
   readonly discloses: readonly DisclosureHeld[];
-  readonly thanksFor: "compliant" | "undone" | "success" | "promise_only" | null;
+  readonly thanksFor: ThanksFor | null;
   readonly seeks: readonly Seeks[];
   readonly replyOwed: boolean | null;
   readonly stake: Written | null;

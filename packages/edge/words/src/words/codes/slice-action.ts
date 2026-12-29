@@ -77,7 +77,7 @@ type Met = Codes<
   | At<Exclude<Action.PressTerms, null>, "record">
   | At<Action.BasisAsked, "as">
   | At<Action.OfficeSuggested, "because">
-  | At<Action.ActionHeld, "thanksFor">
+  | At<Action.ThanksFor, "is">
   | Action.StatementStands
   | Action.OfficeLevel
   | At<Action.LawForOffice, "level">
@@ -117,7 +117,8 @@ export const action = vocabulary<Met | Told>()({
   custodian_of: "It keeps this",
   responsible_for: "It answers for this",
   itself: "This is the office itself",
-  compliant: "It thanks for an act, and the determination it rests on says for what",
+  // The rules it names follow, each with its part and what wasn't looked at: the word alone says no outcome.
+  compliant: "It thanks for an act, by the rules and the parts of them that are named here",
   undone: "It thanks for an act that the office itself undid",
   success: "It thanks for a change for the better that is recorded",
   federal: "Federal",

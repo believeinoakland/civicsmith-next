@@ -10,7 +10,7 @@ import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { PART } from "@civicsmith/world/stated-cases";
 import { aboveOf, preparedOf } from "@civicsmith/world-actions";
-import { oneOfEach, succeeded, undone } from "@civicsmith/world-actions/cases";
+import { followedLater, oneOfEach, succeeded, undone } from "@civicsmith/world-actions/cases";
 import { judged, ruleOf } from "@civicsmith/world-determinations/cases";
 import {
   type ActionId,
@@ -58,7 +58,7 @@ export const Cases = casesObject({
         false,
         {
           determination: one.determination,
-          breach: { is: "live", norms: [{ norm: one.norm, portion: null }] },
+          breach: { is: "live", norms: [{ norm: one.norm, portion: null, part: PART }] },
           removed: [],
         },
       ],
@@ -92,7 +92,7 @@ export const Cases = casesObject({
       const { rests: shows, withheld } = await shown(w, action, "dee");
       return [shows.map(({ on }) => ("determination" in on ? on.breach : null)), withheld];
     };
-    assert.deepEqual(await read(), [[{ is: "live", norms: [{ norm: one.norm, portion: null }] }], false]);
+    assert.deepEqual(await read(), [[{ is: "live", norms: [{ norm: one.norm, portion: null, part: PART }] }], false]);
     tells.add(one.norm);
     // Whether there is a breach would be told by anything else that is said here.
     assert.deepEqual(await read(), [[null], true]);
@@ -256,9 +256,14 @@ export const Cases = casesObject({
     const success = await succeeded(w, one);
     const thanks = async (rests: ActionSays["rests"]) =>
       (await shown(w, await opened(w, one.office, { kind: "recognition_letter" as never, rests }))).thanksFor;
-    assert.equal(await thanks([]), "promise_only");
-    assert.equal(await thanks([{ on: { success }, as: "rests_on" }]), "success");
-    assert.equal(await thanks([{ on: { determination: one.determination }, as: "rests_on" }]), "compliant");
+    assert.deepEqual(await thanks([]), { is: "promise_only" });
+    assert.deepEqual(await thanks([{ on: { success }, as: "rests_on" }]), { is: "success" });
+    // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+    const { determination, norm } = one;
+    assert.deepEqual(await thanks([{ on: { determination }, as: "rests_on" }]), {
+      is: "compliant",
+      norms: [{ determination, norm, portion: null, part: PART }],
+    });
     assert.equal((await shown(w, await opened(w, one.office))).thanksFor, null);
     // Of an act by which one rule was followed and another wasn't, nobody is thanked as if all were well.
     const replies = await ruleOf(w, "replies", one.office);
@@ -271,27 +276,48 @@ export const Cases = casesObject({
       },
       "compliant",
     );
-    assert.equal(await thanks([{ on: { determination: both }, as: "rests_on" }]), "promise_only");
+    assert.deepEqual(await thanks([{ on: { determination: both }, as: "rests_on" }]), { is: "promise_only" });
     // Nor for what a determination said in whose place another stands.
     const its = { event: one.event, office: one.office, rule: one.rule, inPlaceOf: one.determination } as const;
     const findings = [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: one.question }] as const;
     await judged(w, { ...its, findings }, "compliant");
-    assert.equal(await thanks([{ on: { determination: one.determination }, as: "rests_on" }]), "promise_only");
+    assert.deepEqual(await thanks([{ on: { determination }, as: "rests_on" }]), { is: "promise_only" });
   },
   // canon:kcwkwe — Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act
   // canon:c3fsvd — Cure
-  "an act that the office undid is thanked for as undone, and never as a rule followed": async (state, env) => {
-    const w = world(state, env);
-    const one = await oneOfEach(w);
-    const breach = { on: { determination: one.determination }, as: "rests_on" } as const;
-    const thanks = async (rests: ActionSays["rests"]) =>
-      (await shown(w, await opened(w, one.office, { kind: "recognition_letter" as never, rests }))).thanksFor;
-    assert.equal(await thanks([breach]), "promise_only");
-    await undone(w, one);
-    const success = await succeeded(w, one);
-    assert.deepEqual(
-      [await thanks([breach]), await thanks([{ on: { success }, as: "rests_on" }, breach])],
-      ["undone", "undone"],
-    );
-  },
+  "an act that the office undid is thanked for as undone, by the part of the rule, and never as a rule followed":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await oneOfEach(w);
+      const breach = { on: { determination: one.determination }, as: "rests_on" } as const;
+      const thanks = async (rests: ActionSays["rests"]) =>
+        (await shown(w, await opened(w, one.office, { kind: "recognition_letter" as never, rests }))).thanksFor;
+      assert.deepEqual(await thanks([breach]), { is: "promise_only" });
+      await undone(w, one);
+      const of = { determination: one.determination, norm: one.norm, portion: null, part: PART };
+      const asUndone = { is: "undone", norms: [of] };
+      const success = await succeeded(w, one);
+      assert.deepEqual(
+        [await thanks([breach]), await thanks([{ on: { success }, as: "rests_on" }, breach])],
+        [asUndone, asUndone],
+      );
+    },
+  // canon:kcwkwe — Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  "a breach cured by a later act is thanked for by that act's determination, once, with the part of the rule that was followed":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await oneOfEach(w);
+      const later = await followedLater(w, one);
+      const thanks = async (...on: string[]) => {
+        const rests = on.map((determination) => ({ on: { determination }, as: "rests_on" })) as ActionSays["rests"];
+        return (await shown(w, await opened(w, one.office, { kind: "recognition_letter" as never, rests }))).thanksFor;
+      };
+      const followed = { determination: later, norm: one.norm, portion: null, part: PART };
+      const asFollowed = { is: "compliant", norms: [followed] };
+      assert.deepEqual(
+        [await thanks(one.determination), await thanks(one.determination, later)],
+        [asFollowed, asFollowed],
+      );
+    },
 });
