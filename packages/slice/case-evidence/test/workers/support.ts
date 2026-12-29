@@ -147,7 +147,7 @@ export function markedByAreaBefore(w: World, document: string): void {
   value(
     transact(store, by, (tx) => {
       value(run(tx, sql`UPDATE ${LOOK} SET marked = ${area} WHERE project = ${TIPS} AND document = ${document}`));
-      for (const statement of LOOK.migrations[1]?.statements(LOOK) ?? []) value(run(tx, statement));
+      for (const statement of LOOK.migrations[1]?.statements(LOOK as never) ?? []) value(run(tx, statement));
       return { ok: true, value: true } as const;
     }),
   );

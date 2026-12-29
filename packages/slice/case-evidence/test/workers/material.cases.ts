@@ -19,7 +19,7 @@ import { analysisOf } from "@civicsmith/world/substrate-analysis";
 import { draftOn, findingsOf } from "@civicsmith/world-drafts";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import * as C from "../../contract.ts";
-import { account, finding, lookThrough, on, pinned, reachOf } from "./support.ts";
+import { account, finding, lapsed, lookThrough, markedByAreaBefore, on, pinned, reachOf } from "./support.ts";
 import { evidenceOf, world } from "./world.ts";
 
 type Told = Extract<C.MaterialHere, { readonly own: Sha256Hex }>;
