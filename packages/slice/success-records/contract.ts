@@ -109,7 +109,7 @@
 //
 // What the act is called holds the kind and the day, so it is made of the event so told, for the case and for what
 // `stateRule` is given alike; and it is called by the days that the outcomes stated of its rules go by, in the zone of
-// their list (`actCalled` of `slice/determinations`), where they go by the same ones and what travels gives them. No other
+// their list (`actNamed` of `slice/determinations`, which tells what it concerned, the other party and the larger event by the same passages), where they go by the same ones and what travels gives them. No other
 // day stands beside those: `when` is `null` where the governing one is another. Where two outcomes go by different days it
 // is called by its kind alone. A document may go here where it may for any rule of the determination, its passages apart.
 //

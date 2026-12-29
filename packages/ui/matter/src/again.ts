@@ -1,7 +1,6 @@
 // What a member does with a determination that stands: looking again at the findings it rests on, setting it out anew in
 // its place, and removing for good words that may not be held. None of these gives or changes an outcome.
 
-import { codeWord } from "@civicsmith/edge-words";
 import { act, field, fold, form, layout, type Phrase, press, said, together, type View } from "@civicsmith/ui-shell";
 import { findingsTicked, findingsToChoose } from "./making-rests.ts";
 import { type Making, NOTHING_YET, type Rested, restedKey, WHOLE } from "./making-seen.ts";
@@ -40,7 +39,9 @@ export function inItsPlace({ judged, things }: Known): Making {
     project: String(project),
     office: { id: String(theAct.office), shown: entityNamed(things, String(theAct.office)) },
     event:
-      theAct.event === null ? null : { id: String(theAct.event), shown: eventInLine(things, String(theAct.event)) },
+      theAct.event === null
+        ? null
+        : { id: String(theAct.event), shown: eventInLine(things, String(theAct.event), String(theAct.office)) },
     shownBy: theAct.shownBy.map(picked),
     rested: rests.map((one) => restedKey(askedAs(one))),
     comparison: comparison === null ? null : String(comparison.proposal),
@@ -61,11 +62,9 @@ export function inItsPlace({ judged, things }: Known): Making {
     })),
   };
 }
-const eventInLine = (things: Things, id: string): View => {
+const eventInLine = (things: Things, id: string, office: string): View => {
   const read = things.read("event", id);
-  return read.is === "read"
-    ? line(said(codeWord("time", read.value.kind)), whenIt(read.value))
-    : eventNamed(things, id);
+  return line(eventNamed(things, id, office), read.is === "read" ? whenIt(read.value) : null);
 };
 const textsOf = (things: Things, norm: string): readonly string[] => {
   const read = things.read("norm", norm);
