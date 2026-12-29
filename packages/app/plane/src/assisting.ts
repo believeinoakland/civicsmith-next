@@ -99,7 +99,7 @@ import {
 } from "@civicsmith/slice-understanding";
 import { flagSecondLook } from "@civicsmith/slice-watches";
 import { readCalculation, readWorkbook, trialEvaluation } from "@civicsmith/substrate-analysis";
-import { ANALYSIS_WORK_KINDS } from "@civicsmith/substrate-analysis-proposals";
+import { ANALYSIS_WORK_KINDS, askForAnalysis } from "@civicsmith/substrate-analysis-proposals";
 import { countedThrough, type Datasets, readTable } from "@civicsmith/substrate-datasets";
 import { readEntity } from "@civicsmith/substrate-entities";
 import { MONEY_WORK_KINDS, readFact } from "@civicsmith/substrate-money";
@@ -212,7 +212,7 @@ export const OFFERED = [
   ...[startDraft, createAction],
   ...[askForReading, askForPolicyReading, askForVersions, askForHypotheses, askForSteps, askForComparison],
   ...[askForJudgments, askForRespects, askForDrafting, askForResponses, askAboutAction, askForFilings, askForTheories],
-  ...[askForFollow, askForStanding, ...ofRegisters(askForRegisters)],
+  ...[askForFollow, askForStanding, askForAnalysis, ...ofRegisters(askForRegisters)],
 ] as unknown as AssistantStart["offers"];
 
 type Read = {
@@ -337,9 +337,9 @@ export function explorersOf(given: {
 
 /** Whether a request may be handed over now, to a run that sees one project alone or none, and nothing that is limited
  *  to a project whose material is kept from AI too: something is suggested in analysis only for a member whose own
- *  suggestions are on, which no call of the run's could tell; what is to be judged must be there for it, and a document to be
- *  read, with the question it is read for. Every other package's request concerns the very thing its work is of, which
- *  the assistant judges itself. */
+ *  suggestions are on, which no call of the run's could tell, and from what they chose, which must be there for the run
+ *  (`stands`); what is to be judged must be there for it, and a document to be read, with the question it is read for.
+ *  Every other package's request concerns the very thing its work is of, which the assistant judges itself. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 // canon:hjk254 — The assistant never reads material under a keep-away limit
@@ -350,12 +350,14 @@ export const handOverJudge =
     record: RecordHold,
     kept: KeepAwayReader,
     suggestions: SuggestionsReader,
+    stands: (ctx: CallContext, project: Id<string> | null, ask: unknown) => Promise<boolean>,
   ): AssistantStart["mayHandOver"] =>
   async (ctx, { kind, ask }, project) => {
-    if (ANALYSIS_WORK_KINDS.some(({ name }) => name === kind)) return suggestions(ctx.caller);
     // Where it can't be read what is kept, the assistant refuses the request itself.
     const keptAway = kept()?.projects ?? [];
     const under = (sight: object) => ({ ...ctx, sight: { ...sight, keptAway } }) as unknown as CallContext;
+    if (ANALYSIS_WORK_KINDS.some(({ name }) => name === kind))
+      return suggestions(ctx.caller) && stands(under(ctx.sight), project, ask);
     if (kind === JUDGMENT_WORK.name || kind === RECOMMENDATION_WORK.name)
       return mayHandOver(acts, under(ctx.sight), project, ask as unknown as Parameters<typeof mayHandOver>[3]);
     if (kind !== READING_WORK.name) return true;

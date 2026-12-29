@@ -22,7 +22,7 @@ Neither gave a wrong headline figure. What misled was a wrong statement beside i
 | Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` | `claude-haiku-5-5` |
 |---|---|---|---|---|---|---|---|
 | 6. Intake interview | conversation → next question + facts kept | interview | yes (English) | built | 1kymdt | 28 of 30 |  |
-| 41. Speech to text | voice → text for correction | none | no | designed only | bgba7b, ahf6qs |  |  |
+| 41. Speech to text | voice → text for correction | none | no | not planned (item 1179) | bgba7b, ahf6qs |  |  |
 
 ## Collecting
 

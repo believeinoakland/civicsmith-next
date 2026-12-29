@@ -34,6 +34,7 @@ import { placedRemoved } from "./removed.ts";
 import { overdueScan } from "./scan.ts";
 import { RECORD_TYPES, searchOf } from "./searched.ts";
 import { CalendarState } from "./state.ts";
+import { workOutDeadlineRun } from "./told.ts";
 
 type Run<T extends JsonValue, C extends string> = (
   state: CalendarState,
@@ -84,6 +85,7 @@ export function startCalendar(
     provide(D.readInstance, readInstanceRun),
     provide(D.instancesFor, instancesForRun),
     provide(D.proposeDeadline, proposeDeadlineRun),
+    provide(D.workOutDeadline, workOutDeadlineRun),
     provide(D.actOnLocalFact, actOnLocalFactRun),
     provide(D.localFact, localFactRun),
     provide(D.factsDue, factsDueRun),
