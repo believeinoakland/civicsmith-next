@@ -43,7 +43,7 @@ test("every act is a member's at the rung its contract states, and the assistant
       .filter(({ weight }) => (weight?.rung ?? weight?.ground) === rung)
       .map(({ name }) => String(name))
       .sort();
-  assert.deepEqual(at("terminal"), ["decline_step", "delete_step", "expunge_from_step", "expunge_step_proposal"]);
+  assert.deepEqual(at("terminal"), ["delete_step", "expunge_from_step", "expunge_step_proposal"]);
   assert.deepEqual(at("own_settings"), ["follow_question", "remind_me_of_step"]);
   assert.deepEqual(at("observation"), ["record_step_look"]);
   assert.equal(at("reversible").length, acts.length - 7);

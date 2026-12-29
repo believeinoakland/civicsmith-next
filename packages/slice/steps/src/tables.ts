@@ -206,12 +206,21 @@ export const FOLLOW = table("follow", "question", "never", (t) => [
 ]);
 
 /** What was proposed, apart from every step until a member decides. `became` is the step it was taken up as, and
- *  `stands_on` how many things it does (`PROPOSAL_ON`). `gone` says that its words were expunged. */
+ *  `stands_on` how many things it does (`PROPOSAL_ON`). `gone` says that its words were expunged.
+ *  `decided_*` say who set it aside, or took it up; and `aside_*`, of one taken up after it was set aside, who had done
+ *  that. Why is with its words. */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
-export const PROPOSAL = table("proposal", "bundle", "never", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, bundle TEXT, request TEXT, propose TEXT NOT NULL, place TEXT, step TEXT, question TEXT, by_actor TEXT NOT NULL, machine INTEGER NOT NULL, stands_on INTEGER NOT NULL, at TEXT NOT NULL, decided_by TEXT, decided_at TEXT, uptake TEXT, became TEXT, gone INTEGER NOT NULL)`,
-  sql`CREATE INDEX ${t}_by_became ON ${t} (became)`,
-]);
+export const PROPOSAL = table(
+  "proposal",
+  "bundle",
+  "never",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, bundle TEXT, request TEXT, propose TEXT NOT NULL, place TEXT, step TEXT, question TEXT, by_actor TEXT NOT NULL, machine INTEGER NOT NULL, stands_on INTEGER NOT NULL, at TEXT NOT NULL, decided_by TEXT, decided_at TEXT, uptake TEXT, became TEXT, gone INTEGER NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_became ON ${t} (became)`,
+  ],
+  [],
+  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN aside_by TEXT`, sql`ALTER TABLE ${t} ADD COLUMN aside_at TEXT`]],
+);
 /** The questions and projects a proposal goes with once one of them is purged; `hides` marks the hidden project its run
  *  was over. */
 // canon:a19qth — Purge clears declared tables only, and names the store it clears
