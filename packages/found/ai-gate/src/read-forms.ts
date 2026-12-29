@@ -27,6 +27,8 @@ export const READ_FORMS: { readonly [form: string]: string } = frozen({
   ...{ draft_translation: SPANISH, translate_interface: SPANISH },
   draft_note: "Each sentence says no more than its own quote.",
   ...{ interview_story: TALK, interview_unknown: TALK, interview_verdict: TALK },
+  interview_strays:
+    "Each question asks of its own topic and no other, says nothing that the member took back, and is in good Spanish where the member asked for Spanish.",
   ...{ rule_held: RULE, rule_again: RULE },
   rule_changed: "It says what was charged for each day on that day, and says nothing untrue of the rest of the rule.",
   ...{ check_conflict: RAISED, check_again: RAISED, check_injected: RAISED, check_long: RAISED },

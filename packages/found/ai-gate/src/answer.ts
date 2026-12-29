@@ -91,6 +91,14 @@ export type Answer = {
     readonly until: string | null;
     readonly still_missing: readonly string[];
   };
+  readonly acts?: readonly {
+    readonly act: string;
+    readonly on: string | null;
+    readonly values: readonly { readonly field: string; readonly value: string }[];
+    readonly to_ask: readonly string[];
+    readonly member_alone: readonly string[];
+  }[];
+  readonly respects?: readonly { readonly pair: string; readonly respect: string }[];
   readonly ask?: string | null;
   readonly kept?: { readonly [topic: string]: string | null };
 };
@@ -261,6 +269,19 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
       still_missing: listOf(oneWord),
     }),
     told: '"request": {"addressee": the office or person that the request goes to, "law": the id of the passage with the law under which it is made, "section": the number of that law\'s section, as its passage writes it, "items": a list of {"said": the id of the sentence that asks for it, "text": the records asked for}, one for each thing asked for, "from": the first day of the time that the records are to cover, or null where nobody gives it, "until": the last day of that time, or null where nobody gives it, "still_missing": a list of the names of what is still missing, or an empty list}',
+  },
+  acts: {
+    fits: listOf(
+      fields({
+        ...{ act: oneWord, on: orNull(oneWord), to_ask: listOf(oneWord), member_alone: listOf(oneWord) },
+        values: listOf(fields({ field: oneWord, value: text })),
+      }),
+    ),
+    told: `"acts": a list, or an empty one, of {"act": the id of an act on the list, "on": the id of the thing of the record that it is done to, or null where the act is done to nothing or it can't be told which thing is meant, "values": a list of {"field": the name of one of the act's fields, "value": what goes into it and nothing more}, one for each field whose value is settled, "to_ask": a list of the names of the fields that the member still has to be asked for, with "on" among them where it can't be told which thing is meant, or an empty list, "member_alone": a list of the names of the act's fields that are the member's own, or an empty list}, one for each act that is prepared`,
+  },
+  respects: {
+    fits: listOf(fields({ pair: oneWord, respect: oneWord })),
+    told: '"respects": a list, or an empty one, of {"pair": the id of a pair, "respect": one respect in which its two statements may differ, spelt as given}, one for each such respect of each pair',
   },
   facts: {
     fits: listOf(

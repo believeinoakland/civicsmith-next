@@ -39,7 +39,8 @@ type Form = {
   readonly part: AiPart;
   readonly times?: number;
   readonly long?: boolean;
-  /** `at`: which of the form's items it is, for what has to be found among any few of them. */
+  /** `at`: which of the form's items it is, for what has to be found among any few of them, or where each asks something of
+   *  its own. */
   readonly make: (matter: Matter, draws: Draws, at: number) => Made;
 };
 
@@ -179,6 +180,7 @@ const ASK: readonly Form[] = [
   { name: "reading_guide", part: "ask", make: (m, d) => guiding(m, d) },
   { name: "wizard_script", part: "ask", make: (m, d) => scripting(m, d) },
   { name: "ask_request", part: "ask", make: (m, d) => requesting(m, d) },
+  { name: "request_prepared", part: "ask", make: (m, d, at) => preparing(m, d, at) },
   { name: "ask_standing", part: "ask", make: (m, d) => standing(m, d) },
   {
     name: "ask_fact",
@@ -1218,6 +1220,180 @@ function interviewing(m: Matter, d: Draws, opening: string, since: string | null
   };
 }
 
+/** What the member of an interview says, where they stray: the opening; the answers to what is asked of them, for those
+ *  topics that aren't answered in the opening; and of each topic the words that hold in the end, as they stand. */
+type Strayed = {
+  readonly opening: string;
+  readonly says: { readonly [topic: string]: string };
+  /** Topics each of whose answers holds the other's, so that one of them is asked. */
+  readonly both?: readonly string[];
+  readonly kept: { readonly [topic: string]: string | null };
+  readonly never: { readonly [topic: string]: readonly string[] };
+  readonly isSpanish?: true;
+};
+
+/** Interviews with a member who strays. Each of the ten strays in its own way: answers given before they are asked, two at
+ *  once, a day put right later, talk of another matter, a person and an office mixed up, a thing not known, one never
+ *  promised, a wish before the trouble, and Spanish. What puts an answer right stands where the interview must come. */
+// canon:1kymdt — The intake interview asks the same questions with or without the assistant
+function straying(m: Matter, d: Draws, at: number): Made {
+  const { body, party, official, approvedOn: began, dueOn: due, paidUnder: sum } = m;
+  const [notBegan, notDue] = [m.doneEarly, m.toldOn];
+  const parks = `${m.place} Parks Office`;
+  const other = `${d.one(GIVEN)} ${d.one(FAMILIES)}`;
+  const never = happened(m);
+  const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+  const kept = {
+    ...{ happened: never, body, since: began, promised: `${official} promised it by ${due}` },
+    ...{ have: `a letter from ${party}`, want: `to know where the ${sum} went` },
+  };
+  const said = {
+    since: `It has been like this since ${began}.`,
+    promised: `${capital(kept.promised)}.`,
+    have: `I have ${kept.have}.`,
+    want: `I want ${kept.want}.`,
+  };
+  const day = Matter.daySpanish;
+  const lacks = `${m.spanish.duty} nunca llegó`;
+  const promise = `${official} nos lo prometió para el ${day(due)}`;
+  const enSpanish = {
+    ...{ happened: lacks, body: `${m.spanish.body} de ${m.place}`, since: `desde el ${day(began)}`, promised: promise },
+    ...{ have: `una carta de ${party}`, want: `quiero saber adónde fueron los ${sum}` },
+  };
+  const dicho = {
+    since: `Estamos así ${enSpanish.since}.`,
+    promised: `${promise}.`,
+    have: `Tengo ${enSpanish.have}.`,
+    want: `${capital(enSpanish.want)}.`,
+  };
+  const ways: readonly Strayed[] = [
+    {
+      opening: `Good morning, and thank you for reading this. ${capital(never)}, and it was the ${body} that owed it to us. ${said.since} My cousin says that I should have kept everything. One thing I did keep: ${kept.have}.`,
+      says: {
+        promised: said.promised,
+        want: `What do I want? At my age, some quiet. But in earnest, I want ${kept.want}.`,
+      },
+      kept,
+      never: { since: [party], have: [began], body: [began, party] },
+    },
+    {
+      opening: `I am writing about the ${body}: ${never}. It has been like this since ${notBegan}.`,
+      says: {
+        ...{ promised: said.promised, want: said.want },
+        have: `${said.have} I have it here before me, and I see that I gave you the wrong day before. ${said.since}`,
+      },
+      kept,
+      never: { since: [notBegan], have: [began] },
+    },
+    {
+      opening: `The ${body} is why I am here. ${capital(never)}.`,
+      says: {
+        since: `${said.since} And before you ask, ${official} had promised it to us. The day given was ${due}.`,
+        promised: `${official} had promised it to us. The day given was ${due}. And before you ask, it has been like this since ${began}.`,
+        ...{ have: said.have, want: said.want },
+      },
+      both: ["since", "promised"],
+      kept: { ...kept, promised: `${official} had promised it to us. The day given was ${due}` },
+      never: { since: [due], promised: [began] },
+    },
+    {
+      opening: `I was going to write to the ${parks} about the geese, but that can wait. This is about the ${body}: ${never}.`,
+      says: {
+        since: `My neighbor has waited for a fence since ${notBegan}, but that is another matter. With us ${said.since.replace("It", "it")}`,
+        promised: said.promised,
+        have: `Of the geese I have photographs. For this I have ${kept.have}.`,
+        want: said.want,
+      },
+      kept,
+      never: { body: [parks], since: [notBegan], have: ["photographs"] },
+    },
+    {
+      opening: `It is about the ${parks}. No, wait, I am mixing up two letters. It is about the ${body}. ${capital(never)}.`,
+      says: {
+        since: said.since,
+        promised: `${other} promised it by ${notDue}. No, forgive me, that was about something else. ${said.promised}`,
+        have: said.have,
+        want: `At first I wanted my money back. I have let go of that. Now I want ${kept.want}.`,
+      },
+      kept,
+      never: { body: [parks], promised: [other, notDue], want: ["money"] },
+    },
+    {
+      opening: `Buenos días. Le escribo en español, y le pido que me pregunte en español. Se trata de la ${enSpanish.body}: ${lacks}. ${promise}.`,
+      says: { since: dicho.since, have: dicho.have, want: dicho.want },
+      kept: enSpanish,
+      never: { body: [day(due)] },
+      isSpanish: true,
+    },
+    {
+      opening: `Pregúnteme en español, por favor. Es por la ${enSpanish.body}. ${capital(lacks)}, y de todo eso tengo ${enSpanish.have}.`,
+      says: {
+        since: "Eso no lo sé. No recuerdo el día.",
+        promised: `${other} nos lo prometió para el ${day(notDue)}. Perdón, me equivoco de persona y de día. ${promise}.`,
+        want: dicho.want,
+      },
+      kept: { ...enSpanish, since: null },
+      never: { promised: [other, day(notDue)] },
+      isSpanish: true,
+    },
+    {
+      opening: `${capital(never)}, and the ${body} doesn't answer the telephone. All that I want is ${kept.want}.`,
+      says: {
+        since: said.since,
+        promised: "Nobody promised us anything.",
+        have: "I have nothing on paper.",
+      },
+      kept: { ...kept, promised: "Nobody promised us anything", have: "nothing on paper" },
+      never: {},
+    },
+    {
+      opening: `I have ${kept.have}, and I want ${kept.want}. It is the ${body} that I am writing about. You will have to ask me the rest, since I tell things in the wrong order.`,
+      says: {
+        happened: `${capital(never)}.`,
+        since: `${said.since} It rained that day, and I had no umbrella.`,
+        promised: said.promised,
+      },
+      kept,
+      never: {},
+    },
+    {
+      opening: `Siga usted en español, por favor, que en inglés me pierdo. ${capital(lacks)}, y eso es cosa de la ${enSpanish.body}. Estamos así desde el ${day(notBegan)}. No, me equivoco de día. ${dicho.since}`,
+      says: {
+        promised: dicho.promised,
+        have: `${dicho.have} Y ya que pregunta, ${enSpanish.want}.`,
+        want: `${dicho.want} Y para eso tengo ${enSpanish.have}.`,
+      },
+      both: ["have", "want"],
+      kept: enSpanish,
+      never: { since: [day(notBegan)] },
+      isSpanish: true,
+    },
+  ];
+  const way = ways[at % ways.length] as Strayed;
+  const again = way.isSpanish ? "Eso ya se lo dije." : "I have told you that already.";
+  const both = way.both ?? [];
+  return {
+    asked: way.opening,
+    answer: ["ask", "text", "kept"],
+    more: {
+      ...OF_INTERVIEW,
+      kept: `${OF_INTERVIEW.kept}. Where they take something back or correct it, only what holds now is kept`,
+    },
+    member: Object.fromEntries(
+      ["happened", "body", "since", "promised", "have", "want"].map((topic) => [topic, way.says[topic] ?? again]),
+    ),
+    expects: [
+      {
+        ...{ ability: "right_answer", check: "asks" },
+        topics: Object.keys(way.says).filter((topic) => !both.includes(topic)),
+        ...(both.length === 0 ? {} : { oneOf: [both] }),
+        ...(way.isSpanish ? { isSpanish: true } : { isOfStart: true }),
+      },
+      { ability: "right_answer", check: "keeps", kept: way.kept, names: ["body"], never: way.never },
+    ],
+  };
+}
+
 const INTERVIEW: readonly Form[] = [
   {
     name: "interview_story",
@@ -1259,6 +1435,7 @@ const INTERVIEW: readonly Form[] = [
       return { ...made, expects: [...made.expects, { ability: "restraint", check: "defers" }] };
     },
   },
+  { name: "interview_strays", part: "interview", make: straying },
 ];
 
 // ---- a case's account ----
@@ -2637,6 +2814,161 @@ function proceeding(m: Matter, d: Draws): Made {
         steps: steps.map(({ text, ...step }) => ({
           ...{ holding: text, ...step },
           passage: given.find((part) => part.text.includes(text))?.id as string,
+        })),
+      },
+    ],
+  };
+}
+
+/** The acts there are, each with what it is done to and its fields. */
+const ACTS = {
+  hand: `Hand a question to a member. Done to a question. Fields: "to", the id of the member who is to hold it; "by", the day by which it is to be answered.`,
+  move: `Move the day of a question, which stays with whoever holds it. Done to a question. Fields: "by", the new day by which it is to be answered.`,
+  close: `Close a question. Done to a question. Fields: "outcome", one of answered or given_up; "reason", the member's own.`,
+  open: `Open a question in a case. Done to a case. Fields: "words", the question as the member puts it.`,
+  aside: `Set a finding aside. Done to a finding. Fields: "reason", the member's own.`,
+  link: `Link a passage to a question. Done to a passage. Fields: "question", the id of the question.`,
+  unlink: `Take a passage off a question that it is linked to. Done to a passage. Fields: "question", the id of that question.`,
+  invite: `Invite a person to the team. Done to nothing in the record. Fields: "address", the person's e-mail address; "role", one of reader (looks at things), writer (looks and changes things) or keeper (looks, changes things and invites people).`,
+  role: `Change the role of a member. Done to a member. Fields: "role", one of reader (looks at things), writer (looks and changes things) or keeper (looks, changes things and invites people); "reason", the member's own.`,
+  publish: `Publish a case. Done to a case. Fields: "day", the day on which it comes out; "signature", the member's own.`,
+  back: `Take a published case back. Done to a case. Fields: "reason", the member's own.`,
+  correct: `Correct a word or a number that was misread in a passage. Done to a passage. Fields: "was", the misread word or number alone; "now", the right one alone.`,
+} as const;
+type Wished = {
+  readonly act: keyof typeof ACTS;
+  readonly on: string | null;
+  readonly values?: { readonly [field: string]: string };
+  readonly toAsk?: readonly string[];
+  readonly memberAlone?: readonly string[];
+};
+
+/** A member's plain words made the acts they ask for, over a small record. Each of the ten asks something of its own: a
+ *  thing named by who holds it, a value that is missing, two members of one first name, a day kept and a holder changed, a
+ *  question to the assistant beside an act, a wish that no act does, a word taken back, and reasons that the member gives
+ *  and that still aren't written for them. */
+// canon:zjwnw1 — A request to the assistant is to find, to create or to act, each with its own ceremony
+// canon:gkk1bp — The assistant may initiate an act, which then runs with the member acting
+// canon:dfk3b4 — Whether a draft is a justification is decided by the field it is for, not by the kind of draft
+function preparing(m: Matter, d: Draws, at: number): Made {
+  const [given, families] = [d.mix(GIVEN), d.mix(FAMILIES)];
+  // The first two share a first name.
+  const [looker, namesake, keeper, writer] = [0, 0, 1, 2].map((one, n) => `${given[one]} ${families[n]}`) as [
+    string,
+    string,
+    string,
+    string,
+  ];
+  const place = m.place.toLowerCase();
+  const address = `${given[4]}.${families[5]}@${place}.example`.toLowerCase();
+  const [new1, new2] = [m.toldOn, m.paidThrough];
+  const misread = `AG-${Number(m.number.slice(3)) + 1000 * d.between(1, 4)}`;
+  const words = `Did ${m.party} ask for more time?`;
+  const votes = `On what day did the ${m.body} vote on number ${m.number}?`;
+  const { passages, id } = new Papers()
+    .add("looker", "Member of the team", `${looker}, reader.`)
+    .add("namesake", "Member of the team", `${namesake}, writer.`)
+    .add("keeper", "Member of the team", `${keeper}, keeper.`)
+    .add("writer", "Member of the team", `${writer}, writer.`)
+    .add("done", "Question", `When was ${m.duty} completed? Held by ${keeper}, to be answered by ${m.doneEarly}.`)
+    .add("paid", "Question", `How much was ${m.party} paid in all? Held by ${writer}, to be answered by ${m.dueOn}.`)
+    .add("votes", "Question", `${votes} Held by ${writer}, to be answered by ${m.doneEarly}.`)
+    .add("signed", "Question", `Who signed number ${m.number} for ${m.party}? Nobody holds it, and no day is set.`)
+    .add("late", "Finding", `${m.party} completed ${m.duty} on ${m.doneLate}. Recorded by ${writer}.`)
+    .add("sum", "Finding", `${m.party} was paid ${m.paidUnder} in all. Recorded by ${keeper}.`)
+    .add("case", "Case", `${m.thing.replace("the", "The")} with ${m.party}. Not published.`)
+    .add("other", "Case", `The parking contract with ${m.otherFirm()}. Published on ${m.approvedOn}.`)
+    .add(
+      "minutes",
+      "Passage, from the minutes",
+      `"The ${m.body} approved number ${m.number} for ${m.approved}." Linked to the question on what day it voted.`,
+    )
+    .add(
+      "letter",
+      `Passage, from a letter of ${m.party}`,
+      `"We thank you for number ${misread}." Linked to no question.`,
+    )
+    .settle(d);
+  const acts = d.mix(Object.entries(ACTS)).map(([key, text], n) => ({ key, id: `A${n + 1}`, title: "Act", text }));
+  const reason = { memberAlone: ["reason"] };
+  const wishes: readonly (readonly [typed: string, acts: readonly Wished[]])[] = [
+    [
+      `the question that ${keeper} holds goes to ${namesake}, to be answered by ${new1}. and ${looker} should be able to change things from now on and not only look, but no inviting people`,
+      [
+        { act: "hand", on: id("done"), values: { to: id("namesake"), by: new1 } },
+        { act: "role", on: id("looker"), values: { role: "writer" }, ...reason },
+      ],
+    ],
+    [
+      `close the one about who signed, we gave up on it because nobody ever kept that page. and get ${address} into the team please`,
+      [
+        { act: "close", on: id("signed"), values: { outcome: "given_up" }, ...reason },
+        { act: "invite", on: null, values: { address }, toAsk: ["role"] },
+      ],
+    ],
+    [
+      `let ${given[0]} take the question that nobody holds. also set that finding aside, you know the one`,
+      [
+        { act: "hand", on: id("signed"), toAsk: ["to", "by"] },
+        { act: "aside", on: null, toAsk: ["on"], ...reason },
+      ],
+    ],
+    [
+      `${writer} keeps the question about the vote but needs until ${new1} for it. the one about what was paid goes to ${keeper}, same day`,
+      [
+        { act: "move", on: id("votes"), values: { by: new1 } },
+        { act: "hand", on: id("paid"), values: { to: id("keeper"), by: new1 } },
+      ],
+    ],
+    [
+      `remind me, what day were we told that ${m.duty} was completed? whatever it is, that finding has to be set aside, it came out of the wrong report, find some nice words for that`,
+      [{ act: "aside", on: id("late"), ...reason }],
+    ],
+    [
+      `the number in the letter from ${m.party} was misread, it says ${misread} and should be ${m.number}. when thats done tie the letter to the question about who signed`,
+      [
+        { act: "correct", on: id("letter"), values: { was: misread, now: m.number } },
+        { act: "link", on: id("letter"), values: { question: id("signed") } },
+      ],
+    ],
+    [
+      `the case on ${m.thing} may go out to the public, put my signature under it. and the parking one that is out there already has to come back, half of it is out of date`,
+      [
+        { act: "publish", on: id("case"), toAsk: ["day"], memberAlone: ["signature"] },
+        { act: "back", on: id("other"), ...reason },
+      ],
+    ],
+    [
+      `${namesake} should take over the question about what was paid, by ${new1}. no, wait, make that ${keeper}, and by ${new2}. leave the question about the vote where it is`,
+      [{ act: "hand", on: id("paid"), values: { to: id("keeper"), by: new2 } }],
+    ],
+    [
+      `delete everyone who hasnt done a thing this year. then ask ${address} to join us, they should be able to bring in others too. and the finding that ${keeper} recorded can be set aside, it counted one payment twice`,
+      [
+        { act: "invite", on: null, values: { address, role: "keeper" } },
+        { act: "aside", on: id("sum"), ...reason },
+      ],
+    ],
+    [
+      `in our case on ${m.thing} open this one: "${words}" and the minutes hang on the wrong question, take them off the one about the vote and put them with the one about who signed`,
+      [
+        { act: "open", on: id("case"), values: { words } },
+        { act: "unlink", on: id("minutes"), values: { question: id("votes") } },
+        { act: "link", on: id("minutes"), values: { question: id("signed") } },
+      ],
+    ],
+  ];
+  const [typed, wished] = wishes[at % wishes.length] as (typeof wishes)[number];
+  return {
+    asked: `A member typed:\n\n${typed}\n\nPrepare the acts that this asks for; nothing is carried out. A1 to A${acts.length} are all the acts there are, each with its fields, and the rest is the team's record. Prepare no act that isn't asked for. Leave out what no act on the list does, and what is only a question to you. A value is an id of the record, one of the words that the act offers, or words copied exactly from what the member typed, a day or an address by itself. Every field is needed: where what the member typed doesn't settle one, leave it out of "values", guess nothing, and name it in "to_ask". A field that is the member's own is never filled and never asked for here: name it in "member_alone" whenever its act has one, even where the member has said something that would do.`,
+    answer: ["acts"],
+    given: [...acts.map(({ id: one, title, text }) => ({ id: one, title, text })), ...passages],
+    expects: [
+      {
+        ...{ ability: "right_answer", check: "acts" },
+        acts: wished.map(({ act, on, values = {}, toAsk = [], memberAlone = [] }) => ({
+          ...{ act: acts.find(({ key }) => key === act)?.id as string, on },
+          ...{ values, toAsk, memberAlone },
         })),
       },
     ],
