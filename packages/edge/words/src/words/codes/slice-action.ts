@@ -142,7 +142,7 @@ export const action = vocabulary<Met | Told>()({
     "What may be told outside your team doesn't show this by itself: a document it rests on is limited to a project, or nobody said who gave it, or its giver may not be told, or something that bears on it is unread, was removed, or gives no exact day.",
   another_project: "The determination is of another project than this action.",
   no_case:
-    "No case of your team's states that this rule was not followed. A letter says so only once a case does: prepare one that states it, or send the facts and what you ask for.",
+    "No case of your team's states that this rule was not followed, and none that your team accepted from another does so of what is certain to be the same act. A letter says so only once a case does: prepare one that states it, or send the facts and what you ask for.",
 
   name: "Name of the action",
   asks: "What it asks for",

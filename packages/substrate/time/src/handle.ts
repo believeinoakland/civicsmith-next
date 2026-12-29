@@ -9,6 +9,7 @@ import type {
   DatedFact,
   DatedFactId,
   Event,
+  EventDetails,
   EventId,
   EventKind,
   EventOffs,
@@ -32,6 +33,7 @@ import {
   eventOfRun,
   eventsConcerningRun,
   eventsListedRun,
+  eventsOfDaysRun,
   PAGE_MAX,
 } from "./event-reads.ts";
 import {
@@ -39,6 +41,7 @@ import {
   attestedOnce,
   dateGiven,
   daysPutOffFrom,
+  detailsSeen,
   eventDateHeldRun,
   eventView,
   hypothesisFence,
@@ -172,6 +175,23 @@ export function eventIdsConcerning(
   kind: EventKind,
 ): Outcome<readonly EventId[], "entity_unknown" | "vocabulary_unknown"> {
   return eventIdsConcerningRun(TimeState.of(time).serve(), ctx, entity, kind);
+}
+
+export function eventsOfDays(
+  time: Time,
+  ctx: CallContext,
+  kinds: readonly EventKind[],
+  window: { readonly from: string; readonly to: string },
+  limit: number,
+): Outcome<EventsConcerning, "arguments_malformed" | "date_malformed"> {
+  return eventsOfDaysRun(TimeState.of(time).serve(), ctx, kinds, window, limit);
+}
+
+export function eventDetails(time: Time, ctx: CallContext, id: Id<string>): EventDetails | null {
+  const state = TimeState.of(time).serve();
+  const event = standing(state, id);
+  if (event === null || typeof eventView(state, ctx, event, true) === "string") return null;
+  return detailsSeen(state, ctx, event);
 }
 
 export function eventListed(time: Time, ctx: CallContext, id: Id<string>): Event | null {

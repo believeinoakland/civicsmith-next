@@ -553,6 +553,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   // own answers a person meets; and a list's form and its faults are for whoever writes one, in this package's tests.
   "found/rule-questions": {
     between_packages: [
+      "ActDetail",
       "AnswersMalformed",
       "Beside",
       "DocumentLaid",

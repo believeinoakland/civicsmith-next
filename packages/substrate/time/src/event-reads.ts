@@ -280,6 +280,35 @@ export function eventsConcerningRun(
   });
 }
 
+/** The standing events of the kinds asked whose when may lie in the days, whatever they are linked to, as
+ *  `eventsConcerningRun` answers those of an entity. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+// canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
+export function eventsOfDaysRun(
+  state: TimeState,
+  ctx: CallContext,
+  kinds: readonly EventKind[],
+  window: { readonly from: string; readonly to: string },
+  limit: number,
+): Outcome<EventsConcerning, "arguments_malformed" | "date_malformed"> {
+  if (!limitOk(limit)) return refuse("arguments_malformed");
+  const range = days(window.from, window.to);
+  if (range === undefined || range.from === null || range.to === null) return refuse("date_malformed");
+  const lying = mayLieIn(
+    state,
+    state.rows(sql`SELECT id FROM ${EVENT} WHERE absorbed_into IS NULL`).map((row) => text(row.id) as EventId),
+    { days: daysAround(range), undated: false, off: false },
+  );
+  const zone = state.zone() ?? "UTC";
+  const placed = placedInOrder(state, ctx, [...lying].sort()).filter((event) => within(event.when, range, zone));
+  const found: Event[] = [];
+  for (const { id } of placed) {
+    found.push(...viewsOf(state, ctx, [id]).filter(({ kind }) => kinds.includes(kind)));
+    if (found.length > limit) break;
+  }
+  return accept({ events: found.slice(0, limit), truncated: found.length > limit });
+}
+
 /** The ids of every event of the kind concerning an entity as the call may see them, none cut: only the links to it are
  *  read, and no event's place in time. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
