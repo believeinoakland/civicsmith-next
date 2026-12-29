@@ -271,10 +271,11 @@ async function recordPart(
     if (refused !== undefined) markUnread(tx, id, refused, asOf);
     if (next === null) runIn(tx, sql`DELETE FROM ${EVENTS_UNREAD} WHERE obligation = ${id} AND why = 'truncated'`);
     else markUnread(tx, id, { why: "truncated", code: null }, asOf);
-    for (const { occurrence, stands, endBy, rests: read } of isStale ? [] : derived) {
+    for (const { occurrence, by: standsBy, rests: read } of isStale ? [] : derived) {
       const { key } = occurrence;
       // What an exception had excused already is changed by no end, so none is recorded of it.
       const { sourceEnded: _, ...own } = occurrence.derivation;
+      const { stands } = standsBy(readerOf([]).force, null);
       const force = read.force ?? null;
       const recorded = changes.get(key) ?? [];
       const { sets, ...among } = readingsBy(
@@ -284,14 +285,14 @@ async function recordPart(
       );
       const readings = sets.map((set) => {
         const { by, force: reader } = readerOf(set);
-        const asked = force && reader(force.days);
-        const holds = occurrence.trigger.when === null ? "yes" : (asked?.holds ?? "yes");
-        const end = force === null || holds === "no" ? null : endBy(reader);
+        const its = standsBy(reader, null);
+        const { holds } = its;
+        const end = force === null || stands === "discharged" ? null : its.sourceEnded;
         const sight = withSight(ctx, set);
         const last = recorded.find((one) => isTheirs(state, sight, one, held.gone(text(one.recorded_at) as Instant)));
         const derivation: Occurrence["derivation"] = {
           ...own,
-          ...(asked === null ? {} : { sourceInForce: asked.read }),
+          ...(force === null ? {} : { sourceInForce: its.inForce }),
           ...(end === null ? {} : { sourceEnded: end }),
         };
         return {

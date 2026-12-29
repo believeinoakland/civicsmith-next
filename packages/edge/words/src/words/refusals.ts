@@ -4444,6 +4444,10 @@ export const OWNERS_REFUSALS = {
     text_malformed: NORM_TEXT_MALFORMED,
   },
   obligations: {
+    condition_refused: [
+      "Whether an amount lies within this limit can't be told.",
+      "Cite figures that a source states exactly, both in one currency and the lower first, and ask for an amount that can be held.",
+    ],
     matter_unknown: ["There is no such proceeding or document that you can see.", "Choose it again."],
     text_malformed: REASON_TEXT_MALFORMED,
   },
