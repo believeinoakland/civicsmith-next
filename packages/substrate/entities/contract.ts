@@ -1006,7 +1006,7 @@ export const entityKinds: (entities: Entities) => {
  *  report that it is wrong are of one document alone and are read only with it, so they go with it and are not told; and
  *  what was withdrawn rests on nothing. It applies no sight. The composition root gives the reader to
  *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const entitiesResting: (entities: Entities) => (documents: readonly Id<string>[]) => readonly Id<string>[] =
   entitiesRestingImpl;

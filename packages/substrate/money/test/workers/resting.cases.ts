@@ -507,7 +507,7 @@ export const Cases = casesObject({
       );
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:m6svhy — A money fact follows its source's visibility
   "a fact goes with the document of its passage or its table, and rests on it only by what cites the fact outside the projects":
     async (s) => {
@@ -520,7 +520,7 @@ export const Cases = casesObject({
       assert.deepEqual(resting(w, doc), citing.sort());
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a set that takes a fact in or leaves it out, and a fact from elsewhere naming it or its event, said with it to be one figure or two, or read there as settled, are left behind":
     async (s) => {
       const w = await world(s);
@@ -557,7 +557,7 @@ export const Cases = casesObject({
       assert.deepEqual([resting(w, doc), stands()], [left.filter((id) => id !== row).sort(), "apart"]);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:8ghvb1 — Undetermined is a first-class answer
   "where something rests on a fact whose table names no document, whether it rests on the document can't be told":
     async (s) => {
@@ -581,14 +581,14 @@ export const Cases = casesObject({
       assert.equal(resting(w, doc), null);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a trail that acts on a fact whose table names no document leaves it untold": async (s) => {
     const w = await world(s);
     await trail(w, await fromTable(w, "a", null));
     assert.equal(resting(w, document(w)), null);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "what rests on a document is told however many facts a team's tables hold": async (s) => {
     const w = await world(s);
     const doc = document(w);
@@ -599,7 +599,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, doc), [set]);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a fund's type that governs by a passage of the document rests on it, until another act replaces it": async (s) => {
     const w = await world(s);
     const doc = document(w);
@@ -610,7 +610,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, doc), []);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "how a fact stands is told by its source and by what it names": async (s) => {
     const w = await world(s);
     const [doc, elsewhere] = [document(w), document(w)];

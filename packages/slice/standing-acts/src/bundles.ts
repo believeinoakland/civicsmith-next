@@ -175,7 +175,7 @@ export function recordStop(state: ActsState, tx: Transaction, ctx: CallContext, 
 type TeamText = (typeof TeamTexts)[number];
 
 const wordsOf = (kind: "request" | "sweep", item: BundleView): ReturnType<TeamText["read"]> => {
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   if (kind === "request" && item.state === "stopped") return null;
   const said = saidIn(item.body);
   if (said === null) return null;

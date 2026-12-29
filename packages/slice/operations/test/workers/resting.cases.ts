@@ -220,7 +220,7 @@ export const Cases = casesObject({
     assert.deepEqual(await running("ann"), []);
   },
   // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "of a watch judged against a document the member may not see, they are told that the address is watched and no more, and it goes on":
     async (state, env) => {
       const w = await world(state, env);

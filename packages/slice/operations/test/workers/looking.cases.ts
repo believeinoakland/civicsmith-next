@@ -257,7 +257,7 @@ export const Cases = casesObject({
     assert.equal(look?.flagged, false, JSON.stringify(look));
     assert.deepEqual(look?.found, { found: "unchanged", by: "only_surroundings" });
   },
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "no act is judged against a document limited away from it: neither set going again nor moved to one": async (
     state,
     env,

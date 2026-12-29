@@ -81,7 +81,7 @@ export const limitedSeen: typeof C.limitedSeen = (hold, ctx, after, limit) => {
 // ---- limited, opened and handed on ----
 
 /** Whether a document came by a public way, or was made from one that did. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function isPublic(state: State, document: string): boolean {
   const above = new Set([document]);
   for (const at of above)
@@ -93,7 +93,7 @@ export function isPublic(state: State, document: string): boolean {
 }
 
 /** Whether a member may limit a document: they hold it, or one that it was cut or made from, whoever holds it itself. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function mayLimit(state: State, member: string, document: string): boolean {
   const above = new Set([document]);
   for (const at of above) {

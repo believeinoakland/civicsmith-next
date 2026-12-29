@@ -233,7 +233,7 @@ export async function openOrganisationsProposalsRun(
 /** Takes a proposal up as the member's own act, as proposed, edited, or in their own words: a person through
  *  entities' `createEntity`, a line through the checks `recordLine` makes, from the passage proposed and with no date
  *  stated; a match makes nothing, a claim being the member's act with their basis and grade. */
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export async function acceptOrganisationsProposalRun(
   state: OrgState,
   ctx: CallContext,

@@ -23,7 +23,7 @@ const ofMembers = (state: TiesState): readonly Row[] =>
     sql`SELECT c.* FROM ${CONNECTION} c WHERE c.withdrawn_at IS NULL AND (c.kind IN ('asserted_referential', 'asserted_temporal', 'step_source') OR (c.kind = 'file_member' AND (SELECT j.verdict FROM ${FILE_JUDGMENT} j WHERE j.connection = c.id ORDER BY j.n DESC LIMIT 1) = 'confirmed')) ORDER BY c.id`,
   );
 
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const connectionsResting =
   (ties: Ties, stands: OutsideReader): RestingReader =>
   (documents, within, projects) => {
