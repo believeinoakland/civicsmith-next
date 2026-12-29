@@ -1,5 +1,7 @@
 # Speech to text for recordings: a study
 
+**Decided since:** Bob, 29 December 2026 (item [1179](../harvest/rulings/1179.md)): "We should record what we've learned about speech to text capabilities, but not plan on adding that to the product at this point." This page is that record. Nothing it proposes is planned.
+
 29 December 2026, for Bob. It decides nothing. Nothing was built, no speech or AI model was run, and nothing was folded or asked in the viewer.
 
 ## The conclusion
