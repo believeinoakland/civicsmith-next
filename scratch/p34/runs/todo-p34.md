@@ -10,3 +10,7 @@
 - 23:58 DESIGN 13 written (units/notices/design-13.md): 24 of 33 notices ask nothing more (another worker looks, closes); A (mismarked text, confirming, signed page), B (ui/case, ui/published), C (spirit part 2). Order: joint-34, 11, 12a, 12b, A, B; A and B are HOLDS on publishing. Three readings to tell Bob. STARTED: reader of 8b's slices (claude/sm-b14-binds).
 - 00:05 (30 Dec) CELLS read a 2nd time (9a753f0fe, mends 78d94bd93: several leaks, a migration for old copies). THIRD READER STARTED; joined only after.
 - 00:15 JOINT holds after-x, photos, material (8656b0d07), typechecked; hand-settled places read by me (sound unless said). Waits for cells' 3rd reader, then cells in, 22 checks once, PR. STARTED: act-named's half in the case, claude/br-act-case ON claude/br-joint-34 (case-checks part waits for 8b and the gate).
+- 00:22 8b's slices READ: not ready, findings 1-3 to mend by Port B (units/b14-binds/findings.md); Port B #15 told. 22 notices of unit 13 closed; n9qwg9xve, ny62jzm3r stay for its part A.
+- 00:26 STARTED: 14a, claude/br-14a ON claude/br-joint-34 (case-preparation, case-signing, maySeeCase of case-checks, app/plane, edge/words).
+- 23:53 (the hours above from 23:58 on were guessed too late.) Port B #15 mends 8b's findings and sends the hash for a new reader.
+- 23:55 CELLS read a 3rd time (27bde617c: a list of good functions and parts). FOURTH READER STARTED, who then joins it into br-joint-34, runs the checks, opens the PR.
