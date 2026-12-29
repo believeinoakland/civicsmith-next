@@ -31,6 +31,7 @@ import {
   cellWords,
   countsWords,
   creditWords,
+  dueWords,
   figureCounts,
   figureIn,
   figureWords,
@@ -399,7 +400,7 @@ export function caseEvidence(document: CaseDocument): SentenceEvidence {
         duty,
         owedBy,
         ...(owedTo === null ? [] : [owedTo]),
-        whenWords(say, due),
+        due === null ? dueWords(say, due) : whenWords(say, due),
       ];
     }
     if ("connection" in leg) {
