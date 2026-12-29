@@ -771,6 +771,15 @@ import {
   startObligations,
 } from "@civicsmith/substrate-obligations";
 import {
+  OFFICE_ACTS_PACKAGE,
+  OFFICE_ACTS_WORK_KIND,
+  officeActsFollowExpunged,
+  officeActsResting,
+  registerKeptReader as registerKeptInOfficeActs,
+  registerTextReader as registerTextInOfficeActs,
+  startOfficeActs,
+} from "@civicsmith/substrate-office-acts";
+import {
   lineKinds,
   lineReader,
   linesOutside,
@@ -1641,6 +1650,21 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       contracts,
     }),
   );
+  const officeActsHolds = holds(OFFICE_ACTS_PACKAGE);
+  const officeActs = kept(
+    startOfficeActs({
+      ...officeActsHolds,
+      ...common,
+      record: recordOf(OFFICE_ACTS_PACKAGE),
+      work: workOf(OFFICE_ACTS_PACKAGE, [OFFICE_ACTS_WORK_KIND]),
+      obligations,
+      time,
+      readAs: (office) => officeReadAs(organisations, office),
+    }),
+  );
+  kept(registerTextInOfficeActs(officeActs, textReader(text)));
+  kept(registerKeptInOfficeActs(officeActs, (ctx) => keptFrom(text, ctx, "anyone")));
+  kept(officeActsFollowExpunged(officeActs, officeActsHolds.scheduler));
   const datasets = kept(
     startDatasets({
       ...holds(DATASETS_PACKAGE),
@@ -2742,7 +2766,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     },
     ...{ entities, money },
     ...{ calendar, contracts, judgments, norms, organisations, people },
-    ...{ ties, time, bindings, obligations, moneySums, datasets, analysis, analysisProposals },
+    ...{ ties, time, bindings, obligations, officeActs, moneySums, datasets, analysis, analysisProposals },
     ...{ contents, citing, publication, contradictions, steps, understanding, aspiring, acts, following, watches },
     ...{ registers, registerImports: bringingIn, importing, lens, arrivals, docket, docketInbox, signing },
     ...{
@@ -2831,6 +2855,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [JUDGMENTS_PACKAGE.name]: proceedingsResting(judgments),
     [CONTRACTS_PACKAGE.name]: contractsResting(contracts, wholeNow),
     [OBLIGATIONS_PACKAGE.name]: dutiesResting(obligations, wholeNow),
+    [OFFICE_ACTS_PACKAGE.name]: officeActsResting(officeActs, dutiesOutside(obligations, wholeNow)),
     [DATASETS_PACKAGE.name]: datasetsResting(datasets, common.hidden, stands),
     [ANALYSIS_PACKAGE.name]: analysesResting(analysis, common.hidden, stands),
     [PUBLICATION_PACKAGE.name]: casesResting(publication, digests),

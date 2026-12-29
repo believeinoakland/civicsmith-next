@@ -18,10 +18,10 @@ import type { InForceRead, ObligationFields } from "../contract.ts";
 import { attestedIn } from "./behind.ts";
 import { actsOn, endingNorms, endReader } from "./ended.ts";
 import { type Gone, goneSeen, inForceOn, periodOf } from "./held.ts";
-import { type DatedBy, datedBeside, datedBy, eventSeen, idsIn } from "./rests.ts";
+import { type DatedBy, datedBeside, datedBy, eventSeen, idsIn, type Rests } from "./rests.ts";
 import { addDays, isObject } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
-import { isToldTo, type Told, toldStill } from "./whom.ts";
+import { isToldTo, type Told, toldIn, toldStill } from "./whom.ts";
 
 /** Inclusive local days, `null` at an end left open. */
 export type Days = { readonly earliest: string | null; readonly latest: string | null };
@@ -95,8 +95,8 @@ export function forceReader(
 /** What a recorded change's word on its source rests on: the norm and the days it was asked of; whether it was in force on
  *  them, as the change has it (`no` where it says that nothing was owed for that); whether it says that the source had
  *  ended before the due date (`ended`); and what the answer turned on: the ids
- *  of documents, norms and events, and the events with what gave the day of each. `told` says to whom the change is told,
- *  where not to all, by the reading that each has of the source. Changes recorded before that was kept may have `to` in
+ *  of documents, norms and events, and the events with what gave the day of each. `told` says, in changes
+ *  recorded before that was kept beside this (`Rests.told`), to whom the change is told, where not to all. Changes recorded before that was kept may have `to` in
  *  its place: whoever sees all that the answer turned on (`seers`), or everybody else (`others`). */
 export type ForceRests = {
   readonly source: Extract<ObligationFields["source"], { readonly kind: "norm" | "court" }>;
@@ -237,16 +237,18 @@ export function forceSeen(
   return unseen.length > 0 && isGone ? "saw" : "hidden";
 }
 
-/** Whether a call goes by a recorded change, and not only others do (`ForceRests.told`). One told to some alone goes
+/** Whether a call goes by a recorded change, and not only others do (`Rests.told`). One told to some alone goes
  *  from each whose answer turned on a document purged since (`toldStill`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function isToldOf(
   state: ObligationsState,
   ctx: CallContext,
-  force: ForceRests,
+  rests: Pick<Rests, "force" | "told">,
   gone: ReturnType<Gone>,
 ): boolean {
-  const { told, to } = force;
-  if (told !== undefined) return isToldTo(toldStill(state, told), ctx);
-  return to === undefined || (forceSeen(state, ctx, force, gone) !== "hidden") === (to === "seers");
+  const told = toldIn(rests);
+  if (told !== null) return isToldTo(toldStill(state, told), ctx);
+  const force = rests.force ?? null;
+  const to = force?.to;
+  return force === null || to === undefined || (forceSeen(state, ctx, force, gone) !== "hidden") === (to === "seers");
 }

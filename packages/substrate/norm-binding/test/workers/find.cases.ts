@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { findIn, recordedAtIn } from "@civicsmith/kernel-dimension";
 import { NORMS_PACKAGE } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { declareBenchmark, recordAdoption, recordImposition, withdrawBinding } from "../../contract.ts";
+import { declareBenchmark, recordAdoption, recordImposition, recordOutside, withdrawBinding } from "../../contract.ts";
 import { captured, entity, norm, PROJECT_A, page, value, whole, world, wrote } from "./support.ts";
 
 const NOTHING = { types: null, terms: null, entities: null, documents: null, fields: [], on: null };
@@ -76,5 +76,11 @@ export const Cases = casesObject({
       assert.deepEqual(at(w.ctx.bo), []);
       await wrote(w, withdrawBinding, { fact: adoption.id, reason: "Read wrongly." });
       assert.deepEqual(at(), []);
+      const outside = { of: { norm: standard.id }, body: board, cites: page(doc, 3), from: null, to: null };
+      const { by } = await wrote(w, recordOutside, { ...outside, reason: "It says so." });
+      assert.deepEqual(
+        at().map((one) => one.recordedBy),
+        [by],
+      );
     },
 });

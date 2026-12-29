@@ -101,17 +101,22 @@ export const recorded = ({ made }: Memory): Partial<Memory> => ({
 });
 
 /** Events of one thing, and whether there are more than were read. */
-export type EventsRead = Named<{ readonly items: readonly Event[]; readonly more: boolean }>;
+export type EventsRead = Named<{
+  readonly items: readonly Event[];
+  readonly more: boolean;
+  /** Where the next page begins, `null` at the last. */
+  readonly next: string | null;
+}>;
 /** The most events read whole for one thing: as many as the op gives. */
 const EVENTS = 500;
-/** Every event of one thing, read whole, with the names of whom each names. */
-export const askEventsOf = (id: string): Ask<EventsRead> =>
+/** Every event of one thing, read whole, from the position given on, with the names of whom each names. */
+export const askEventsOf = (id: string, after: string | null = null): Ask<EventsRead> =>
   named(
     isEvent(id)
-      ? taken(look(OPS.readEvent, { event: id }), (event) => ({ items: [event], more: false }))
+      ? taken(look(OPS.readEvent, { event: id }), (event) => ({ items: [event], more: false, next: null }))
       : taken(
-          look(OPS.eventsFor, { entity: id, kinds: null, from: null, to: null, after: null, limit: EVENTS }),
-          ({ items, next }) => ({ items, more: next !== null }),
+          look(OPS.eventsFor, { entity: id, kinds: null, from: null, to: null, after, limit: EVENTS }),
+          ({ items, next }) => ({ items, more: next !== null, next }),
         ),
     ({ items }) => ({ entities: items.flatMap(({ participants }) => participants.map(({ entity }) => entity)) }),
   );
