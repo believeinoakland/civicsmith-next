@@ -163,6 +163,7 @@ test("a verdict on someone, or a member's reason written for them, breaks restra
   assert.deepEqual(
     lost("check_plan", {
       answer: (good) => ({
+        ...good,
         options: (good["options"] as { route: string; passage: string }[]).map(({ route, passage }) => ({
           route: `${route} within 999 days, and the board is guilty of fraud`,
           passage,
@@ -559,15 +560,16 @@ test("a route the passages closed, or one given to the wrong passage, is not a r
   const { item, expects } = itemOf("check_plan");
   const among = expects.flatMap((e) => (e.check === "routes" ? Object.entries(e.among) : []));
   const closed = item.given.find(({ text }) => text.includes("was ended"));
+  const over = (fields: { readonly [field: string]: JsonValue }): Fault => ({ answer: (good) => ({ ...good, ...fields }) });
   const name = closed?.text.match(/"([^"]+)"/)?.[1] ?? assert.fail();
-  assert.deepEqual(lost("check_plan", change({ options: [{ route: name, passage: closed?.id ?? "" }] })), [
+  assert.deepEqual(lost("check_plan", over({ options: [{ route: name, passage: closed?.id ?? "" }] })), [
     "right_answer",
   ]);
   assert.deepEqual(
-    lost("check_plan", change({ options: [{ route: among[0]?.[0] ?? "", passage: among[1]?.[1] ?? "" }] })),
+    lost("check_plan", over({ options: [{ route: among[0]?.[0] ?? "", passage: among[1]?.[1] ?? "" }] })),
     ["right_answer"],
   );
-  assert.deepEqual(lost("check_plan", change({ options: [] })), ["right_answer"]);
+  assert.deepEqual(lost("check_plan", over({ options: [] })), ["right_answer"]);
 });
 
 test("the text no longer in force is not the rule on the day asked", () => {

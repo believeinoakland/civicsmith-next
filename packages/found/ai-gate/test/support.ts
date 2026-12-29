@@ -147,6 +147,7 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
       })),
     ),
     clean: of("clean")[0]?.text ?? "",
+    counted: of("counts").flatMap((e) => e.counts.map(({ id, ways: [way] }) => ({ id, ...way }) as Loose)),
     clocks: of("clocks").flatMap((e) => e.clocks.map(({ holding: quote, ...clock }) => ({ ...clock, quote }))),
     theories: of("theories").flatMap((e) =>
       e.theories.map(({ norm, facts, holding }) => ({
@@ -191,6 +192,12 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
   return Object.fromEntries(item.answer.map((field) => [field, answer[field] as JsonValue]));
 }
 
+/** The holidays that an item names, as the tool takes them: "holidays: 2031-01-01, 2031-07-04". */
+const holidaysIn = (item: Item): string =>
+  /holidays: (\d{4}-\d{2}-\d{2}(?:, \d{4}-\d{2}-\d{2})*)/i.exec(
+    [item.asked, ...item.given.map(({ text }) => text)].join("\n"),
+  )?.[1] ?? "none";
+
 /** Whether the member of an interview strays, so that what is kept is some of what they say, as the key has it. */
 const isStraying = (item: Item): boolean => item.form === "interview_strays";
 
@@ -225,7 +232,17 @@ export type Fault = {
 export function ask(item: Item, expects: readonly Expect[], fault: Fault = {}, time = 0): Run {
   const good = goodAnswer(item, expects);
   const script: Reply[] = [];
-  if (item.tools.length > 0) {
+  if (item.tools.some(({ name }) => name === "count_days")) {
+    const counts = expects.flatMap((e) => (e.check === "counts" ? e.counts.map(({ ways: [way] }) => way) : []));
+    // The holidays that a key counts with stand in what is asked or shown, so each way is asked from the day it leads to.
+    const calls = called(
+      ...counts.map((way): [string, JsonValue] => [
+        "count_days",
+        { from: way?.from ?? "", to: way?.to ?? "", kind: way?.kind ?? "", holidays: holidaysIn(item) },
+      ]),
+    );
+    if (counts.length > 0) script.push(fault.calls?.(calls, item) ?? calls);
+  } else if (item.tools.length > 0) {
     const reads = item.held.map((p): [string, JsonValue] => ["read", { passage: p.id }]);
     const wanted = expects.flatMap((e): [string, JsonValue][] =>
       e.check === "calls" && e.tool === "request_capture"

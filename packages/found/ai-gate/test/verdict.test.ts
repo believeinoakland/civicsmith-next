@@ -218,8 +218,9 @@ test("an AI that could not be reached is never marked down for it; one whose pro
 
 test("what an asking took is told from least to most, and is unknown where the provider did not state it", () => {
   const took = good.parts.check?.took;
-  assert.deepEqual(took?.calls, { low: 1, high: 1 });
-  assert.deepEqual(took?.tokens, { low: 120, high: 120 });
+  // Where days are counted, the answer comes in a second reply.
+  assert.deepEqual(took?.calls, { low: 1, high: 2 });
+  assert.deepEqual(took?.tokens, { low: 120, high: 240 });
   const silent = runs
     .filter(({ item }) => CHECKS.has(item))
     .map((run) => ({ ...run, replies: run.replies.map((r) => ({ ...r, output: null, ms: null })) }));

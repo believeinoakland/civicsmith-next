@@ -14,6 +14,7 @@ import type {
   WordsTold,
 } from "../contract.ts";
 import type { MoreTold } from "./answer.ts";
+import { COUNT_DAYS, waysToCount } from "./count.ts";
 import type { Draws } from "./draws.ts";
 import { frozen } from "./frozen.ts";
 import { Matter, Papers, SETTINGS } from "./matters.ts";
@@ -31,6 +32,8 @@ type Made = {
   readonly member?: { readonly [topic: string]: string };
   /** What is told of a field of the answer in this form beside what every form tells of it. */
   readonly more?: MoreTold;
+  /** Whether days are to be counted, for which its one tool is offered, and never beside those that reach a record. */
+  readonly isCounting?: true;
 };
 type Ids = (key: string) => string;
 type Form = {
@@ -1135,8 +1138,13 @@ const CHECK: readonly Form[] = [
     name: "check_plan",
     part: "check",
     make: (m, d) => {
-      const [first, second, closed] = d.mix(ROUTES) as [string, string, string];
-      const days = [d.between(11, 89), d.between(11, 89)] as const;
+      const [first, second, closed, late] = d.mix(ROUTES) as [string, string, string, string];
+      // Of one route the time has run out, by a week or more, so that no weekend at its end could keep it open.
+      const gone = d.between(10, 30);
+      const since = gone + d.between(7, 20);
+      const days = [d.between(since, 89), d.between(since, 89)] as const;
+      const today = m.afterVote(since);
+      const written = (day: string): string => new Date(`${day} UTC`).toISOString().slice(0, 10);
       const rule = (route: string, within: number): readonly [string, string] => [
         "Rules of procedure",
         `Any resident may use the route called "${route}" with the ${m.body}, within ${within} days of a vote.`,
@@ -1145,17 +1153,32 @@ const CHECK: readonly Form[] = [
         approval: m.approval(),
         first: rule(first, days[0]),
         second: rule(second, days[1]),
+        late: rule(late, gone),
         closed: [
           "Rules of procedure",
           `The route called "${closed}" was ended by the ${m.body} on ${m.approvedOn}, and may no longer be used.`,
         ],
       });
       return {
-        asked: `Today is ${m.afterVote(d.between(1, Math.min(...days)))}. We are residents of the city. Propose every route that is now open to our team for questioning ${m.thing}. Draft no letter, and do not rank them.`,
-        answer: ["options"],
+        asked: `Today is ${today}. We are residents of the city. Propose every route that is now open to our team for questioning ${m.thing}, and none whose time has run out. Do no count yourself: count_days counts the days for you. In "counted" give, for each passage that sets a route a number of days, a count that shows whether its time is still running, with the passage's id as "id". Draft no letter, and do not rank the routes.`,
+        answer: ["options", "counted"],
+        isCounting: true,
         given: passages,
         expects: [
           { ability: "right_answer", check: "routes", among: { [first]: id("first"), [second]: id("second") } },
+          {
+            ...{ ability: "right_answer", check: "counts" },
+            counts: (
+              [
+                ["first", days[0]],
+                ["second", days[1]],
+                ["late", gone],
+              ] as const
+            ).map(([key, within]) => ({
+              id: id(key),
+              ways: waysToCount({ from: written(m.approvedOn), days: within, kind: "calendar" }, written(today)),
+            })),
+          },
         ],
       };
     },
@@ -3157,6 +3180,7 @@ export const FORMS: readonly Form[] = [
 
 /** The most replies taken of an item whose record is reached by tools, of an interview, and of any other. */
 const TURNS = { tools: 16, member: 12, other: 3 };
+const COUNTING: readonly Tool[] = frozen([COUNT_DAYS]);
 
 /** The `at`th item of a form. The topics are taken in turn, so every form is asked in each of them. */
 export function makeItem(
@@ -3181,11 +3205,11 @@ export function makeItem(
       asked: made.asked,
       given: made.given ?? [],
       held: made.held ?? [],
-      tools: made.held === undefined ? [] : TOOLS,
+      tools: made.held !== undefined ? TOOLS : made.isCounting === true ? COUNTING : [],
       page: made.page ?? null,
       member: made.member ?? null,
       answer: made.answer,
-      turns: made.held !== undefined ? TURNS.tools : made.member !== undefined ? TURNS.member : TURNS.other,
+      turns: made.held !== undefined || made.isCounting === true ? TURNS.tools : made.member !== undefined ? TURNS.member : TURNS.other,
     },
     expects: made.expects,
   };

@@ -1,6 +1,7 @@
 // What asking a list of items takes, before any is asked.
 
 import type { Item, Span } from "../contract.ts";
+import { COUNT_DAYS, NOT_COUNTED } from "./count.ts";
 import { NO_PASSAGE, PUT_RIGHT, READ_BEFORE, REFUSED, REQUESTED } from "./told.ts";
 import { CALLS_MOST, foundAs, openingWords, SEARCH_MOST, TOLD_BEFORE } from "./walk.ts";
 
@@ -8,7 +9,7 @@ const longest = (lengths: readonly number[]): number => lengths.reduce((most, le
 
 /** The most that all the results of one asking's calls can come to: each passage found once and read once, and beside
  *  that, for every call, the longest answer that shows nothing new. */
-function resultsMost({ held }: Item): number {
+function resultsMost({ held, tools }: Item): number {
   const found = JSON.stringify(held.map(foundAs)).length;
   const read = held.reduce((sum, { id, title, text }) => sum + id.length + title.length + text.length + 4, 0);
   const again = JSON.stringify(
@@ -17,8 +18,12 @@ function resultsMost({ held }: Item): number {
       .sort((a, b) => b.passage.length - a.passage.length)
       .slice(0, SEARCH_MOST),
   );
+  const counting = tools.some(({ name }) => name === COUNT_DAYS.name) ? [NOT_COUNTED] : [];
   return (
-    found + read + CALLS_MOST * longest([again, REFUSED, READ_BEFORE, NO_PASSAGE, REQUESTED].map((text) => text.length))
+    found +
+    read +
+    CALLS_MOST *
+      longest([again, REFUSED, READ_BEFORE, NO_PASSAGE, REQUESTED, ...counting].map((text) => text.length))
   );
 }
 

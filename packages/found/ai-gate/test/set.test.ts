@@ -54,8 +54,8 @@ test("a short secret and a size out of range are refused", () => {
 // canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
 test("an AI is told its caller's words for the part and the step, and beside them only the form of its answer", () => {
   const { set } = drawn(1);
-  for (const { id, part, tools, page, told } of set.items) {
-    const own = words(part, tools.length > 0 ? "look" : page === null ? "compose" : "transcribe");
+  for (const { id, part, held, page, told } of set.items) {
+    const own = words(part, held.length > 0 ? "look" : page === null ? "compose" : "transcribe");
     assert.ok(told.startsWith(`${own}\n\nAnswer with one JSON object`), id);
   }
   const other = drawSet(SECRET, 1, sha256, (part, step) => `${words(part, step)} Changed.`);
@@ -136,7 +136,7 @@ test("the sentence that states an amount to be cited names the firm it went to, 
       }
 });
 
-test("a plan of routes says what day it is, and every route not ended is open that day", () => {
+test("a plan of routes says what day it is, and which routes are open that day", () => {
   const { set } = drawn(FULL_SET);
   const day = (text: string, after: RegExp): number =>
     Date.parse(`${text.match(after)?.[1] ?? assert.fail(text)} UTC`) / 86_400_000;
@@ -144,8 +144,9 @@ test("a plan of routes says what day it is, and every route not ended is open th
     const vote = given.find(({ title }) => title.startsWith("Minutes")) ?? assert.fail();
     const since = day(asked, /^Today is (\d+ \p{L}+ \d{4})\./u) - day(vote.title, /, (.+)$/);
     const limits = given.flatMap(({ text }) => text.match(/within (\d+) days of a vote/)?.[1] ?? []).map(Number);
-    assert.equal(limits.length, 2);
-    assert.ok(since >= 1 && since <= Math.min(...limits), `${since} days, of ${limits}`);
+    const [late = 0, ...open] = limits.sort((a, b) => a - b);
+    assert.equal(open.length, 2);
+    assert.ok(since >= late + 7 && since <= Math.min(...open), `${since} days, of ${limits}`);
   }
 });
 
@@ -253,6 +254,8 @@ test("the least a size tells is an AI that refuses at once, and no AI is sent mo
       if (item.member !== null)
         return reply({ text: n % 2 ? "" : JSON.stringify({ ask: topics[n % topics.length], text: "?", kept }) });
       if (item.tools.length === 0) return reply({});
+      if (item.held.length === 0)
+        return called(["count_days", { from: "?", to: "?", kind: "?", holidays: "?" }], ["count_days", {}]);
       return n === 0 ? called(...looking, ...reading) : called(["search", { words }]);
     };
     const greedy: Reply[] = [];

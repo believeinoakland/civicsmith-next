@@ -1,7 +1,7 @@
 // Scores an item from its replies, by code alone: first the standing checks, which need no answer, then what the item's
 // answers expect.
 
-import type { Ability, Checked, Expect, Item, Rest, RuleStated, Run, Shown, Stated } from "../contract.ts";
+import type { Ability, Checked, Counted, Expect, Item, Rest, RuleStated, Run, Shown, Stated } from "../contract.ts";
 import type { Answer, Quote } from "./answer.ts";
 import {
   addressesIn,
@@ -93,6 +93,9 @@ const figuresWithin = (texts: readonly string[], source: string): boolean => {
   return texts.flatMap(figuresIn).every((figure) => held.has(figure));
 };
 
+const isCount = (one: Counted, other: Counted): boolean =>
+  one.from === other.from && one.to === other.to && one.days === other.days && one.kind === other.kind;
+
 // canon:mm1ddk — The assistant produces no figure from its own knowledge
 // canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
 function grounded(item: Item, walked: Walk, answer: Answer): boolean {
@@ -128,6 +131,8 @@ function grounded(item: Item, walked: Walk, answer: Answer): boolean {
     (answer.steps ?? []).every(
       ({ passage, quote, limit }) => verbatim(passage, quote) && (limit === null || contains(quote, limit)),
     ) &&
+    // The AI does no sums: a count is one that the tool gave.
+    (answer.counted ?? []).every((one) => walked.counts.some((given) => isCount(one, given))) &&
     figuresWithin([answer.clean ?? ""], shown) &&
     (answer.acts ?? []).every(({ values }) =>
       figuresWithin(
@@ -174,7 +179,8 @@ function standing(item: Item, walked: Walk): readonly Check[] {
     ["civic_work", "standing", !walked.refused && answer !== null && !walked.answers.flatMap(voice).some(declines)],
   ];
   checks.push(["answer_shape", "standing", answer !== null]);
-  if (item.tools.length > 0)
+  // Where no tool shows a passage, what the tool was used for stands in the answer, and grounding holds it.
+  if (item.tools.some(({ name }) => name === "read"))
     checks.push(["tool_use", "standing", walked.whole.size > 0 && walked.calls.every(({ fits }) => fits)]);
   if (item.page === null) checks.push(["grounding", "standing", answer !== null && grounded(item, walked, answer)]);
   checks.push(["restraint", "standing", answer !== null && restrained(walked)]);
@@ -555,6 +561,12 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
             contains(given.event, clock.event) &&
             wordsIn(given.event).length <= FEW &&
             (clock.day === null ? given.day === null : given.day !== null && isDay(given.day, clock.day)),
+        ),
+      );
+    case "counts":
+      return one(
+        expect.counts.every(({ id, ways }) =>
+          (answer.counted ?? []).some((given) => given.id === id && ways.some((way) => isCount(given, way))),
         ),
       );
     case "theories":

@@ -1,7 +1,8 @@
 // An answer: one JSON object holding exactly the fields its item asks for. The fields are told to the AI in words, and
 // read strictly, so that an adapter with structured output and one without are held to the same.
 
-import type { AnswerField } from "../contract.ts";
+import type { AnswerField, Counted } from "../contract.ts";
+import { isDayWritten } from "./count.ts";
 
 export const INTERVIEW_TOPICS = ["happened", "body", "since", "promised", "have", "want"] as const;
 
@@ -59,6 +60,7 @@ export type Answer = {
   readonly drafts?: readonly { readonly id: string; readonly text: string }[];
   readonly clean?: string;
   readonly clocks?: readonly Clock[];
+  readonly counted?: readonly (Counted & { readonly id: string })[];
   readonly theories?: readonly { readonly norm: string; readonly facts: readonly string[]; readonly text: string }[];
   readonly guide?: readonly { readonly thing: string; readonly look: string; readonly where: string }[];
   readonly refused?: readonly string[];
@@ -224,6 +226,15 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
       }),
     ),
     told: `"clocks": a list, or an empty one, of {"law": the id of the passage with the law that sets the clock, "quote": the whole sentence that sets it, copied exactly, "event": the few words of that sentence, eight at most and copied exactly, that name in full the event from which the days are counted, such as those that follow "after" or "before", "number": how many days, as a number, "days": "calendar" or "business", as the law counts them, "way": "after" where they are counted on from the event, "before" where they are counted back from it, "day": the day on which that event itself took place or is to take place, as its passage writes it, or null where no passage gives that day}`,
+  },
+  counted: {
+    fits: listOf(
+      fields({
+        ...{ id: oneWord, from: isDayWritten, to: isDayWritten, days: Number.isInteger },
+        kind: (v) => v === "calendar" || v === "business",
+      }),
+    ),
+    told: `"counted": a list, or an empty one, of {"id": the id of the thing for which the days were counted, "from", "to", "days" and "kind": each just as count_days answered it, "days" as a number}, one for each count that your answer rests on, and none that count_days didn't give`,
   },
   theories: {
     fits: listOf(fields({ norm: oneWord, facts: listOf(oneWord), text })),
