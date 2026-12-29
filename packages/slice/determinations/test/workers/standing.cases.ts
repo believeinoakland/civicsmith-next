@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { HeldFinding, HeldState } from "@civicsmith/slice-case-preparation";
-import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
+import { recordAdoption, recordOutside, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import {
   declareNorm,
   holdPortion,
@@ -11,7 +11,7 @@ import {
   normsFollowExpunged,
   recordKnownThrough,
 } from "@civicsmith/substrate-norms";
-import { confirmOffices, correctOffice } from "@civicsmith/substrate-organisations";
+import { confirmOffices, correctOffice, recordLine, withdrawLine } from "@civicsmith/substrate-organisations";
 import { recordImplements, recordOverride } from "@civicsmith/substrate-policies";
 import { attest, holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -241,6 +241,51 @@ export const Cases = casesObject({
     assert.equal((await held(w, byThem)).norms[0]?.binds?.answer, "binds");
     assert.deepEqual(await stirred(byThem), ["norm_reads_otherwise"]);
   },
+
+  // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "that a line to the city was recorded or withdrawn, or that the office is outside all of the city, is marked beside the city's policy for whoever may see it":
+    async (state, env) => {
+      const w = world(state, env);
+      const { office, act, found } = await begun(w);
+      const asked = { from: "published", ...(await found.publish()), finding: found.question } as const;
+      const city = await entity(w, "body", "Port Ellery");
+      const theirs = await norm(w, "LP 303", undefined, city);
+      const id = await determined(w, { event: act, office, findings: [asked], norms: [{ ...theirs }] });
+      const line = async (limits: object = {}) => {
+        const { document } = await bring(w, "Offices of the city: the board.", limits);
+        const its = await w.done("ann", recordLine, {
+          ...{ kind: "part_of", from: office, to: city, role: null, capacity: null, title: null },
+          valid: { valid: { from: "2010-01-01", to: "2030-12-31", precision: "day", zone: "America/Halifax" } },
+          basis: { passage: { document, extent: paragraph(0) } },
+        } as never);
+        return its.line;
+      };
+      /** Whether it is marked, for ann and for bo; and then ann looks. */
+      const marked = async () => {
+        await w.pass(SECOND);
+        const all = [await seenBy(w, id), await seenBy(w, id, "bo")].map(({ norms }) => norms[0]?.changed);
+        assert.equal((await looked(w, id)).ok, true);
+        await w.pass(SECOND);
+        return all;
+      };
+      const answer = async () => (await held(w, id)).norms[0]?.binds?.answer;
+      assert.deepEqual([await answer(), await marked()], ["undetermined", [false, false]]);
+      const open = await line();
+      assert.deepEqual([await answer(), await marked()], ["binds", [true, true]]);
+      await line({ limitedTo: [DUES] });
+      const hidden = [await seenBy(w, id), await seenBy(w, id, "bo")].map(({ norms }) => norms[0]?.changed);
+      assert.deepEqual(hidden, [true, false]);
+      assert.equal((await looked(w, id)).ok, true);
+      const charter = await bring(w, "The board is outside the city's rules.");
+      await w.done("ann", recordOutside, {
+        ...{ of: { allOf: city, kinds: null }, body: office, from: null, to: null, reason: "It says so." },
+        cites: { document: charter.document, extent: paragraph(0) },
+      } as never);
+      assert.deepEqual([await answer(), await marked()], ["benchmark", [true, true]]);
+      await w.done("ann", withdrawLine, { line: open, reason: "It was read wrong." });
+      assert.deepEqual(await marked(), [true, true]);
+    },
 
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion

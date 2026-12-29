@@ -20,8 +20,8 @@ export function goneFacts(state: State, office: string, norms: readonly string[]
   const feed = since(state, "bindings", EVER);
   const standing = new Set<string>(
     norms.flatMap((norm) => {
-      const read = bindingTurnsOn(bindings, whole(), norm as NormId, isOurs);
-      return read.ok ? read.value.flatMap(({ facts }) => facts) : [];
+      const read = bindingTurnsOn(bindings, whole(), norm as NormId, isOurs, []);
+      return read.ok ? read.value.flatMap(({ facts }) => facts.map(({ fact }) => fact)) : [];
     }),
   );
   const told = new Map<string, Entry[]>();

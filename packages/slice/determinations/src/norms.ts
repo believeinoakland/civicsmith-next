@@ -5,6 +5,7 @@ import { daysOfAct } from "@civicsmith/slice-norm-answers";
 import { thingsSeen } from "@civicsmith/slice-project-stances";
 import { type BindingTurnsOn, bindingTurnsOn } from "@civicsmith/substrate-norm-binding";
 import { type NormId, normDocuments, normOf, type Relation, relationsAt, roleKinds } from "@civicsmith/substrate-norms";
+import { aboveOf } from "./above.ts";
 import { type ActOf, readWhole } from "./answers.ts";
 import { type Own, ownOf } from "./forces.ts";
 import type { ActDay, ActDayOf, NormThen } from "./forms.ts";
@@ -55,8 +56,8 @@ export function textKept(state: State, ctx: CallContext, norm: string): readonly
 // ---- what the answers turn on ----
 
 /** What it turns on whether a norm binds an office, whatever was found, though the answer names nothing of it, as where
- *  nothing binds: `by` each norm that leads to that, the facts, the laws and the events by which it is put in force for
- *  the office; and `owns`, what bounds each of these norms and laws, each once. */
+ *  nothing binds: `by` each norm that leads to that, the facts, the lines, the laws and the events by which it is put in
+ *  force for the office, or isn't; and `owns`, what bounds each of these norms and laws, each once. */
 export type Bound = { readonly by: readonly BindingTurnsOn[]; readonly owns: readonly Own[] };
 export function boundBy(
   state: State,
@@ -65,8 +66,8 @@ export function boundBy(
   day: ActDay,
 ): Bound {
   const { bindings, whole } = state.given;
-  const turns = bindingTurnsOn(bindings, whole(), norm, isOffice(state, office));
-  const by = turns.ok ? turns.value : [{ norm, facts: [], laws: [], events: [] }];
+  const turns = bindingTurnsOn(bindings, whole(), norm, isOffice(state, office), aboveOf(state, whole(), office));
+  const by = turns.ok ? turns.value : [{ norm, facts: [], lines: [], laws: [], events: [] }];
   const each = new Set(by.flatMap((lead) => [lead.norm, ...lead.laws]));
   return { by, owns: [...each].map((one) => ownOf(state, one, null, day)) };
 }
