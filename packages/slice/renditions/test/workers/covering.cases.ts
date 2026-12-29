@@ -22,7 +22,7 @@ import {
   tellsCovered,
 } from "../../contract.ts";
 import { authored, latin, photo } from "./images.ts";
-import { container, pdf, SCAN } from "./made.ts";
+import { charted, container, docx, pdf, SCAN } from "./made.ts";
 import { at, DAY, fakeOcr, id, MINUTE, value, type World, world } from "./support.ts";
 
 const look = async (w: World, document: string): Promise<PrintedDetails> =>
@@ -263,6 +263,66 @@ export const Cases = casesObject({
       }
       assert.match(await words(one), /Jane/);
     },
+
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+  // canon:pzyr5w — Text from the envelope is never presented as the document's own text
+  "a name marked by hand is in no text, though a chart repeats it, words struck out tell it, or its place is told otherwise":
+    async (state, env) => {
+      const w = await world(state, env);
+      const list = charted([
+        ["Who", "Race"],
+        ["Jane Doe", "Black"],
+        ["Ann Lee", "white"],
+      ]);
+      // The struck name stands in the paragraph that names her now.
+      const letter = docx(
+        ["NOW", "Heard in May"],
+        [
+          ["Who", "Race"],
+          ["Ann Lee", "white"],
+        ],
+        null,
+        "png",
+        null,
+        {
+          NOW: 'Jane Doe</w:t></w:r><w:del w:id="5" w:author="x"><w:r><w:delText> once Quill</w:delText></w:r></w:del><w:r><w:t>, Black',
+        },
+      );
+      const office = "application/vnd.openxmlformats-officedocument";
+      const sheet = await w.fetched("ann", "list.xlsx", list, `${office}.spreadsheetml.sheet`);
+      const paper = await w.fetched("ann", "letter.docx", letter, `${office}.wordprocessingml.document`);
+      const cells = (range: string) => ({ kind: "sheet-range", ref: range, sheet: "List", range });
+      const cell = { kind: "doc-table", ref: "a cell", table: 0, cell: "A2" };
+      for (const [document, extent, gone, stays] of [
+        [sheet, cells("A2:A3"), /Jane|Ann/, null],
+        // Past the last row that is read, and not from the first.
+        [sheet, cells("A2:B9"), /Jane|Ann|Black|white/, null],
+        [paper, { kind: "doc-para", ref: "¶1", para: 0 }, /Jane|Quill/, /Heard in May[^]*Ann Lee/],
+        [paper, cell, /Ann|Quill/, /Jane Doe, Black/],
+      ] as const) {
+        const copy = value(await cover(w, document, [{ what: "listed_person", place: { at: "extent", extent } }]));
+        const words = (await textOf(w, document, copy)).units.map(({ text }) => text).join("\n");
+        assert.doesNotMatch(words, gone);
+        if (stays !== null) assert.match(words, stays);
+      }
+    },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a page covered whole and read anew covers the number that is read there now": async (state, env) => {
+    const ocr = fakeOcr();
+    ocr.say("page 0", ["Ann Lee (510) 555-0149"]);
+    const w = await world(state, env, { ocr });
+    const document = await w.fetched("ann", "scan.pdf", pdf([SCAN]), "application/pdf");
+    const page: ToCover = { what: "phone_number", place: { at: "page", page: 0 } };
+    const tells = async () => {
+      const { digest } = value(await cover(w, document, [page]));
+      return tellsCovered(w.renditions, [{ document: id(document), copy: digest }], ["Call (510) 555-0142"]);
+    };
+    assert.deepEqual(await tells(), [false]);
+    ocr.say("page 0", ["Ann Lee (510) 555-0142"]);
+    await w.again(document, [0]);
+    assert.deepEqual(await tells(), [true]);
+  },
 
   // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
   "a page with figures that a heading there might name is told, and no page where they are settled or nothing could name them":

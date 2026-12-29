@@ -17,7 +17,7 @@ import {
 } from "@civicsmith/found-redaction";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import type { FilesUnavailable } from "@civicsmith/intake-capture";
-import { passageParts } from "@civicsmith/intake-text";
+import { citedFacts, passageParts } from "@civicsmith/intake-text";
 import type { RemovalPlace } from "@civicsmith/intake-withholding";
 import { type Id, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -294,8 +294,13 @@ const askedBy = (cover: readonly C.ToCover[]): readonly (readonly [key: string, 
       }),
     ),
   ].sort(([a], [b]) => (a < b ? -1 : 1));
-/** What a covered copy is found by: the places it was made of. */
-export const placesKey = (cover: readonly C.ToCover[]): string => sha256(written(askedBy(cover).map(([key]) => key)));
+/** What a covered copy is found by: the places it was made of, and the reading by which it is known what stood there: of
+ *  the same page, read anew, a machine may have read another number, which the copy covers as well. */
+export function placesKey(state: RenditionsState, document: Id<string>, cover: readonly C.ToCover[]): string {
+  const facts = citedFacts(state.given.text, document);
+  const reading = facts.ok ? String(facts.value.reading) : facts.code;
+  return sha256(written([reading, ...askedBy(cover).map(([key]) => key)]));
+}
 
 type Unmade = { readonly why: C.CoverUnmade };
 type Made = Omit<C.CoveredCopy, "digest" | "of" | "bytes"> & { readonly file: Uint8Array };
@@ -404,6 +409,7 @@ async function coverOnce(
   asked: readonly C.ToCover[],
 ): Promise<Uncovered | null> {
   const { document } = usable;
+  const of = placesKey(state, document, asked);
   const opened = await openedFor(state, ctx, usable);
   if (!opened.ok) return opened;
   const { isPhoto, file } = opened.value;
@@ -413,7 +419,10 @@ async function coverOnce(
   if (!found.ok) return refuse("cover_refused", { why: refusedAs(found) });
   const { letters, byHand } = standingAt(gathered(state, ctx, document, finder, found).details, asked);
   const isCleaned = isSupplied(state, document);
-  const isChanged = (): boolean => isRegisterFile(state, document) || isSupplied(state, document) !== isCleaned;
+  const isChanged = (): boolean =>
+    isRegisterFile(state, document) ||
+    isSupplied(state, document) !== isCleaned ||
+    placesKey(state, document, asked) !== of;
   const toClean = isCleaned ? { finder, letters: letters.map((one) => one.letters) } : null;
   const made = await makeCover(file, usable, asked, toClean);
   if (!inUse(state, ctx, document).ok || isChanged()) return null;
@@ -421,7 +430,6 @@ async function coverOnce(
   const { file: bytes, ...said } = made;
   const digest = sha256(bytes);
   if (!(await keepFile(state, digest, bytes))) return refuse("files_unavailable", {});
-  const of = placesKey(asked);
   if (!inUse(state, ctx, document).ok || isChanged() || copyOf(state, document, { covering: of }) !== null) return null;
   state.write(null, (tx) => {
     // A file that was removed since it was put is put again.
@@ -450,8 +458,8 @@ export async function coverUnlessRegister(
   document: Id<string>,
   cover: readonly C.ToCover[],
 ): Promise<Awaited<ReturnType<typeof C.coverDocument>> | null> {
-  const covering = placesKey(cover);
   for (;;) {
+    const covering = placesKey(state, document, cover);
     const usable = inUse(state, ctx, document);
     if (!usable.ok) return usable;
     if (isRegisterFile(state, document)) return null;

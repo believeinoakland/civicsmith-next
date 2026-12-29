@@ -626,9 +626,11 @@ export const soldTextAskable: (renditions: Renditions, ctx: CallContext, documen
 //
 //   a covered copy    what happens                                    then
 //   none              a case asks for it (`coverDocument`, `carry`)   being made, while the call waits
-//   being made        it is read back, and shows none of it           standing, for these places, however often asked
+//   being made        it is read back, and shows none of it           standing, for these places in this reading,
+//                                                                       however often asked
 //   being made        it can't be made, or not now                    none; the answer says which, and why
-//   standing          a case covers other places                      standing, and another beside it
+//   standing          a case covers other places, or the document     standing, and another beside it
+//                       is read again
 //   being made        its document comes to count as a member's, or   made anew in the same call, cleaned or not as the
 //                       as fetched, meanwhile                           document then asks
 //   standing          the same, once it stands                        none: made anew, cleaned or not, when next asked
@@ -878,7 +880,7 @@ export const printedDetails: (
 export type ToCover = { readonly what: HomeDetail; readonly place: RemovalPlace; readonly found?: true };
 
 /** The copy of a document in which something is covered: the digest and size of its file; `of`, an opaque mark of the
- *  places it was made of, since copies of other places may be the same file, byte for byte, and have another text; its
+ *  places it was made of and of the reading they were places in, since copies of other places may be the same file, byte for byte, and have another text; its
  *  format; what is covered, each kind once; what it leaves out besides, that nobody marked; the places covered of which some words were not
  *  looked for in the rest of it; and where it may show words that could not be read, so that a member must look. It is
  *  a file of its own, never a capture, never graded or cited, and of a document a member supplied it is cleaned too.
@@ -937,10 +939,12 @@ export const coverDocument: (
 > = coverDocumentImpl;
 
 /** Takes the handle, the call's context, a document and its covered copy, and returns the text a case
- *  carries with that copy, in the units of the document's current reading and at their places, so that a passage quoted
+ *  carries with that copy: the document's own words, without its comments, its notes and what was struck out with changes
+ *  tracked, as a case tells of one that travels whole; in the units of the document's current reading and at their places, so that a passage quoted
  *  is found where it is cited: `slice/case-facts`' `COVERED_MARK` stands where something is covered. A unit of which it
  *  can't be told that nothing covered is left in it is not among them, and `leftOut` gives its place: one in which a
- *  member covered a passage, a cell, an area or a page by hand, since no reading says which of its words are meant; any of a picture
+ *  member covered a passage, a cell, an area or a page by hand, since no reading says which of its words are meant, and
+ *  then every chart too, since one repeats the cells it is drawn of; any of a picture
  *  that is covered whole, since the copy shows none of it; and one that may hold something covered whose words are not
  *  found there as often as it is covered there, as where a machine read them otherwise than they were found, or the
  *  document was read again since the copy was made. What nobody read in the document is in neither, as it is not in the

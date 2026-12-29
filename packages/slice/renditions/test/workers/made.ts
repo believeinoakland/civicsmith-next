@@ -130,14 +130,40 @@ export function container(members: Readonly<Record<string, Uint8Array | string>>
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const RELS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
+/** A workbook of one sheet, "List", with a chart that keeps the words of its first column, but for the heading. */
+export const charted = (rows: readonly (readonly string[])[]): Uint8Array<ArrayBuffer> => {
+  const cell = (words: string, row: number, column: number) =>
+    `<c r="${"ABC"[column]}${row + 1}" t="inlineStr"><is><t>${words}</t></is></c>`;
+  const sheet = rows
+    .map((row, n) => `<row r="${n + 1}">${row.map((words, at) => cell(words, n, at)).join("")}</row>`)
+    .join("");
+  const names = rows.slice(1).map(([name], n) => `<c:pt idx="${n}"><c:v>${name}</c:v></c:pt>`);
+  const kept = `<c:strCache><c:ptCount val="${names.length}"/>${names.join("")}</c:strCache>`;
+  const type = "application/vnd.openxmlformats-officedocument";
+  const related = (id: string, is: string, target: string) =>
+    `${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="${id}" Type="${RELS}/${is}" Target="${target}"/></Relationships>`;
+  return container({
+    "[Content_Types].xml": `${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${type}.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${type}.spreadsheetml.worksheet+xml"/><Override PartName="/xl/drawings/drawing1.xml" ContentType="${type}.drawing+xml"/><Override PartName="/xl/charts/chart1.xml" ContentType="${type}.drawingml.chart+xml"/></Types>`,
+    "_rels/.rels": related("rId1", "officeDocument", "xl/workbook.xml"),
+    "xl/workbook.xml": `${XML}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${RELS}"><sheets><sheet name="List" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    "xl/_rels/workbook.xml.rels": related("rId1", "worksheet", "worksheets/sheet1.xml"),
+    "xl/worksheets/sheet1.xml": `${XML}<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${RELS}"><sheetData>${sheet}</sheetData><drawing r:id="rId1"/></worksheet>`,
+    "xl/worksheets/_rels/sheet1.xml.rels": related("rId1", "drawing", "../drawings/drawing1.xml"),
+    "xl/drawings/drawing1.xml": `${XML}<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><xdr:absoluteAnchor><xdr:pos x="0" y="0"/><xdr:ext cx="9" cy="9"/><xdr:graphicFrame><xdr:nvGraphicFramePr><xdr:cNvPr id="2" name="C"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="${RELS}" r:id="rId1"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:absoluteAnchor></xdr:wsDr>`,
+    "xl/drawings/_rels/drawing1.xml.rels": related("rId1", "chart", "../charts/chart1.xml"),
+    "xl/charts/chart1.xml": `${XML}<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart><c:plotArea><c:barChart><c:ser><c:idx val="0"/><c:order val="0"/><c:cat><c:strRef><c:f>List!$A$2:$A$${rows.length}</c:f>${kept}</c:strRef></c:cat></c:ser></c:barChart></c:plotArea></c:chart></c:chartSpace>`,
+  });
+};
+
 /** A word-processing document of paragraphs, a table of cells, a picture among them where one is given, and a page
- *  header where one is. */
+ *  header where one is. `written` is the markup of a paragraph given by a name in it. */
 export const docx = (
   paragraphs: readonly string[],
   table: readonly (readonly string[])[] = [],
   picture: Uint8Array | null = null,
   type: "png" | "gif" = "png",
   header: string | null = null,
+  written: Readonly<Record<string, string>> = {},
 ): Uint8Array<ArrayBuffer> => {
   const drawn =
     '<w:p><w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="900000" cy="900000"/><wp:docPr id="1" name="P"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:blipFill><a:blip r:embed="rId9"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
@@ -145,7 +171,7 @@ export const docx = (
     .map((row) => `<w:tr>${row.map((cell) => `<w:tc><w:p><w:r><w:t>${cell}</w:t></w:r></w:p></w:tc>`).join("")}</w:tr>`)
     .join("");
   const body = [
-    ...paragraphs.map((text) => `<w:p><w:r><w:t xml:space="preserve">${text}</w:t></w:r></w:p>`),
+    ...paragraphs.map((text) => `<w:p><w:r><w:t xml:space="preserve">${written[text] ?? text}</w:t></w:r></w:p>`),
     ...(table.length === 0 ? [] : [`<w:tbl>${rows}</w:tbl>`]),
     ...(picture === null ? [] : [drawn]),
     ...(header === null ? [] : ['<w:sectPr><w:headerReference w:type="default" r:id="rId8"/></w:sectPr>']),

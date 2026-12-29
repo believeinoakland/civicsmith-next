@@ -50,8 +50,46 @@ export function mayHold(unit: Extent, place: RemovalPlace): boolean {
   return mayHoldPart(unit, place.extent as unknown as Extent);
 }
 
-/** The same of a part of the document, by its extent. */
+/** The same of a part of the document, by its extent. Cells need share but one with it, since a range marked may run over
+ *  several blocks of rows; and a long slide is read in runs, of which no place says in which a shape of it stands. */
 export function mayHoldPart(unit: Extent, part: Extent): boolean {
   if (part.kind === "pdf-page") return unit.kind === "pdf-page" && unit.page === part.page;
-  return extentCovers(unit, part) || extentCovers(part, unit);
+  const [cells, marked] = [cellsOf(unit), cellsOf(part)];
+  if (cells !== null && marked !== null)
+    return (
+      cells.sheet === marked.sheet &&
+      cells.left <= marked.right &&
+      marked.left <= cells.right &&
+      cells.top <= marked.bottom &&
+      marked.top <= cells.bottom
+    );
+  const [one, other] = [slideWhole(unit), slideWhole(part)];
+  return extentCovers(one, other) || extentCovers(other, one);
+}
+
+const slideWhole = (place: Extent): Extent => {
+  if (place.kind !== "slide-shape") return place;
+  const { run: _, ...whole } = place;
+  return whole;
+};
+
+/** The cells a place of a sheet is, `null` for any other place. */
+function cellsOf(place: Extent) {
+  if (place.kind !== "sheet-cell" && place.kind !== "sheet-range") return null;
+  const corners = (place.kind === "sheet-cell" ? place.cell : place.range)
+    .replace(/[$\s]/g, "")
+    .toUpperCase()
+    .split(":");
+  const at = corners.map((corner) => {
+    const [, letters = "", row = ""] = /^([A-Z]+)(\d+)$/.exec(corner) ?? [];
+    return { column: [...letters].reduce((sum, one) => sum * 26 + one.charCodeAt(0) - 64, 0), row: Number(row) };
+  });
+  const [columns, rows] = [at.map(({ column }) => column), at.map(({ row }) => row)];
+  return {
+    sheet: place.sheet.trim(),
+    left: Math.min(...columns),
+    right: Math.max(...columns),
+    top: Math.min(...rows),
+    bottom: Math.max(...rows),
+  };
 }

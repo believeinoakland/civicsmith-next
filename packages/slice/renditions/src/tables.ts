@@ -84,8 +84,8 @@ export const COPY_FILE = table("copy_file", { key: ["digest"], ofNone: true, ...
 export const ARCHIVE = table("archive", { key: ["document"], ...working }, (t) => [
   sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, files TEXT NOT NULL)`,
 ]);
-/** Each copy of a document in which something is covered: the places it was made of, by their digest (`of`, by which it
- *  is found again); its file; whether it was made for a member's document (`cleaned`), and it stands only while the
+/** Each copy of a document in which something is covered: the places it was made of, and the reading they were places
+ *  in, by their digest (`of`, by which it is found again); its file; whether it was made for a member's document (`cleaned`), and it stands only while the
  *  document is one still, the other of the same places being kept beside it, since a case may state it; what is covered
  *  and what it leaves out besides; and, for its text and for whoever asks whether another text tells the same, the
  *  letters and digits of what is covered, each with the places it stands at (`letters`), and the places covered whose

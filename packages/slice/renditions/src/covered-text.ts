@@ -1,8 +1,10 @@
 // The text a case carries with a covered copy, and whether other words tell what one covers.
-import type { Extent } from "@civicsmith/found-passages";
+import { canonicalExtent, type Extent } from "@civicsmith/found-passages";
 import type { Stretch } from "@civicsmith/found-redaction";
 import { type PassagePart, passageParts } from "@civicsmith/intake-text";
 import type { RemovalPlace } from "@civicsmith/intake-withholding";
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { COVERED_MARK, type ExtractedUnit } from "@civicsmith/slice-case-facts";
 import type * as C from "../contract.ts";
@@ -91,6 +93,31 @@ function runningOn(units: readonly PassagePart[], letters: readonly string[]): R
   return runs;
 }
 
+/** The units in which something marked by hand may stand, and those that may repeat it. */
+function withheldIn(
+  state: RenditionsState,
+  ctx: CallContext,
+  document: Id<string>,
+  byHand: readonly RemovalPlace[],
+): (unit: PassagePart) => boolean {
+  const marked = byHand.flatMap((one) => (one.at === "extent" ? [one.extent as unknown as Extent] : []));
+  // Of a cell of a document's table, and of a note that is read in several runs, only the text knows the units.
+  const within = new Set(
+    marked
+      .filter(({ kind }) => kind === "doc-table" || kind === "doc-part")
+      .flatMap((extent) => {
+        const there = passageParts(state.given.text, ctx, document, extent);
+        return there.ok ? [...there.value].map(({ place }) => canonicalExtent(place as Extent)) : [];
+      }),
+  );
+  // A chart keeps the values of the cells it is drawn of, which go from it with them; which those are no reading says.
+  const graphics = marked.some(({ kind }) => kind !== "image");
+  return ({ kind, place }) =>
+    (graphics && kind === "graphic-text") ||
+    byHand.some((one) => mayHold(place as Extent, one)) ||
+    (within.size > 0 && within.has(canonicalExtent(place as Extent)));
+}
+
 // canon:k90vzg — Each finding is confirmed on import by recreating it from the case file
 export const coveredText: typeof C.coveredText = (renditions, ctx, document, copy) => {
   const state = RenditionsState.of(renditions);
@@ -101,7 +128,10 @@ export const coveredText: typeof C.coveredText = (renditions, ctx, document, cop
   if (stands === null || stands.copy.digest !== copy.digest) return refuse("copy_unknown");
   const read = passageParts(state.given.text, ctx, document, WHOLE);
   if (!read.ok) return refuse(read.code === "document_unknown" ? read.code : "text_waiting");
-  const parts = [...read.value];
+  // What the file says beside the document's own text is no part of the text a case carries: its comments, its notes, and
+  // what was struck out with changes tracked, which a covered copy may leave out without telling where it stood.
+  // canon:pzyr5w — Text from the envelope is never presented as the document's own text
+  const parts = [...read.value].filter(({ says }) => says === "document");
   const covered = json<readonly Letters[]>(stands.row.letters);
   const byHand = json<readonly RemovalPlace[]>(stands.row.by_hand);
   const runs = runningOn(
@@ -109,11 +139,12 @@ export const coveredText: typeof C.coveredText = (renditions, ctx, document, cop
     covered.map(({ letters }) => letters),
   );
   const { found, short } = soughtIn(parts, covered);
+  const isWithheld = withheldIn(state, ctx, document, byHand);
   const units: ExtractedUnit[] = [];
   const leftOut: Extent[] = [];
   for (const [i, part] of parts.entries()) {
     const place = part.place as Extent;
-    if (runs.has(i) || short.has(i) || byHand.some((one) => mayHold(place, one))) leftOut.push(place);
+    if (runs.has(i) || short.has(i) || isWithheld(part)) leftOut.push(place);
     else units.push({ extent: place, text: marked(part.text, found[i] ?? []) });
   }
   return accept({ units, leftOut });

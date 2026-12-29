@@ -241,7 +241,7 @@ function isPrepared(asked: Asked, document: Id<string>): boolean {
   const cover = covers === null ? [] : covers(document);
   if (cover === null) return true;
   if (cover.length > 0)
-    return uncovered.has(document) || copyOf(state, document, { covering: placesKey(cover) }) !== null;
+    return uncovered.has(document) || copyOf(state, document, { covering: placesKey(state, document, cover) }) !== null;
   if (isSupplied(state, document)) return true;
   return archivesAbout(asked, document, is).every((archive) => {
     if (isSupplied(state, archive) || !inUse(state, ctx, archive).ok || heldInside(state, archive) !== null)
@@ -289,7 +289,7 @@ function carriedNow(asked: Asked, seen: Seen): Carried | null {
     const cover = covers(document);
     if (cover === null) return { as: "unchecked", is: "document" };
     if (cover.length > 0) {
-      const stands = copyOf(state, document, { covering: placesKey(cover) });
+      const stands = copyOf(state, document, { covering: placesKey(state, document, cover) });
       const why = uncovered.get(document) ?? null;
       if (stands !== null) return { as: "covered_copy", copy: stands.copy };
       return why === null ? { as: "waiting", is: "covered" } : { as: "cannot", is: "covered", why };
