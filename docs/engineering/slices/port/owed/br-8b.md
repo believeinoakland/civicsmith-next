@@ -12,7 +12,6 @@ Unit 8b of [`action-answers.md`](../../contracts/action-answers.md) §3.4 and §
 
 ## Owed by others
 
-- `slice/action`, `slice/action-dates`, `slice/determinations`, `slice/breach-effects`: the same flaw, a member's reason that takes a draft's mark.
 - The page of an escalation (`ui/`): the words by which a cure is told by its kind, "followed later" and "undone"; that an ending is withheld (`ended` is `null` beside the state `ended`); and an ending is offered by `mayEnd` alone.
 
 ## Must act
