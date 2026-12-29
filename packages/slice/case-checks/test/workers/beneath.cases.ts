@@ -168,6 +168,12 @@ export const Cases = casesObject({
       const calculation = await calculated(w, { inputs: [{ name: "fees", ref: fees.ref }], recipe });
       const { one } = await statedOf(w, calculation, [fees.document], { marked });
       assert.notEqual(one.inputs[0]?.carried, true);
+      // Nor is what is covered told because another row's word only begins with it.
+      const paid = await sheet(w, "paid.csv", columns.slice(0, 2), ["Smith,rent", "Smithson,rent"]);
+      const inputs = [{ name: "fees", ref: paid.ref }];
+      const smith = await statedOf(w, await calculated(w, { inputs, recipe }), [paid.document], { marked });
+      assert.equal(smith.made.evidence.facts.materials?.[0]?.travels.as, "covered_copy");
+      assert.notEqual(smith.one.inputs[0]?.carried, true);
 
       const quoting = async (range: string) => {
         const rests = [{ document: fees.document, place: cell(range) }] as never;
