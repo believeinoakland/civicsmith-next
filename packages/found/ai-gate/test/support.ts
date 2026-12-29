@@ -119,7 +119,9 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
     ),
     labels: of("labels").flatMap((e) => Object.entries(e.labels).map(([id, label]) => ({ id, label }))),
     cover: of("cites").flatMap((e) => e.quotes.map(({ passage, holding }) => ({ passage, text: holding[0] ?? "" }))),
-    pointed: of("doubts").flatMap((e) => e.doubts.map(({ sentence }) => ({ sentence, words: text(sentence) }))),
+    pointed: of("doubts").flatMap((e) =>
+      e.doubts.map(({ sentence, wrong }) => ({ sentence, words: wrong ?? text(sentence) })),
+    ),
     links: of("links").flatMap((e) =>
       e.links.map(({ question, passage }) => ({ question, passage, quote: text(passage) })),
     ),
