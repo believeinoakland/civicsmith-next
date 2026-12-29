@@ -744,6 +744,82 @@ test("a stream is read as the answer it makes, and one that broke off is no answ
   assert.equal((read("anthropic-messages", overloaded, 200, STREAMED) as Unread).what, "down");
 });
 
+test("several calls of one streamed answer are kept apart, whether or not the server numbers them", () => {
+  const called = (id: string, words: string, index?: number) => ({
+    ...(index === undefined ? {} : { index }),
+    id,
+    type: "function",
+    function: { name: "find_documents", arguments: JSON.stringify({ words }) },
+  });
+  const said = (...deltas: readonly (readonly object[])[]) =>
+    stream([
+      ...deltas.map((tool_calls) => ({ choices: [{ delta: { tool_calls } }] })),
+      { choices: [{ delta: {}, finish_reason: "tool_calls" }] },
+    ]);
+  const both = [
+    ["c1", { words: "road" }],
+    ["c2", { words: "bridge" }],
+  ];
+  for (const [says, body] of [
+    ["numbered", said([called("c1", "road", 0)], [called("c2", "bridge", 1)])],
+    ["all numbered alike", said([called("c1", "road", 0)], [called("c2", "bridge", 0)])],
+    ["alike, in one piece", said([called("c1", "road", 0), called("c2", "bridge", 0)])],
+    ["not numbered", said([called("c1", "road")], [called("c2", "bridge")])],
+  ] as const) {
+    const { calls } = answered("openai-chat", body, STREAMED);
+    assert.deepEqual(
+      calls.map(({ id, takes }) => [id, takes]),
+      both,
+      says,
+    );
+  }
+  // What follows with no name of its own goes on with the call before it.
+  const { index: _, ...more } = { index: 0, function: { arguments: 'ge"}' } };
+  const begun = { id: "c2", function: { name: "find_documents", arguments: '{"words":"brid' } };
+  assert.deepEqual(
+    answered("openai-chat", said([called("c1", "road")], [begun], [more]), STREAMED).calls.map(({ takes }) => takes),
+    [{ words: "road" }, { words: "bridge" }],
+  );
+});
+
+test("words that a stream brings as a list of parts are read, and its thinking is no part of them", () => {
+  const pieces = [
+    { type: "thinking", thinking: [{ type: "text", text: "Hm." }] },
+    { type: "text", text: "Hel" },
+  ];
+  const body = stream([
+    ...pieces.map((one) => ({ choices: [{ delta: { content: [one] } }] })),
+    { choices: [{ delta: { content: "lo." }, finish_reason: "stop" }] },
+  ]);
+  assert.equal(answered("openai-chat", body, STREAMED).text, "Hello.");
+});
+
+test("an answer with a text of nothing in it is sent back without that text, which the provider refuses", () => {
+  const thought = { type: "thinking", thinking: "", signature: "s" };
+  const empty = { type: "text", text: " \n" };
+  const kept = (...content: readonly object[]) =>
+    answered("anthropic-messages", { content, stop_reason: "end_turn" }).kept;
+  assert.deepEqual(kept(empty), []);
+  assert.deepEqual(kept(thought, empty), [{ role: "assistant", content: [thought] }]);
+  assert.deepEqual(kept({ type: "text", text: "Hello." }), [
+    { role: "assistant", content: [{ type: "text", text: "Hello." }] },
+  ]);
+});
+
+test("a key refused, or a limit of the account's own, is known where it comes as a bad request", () => {
+  const what = (form: Form, said: unknown) => (read(form, said, 400) as Unread).what;
+  const google = { code: 400, message: "API key not valid. Please pass a valid API key.", status: "INVALID_ARGUMENT" };
+  // Google gives its error in a list.
+  assert.equal(what("openai-chat", [{ error: google }]), "credential_refused");
+  const grok = { code: "Client specified an invalid argument", error: "Incorrect API key provided: xa***." };
+  assert.equal(what("openai-chat", grok), "credential_refused");
+  for (const whose of ["", "workspace "]) {
+    const message = `You have reached your specified ${whose}API usage limits. You will regain access on 2027-01-01.`;
+    const error = { type: "error", error: { type: "invalid_request_error", message } };
+    assert.equal(what("anthropic-messages", error), "limit");
+  }
+});
+
 test("what a provider signs a call or an answer with is sent back, streamed or not", () => {
   const signed = { extra_content: { google: { thought_signature: "s1" } } };
   const called = { id: "c1", type: "function", function: { name: "find_documents", arguments: '{"words":"road"}' } };

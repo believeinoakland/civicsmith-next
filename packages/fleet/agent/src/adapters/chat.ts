@@ -219,6 +219,8 @@ function wholeOf(body: string): unknown {
     function: { name: string; arguments: string };
     extra_content?: unknown;
   }[] = [];
+  /** The call last begun under each number. */
+  const numbered = new Map<number, (typeof calls)[number]>();
   const annotations: unknown[] = [];
   let why: unknown = null;
   for (const piece of eventsOf(body)) {
@@ -228,6 +230,8 @@ function wholeOf(body: string): unknown {
     const [choice] = list(piece.choices);
     if (!isFields(choice)) continue;
     const delta = under(choice, "delta");
+    // Mistral streams a model's thinking as a list of parts: https://docs.mistral.ai/studio-api/conversations/reasoning
+    if (Array.isArray(delta.content)) message.content = text(message.content) + wordsOf(delta.content);
     for (const name of ["content", "refusal", "reasoning_content", "reasoning"])
       if (isText(delta[name])) message[name] = text(message[name]) + delta[name];
     // Google signs an answer or a call here, and refuses a call sent back without it:
@@ -237,10 +241,15 @@ function wholeOf(body: string): unknown {
       message.reasoning_details = [...list(message.reasoning_details), ...delta.reasoning_details];
     annotations.push(...list(delta.annotations));
     for (const [at, { index, id, function: called, extra_content: extra }] of fieldsIn(delta.tool_calls).entries()) {
-      const place = count(index) ?? at;
-      calls[place] ??= { id: "", type: "function", function: { name: "", arguments: "" } };
-      const call = calls[place];
       const { name, arguments: takes }: Fields = isFields(called) ? called : {};
+      const place = count(index) ?? at;
+      let call = numbered.get(place);
+      // Some servers number no call, or all alike, so one with another id and a name is another call.
+      if (call === undefined || (call.id !== "" && text(id) !== "" && id !== call.id && text(name) !== "")) {
+        call = { id: "", type: "function", function: { name: "", arguments: "" } };
+        numbered.set(place, call);
+        calls.push(call);
+      }
       if (call.id === "") call.id = text(id);
       if (call.function.name === "") call.function.name = text(name);
       call.function.arguments += text(takes);
@@ -249,8 +258,7 @@ function wholeOf(body: string): unknown {
     why = choice.finish_reason ?? why;
   }
   if (why === null) return undefined;
-  const said = calls.filter(isFields);
-  if (said.length > 0) message.tool_calls = said;
+  if (calls.length > 0) message.tool_calls = calls;
   if (annotations.length > 0) message.annotations = annotations;
   return { ...whole, choices: [{ message, finish_reason: why }] };
 }

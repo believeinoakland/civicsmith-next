@@ -172,7 +172,9 @@ function readMessage(given: Fields, turns: readonly Turn[]): Answered | null {
   const isUnfit = reason === UNFIT;
   // Calls are acted on only where the answer stopped for them, and one with calls nobody answers can't be sent back.
   const isUsable = reason === "tool_use";
-  const isSendable = !isUnfit && blocks.length > 0 && (isUsable || calls.length === 0);
+  // The provider refuses a text of nothing, though it may answer with one.
+  const sendable = blocks.filter((block) => block.type !== "text" || text(block.text).trim() !== "");
+  const isSendable = !isUnfit && sendable.length > 0 && (isUsable || calls.length === 0);
   return {
     text: isUnfit
       ? ""
@@ -193,7 +195,7 @@ function readMessage(given: Fields, turns: readonly Turn[]): Answered | null {
       search: count(under(usage, "server_tool_use").web_search_requests),
     }),
     cost: costIn(usage),
-    kept: isSendable ? [{ role: "assistant", content: blocks.map(json) }] : [],
+    kept: isSendable ? [{ role: "assistant", content: sendable.map(json) }] : [],
   };
 }
 

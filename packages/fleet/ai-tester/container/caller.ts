@@ -93,7 +93,7 @@ const usageOf = ({ metered }: Answered): Usage => ({
   output: metered.output,
 });
 
-/** What the adapter's word for a refusal is here, for one that came within a stream. */
+/** What the adapter's word for a refusal is here. */
 const MEANS: { readonly [W in Unread["what"]]: Refusal } = {
   credential_refused: "key_refused",
   no_credit: "credit_spent",
@@ -247,7 +247,7 @@ export class Caller {
         case "busy":
           tries += 1;
           if (tries === TRIES) return { ok: false, why: "unreached" };
-          await this.#deps.pause(got.wait ?? Math.min(60_000, 1000 * 2 ** tries), this.#deps.closing);
+          await this.#deps.pause(got.wait || Math.min(60_000, 1000 * 2 ** tries), this.#deps.closing);
           break;
         default:
           return { ok: false, why: refused };
@@ -304,7 +304,7 @@ export class Caller {
       const came = { date: new Date(now()).toUTCString() };
       for (const [name, value] of headers) Object.assign(came, { [name]: value });
       const read =
-        status === 200 && text !== null && !isStated
+        (status === 200 || status >= 400) && text !== null
           ? this.#adapter.read({
               by: "request",
               status,
@@ -312,7 +312,7 @@ export class Caller {
               body: isFields(given) ? JSON.stringify(given) : text,
             })
           : null;
-      if (read !== null && !("what" in read)) {
+      if (status === 200 && !isStated && read !== null && !("what" in read)) {
         this.#purse.settle(held, usageOf(read));
         if (read.model !== null) this.answeredAs.add(read.model);
         return { answered: read, ms: Math.max(0, Math.round(now() - began)) };
@@ -326,15 +326,23 @@ export class Caller {
       const refused =
         status >= 300 && status < 400
           ? "model_unknown"
-          : read !== null && !isFields(given)
-            ? MEANS[read.what]
-            : meaningOf(status, errorIn(given), isMore);
+          : this.#meant(status, meaningOf(status, errorIn(given), isMore), read);
       return { refused, wait: waitOf(headers, now()) };
     } catch (failure) {
       const cause = failure instanceof Error ? (failure.cause as Fields | undefined) : undefined;
       this.#purse.settle(held, UNSENT.has(String(cause?.code)) ? "not_charged" : "unknown");
       return { refused: "busy", wait: null };
     }
+  }
+
+  /** What a refusal means: by `refusal.ts`; and where that finds nothing in it, by the adapter, which knows the
+   *  providers' codes. */
+  #meant(status: number, meant: Refusal, read: Answered | Unread | null): Refusal {
+    if (read === null || (meant !== "busy" && meant !== "form_refused")) return meant;
+    const known = "what" in read ? MEANS[read.what] : "filtered";
+    if (status === 200) return known;
+    // A model that answered before is there, whatever is refused now.
+    return known === "form_refused" || (known === "model_unknown" && this.#answered) ? meant : known;
   }
 
   #replyOf(answered: Answered, ms: number): Reply {

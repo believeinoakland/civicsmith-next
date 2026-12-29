@@ -32,7 +32,9 @@ const TAKES_NONE =
 const MODEL = /model_not_found|(model|deployment)\b.{0,200}\b(not (exist|found)|does not exist|unknown)/i;
 
 /** The error in a provider's answer, wherever it stands. */
-export const errorIn = (given: unknown): Fields => {
+export const errorIn = (came: unknown): Fields => {
+  // Google gives its error in a list.
+  const given: unknown = Array.isArray(came) ? came[0] : came;
   if (!isFields(given)) return {};
   return isFields(given.error) ? given.error : given;
 };

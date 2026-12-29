@@ -126,11 +126,19 @@ const TAKES_NONE =
   /\bsupport(s|ing)?\b.{0,30}\b(image|vision|picture|multimodal|tool|function)|\b(image|vision|tool|function).{0,30}\bnot supported/i;
 const MODEL = /(model|deployment)\b.{0,200}\b(not (exist|found)|does not exist|unknown|deprecated|no longer)/i;
 
+/** A key refused by status 400: Google's words, and xAI's. */
+const KEY = /\bapi key (is )?(not valid|invalid|expired)|\b(incorrect|invalid) api key/i;
+/** A limit that an account set itself, which Anthropic says by status 400 and in words alone:
+ *  https://platform.claude.com/docs/en/api/rate-limits. */
+const OWN_LIMIT = /reached your specified (workspace )?api usage limits/i;
+
 /** The errors in a provider's answer, wherever they stand, and the table their digits are read by. */
-function errorsIn(given: unknown): {
+function errorsIn(came: unknown): {
   readonly errors: readonly Fields[];
   readonly digits: { readonly [code: string]: Meaning };
 } {
+  // Google gives its error in a list.
+  const given = Array.isArray(came) ? came[0] : came;
   if (!isFields(given)) return { errors: [], digits: {} };
   const { error, errors } = given;
   if (given.success === false)
@@ -180,6 +188,8 @@ function meaningOf(status: number, given: unknown): Meaning {
   if (status === 413) return "too_long";
   if (status === 429) return "limit";
   if ([408, 409, 425].includes(status) || status >= 500) return "down";
+  if (KEY.test(words)) return "credential_refused";
+  if (OWN_LIMIT.test(words)) return "limit";
   if (TOO_LONG.test(words)) return "too_long";
   if (TAKES_NONE.test(words)) return "form_refused";
   if (MODEL.test(words)) return "model_gone";
