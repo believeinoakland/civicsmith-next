@@ -11939,19 +11939,21 @@ export const SCREEN_WORDS = {
   "screen.case.home-public": {
     en: "Civicsmith got this document from a page that anybody can open without signing in, so the case carries it as it is. There is nothing you have to do. You can still mark a place to be covered.",
   },
-  "screen.case.home-public-said": { en: "A member said that anybody can get it at this address, so it goes as it is:" },
+  "screen.case.home-public-said": { en: "A member said that anybody can get it here, so it goes as it is:" },
   "screen.case.home-not-public": {
-    en: "Civicsmith doesn't know this document to have been public. Answer one of the next two.",
+    en: "Civicsmith doesn't know this document to have been public. If anybody can get it, say where, and the case carries it as it is, with all that it says of people. That can't be taken back.",
   },
-  "screen.case.home-public-at": { en: "Where anybody can open it without signing in" },
-  "screen.case.home-public-at-help": {
-    en: "Its web address, if there is one. The case then carries it as it is, with all that it says of people, and that can't be taken back. Only what you mark is covered.",
+  "screen.case.home-public-at": { en: "The web address where anybody can open it without signing in" },
+  "screen.case.home-public-at-help": { en: "Not a private link, which opens only for those who were given it." },
+  "screen.case.home-public-office": { en: "Or the office that gives it to anybody who asks" },
+  "screen.case.home-public-office-help": {
+    en: "If you leave both empty, it counts as not public, and the next question needs an answer.",
   },
   "screen.case.home-lists": {
     en: "Does it list private persons with their race, ethnicity, sex, age or the like?",
   },
   "screen.case.home-lists-help": {
-    en: "If you gave an address, leave this. Officials in their office aren't private persons.",
+    en: "Leave this if you said where anybody can get it. Officials in their office aren't private persons.",
   },
   "screen.case.home-lists-yes": {
     en: "Yes. The case may name it as support for a finding, and quotes nothing from it.",
@@ -12779,7 +12781,7 @@ export const SCREEN_WORDS = {
   "screen.docket.pressure-part": { en: "These are of the page of the list above. Other pages may hold more." },
   "screen.docket.printed": { en: "What does the document show of anybody's home?" },
   "screen.docket.printed-help": {
-    en: "Look through the whole document first. No home address and no person's phone number may be published.",
+    en: "Look through the whole document first. No home address and no person's phone number may be published. If Civicsmith got it from a page that anybody can open without signing in, leave this open: it goes as it is.",
   },
   "screen.docket.private-needed": { en: "Say whether it names a private person." },
   "screen.docket.public": { en: "On the public docket" },

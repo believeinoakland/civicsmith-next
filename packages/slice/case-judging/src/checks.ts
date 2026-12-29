@@ -55,7 +55,7 @@ import {
   unsupportedOutcomes,
   wordedIn,
 } from "./determined.ts";
-import { hasNoWords, isOwnAddress } from "./extracted-text.ts";
+import { hasNoWords, isOwnAddress, wholeAddress } from "./extracted-text.ts";
 import { isOfCells, unsoundExtracts } from "./extracts.ts";
 import { hourTold } from "./hour.ts";
 import { documentsLaid, hasOutcome, namedBy, ownFindings, restedOn } from "./of-rules.ts";
@@ -965,6 +965,9 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       const said = JSON.stringify(value);
       return [...kept].filter((one) => said.includes(JSON.stringify(one))).map((material) => ({ material }));
     };
+    // The address of a place is made of its words, so that whoever tries some would find them.
+    const isNamedWhole = ({ passages, target, version }: Extract<CaseLeg, { readonly version: unknown }>): boolean =>
+      passages.length === 0 && version !== "undetermined" && target.address === wholeAddress(version.capture);
     const isAlone = ({ legs: its }: CaseDocument["chain"][number]): boolean => {
       const supports = its.filter(({ role }) => role === "supports");
       const rests = (leg: CaseLeg): boolean => "version" in leg && materialsOf(lists, leg).some(isKept);
@@ -975,7 +978,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         .filter((one) => isKept(one) && (one.is === "observation" || one.is === "photo"))
         .map(({ sha256: material }) => ({ material })),
       ...legs.flatMap((one) =>
-        "version" in one.leg && one.leg.passages.length === 0
+        "version" in one.leg && isNamedWhole(one.leg)
           ? []
           : materialsOf(lists, one.leg)
               .filter(isKept)

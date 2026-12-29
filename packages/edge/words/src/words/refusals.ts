@@ -1441,7 +1441,7 @@ export const REFUSALS = {
   ],
   lists_unsaid: [
     "It isn't said yet whether this document lists private persons with their race, sex, age or the like.",
-    "Answer that, or give the web address where anybody can open it, and save again.",
+    "Answer that, or say where anybody can get it, and save again.",
   ],
   detail_unplaced: [
     "Something found here can't be covered by itself, because a machine read it in a picture or it stands in a menu of the page.",

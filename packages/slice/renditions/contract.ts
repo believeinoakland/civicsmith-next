@@ -757,9 +757,10 @@ export const carry: (
 ) => Promise<readonly (Carried | null)[]> = carryImpl;
 
 /** Takes the handle and a document, and returns whether it was public: whether this team's copy itself fetched it, or an
- *  archive file it was cut from, from an address without signing in, of its publisher or of a web archive, and keeps that
- *  address whole. Who put it there doesn't matter, and it stays so when the address shows it no more. Nothing else
- *  counts: not a member's own browser, an address that somebody states, nor the copy that an archive made beside a
+ *  archive file it was cut from, from an address without signing in, of its publisher or of a web archive, as a part of a
+ *  page too, and keeps that address whole. Who put it there doesn't matter, and it stays so when the address shows it no
+ *  more. An address that holds a key or a signature, or by which somebody shares a file of theirs, doesn't count: it lets in
+ *  whoever was given it, and whether anybody else knows it can't be told. Nothing else counts: not a member's own browser, an address that somebody states, nor the copy that an archive made beside a
  *  capture, whose bytes nobody compared. A register's kept file was public where it was kept as the register was read
  *  from its publisher, or whoever gave it says at which address it was published. It is asked in the sight of the whole record, so a caller asks it only of a
  *  document it may see. What a member says besides is kept by the package that asked them. */

@@ -74,6 +74,10 @@ export const look = <A, T extends JsonValue, K extends string>(
 const named = { project: text, draft: text } as const;
 /** The most of what a member says of one document in one act; more is no look a person made. */
 const SAID_MAX = 5_000;
+/** An office by its name. */
+const office = (value: unknown): boolean =>
+  text(value) && typeof value === "string" && /\S/.test(value) && value.length <= OFFICE_MAX;
+const OFFICE_MAX = 300;
 const placed = fields({ what: oneOf("home_address", "phone_number"), place: isObject });
 
 const contribution = either(
@@ -134,7 +138,7 @@ export const PARSE = {
     notPersonal: listOf(text, SAID_MAX),
     marked: listOf(placed, SAID_MAX),
     lists: orNull(flag),
-    publicAt: orNull(text),
+    publicAt: orNull(either(fields({ address: text }), fields({ office }))),
   }),
 };
 

@@ -1444,7 +1444,8 @@ export const cutArrivals: (
  *  `redacted` one made from the document that `from` names, the page, the archive or the original, as is a
  *  `register_part` where the record holds the register's file it was kept from as a document; `null` for the rest; of a
  *  file cut from an archive, whether that archive was the team's own redacted copy; whether it came signed in, `null`
- *  where that cannot be told; and its own address, as it is kept now, `null` for none and of a `register_part`.
+ *  where that cannot be told; and its own address, as it is kept now, `null` for none and of a `register_part`, and
+ *  whether that was cut back (`cutArrivals`).
  *
  *  `fromCopy` is `null` for every arrival but one `unpacked`. An archive counts as the team's own copy where its first
  *  arrival is `redacted`; and where every arrival before the first `redacted` one, or every arrival if it has none, is
@@ -1478,6 +1479,7 @@ export type Arrived = {
   readonly fromCopy: boolean | null;
   readonly signedIn: boolean | null;
   readonly address: string | null;
+  readonly addressCut: boolean;
 };
 
 /** Takes the handle and a document, and returns its arrivals, the first first; none for a document that is not held. It

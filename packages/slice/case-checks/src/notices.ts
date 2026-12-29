@@ -176,6 +176,13 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
       const { publicElsewhere, fingerprintPublic } = covers;
       return [{ document: material, covered, leftOut, unread: unread.length > 0, publicElsewhere, fingerprintPublic }];
     }),
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  public_by_word: (noticing) =>
+    stated(noticing).flatMap(({ material, travels, covers: { publicBy } }) =>
+      publicBy === null || !("where" in publicBy) || travels.as === "private_list"
+        ? []
+        : [{ document: material, by: publicBy.by, where: publicBy.where }],
+    ),
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal
   source_shown: (noticing) =>
     stated(noticing).flatMap(({ material, source }) => {

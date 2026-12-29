@@ -298,6 +298,14 @@ function copySaid({ copy, cannot }: Shown): View | null {
   );
 }
 
+type Where = Extract<NonNullable<Shown["publicBy"]>, { readonly by: "member" }>["where"];
+const gotAt = (where: Where): string => ("address" in where ? where.address : where.office);
+/** Where anybody can get a document, by what was typed: an address goes before an office. */
+function whereOf(address: string, office: string): Where | null {
+  if (address.trim() !== "") return { address: address.trim() };
+  return office.trim() === "" ? null : { office: office.trim() };
+}
+
 function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
   const { marks, marking } = marksOf(view, looking, shown);
   // What is ticked is of this document as it was shown: another's, or what somebody else said since, begins anew.
@@ -305,6 +313,7 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
   const may = isIn(view) && contributes(view);
   const { checked: before, unread, unheaded, readsStreets, notLookedThrough, publicBy, lists } = shown;
   const isAsked = publicBy?.by !== "record";
+  const given = { address: "", office: "", ...(publicBy?.by === "member" ? publicBy.where : {}) };
   const { over } = looking;
   return form(
     over === null || over === shown.shown
@@ -328,7 +337,7 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
           "note",
           publicBy.by === "record"
             ? said("screen.case.home-public")
-            : line(said("screen.case.home-public-said"), called(publicBy.at)),
+            : line(said("screen.case.home-public-said"), called(gotAt(publicBy.where))),
         ),
     notLookedThrough === null
       ? null
@@ -383,7 +392,14 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
             label: "screen.case.home-public-at",
             help: "screen.case.home-public-at-help",
             takes: "line",
-            held: publicBy === null ? "" : publicBy.at,
+            starts: given.address,
+          }),
+          field({
+            name: `${of}-public-office`,
+            label: "screen.case.home-public-office",
+            help: "screen.case.home-public-office-help",
+            takes: "line",
+            starts: given.office,
           }),
           // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
           field({
@@ -397,7 +413,7 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
               ],
             },
             choices: "plain",
-            ...(lists === null ? {} : { held: lists ? "yes" : "no" }),
+            ...(lists === null ? {} : { starts: lists ? "yes" : "no" }),
           }),
         )
       : null,
@@ -414,7 +430,7 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
                 ...{ document: looking.document, shown: looking.over ?? shown.shown },
                 notPersonal: notLookedThrough === null ? ticked(of) : [],
                 marked: marks,
-                publicAt: isAsked ? typed(`${of}-public-at`).trim() || null : null,
+                publicAt: isAsked ? whereOf(typed(`${of}-public-at`), typed(`${of}-public-office`)) : null,
                 lists: isAsked ? ({ yes: true, no: false }[chosen(`${of}-lists`) ?? ""] ?? null) : null,
               }) as unknown as Taken<"checkHomeDetails">,
             ...told(view, OPS.checkHomeDetails),

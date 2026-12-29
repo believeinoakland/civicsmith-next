@@ -1,11 +1,12 @@
 // Whether a case tells what one of its copies covers: every text it states, and every file it would carry whose words
 // are its reader's to read, held against what was covered. It waits for the files.
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { bytesOf, type FileBehind } from "@civicsmith/slice-case-evidence";
 import { tellsCovered } from "@civicsmith/slice-renditions";
 import type { Composition } from "./compose.ts";
 import { type TextAt, textsOf, type Where } from "./texts.ts";
-import { wordsIn } from "./values.ts";
+import { isObject, wordsIn } from "./values.ts";
 
 /** The files of a case that hold words, or the rows of a table. */
 const WORDED: ReadonlySet<FileBehind["is"]> = new Set(["text", "copy_text", "input", "readings"]);
@@ -21,6 +22,34 @@ function readings(text: string): readonly string[] {
   } catch {
     return [text];
   }
+}
+
+/** What a case states, without what it gives of a document that was public, by the fingerprint it states that by: the
+ *  document may print there what another's copy covers, and stays as it is. The case's own words all stay. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+function withoutPublic(document: CaseDocument, isPublic: (stated: unknown) => boolean): CaseDocument {
+  /** Whether a leg quotes such documents and no other. */
+  const isOfPublic = (at: unknown): boolean => {
+    const { finding, leg } = at as { readonly finding: string; readonly leg: number };
+    const one = document.chain.find(({ key }) => key === finding)?.legs[leg];
+    return one !== undefined && "passages" in one && one.passages.length > 0 && one.passages.every(isOf);
+  };
+  const isOf = (one: { readonly capture: unknown }): boolean => isPublic(one.capture);
+  const without = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(without);
+    if (!isObject(value)) return value;
+    const { capture, passage, at, says, ...rest } = value;
+    // A passage cited, and words read for a rule; and a side of a contradiction, in the words of what it stands in.
+    if (isPublic(capture) || (isObject(passage) && isPublic(passage.document))) return null;
+    const isSide =
+      says !== undefined &&
+      isObject(at) &&
+      (at.to === "leg" ? isOfPublic(at) : at.to === "material" && isPublic(at.material));
+    const kept = isSide ? rest : value;
+    return Object.fromEntries(Object.entries(kept).map(([field, one]) => [field, without(one)]));
+  };
+  const materials = document.materials.filter(({ sha256 }) => !isPublic(sha256));
+  return { ...(without({ ...document, materials: [] }) as CaseDocument), materials };
 }
 
 /** Where a case tells an address or a number that one of its copies covers; `null` where a file couldn't be read. */
@@ -48,10 +77,18 @@ export async function coveredTold(
       if (tells && at !== undefined && isNew) told.push(at);
     });
   };
-  ask(textsOf(document));
+  const publics = new Set<unknown>(
+    [...making.travelling.keys()].flatMap((id) => {
+      const one = making.stated(id);
+      return one?.covers.publicBy == null ? [] : [one.stated];
+    }),
+  );
+  const isPublic = (stated: unknown): boolean => publics.has(stated);
+  ask(textsOf(withoutPublic(document, isPublic)));
   const seen = new Set<Sha256Hex>();
   for (const file of making.files) {
     if (!WORDED.has(file.is) || seen.has(file.sha256)) continue;
+    if (!("calculation" in file) && isPublic(making.stated(file.material)?.stated)) continue;
     seen.add(file.sha256);
     const at: Partial<Where> =
       "calculation" in file

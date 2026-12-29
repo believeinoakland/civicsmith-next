@@ -22,7 +22,14 @@ import type { Axis, FrozenStrength } from "@civicsmith/slice-basis";
 import type { DebtStands } from "@civicsmith/slice-bias";
 import type { FindingRole, MachineDraft } from "@civicsmith/slice-case-document";
 import type { EntryKey } from "@civicsmith/slice-case-drafts";
-import type { AsShown, CannotCarry, CreditedFor, Lacking, LeavesOut } from "@civicsmith/slice-case-evidence";
+import type {
+  AsShown,
+  CannotCarry,
+  CreditedFor,
+  Lacking,
+  LeavesOut,
+  WhereToGet,
+} from "@civicsmith/slice-case-evidence";
 import type { CaseDay, HomeDetail, ShownGenuine, StandardAccess, WhyNoneStated } from "@civicsmith/slice-case-facts";
 import type {
   CheckFault,
@@ -628,6 +635,15 @@ export type CaseNotice =
       readonly unread: boolean;
       readonly publicElsewhere: boolean;
       readonly fingerprintPublic: boolean;
+    }
+  /** A member said where anybody can get this document, which the record doesn't show to have been public, so the case
+   *  carries it with nothing of a person covered but what a member marked: who said it, and where. */
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  | {
+      readonly notice: "public_by_word";
+      readonly document: Id<string>;
+      readonly by: Actor;
+      readonly where: WhereToGet;
     }
   /** What the case would tell of a source, which is permanent once published, and why it may. */
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal

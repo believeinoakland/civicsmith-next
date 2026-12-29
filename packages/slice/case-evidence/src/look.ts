@@ -84,7 +84,7 @@ function shownBy(
     ? { by: "record" as const }
     : look === null || look.publicAt === null
       ? null
-      : { by: "member" as const, at: look.publicAt };
+      : { by: "member" as const, where: look.publicAt };
   const lists = publicBy === null ? (look?.lists ?? null) : null;
   const answer = {
     document,
@@ -197,7 +197,7 @@ export async function checkRun(
     readonly notPersonal: readonly string[];
     readonly marked: readonly ToCover[];
     readonly lists: boolean | null;
-    readonly publicAt: string | null;
+    readonly publicAt: C.WhereToGet | null;
   },
 ) {
   const door = contributorOn(state, ctx, args);
@@ -214,7 +214,7 @@ export async function checkRun(
   // Of a document that was public nothing more is asked, so nothing more is kept.
   const isOnRecord = wasPublic(state.given.renditions, document);
   const publicAt = isOnRecord ? null : args.publicAt;
-  if (publicAt !== null && !isWebAddress(publicAt)) return refuse("address_malformed");
+  if (publicAt !== null && "address" in publicAt && !isWebAddress(publicAt.address)) return refuse("address_malformed");
   const lists = isOnRecord || publicAt !== null ? null : args.lists;
   if (!isOnRecord && publicAt === null && lists === null) return refuse("lists_unsaid");
   const covers = coversOf(
@@ -252,7 +252,7 @@ export async function checkRun(
     const act = moved(state, tx, project, { draft: here.draft, did: "cover", material: document });
     runIn(
       tx,
-      sql`INSERT INTO ${LOOK} (project, act, draft, document, reading, not_personal, marked, covers, lists, public_at, by_actor, at) VALUES (${project}, ${act}, ${here.draft}, ${document}, ${over.reading}, ${json(args.notPersonal)}, ${json(args.marked)}, ${json(covers.value)}, ${lists === null ? null : Number(lists)}, ${publicAt}, ${ctx.caller}, ${state.instant()})`,
+      sql`INSERT INTO ${LOOK} (project, act, draft, document, reading, not_personal, marked, covers, lists, public_at, by_actor, at) VALUES (${project}, ${act}, ${here.draft}, ${document}, ${over.reading}, ${json(args.notPersonal)}, ${json(args.marked)}, ${json(covers.value)}, ${lists === null ? null : Number(lists)}, ${publicAt === null ? null : json(publicAt)}, ${ctx.caller}, ${state.instant()})`,
     );
     return accept(shownBy(state, again.value, document, read, copy));
   });

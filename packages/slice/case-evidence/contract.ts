@@ -549,6 +549,11 @@ export type Lacking = "timestamp" | "archive_save";
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 export type LeavesOut = "timestamp" | "archived_copy" | "signed_accounts";
 
+/** Where anybody can get a document, as a member says it: at a web address without signing in, or from an office that gives
+ *  it to anybody who asks. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+export type WhereToGet = { readonly address: string } | { readonly office: string };
+
 /** How something found in a document stands in a case: `covered`, which it is unless a member says otherwise;
  *  or `not_personal`, as a member said of an office's, an organization's or a place's address or number, or of words
  *  that only look like one, so that it stays; or `public`, in a document that was public, whose words stay as they are. In
@@ -609,12 +614,13 @@ export type ConfirmedHere = {
 };
 
 /** What is covered in a document for this case: who last looked through it as it stands, `null` for nobody;
- *  whether its own address, that of an archive file it was cut from, or an archive's copy of either, still shows the whole
+ *  by what it counts as public, `null` for not (`HomeDetailsShown`); whether its own address, that of an archive file it was cut from, or an archive's copy of either, still shows the whole
  *  to anyone; and whether an edition already published states its own fingerprint unsealed. The copy itself is in how
  *  it travels. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 export type CoversHere = {
   readonly looked: { readonly by: Actor; readonly at: Instant } | null;
+  readonly publicBy: { readonly by: "record" } | { readonly by: Actor; readonly where: WhereToGet } | null;
   readonly publicElsewhere: boolean;
   readonly fingerprintPublic: boolean;
 };
@@ -1094,7 +1100,7 @@ export type ShownMoved = "shown_moved";
 /** What of a person was found in one document of a case, and what the case does with it: each address and number found,
  *  by its key, with its words, the places it stands and how it stands in this case; what members marked besides, since
  *  finding them misses some; where the document shows words nobody and nothing read, which the member must look at;
- *  by what the document counts as public, `null` for not: the record, or a member, with the address they gave; whether a
+ *  by what the document counts as public, `null` for not: the record, or a member, with where they say anybody can get it; whether a
  *  member said that it lists private persons by race or the like, `null` where nobody was asked;
  *  where figures may be telephone numbers under a heading that nothing read (`HeadingUnread` of `slice/renditions`);
  *  whether streets could be looked for at all; why the document could not be looked through, `null` where it was; who
@@ -1108,7 +1114,7 @@ export type HomeDetailsShown = {
   readonly shown: AsShown;
   readonly found: readonly (AsData<PrintedDetails["details"][number]> & { readonly inTheCase: DetailStands })[];
   readonly marked: readonly ToCover[];
-  readonly publicBy: { readonly by: "record" } | { readonly by: "member"; readonly at: string } | null;
+  readonly publicBy: { readonly by: "record" } | { readonly by: "member"; readonly where: WhereToGet } | null;
   readonly lists: boolean | null;
   readonly unread: AsData<PrintedDetails["unread"]>;
   readonly unheaded: AsData<PrintedDetails["unheaded"]>;
@@ -1140,16 +1146,17 @@ export type DetailUnplaced = "detail_unplaced";
  *  private persons by race or the like. */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 export type ListsUnsaid = "lists_unsaid";
-/** What is given as where anybody can get the document is no web address, or one that tells a name or a password. */
+/** The address given as where anybody can get the document is no web address, or tells a name or a password. */
 export type AddressMalformed = "address_malformed";
 /** Takes a draft, a document of its case as it was shown, which of what was found is no person's, and every place to be
  *  covered that was not found, and records that this member looked through the document, making the copy in which all
  *  the rest is covered; and answers how it stands. Of a document that wasn't public by the record they say one thing
- *  more, which no program judges and nothing presumes: `publicAt`, the web address where anybody can get it without
- *  signing in, or `lists`, whether it lists private persons with their race, ethnicity, sex, age or the like. With an
- *  address it counts as public: only what they marked is covered. Such a list travels in no form: the case names it as
+ *  more, which no program judges and nothing presumes: `publicAt`, where anybody can get it (`WhereToGet`), or `lists`,
+ *  whether it lists private persons with their race, ethnicity, sex, age or the like. By the first it counts as public:
+ *  only what they marked is covered, and an owner is shown who said it before they sign. Without it, it counts as not
+ *  public, and without either nothing is recorded, so that nobody has looked. Such a list travels in no form: the case names it as
  *  support, by its sealed fingerprint, and quotes nothing of it. Both are passed over where the record shows it public,
- *  and `lists` where an address is given. A document that wasn't public and that nobody checked holds the case back
+ *  and `lists` where `publicAt` is given. A document that wasn't public and that nobody checked holds the case back
  *  (`home_details_check`), one in which nothing was found included, since finding them misses some. What a check says takes
  *  the place of the check before it. A document that could not be looked
  *  through, being too large or of a kind no copy is made of, is checked by a member who opened it and found nothing to
@@ -1167,7 +1174,7 @@ export const checkHomeDetails: Op<
     readonly notPersonal: readonly string[];
     readonly marked: readonly ToCover[];
     readonly lists: boolean | null;
-    readonly publicAt: string | null;
+    readonly publicAt: WhereToGet | null;
   },
   HomeDetailsShown,
   | ArgumentsMalformed

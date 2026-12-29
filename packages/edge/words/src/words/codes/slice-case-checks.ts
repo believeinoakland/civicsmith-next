@@ -143,6 +143,7 @@ export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>
 export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "notice">>>()({
   republishes: "The case publishes these documents in full. Whether it may, copyright included, is yours to judge.",
   covered: "Something about a person is covered in this document.",
+  public_by_word: "This document goes with nothing covered, because a member said that anybody can get it.",
   source_shown: "The case tells this of a source, for good.",
   shown_genuine_by:
     "A member said that this shows the document to be genuine. Whether it is independent of the source and of the team is yours to judge.",

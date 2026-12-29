@@ -11,7 +11,7 @@ import type { CaseDay, ExtractedUnit } from "@civicsmith/slice-case-facts";
 import { writeExtractedText } from "@civicsmith/slice-case-judging";
 import { CONTENT_PAGE_MAX, observationsNamed, placeInDocument, readObservation } from "@civicsmith/slice-content";
 import { whereStands } from "@civicsmith/slice-publication";
-import { type Carried, carry, coveredText, originalSeal } from "@civicsmith/slice-renditions";
+import { type Carried, carry, coveredText, originalSeal, wasPublic } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { type Account, accountsOf, confirmedHere, servedAround } from "./confirmed.ts";
 import { whose } from "./credit.ts";
@@ -288,6 +288,13 @@ function tell(
     confirmed,
     covers: {
       looked: look === null ? null : { by: look.by, at: look.at },
+      publicBy: isObservation(material)
+        ? null
+        : wasPublic(renditions, material)
+          ? { by: "record" }
+          : look === null || look.publicAt === null
+            ? null
+            : { by: look.by, where: look.publicAt },
       publicElsewhere: (fromAddress && isOpen(material)) || around.some(isOpen) || archive !== null,
       fingerprintPublic: isPublic(state, material, own),
     },

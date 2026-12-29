@@ -1,6 +1,6 @@
 // What a document's file is, as far as how it travels turns on it, and where its bytes came from.
 import { detectFormat, type FormatKey, type UnreadFormat } from "@civicsmith/found-formats";
-import { type Arrived, arrivalsOf, documentFacts } from "@civicsmith/intake-capture";
+import { type Arrived, arrivalsOf } from "@civicsmith/intake-capture";
 import { useReader } from "@civicsmith/intake-file-safety";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -110,30 +110,38 @@ export const archivesOf = (state: RenditionsState, document: Id<string>): readon
   ),
 ];
 
-/** Whether the address of a document was cut back, by which nobody else may come to it. */
-const isCut = (state: RenditionsState, document: Id<string>): boolean =>
-  documentFacts(state.given.capturing, [document])[0]?.addressCut === true;
+/** What an address names that lets in only whoever was given it: a key or a signature, or a link by which somebody shares
+ *  a file of theirs. */
+const KEYED =
+  /[?&;#](?:[\w.~-]*(?:token|signature|secret|passw(?:or)?d|credential)[\w.~-]*|sig|pwd|authkey|rlkey|resourcekey|api_?key|access_?key)=/i;
+const SHARED =
+  /^https?:\/\/(?:(?:drive|docs)\.google\.com|(?:[\w-]+\.)*(?:dropbox\.com|sharepoint\.com|box\.com|sharefile\.com|icloud\.com)|1drv\.ms|onedrive\.live\.com|we\.tl|(?:[\w-]+\.)*wetransfer\.com|mega\.nz)(?=[:/?#]|$)/i;
+/** Whether an arrival's address is one that anybody may come to: whole, since what was cut off one may be what let it in,
+ *  and none that lets in by itself whoever was given it. */
+const isOpenAddress = ({ address, addressCut, signedIn }: Arrived): boolean =>
+  address !== null && !addressCut && signedIn === false && !KEYED.test(address) && !SHARED.test(address);
 /** Whether anybody could get a document: this team's copy itself fetched it, or an archive file that it was cut from,
- *  from an address without signing in, of its publisher or of a web archive, and keeps that address whole, since what a
- *  cut one left out may be what let it in. */
+ *  without signing in, of its publisher or of a web archive, from such an address; or it came so as a part of a page that
+ *  anybody could get. */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 export function isPublic(state: RenditionsState, document: Id<string>, seen: readonly string[] = []): boolean {
   if (seen.includes(document)) return false;
   return (
-    (!isCut(state, document) &&
-      arrivalsOf(state.given.capturing, document).some(
-        ({ came, signedIn, address }) => came === "fetched" && signedIn === false && address !== null,
-      )) ||
-    archivesOf(state, document).some((archive) => isPublic(state, archive, [...seen, document]))
+    arrivalsOf(state.given.capturing, document).some(
+      (one) =>
+        isOpenAddress(one) &&
+        (one.came === "fetched" ||
+          (one.came === "with_page" && one.from !== null && isPublic(state, one.from, [...seen, document]))),
+    ) || archivesOf(state, document).some((archive) => isPublic(state, archive, [...seen, document]))
   );
 }
 /** Whether a register's kept file is of a public register: kept from the publisher as the register was read, or from a
- *  document that anybody could get, or that whoever gave it says was published at an address. */
+ *  document that anybody could get, or that whoever gave it, not signed in, says was published at such an address. */
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 export function isRegisterPublic(state: RenditionsState, document: Id<string>): boolean {
   const { capturing } = state.given;
   const isPublished = (one: Id<string>): boolean =>
-    isPublic(state, one) || (!isCut(state, one) && arrivalsOf(capturing, one).some(({ address }) => address !== null));
+    isPublic(state, one) || arrivalsOf(capturing, one).some(isOpenAddress);
   return (
     arrivalsOf(capturing, document).some(({ came, from }) => came === "register_part" && from === null) ||
     [document, ...originsOf(state, document)].some(isPublished)

@@ -115,6 +115,8 @@ function detail(view: CeremonyView, one: CaseNotice): View | null {
         one.publicElsewhere ? note("screen.publish.covered-elsewhere") : null,
         one.fingerprintPublic ? note("screen.publish.covered-fingerprint") : null,
       );
+    case "public_by_word":
+      return small(line(member(one.by), called("address" in one.where ? one.where.address : one.where.office)));
     case "source_shown":
       return list(
         one.shown.map((shown) =>

@@ -8,7 +8,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld, type HeldFile, readBundle } from "@civicsmith/kernel-record";
 import { type EntryCapture, unlawfulOver } from "@civicsmith/slice-public-docket";
 import { whereStands } from "@civicsmith/slice-publication";
-import { type Carried, carriageLapsed, originalSeal, printedDetails } from "@civicsmith/slice-renditions";
+import { type Carried, carriageLapsed, originalSeal, printedDetails, wasPublic } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import {
   archivedAt,
@@ -57,11 +57,12 @@ const isItself = (carried: Carried | null): boolean =>
   carried?.as === "whole" || (carried?.as === "cleaned_copy" && carried.same);
 
 /** Whether a copy of a document would leave something out, so that its own fingerprint is stated nowhere: of every photo,
- *  of what held something to clean, and where something of a person reads in it, or it can't be told that nothing does. */
+ *  of what held something to clean, and where something of a person reads in one that wasn't public, or it can't be told that nothing does. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 async function leavesOut(state: State, ctx: CallContext, document: InformationId): Promise<boolean> {
   const { renditions } = state.given;
   if (!isItself(await copyOf(state, ctx, document))) return true;
+  if (wasPublic(renditions, document)) return false;
   const told = await printedDetails(renditions, ctx, document);
   if (!told.ok) return true;
   const { details, readsStreets, unread, unheaded } = told.value;

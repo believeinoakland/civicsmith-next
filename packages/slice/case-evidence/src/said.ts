@@ -171,7 +171,7 @@ export type Look = Said & {
   readonly by: Actor;
   readonly at: Instant;
   readonly lists: boolean | null;
-  readonly publicAt: string | null;
+  readonly publicAt: C.WhereToGet | null;
   readonly covers: readonly ToCover[];
 };
 /** The newest act by which somebody looked through a document for a draft, whether or not it still counts. */
@@ -204,7 +204,7 @@ const saidIn = (row: Row): Said => ({ notPersonal: fromJson(row.not_personal), m
 export function lookOf(state: State, draft: C.DraftHere, document: Id<string>): Look | null {
   const { row, stands, isPublic } = lastLook(state, draft, document);
   if (row === undefined || stands !== "looked") return null;
-  const publicAt = row.public_at === null ? null : String(row.public_at);
+  const publicAt = row.public_at === null ? null : fromJson<C.WhereToGet>(row.public_at);
   const said = saidIn(row);
   return {
     act: Number(row.act),

@@ -225,7 +225,7 @@ export type DocumentCheck =
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   | "cover_unexplained"
   /** More is told of a list of private persons that wasn't public (`private_list` of `Travels`) than that it supports a
-   *  finding: a leg quotes a passage of it, or rests on it through a standard, an occurrence or a connection; a
+   *  finding: a leg quotes a passage of it or gives the address of a place in it, or rests on it through a standard, an occurrence or a connection; a
    *  calculation, an event of what was done, a rule or the words of a side of a contradiction name it; or what travels
    *  so is an observation or a photo. Or no leg that supports a finding rests on anything but such documents and
    *  standards. */
@@ -532,7 +532,7 @@ export type RecordCheck =
    *  account, or what a calculation carries; in the address a document came from, its archived copy's or any other
    *  archive's, each read with its escapes undone; in a hop of custody, or the name of an author or a source; in a
    *  register's extract, its file's address and its name in an archive included; or in the text of another document
-   *  carried. */
+   *  carried. What the case gives of a document that was public doesn't count: that document stays as it prints it. */
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   | "home_detail_told"
   /** The document names something of the record that is not published by it. What a leg rests on and states is
