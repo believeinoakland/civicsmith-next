@@ -38,7 +38,7 @@ const EVERY = {
 } as const;
 
 export const Cases = casesObject({
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
   "a claim is carried by a live determination, and by none that fell": async (state, env) => {
@@ -102,7 +102,7 @@ export const Cases = casesObject({
     tells.add(one.determination);
     assert.equal(await listed(), 0);
   },
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   "a statement stands while the determination reads as it gave, and tells who may not see the norm nothing": async (
     state,
     env,

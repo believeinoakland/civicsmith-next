@@ -154,7 +154,7 @@ export const markableActions = (state: State): ReturnType<typeof C.markableActio
 // ---- withholding ----
 
 /** A date is seen as its action is, so it rests on its document and on what its action is seen by. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const datesResting =
   (state: State): ReturnType<typeof C.datesResting> =>
   (documents, within, projects) => {

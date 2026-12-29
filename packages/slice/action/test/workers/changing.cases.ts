@@ -1,5 +1,6 @@
 // What members change of an action, and where they move it.
 import assert from "node:assert/strict";
+import { newDraftId } from "@civicsmith/kernel-work";
 import { correctOffice, recordLine, seedOffices } from "@civicsmith/substrate-organisations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { type ArgsOf, DUES, TIPS, value } from "@civicsmith/world";
@@ -7,8 +8,17 @@ import { bring, limit } from "@civicsmith/world/intake-capture";
 import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
-import { actionKinds, changeAction, suggestOffices } from "../../contract.ts";
-import { change, changeFor, code, declareMeeting, move, shown, started, words, world } from "./world.ts";
+import {
+  actionKinds,
+  changeAction,
+  changeWithReason,
+  createAction,
+  endPromise,
+  moveAction,
+  suggestOffices,
+  takeBackEntry,
+} from "../../contract.ts";
+import { change, changeFor, code, declareMeeting, move, shown, started, states, words, world } from "./world.ts";
 
 export const Cases = casesObject({
   // canon:343836 — A write over a stale base is never silently applied
@@ -159,5 +169,27 @@ export const Cases = casesObject({
     const left = [{ office: clerk, because: "custodian_of", line }];
     assert.deepEqual(await w.done("ann", suggestOffices, { about: body }), { offices: left, removed });
     assert.deepEqual(await w.done("cy", suggestOffices, { about: body }), { offices: left, removed: [] });
+  },
+
+  // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+  "a reason takes no mark of a machine's draft, and what came of an action does": async (state, env) => {
+    const w = world(state, env);
+    const office = await entity(w, "office", "Harbour Master");
+    const { action, seen } = await started(w, office);
+    const marked = { words: "It can wait.", drafted: { draft: newDraftId(w.randomness), edited: true } };
+    const reason = marked as never;
+    const on = { action, seen };
+    const ground = { ground: "irreversible_act", what: words("The sale."), when: words("Friday.") } as const;
+    const asked = [
+      w.refused("ann", createAction, states(office, { claimsBreach: true, override: { ground, reason } })),
+      w.refused("ann", createAction, states(office, { to: { is: "undetermined", why: reason } })),
+      w.refused("ann", changeWithReason, { ...on, change: { set: "confidential", confidential: true }, reason }),
+      w.refused("ann", moveAction, { ...on, move: { to: "abandoned" }, reason }),
+      w.refused("ann", takeBackEntry, { entry: "none", reason }),
+      w.refused("ann", endPromise, { promise: "none", why: reason }),
+    ];
+    assert.deepEqual([...new Set(await Promise.all(asked))], ["arguments_malformed"]);
+    const outcome = { to: "resolved", as: "completed", outcome: marked } as const;
+    await w.done("ann", moveAction, { ...on, move: outcome, reason: words("It is done.") });
   },
 });

@@ -318,6 +318,12 @@ export type PositionMalformed = "position_malformed";
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export type Wording = { readonly words: string; readonly drafted: DraftMark | null };
 
+/** Why a member does something, in their own words. No machine drafts one, so `drafted` is always `null`: a reason
+ *  given with a draft's mark is `arguments_malformed`. A mark that one was kept with before stays beside it. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+// canon:dfk3b4 — Whether a draft is a justification is decided by the field it is for, not by the kind of draft
+export type Reason = { readonly words: string; readonly drafted: null };
+
 /** The id of one act on an action, opaque. Everything a member wrote was written by an act, and is named by it. */
 export type ActionActId = Branded<string, "ActionActId">;
 
@@ -575,7 +581,7 @@ export type BasisShown = {
 
 /** One of Civicsmith's statements that an action carries, as it is kept: of which determination and norm, `portion` being
  *  `null` for the whole norm; and the outcome it gave as a member put it there. No member writes an outcome. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 export type StatementKept = {
   readonly determination: DeterminationId;
   readonly norm: NormId;
@@ -636,9 +642,10 @@ export type PressTerms = {
   readonly releaseAt: string | null;
 };
 
-/** How an action ended: the office complied; it denied; the matter was escalated; the team withdrew it; or it was
- *  carried out, whatever anybody answered. It is no rating, and says nothing of what changed in the world, which a
- *  success record says and shows. */
+/** How an action ended, as the member who ended it picks it and shows nothing for it: the office complied; it denied;
+ *  the matter was escalated; the team withdrew it; or it was carried out, whatever anybody answered. So outside the team
+ *  it is told as what the team did, and never as what the office did. It is no rating, and says nothing of what changed
+ *  in the world, which a success record says and shows. */
 // canon:23vax9 — Three vocabularies kept distinct: an action's resolution, a correspondence outcome, an escalation's evaluation
 // canon:pdvwdd — No ending is rated, and a matter's progress is a plain state
 export type Resolution = "complied" | "denied" | "escalated" | "withdrawn" | "completed";
@@ -1028,7 +1035,7 @@ export const linkedTo: (held: HeldActions, project: Id<string>) => readonly Id<s
  *  What it only advances carries nothing. A statement of Civicsmith's that it carries is no claim: how that stands is told by
  *  `statementsCarried`. It is the one judge of this, for the start and every change, for what is
  *  published, and for `slice/filings`, which approves nothing ungrounded. Internal: it applies no sight. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
 // canon:xqks2a — Start and send
 export const claimStands: (
@@ -1042,7 +1049,7 @@ export const claimStands: (
  *  of that, for the packages above too. It says nothing of whether what a statement rests on may still stand outside:
  *  whoever places one asks `statementOf` of `slice/determinations` anew, with `mayStandOutside`. Internal: it applies no
  *  sight. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:xqks2a — Start and send
 export const statementsCarried: (
   held: HeldActions,
@@ -1067,7 +1074,7 @@ export const determinationShown: (
  *  `false`. It is the one judge of this for an action, a text and an escalation; what a case may carry is judged for that
  *  case. Internal: it applies no sight. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const mayStandOutside: (held: HeldActions, document: Id<string>) => boolean = mayStandOutsideImpl;
 
 /** Takes the hold and an action, and returns whether anything of it may be in what is published, or told to a member
@@ -1179,7 +1186,7 @@ export type ActionWrite =
       readonly set: ActionField;
       readonly says: Partial<ActionSays>;
       readonly seen: ActionSeen;
-      readonly why: Wording | null;
+      readonly why: Reason | null;
     }
   | {
       readonly write: "move";
@@ -1187,7 +1194,7 @@ export type ActionWrite =
       readonly as: Resolution | null;
       readonly outcome: Wording | null;
       readonly seen: ActionSeen;
-      readonly why: Wording;
+      readonly why: Reason;
     }
   | { readonly write: "entry"; readonly entry: EntryKept }
   | {
@@ -1195,7 +1202,7 @@ export type ActionWrite =
       readonly entry: EntryId;
       readonly receipt: Exclude<EntryKept["receipt"], null>;
     }
-  | { readonly write: "take_back"; readonly entry: EntryId; readonly why: Wording }
+  | { readonly write: "take_back"; readonly entry: EntryId; readonly why: Reason }
   | {
       readonly write: "layout";
       readonly entry: EntryId;
@@ -1206,7 +1213,7 @@ export type ActionWrite =
   | { readonly write: "pressure"; readonly entry: EntryId; readonly pressure: EntryKept["pressure"] }
   | { readonly write: "arisen"; readonly entry: EntryId; readonly arisen: EntryShown["arisen"][number] }
   | { readonly write: "promise"; readonly kind: PromiseKind; readonly says: Wording }
-  | { readonly write: "promise_ended"; readonly promise: ActionActId; readonly why: Wording };
+  | { readonly write: "promise_ended"; readonly promise: ActionActId; readonly why: Reason };
 
 /** The part of an action one act changes. */
 export type ActionField =
@@ -1510,5 +1517,5 @@ export const ownSendingCheck: (held: HeldActions) => TextOriginCheck = ownSendin
 /** Takes the hold, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
  *  some projects (`registerRestingReader`): the actions seen by somebody outside those projects that name one of the
  *  documents, as `actionsNaming` has it. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const actionsResting: (held: HeldActions) => RestingReader = actionsRestingImpl;

@@ -384,6 +384,12 @@ export type TextMalformed = "text_malformed";
 /** What a member writes, with the mark of the machine's draft it began as, `null` for none. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export type Wording = { readonly words: string; readonly drafted: DraftMark | null };
+
+/** Why a member does something, in their own words. No machine drafts one, so `drafted` is always `null`: a reason
+ *  given with a draft's mark is `arguments_malformed`. A mark that one was kept with before stays beside it. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+// canon:dfk3b4 — Whether a draft is a justification is decided by the field it is for, not by the kind of draft
+export type Reason = { readonly words: string; readonly drafted: null };
 /** The id of one act on a record here, opaque. Everything a member wrote was written by an act, and is named by it. */
 export type DeterminationActId = Branded<string, "DeterminationActId">;
 /** Something a member wrote: the act that wrote it; the words, or `null` with why they are gone, expunged, or kept from
@@ -669,7 +675,7 @@ export type DeterminationSuperseded = "determination_superseded";
 // canon:cyhzyr — Matter
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const supersede: Op<
-  { readonly determination: string; readonly by: Omit<DeterminationAsked, "project">; readonly reason: Wording },
+  { readonly determination: string; readonly by: Omit<DeterminationAsked, "project">; readonly reason: Reason },
   { readonly determination: DeterminationId },
   ActRefused | DeterminationUnknown | DeterminationSuperseded | ActDiffers | DeterminationRefused,
   "authored"
@@ -702,7 +708,7 @@ export const reevaluate: Op<
     readonly determination: string;
     readonly seen: string;
     readonly findings: readonly FindingAsked[] | null;
-    readonly reason: Wording;
+    readonly reason: Reason;
   },
   { readonly determination: DeterminationShown },
   | ActRefused
@@ -720,7 +726,7 @@ export const reevaluate: Op<
  *  the earlier words stay in its history. Rung: reasoned. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
 export const stateCause: Op<
-  { readonly determination: string; readonly cause: CauseAsked | null; readonly reason: Wording },
+  { readonly determination: string; readonly cause: CauseAsked | null; readonly reason: Reason },
   { readonly determination: DeterminationShown },
   | ActRefused
   | DeterminationUnknown

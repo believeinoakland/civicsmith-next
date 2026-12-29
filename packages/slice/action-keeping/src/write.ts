@@ -339,7 +339,7 @@ function ofEntry(
     const stale = moved(found, write.seen);
     if (stale !== null) return stale;
   }
-  // canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+  // canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
   const ofAny = write.write === "take_back" || write.write === "arisen";
   const kinds: readonly C.EntryIs[] = ofAny
     ? ["sent", "received", "no_response"]

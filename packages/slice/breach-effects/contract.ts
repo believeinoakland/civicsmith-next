@@ -98,6 +98,7 @@ import type {
   FigureRead,
   FigureRefused,
   NormShown,
+  Reason,
   RegistrationRefused,
   Stirred,
   TextMalformed,
@@ -321,7 +322,7 @@ export type AlreadyRevised = "already_revised";
  *  reasoned. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const reviseConsequence: Op<
-  { readonly consequence: string; readonly states: ConsequenceAsked; readonly reason: Wording },
+  { readonly consequence: string; readonly states: ConsequenceAsked; readonly reason: Reason },
   { readonly consequence: ConsequenceShown },
   | ActRefused
   | ConsequenceUnknown
@@ -396,7 +397,7 @@ export const stateAddressed: Op<
     readonly consequence: string;
     readonly addressed: boolean;
     readonly how: PutRight | null;
-    readonly why: Wording;
+    readonly why: Reason;
     readonly shownBy: readonly EvidenceAsked[];
   },
   { readonly consequence: ConsequenceShown },
@@ -480,7 +481,7 @@ export const linkCure: Op<
     readonly norm: string;
     readonly portion: string | null;
     readonly cure: CureAsked;
-    readonly why: Wording | null;
+    readonly why: Reason | null;
   },
   { readonly cure: CureShown },
   BreachRefused | NotABreach | NotACure | CureStands | ContentUnknown | NotCitableNow,
@@ -490,7 +491,7 @@ export const linkCure: Op<
 export type CureUnknown = "cure_unknown";
 /** Takes a cure and why, and ends the link. It stays readable as ended. Rung: reasoned. */
 export const endCure: Op<
-  { readonly cure: string; readonly why: Wording },
+  { readonly cure: string; readonly why: Reason },
   { readonly cure: CureShown },
   ActRefused | CureUnknown,
   "authored"

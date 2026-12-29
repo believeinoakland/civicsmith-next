@@ -17,18 +17,18 @@ How the work is run, and how Bob works with you, stands in `docs/engineering/sub
 
 ## When a session ends
 
-**No session starts its successor now: Bob starts the next one.** He said on 27 December 2026, as Arch #19 passed it on: "we should stop taking on new work. The focus should be on finishing up what's been started." Until then Ports #26 to #29 were each started by the one before, by his word of the same day to Arch #18. Port #12 was depth 6, and each since has been one deeper; Port #29 was depth 23. Whether a session may start its own successor again is for Bob to say.
+**A Port or Port B session starts its own successor at 50% of its context.** Bob, 29 December 2026 (item [1137](rulings/1137.md)): "tell Port and Port B sessions to refresh themselves when their context reaches 50% or more." It goes before what stood here since 27 December, that Bob starts each next one. The successor gets the prompt that stands at the end of this file on `main` then, with the next number, one depth deeper: Port #12 was depth 6, Port #29 depth 23. Arch's successor is settled by item [1138](rulings/1138.md), reading (3): while Bob is away Arch starts it itself at 50%, and otherwise it waits for his word. What he said on 27 December, as Arch #19 passed it on, still holds for the work itself: "we should stop taking on new work. The focus should be on finishing up what's been started."
 
-Bob, 23 December 2026: "You should refresh yourself whenever the context windows gets about 50%." A session still closes then, but starts nothing after it. So at about 50% of your context, or when Arch says that work stops:
+So at about 50% of your context, or when Arch says that work stops:
 1. Begin no new unit. Let the running ones come to an end, or to a clean stop: each branch pushed, with a `left.md` that says where it stopped. A session that starts elsewhere sees nothing but the branches and your scratch. Write in your list, for each branch, `MERGED`, or where it stands.
 2. Have a worker take the files of port/owed/ into port/OWED.md, record what has no item of §6 yet, and bring docs/harvest/HANDOFF.md up to date, and this file where it is wrong, with the prompts below for the next numbers; merge that. Where pull requests can't merge, push it to a branch, leave its pull request open, and give Bob the branch's name for the prompt.
-3. Save your scratch a last time. Tell Arch in one line that you have stopped, and Bob, in a line or two, that the handoff is on main and that the prompts for the next sessions stand at the end of this file. Then start nothing more.
+3. Save your scratch a last time. If you close at 50%, start your successor, in the Civicsmith environment and on this repository, with its prompt from the end of this file as it stands on main; if Arch said that work stops, or the handoff isn't on main, start none. Tell Arch in one line that you have stopped, and which session follows; and Bob, in a line or two, that the handoff is on main and who goes on. Then start nothing more.
 
 Leave the reading of code to workers, and answer in chat only what needs it: Port #23 used half of its context in under three hours by doing both itself.
 
 ## The starting prompts
 
-For Bob. Each is started in the Civicsmith environment, on this repository. **First of all,** your private rules and the environment's settings must be in place: [`setup/README.md`](setup/README.md) says what they are and where each is entered. **Only Arch #27 is to be started now.** Port #30 and Port B #10 were started on 29 December 2026 and are at work; their prompts stay here until those sessions write the next ones. What a prompt says to begin is your word that this work may begin, so take out what you don't want yet.
+For Bob, and for a Port or Port B session that starts its own successor (item [1137](rulings/1137.md)). Each is started in the Civicsmith environment, on this repository. **First of all,** your private rules and the environment's settings must be in place: [`setup/README.md`](setup/README.md) says what they are and where each is entered. **Bob has nothing to start now:** Arch #27 was started on 29 December 2026, by his word. Port #30 and Port B #10 were started the same day; their prompts stay here until those sessions write the next ones, with which each starts its successor. For Arch's next one see item [1138](rulings/1138.md), reading (3). What a prompt says to begin is your word that this work may begin, so take out what you don't want yet.
 
 **1. Arch #27, the discussion session** (29 December 2026)
 

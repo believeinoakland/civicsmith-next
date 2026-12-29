@@ -59,7 +59,7 @@ const shows = (w: World, one: OneOfEach, outcome: "compliant" | "noncompliant", 
 };
 
 export const Cases = casesObject({
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   // canon:e75rf0 — An action that carries Civicsmith's statement that a rule was not followed is addressed to an office, and one about a person's statutory duty to the office that enforces it
   "an action carries what the evidence shows now, of its own project's determination, to an office": async (
     state,
@@ -106,7 +106,7 @@ export const Cases = casesObject({
     assert.equal(code(await change(w, action, { set: "states", states: [of] })), "breach_needs_office");
   },
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   "no statement is put on an action that rests on what may not stand outside the team": async (state, env) => {
     const w = world(state, env);

@@ -129,7 +129,7 @@ const isNamed = (state: State, ctx: CallContext, project: string | null, documen
     wholeRestriction(state.given.record, document)?.some((one) => one === project) === true);
 /** Each statement an action of this project is to carry, judged by itself: what it gives is what the evidence shows now,
  *  worked out from what may stand outside the team. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export function statesOf(
   state: State,
@@ -211,7 +211,7 @@ export function withStated(
 // ---- the claim that a norm was broken ----
 
 /** Whether something it rests on carries the claim, as far as the call is told. What it only advances carries nothing. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 export const isCarried = (rests: readonly C.BasisShown[]): boolean =>
   rests.some(({ on, as }) => as === "rests_on" && "determination" in on && on.breach?.is === "live");
 
