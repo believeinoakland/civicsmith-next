@@ -2606,6 +2606,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     startAssistant({
       ...holds(ASSISTANT_PACKAGE),
       ...common,
+      record: recordOf(ASSISTANT_PACKAGE),
       items: itemsOf(ASSISTANT_PACKAGE, ASSISTANT_ITEMS),
       door: async (request) => (await serve(ops, { ...request, dryRun: false, target: undefined })) as Answered,
       agent: fleet.agent,

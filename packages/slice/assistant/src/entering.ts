@@ -110,9 +110,12 @@ async function lostSome(state: State, ctx: CallContext, held: Held, run: AtWork)
   const turns = asked !== null && "before" in asked ? asked.before : [];
   const told = tellable(state, run, turns);
   const rests = restsOf(state, run, answer, "read");
-  const holds = allWordsOf(state, run, answer, "used").map(({ id }) => ({ id, of: rests.get(id)?.documents ?? [] }));
+  const holds = allWordsOf(state, run, answer, "used").map(({ id }) => {
+    const { documents = [], old = false } = rests.get(id) ?? {};
+    return { id, of: documents, old };
+  });
   const may = aiMayHave(state, run, [...new Set<Id<string>>(holds.flatMap(({ of }) => of))]);
-  const lost = holds.filter(({ of }) => !of.every((document) => may.has(document)));
+  const lost = holds.filter(({ of, old }) => old || !of.every((document) => may.has(document)));
   if (lost.length === 0 && told.length === turns.length) return false;
   // With less to send, an account is chosen as though nobody had told how much it is.
   await beginsAgain(state, ctx, held, run, { reads: 0 }, (tx) => {
@@ -125,6 +128,8 @@ async function lostSome(state: State, ctx: CallContext, held: Held, run: AtWork)
     for (const kind of ["answered", "sent_back"] as const) dropWords(tx, run, answer, kind);
     if (wordsOf(state, run, answer, "result")?.is !== "proposed") dropWords(tx, run, answer, "result");
     dropUnsent(state, tx, run);
+    // Its owner holds the letter still and would take what quotes it, so none that a stop left goes out again.
+    if (lost.some(({ old }) => old)) dropWords(tx, run, answer, "sent");
   });
   return true;
 }

@@ -259,7 +259,16 @@ export const Cases = casesObject({
         const run = kept(await running(over, who));
         if (what !== null)
           own.transact(null, (tx) =>
-            accept(rest(tx, run, 1, { role: "read", id: "use-1" }, { documents: [id(what)], things: [], work: [] })),
+            accept(
+              rest(
+                tx,
+                run,
+                1,
+                { role: "read", id: "use-1" },
+                { documents: [id(what)], things: [], work: [] },
+                own.instant(),
+              ),
+            ),
           );
         return String(run.run);
       };

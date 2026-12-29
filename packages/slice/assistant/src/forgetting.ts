@@ -1,7 +1,7 @@
-// The consumer that deletes what is held of runs once its time is over, and removes what is held of a document expunged
-// (rule: what is held of a run's words). It does a piece before it marks it done, and may be stopped at any instant or
-// run twice. What a litigation hold keeps is set apart, so that what comes after it goes on, and is tried again once a
-// day, since a hold's end is told to nobody here.
+// The consumer that deletes what is held of runs once its time is over, and removes what is held of a document expunged,
+// or was read in the file of a letter that gave way while the letter stays (rule: what is held of a run's words). It does
+// a piece before it marks it done, and may be stopped at any instant or run twice. What a litigation hold keeps is set
+// apart, so that what comes after it goes on, and is tried again once a day, since a hold's end is told to nobody here.
 // canon:7z23py — Transcripts are internal notes, never in the record
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -9,23 +9,37 @@ import type { CaptureFeedPosition } from "@civicsmith/intake-capture";
 import { documentsGone } from "@civicsmith/intake-withholding";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, RunId } from "@civicsmith/kernel-ops";
+import { type CascadePosition, cascadesSetOff, originalsOf } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Actor, askHold, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
 import { resultWithout, wordsWithout } from "@civicsmith/slice-answer-check";
-import { type ExpungingWith, forgetWebOf } from "@civicsmith/slice-run-web";
+import { type ExpungingWith, forgetWebOf, showDocument } from "@civicsmith/slice-run-web";
 import { leftOver, letGo } from "./answers.ts";
 import { holdOver, type Kept, keepExpunged, removes, removesTurns, removesWeb } from "./expunging.ts";
 import { move } from "./moves.ts";
 import { carryOn } from "./owed.ts";
-import { answersOver, readingsOf, restsOf } from "./read.ts";
-import { type Run, runAt } from "./runs.ts";
+import { answersOver, type Rests, readingsOf, restsOf, webGoneOf } from "./read.ts";
+import { answersOf, type Run, runAt } from "./runs.ts";
 import { keep, runIn, type State } from "./state.ts";
-import { ANSWER, DRAFT, FIND, FIND_WORDS, KEPT, RESTS, WORDS } from "./tables.ts";
+import { ANSWER, DRAFT, FIND, FIND_WORDS, KEPT, RESTS, WORDS, WORK } from "./tables.ts";
 import { accept, asText, must, orNothing, readBack, written } from "./values.ts";
 import { withoutTurns } from "./without.ts";
-import { askedOf, dropWords, KEPT_FOR, putWords, typedIn, type Words, type WordsKind, wordsOf } from "./words.ts";
+import {
+  allWordsOf,
+  askedOf,
+  dropWords,
+  KEPT_FOR,
+  putWords,
+  typedIn,
+  type Words,
+  type WordsKind,
+  wordsOf,
+} from "./words.ts";
 
 const FEED = "documents gone";
+/** The record's cascades, which tell of a letter whose file gave way. */
+const CASCADES = "cascades of corpus";
+const PAGE = 200;
 /** Before the position of a document, and what of it a hold kept: a run by its number, a find, or the web's. */
 const WAITING = "waiting/";
 const BATCH = 20;
@@ -71,7 +85,14 @@ async function forgets(state: State, { n, answer }: Due): Promise<void> {
 
 // ---- what is held of a document expunged ----
 
-type Gone = { readonly document: string; readonly ground: ExpungeGround; readonly by: Actor };
+/** A document expunged; or, with `until`, the file of one that stays, of which all goes that was read up to then. */
+type Gone = {
+  readonly document: string;
+  readonly until: Instant | null;
+  readonly ground: ExpungeGround;
+  readonly by: Actor;
+};
+type Went = Pick<Gone, "document" | "until">;
 /** One thing that holds something of a document. */
 type Of = { readonly run: number } | { readonly find: string } | "web";
 type Kepts = Gone & { readonly of: Of; readonly tried: Instant };
@@ -84,14 +105,14 @@ const kepts = (state: State) =>
   state
     .rows(sql`SELECT name, value FROM ${KEPT} WHERE name LIKE ${`${WAITING}%`}`)
     .map(({ name, value }) => {
-      const one = readBack<Kepts>(value);
+      const one = { until: null, ...readBack<Omit<Kepts, "until"> & Partial<Kepts>>(value) };
       return { name: asText(name), one, from: Date.parse(one.tried) + AGAIN };
     })
     .sort((a, b) => a.from - b.from);
 
-/** The runs that read a document, by their ids. */
-const readers = (state: State, document: string): ReadonlySet<RunId> =>
-  new Set(answersOver(state, document).map(({ run }) => run));
+/** The runs that read what went, by their ids. */
+const readers = (state: State, { document, until }: Went): ReadonlySet<RunId> =>
+  new Set(answersOver(state, document, until).map(({ run }) => run));
 /** Whether what was asked gives back a turn that a run which read the document said. */
 const quotes = (words: Words["asked"] | null, ran: ReadonlySet<string>): boolean =>
   words?.asked !== null &&
@@ -100,19 +121,30 @@ const quotes = (words: Words["asked"] | null, ran: ReadonlySet<string>): boolean
 
 /** Everything here that may hold words of a document: the runs that read it or were given back what one of those said,
  *  the finds one of those made, or that found it, and what those had of the web. */
-function holders(state: State, document: string): readonly Of[] {
-  const ran = readers(state, document);
-  const runs = new Set(answersOver(state, document).map(({ n }) => n));
+function holders(state: State, went: Went): readonly Of[] {
+  const { document, until } = went;
+  const ran = readers(state, went);
+  const runs = new Set(answersOver(state, document, until).map(({ n }) => n));
   for (const row of state.rows(sql`SELECT n, value FROM ${WORDS} WHERE kind = 'asked'`))
     if (quotes(readBack<Words["asked"]>(row.value), ran)) runs.add(Number(row.n));
   const holding = [...runs].filter((n) => state.rows(sql`SELECT n FROM ${WORDS} WHERE n = ${n} LIMIT 1`).length > 0);
   const finds = state.rows(
-    sql`SELECT f.find FROM ${FIND} f JOIN ${FIND_WORDS} w ON w.find = f.find WHERE f.found = ${document} OR f.find IN (SELECT id FROM ${RESTS} WHERE role = 'found' AND sort = 'document' AND what = ${document})`,
+    sql`SELECT f.find FROM ${FIND} f JOIN ${FIND_WORDS} w ON w.find = f.find WHERE (${until} IS NULL OR w.how IS NOT NULL) AND ((f.found = ${document} AND (${until} IS NULL OR f.at <= ${until})) OR f.find IN (SELECT id FROM ${RESTS} WHERE role = 'found' AND sort = 'document' AND what = ${document} AND (${until} IS NULL OR at <= ${until})))`,
   );
-  return [...holding.map((run) => ({ run })), ...finds.map((row) => ({ find: asText(row.find) })), "web"];
+  const web = until === null || ran.size > 0 ? (["web"] as const) : [];
+  return [...holding.map((run) => ({ run })), ...finds.map((row) => ({ find: asText(row.find) })), ...web];
 }
 
 const EITHER_WAY: readonly WordsKind[] = ["answered", "sent_back", "sent"];
+/** Whether a use of a tool read what went. */
+const hasRead = (of: Rests | undefined, { document, until }: Went): boolean =>
+  of?.documents.some((one) => one === document) === true && (until === null || of.read <= until);
+/** Whether an answer had begun its step anew, without what it read in a letter's old file, before the consumer came: what
+ *  its AI wrote since was made of none of that. Of one whose words were let go it can't be told. */
+const begunSince = (state: State, run: Run, answer: number, went: Went, reads: (id: string) => boolean): boolean =>
+  went.until !== null &&
+  answersOf(state, run).some((one) => one.answer === answer && one.taken === null && one.forgotten === null) &&
+  !allWordsOf(state, run, answer, "used").some(({ id }) => reads(id));
 /** Removes, of one run, what it read in a document and whatever may quote it. An answer that is over keeps what stands
  *  without it; one that is still worked at begins its step again without it. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -121,7 +153,7 @@ function removesFrom(
   state: State,
   tx: Transaction,
   run: Run,
-  document: string,
+  gone: Went,
   expunging: ExpungingWith,
 ): Outcome<true, Kept> {
   let went = false;
@@ -131,15 +163,16 @@ function removesFrom(
     if (removed.ok && removed.value) went = true;
     return removed;
   };
-  const ran = readers(state, document);
+  const ran = readers(state, gone);
   // What a member said themselves stays; what the assistant said may quote it.
   const turns = removesTurns(state, tx, run, (one) => one.by === "assistant" && ran.has(one.run as RunId), expunging);
   if (!turns.ok) return turns;
   if (turns.value) went = true;
-  for (const { n, answer } of answersOver(state, document)) {
+  for (const { n, answer } of answersOver(state, gone.document, gone.until)) {
     if (n !== run.n) continue;
     const rests = restsOf(state, run, answer, "read");
-    const reads = (id: string) => rests.get(id)?.documents.some((one) => one === document) === true;
+    const reads = (id: string) => hasRead(rests.get(id), gone);
+    const anew = begunSince(state, run, answer, gone, reads);
     const result = wordsOf(state, run, answer, "result");
     const understood = wordsOf(state, run, answer, "understood");
     const working = run.work?.answer === answer;
@@ -151,7 +184,7 @@ function removesFrom(
       }
     const readable = readingsOf(state, run, answer, (id) => !reads(id));
     const typed = typedIn(askedOf(state, run, answer)?.asked ?? null);
-    for (const kind of EITHER_WAY)
+    for (const kind of anew ? [] : EITHER_WAY)
       for (const row of state.rows(
         sql`SELECT id FROM ${WORDS} WHERE n = ${run.n} AND answer = ${answer} AND kind = ${kind}`,
       )) {
@@ -162,7 +195,7 @@ function removesFrom(
       const removed = remove(answer, "understood");
       if (!removed.ok) return removed;
     }
-    if (result === null) continue;
+    if (result === null || (anew && result.is !== "proposed")) continue;
     const removed = remove(answer, "result");
     if (!removed.ok) return removed;
     if (working && result.is !== "proposed") continue;
@@ -188,12 +221,19 @@ function removesFrom(
 
 /** Removes what one of the holders has of a document, and answers by what it was kept. */
 async function removesOf(state: State, ctx: CallContext, gone: Gone, of: Of): Promise<Kept | null> {
-  const { document, ground, by } = gone;
+  const { document, until, ground, by } = gone;
   if (of === "web") {
-    const runs = [...readers(state, document)];
-    return removesWeb(state, gone, { form: "bundle", bundle: document as Id<string> }, (tx, expunging) =>
+    const runs = [...readers(state, gone)];
+    const kept = await removesWeb(state, gone, { form: "bundle", bundle: document as Id<string> }, (tx, expunging) =>
       forgetWebOf(state.given.web, tx, document as Id<string>, expunging, runs),
     );
+    if (until !== null && kept === null) {
+      showsAgain(state, document);
+      // What a hold kept of an earlier file may go after that of a later one.
+      const before = state.kept(webGoneOf(document));
+      if (before === null || before < until) state.transact(null, (tx) => accept(keep(tx, webGoneOf(document), until)));
+    }
+    return kept;
   }
   const run = "run" in of ? runAt(state, of.run) : null;
   if ("run" in of && run === null) return null;
@@ -202,18 +242,42 @@ async function removesOf(state: State, ctx: CallContext, gone: Gone, of: Of): Pr
     state.transact(by, (tx): Outcome<true, Kept> => {
       const expunging = { ground, by, hold };
       if ("find" in of) {
+        const [words] = until === null ? [] : runIn(tx, sql`SELECT * FROM ${FIND_WORDS} WHERE find = ${of.find}`);
+        const { question = null, why = null } = words ?? {};
         const went = removes(tx, FIND_WORDS, { find: of.find }, expunging);
         if (!went.ok) return went;
+        // Why a member set it aside is their own, and stays while the letter does.
+        if (went.value && why !== null)
+          runIn(tx, sql`INSERT INTO ${FIND_WORDS} (find, question, why) VALUES (${of.find}, ${question}, ${why})`);
         if (went.value) keepExpunged(state, tx, of.find, null, expunging, null);
         return accept(true);
       }
       const now = runAt(state, of.run);
-      return now === null ? accept(true) : removesFrom(state, tx, now, document, expunging);
+      return now === null ? accept(true) : removesFrom(state, tx, now, gone, expunging);
     }),
   );
   if (!removed.ok) return removed.code;
   if (run !== null) await carryOn(state, run.n, ctx);
   return null;
+}
+
+/** Shows each run at work again the addresses in what it has read since in a letter whose file gave way, which went with
+ *  those that the old one showed. */
+function showsAgain(state: State, document: string): void {
+  for (const { n } of state.rows(sql`SELECT n FROM ${WORK} ORDER BY n`)) {
+    const run = runAt(state, Number(n));
+    if (run === null || run.run === null || run.work === null) continue;
+    const { answer } = run.work;
+    const rests = restsOf(state, run, answer, "read");
+    for (const { id, value } of allWordsOf(state, run, answer, "used"))
+      if (value.own?.document === document && rests.get(id)?.old === false)
+        showDocument(
+          state.given.web,
+          run.run,
+          value.own.document,
+          value.own.parts.map(({ words }) => words),
+        );
+  }
 }
 
 const markWaits = (state: State, name: string, gone: Gone, of: Of): void =>
@@ -222,7 +286,41 @@ const markWaits = (state: State, name: string, gone: Gone, of: Of): void =>
     return accept(true);
   });
 
-/** When there is something to do, asked afresh of what is held; `null` with nothing owed. */
+/** Removes what every holder has of what went, and sets apart what a hold keeps, under names that begin with the one
+ *  given. */
+async function removesAll(state: State, ctx: CallContext, one: Gone, name: string): Promise<void> {
+  for (const of of holders(state, one)) {
+    const kept = await removesOf(state, ctx, one, of);
+    if (kept !== null)
+      markWaits(state, `${WAITING}${name}/${of === "web" ? of : "run" in of ? of.run : of.find}`, one, of);
+  }
+}
+/** Reads the record's cascades on, and removes what was read in each file that gave way since, on the ground and in the
+ *  name of the act that it followed. It answers how many there were. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+async function filesGone(state: State, ctx: CallContext): Promise<number> {
+  for (let files = 0; ; ) {
+    const kept = state.kept(CASCADES);
+    const from = kept === null ? null : (Number(kept) as CascadePosition);
+    const { cascades, next } = must(
+      cascadesSetOff(state.given.record, ctx, "corpus", from, PAGE),
+      "the corpus's feed of cascades",
+    );
+    if (cascades.length === 0 || next === null) return files;
+    const changed = cascades.flatMap(({ event }) => (event.cause === "source_status" ? [event.source] : []));
+    for (const document of new Set(changed))
+      for (const { at: until, ground, by } of originalsOf(state.given.record, document).gone) {
+        await removesAll(state, ctx, { document, until, ground, by }, `${document}/${until}`);
+        files += 1;
+      }
+    state.transact(null, (tx) => accept(keep(tx, CASCADES, next)));
+    // No wake of this consumer's tells that more is left, so none is.
+    if (cascades.length < PAGE) return files;
+  }
+}
+
+/** When there is something to do, asked afresh of what is held; `null` with nothing owed. The cascades can't be asked
+ *  here, without a call's context: a file that gives way leaves the alarm at hand, and every firing reads them. */
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 // canon:gcrkad — A consumer whose wake does not advance and is already past is held
 function wanted(state: State, now: Instant): Instant | null {
@@ -236,7 +334,7 @@ export const forgettingConsumer = (state: State): ConsumerSpec => ({
   // After the packages whose feed it reads.
   phase: must(parsePhase(6), "the phase"),
   wake: (now) => wanted(state, now),
-  due: (now) => wanted(state, now),
+  due: () => "every_firing",
   holdsItself: false,
   async run(ctx) {
     const past = <T extends { readonly from: number }>(those: readonly T[]) =>
@@ -253,17 +351,13 @@ export const forgettingConsumer = (state: State): ConsumerSpec => ({
     }
     const { gone } = documentsGone(state.given.withholding, after(state), BATCH);
     for (const { position, document, ground, by } of gone) {
-      const one = { document, ground, by };
-      for (const of of holders(state, document)) {
-        const kept = await removesOf(state, ctx, one, of);
-        if (kept !== null)
-          markWaits(state, `${WAITING}${position}/${of === "web" ? of : "run" in of ? of.run : of.find}`, one, of);
-      }
+      await removesAll(state, ctx, { document, until: null, ground, by }, String(position));
       state.transact(null, (tx) => {
         keep(tx, FEED, position);
         return accept(true);
       });
     }
+    const files = await filesGone(state, ctx);
     const due = past(waiting(state));
     for (const one of due) await forgets(state, one);
     const left = leftOver(state).slice(0, BATCH);
@@ -272,6 +366,6 @@ export const forgettingConsumer = (state: State): ConsumerSpec => ({
         dropWords(tx, { n }, answer);
         return accept(true);
       });
-    return { endedRows: again.length + gone.length + due.length + left.length > 0 };
+    return { endedRows: again.length + gone.length + files + due.length + left.length > 0 };
   },
 });

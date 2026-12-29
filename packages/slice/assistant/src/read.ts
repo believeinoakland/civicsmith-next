@@ -3,8 +3,10 @@
 // they outlive.
 import type { Bound } from "@civicsmith/fleet-agent";
 import { documentFacts } from "@civicsmith/intake-capture";
-import type { Id } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext, OpName, RunId } from "@civicsmith/kernel-ops";
+import { readBefore } from "@civicsmith/kernel-passages";
+import { originalsOf } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ReadInRun } from "@civicsmith/slice-answer-check";
 import { gate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
@@ -21,8 +23,22 @@ import { allWordsOf } from "./words.ts";
 export type Role = "read" | "names" | "found";
 type At = { readonly role: Role; readonly id: string };
 
-/** Keeps what a use's words, or a proposal, are of, in the transaction that keeps those. */
-export function rest(tx: Transaction, run: Pick<Run, "n" | "project">, answer: number, at: At, of: WordsOf) {
+/** Whether what was read of a document at that instant was read in a file of it that gave way since, as a letter's does
+ *  once a passage is taken out of it. The document stays, so nothing else tells. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const isOld = (state: State, document: string, read: Instant): boolean =>
+  readBefore(state.given.record, document as Id<string>, read);
+
+/** Keeps what a use's words, or a proposal, are of, in the transaction that keeps those. `read` is when that was read, no
+ *  later than the asking for it, or sent. */
+export function rest(
+  tx: Transaction,
+  run: Pick<Run, "n" | "project">,
+  answer: number,
+  at: At,
+  of: WordsOf,
+  read: Instant,
+) {
   const rows = [
     ...of.documents.map((what) => ["document", what, ""]),
     ...of.things.map((what) => ["thing", what, ""]),
@@ -31,18 +47,24 @@ export function rest(tx: Transaction, run: Pick<Run, "n" | "project">, answer: n
   for (const [sort = "", what = "", within = ""] of rows)
     runIn(
       tx,
-      sql`INSERT INTO ${RESTS} (n, answer, role, id, project, sort, what, within) VALUES (${run.n}, ${answer}, ${at.role}, ${at.id}, ${run.project}, ${sort}, ${what}, ${within}) ON CONFLICT DO NOTHING`,
+      sql`INSERT INTO ${RESTS} (n, answer, role, id, project, sort, what, within, at) VALUES (${run.n}, ${answer}, ${at.role}, ${at.id}, ${run.project}, ${sort}, ${what}, ${within}, ${read}) ON CONFLICT DO NOTHING`,
     );
 }
 
+/** What a use, a find or a proposal is of, with when that was read, and whether a document of it was read in a file that
+ *  gave way since: then its words are answered to nobody and given to no AI, whoever sees the document. */
+export type Rests = WordsOf & { readonly read: Instant; readonly old: boolean };
 /** What each use, or each proposal, of an answer is of, by its id; one that names nothing is not among them. */
-export function restsOf(state: State, run: Pick<Run, "n">, answer: number, role: Role): ReadonlyMap<string, WordsOf> {
-  const by = new Map<string, { documents: Id<string>[]; things: Id<string>[]; work: WordsOf["work"][number][] }>();
+export function restsOf(state: State, run: Pick<Run, "n">, answer: number, role: Role): ReadonlyMap<string, Rests> {
+  type Being = { documents: Id<string>[]; things: Id<string>[]; work: WordsOf["work"][number][] };
+  const by = new Map<string, Being & { read: Instant; old: boolean }>();
   for (const row of state.rows(
-    sql`SELECT id, sort, what, within FROM ${RESTS} WHERE n = ${run.n} AND answer = ${answer} AND role = ${role}`,
+    sql`SELECT id, sort, what, within, at FROM ${RESTS} WHERE n = ${run.n} AND answer = ${answer} AND role = ${role}`,
   )) {
-    const of = by.get(asText(row.id)) ?? { documents: [], things: [], work: [] };
+    const read = asText(row.at) as Instant;
+    const of = by.get(asText(row.id)) ?? { documents: [], things: [], work: [], read, old: false };
     by.set(asText(row.id), of);
+    if (row.sort === "document" && isOld(state, asText(row.what), read)) of.old = true;
     if (row.sort === "work") of.work.push({ project: asText(row.within) as Id<string>, what: asText(row.what) });
     else (row.sort === "document" ? of.documents : of.things).push(asText(row.what) as Id<string>);
   }
@@ -113,7 +135,7 @@ export type Counted = {
   readonly hidden: boolean;
   /** The proposals it may see, in turn, as they stand. */
   readonly proposals: readonly Proposal[];
-  /** The uses whose words it may not see. */
+  /** The uses whose words it may not see, or that nobody may: what is told of how many there were counts the last too. */
   readonly unseen: ReadonlySet<string>;
 };
 /** A proposal as its row has it. */
@@ -135,8 +157,9 @@ export function counted(state: State, ctx: CallContext, run: Run, answer: number
   const uses = state
     .rows(sql`SELECT id, use, state, pages FROM ${USED} WHERE n = ${run.n} AND answer = ${answer}`)
     .filter((row) => (COUNTS as readonly string[]).includes(asText(row.state)));
-  const unseen = new Set(uses.map(({ id }) => asText(id)).filter((id) => !sees(read.get(id))));
-  const looks = uses.filter((row) => row.use === "read" && !unseen.has(asText(row.id)));
+  const apart = new Set(uses.map(({ id }) => asText(id)).filter((id) => !sees(read.get(id))));
+  const unseen = new Set([...apart, ...[...read].flatMap(([id, { old }]) => (old ? [id] : []))]);
+  const looks = uses.filter((row) => row.use === "read" && !apart.has(asText(row.id)));
   const proposals = state
     .rows(
       sql`SELECT id, op, state, held_as, held_id FROM ${PROPOSAL} WHERE n = ${run.n} AND answer = ${answer} AND state != 'refused' ORDER BY rowid`,
@@ -186,13 +209,32 @@ export function aiMayHave(
   return may;
 }
 
-/** Every answer of a run that had read a document, or proposed something that names it, for whoever removes it. */
+/** Whether what a run had of the web may still tell of a letter's file that it read and that gave way since. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export function webIsOld(state: State, run: Pick<Run, "n">): boolean {
+  const rows = state.rows(
+    sql`SELECT what, min(at) AS at FROM ${RESTS} WHERE n = ${run.n} AND role = 'read' AND sort = 'document' GROUP BY what`,
+  );
+  return rows.some((row) => {
+    const kept = state.kept(webGoneOf(asText(row.what)));
+    const went = kept === null ? 0 : Date.parse(kept);
+    return originalsOf(state.given.record, asText(row.what) as Id<string>).gone.some(
+      ({ at }) => Date.parse(at) > went && Date.parse(at) >= Date.parse(asText(row.at)),
+    );
+  });
+}
+/** Under which name it is kept up to which file of a letter what the web had of it went. */
+export const webGoneOf = (document: string): string => `web/${document}`;
+
+/** Every answer of a run that had read a document, or proposed something that names it, for whoever removes it; or those
+ *  that had read it no later than an instant, at which a file of it gave way. */
 export const answersOver = (
   state: State,
   document: string,
+  until: Instant | null,
 ): readonly { readonly n: number; readonly run: RunId; readonly answer: number }[] =>
   state
     .rows(
-      sql`SELECT DISTINCT a.n, r.run, a.answer FROM ${RESTS} s JOIN ${ANSWER} a ON a.n = s.n AND a.answer = s.answer JOIN ${RUN} r ON r.n = a.n WHERE s.what = ${document} AND s.sort = 'document' ORDER BY a.n, a.answer`,
+      sql`SELECT DISTINCT a.n, r.run, a.answer FROM ${RESTS} s JOIN ${ANSWER} a ON a.n = s.n AND a.answer = s.answer JOIN ${RUN} r ON r.n = a.n WHERE s.what = ${document} AND s.sort = 'document' AND (${until} IS NULL OR (s.role = 'read' AND s.at <= ${until})) ORDER BY a.n, a.answer`,
     )
     .map((row) => ({ n: Number(row.n), run: asText(row.run) as RunId, answer: Number(row.answer) }));

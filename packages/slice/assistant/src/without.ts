@@ -23,7 +23,9 @@ function turnsSeen(state: State, ctx: CallContext): (run: string) => boolean {
     const said = runKept(state, id);
     if (said === null) return true;
     const sees = seeing(state, ctx, said);
-    return answersOf(state, said).every(({ answer }) => [...restsOf(state, said, answer, "read").values()].every(sees));
+    return answersOf(state, said).every(({ answer }) =>
+      [...restsOf(state, said, answer, "read").values()].every((of) => !of.old && sees(of)),
+    );
   };
   return (id) => {
     const seen = known.get(id) ?? judge(id);

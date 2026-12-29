@@ -6,8 +6,14 @@
 
 - `app/plane`: the call of `registerSentLetters` (`n3127b7gv`, `nwx14fh45`, `naawrv7c0`), for which [`b5-two.md`](b5-two.md) and [`b5-lastnotes.md`](b5-lastnotes.md) had it wait.
 - `slice/action-keeping`, then `slice/action` and `slice/action-dates` ([`b7-breach.md`](b7-breach.md)): each hands on what went of a breach (`n58w9e95y`, `nv6r4x9fw`), by [`br-8a.md`](br-8a.md) and [`br-8c.md`](br-8c.md).
+- `slice/assistant` (`nc2qhkg7v`): what its runs read in a letter before a passage went from it is told to nobody and given to no AI from that moment, and then removed, a find's judgment and the web among it. What was read since stays.
 
 ## Owed by others
 
 - `ui/action`, which isn't on `main`: to show the notes that `n5w88mr6x`, `nv120jh7x`, `nkwt7qdap` and `nnz21vspy` name. Nobody reads an action by a page before it is there.
-- `slice/assistant` (`nc2qhkg7v`, raised with this): what its runs read in a letter's old file stays after a passage went from the letter, a find's words for good. It came onto `main` after the list in `n3127b7gv` was made.
+- `slice/docket-inbox` (`nr5xm2ncx`): what was suggested of a letter's old file as a response stays after a passage went from the letter.
+
+## Must act
+
+- `slice/assistant` `AssistantStart` -> none: `record` is new, and `app/plane`, the only one that starts it, gives it here.
+- `slice/assistant` * -> none: the head's table, the comment of the consumer `assistant-forgetting` and that of `RunOwn` say what goes with a letter's old file. No type of theirs changed, and `ui/ai`, which will show a run, isn't on `main`.

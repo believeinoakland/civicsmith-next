@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { askHold, sql } from "@civicsmith/kernel-store";
 import { addressesTried } from "@civicsmith/slice-run-web";
 import type * as C from "../contract.ts";
-import { type Counted, counted, countsWhatWasSeen } from "./read.ts";
+import { type Counted, counted, countsWhatWasSeen, webIsOld } from "./read.ts";
 import { type Answer, answersOf, overSeen, type Run, type WaitKept } from "./runs.ts";
 import { spentBy } from "./spent.ts";
 import type { State } from "./state.ts";
@@ -94,7 +94,8 @@ export async function shownRun(
           to: asText(row.to_account),
           why: asText(row.why),
         })) as readonly unknown[] as C.RunOwn["moves"],
-      tried: addressesTried(state.given.web, ctx, id),
+      // Which of them the old file of a letter showed can't be told, so none is until what it showed is gone.
+      tried: webIsOld(state, run) ? [] : addressesTried(state.given.web, ctx, id),
       forgottenAt: goes === null || (await isHeld(state, run)) ? null : goes,
     };
   };

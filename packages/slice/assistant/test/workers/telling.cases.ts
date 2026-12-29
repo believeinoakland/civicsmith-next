@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
-import { expungeDocument } from "@civicsmith/intake-withholding";
+import { expungeDocument, registerSentLetters, removePassage } from "@civicsmith/intake-withholding";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
-import { ownSearches } from "@civicsmith/slice-run-web";
+import { addressStands, ownSearches, RUN_WEB_PACKAGE, showDocument, tryAddress } from "@civicsmith/slice-run-web";
 import { followQuestion } from "@civicsmith/slice-steps";
 import { type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
-import { at, DAY, id, MINUTE, TIPS } from "@civicsmith/world";
-import { bring, limit } from "@civicsmith/world/intake-capture";
+import { at, DAY, id, MINUTE, TIPS, value } from "@civicsmith/world";
+import { bring, capture, limit } from "@civicsmith/world/intake-capture";
 import { opened } from "@civicsmith/world/slice-inquiry";
 import {
   ASSISTANT_PACKAGE,
@@ -16,6 +16,7 @@ import {
   attendRun,
   draftMade,
   expungeFromAssistant,
+  finds,
   judgeAnswer,
   proposedAndCited,
   readRun,
@@ -26,8 +27,9 @@ import {
   runs,
   stopRun,
 } from "../../contract.ts";
+import { rest } from "../../src/read.ts";
 import { runIn } from "../../src/state.ts";
-import { DRAFT, FIND, FIND_WORDS, WORK } from "../../src/tables.ts";
+import { DRAFT, EXPUNGED, FIND, FIND_WORDS, WORK } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
 import { wordsOf } from "../../src/words.ts";
 import { asksOf, composed, driver, NOTES, PAID, PLAN, READS } from "./driver.ts";
@@ -256,6 +258,109 @@ export const Cases = casesObject({
       assert.notEqual(anew.step, step);
       assert.deepEqual([kept(works).work?.stepName, JSON.stringify(anew.soFar).includes(PAID)], ["compose", true]);
       assert.ok(!JSON.stringify(anew).includes(KEPT_IN));
+    },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  "what was read in a letter before a passage went from it is told to nobody and removed, and what was read since stays":
+    async (state, env) => {
+      const { w, own, desk, begin, reads, answers, quotes, held, ordered, kept, uses } = telling(state, env);
+      await w.ready();
+      const open = { document: (await bring(w, PAID)).document, words: PAID };
+      const source = (await bring(w, KEPT_IN)).document;
+      const letter = {
+        document: (await capture(w, "https://harbor.example/letter.txt", `${KEPT_IN} Yours, the team.`)).document,
+        words: KEPT_IN,
+      };
+      const since = { document: letter.document, words: "Yours, the team, https://harbor.example/team.txt" };
+      value(registerSentLetters(w.start.withholding, (document) => document === letter.document));
+      const waits = await begin();
+      await answers(waits, [open, letter], composed([quotes(open), quotes(letter)]));
+      const searched = [{ words: KEPT_IN, came: "refused", results: null, engine: null }] as never;
+      const made = { ai: "ai-1" as never, call: "call-of-search", at: at(w.clock.now()), searched };
+      await ownSearches(w.start.web, { run: waits as never, answer: 1 }, made);
+      const before = [{ by: "assistant", words: KEPT_IN, run: waits }] as const;
+      const follows = await begin({ asked: { is: "ask", words: "Who signed it?", before } });
+      const works = await begin();
+      const { step } = await reads(works, open, letter);
+      // An address made from one that the letter showed tells of that one.
+      showDocument(w.start.web, works as never, id(letter.document), ["https://harbor.example/2026-01.txt"]);
+      const ann = await w.as("ann");
+      value(tryAddress(w.start.web, ann, works as never, "https://harbor.example/2026-02.txt" as never, "read"));
+      const tried = async () => (await w.done("ann", readRun, { run: works })).own?.tried.length;
+      assert.equal(await tried(), 1);
+      const question = await opened(w, "What did the audit cost?");
+      const finding = (find: string, found: string, how: string) =>
+        own.transact(null, (tx) => {
+          const now = own.instant();
+          runIn(
+            tx,
+            sql`INSERT INTO ${FIND} (find, question, found, bears, false_alarms, at) VALUES (${find}, ${question}, ${found}, 'unclear', '{}', ${now})`,
+          );
+          runIn(
+            tx,
+            sql`INSERT INTO ${FIND_WORDS} (find, question, how, why) VALUES (${find}, ${question}, ${how}, 'We knew of it.')`,
+          );
+          const of = { documents: [id(letter.document)], things: [], work: [] };
+          return accept(rest(tx, kept(waits), 1, { role: "found", id: find }, of, now));
+        });
+      finding("AFIND-1", open.document, KEPT_IN);
+
+      await w.done("ann", expungeDocument, { document: source, ground: WHY, reason: "It names a source." });
+      const words = [{ of: source }, " Yours, the team."];
+      const going = { document: letter.document, words } as never;
+      value(await removePassage(w.start.withholding, await w.as("bo"), going));
+      w.clock.advance(MINUTE);
+      // Nothing was removed yet, and nobody is told it.
+      assert.ok(w.keeps(ASSISTANT_PACKAGE, KEPT_IN).length > 0);
+      const told = async () => {
+        const { result, looks, searches } = await w.done("ann", runProgress, { run: waits });
+        const asked = (await w.done("ann", readRun, { run: follows })).own?.asked;
+        const { items } = await w.done("ann", finds, { question, after: null, limit: 9 });
+        return [
+          ...[result?.withheld, looks, searches.map((one) => one.words)],
+          ...[asked, items.map(({ find, signal }) => [find, signal.how])],
+          result !== null && "sentences" in result ? result.sentences.map((one) => one.words) : null,
+        ];
+      };
+      const without = [
+        ...[["no_longer_seen"], 2, [null]],
+        ...[{ is: "ask", words: "Who signed it?", before: [] }, [["AFIND-1", null]]],
+        [`"${PAID}"`],
+      ];
+      assert.deepEqual(await told(), without);
+      assert.equal(await tried(), 0);
+      // The run at work begins its step anew without it, and reads the letter as it now stands.
+      assert.deepEqual(await desk.next(held(works), null), { halt: true });
+      const anew = await ordered(works);
+      assert.notEqual(anew.step, step);
+      assert.ok(!JSON.stringify(anew).includes(KEPT_IN));
+      own.transact(null, (tx) => {
+        runIn(tx, sql`UPDATE ${WORK} SET step_name = 'look' WHERE n = ${kept(works).n}`);
+        return accept(true);
+      });
+      w.now.door.set(READS, () => since);
+      await uses(works, anew, "use-since");
+      finding("AFIND-2", letter.document, "It is signed.");
+
+      await w.settle();
+      for (const owner of [ASSISTANT_PACKAGE, RUN_WEB_PACKAGE]) assert.deepEqual(w.keeps(owner, KEPT_IN), []);
+      const [found, ...rests] = [(await told())[4], ...(await told()).toSpliced(4, 1)];
+      assert.deepEqual(found, [
+        ["AFIND-2", "It is signed."],
+        ["AFIND-1", null],
+      ]);
+      assert.deepEqual(rests, without.toSpliced(4, 1));
+      assert.equal(own.rows(sql`SELECT why FROM ${FIND_WORDS} WHERE why IS NOT NULL`).length, 2);
+      const still = await ordered(works);
+      assert.deepEqual([still.step, JSON.stringify(still.soFar).includes(since.words)], [anew.step, true]);
+      const stands = addressStands(w.start.web, ann, works as never, "https://harbor.example/team.txt" as never);
+      assert.deepEqual([stands?.is, await tried()], ["found", 0]);
+      const acts = own.rows(sql`SELECT DISTINCT by_actor, ground FROM ${EXPUNGED}`);
+      assert.deepEqual(
+        acts.map((row) => [row.by_actor, row.ground]),
+        [["ann", "confidential"]],
+      );
     },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

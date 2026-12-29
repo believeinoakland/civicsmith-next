@@ -581,6 +581,7 @@ export const assistantOf = starter("slice-assistant", (w) => {
   const start: AssistantStart = {
     store: own.store,
     ops: own.ops,
+    record: own.record(),
     scheduler: own.scheduler,
     items: own.items(ASSISTANT_ITEMS),
     door,
