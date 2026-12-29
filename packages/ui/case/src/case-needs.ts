@@ -99,6 +99,7 @@ function statedPlace(view: CaseView, { of }: Extract<Fault, { readonly of: unkno
       : (rule.questions.find((each) => each.question === of.question)?.asks ?? null);
   const title = facts.materials?.find(({ sha256 }) => sha256 === of.material)?.title ?? null;
   const claim = claimAt(facts, of.at);
+  if (claim === null && one === undefined && of.material === null) return null;
   return line(
     claim === null ? null : findingHere(view, claim),
     rule === undefined ? null : ruleCalled(rule.citedAs, rule.portion),

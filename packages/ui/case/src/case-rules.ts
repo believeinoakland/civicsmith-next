@@ -151,15 +151,17 @@ export function actsHere(view: CaseView, draft: Draft, notices: readonly CaseNot
   const isOffered = may && offers;
   const others = isOffered ? here.others : [];
   const isUnseen = (draft.parts.rules.words ?? []).some(({ rule }) => "unseen" in rule);
+  const boxes = [...own, ...others].flatMap((id) => {
+    const box = actBox(view, draft, id, here, told, isOffered);
+    return box === null ? [] : [{ id, box }];
+  });
+  // What is told of an act or a rule that isn't drawn, as of one whose place another took, still stands below.
   const shown = [
     ...chosen,
-    ...(isOffered ? [...own, ...others] : []).flatMap((id) =>
+    ...(isOffered ? boxes : []).flatMap(({ id }) =>
       (valueIn(here.acts.get(id))?.given.norms ?? []).map((one) => placeOf(id, one)),
     ),
   ];
-  const boxes = [...own, ...others]
-    .map((id) => actBox(view, draft, id, here, told, isOffered))
-    .filter((one) => one !== null);
   const choices = !isOffered
     ? null
     : choicesOf(...[...here.readings, ...here.acts.values()].map((one) => [one, here.isPart] as const));
@@ -167,7 +169,7 @@ export function actsHere(view: CaseView, draft: Draft, notices: readonly CaseNot
     "stack",
     chosen.length === 0 ? layout("note", said("screen.case.rules-none")) : null,
     isUnseen && isOwner(view) ? small(gap("withheld"), said("screen.case.rule-unseen")) : null,
-    ...boxes,
+    ...boxes.map(({ box }) => box),
     choices === null
       ? null
       : others.length === 0
