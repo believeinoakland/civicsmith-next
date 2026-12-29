@@ -4,18 +4,20 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
-import { type Expect, GATE_VERSION, type Item, READ_FORMS } from "../../packages/found/ai-gate/contract.ts";
+import { type Expect, GATE_VERSION, type Item, READ_FORMS, toRead } from "../../packages/found/ai-gate/contract.ts";
 import { redrawSet } from "../../packages/found/ai-gate/src/set.ts";
 import { FORMS, papersIn } from "./papers.ts";
+import { triedOn } from "./tried.ts";
 
-const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
+export const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
 /** How many examples of an invented form its file shows, and how many of its items its mark is made of: enough that each
  *  subject, and each kind of item that a form draws among, is there. */
 const [EXAMPLES, MARKED] = [3, 20];
 /** The items are drawn as if by this version of the gate, whatever its own is, since a draw hangs on the version too. */
 const DRAWN_AS = "store.0";
 type Asked = { readonly item: Item; readonly expects: readonly Expect[] };
-/** `read`: the reader's note, where the form has one. */
+/** `read`: the reader's note, where the form has one. The mark is worked out when it is first asked for, since that scores
+ *  some hundred answers. */
 export type FormAsked = { readonly form: string; readonly mark: string; readonly read: string | undefined; readonly items: readonly Asked[] };
 
 /** The marks made anew by hand, a line for each time: the form, and why. */
@@ -27,32 +29,40 @@ function timesAnew(form: string): number {
     .filter((line) => line.split(",")[0] === form).length;
 }
 
-/** A form's mark is of the form alone: its items and what they must hold, its reader's note, and how often it was made anew
- *  by hand. A field that an item leaves empty isn't in it, so that a new one, made for another form, changes nothing here. */
-function markOf(form: string, items: readonly Asked[], read: string | undefined): string {
+/** A form's mark is of the form alone: its items and what they must hold, its reader's note, what the gate sends and how it
+ *  scores answers made by code (`tried.ts`), and how often it was made anew by hand. A field that an item leaves empty isn't
+ *  in it, so that a new one, made for another form, changes nothing here. */
+function markOf(form: string, items: readonly Asked[], read: string | undefined, isAnew: boolean): string {
   const own = items.map(({ item, expects }) => [Object.entries(item).filter(([, value]) => value !== null).sort(([a], [b]) => (a < b ? -1 : 1)), expects]);
-  return sha256(JSON.stringify([form, own, read ?? null, timesAnew(form)]));
+  return sha256(JSON.stringify([form, own, read ?? null, triedOn(items), timesAnew(form) + (isAnew ? 1 : 0)]));
 }
 
-function byForm(items: readonly Item[], expects: { readonly [item: string]: readonly Expect[] }, readOf: (form: string) => string | undefined): ReadonlyMap<string, FormAsked> {
+function byForm(items: readonly Item[], expects: { readonly [item: string]: readonly Expect[] }, readOf: (form: string) => string | undefined, anew: readonly string[]): ReadonlyMap<string, FormAsked> {
   return new Map(
     [...new Set(items.map(({ form }) => form))].map((form) => {
       const own = items.filter((item) => item.form === form).map((item) => ({ item, expects: expects[item.id] ?? [] }));
       const read = readOf(form);
-      return [form, { form, mark: markOf(form, own, read), read, items: own }];
+      let mark: string | undefined;
+      return [form, { form, read, items: own, get mark() { return (mark ??= markOf(form, own, read, anew.includes(form))); } }];
     }),
   );
 }
-/** The invented forms, by the same items every time. A model is asked others, drawn anew. */
-export function inventedForms(): ReadonlyMap<string, FormAsked> {
+/** The invented forms, by the same items every time. A model is asked others, drawn anew. `anew`: forms that `register.ts`
+ *  is about to make anew by hand. */
+export function inventedForms(anew: readonly string[] = []): ReadonlyMap<string, FormAsked> {
   const drawn = redrawSet(DRAWN_AS, sha256("the examples that the store shows"), MARKED, sha256, instructionsFor, [DRAWN_AS]);
   if (!drawn.ok) throw new Error(`no set was drawn: ${drawn.code}`);
-  return byForm(drawn.set.items, drawn.answers.expects, (form) => READ_FORMS[form]);
+  return byForm(drawn.set.items, drawn.answers.expects, (form) => READ_FORMS[form], anew);
+}
+/** What a reader has to find in the answers to a form on real papers, or nothing where code compares all that they hold. */
+export function paperNote(form: string): string | undefined {
+  const known = FORMS[form];
+  return known === undefined ? undefined : toRead(known.answer, known.read);
 }
 /** The forms of a folder of real papers, by every item it holds. */
-export function paperForms(folder: string): ReadonlyMap<string, FormAsked> {
+export function paperForms(folder: string, anew: readonly string[] = []): ReadonlyMap<string, FormAsked> {
   const { set, answers } = papersIn(folder, GATE_VERSION, Number.POSITIVE_INFINITY);
-  return byForm(set.items, answers.expects, (form) => FORMS[form]?.read);
+  return byForm(set.items, answers.expects, paperNote, anew);
 }
 
 /** What each check looks for, as the gate's contract says it, taken from its text so that the two can't part. */

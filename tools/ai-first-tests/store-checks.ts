@@ -7,7 +7,10 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { inventedForms, paperForms, testFile } from "./test-file.ts";
+import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
+import { type Item, scoreItem } from "../../packages/found/ai-gate/contract.ts";
+import { redrawSet } from "../../packages/found/ai-gate/src/set.ts";
+import { inventedForms, paperForms, sha256, testFile } from "./test-file.ts";
 
 const scratch = mkdtempSync(join(tmpdir(), "store-checks-"));
 /** The command as it is called here: it writes down each call, and `how` says what it does otherwise than well. */
@@ -34,6 +37,7 @@ const forms = ["ask_fact", "ask_again", "draft_note"];
 type How = { readonly signal?: string; readonly broken?: string; readonly once?: string; readonly refuses?: true; readonly tests?: readonly object[] };
 type Came = { readonly code: number | null; readonly out: string; readonly calls: readonly (readonly [string, string])[] };
 let made = 0;
+const invented = inventedForms();
 /** Two questions in the same words, each of a paper of its own that only the tools reach. */
 const twins = join(scratch, "twins");
 mkdirSync(twins);
@@ -57,7 +61,7 @@ function trial(how: How, more: readonly string[] = [], cutOff = false, papers: s
   const asked = papers === null ? forms : ["real_fact"];
   const tests = asked.map((name) => ({ name, version: 2, state: "draft", digest: "a" }));
   writeFileSync(join(at, "how.json"), JSON.stringify({ tests, ...how }));
-  const known = papers === null ? inventedForms() : paperForms(papers);
+  const known = papers === null ? invented : paperForms(papers);
   writeFileSync(join(at, "words"), asked.map((form) => testFile(known.get(form) ?? assert.fail(form), "1", null)).join("\n"));
   return new Promise((resolve) => {
     const program = fileURLToPath(new URL("trial.ts", import.meta.url));
@@ -98,7 +102,17 @@ try {
   assert.deepEqual(answers.map(({ test }) => test).sort(), forms.map((form) => `${form}@2`).sort());
   for (const { failed, cost, ms, protocol } of answers) assert.ok(failed.length === 0 && cost > 0 && Number.isSafeInteger(ms) && protocol === "plain");
   assert.equal(kept(made), 0);
-  console.log("each whole answer is sent once under its test, and the hold settled with what the ledger counted");
+  // What is stored is enough to draw the item again, letter for letter, and to score its answer as it was scored.
+  for (const whole of of(good, "whole").map((said) => JSON.parse(said))) {
+    const { version, secret, number } = whole.drawn;
+    const again = redrawSet(version, secret, number + 1, sha256, instructionsFor, [version]);
+    assert.ok(again.ok);
+    const item: Item = JSON.parse(JSON.stringify(again.set.items.find(({ id }) => id === whole.id)));
+    for (const part of Object.keys(item) as (keyof Item)[]) assert.deepEqual(whole[part], item[part], part);
+    assert.deepEqual(scoreItem(item, whole.expects, whole.runs).checks.filter(({ met, of }) => met < of), whole.failed);
+    assert.equal(whole.shown.length, item.times);
+  }
+  console.log("each whole answer is sent once under its test, with its whole item, and the hold settled with what the ledger counted");
 
   const alike = await trial({}, ["--each=2"], false, twins);
   assert.equal(alike.code, 0, alike.out);
@@ -121,6 +135,8 @@ try {
     { tests: forms.map((name) => ({ name, version: 1, state: "draft", digest: "" })) },
     { tests: forms.flatMap((name) => [{ name, version: 1, state: "confirmed", digest: "a" }, { name, version: 2, state: "retired", digest: "a" }]) },
     { broken: "test" },
+    // Its sentences are to be read, and the store has it as one that code can judge.
+    { tests: forms.map((name) => ({ name, version: 1, state: "draft", digest: "a", to_read: 0 })) },
   ]) {
     const none = await trial(how);
     assert.notEqual(none.code, 0);
@@ -150,6 +166,10 @@ try {
   const midway = await trial({ signal: "answer" }, ["--each=10", "--pace=9000"]);
   assert.equal(midway.code, 143, midway.out);
   assert.ok(settled(midway) > 0 && of(midway, "answer").length < 30, midway.out);
+  // What was asked is on this machine too, where the file of a whole run comes at its end alone.
+  const own = readdirSync(join(scratch, `store-${made}`), { recursive: true, encoding: "utf8" }).find((path) => path.endsWith(".jsonl")) ?? assert.fail(midway.out);
+  const lines = readFileSync(join(scratch, `store-${made}`, own), "utf8").trim().split("\n").map((line) => JSON.parse(line).id);
+  assert.ok(of(midway, "answer").every((said) => lines.includes(JSON.parse(said).item)));
   const left = await trial({}, ["--each=10", "--pace=9000"], false, null, true);
   assert.equal(left.code, 143, left.out);
   assert.ok(settled(left) > 0 && of(left, "answer").length < 30, left.out);

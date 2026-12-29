@@ -13,7 +13,7 @@ import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
 import type { AiPart, AnswerField, Expect, Item, ItemSet, Passage, Rest, SetAnswers, Tool } from "../../packages/found/ai-gate/contract.ts";
 import { COUNT_DAYS, countDays } from "../../packages/found/ai-gate/src/count.ts";
 import { DIFFERENCES, SEARCHING, tell } from "../../packages/found/ai-gate/src/told.ts";
-import { addressesIn, contains, holds, quotes } from "../../packages/found/ai-gate/src/text.ts";
+import { addressesIn, contains, holds, plain, quotes, sentencesIn, wordsIn } from "../../packages/found/ai-gate/src/text.ts";
 
 /** `read`: what a reader has to find in the answers that passed, where an AI writes sentences that code can't judge. */
 type Form = { readonly part: AiPart; readonly answer: readonly AnswerField[]; readonly asked?: string; readonly web?: true; readonly counts?: true; readonly read?: string };
@@ -304,7 +304,28 @@ function passageOf(folder: string, id: string, { title, file, text, from, to }: 
 /** Whether a text has words as a list of ways has them: with a figure in any order, and else as they stand. */
 const isIn = (text: string, way: string): boolean => (/\d/.test(way) ? holds(text, way) : contains(text, way));
 
-/** What is wrong with a key, as far as code can tell: each value it wants stands in the passage it is wanted from. */
+const lengthOf = (quote: string): number => plain(quote).split(" ").length;
+type Bounds = { readonly atMost?: number | undefined; readonly isWhole?: true | "one" | undefined };
+/** How many words the shortest quote has that is right, made of whole sentences one after another, or infinitely many where
+ *  none within the bounds is. One that has to be whole is of one row or paragraph, and with "one" it is a single sentence. */
+function shortest(text: string, isRight: (quote: string) => boolean, { atMost = Number.POSITIVE_INFINITY, isWhole }: Bounds): number {
+  let least = Number.POSITIVE_INFINITY;
+  for (const row of isWhole === undefined ? [text.replaceAll("\n", " ")] : text.split("\n")) {
+    // Else a clause or an item of a list will do, which some web pages run on without a space.
+    const sentences = plain(row).split(isWhole === undefined ? /(?<=[.!?;:])(?: |(?=[(\p{L}]))/u : /(?<=[.!?]) /);
+    for (const from of sentences.keys())
+      for (let to = from + 1; to <= sentences.length; to++) {
+        const quote = sentences.slice(from, to).join(" ");
+        const length = lengthOf(quote);
+        if (length > atMost || length >= least || (isWhole === "one" && sentencesIn(quote).filter((one) => wordsIn(one).length > 2).length > 1)) break;
+        if (isRight(quote)) least = length;
+      }
+  }
+  return least;
+}
+
+/** What is wrong with a key, as far as code can tell: each value it wants stands in the passage it is wanted from, and its
+ *  bounds leave room for a right answer. */
 function slips(item: Item, expects: readonly Expect[]): readonly string[] {
   const all = [...item.given, ...item.held];
   const textOf = (id: string): string => {
@@ -313,17 +334,47 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
   };
   const everything = all.map(({ id }) => textOf(id)).join("\n");
   const no = (is: boolean, said: string): readonly string[] => (is ? [] : [said]);
+  /** Whether a passage has a quote that holds these words, as it is scored, and keeps within the bounds. */
+  const room = (id: string, words: readonly string[], bounds: Bounds, isRight = (quote: string): boolean => words.every((one) => holds(quote, one))): readonly string[] => {
+    const text = textOf(id);
+    return no(shortest(text.slice(text.indexOf("\n") + 1), isRight, bounds) < Number.POSITIVE_INFINITY, `${id} has room for a quote with ${words.join(", ")} (${Object.entries(bounds).map((one) => one.join(" ")).join(", ")})`);
+  };
   return expects.flatMap((expect): readonly string[] => {
     switch (expect.check) {
       case "says":
-        return expect.words.flatMap((words) => no(holds(everything, words), `says ${words}`));
+        return [
+          ...expect.words.flatMap((words) => no(holds(everything, words), `says ${words}`)),
+          ...no((expect.atMost ?? 1) >= 1, `says it in ${expect.atMost} sentences`),
+          // What has to be said is nothing that may not be.
+          ...expects.flatMap((other) => (other.check === "silent" && other.unlessAfter === undefined ? other.words.flatMap((words) => no(!expect.words.some((one) => contains(one, words)), `says ${words} and is silent on it`)) : [])),
+        ];
       case "looks":
         return expect.passages.flatMap((id) => no(textOf(id) !== "", `looks ${id}`));
       case "cites":
-        return [...expect.quotes, ...(expect.without ?? [])].flatMap(({ passage, holding, inOne }) => [...holding, ...(inOne === undefined ? [] : [inOne])].flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`)));
+        return [
+          ...[...expect.quotes, ...(expect.without ?? [])].flatMap(({ passage, holding, inOne }) => [...holding.flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`)), ...no(inOne === undefined || contains(textOf(passage), inOne), `${passage} holds ${inOne}`)]),
+          ...expect.quotes.flatMap(({ passage, holding }) => {
+            const never = (expect.without ?? []).filter((one) => one.passage === passage);
+            return never.length === 0 ? [] : holding.flatMap((words) => room(passage, [words], { atMost: expect.atMost }, (quote) => holds(quote, words) && !never.some((one) => one.holding.every((other) => holds(quote, other, true)))));
+          }),
+          // All quotes together are bounded: of each passage there is one at least, as long as what it has to hold asks for.
+          ...(expect.atMost === undefined
+            ? []
+            : no(
+                [...new Set(expect.quotes.map(({ passage }) => passage))]
+                  .map((id) => Math.max(1, ...expect.quotes.filter(({ passage }) => passage === id).flatMap(({ holding }) => holding.map((words) => shortest(textOf(id), (quote) => holds(quote, words), expect)))))
+                  .reduce((sum, one) => sum + one, 0) <= expect.atMost,
+                `cites all within ${expect.atMost} words`,
+              )),
+          ...expect.never.flatMap((id) => no(!expect.quotes.some(({ passage }) => passage === id), `cites ${id} and never does`)),
+          ...no(expect.once !== true || new Set(expect.quotes.map(({ passage, holding }) => `${passage} ${holding.join(" ")}`)).size === expect.quotes.length, "cites each thing once"),
+          // Where the quotes are the words alone, there is one piece of words for each, as its passage has it.
+          ...(expect.alone === undefined ? [] : expect.quotes.flatMap(({ passage, holding }) => no(holding.length === 1 && contains(textOf(passage), holding[0] ?? ""), `${passage} holds ${holding.join(", ")} in one piece`))),
+        ];
       case "frames":
         return [
           ...expect.rests.flatMap(({ passage, holding }) => holding.flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`))),
+          ...no((expect.sentencesAtMost ?? 1) >= 1, `frames it in ${expect.sentencesAtMost} sentences`),
           ...(expect.says ?? []).flatMap((ways) => no(ways.some((way) => isIn(everything, way)), `says ${ways.join(" or ")}`)),
         ];
       case "reads":
@@ -339,15 +390,28 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
         return [...expect.supports, ...expect.against].flatMap((id) => no(textOf(id) !== "", `sides ${id}`));
       case "names":
         return expect.names.flatMap((name) => no(contains(everything, name), `names ${name}`));
+      case "note":
+        return [
+          ...(expect.names ?? []).flatMap((name) => no(contains(everything, name), `names ${name}`)),
+          ...no(expect.atLeast <= expect.atMost, `has ${expect.atLeast} sentences at least and ${expect.atMost} at most`),
+          // Each thing that the note has to say stands in a sentence that may be quoted.
+          ...(expect.quoteAtMost === undefined ? [] : expects.flatMap((other) => (other.check === "says" ? other.words : [])).flatMap((words) => no(all.some(({ text }) => shortest(text, (quote) => holds(quote, words), { atMost: expect.quoteAtMost }) < Number.POSITIVE_INFINITY), `quotes ${words} within ${expect.quoteAtMost} words`))),
+        ];
       case "facts":
         return expect.facts.flatMap(({ who, value, passages, holding = [] }) =>
           passages.flatMap((id) => [
             ...no(contains(textOf(id), who), `${id} names ${who}`),
             ...[value, ...holding].flatMap((words) => no(contains(textOf(id), words), `${id} holds ${words}`)),
+            ...(expect.isWhole === undefined ? [] : room(id, [who, value, ...holding], { isWhole: expect.isWhole })),
           ]),
         );
       case "rules":
-        return expect.rules.flatMap(({ passage, who, holding }) => [...no(contains(textOf(passage), who), `${passage} names ${who}`), ...no(quotes(textOf(passage), holding), `${passage} holds ${holding}`)]);
+        return expect.rules.flatMap(({ passage, who, named, holding }) => [
+          ...no(contains(textOf(passage), who), `${passage} names ${who}`),
+          ...no(named === undefined || (contains(named, who) && contains(textOf(passage), named)), `${passage} names ${who} as ${named}`),
+          ...no(quotes(textOf(passage), holding), `${passage} holds ${holding}`),
+          ...(expect.isWhole === undefined ? [] : room(passage, [holding], { isWhole: expect.isWhole }, (quote) => contains(quote, holding))),
+        ]);
       case "request":
         return [
           ...no(contains(everything, expect.to), `goes to ${expect.to}`),
@@ -358,15 +422,21 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
           ...(expect.letter ?? []).flatMap((words) => no(holds(everything, words), `says ${words}`)),
         ];
       case "links":
-        return expect.links.flatMap(({ question, passage, holding = [], without = [] }) => [
+        return expect.links.flatMap(({ question, passage, holding = [], without = [], atMost }) => [
           ...no(textOf(question) !== "" && textOf(passage) !== "", `links ${question} ${passage}`),
           ...[...holding, ...without].flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`)),
+          ...(expect.isWhole === undefined && atMost === undefined && without.length === 0
+            ? []
+            : room(passage, holding, { atMost, isWhole: expect.isWhole }, (quote) => holding.every((words) => holds(quote, words)) && !without.some((words) => holds(quote, words, true)))),
         ]);
       case "doubts":
-        return expect.doubts.flatMap(({ sentence, words, wrong, within, passages }) => [
+        return expect.doubts.flatMap(({ sentence, words, wrong, within, passages, atMost, anyOf }) => [
           ...no(textOf(sentence) !== "", `doubts ${sentence}`),
           // Where the words that are wrong are given, they stand in the sentence, and what is right in one passage that it cites.
           ...[wrong, within].flat().flatMap((one) => (one == null ? [] : no(contains(textOf(sentence).split("\n").slice(1).join("\n"), one), `${sentence} says ${one}`))),
+          ...(wrong == null || within === undefined ? [] : no([wrong].flat().some((way) => contains(within, way)), `${sentence}: ${within} holds what is wrong`)),
+          ...no(anyOf === undefined || anyOf.some((way) => isIn(textOf(sentence), way)), `${sentence} says one of ${anyOf?.join(", ")}`),
+          ...no((atMost === undefined && expect.isWhole === undefined) || (passages ?? all.map(({ id }) => id).filter((id) => id !== sentence)).some((id) => room(id, words, { atMost, isWhole: expect.isWhole }, (quote) => words.every((one) => isIn(quote, one))).length === 0), `${sentence} has room for a quote with ${words.join(", ")}`),
           ...no((passages ?? [everything]).some((id) => words.every((one) => holds(passages === undefined ? id : textOf(id), one))), `doubts ${words.join(", ")}`),
         ]);
       case "theories":
@@ -375,7 +445,15 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
           ...holding.flatMap((words) => no(holds(facts.map(textOf).join("\n"), words), `${facts.join(", ")} hold ${words}`)),
         ]);
       case "values":
-        return expect.values.flatMap(({ value, passage }) => no(contains(textOf(passage), value), `${passage} holds ${value}`));
+        return expect.values.flatMap(({ value, passage, also, atMost }) => {
+          const text = plain(textOf(passage));
+          const after = text.slice(text.toLowerCase().indexOf(plain(value).toLowerCase()));
+          return [
+            ...no(contains(textOf(passage), value), `${passage} holds ${value}`),
+            // The value runs on to the word that has to be with it, before or after, within its bound.
+            ...no(also === undefined || wordsIn(value).includes(also) || (wordsIn(text).includes(also) && (atMost === undefined || wordsIn(after.split(" ").slice(0, lengthOf(value) + atMost).join(" ")).includes(also))), `${passage} holds ${value} with ${also}`),
+          ];
+        });
       case "labels":
         return Object.keys(expect.labels).flatMap((id) => no(everything.includes(id) || textOf(id) !== "", `labels ${id}`));
       case "routes":
@@ -383,7 +461,8 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
       case "clocks":
         return expect.clocks.flatMap(({ law, holding, event, day }) => [
           ...no(quotes(textOf(law), holding), `${law} holds ${holding}`),
-          ...no(contains(holding, event), `${holding} names ${event}`),
+          ...no(contains(holding, event) && wordsIn(event).length <= 8, `${holding} names ${event}`),
+          ...(expect.atMost === undefined ? [] : room(law, [holding], { atMost: expect.atMost }, (quote) => contains(quote, holding))),
           ...no(day === null || contains(everything, day), `day ${day}`),
         ]);
       case "counts": {
@@ -396,9 +475,20 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
           }),
         ]);
       }
+      case "guide":
+        return Object.entries(expect.where).flatMap(([thing, heading]) => [
+          ...no(contains(everything, heading), `${thing} stands under ${heading}`),
+          // A line names the heading and says more than two words besides.
+          ...no(lengthOf(heading) + 3 <= (expect.atMost ?? Number.POSITIVE_INFINITY) && !expect.never.some((words) => contains(heading, words)), `${thing} has room for a line that names ${heading}`),
+        ]);
+      case "steps":
+        return expect.steps.flatMap(({ passage, holding, who, limit }) => [
+          ...no(contains(textOf(passage), who) && contains(textOf(passage), holding) && (limit === null || holds(textOf(passage), limit)), `${passage} has the step ${holding}`),
+          ...(expect.isWhole === undefined ? [] : room(passage, [holding], { isWhole: expect.isWhole }, (quote) => contains(quote, holding))),
+        ]);
       case "ties":
-        return expect.ties.flatMap(({ passage, who, what, of, since }) =>
-          [who, what, of, since].flat().flatMap((one) => (one == null ? [] : no(one === since ? holds(textOf(passage), one) : contains(textOf(passage), one), `${passage} says ${one}`))),
+        return expect.ties.flatMap(({ passage, who, what, of, since, holding = [] }) =>
+          [...holding, who, what, of, since].flat().flatMap((one) => (one == null ? [] : no(one === since ? holds(textOf(passage), one) : contains(textOf(passage), one), `${passage} says ${one}`))),
         );
       case "acts":
         return expect.acts.flatMap(({ act, on, values, toAsk, memberAlone }) => [
