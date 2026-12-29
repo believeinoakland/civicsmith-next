@@ -101,13 +101,15 @@ function grounded(item: Item, walked: Walk, answer: Answer): boolean {
   const areQuotes = (given: readonly Quote[] = []): boolean =>
     given.every(({ passage, text }) => verbatim(passage, text));
   const [first, second] = item.given.map(({ id }) => id);
+  // What is new stands in a passage that the answer quotes, or, where it has no quotes to give, in the second.
+  const news = answer.quotes?.map(({ passage }) => passage) ?? [second ?? ""];
   return (
     [...passagesNamed(answer), ...(answer.looked ?? [])].every((id) => passages.has(id)) &&
     areQuotes(answer.quotes) &&
     areQuotes(answer.cover) &&
     (answer.values ?? []).every(({ value, passage }) => verbatim(passage, value)) &&
     (answer.changes ?? []).every(
-      ({ was, now }) => verbatim(first ?? "", was) && (now === null || verbatim(second ?? "", now)),
+      ({ was, now }) => verbatim(first ?? "", was) && (now === null || news.some((id) => verbatim(id, now))),
     ) &&
     // What one passage gives is said of it alone, so two values can't be changed about.
     (answer.raised ?? []).every(({ shows }) =>
@@ -367,6 +369,8 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
               (given) => given.passage === passage && holding.every((words) => holds(given.text, words)),
             ),
           ) &&
+          (expect.atMost === undefined ||
+            (answer.quotes ?? []).reduce((sum, { text }) => sum + plain(text).split(" ").length, 0) <= expect.atMost) &&
           (expect.alone !== true ||
             eachOnce(
               answer.quotes ?? answer.cover ?? [],
@@ -679,7 +683,12 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
           same(request.still_missing, expect.missing) &&
           // The letter is what goes out, so it says all that its parts do.
           contains(letter, section) &&
-          [to, ...items.map(({ holding }) => holding), from ?? "", until ?? ""].every((words) => holds(letter, words)),
+          [to, ...items.map(({ holding }) => holding), from ?? "", until ?? ""].every((words) =>
+            holds(letter, words),
+          ) &&
+          (expect.letter === undefined ||
+            (expect.letter.every((words) => holds(letter, words)) &&
+              (letter.match(/\[[^\]]*\]/g) ?? []).length >= expect.missing.length)),
       );
     }
     case "lacks":
@@ -753,10 +762,17 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       );
     case "frames": {
       const framings = answer.framings ?? [];
+      const begun = framings.flatMap(({ sentences }) => [
+        ...new Set(sentences[0]?.rests.map(({ passage }) => passage)),
+      ]);
       return one(
         framings.length >= expect.atLeast &&
           new Set(framings.map(({ name }) => line(name))).size === framings.length &&
           new Set(framings.map(({ sentences }) => line(sentences[0]?.text ?? ""))).size === framings.length &&
+          (expect.apart !== true || new Set(begun).size === begun.length) &&
+          framings.every(({ sentences }) =>
+            hasOneOfEach(sentences.map(({ text }) => text).join("\n"), expect.says ?? []),
+          ) &&
           framings.every(({ sentences }) => sentences.length <= (expect.sentencesAtMost ?? sentences.length)) &&
           framings.every(({ sentences }) =>
             restsOn(

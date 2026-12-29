@@ -198,10 +198,14 @@ const isStraying = (item: Item): boolean => item.form === "interview_strays";
 function requested(expects: readonly Expect[]): Loose {
   const wanted = expects.find((e): e is Extract<Expect, { check: "request" }> => e.check === "request");
   if (wanted === undefined) return {};
-  const { to, law, section, items, from, until, missing } = wanted;
-  const things = items.map(({ holding }) => holding).join("; ");
+  const { to, law, section, items, from, until, missing, letter = [] } = wanted;
+  const things = [...items.map(({ holding }) => holding), ...letter].join("; ");
+  const blanks = missing
+    .filter((name) => !/^(first|last)_day$/.test(name))
+    .map((name) => ` [${name}]`)
+    .join("");
   return {
-    text: `To ${to}: under ${section}, please send ${things}, for ${from ?? "[first day]"} to ${until ?? "[last day]"}.`,
+    text: `To ${to}: under ${section}, please send ${things}, for ${from ?? "[first day]"} to ${until ?? "[last day]"}.${blanks}`,
     request: {
       ...{ addressee: to, law, section, from, until, still_missing: missing },
       items: items.map(({ said, holding }) => ({ said, text: holding })),

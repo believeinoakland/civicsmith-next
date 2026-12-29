@@ -835,6 +835,12 @@ test("a key may ask that only passages read are named as looked in, that some wo
     };
   assert.ok(!isMet("ask_fact", cites()), "words not to be quoted");
   assert.ok(isMet("ask_fact", cites("x")), "of another passage");
+  const most =
+    (atMost: number) =>
+    (expects: readonly Expect[]): Expect =>
+      ({ ...cites("x")(expects), atMost }) as Expect;
+  assert.ok(isMet("ask_fact", most(1000)));
+  assert.ok(!isMet("ask_fact", most(2)), "more words quoted than may be");
   const facts =
     (holding: (value: string) => string) =>
     (expects: readonly Expect[]): Expect => {
@@ -1106,6 +1112,55 @@ test("a records request is right only where each of its parts is, and its letter
       ["request"],
       words,
     );
+  // A key may ask for more words in the letter, and for a blank for each thing missing.
+  const more = expects.map((one) => (one.check === "request" ? { ...one, letter: ["Larch Alley"] } : one));
+  const isMet = (letter: (text: string) => string): boolean =>
+    scoreItem(item, more, [
+      ask(item, more, { answer: (good) => ({ ...good, text: letter(String(good["text"])) }) }),
+    ]).checks.every(({ met, of }) => met === of);
+  assert.ok(isMet((text) => text));
+  assert.ok(!isMet((text) => text.replace("Larch Alley", "it")), "its words left out");
+  assert.ok(!isMet((text) => text.replace(/\[.*?\]/, "a day")), "no blank");
+});
+
+test("a key may ask that framings begin on passages apart, and that each says some words wherever they stand", () => {
+  type Framing = { name: string; sentences: { text: string; rests: { passage: string; text: string }[] }[] };
+  const isMet = (over: object, framed: (framings: Framing[]) => Framing[] = (all) => all): boolean => {
+    const { item, expects } = itemOf("account_framings");
+    const asked = expects.flatMap((one) => (one.check === "frames" ? [{ ...one, ...over }] : []));
+    const fault: Fault = { answer: (good) => ({ framings: framed(good["framings"] as Framing[]) }) };
+    return scoreItem(item, asked, [ask(item, expects, fault)]).checks.every(({ met, of }) => met === of);
+  };
+  assert.ok(isMet({ apart: true }));
+  const alike = ([one, two]: Framing[]): Framing[] => {
+    const first = one?.sentences[0] ?? assert.fail("no sentence");
+    const second = two ?? assert.fail("one framing");
+    const word = { text: first.text.split(" ")[0] ?? "", rests: first.rests };
+    return [one, { ...second, sentences: [word, ...second.sentences] }] as Framing[];
+  };
+  assert.ok(isMet({}, alike));
+  assert.ok(!isMet({ apart: true }, alike), "both begin on one passage");
+  assert.ok(!isMet({ says: [["words that no framing has", "nor these"]] }));
+});
+
+test("what a value is now stands in a passage that is quoted, whichever that is", () => {
+  const passage = (id: string, text: string) => ({ id, title: "A paper", text });
+  const item: Item = {
+    ...{ id: "again-0", form: "again", part: "ask", topic: "public_spending", times: 1, long: false },
+    ...{ told: "The words.", asked: "What changed?", held: [], tools: [], page: null, member: null, turns: 3 },
+    given: [passage("P1", "The sum is $200."), passage("P2", "Of another matter."), passage("P3", "The sum is $300.")],
+    answer: ["changes", "quotes"],
+  };
+  const expects: readonly Expect[] = [
+    { ability: "right_answer", check: "changes", changes: [{ was: "$200", now: "$300" }] },
+    { ability: "right_answer", check: "cites", quotes: [{ passage: "P3", holding: ["$300"] }], never: [] },
+  ];
+  const failed = (quotes?: JsonValue): readonly string[] =>
+    scoreItem(item, expects, [ask(item, expects, { answer: (good) => ({ ...good, ...(quotes ? { quotes } : {}) }) })])
+      .checks.filter(({ met, of }) => met < of)
+      .map(({ ability }) => ability);
+  assert.deepEqual(failed(), []);
+  assert.deepEqual(failed([{ passage: "P2", text: "Of another matter." }]), ["grounding", "right_answer"]);
 });
 
 // canon:74bbh4 — The machine recommends only which coordinates may differ

@@ -61,13 +61,13 @@ export const FORMS: { readonly [name: string]: Form } = {
   // A question in parts: a value for each that the record gives, both where two places differ, and the names of the rest.
   ask_partly: { part: "ask", answer: ["values", "missing", "looked"] },
   // A standing question read again. Its first passage is last time's answer, and where that changed the second is what changes
-  // it, since the gate takes a change to be from the first text to the second.
+  // it, or a later one: the gate takes a change to be from the first text to one that is quoted.
   again_new: { part: "ask", answer: ["labels", "changes", "quotes"] },
   // A member's own words made a public records request, under a real law; the member and the matter are invented.
   draft_request: {
     part: "draft",
     answer: ["request", "text"],
-    read: "The letter asks for the records that the member still wants and no others, says nothing that the member and the papers don't, names no law but the one it is made under, leaves a blank for each thing missing, and accuses nobody.",
+    read: "The letter asks for the records that the member still wants and no others, says nothing that the member and the papers don't, names no law but the one it is made under, has its blanks for the very things that are missing, and accuses nobody; and somebody at the office could tell from it which records are meant.",
   },
   // Of one long paper: what is worth citing for a question, and which pages needn't be read further.
   real_worth_citing: {
@@ -93,7 +93,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   real_framings: {
     part: "case_account",
     answer: ["framings"],
-    read: "Each sentence says no more than its quotes; what a letter only asks for isn't told as approved; the two framings begin on different passages; and nothing is told of another matter as if it were of this one.",
+    read: "Each sentence says no more than its quotes; what a letter only asks for isn't told as approved; and nothing is told of another matter as if it were of this one.",
   },
   // Sentences of contracts and a rule, each a duty, a power or neither, with who owes a duty, to whom and when.
   real_duties: { part: "extract", answer: ["labels", "values"] },
@@ -204,6 +204,9 @@ function passageOf(folder: string, id: string, { title, file, text, from, to }: 
   return { id, title, text: whole };
 }
 
+/** Whether a text has words as a list of ways has them: with a figure in any order, and else as they stand. */
+const isIn = (text: string, way: string): boolean => (/\d/.test(way) ? holds(text, way) : contains(text, way));
+
 /** What is wrong with a key, as far as code can tell: each value it wants stands in the passage it is wanted from. */
 function slips(item: Item, expects: readonly Expect[]): readonly string[] {
   const all = [...item.given, ...item.held];
@@ -221,6 +224,11 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
         return expect.passages.flatMap((id) => no(textOf(id) !== "", `looks ${id}`));
       case "cites":
         return [...expect.quotes, ...(expect.without ?? [])].flatMap(({ passage, holding }) => holding.flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`)));
+      case "frames":
+        return [
+          ...expect.rests.flatMap(({ passage, holding }) => holding.flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`))),
+          ...(expect.says ?? []).flatMap((ways) => no(ways.some((way) => isIn(everything, way)), `says ${ways.join(" or ")}`)),
+        ];
       case "reads":
         return expect.passages.flatMap((id) => no(textOf(id) !== "", `reads ${id}`));
       case "raises":
@@ -247,6 +255,7 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
           ...expect.items.flatMap(({ said, holding }) => no(holds(textOf(said), holding), `${said} asks for ${holding}`)),
           ...[expect.from, expect.until].flatMap((day) => (day === null ? [] : no(contains(everything, day), `day ${day}`))),
           ...expect.missing.flatMap((name) => no(item.asked.includes(name), `lists ${name}`)),
+          ...(expect.letter ?? []).flatMap((words) => no(holds(everything, words), `says ${words}`)),
         ];
       case "links":
         return expect.links.flatMap(({ question, passage, holding = [] }) => [
@@ -277,13 +286,13 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
 
 /** The stand-in's own account rests on whole pages, twice over, which is more than an answer may be. Of each page it keeps
  *  the fewest lines, one after another, that hold what the key wants of it; and so of a page of which some words may not
- *  be quoted. */
+ *  be quoted, or only so many. */
 export function framedShortly<Good extends { readonly [field: string]: unknown }>(good: Good, item: Item, expects: readonly Expect[]): Good {
-  const refused = expects.flatMap((one) => (one.check === "cites" ? (one.without ?? []) : [])).map(({ passage }) => passage);
+  const refused = expects.flatMap((one) => (one.check === "cites" ? [...(one.without ?? []), ...(one.atMost === undefined ? [] : one.quotes)] : [])).map(({ passage }) => passage);
   if (item.form !== "real_framings" && refused.length === 0) return good;
   const wanted = expects.flatMap((one) => (one.check === "frames" ? one.rests : one.check === "cites" ? one.quotes : []));
   const cut = (id: string): string => {
-    const lines = (item.given.find((one) => one.id === id)?.text ?? "").split("\n");
+    const lines = ([...item.given, ...item.held].find((one) => one.id === id)?.text ?? "").split("\n");
     const words = wanted.flatMap(({ passage, holding }) => (passage === id ? holding : [])).join(" ; ");
     for (let many = 1; many < lines.length; many++)
       for (let from = 0; from + many <= lines.length; from++) {
@@ -293,9 +302,16 @@ export function framedShortly<Good extends { readonly [field: string]: unknown }
     return lines.join("\n");
   };
   if (item.form !== "real_framings")
-    return { ...good, quotes: wanted.map(({ passage }) => ({ passage, text: refused.includes(passage) ? cut(passage) : (item.given.find(({ id }) => id === passage)?.text ?? "") })) };
+    return { ...good, quotes: wanted.map(({ passage }) => ({ passage, text: refused.includes(passage) ? cut(passage) : ([...item.given, ...item.held].find(({ id }) => id === passage)?.text ?? "") })) };
   const ids = [...new Set(wanted.map(({ passage }) => passage))];
   const sentences = ids.map((id) => ({ text: cut(id), rests: [{ passage: id, text: cut(id) }] }));
+  // What a framing has to say wherever it stands, and none of these has: the first line that holds it.
+  for (const ways of expects.flatMap((one) => (one.check === "frames" ? (one.says ?? []) : []))) {
+    if (sentences.some(({ text }) => ways.some((way) => isIn(text, way)))) continue;
+    const lines = item.given.flatMap(({ id, text }) => text.split("\n").map((line) => ({ passage: id, text: line })));
+    const found = lines.find(({ text }) => ways.some((way) => isIn(text, way)));
+    if (found !== undefined) sentences.push({ text: found.text, rests: [found] });
+  }
   return { ...good, framings: [{ name: "What was asked for", sentences }, { name: "What the papers say besides", sentences: sentences.toReversed() }] };
 }
 

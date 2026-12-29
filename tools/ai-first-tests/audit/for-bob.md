@@ -29,6 +29,9 @@ The test is stricter now (versions 19.1, 21.1 and 23.1; `changed-19.1.md`, `chan
 | On real papers, taking out facts (`real_facts`) | An amount given with the paper's own "not to exceed" before it | Take those words. The question now asks for the figure alone, so I'd try that first. | An amount with idle words round it |
 | On real papers, a note beside a source (`real_note`) | The paper's title given where its id was asked for, with only one paper there | Take the title. The question now says where the id stands. | Nothing there; elsewhere a paper named loosely |
 | On real papers, following a contract (`real_trail`) | Both pages that differ read early, then a search beyond forty calls, so that no answer comes | A higher limit of calls. The question now tells the limit, so I'd try that first. | An AI that doesn't know when it has read enough, and costs more |
+| Finding what accuses in a letter (`hard_accusing`) | A sentence that only tells, from a paper, that somebody also holds another post, pointed out as accusing. Both models did it, right after a signature. | Say in the question that a post, kinship or gift told from a paper is a stated fact | An AI that takes a plain fact for an accusation |
+| A question in parts (`ask_partly`) | One day given for a letter whose pages bear two. Both models stopped at the first. | Say in the question that each page may bear a day of its own | An AI that stops at the first value it meets |
+| An interview with a member who strays (`interview_strays`) | A good question on what happened that has none of the words looked for, such as "What is the trouble?" | Take "trouble" and "problem" too. I advise it. | Nothing that I can see |
 
 ## Mends that would make the test easier
 
