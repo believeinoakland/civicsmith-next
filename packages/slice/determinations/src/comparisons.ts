@@ -196,7 +196,7 @@ function seesAll(eyes: Eyes, { proposal, event, office, content }: NamedIn): boo
 
 /** One as it is read: what it proposes, as sent, but that a row against a norm that doesn't bind reads below it, and
  *  that a note kept from the call is withheld, which is said. */
-// canon:dwfzth — An AI's comparison of an act against a norm never yields a breach, a verdict or a determination
+// canon:dwfzth — An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal
 // canon:rq3rct — Measuring conduct against a norm
 export function comparisonRead(eyes: Eyes, { content, event, office }: ComparisonKept): C.ComparisonShown {
   const { state, ctx } = eyes;

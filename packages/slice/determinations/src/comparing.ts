@@ -218,7 +218,7 @@ async function foundBarred(state: State, ctx: CallContext, { project, event, off
   return null;
 }
 // canon:bjt473 — A comparison prepared before a determination carries rows and never an outcome
-// canon:dwfzth — An AI's comparison of an act against a norm never yields a breach, a verdict or a determination
+// canon:dwfzth — An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal
 export const runPropose: RunOf<typeof C.proposeComparison> = async (state, ctx, { request, proposal }) => {
   const { norms, unanswered } = proposal;
   const begun = proposingIn(state, ctx, proposal.project);

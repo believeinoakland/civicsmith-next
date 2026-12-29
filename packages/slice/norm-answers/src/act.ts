@@ -15,6 +15,7 @@ import {
   offReadBy,
   teamTime,
 } from "@civicsmith/substrate-time";
+import type * as C from "../contract.ts";
 import { allCount } from "./counts.ts";
 import { textAt } from "./found.ts";
 import { idOf, type State } from "./state.ts";
@@ -42,6 +43,12 @@ function endsOf(when: Parameters<typeof bounds>[0], zone: string): Ends {
   return { first: earliest === null ? null : dayAt(earliest), last: before === null ? null : dayAt(before) };
 }
 const isBounded = (ends: Ends | null): ends is Days => ends !== null && ends.first !== null && ends.last !== null;
+/** The first and the last day of a when in a zone. Whatever tells an act's day outside this package asks it too. */
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+export const daysGiven: typeof C.daysGiven = (when, zone) => {
+  const ends = endsOf(when, zone);
+  return isBounded(ends) ? ends : null;
+};
 
 /** What one attestation rests on, and the day it gives; `null` for one that rests on no document held. */
 function restingOn(state: State, { by }: Attestation, zone: string) {

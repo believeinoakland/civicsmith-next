@@ -73,6 +73,7 @@ export const untold = ({ norm, portion }: Named): NormRead => ({
   portion,
   reads: null,
   shows: { none: "withheld" },
+  dated: null,
   had: [],
   answers: [],
   asked: [],

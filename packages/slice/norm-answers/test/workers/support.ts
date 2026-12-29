@@ -12,11 +12,11 @@ import { entity } from "@civicsmith/world/substrate-entities";
 import { lay, leaveOut, readNormAnswers } from "../../contract.ts";
 
 const ZONE = "America/Halifax";
-export const day = (written: string) => ({
-  value: written,
-  precision: written.length === 10 ? "day" : "edtf",
-  zone: ZONE,
-});
+/** A day, a month or a year in the town's zone; or an instant, as it is written. */
+export const day = (written: string) =>
+  written.endsWith("Z")
+    ? written
+    : ({ value: written, precision: written.length === 10 ? "day" : "edtf", zone: ZONE } as const);
 /** The words of the bylaw on contracts, letter for letter. */
 export const BYLAW =
   "No officer shall sign a contract for more than £50,000 unless the Selectboard has first approved it by a vote at a public sitting. This section does not apply to a contract that an emergency order of the Selectboard named before it was signed. The Town Clerk shall keep a copy of every contract so approved.";

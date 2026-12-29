@@ -7,7 +7,7 @@ import { LAID, LAID_DOCUMENT, LEFT_OUT, LEFT_OUT_PIECE } from "./tables.ts";
 
 /** An outcome turns on what was laid; what was left out, and what shows why, is told beside it. Each is named by its act,
  *  which nobody is shown by its id alone, so that a hidden project tells nothing by it. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const normAnswersResting: typeof C.normAnswersResting = (handle) => {
   const state = State.of(handle);
   return (documents, within) => [
