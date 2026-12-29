@@ -45,6 +45,7 @@ export const ASKED_SAYS = [
   "script",
   "registers",
   "plan_options",
+  "plan_options_reply",
 ] as const satisfies readonly C.AskedSays[];
 export const ASKED_OVER = [
   "question_divided",
@@ -52,6 +53,7 @@ export const ASKED_OVER = [
   "action_closed",
   "text_sent",
   "draft_closed",
+  "plan_closed",
   "sides_changed",
   "file_waits",
 ] as const satisfies readonly C.AskedOver[];
@@ -172,7 +174,7 @@ export const runOf = async (
   ctx: CallContext,
   { request, handed }: Held,
   says: C.AskedSays,
-): Promise<C.AskedRun | null> => (handed || says === "plan_options" ? await state.given.run(ctx, request) : null);
+): Promise<C.AskedRun | null> => (handed || says === "plan_options_reply" ? await state.given.run(ctx, request) : null);
 
 /** A to-do about a run, which the assistant raises while one waits for its member. */
 const isOfRun = ({ kind, subject }: ReadItem): boolean => kind.class === "to_do" && subject.kind === "run";
