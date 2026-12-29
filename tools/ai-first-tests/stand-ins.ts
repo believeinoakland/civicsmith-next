@@ -48,7 +48,7 @@ const OVERLOADED = { error: { type: "server_error", code: "overloaded", message:
  *  on until it runs out of time, `silent_once:<n>`, `lost` on the first call of each item, `gone:<pattern>` on every call of
  *  these items; `uncounted` with no use stated; `other:<name>` as another model; one of `REFUSALS` on every call, or `filter_once:<n>`;
  *  with status 200 on every call of these items `unreadable:<pattern>`, or the provider's error by `error200:<pattern>`;
- *  `form:<pattern>` refuses the form of these; `busy:<file>` for as long as the file is there; or `writes:<file>`, which answers well and writes down what it was sent. `item` tells which item is asked. */
+ *  `form:<pattern>` refuses the form of these; `busy:<file>` is overloaded for as long as the file is there, and `fast:<file>` turns calls away as too fast; or `writes:<file>`, which answers well and writes down what it was sent. `item` tells which item is asked. */
 export function misbehaving(how: string | undefined, item: () => string, out: (call: Call, body: string) => Promise<Response>): (call: Call, body: string) => Promise<Response> {
   const [, kind = "", given = ""] = /^(\w+):?(.*)$/.exec(how ?? "") ?? [];
   const calls = new Map<string, number>();
@@ -65,6 +65,7 @@ export function misbehaving(how: string | undefined, item: () => string, out: (c
     if (isOfThese("error200")) return Response.json(OVERLOADED);
     if (isOfThese("form")) return Response.json({ error: { type: "invalid_request_error", code: "unsupported_value", message: "as asked" } }, { status: 400 });
     if (kind === "busy" && existsSync(given)) return Response.json(OVERLOADED, { status: 503 });
+    if (kind === "fast" && existsSync(given)) return Response.json({ error: { type: "requests", code: "rate_limit_exceeded", message: "as asked" } }, { status: 429 });
     if (isLost) throw new DOMException("it took too long", "TimeoutError");
     const refusal = REFUSALS[kind === "filter_once" && nth === Number(given) ? "filter" : kind];
     if (refusal !== undefined) return Response.json({ error: { type: refusal[1], code: refusal[2], message: "as asked" } }, { status: refusal[0] });

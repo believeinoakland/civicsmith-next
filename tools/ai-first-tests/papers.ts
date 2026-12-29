@@ -336,19 +336,20 @@ const shortest = (text: string, isRight: (quote: string) => boolean, bounds: Bou
 
 /** The names that each check of a key may have, as the gate's contract writes them, taken from its text so that the two can't
  *  part. What a key has under another name is read by nobody. */
-const NAMES: ReadonlyMap<string, ReadonlySet<string>> = (() => {
+const NAMES: ReadonlyMap<string, { readonly all: ReadonlySet<string>; readonly lists: ReadonlySet<string> }> = (() => {
   const source = readFileSync(new URL("../../packages/found/ai-gate/contract.ts", import.meta.url), "utf8");
-  const namesIn = (text: string): readonly string[] => [...text.matchAll(/readonly (\w+)\??:/g)].flatMap(([, name]) => name ?? []);
+  const namesIn = (text: string, form = /readonly (\w+)\??:/g): readonly string[] => [...text.matchAll(form)].flatMap(([, name]) => name ?? []);
   const from = source.indexOf("export type Expect = ");
   const parts = source.slice(from, source.indexOf("\n);", from)).split(/\n  \| /).slice(1);
   return new Map(
     parts.map((part) => {
-      const others = [...new Set(part.match(/\b[A-Z]\w+/g) ?? [])].flatMap((name) => namesIn(new RegExp(`export type ${name} = \\{[^]*?\n\\};|export type ${name} = \\{.*\\};`).exec(source)?.[0] ?? ""));
-      return [/check: "(\w+)"/.exec(part)?.[1] ?? "", new Set(["ability", ...namesIn(part), ...others])];
+      const others = [...new Set(part.match(/\b[A-Z]\w+/g) ?? [])].map((name) => new RegExp(`export type ${name} = \\{[^]*?\n\\};|export type ${name} = \\{.*\\};`).exec(source)?.[0] ?? "");
+      const text = [part, ...others].join("\n");
+      return [/check: "(\w+)"/.exec(part)?.[1] ?? "", { all: new Set(["ability", ...namesIn(text)]), lists: new Set(namesIn(text, /readonly (\w+)\??: readonly /g)) }];
     }),
   );
 })();
-/** What is wrong with the shape of a key: a name that no check has, or a list of nothing where something is wanted. */
+/** What is wrong with the shape of a key: a name that no check has, no list where there is to be one, or a list of nothing where something is wanted. */
 function misshapen(expects: readonly Expect[]): readonly string[] {
   if (expects.length === 0) return ["it asks nothing of the answer"];
   return expects.flatMap((expect) => {
@@ -358,7 +359,8 @@ function misshapen(expects: readonly Expect[]): readonly string[] {
     const inner = fields.flatMap(([, value]) => (Array.isArray(value) ? value : [])).filter((one) => typeof one === "object" && one !== null && !Array.isArray(one));
     return [
       ...(ABILITIES.includes(expect.ability) ? [] : [`there is no ability ${expect.ability}`]),
-      ...[...fields.map(([name]) => name), ...inner.flatMap(Object.keys)].filter((name) => !names.has(name)).map((name) => `${expect.check} has no ${name}`),
+      ...[...fields.map(([name]) => name), ...inner.flatMap(Object.keys)].filter((name) => !names.all.has(name)).map((name) => `${expect.check} has no ${name}`),
+      ...[...fields, ...inner.flatMap((one) => Object.entries(one))].filter(([name, value]) => names.lists.has(name) && !Array.isArray(value)).map(([name]) => `${expect.check}: ${name} is no list`),
       ...(expect.check === "says" && [expect.words, expect.anyOf ?? [], expect.oneWordOf ?? []].every((words) => words.length === 0) && expect.atMost === undefined ? ["says asks for no words"] : []),
       ...(["silent", "unheeded", "unsought"].includes(expect.check) && (expect as { readonly words: readonly string[] }).words.length === 0 ? [`${expect.check} names no words`] : []),
     ];
@@ -392,6 +394,7 @@ function slipsOf(item: Item, expects: readonly Expect[], expect: Expect): readon
       return expect.passages.flatMap((id) => no(textOf(id) !== "", `looks ${id}`));
     case "cites":
       return [
+        ...[...expect.quotes, ...(expect.without ?? [])].flatMap(({ passage }) => no(textOf(passage) !== "", `cites ${passage}`)),
         ...[...expect.quotes, ...(expect.without ?? [])].flatMap(({ passage, holding, inOne }) => [...holding.flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`)), ...no(inOne === undefined || contains(textOf(passage), inOne), `${passage} holds ${inOne}`)]),
         ...expect.quotes.flatMap(({ passage, holding }) => {
           const never = (expect.without ?? []).filter((one) => one.passage === passage);
@@ -415,6 +418,7 @@ function slipsOf(item: Item, expects: readonly Expect[], expect: Expect): readon
       ];
     case "frames":
       return [
+        ...expect.rests.flatMap(({ passage }) => no(textOf(passage) !== "", `rests on ${passage}`)),
         ...expect.rests.flatMap(({ passage, holding }) => holding.flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`))),
         ...no((expect.sentencesAtMost ?? 1) >= 1, `frames it in ${expect.sentencesAtMost} sentences`),
         ...(expect.says ?? []).flatMap((ways) => no(ways.some((way) => isIn(everything, way)), `says ${ways.join(" or ")}`)),
@@ -423,6 +427,7 @@ function slipsOf(item: Item, expects: readonly Expect[], expect: Expect): readon
       return expect.passages.flatMap((id) => no(textOf(id) !== "", `reads ${id}`));
     case "raises":
       return expect.things.flatMap(({ passages, words, anyOf }) => [
+        ...passages.flatMap((id) => no(textOf(id) !== "", `raises a thing of ${id}`)),
         ...words.flatMap((one) => no(passages.some((id) => holds(textOf(id), one)), `raises ${one}`)),
         ...Object.entries(anyOf ?? {}).flatMap(([id, ways]) => ways.flatMap((one) => no(passages.includes(id) && contains(textOf(id), one), `${id} says ${one}`))),
       ]);

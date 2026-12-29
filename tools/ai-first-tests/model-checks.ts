@@ -1,6 +1,6 @@
 // `model.ts` and `rescore.ts` over a store on this machine, which is the real one's own code, with a stand-in for the model:
 // claiming, waiting, being broken off and going on, and scoring again. No model is asked, and nothing leaves this machine.
-//   node --no-warnings tools/ai-first-tests/model-checks.ts [--store=<path of canon.mjs>] [--part=<1-19>]
+//   node --no-warnings tools/ai-first-tests/model-checks.ts [--store=<path of canon.mjs>] [--part=<1-21>]
 // Without `--part` all of it is run, two parts at a time.
 import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
@@ -404,8 +404,10 @@ async function meetsRefusals(): Promise<void> {
   says(await model(gone).over, /stopped: canon: the store can't be reached/);
   howIs(gone, { hold: { nth: 1, refuses: true } });
   const shut = await model(gone).over;
-  assert.equal(shut.code, 1, shut.out);
-  says(shut, /the provider answered nothing to several items in a row/, /missing: nothing is asked, since the store didn't hold/);
+  // Nothing was asked, which says nothing of the provider.
+  assert.equal(shut.code, 4, shut.out);
+  assert.doesNotMatch(shut.out, /the provider answered nothing/);
+  says(shut, /check_tier@1 .*missing: nothing is asked, since the store didn't hold/);
   assert.deepEqual(openHolds(gone), [], "what the run before left open");
   console.log("where the store takes no answer, settles nothing or holds nothing, the run ends and says so, and nothing is lost");
 }
@@ -922,6 +924,55 @@ async function goesOnAfterThem(): Promise<void> {
   console.log("a test whose form is refused doesn't keep the others from being asked, and an overload is waited for once before the run is given up");
 }
 
+/** Too fast, or overloaded once a test's first item is through: the same test is tried again after the wait. And tests of
+ *  which nothing is asked, since the store is gone for a moment or for good. */
+async function triesAgain(): Promise<void> {
+  const [fast, later] = [file("fast", ""), join(scratch, "later")];
+  const [first, second] = [storeWith(["check_norm", "check_tier"]), storeWith(["check_norm", "check_tier"])];
+  const runs = [model(first, [], "one", `fast:${fast}`), model(second, [], "one", `busy:${later}`)] as const;
+  await Promise.all([
+    comesToSay(runs[0].child, /waiting: .*too fast/).then(() => rmSync(fast, { force: true })),
+    until(() => answersIn(second).length === 1, "the first is through").then(() => (writeFileSync(later, ""), comesToSay(runs[1].child, /waiting: /))).then(() => rmSync(later, { force: true })),
+  ]);
+  for (const [n, db] of [first, second].entries()) {
+    const came = await runs[n]?.over;
+    assert.doesNotMatch(came?.out ?? "", /^stopped/m);
+    // An item that was given up in the overload is passed over.
+    assert.ok(answersIn(db).length >= (n === 0 ? 20 : 18), came?.out);
+  }
+
+  const names = ["check_fair", "check_norm", "check_tier", "check_plan", "check_sides"];
+  const gone = storeWith(names);
+  howIs(gone, { hold: { nth: 1, fails: 2 } });
+  const some = await model(gone).over;
+  assert.equal(some.code, 4, some.out);
+  assert.equal(answersIn(gone).length, 30, some.out);
+  const shut = storeWith(names);
+  howIs(shut, { hold: { nth: 1, refuses: true } });
+  const none = await model(shut).over;
+  assert.equal(none.code, 1, none.out);
+  says(none, /stopped: nothing was asked of 4 tests in a row: nothing is asked, since the store didn't hold/);
+  console.log("a test is tried again after a wait, and one of which nothing was asked isn't laid to the provider");
+}
+
+/** A claim that is lost is told to the program that asks once, however often its renewal fails until that has ended. */
+async function stopsItOnce(): Promise<void> {
+  const db = storeWith(["page_clear"]);
+  const run = model(db, [], "one", "slow:4500");
+  await until(() => answersIn(db).length === 1, "the first item is through");
+  // The first one's hold may still stand.
+  await until(() => inside(db, "SELECT id FROM ai_money WHERE kind = 'hold'").length === 2, "the rest is being asked");
+  await new Promise((done) => setTimeout(done, 700));
+  inside(db, "UPDATE ai_task SET claimed_by = 'two', claimed_until = '2100-01-01T00:00:00.000Z' WHERE kind = 'ask'");
+  const came = await run.over;
+  assert.doesNotMatch(came.out, /IS NOT SETTLED/);
+  assert.equal(came.out.match(/the claim on page_clear is lost/g)?.length, 1, came.out);
+  assert.equal(came.code, 4, came.out);
+  assert.equal(answersIn(db).length, 5, "what was under way is kept");
+  assert.deepEqual(openHolds(db), []);
+  console.log("where a claim is lost the program that asks is told once, and keeps what is under way");
+}
+
 /** A test that was queued before is claimed, however many others stand before it in the queue. */
 async function findsItsTask(): Promise<void> {
   const names = ["check_fair", "check_norm", "check_tier"];
@@ -954,7 +1005,7 @@ async function findsItsTask(): Promise<void> {
   console.log("a test that was queued before is asked, whatever else stands in the queue, and those that were tried least come first");
 }
 
-const PARTS = [asksAndGoesOn, isKilled, waitsForOthers, areTwo, meetsRefusals, passesOver, scoresAgain, keepsPapersOnce, keepsToProtocol, losesItsClaim, settlesWhatIsLeft, meetsProviders, goesOnWithoutThem, isRefused, agrees, tellsOfChange, stopsInTime, goesOnAfterThem, findsItsTask];
+const PARTS = [asksAndGoesOn, isKilled, waitsForOthers, areTwo, meetsRefusals, passesOver, scoresAgain, keepsPapersOnce, keepsToProtocol, losesItsClaim, settlesWhatIsLeft, meetsProviders, goesOnWithoutThem, isRefused, agrees, tellsOfChange, stopsInTime, goesOnAfterThem, findsItsTask, triesAgain, stopsItOnce];
 const part = option("part");
 try {
   if (part !== undefined) await (PARTS[Number(part) - 1] ?? assert.fail(`there is no part ${part}`))();
