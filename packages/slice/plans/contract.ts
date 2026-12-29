@@ -183,7 +183,7 @@ import type {
   TooMany,
   Wording,
 } from "@civicsmith/slice-action";
-import type { ActionDates, BasisMalformed, ClockBasis, ClockId } from "@civicsmith/slice-action-dates";
+import type { ActionDates, BasisMalformed, ClockBasis, ClockId, DateSourceEnded } from "@civicsmith/slice-action-dates";
 import type { BreachEffects } from "@civicsmith/slice-breach-effects";
 import type { RiskTier } from "@civicsmith/slice-case-facts";
 import type {
@@ -743,16 +743,19 @@ export type Disposition = "open" | "chosen" | "declined" | "done" | "blocked";
  *  due; its basis, `null` where the call may not see what it names or its words are gone, and the day worked out
  *  from it, `null` where the basis names an event withheld; the entry of the option's action, not yet settled and
  *  seen by the call, that falls due the same day, both being certain, which is then the same date, the first stated
- *  where several do, or `null`; and the day the caller asked to be reminded of it, there or here, theirs alone, or
- *  `null`. */
+ *  where several do, or `null`; where there is none, and one of that day is owed no more since its law ended, that
+ *  (`sourceEnded`), and else `null`: no check points at such a date, and no reminder of it comes; and the day the caller
+ *  asked to be reminded of it, there or here, theirs alone, or `null`. */
 // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
 // canon:qd7rb1 — Computed dates are derived, never stored, and no deadline is invented
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
 export type OptionDate = {
   readonly date: string;
   readonly says: Written;
   readonly basis: AsJson<ClockBasis> | null;
   readonly due: AsJson<DueDate> | null;
   readonly onClock: ClockId | null;
+  readonly sourceEnded: DateSourceEnded | null;
   readonly reminder: string | null;
 };
 /** How a member took a proposal up: as it was proposed, edited, or in their own words in its place. */
@@ -838,7 +841,7 @@ export const writeOption: Op<
   "authored"
 > = writeOptionImpl;
 /** A day to be reminded is given for a date that is none of the option's, or while the option is not chosen or the
- *  plan is closed. To ask for none is refused for neither, nor for a date the option has no longer. */
+ *  plan is closed, or of which nothing is owed any more (`sourceEnded`). To ask for none is refused for neither, nor for a date the option has no longer. */
 export type ReminderRefused = "reminder_refused";
 /** The date stands on the clock of the option's action (`OptionDate.onClock`): the items name the action, and a fact
  *  the entry (`clock`). A reminder of it is asked for there (`remindMe` of `slice/action-dates`). To ask for none

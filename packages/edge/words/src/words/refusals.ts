@@ -2415,7 +2415,7 @@ export const REFUSALS = {
   ],
   plan_moved: ["The plan changed since you read it.", "Read it again, then make your change."],
   reminder_refused: [
-    "A reminder can be asked for only of a date that a chosen option has, while its plan isn't closed.",
+    "A reminder can be asked for only of a date that a chosen option has and that is still owed, while its plan isn't closed.",
     "Choose the option first, or take one of the dates it has.",
   ],
   requirement_missing: [

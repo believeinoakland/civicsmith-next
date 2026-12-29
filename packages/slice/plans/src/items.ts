@@ -171,8 +171,8 @@ function* reminded(state: State, ctx: CallContext, after: number): Generator<Pla
     const option = door?.reads === "sees" ? door.rows.option(String(row.option)) : null;
     const held = door && option && dateOf(door.rows, option, String(row.date));
     if (door === null || option === null || !held || !reminderStands(door.rows, row)) continue;
-    const { due, clock } = dateNow(door, option, held.date);
-    if (clock !== null && clock.reminder !== null) continue;
+    const { due, clock, over } = dateNow(door, option, held.date);
+    if (over !== null || (clock !== null && clock.reminder !== null)) continue;
     const day = String(row.on_day);
     const on = planRef(door);
     const its = { option: option.option, date: held.date.date, act: held.date.says.act, due: certainDay(due) };
