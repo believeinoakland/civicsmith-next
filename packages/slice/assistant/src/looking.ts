@@ -90,6 +90,7 @@ function questionSent(
 /** Judges all that an asking would hold. What the file carries beside the document's own text, such as a comment
  *  with its author, isn't sent, since it may tell who gave the document, and neither is text kept inside the team. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+// canon:86wenk — An AI credential sees no more than the one it acts for
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 function sentNow(
   state: State,
@@ -103,6 +104,8 @@ function sentNow(
   const { limitedTo } = facts;
   if (limitedTo === null || limitedTo.length === 0) return refuse(foreign("not_limited"));
   if (reads.holder(document) !== holder) return refuse(foreign("not_holder"));
+  // Whoever left its projects still holds it, but no longer sees it, and no run of theirs could read it.
+  if (!limitedTo.some((project) => reads.joined(project, holder))) return refuse(foreign("not_joined_participant"));
   const mayHave = materialForAi(limitedTo);
   if (!mayHave.ok) return refuse(foreign(mayHave.code));
   const isKept = keptInside(reads.text, null)(document);

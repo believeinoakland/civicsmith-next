@@ -166,6 +166,7 @@ import type {
   DemandKindReader,
   DemandKindUnlisted,
   HiddenReader,
+  JoinedReader,
   MaterialForAi,
   NotASession,
   PositionReader,
@@ -1508,6 +1509,7 @@ export type LookReads = {
   readonly text: TextKeeping;
   readonly holder: (document: Id<string>) => Actor | null;
   readonly hidden: HiddenReader;
+  readonly joined: JoinedReader;
 };
 /** The AI, and each question it judged: `bears` is `null` for a no, else where in a unit the passage stands and why,
  *  `null` if that can't be shown. */
