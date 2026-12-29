@@ -358,7 +358,7 @@ async function meetsRefusals(): Promise<void> {
   // Of an earlier run: one that is good, one to a version that isn't there, and one that was cut off as it was written.
   const folder = join(`${db}.tmp-one`, "ai-trial-to-store");
   mkdirSync(join(folder), { recursive: true });
-  const about = (item: string, test: string) => JSON.stringify({ test, model: MODEL, protocol: "plain", item, run: "trial-before", failed: [], cost: 0.001, ms: 5 });
+  const about = (item: string, test: string) => JSON.stringify({ test, model: MODEL, protocol: "plain", item, run: "trial-before", failed: [], cost: 0.001, ms: 5, by: "before" });
   const put = (name: string, test: string | null): void => {
     writeFileSync(join(folder, `${name}.whole.json`), `{"id":"${name}"}`);
     if (test !== null) writeFileSync(join(folder, `${name}.json`), about(name, test));
@@ -375,7 +375,7 @@ async function meetsRefusals(): Promise<void> {
   assert.equal(answersIn(db).find(({ item }) => item === "page_clear-3")?.run, "trial-before");
   assert.deepEqual(keptIn(db), []);
   assert.deepEqual(readdirSync(join(folder, "refused")).sort(), ["page_clear-4.json", "page_clear-4.whole.json", "page_clear-4.why", "page_clear-5.whole.json", "page_clear-5.why"]);
-  says(came, /the store refuses an answer of an earlier run, which is set aside as .*page_clear-4: .*no_such_test/, /2 answers of earlier runs were refused/, /page_clear@1 +9 +9 /);
+  says(came, /an answer of an earlier run, asked by before, is set aside as .*page_clear-4: the store refuses it: .*no_such_test/, /2 answers of earlier runs were set aside/, /page_clear@1 +9 +9 /);
   console.log("a kept answer is sent later and not asked again; one that the store refuses is set aside, and the run goes on; a store that is gone for a moment is asked again");
 
   // A refusal that isn't about the answer leaves it where it is.
@@ -1226,7 +1226,7 @@ async function leavesOthersAnswers(): Promise<void> {
   const gone = storeWith(["page_clear"]);
   const folder = join(`${gone}.tmp-one`, "ai-trial-to-store");
   mkdirSync(folder, { recursive: true });
-  const about = { test: "page_clear@1", model: MODEL, protocol: "plain", item: "page_clear-3", run: "trial-before", failed: [], cost: 0.001, ms: 5, pid: process.pid, born: "0" };
+  const about = { test: "page_clear@1", model: MODEL, protocol: "plain", item: "page_clear-3", run: "trial-before", failed: [], cost: 0.001, ms: 5, pid: process.pid, born: "0", by: "before" };
   for (const [end, held] of [[".json", about], [".whole.json", {}]] as const) writeFileSync(join(folder, `one${end}`), JSON.stringify(held));
   await new Promise((done) => setTimeout(done, 2_100));
   howIs(gone, { answer: { nth: 1, waits: 1_000 } });
@@ -1266,9 +1266,27 @@ async function knowsWhatFellShort(): Promise<void> {
   areWhole(db, ["page_clear"]);
   assert.deepEqual(answersIn(db).filter(({ test }) => test === "page_clear").map(({ by, run }) => by === "before" && run === about.run).filter(Boolean).length, 1);
 
-  // One that was cut above the least bound is paid for, though the second asking failed by something else, whose own cost nobody knows.
+  // One that names nobody is nobody's to send: it is set aside, not asked again for money, and sent by hand.
+  const other = storeWith(["page_clear"]);
+  const without = join(`${other}.tmp-one`, "ai-trial-to-store");
+  mkdirSync(without, { recursive: true });
+  const { by: _, ...nameless } = { ...about, item: "page_clear-7" };
+  writeFileSync(join(without, "seven.json"), JSON.stringify(nameless));
+  writeFileSync(join(without, "seven.whole.json"), "{}");
+  const passed = await model(other).over;
+  assert.equal(passed.code, 4, passed.out);
+  says(passed, /which doesn't say who asked, is set aside as .*without-asker\/seven: send it by hand .*--by <that session>/, /1 answers of an earlier run are still to be sent/);
+  assert.ok(answersIn(other).length === 9 && !answersIn(other).some(({ item }) => item === "page_clear-7"), passed.out);
+  const hand = join(without, "without-asker/seven");
+  store(other, "before", "answer", `${hand}.json`, `${hand}.whole.json`);
+  assert.equal((await model(other).over).code, 0);
+  areWhole(other, ["page_clear"]);
+  assert.deepEqual(answersIn(other).flatMap(({ item, by }) => (by === "before" ? [item] : [])), ["page_clear-7"]);
+
+  // One that was cut above the least bound is paid for, though the second asking failed by something else, whose own cost
+  // nobody knows. What the first one stated is told all the same.
   const cut = await trial(null, ["--forms=check_tier", "--each=1"], "cut_then_form:.").over;
-  says(cut, /^why \(form_refused\): .*its calls may be charged all the same, and count for nothing; namely check_tier-0 \(cost not stated\)$/m);
+  says(cut, /^why \(form_refused\): .*its calls may be charged all the same, and count for nothing; namely check_tier-0 \(at least \$0\.00\d*[1-9]\d*, the rest not stated\)$/m);
   console.log("what fell short over a long text is stored by its own name, a kept answer stays who asked it's, and a cut one's cost is told");
 }
 

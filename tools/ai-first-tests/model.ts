@@ -500,24 +500,26 @@ async function work(one: Wanted): Promise<number> {
     isFirst = false;
   }
 }
-/** Puts an answer that the store refuses out of the way, with the reason beside it. */
-function setAside(file: string, why: string): void {
-  const aside = join(KEPT, "refused");
+/** What the store refuses, and what names nobody who asked: that is sent by hand, and its item isn't asked for again. */
+const [REFUSED, NAMELESS] = [join(KEPT, "refused"), join(KEPT, "without-asker")];
+/** Puts a kept answer out of the way, with the reason beside it, and tells who asked for it. */
+function setAside(file: string, why: string, aside = REFUSED): void {
+  const by = askerOf(file);
   mkdirSync(aside, { recursive: true, mode: 0o700 });
   const to = join(aside, basename(file));
   for (const end of [".json", ".whole.json"]) if (existsSync(file + end)) renameSync(file + end, to + end);
   writeFileSync(`${to}.why`, `${why}\n`);
   refused.push(to);
-  console.error(`!!! the store refuses an answer of an earlier run, which is set aside as ${to}: ${why}`);
+  console.error(`!!! an answer of an earlier run, ${by === null ? "which doesn't say who asked" : `asked by ${by}`}, is set aside as ${to}: ${why}`);
 }
 const refused: string[] = [];
 /** The answers kept on this machine, each by its path without an ending. */
-const keptFiles = (): readonly string[] =>
-  existsSync(KEPT) ? readdirSync(KEPT).filter((name) => name.endsWith(".json") && !name.endsWith(".whole.json")).map((name) => join(KEPT, name.slice(0, -5))) : [];
+const keptFiles = (folder = KEPT): readonly string[] =>
+  existsSync(folder) ? readdirSync(folder).filter((name) => name.endsWith(".json") && !name.endsWith(".whole.json")).map((name) => join(folder, name.slice(0, -5))) : [];
 /** The items of a test whose answers wait here to be sent. */
 function waitingFor({ test, version, way }: Wanted): ReadonlySet<string> {
   return new Set(
-    keptFiles().flatMap((file) => {
+    [...keptFiles(), ...keptFiles(NAMELESS)].flatMap((file) => {
       try {
         const one = JSON.parse(readFileSync(`${file}.json`, "utf8"));
         return one.test === `${test}@${version}` && one.model === model && one.protocol === way ? [one.item as string] : [];
@@ -541,7 +543,7 @@ function keeperOf(file: string): { readonly pid: number; readonly born: string |
 function askerOf(file: string): string | null {
   try {
     const { by } = JSON.parse(readFileSync(`${file}.json`, "utf8"));
-    return typeof by === "string" ? by : null;
+    return typeof by === "string" && by.trim() !== "" ? by : null;
   } catch {
     return null;
   }
@@ -577,12 +579,20 @@ async function sendKept(): Promise<void> {
       continue;
     }
     const asker = askerOf(file);
-    const { code, why } = await command("answer", `${file}.json`, `${file}.whole.json`, ...(asker === null ? [] : ["--by", asker]));
+    if (asker === null) {
+      // Another program sent it a moment ago.
+      if (!existsSync(`${file}.json`)) continue;
+      // Sent from here it would be this session's, which then couldn't clear it, and the one that asked could.
+      const to = join(NAMELESS, basename(file));
+      setAside(file, `send it by hand in the name of the session that asked: canon ai-tests answer ${to}.json ${to}.whole.json --by <that session>`, NAMELESS);
+      continue;
+    }
+    const { code, why } = await command("answer", `${file}.json`, `${file}.whole.json`, "--by", asker);
     if (code === 0) {
       for (const end of [".json", ".whole.json"]) rmSync(file + end, { force: true });
       console.log(`  an answer of an earlier run is now in the store: ${file}`);
     } else if (!existsSync(`${file}.json`)) continue; // Another program sent it meanwhile.
-    else if (OF_THE_ANSWER.test(why)) setAside(file, why);
+    else if (OF_THE_ANSWER.test(why)) setAside(file, `the store refuses it: ${why}`);
     // Any other reason is of the store or of this session, as where it isn't signed in, and passes.
     else throw new Stop(`${file}.json, an answer of an earlier run, waits to be sent: ${why}`);
   }
@@ -728,6 +738,6 @@ if (not.length + refused.length + aside.length > 0) process.exitCode ||= INCOMPL
 for (const [test, why] of aside.sort(([a], [b]) => (a < b ? -1 : 1))) console.log(`set aside: ${test}: ${why}`);
 for (const [why, tests] of Map.groupBy(not.sort(([a], [b]) => (a < b ? -1 : 1)), ([, why]) => why)) console.log(`not asked: ${tests.map(([test]) => test).join(", ")}: ${why}`);
 if (saidOfTests.length > 0) console.log(`all that trial.ts said of ${[...new Set(saidOfTests)].join(", ")}: ${SAID}`);
-if (refused.length > 0) console.log(`${refused.length} answers of earlier runs were refused by the store and stand in ${join(KEPT, "refused")}, each with the reason. Their money was settled when they were asked.`);
+if (refused.length > 0) console.log(`${refused.length} answers of earlier runs were set aside and stand in ${[...new Set(refused.map(dirname))].join(" and ")}, each with the reason. Their money was settled when they were asked.`);
 if (stopped !== null) console.log(`stopped: ${stopped}`);
 rmSync(scratch, { recursive: true, force: true });

@@ -362,6 +362,8 @@ const asks: Send = isReal ? out : misbehaving(process.env.STAND_IN, () => asked.
 const told = new Map<string, number>();
 /** What each item cost by the use its answers stated, or `null` once one of them stated none. */
 const costs = new Map<string, number | null>();
+/** What those of its answers cost that stated it, whatever the others did. For a person to read: no count of money rests on it. */
+const statedOf = new Map<string, number>();
 /** An item with what its askings came to, and the checks it failed. The item is kept whole, with what its set was drawn
  *  from and the digest of what was sent in each asking, so that its answer can be scored again (`rescore.ts`). */
 function wholeOf(item: Item, runs: readonly Run[]) {
@@ -476,6 +478,7 @@ const test = runTest(
       // A refusal, as by the provider's filter, is an answer of its own, whatever it cost.
       const inVain = !(answer instanceof Response) ? (answer instanceof Error ? answer.name : "failure") : answer.status >= 500 ? `status ${answer.status}` : isAnswer && read === null ? "answer that can't be read" : null;
       const [cost, before] = [isAnswer ? statedCost(model, read) : null, costs.get(id)];
+      if (cost !== null) statedOf.set(id, (statedOf.get(id) ?? 0) + cost);
       if (!isFree) costs.set(id, cost === null || before === null ? null : (before ?? 0) + cost);
       // The last of its calls tells: one that was turned away may come through as it is sent again. Where one was too large,
       // the tester lets less be written, and an answer that is cut by that is none.
@@ -549,8 +552,9 @@ function sayWhy(ended: { readonly code: string; readonly why: string } | null, o
   // Of one that is too large something may be charged all the same: an answer cut by what was let be written, or one before.
   const isCharged = (id: string): boolean => (tooLarge.has(id) || mayBeCut.has(id)) && costs.has(id);
   const costOf = (id: string): string => {
-    const cost = costs.get(id) ?? null;
-    return !isCharged(id) ? "" : cost === null ? " (cost not stated)" : ` (${inDollars(cost)})`;
+    const [cost, stated] = [costs.get(id) ?? null, statedOf.get(id)];
+    if (!isCharged(id)) return "";
+    return cost !== null ? ` (${inDollars(cost)})` : stated === undefined ? " (cost not stated)" : ` (at least ${inDollars(stated)}, the rest not stated)`;
   };
   const named = [...kinds].map(([one, items]) => `${MEANS[one]}${items.some(([id]) => isCharged(id)) ? "; its calls may be charged all the same, and count for nothing" : ""}; namely ${items.map(([id]) => id + costOf(id)).join(", ")}`);
   const rest = ended === null ? [code === "given_up" || code === "lost" || kinds.has(code) ? "" : (MEANS[code] ?? code), ...named] : [ended.why];
