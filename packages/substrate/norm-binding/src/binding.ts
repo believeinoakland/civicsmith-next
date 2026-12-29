@@ -21,12 +21,12 @@ import {
 } from "@civicsmith/substrate-norms";
 import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { parseBindsAt, parseNormArgs } from "./declare.ts";
-import { adoptionFrom, benchmarkFrom, impositionFrom, rowSeen } from "./facts.ts";
+import { parseBindsAt, parseNormArgs, parseOutsideOf } from "./declare.ts";
+import { adoptionFrom, benchmarkFrom, impositionFrom, outsideFrom, relianceFrom, rowSeen } from "./facts.ts";
 import type { FactKind } from "./feed.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { proposalRow } from "./proposal-sight.ts";
-import { bindingRemoved, held, listRemoved, oneEach, type Whose } from "./removed.ts";
+import { bindingRemoved, held, heldOutside, listRemoved, oneEach, type Whose } from "./removed.ts";
 import { calendarDate, dayBand, json, text } from "./shapes.ts";
 import { BindingState } from "./state.ts";
 import { CHANGE, TABLE_OF, WITHDRAWAL } from "./tables.ts";
@@ -371,8 +371,9 @@ export function bodiesBound(
   ]);
 }
 
-/** Whom a norm the call sees binds: its standing adoptions, impositions and benchmark declarations, and apart, the
- *  commitments under contracts through the registered reader. */
+/** Whom a norm the call sees binds: its standing adoptions, impositions, reliances and benchmark declarations, and the
+ *  offices outside it, or outside all of a body that issued it or by an adoption the call sees adopted it; and apart,
+ *  the commitments under contracts through the registered reader. */
 // canon:t780te — Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
 // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
 export function whomOf(state: BindingState, ctx: CallContext, norm: NormId): C.WhomItBinds {
@@ -383,13 +384,25 @@ export function whomOf(state: BindingState, ctx: CallContext, norm: NormId): C.W
     commitments = read.ok ? read.value.commitments : { refused: read.code };
     if (read.ok) commitmentsRemoved = read.value.removed;
   }
+  const adoptions = standing(state, ctx, "adoption", norm, null);
+  const issuer = state.norm(ctx, norm)?.issuer;
+  const from = new Set(adoptions.map((row) => text(row.body)));
+  if (issuer !== undefined && "entity" in issuer) from.add(issuer.entity);
+  const isFrom = [...from].map((body) => state.isBody(body));
+  const outside = heldOutside(state, norm, (body) => isFrom.some((is) => is(body)));
+  const removed = (kind: "adoption" | "imposition" | "reliance") =>
+    listRemoved(state, ctx, kind, { of: norm, about: "other" }, () => held(state, kind, norm, null));
   return {
-    adoptions: standing(state, ctx, "adoption", norm, null).map((one) => adoptionFrom(state, ctx, one)),
+    adoptions: adoptions.map((one) => adoptionFrom(state, ctx, one)),
     impositions: standing(state, ctx, "imposition", norm, null).map((one) => impositionFrom(state, ctx, one)),
+    reliances: standing(state, ctx, "reliance", norm, null).map((one) => relianceFrom(state, ctx, one)),
+    outside: outside.filter((one) => rowSeen(state, ctx, "outside", one)).map((one) => outsideFrom(state, ctx, one)),
     benchmarks: standing(state, ctx, "benchmark", norm, null).map((one) => benchmarkFrom(state, one)),
     commitments,
-    adoptionsRemoved: listRemoved(state, ctx, "adoption", norm),
-    impositionsRemoved: listRemoved(state, ctx, "imposition", norm),
+    adoptionsRemoved: removed("adoption"),
+    impositionsRemoved: removed("imposition"),
+    reliancesRemoved: removed("reliance"),
+    outsideRemoved: listRemoved(state, ctx, "outside", { of: norm, about: "other" }, () => outside),
     commitmentsRemoved,
   };
 }
@@ -403,6 +416,29 @@ export async function whomItBindsRun(
   if (!args.ok) return args;
   const norm = state.norm(ctx, args.value.norm);
   return norm === null ? refuse("norm_unknown") : accept(whomOf(state, ctx, norm.id));
+}
+
+/** What an office is recorded as outside of, and what the call is told went of it. */
+// canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:tnxf4b — The removal of cited material is never silent
+export async function outsideOfRun(
+  state: BindingState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<
+  { readonly outside: readonly C.Outside[]; readonly removed: readonly RemovedNote[] },
+  ArgumentsMalformed | EntityUnknown
+> {
+  const args = parseOutsideOf(given);
+  if (!args.ok) return args;
+  const body = state.body(ctx, args.value.body);
+  if (body === null) return refuse("entity_unknown");
+  const rows = heldOutside(state, null, state.isBody(body));
+  return accept({
+    outside: rows.filter((row) => rowSeen(state, ctx, "outside", row)).map((row) => outsideFrom(state, ctx, row)),
+    removed: listRemoved(state, ctx, "outside", { of: body, about: "party" }, () => rows),
+  });
 }
 
 /** The standing adoptions of a norm the call may see, each with the local days it may have started, for the layers'

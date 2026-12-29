@@ -1244,6 +1244,8 @@ export const ACTS = {
   record_norm_adoption: ["Record that this body adopted it", "It binds the body from that day."],
   record_norm_force: ["Say how binding these words are", "It holds from now on."],
   record_norm_imposition: ["Record that one rule requires another", "It is shown with both."],
+  record_norm_reliance: ["Record that this office relied on it", "It is listed with the policy."],
+  record_outside_norm: ["Record that this office is outside it", "It is listed with what the office is outside of."],
   record_norm_known_through: ["Say up to which day it was in force", "It is known to be in force up to that day."],
   set_aside_norms_proposal: ["Set aside", "The proposal is kept and never taken up."],
   withdraw_norm_binding: ["Withdraw this", "It stays readable, marked as withdrawn."],
