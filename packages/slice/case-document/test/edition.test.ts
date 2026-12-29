@@ -1039,6 +1039,10 @@ test("each document says what outside the team confirms it and what is lacking, 
   const both = { attestations: [...stamped.attestations, archive], selfAttested: null };
   const whole = section(editionOf(caseOf({ materials: [{ ...stamped, ...both } as Material] })), "materials");
   assert.ok(![neither, noTimestamp, noArchive, by].some((one) => whole.includes(one)));
+  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  const cut = { ...stamped, origin: null, cutFromServed: true } as Material;
+  const unsaved = section(editionOf(caseOf({ materials: [cut] })), "materials");
+  assert.ok(unsaved.includes(words["capture.cut_from_served"]) && unsaved.includes(noArchive));
   const released = section(editionOf(everyForm()), "materials");
   const [found, clean] = [
     words["release.found"].replace("{engine}", "scan-one").replace("{name}", "Doc.Macro-7"),

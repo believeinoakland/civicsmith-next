@@ -11,6 +11,7 @@ import type { Event } from "@civicsmith/substrate-time";
 import { called, type ScreenView, type View } from "@civicsmith/ui-shell";
 import { type Law, type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
 import { type Bundle, entityNamed, type Named, type Names, type Turned, type Words } from "./parts.ts";
+import type { ActsRead } from "./standard-acts.ts";
 import type { EventsRead } from "./timeline-page.ts";
 
 /** The places of the page where a passage, somebody, or another rule is chosen: one for each form. */
@@ -45,6 +46,8 @@ export type Memory = {
   readonly turnedProposals: Turned;
   readonly turnedTemporal: Turned;
   readonly turnedReferential: Turned;
+  /** The pages turned to of the acts set beside the rule. */
+  readonly turnedActs: Turned;
 };
 export const BEGUN: Memory = {
   source: { through: NOWHERE, adopt: NOWHERE, impose: NOWHERE, relate: NOWHERE, declare: NOWHERE },
@@ -64,6 +67,7 @@ export const BEGUN: Memory = {
   turnedProposals: [],
   turnedTemporal: [],
   turnedReferential: [],
+  turnedActs: [],
 };
 /** What the page remembers once a form was sent: nothing chosen or written for the next. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
@@ -98,6 +102,7 @@ export type Reads = {
   readonly versions?: Bundle<NormRead, { readonly all: readonly Norm[] }>;
   readonly inForce?: Bundle<InForceAnswer, Beside>;
   readonly events?: EventsRead;
+  readonly acts?: ActsRead;
   readonly zone?: string | null;
   readonly list?: Named<Page<Norm>>;
   /** What was proposed, with what each proposal names; and the projects of the member's that some may be made for. */

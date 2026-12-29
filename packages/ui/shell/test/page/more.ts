@@ -460,7 +460,22 @@ const leaving = defineScreen<Nothing, Nothing>({
 });
 const nameIn = (one: Reading<Made> | undefined): string => (one?.is === "read" ? one.value.name : String(one?.is));
 
+/** One that keeps something on the device, which a test does with its desk, as a panel would. */
+const keeping = defineScreen<Nothing, Nothing>({
+  ...usual,
+  id: "keeping",
+  at: ["app", "keeping"],
+  begins: ({ kept, window }) => {
+    const page = window as unknown as { kept: typeof kept; heard: number };
+    page.kept = kept;
+    page.heard = 0;
+    return kept?.heard(() => (page.heard += 1)) ?? (() => {});
+  },
+  draw: () => heading("screen.shell.path", "screen.shell.path"),
+});
+
 export const MORE: readonly AnyScreen[] = [
+  keeping,
   kit,
   handed,
   broughtBack,

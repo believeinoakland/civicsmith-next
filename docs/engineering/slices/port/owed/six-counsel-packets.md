@@ -9,10 +9,6 @@
 - `app/plane`: `startCounselPackets` after `startFilings`, with `registerBundleAction` from `actionOfPacket`, its feed of removals, `packetsResting` among `RESTING`, `THEORIES_WORK`, its readings and its rebuild.
 - `edge/words`: the acts of `slice/counsel-packets`, and its codes in a vocabulary of its own (`counsel-packets`), taken out of that of `slice/filings`.
 
-## Owed by others
-
-- `slice/assistant`, with `app/plane`, the tools: `proposeTheory` has the use `propose_for_filing`, as `proposeForFilings` has.
-
 ## Decided
 
 - `slice/counsel-packets`, contract: a deadline is counted from the act only where its time runs from the act (`starts` of the profile). One whose time runs from service, a filing or the day something became known is said with no day. Counted from the act, as the comment had it, a lawyer would read a wrong date as the law's (`zxxqde`, `3c0nw4`). *Tradeoff:* most of a profile's deadlines for a claim show no day.

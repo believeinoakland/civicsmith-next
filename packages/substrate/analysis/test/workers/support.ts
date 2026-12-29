@@ -40,6 +40,7 @@ import {
   type Op,
   type PackageOps,
   type ResolvedCaller,
+  type RunId,
   registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
@@ -92,7 +93,7 @@ import {
   registerHoldCheck,
   transact,
 } from "@civicsmith/kernel-store";
-import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/kernel-work";
+import { bindWorkPackage, createWork, type WorkHold } from "@civicsmith/kernel-work";
 import { CALENDAR_PACKAGE, registerLiveDeadlines, startCalendar } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import {
@@ -181,13 +182,11 @@ import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse"
 import { NORMS_FAMILY, startNormsFamily } from "@civicsmith/world-norms";
 import {
   ANALYSIS_PACKAGE,
-  ANALYSIS_WORK_KINDS,
   type Analysis,
   type AnalysisStart,
   occurrenceEvidence,
   registerAccountTest,
   registerHypothesisTest,
-  registerSuggestionsReader,
   type SheetEngine,
   startAnalysis,
 } from "../../contract.ts";
@@ -272,6 +271,16 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ada: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: "s-3" as SessionId },
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
+  /** The assistant in a run that Ann started over her project, by the caller of its other runs. */
+  inRun: {
+    caller: actor("ai-1"),
+    class: "assistant",
+    actsFor: actor("ann"),
+    session: null,
+    run: { id: "RUN-1" as RunId, context: { kind: "project", item: PROJECT_A } },
+  },
+  /** The assistant by another caller. */
+  another: { caller: actor("ai-2"), class: "assistant", actsFor: actor("ann"), session: null },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 
@@ -282,7 +291,9 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
   cy: { projects: [], skeleton: [], administers: false },
 };
 
-export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "sessionless" | "assistant" | "scheduler", CallContext>>;
+export type Contexts = Readonly<
+  Record<"ann" | "bo" | "ada" | "sessionless" | "assistant" | "inRun" | "another" | "scheduler", CallContext>
+>;
 
 // ---- the test layers ----
 
@@ -343,8 +354,6 @@ export type HeldCapture = {
 export type Fakes = {
   /** Ids the hypothesis test calls a hypothesis. */
   readonly hypotheses: Set<string>;
-  /** The members who switched the assistant's suggestions on; none until a case adds one. */
-  readonly suggesting: Set<string>;
   /** The captures the reader answers, by their address, each to a call that may see its document. */
   readonly captures: Map<string, HeldCapture>;
   /** Extents (as JSON) the passage reader says are past the last page of their document, which has one. */
@@ -402,13 +411,23 @@ export type Options = {
   readonly passageReader?: boolean;
   /** Leaves the hypothesis test unfilled. */
   readonly hypothesisTest?: boolean;
-  /** Leaves the reader of members' suggestions unfilled. */
-  readonly suggestionsReader?: boolean;
   /** The spreadsheet worker given, or none. */
   readonly sheets?: SheetEngine | null;
   /** Runs once analysis has started, before any call, with its start. */
   readonly before?: (analysis: Analysis, start: AnalysisStart) => void;
+  /** A package that stands on analysis, for its own tests: started with its holds once analysis has started. */
+  readonly above?: {
+    readonly of: PackageDeclaration<"meaning">;
+    readonly kinds: readonly unknown[];
+    readonly start: (holds: AboveHolds) => void;
+  };
 };
+
+/** What a package that stands on analysis is started with. */
+export type AboveHolds = Pick<
+  AnalysisStart,
+  "store" | "ops" | "record" | "scheduler" | "datasets" | "jurisdiction" | "captures" | "clock"
+> & { readonly work: WorkHold; readonly analysis: Analysis };
 
 /** Binds every package as the composition root would and starts analysis. */
 export async function world(state: DurableObjectState, options: Options = {}): Promise<World> {
@@ -604,7 +623,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   value(openNorms(norms));
   const fakes: Fakes = {
     hypotheses: new Set(),
-    suggesting: new Set(),
     captures: new Map(),
     missingPassages,
     untoldPassages,
@@ -685,7 +703,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     dimension: value(bindDimensionPackage(dimensions, ANALYSIS_PACKAGE)),
     record: value(bindRecordPackage(kernel, stores.meaning, ANALYSIS_PACKAGE, [])),
     scheduler: value(bindSchedulerPackage(scheduler, ANALYSIS_PACKAGE)),
-    work: value(bindWorkPackage(work, ANALYSIS_PACKAGE.name, ANALYSIS_WORK_KINDS as never)),
     datasets,
     money,
     norms,
@@ -699,9 +716,16 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   value(registerDatasetsHypothesisTest(datasets, isHypothesis));
   if (options.hypothesisTest !== false) value(registerHypothesisTest(analysis, isHypothesis));
   value(registerAccountTest(analysis, (id) => parseId(OBS, id).ok));
-  if (options.suggestionsReader !== false)
-    value(registerSuggestionsReader(analysis, (member) => fakes.suggesting.has(member)));
   options.before?.(analysis, start);
+  const { above } = options;
+  above?.start({
+    store: value(bindPackage(store, above.of)),
+    ops: value(bindOpsPackage(ops, above.of)),
+    record: value(bindRecordPackage(kernel, stores.meaning, above.of, [])),
+    scheduler: value(bindSchedulerPackage(scheduler, above.of)),
+    work: value(bindWorkPackage(work, above.of.name, above.kinds as never)),
+    ...{ datasets, analysis, jurisdiction: () => current, captures, clock },
+  });
   value(registerBindingResolver(money, bindingResolver(datasets)));
   value(registerKeptReader(money, (ctx) => (document) => keptFrom(ctx)(document)));
   value(registerRosterSource(organisations, "datasets", rosterSource(datasets)));
@@ -716,6 +740,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       tables: [],
       idKinds: [],
       dependsOn: [
+        ...(above === undefined ? [] : [above.of.name]),
         ANALYSIS_PACKAGE.name,
         DATASETS_PACKAGE.name,
         OBLIGATIONS_PACKAGE.name,
@@ -734,6 +759,8 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ada: value(await admitCaller(ops, "ada")),
     sessionless: value(await admitCaller(ops, "sessionless")),
     assistant: value(await admitCaller(ops, "assistant")),
+    inRun: value(await admitCaller(ops, "inRun")),
+    another: value(await admitCaller(ops, "another")),
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
   return {
@@ -1114,9 +1141,6 @@ export async function targetPolicy(
   });
 }
 
-/** A request id in the form `kernel/work` makes. */
-export const requestId = (n: number) => `work-${String(n).padStart(32, "0")}` as WorkRequestId;
-
 /** Attests an event from a dated fact of a document, restricted where asked, stating the day given; answers the
  *  attestation's id, the dated fact's and the document. */
 export async function attested(w: World, event: string, on: string, restricted = false) {
@@ -1221,19 +1245,6 @@ export async function occurrenceOf(w: World, obligation: string): Promise<string
   const [one, ...more] = read.occurrences;
   if (one === undefined || more.length > 0) assert.fail("the power derives one occurrence");
   return one.key;
-}
-
-/** Makes every marking of a proposal's uptake fail, as a storage failure would; answers what puts it right. */
-export function failUptakes(state: DurableObjectState): () => void {
-  const db = state.storage.sql;
-  const [table] = db
-    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%analysis%\\_proposal' ESCAPE '\\'")
-    .toArray();
-  if (table === undefined) assert.fail("no table of proposals is held");
-  db.exec(
-    `CREATE TRIGGER fail_uptakes BEFORE UPDATE ON "${table.name}" BEGIN SELECT RAISE(ABORT, 'uptakes fail'); END`,
-  );
-  return () => void db.exec("DROP TRIGGER fail_uptakes");
 }
 
 /** Takes from every calculation held what its evaluation read, as one made before that was kept has it. */

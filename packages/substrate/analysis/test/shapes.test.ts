@@ -29,16 +29,12 @@ const ops = {
   registerSourceKey,
   serve,
 };
-shapesSuite(ops, contract.ANALYSIS_PACKAGE, contract, {
-  request: `work-${"0".repeat(32)}`,
-  "open_analysis_proposals.after": `proposal-${"0".repeat(32)}`,
-});
+shapesSuite(ops, contract.ANALYSIS_PACKAGE, contract, {});
 
 // canon:mm1ddk — The assistant produces no figure from its own knowledge
 test("the assistant is told of no figure among the inputs of a recipe it proposes, since one is refused", () => {
-  const none = { columnRoles: [], figureLocales: [], lintKinds: [], standings: [], combinings: [], periodUnits: [] };
-  const uses = modelUses({ calculationKinds: ["count"], ...none });
-  const [proposing, trying] = [uses.propose_to_analysis, uses.trial_evaluation].map((one) => JSON.stringify(one?.args));
+  const uses = modelUses({ calculationKinds: ["count"], standings: [], combinings: [], periodUnits: [] });
+  const [proposing, trying] = [contract.RECIPE_SHAPE, uses.trial_evaluation?.args].map((one) => JSON.stringify(one));
   assert.match(trying ?? "", /"cites"/);
   assert.doesNotMatch(proposing ?? "", /"cites"/);
 });

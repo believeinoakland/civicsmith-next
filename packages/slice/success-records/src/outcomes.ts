@@ -14,6 +14,7 @@ import { actRefused, mayAct, readsProject, Showing } from "./eyes.ts";
 import { stillHeld } from "./held.ts";
 import { type Gathered, ownActsOf } from "./own-acts.ts";
 import { removedBeneath } from "./removed.ts";
+import { showedBy } from "./showed.ts";
 import { idOf, OUTCOME_MOVES, type OutcomeState, runIn, type State, tell } from "./state.ts";
 import { dayOf, ownActRefused, replacedBy, shownFor, successHeld, successSeen } from "./successes.ts";
 import { CARRIED } from "./tables.ts";
@@ -180,9 +181,10 @@ export function isShownNoMore(state: State, of: Subject): boolean {
 export function outcomeSeen(
   state: State,
   showing: Showing,
-  { of }: Carried,
+  one: Carried,
 ): { on: string; shownBy: readonly Evidence[] } | null {
   const { ctx } = showing;
+  const { of } = one;
   const { determinations, effects } = state.given;
   if (of.kind === "success") {
     const held = successHeld(state, of.id);
@@ -202,8 +204,10 @@ export function outcomeSeen(
     showing.withheld ||= cure.value.withheld;
     return { on: dayOf(state, cure.value.at), shownBy: [{ piece: cured.undone }] };
   }
-  // What shows a cure is what shows the later act that is one.
-  const by = determinationOf(determinations, ctx, cured.followed);
+  // What shows a cure is what shows the later act that is one, and of one that the evidence shows no more what showed it
+  // as the outcome was carried: another determination since may say otherwise by other papers.
+  const [shown = cured.followed] = showedBy(state, one).cured;
+  const by = determinationOf(determinations, ctx, shown);
   const shownBy = by.ok ? by.value.act.shownBy.map((piece) => ({ piece })) : [];
   showing.withheld ||= cure.value.withheld || !by.ok || by.value.withheld;
   return { on: dayOf(state, cure.value.at), shownBy };

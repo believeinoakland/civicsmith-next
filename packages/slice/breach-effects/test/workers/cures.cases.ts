@@ -226,6 +226,14 @@ export const Cases = casesObject({
       assert.deepEqual([await told("ann"), await told("bo")], [[["order_untold", false]], [["order_untold", true]]]);
       await governs(own?.id ?? "");
       assert.deepEqual([await told("ann"), await told("bo")], [[[null, false]], [[null, false]]]);
+      // And of one that stands by a day kept from him, though the one he sees is later.
+      const said = { testimony: { basis: "I was there.", date: day("2026-09-02") } };
+      const { attestations } = await w.done("ann", attest, { event: act, attestation: said } as never);
+      await governs(attestations.at(-1)?.id ?? "");
+      assert.deepEqual([await told("ann"), await told("bo")], [[["order_untold", false]], [["order_untold", false]]]);
+      await governs(await attested(w, act, "2026-06-03"));
+      assert.deepEqual([await told("ann"), await told("bo")], [[[null, false]], [[null, true]]]);
+      await governs(own?.id ?? "");
       const kept = await judged(w, { ...of, inPlaceOf: id }, "compliant");
       assert.deepEqual(
         [await now(kept), await restoredBy(w, kept)],

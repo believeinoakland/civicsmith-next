@@ -155,6 +155,7 @@ const main = (service: Service): Stated => ({
     KEYHOLDER: optional(program("keyholder", keyholderConfiguration.entrypoint)),
     KEYHOLDER_ADDRESS: optional(value("keyholder_address")),
     AI_TESTER: optional(program("ai-tester")),
+    AGENT: optional(program("agent")),
     AI: optional(ai),
     SEARCH_GATEWAY: optional(value("search_gateway")),
     FEDERATED_ACCOUNTS: optional(value("federated_accounts")),
@@ -289,10 +290,3 @@ export const statedFor = (service: Service): Readonly<Record<ProgramName, Stated
   main: main(service),
   ...members(service),
 });
-
-/** Bindings to an entrypoint whose program does not export it yet, since the package it calls has no code. Each is left
- *  out of a release until it is there, and is then bound with no change here. */
-export const AWAITED: readonly { readonly program: ProgramName; readonly binding: string }[] = [
-  // `slice/assistant` answers the desk.
-  { program: "agent", binding: agentConfiguration.desk },
-];

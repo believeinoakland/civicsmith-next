@@ -1,7 +1,7 @@
 // What the packages above ask at once: several norms as they are read, those held from a determination on, what one said as
 // it is named, the days an act may have been on, and what stands of each for the project.
 import { parsePortionPath } from "@civicsmith/found-passages";
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { joinTransaction, sql } from "@civicsmith/kernel-store";
 import { entityOf } from "@civicsmith/substrate-entities";
@@ -24,6 +24,7 @@ import {
 import { named } from "./named.ts";
 import { markOf, note } from "./noted.ts";
 import { eachNotedOf, notedOf } from "./noted-row.ts";
+import { onceHeld } from "./once.ts";
 import { outcomeOf, workingOf } from "./outcome.ts";
 import { bearingOnAny, normShown } from "./reading.ts";
 import { type Pair, pairNamed, pairNow, spellingsOf } from "./spelling.ts";
@@ -47,10 +48,13 @@ function namedOrHeld(state: State, ctx: CallContext, of: C.ActAndNorm): ReturnTy
 }
 export const normsRead: typeof C.normsRead = (handle, ctx, of) => {
   const state = State.of(handle).during(ctx);
-  return of.map((one): Outcome<C.NormRead, C.PairRefused, OffendingItems> => {
+  const shown = (one: C.ActAndNorm): Outcome<C.NormRead, C.PairRefused, OffendingItems> => {
     const read = namedOrHeld(state, ctx, one);
     return read.ok ? accept(normShown(state, read.value.eyes, read.value.pair)) : read;
-  });
+  };
+  // The packages above read the whole record's again and again for one page, and nothing is kept for that call.
+  if (ctx !== state.given.whole()) return of.map(shown);
+  return of.map((one) => onceHeld(state, `whole ${canonicalJson(one as unknown as JsonValue)}`, () => shown(one)));
 };
 /** A portion in its one spelling, `null` for the whole norm; one that isn't well formed is as it was given. */
 const pairFrom = (state: State, of: C.ActAndNorm): Pair => {
@@ -119,7 +123,7 @@ const isPairHeld = ({ given: { time, entities, norms, whole } }: State, of: C.Ac
   normOf(norms, whole(), of.norm as NormId).ok;
 export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
   const state = State.of(handle).during(within);
-  return of.map((one) => {
+  const held = (one: C.ActAndNorm): C.NormHeld | null => {
     if (!isPairHeld(state, one)) return null;
     const pair = pairFrom(state, one);
     const working = workingOf(state, within, pair);
@@ -130,7 +134,8 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
       toldToAll: tellsProject(state, pair.project, [pair.norm, ...bearingOnAny(working)]),
       mark: markOf(state, working),
     };
-  });
+  };
+  return of.map((one) => onceHeld(state, `norm ${canonicalJson(one as unknown as JsonValue)}`, () => held(one)));
 };
 
 /** It is read by the days that what may go gives of the act, in the zone of the list's place where the norm has a list, and

@@ -5,7 +5,7 @@ Unit 3b-4 of [`determinations-answers.md`](../../contracts/determinations-answer
 ## Met
 
 - From [`sm-b6-effects.md`](sm-b6-effects.md): `nxwtyatjb` (`v2vz12`) and `nytj0r2hv` (`c4q48b`).
-- From [`br-3b2.md`](br-3b2.md): the cases that had one act both broken and kept. From [`br-3b3.md`](br-3b3.md): `reads` and `wasBroken` are read, and `determined` of `DeterminationInLine` is gone. From `br-8a.md`: `thanksFor` answers `undone`.
+- From [`br-3b2.md`](br-3b2.md): the cases that had one act both broken and kept. From [`br-3b3.md`](br-3b3.md): `reads` is read, and `determined` of `DeterminationInLine` is gone. From `br-8a.md`: `thanksFor` answers `undone`.
 - From [`screens-answers.md`](../../contracts/screens-answers.md) §7, 5: `on` and `because` of a cure. From [`action-answers.md`](../../contracts/action-answers.md) §7: `breachEnded` over the norms it is asked about.
 
 ## Owed by others
@@ -18,8 +18,8 @@ Unit 3b-4 of [`determinations-answers.md`](../../contracts/determinations-answer
 
 - `slice/determinations` `CureShown` -> `slice/escalation`: unit 8b. It compiles: what settled a norm by undoing the act names no determination (`restoredBy.determination` is `null`), and its page doesn't tell the two kinds apart yet.
 - `slice/determinations` `CureShown` -> `slice/success-records`: unit 6c. A cure that is `undone` is carried into no case until then.
-- `slice/determinations` * -> none: `DeterminationInLine`, `determinationSight` and `EffectsOfBreach` are read by `slice/breach-effects` alone.
+- `slice/determinations` * -> none: `determinationSight` and `EffectsOfBreach` are read by `slice/breach-effects` alone, and `slice/escalation` reads `wasBroken` of `DeterminationInLine`, which stays.
 - `slice/breach-effects` * -> none: who calls `breachEnded`, `consequencesOf` and `outcomeStands` is brought into step here. `slice/escalation` gives the norms it pursues, and `slice/escalation`, `slice/filings` and `slice/success-records` take a harm only while `breachReads` is `not_followed`.
 - `slice/filings` * -> none: an account calls what a rule asks uncertain by how the rule reads, no longer by a row, and how many papers were removed since an act keeps nothing from anybody.
-- `slice/escalation` * -> none: a type is wider by `null`, which `ui/home` doesn't read.
-- `slice/success-records` * -> none: a comment.
+- `slice/escalation` * -> none: a type is wider by `null`, which `ui/home` doesn't read; and a norm that the last determination leaves out reads as the evidence has it for the act.
+- `slice/success-records` * -> none: a comment; and what a carried outcome rests on takes in what showed it, once the evidence shows it no more.

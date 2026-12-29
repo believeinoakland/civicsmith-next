@@ -19,6 +19,7 @@ import type {
   Unread,
 } from "../../contract.ts";
 import { HOMES } from "../adapters/index.ts";
+import { usedByRefusal } from "../adapters/refusals.ts";
 import { ownOf } from "../adapters/settings.ts";
 import { CALL_MINUTES } from "../bounds.ts";
 import { isFields, isText, parsed } from "../values.ts";
@@ -26,7 +27,7 @@ import type { AccountBinding } from "./accounts.ts";
 
 /** What came of a call: an answer, why there is none, or `null` where it broke off for no reason that is the account's.
  *  `reached` is whether the provider may have had it; `log` is the gateway's name for what it may have written of it;
- *  `used` is what was stated of its use where there is no answer. */
+ *  `used` is what is known of its use where there is no answer. */
 export type Sent = {
   readonly got: Answered | Unread | null;
   readonly reached: boolean;
@@ -232,7 +233,8 @@ export function sender(deps: SendDeps) {
       const body = await wholeText(response, over);
       if (body === null) return sent(null);
       headers.date = new Date(now()).toUTCString();
-      return sent(adapter.read({ by: "request", status, headers, body } satisfies Incoming, turns));
+      const got = adapter.read({ by: "request", status, headers, body } satisfies Incoming, turns);
+      return "what" in got ? { ...sent(got), used: usedByRefusal(got, status, parsed(body)) } : sent(got);
     } catch {
       return sent({ what: "down" });
     }

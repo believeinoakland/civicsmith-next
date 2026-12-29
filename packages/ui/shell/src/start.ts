@@ -30,6 +30,7 @@ import { ROOT, TIP_BOX } from "./page.ts";
 import { patch } from "./patch.ts";
 import {
   type Came,
+  type HeldAsk,
   held,
   onlyReads,
   opRef,
@@ -459,10 +460,23 @@ class Running {
   async #learn(name: string, ask: Ask<unknown>, failing?: unknown): Promise<void> {
     const asked = held(ask);
     onlyReads(asked, this.#offers);
-    const reading = readingOf(asked, await this.#program.ask(asked.request), this.#offers ?? new Map());
+    const reading = await this.#readOnce(asked);
     if (this.#ended || (reading.is !== "read" && failing === undefined)) return;
     this.#known.set(name, reading.is === "read" ? reading.value : failing);
     this.#redraw();
+  }
+
+  /** Asks something once, with whatever is asked of its answer. */
+  async #readOnce(asked: HeldAsk): Promise<Reading<unknown>> {
+    const came = await this.#program.ask(asked.request);
+    const offers = this.#offers ?? new Map();
+    const then: Ask<unknown>[] = [];
+    readingOf(asked, came, offers, (one) => {
+      then.push(one);
+      return { is: "waiting" };
+    });
+    const read = await Promise.all(then.map((one) => this.#readOnce(held(one))));
+    return readingOf(asked, came, offers, () => read.shift() ?? { is: "unreached" });
   }
 
   #forget(): void {
@@ -726,6 +740,7 @@ class Running {
   }
 
   #instance({ screen, address }: Opened): Instance {
+    let made: Instance | null = null;
     const at: Surroundings = {
       window: this.#window,
       now: () => this.#browser.now(),
@@ -739,6 +754,7 @@ class Running {
       choose: (some) => this.#choose(some),
       device: () => ({ own: this.#device.get("kind") === "own", left: this.#left }),
       team: () => calledOutside(this.#teamShown()),
+      isBefore: () => made !== null && this.#isBefore(made),
       sessionOver: () => void this.#over(),
       again: () => this.#askAgain(),
       acting: {
@@ -758,7 +774,25 @@ class Running {
         },
       },
     };
-    return new Instance(screen, address, at);
+    made = new Instance(screen, address, at);
+    return made;
+  }
+
+  #isBefore(instance: Instance): boolean {
+    if (this.#away !== null || this.#window.document.visibilityState !== "visible") return false;
+    return instance === this.#here || instance === this.#docked();
+  }
+  /** What stands in the dock now. */
+  #docked(): Instance | null {
+    if (this.#me === null) return null;
+    if (this.#guideShown && this.#panels.guide !== null) return this.#panels.guide;
+    return this.#assistantOpen && this.#servesAssistant ? this.#panels.assistant : null;
+  }
+  /** Whether the assistant is there for the member: an account serves them, and they are offered what its panel uses. */
+  // canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
+  get #servesAssistant(): boolean {
+    const uses = this.#parts.assistant?.uses ?? [];
+    return this.#known.get("assistant") === true && uses.every(({ name }) => this.#offers?.has(name) === true);
   }
 
   #open(): void {
@@ -1202,7 +1236,7 @@ class Running {
         const found = this.#map.landmark(mark);
         return found === null ? null : screenAddress(found.at);
       },
-      assistant: this.#known.get("assistant") === true ? { open: this.#assistantOpen } : null,
+      assistant: this.#servesAssistant ? { open: this.#assistantOpen } : null,
       panel,
       menuOpen: this.#menuOpen,
       askPace:
@@ -1298,7 +1332,8 @@ class Running {
   }
 
   #panel(): Panelled | null {
-    if (this.#me === null) return null;
+    const docked = this.#docked();
+    if (docked === null) return null;
     const drawn = (which: Panelled["which"], instance: Instance): Panelled => {
       const content = instance.draw(instance.view);
       const settled = (one: Content): Content => this.#settledIn(instance, one);
@@ -1306,10 +1341,7 @@ class Running {
       const { beside, body, foot } = content;
       return { which, beside: settled(beside), body: settled(body), foot: foot === null ? null : settled(foot) };
     };
-    if (this.#guideShown && this.#panels.guide !== null) return drawn("guide", this.#panels.guide);
-    if (this.#assistantOpen && this.#known.get("assistant") === true && this.#panels.assistant !== null)
-      return drawn("assistant", this.#panels.assistant);
-    return null;
+    return drawn(docked === this.#panels.guide ? "guide" : "assistant", docked);
   }
 
   // canon:ch7f9n — Can't open this

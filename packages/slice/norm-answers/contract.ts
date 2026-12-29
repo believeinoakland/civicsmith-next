@@ -687,8 +687,19 @@ export type NothingToLeaveOut = "nothing_to_leave_out";
  *  must hold, or, laid by nobody, one of a kind the question names. As `says_nothing`: what the question asks stands in
  *  it (`readLaid`, `standsIn`), or in an item that a look found. As `another_act`: it attests the event, and nobody
  *  laid it, or it was laid as of one act alone. It is laid, or laid anew as what it is; an attestation that is of
- *  another event is split off first. */
+ *  another event is split off first. Its `reason` is a `FoundThere`. */
 export type ReadsThere = "reads_there";
+/** What the copy found where it refuses with `reads_there`. `holds_words_of_kind`: the document, with the `words`,
+ *  and `read_by` `machine` where a machine alone read any of them there.
+ *  `every_paper_is_of_its_kind`: of a look, each holds those of its kind. `says_what_is_asked`: the document, with the
+ *  first `words` and the `page` or `para` they stand at, where that can be told, and `read_by` `machine` where a machine alone
+ *  read them there. `search_found_it`: the same of the paper that names the act by the
+ *  look's own terms; where only another look's terms find it, no paper is named to anybody, since these may be of a document
+ *  that the call may not see. `shows_the_act`: the document, which attests the event. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export type FoundThere =
+  "holds_words_of_kind" | "every_paper_is_of_its_kind" | "says_what_is_asked" | "search_found_it" | "shows_the_act";
 /** Words of a member's own say that an office or an official violated, broke or failed to follow a rule, or that they
  *  followed one (`accusingUnlessGiven` of `found/rule-questions`); the refusal names them. A quotation may say so only
  *  where its words stand in a piece that the same act names, but for a member's own account. The member's words state what happened, or place Civicsmith's
@@ -843,7 +854,7 @@ export const stoodFor: (
  *  member's word before what the copy found. Within the team one that was removed for good since is told too, by its id. No
  *  member's words are in it but those on what was left out and on what a sum is (`SumBeside.said` in `from`, `null` where
  *  they were removed for good or are kept from the call), each a member's word and no finding. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 // canon:2gfktb — The same recipe over the same inputs gives the same result
 export type NormStatement = {
   readonly event: EventId;

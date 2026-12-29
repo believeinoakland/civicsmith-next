@@ -28,6 +28,7 @@ import { attestedBy } from "./act-told.ts";
 import { countsIn, isHeld } from "./held.ts";
 import { type Carried, evidenceOf } from "./outcomes.ts";
 import { isPiece } from "./said.ts";
+import { showedBy } from "./showed.ts";
 import type { State } from "./state.ts";
 import { zoneOf } from "./successes.ts";
 import { wordsGone, writtenIn } from "./words.ts";
@@ -283,7 +284,8 @@ export function determinationRests(state: State, project: Id<string> | null, id:
     shownBy(cause?.shownBy ?? []),
   ]);
 }
-/** What an outcome carried rests on: what shows it, and the determinations it is of. How large a harm was, and whom it
+/** What an outcome carried rests on: what shows it, and the determinations it is of, or once their norms read otherwise
+ *  those that may have shown it (`showedBy`). How large a harm was, and whom it
  *  reached, no case says, so that is not among it. */
 export function outcomeRests(state: State, project: Id<string>, one: Carried | null): readonly RestedOn[] | null {
   if (one === null || one.project !== project) return null;
@@ -294,6 +296,7 @@ export function outcomeRests(state: State, project: Id<string>, one: Carried | n
   // A sentence may repeat what the success itself said, which the outcome's own words leave standing.
   if (kind === "success")
     return together([wordsGone(state, id) ? [{ removed: true }] : [], shownBy(evidenceOf(state, id))]);
+  const showed = showedBy(state, one);
   if (kind === "addressed") {
     const part = consequenceOf(effects, whole(), id);
     const said = part.ok ? part.value.addressed.find(({ why }) => why.act === statement) : undefined;
@@ -301,17 +304,16 @@ export function outcomeRests(state: State, project: Id<string>, one: Carried | n
     return together([
       removedOf([part.value.affected, part.value.measure, part.value.extent, said]),
       shownBy(said.shownBy),
-      determinationRests(state, project, part.value.determination),
+      ...showed.breach.map((by) => determinationRests(state, project, by)),
     ]);
   }
   const cure = cureOf(effects, whole(), id);
   if (!cure.ok) return null;
-  // What cured a breach may have been found in another project. Where a later judgment finds otherwise the cure stands no
-  // more, and what shows the outcome is still what the last to find it showed.
   const { by } = cure.value;
   return together([
     removedOf(cure.value),
-    determinationRests(state, project, cure.value.breach),
-    "undone" in by ? papers(by.undone) : determinationRests(state, null, by.followed),
+    ...showed.breach.map((id) => determinationRests(state, project, id)),
+    // What cured a breach may have been found in another project.
+    ...("undone" in by ? [papers(by.undone)] : showed.cured.map((id) => determinationRests(state, null, id))),
   ]);
 }

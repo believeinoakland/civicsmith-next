@@ -691,6 +691,7 @@ function forKind(view: TensionView, one: Candidate): View | null {
       return field({
         name: "obligation",
         label: "screen.contradiction.which-obligation",
+        help: "screen.contradiction.which-obligation-help",
         takes: { one: WHICH },
         choices: "plain",
       });

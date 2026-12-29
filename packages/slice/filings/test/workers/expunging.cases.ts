@@ -17,11 +17,11 @@ import {
   reviewTemplate,
   writeTemplate,
 } from "@civicsmith/slice-filing-templates";
-import { holdEvent } from "@civicsmith/substrate-time";
+import { addParticipant, holdEvent, readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DAY, DUES, id, START, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
-import { bring, limit, withholdingOf } from "@civicsmith/world/intake-capture";
+import { bring, withholdingOf } from "@civicsmith/world/intake-capture";
 import { passage } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
@@ -851,13 +851,13 @@ export const Cases = casesObject({
       const { asked } = await findingOf(w);
       const paper = await bring(w, PASSAGE);
       const shown = await passage(w, paper.document, 0);
-      const resting = async (event: string, by = shown) => {
+      const resting = async (event: string) => {
         const determination = await judged(
           w,
           { event, office, rule, shownBy: [shown], findings: [asked] },
           "noncompliant",
         );
-        // What the breach did, by the same paper where no other is given.
+        // What the breach did, by the same paper.
         await w.done("ann", recordConsequence, {
           determination,
           states: {
@@ -869,7 +869,7 @@ export const Cases = casesObject({
               least: "10",
               most: "20",
               how: words("By the list."),
-              restsOn: [{ piece: by }],
+              restsOn: [{ piece: shown }],
             },
           },
         });
@@ -879,10 +879,14 @@ export const Cases = casesObject({
         return (await prepare(w, action, broke, { marks })).text;
       };
       const all = await resting(event);
-      // What this one did rests on a paper given in confidence, which bo isn't shown.
-      const list = await bring(w, "Between ten and twenty held a berth.");
-      await limit(w, list.document, [DUES]);
-      const part = await resting((await meetingIn(w, "2026-05-01", [DUES])).event, await passage(w, list.document, 0));
+      // Who took part in this one is known from a paper given in confidence, which bo isn't shown.
+      const { event: other } = await meetingIn(w, "2026-05-01", [DUES]);
+      const [attested] = (await w.done("ann", readEvent, { event: other })).attestations;
+      await w.done("ann", addParticipant, {
+        ...{ event: other, entity: await entity(w, "person", "Jane Doe"), role: "decider", vote: null },
+        attestation: attested?.id ?? assert.fail("an event with no attestation"),
+      });
+      const part = await resting(other);
 
       await w.done("ann", expungeDocument, { document: paper.document, ground: UNLAWFUL, reason: "It names a child." });
       await w.purge(paper.document);

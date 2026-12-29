@@ -14,7 +14,6 @@ import type {
   RecomputeStatus,
   Staled,
   StalePosition,
-  SuggestionsReader,
 } from "../contract.ts";
 import {
   calculationRemovedRun,
@@ -38,13 +37,6 @@ export function registerAccountTest(analysis: Analysis, test: (id: Id<string>) =
   const state = AnalysisState.of(analysis);
   if (state.served || state.account !== null) return refuse("slot_closed");
   state.account = test;
-  return accept(true);
-}
-
-export function registerSuggestionsReader(analysis: Analysis, reader: SuggestionsReader): Outcome<true, SlotClosed> {
-  const state = AnalysisState.of(analysis);
-  if (state.served || state.suggestions !== null) return refuse("slot_closed");
-  state.suggestions = reader;
   return accept(true);
 }
 

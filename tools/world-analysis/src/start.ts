@@ -13,7 +13,6 @@ import type { WorkHold, WorkKind } from "@civicsmith/kernel-work";
 import {
   ANALYSIS_PACKAGE,
   ANALYSIS_READINGS,
-  ANALYSIS_WORK_KINDS,
   type Analysis,
   registerHypothesisTest,
   type SheetEngine,
@@ -42,8 +41,8 @@ export type OfTheFamily = PackageDeclaration<MeaningScope>;
 type Bundles = readonly BundleType[];
 type Kinds = readonly WorkKind<JsonValue, JsonValue>[];
 
-/** What a world gives. The first four make a package's own holds by its declaration, and each is asked at most once for
- *  each package. `entities`, `organisations` and `contribute` are asked for no more: worlds that still give them drop
+/** What a world gives. The first three make a package's own holds by its declaration, and each is asked at most once for
+ *  each package. `workOf`, `entities`, `organisations` and `contribute` are asked for no more: worlds that still give them drop
  *  them at their next change. */
 export type AnalysisFamilyGiven = {
   readonly holds: (of: OfTheFamily) => {
@@ -53,7 +52,7 @@ export type AnalysisFamilyGiven = {
   };
   readonly recordOf: (of: OfTheFamily, bundles: Bundles) => RecordHold;
   readonly dimensionOf: (of: OfTheFamily) => DimensionHold;
-  readonly workOf: (of: OfTheFamily, kinds: Kinds) => WorkHold;
+  readonly workOf?: (of: OfTheFamily, kinds: Kinds) => WorkHold;
   readonly entities?: Entities;
   readonly time: Time;
   readonly money: Money;
@@ -75,7 +74,7 @@ export type AnalysisFamilyGiven = {
 export type AnalysisFamily = { readonly datasets: Datasets; readonly analysis: Analysis };
 
 const DATASETS = { of: DATASETS_PACKAGE, bundles: [], kinds: [] };
-const ANALYSIS = { of: ANALYSIS_PACKAGE, bundles: [], kinds: ANALYSIS_WORK_KINDS };
+const ANALYSIS = { of: ANALYSIS_PACKAGE, bundles: [], kinds: [] };
 
 /** What a start made; a refusal ends the test and shows itself whole. */
 function made<T>(started: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string }): T {
@@ -110,7 +109,6 @@ export function startAnalysisFamily(given: AnalysisFamilyGiven): AnalysisFamily 
       ...given.holds(ANALYSIS.of),
       record: given.recordOf(ANALYSIS.of, ANALYSIS.bundles),
       dimension: given.dimensionOf(ANALYSIS.of),
-      work: given.workOf(ANALYSIS.of, ANALYSIS.kinds),
       datasets,
       time,
       money,

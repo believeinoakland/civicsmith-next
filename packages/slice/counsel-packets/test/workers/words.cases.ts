@@ -207,8 +207,10 @@ export const Cases = casesObject({
     await w.done("ann", expungeFromPackets, { what: [{ act: other.why.act }], ground, reason: "It may not be held." });
     const before = packetsExpungedUnderHold(packetsOf(w), null, 10);
     const taken = takeCopy(store as never, state, w.store, "ann");
+    await state.storage.sync();
     await state.storage.deleteAll();
     w = world(state, env);
+    await state.storage.sync();
     putBack(store as never, w.store, "ann", taken);
     w.here.hold = true;
     assert.equal(rebuilt(counselPacketsRebuild(packetsOf(w))), 1);
@@ -314,12 +316,13 @@ export const Cases = casesObject({
     w.here.hold = false;
     const told = "what_leaves_cannot_be_revoked";
     const done: string[] = [];
+    await state.storage.sync();
     const [{ text }] = await Promise.all([
       w
-        .done("bo", exportPacket, { packet, version: 1, credit: { level: "team" }, told })
+        .atOnce("bo", exportPacket, { packet, version: 1, credit: { level: "team" }, told })
         .finally(() => done.push("the file")),
       w
-        .done("ann", expungeFromPackets, {
+        .atOnce("ann", expungeFromPackets, {
           ...{ what: [{ act: why.act }], ground: { ground: "confidential" }, reason: "It names somebody." },
         })
         .finally(() => done.push("the expunging")),

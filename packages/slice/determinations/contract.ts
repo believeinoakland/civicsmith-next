@@ -771,8 +771,8 @@ export type Standing =
  *  ended stands no more: `breach_reads_otherwise`, the norm doesn't read `not_followed` of the breach; `act_reads_otherwise`,
  *  it doesn't read `followed` of the later act; `document_gone`, the passage can't be read now; `not_the_office`, the
  *  record doesn't tell any more that the document is the office's own; or `order_untold`, the dates don't leave it after
- *  the breach any more, or the two acts were found to be one; and is `null` for any other. `withheld`, whether the norm is withheld, with its portion,
- *  or a date by which the order is told no more.
+ *  the breach any more, or the two acts were found to be one; and is `null` for any other. `withheld`, whether
+ *  the norm is withheld, with its portion, or a date without which the order of the two reads otherwise.
  *
  *  A cure is as none to a call that may not see what cured it: the determination of the later act, or the document. One is
  *  left out whole too where something of how the norm of either act reads, or once read, is withheld from the call
@@ -815,12 +815,17 @@ export type DeterminationListed = {
   readonly at: Instant;
 };
 /** A passage that the comparison it drew on proposed for a question of a norm, that nobody has laid there yet and whose
- *  documents the call sees. */
+ *  documents the call sees. `drafted` is the mark `lay` takes with it, `null` where a member made the comparison. Whoever lays it with
+ *  another kind, day, count or mark sends it as `edited`; another passage is not what was found, and is laid with `null`.
+ *  One that was laid with its mark, however changed, is told no more. */
+// canon:n6hchy — Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export type FoundToLay = {
   readonly norm: NormId;
   readonly portion: PortionPath | null;
   readonly question: string;
   readonly lays: LaidAsked;
+  readonly drafted: DraftMark | null;
 };
 /** A determination as it is held: `cause` is `null` where none is established, and while no norm reads `not_followed` to the call,
  *  `withheld` telling where one may that is withheld from it; `causesSaid`, the acts that said a cause or took one back,
@@ -1191,7 +1196,7 @@ export const determinationsOnFindings: (
 export type StatementMark = Branded<string, "StatementMark">;
 /** Civicsmith's own statement of one norm of a determination, to be placed whole: what `slice/norm-answers` gives, of which
  *  determination, when, and its mark. Its text is `civicsmithSays` of `slice/case-facts`, and nobody else's. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 export type Statement = NormStatement & {
   readonly determination: DeterminationId;
   readonly at: Instant;
@@ -1230,7 +1235,7 @@ export type BreachStands =
 /** Takes the handle and a determination, and returns whether it states now that the office didn't follow a norm, or
  *  `null` for none such; `within` is the call in which it is asked (rule: asked once). Internal: it applies no sight, for a
  *  package whose own record rests on it. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 // canon:7bv7sp — An escalation is opened by a member, never the machine, and is refused without a live noncompliant determination
 export const breachStands: (
   determinations: Determinations,
@@ -1379,12 +1384,12 @@ export const registerBreachEffects: (
   effects: EffectsOfBreach,
 ) => Outcome<true, EffectsRegistered> = beneath.registerBreachEffects;
 
-/** One determination of a line, with how each norm reads now for the project, whatever the determination stands
- *  (`normsHeld`). */
+/** One determination of a line. Of each norm: how it reads now for the project, whatever the determination stands, and
+ *  whether it reads or ever read that it was not followed, before its history tells it (`normsHeld`). */
 export type DeterminationInLine = Pick<DeterminationListed, "determination" | "project"> & {
   readonly event: EventId;
   readonly office: EntityId;
-  readonly norms: readonly Pick<NormShown, "norm" | "portion" | "reads">[];
+  readonly norms: readonly (Pick<NormShown, "norm" | "portion" | "reads"> & { readonly wasBroken: boolean })[];
 };
 /** Takes the handle and a determination, and returns its line, the oldest first (rule: a line), or none for no such.
  *  Internal: it applies no sight. */

@@ -21,7 +21,6 @@ import { releasePolicy } from "@civicsmith/substrate-policies";
 import { addParticipant, eventsOutside } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
-  acceptAnalysisProposal,
   acceptCalculation,
   addWorkbook,
   analysesResting,
@@ -33,8 +32,6 @@ import {
   createCalculation,
   gradeFactsOf,
   noteLint,
-  openAnalysisProposals,
-  proposeToAnalysis,
   readCalculation,
   readWorkbook,
   staleSince,
@@ -62,7 +59,6 @@ import {
   payment,
   RULE,
   refusedWith,
-  requestId,
   spreadsheet,
   statedEvent,
   table,
@@ -627,7 +623,6 @@ export const Cases = casesObject({
   "what was computed over an expunged document is gone, by whatever way it rested on it, and its question and acts stay":
     async (s) => {
       const w = await world(s);
-      w.fakes.suggesting.add("ann");
       const rows = (name: string) => {
         const { sql } = s.storage;
         const [table] = sql
@@ -640,7 +635,7 @@ export const Cases = casesObject({
         later(w, 1);
         await fireOnce(w);
       };
-      /** What of these is still held of a calculation, or of a proposal. */
+      /** What of these is still held of a calculation. */
       const left = (id: string) =>
         ["computed_row", "held_json", "workbook"].filter((name) => JSON.stringify(rows(name)).includes(id));
       const inDocument = captured(w);
@@ -676,9 +671,6 @@ export const Cases = casesObject({
       const { kind, sheet, cell } = found;
       await wrote(w, noteLint, { calculation: book.calculation, kind, sheet, cell, note: "Typed so." });
       const read = await held(w, 1);
-      const types = { table: read.key, columns: COLUMNS };
-      const propose = (proposal: unknown) => act(w, proposeToAnalysis, { request: requestId(1), proposal } as never);
-      value(await propose({ types }));
       const bound = { calculation: book.calculation, sheet: "Moorings", range: "A1" };
       const binding = await wrote(w, bindWorkbookInput, { ...bound, source: { table: read.key, range: "A2" } });
 
@@ -692,10 +684,8 @@ export const Cases = casesObject({
       assert.deepEqual([stays?.question, stays?.author, stays?.result_key], ["How many?", "ann", ""]);
       assert.equal(rows("calc_evidence").length, 1);
 
-      // A table goes from what was computed over it or proposed of it, a workbook that it was bound to with it.
-      assert.equal(rows("%proposal").length, 1);
+      // A table goes from what was computed over it, a workbook that it was bound to with it.
       await expunged(read.document);
-      assert.equal(rows("%proposal").length, 0);
       assert.deepEqual(left(book.calculation), ["workbook"]);
       const went = value(staleSince(w.analysis, w.ctx.ann, null, 100)).items;
       assert.equal(went.find(({ calculation }) => calculation === book.calculation)?.input, binding.id);
@@ -836,7 +826,6 @@ export const Cases = casesObject({
   "what was made of a letter's file that gave way is shown to nobody from then on, is told of once and goes once no hold keeps it, while what is made of the copy stands":
     async (s) => {
       const w = await world(s);
-      w.fakes.suggesting.add("ann");
       const rows = (name: string) =>
         s.storage.sql.exec(`SELECT * FROM "meaning__substrate_analysis__${name}"`).toArray();
       const gone = async (ground: "confidential" | "unlawful_to_hold") => {
@@ -896,16 +885,11 @@ export const Cases = casesObject({
       });
       const occurrence = await occurrenceOf(w, obligation);
       const measured = await counted(w, { table: outside.key }, { evidenceOf: [{ obligation, occurrence }] });
-      const extent = { sheet: "Moorings", range: null };
-      const structure = { capture: sheet, extent, header: ["n"] };
-      value(await act(w, proposeToAnalysis, { request: requestId(1), proposal: { structure } } as never));
 
       const seen = async (ids: readonly string[]) => {
         const read = await Promise.all(ids.map((calculation) => act(w, readCalculation, { calculation })));
         return read.filter((one) => one.ok).length;
       };
-      const proposed = async () =>
-        (await looked(w, openAnalysisProposals, { request: null, after: null, limit: 10 })).items.length;
       const told = (ctx: typeof w.ctx.ann) =>
         value(staleSince(w.analysis, ctx, null, 100))
           .items.map(({ calculation, input }) => [calculation as string, input])
@@ -924,7 +908,7 @@ export const Cases = casesObject({
         assert.deepEqual((await fireOnce(w)).threw, []);
       };
       const of = (...some: readonly ReadonlyMap<string, string>[]) => some.flatMap((one) => [...one]).toSorted();
-      assert.deepEqual([await seen(made), await proposed(), await evidence()], [made.length, 1, 1]);
+      assert.deepEqual([await seen(made), await evidence()], [made.length, 1]);
       assert.ok(resting(w, outside.document)?.includes(mixed as Id<string>));
 
       // Both give way, and a hold keeps what was made of them.
@@ -934,7 +918,7 @@ export const Cases = casesObject({
       const second = await givesWay(w, enclosed, follows, file(2));
       w.litigation.stands = true;
       const isHidden = async () => {
-        assert.deepEqual([await seen(made), await proposed(), await evidence()], [0, 0, 0]);
+        assert.deepEqual([await seen(made), await evidence()], [0, 0]);
         assert.ok(!resting(w, outside.document)?.includes(mixed as Id<string>));
       };
       await isHidden();
@@ -961,7 +945,7 @@ export const Cases = casesObject({
       w.litigation.stands = false;
       later(w, 24 * 60);
       await fired();
-      assert.deepEqual([rows("gave_way"), rows("proposal")], [[], []]);
+      assert.deepEqual(rows("gave_way"), []);
       assert.equal(await seen([anew, again, measured]), 3);
       const holders = new Set(rows("held_json").map(({ holder }) => String(holder).split(" ")[0]));
       assert.deepEqual([made.filter((id) => holders.has(id)), holders.has(anew), holders.has(again)], [[], true, true]);
@@ -1149,68 +1133,11 @@ export const Cases = casesObject({
       assert.ok(!JSON.stringify(kept).includes("went"), "no note is kept");
     },
 
-  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-  "a figure of a letter that a member put in the place of what was proposed goes with the letter's file, and one of the copy stays":
-    async (s) => {
-      const w = await world(s);
-      w.fakes.suggesting.add("ann");
-      const table = await held(w, 1);
-      const letter = captured(w);
-      const asked = {
-        ...{ question: "How many?", kind: "count", period: YEAR },
-        terms: { counts: "requests", population: null, definition: null, measuresOn: null },
-      };
-      const counts = {
-        inputs: [{ name: "n", ref: { table: table.key } }],
-        recipe: {
-          ...{ method: "bio-calc/1", inputs: [{ name: "n", kind: "table" }], output: "t" },
-          steps: [{ as: "t", op: "count", from: "n" }],
-        },
-      };
-      const takesUp = async (n: number, value: string) => {
-        const proposed = { request: requestId(n), proposal: { recipe: { ...asked, ...counts } } };
-        const { proposal } = await looked(w, proposeToAnalysis, proposed as never, w.ctx.assistant);
-        const read = { figure: { value, sign: "+", precision: "exact" }, cites: page(letter) };
-        const instead = {
-          ...{ ...asked, kind: "difference", inputs: [{ name: "n", ref: read }] },
-          recipe: {
-            ...{ method: "bio-calc/1", inputs: [{ name: "n", kind: "figure" }], output: "t" },
-            steps: [{ as: "t", op: "difference", a: "n", b: "n" }],
-          },
-        };
-        const taken = { uptake: "edited", content: { recipe: instead } };
-        await wrote(w, acceptAnalysisProposal, { proposal, taken, reason: "It is so." } as never);
-        return proposal as string;
-      };
-      const uptakes = () =>
-        s.storage.sql
-          .exec("SELECT holder, run FROM meaning__substrate_analysis__held_json WHERE holder LIKE '% uptake'")
-          .toArray()
-          .map(({ holder, run }) => [holder, /4217|5317/u.exec(String(run))?.[0] ?? null]);
-      const old = await takesUp(1, "4217");
-      later(w, 1);
-      const other = captured(w);
-      await expungeDocument(w, other, { ground: "unlawful_to_hold" });
-      await givesWay(w, letter, other, "the letter without a passage");
-      later(w, 1);
-      const anew = await takesUp(2, "5317");
-      assert.deepEqual((await fireOnce(w)).threw, []);
-      assert.deepEqual(
-        new Map(uptakes() as [string, string | null][]),
-        new Map([
-          [`${old} uptake`, null],
-          [`${anew} uptake`, "5317"],
-        ]),
-      );
-    },
-
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
   // canon:2fvj3r — Expunging
   "no key of an expunged table stays anywhere, and the same table declared again is told of nothing that rested on it":
     async (s) => {
       const w = await world(s);
-      w.fakes.suggesting.add("ann");
       const holding = (word: string) =>
         s.storage.sql
           .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf%' ESCAPE '\\'")
@@ -1219,14 +1146,6 @@ export const Cases = casesObject({
           .filter((name) => JSON.stringify(s.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(word));
       const read = await held(w, 1);
       const over = await counted(w, { table: read.key });
-      const types = { table: read.key, columns: [column("office"), column("closed", "boolean")] };
-      const asked = { request: requestId(1), proposal: { types } };
-      const { proposal } = value(await act(w, proposeToAnalysis, asked as never));
-      const { made } = await wrote(w, acceptAnalysisProposal, {
-        proposal,
-        taken: { uptake: "as_proposed" },
-        reason: "They are yes or no.",
-      } as never);
       const drawn = await wrote(w, recordDraw, { set: read.key, n: 1, seed: "s", question: "Was it?", focus: null });
       const visit = { draw: drawn.key, item: drawn.sample[0], testimony: account(w, "ann"), finding: "yes" };
       assert.equal((await wrote(w, recordVisit, { ...visit, exhibits: [], observedAt: null })).item, drawn.sample[0]);
@@ -1242,7 +1161,7 @@ export const Cases = casesObject({
       assert.ok(holding(read.key).length > 0);
 
       await expunged(read.document);
-      for (const key of [read.key, String(made)]) assert.deepEqual(holding(key), []);
+      assert.deepEqual(holding(read.key), []);
       assert.deepEqual([sources(read.key), sources(standIn)], [[], [read.document]]);
 
       const back = await held(w, 1);
