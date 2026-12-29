@@ -1,0 +1,7 @@
+n0yz9zkd6  requirement  7kx8wp  A compliant determination is recorded with the same care as a noncompliant one, and may start a plan  (open)
+  change cq048r35g: Harvest map §6 item 1158 (Bob, 29 December 2026, in chat, on qn1ryajyy): a case may describe a law's ambiguity and suggest that an office isn't following its spirit, which is technically not breaking the rule. The form, the limits and what a list does with such words are the session's readings, for him to overturn.
+    body before:
+      That a norm was followed is stated and kept with the same care as that it wasn't, and may start a plan. So a list that can show that its part of a norm wasn't followed can also show that it was.
+    body now:
+      That a norm was followed is stated and kept with the same care as that it wasn't, and may start a plan. So a list that can show that its part of a norm wasn't followed can also show that it was. Words that the law gives no measure for don't keep it from that: the list names them as not looked at, beside what can be checked.
+  cited at: packages/slice/breach-effects/test/workers/lists.cases.ts (Cases.determinations are listed by what they name, as far as the caller sees it)

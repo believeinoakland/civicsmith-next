@@ -1,0 +1,85 @@
+nmch2mazq  requirement  7tkt9r  That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to  (open)
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+  change cs14rvw4q: Harvest map §6 item 1107 (Bob, 27 December 2026, "option 2" on qkq4hb6d3), folded as c80t6n0wa: in a letter or a filing Civicsmith's statement needs a case that states it. The entry on where the statement may stand says so in the same words. With item 1095, by which a case states it only if its owners choose.
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+  change cehy99szx: Harvest map §6 item 1127 (Bob, 29 December 2026, his own words in the viewer, on q0z6b04kq): the evidence for and against a determination, proposed or agreed to by a member, is evidence of Civicsmith's record and of the project the case is published from; Civicsmith is whole without an Assistant, and an AI only helps. How it is read, that an agreed one may leave the team and that a member may draw one up by hand, is the session's, for him to overturn. An escalation isn't settled by it.
+    title before:
+      That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+    title now:
+      That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+    body before:
+      A letter, a filing, a case or a counsel packet says that a norm was not followed only in Civicsmith's own statement of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. Around it stand facts and what is asked for. It is so for an urgent letter too. A case may say it too in Civicsmith's own count of how often a policy was followed, made of the outcomes it states.
+    body now:
+      A letter, a filing, a case or a counsel packet says that a norm was not followed in one of two forms only:
+      
+      - **Civicsmith's own statement** of what the evidence shows, taken whole from a live noncompliant determination and marked as Civicsmith's. The part of the norm it speaks of, and what wasn't looked at, are in it and never cut from it.
+      - **A proposed determination that a member has agreed to,** where the fixed steps can't tell whether the norm was followed. It stands whole, with all the evidence for and against it, marked as a proposed reading that a member agreed to and never as Civicsmith's statement.
+      
+      Around either stand facts and what is asked for. In a letter or a filing either stands only where a case states it, of the same act, the same norm and the same part of it. An urgent letter waits for that too, and until then gives the facts and what is asked for. Whether a case says it at all is its owners' choice. A case may say it too in Civicsmith's own count of how often a policy was followed, made of the outcomes it states.
+  cited at: packages/slice/determinations/contract.ts (Statement), packages/slice/determinations/contract.ts ((file)), packages/slice/determinations/src/called.ts (saysOf), packages/slice/determinations/src/stating.ts ((file)), packages/slice/determinations/test/workers/evidence.cases.ts (Cases.determinations of one act read alike, and each is told once of what was laid)
+
+nbewb9am4  requirement  dwfzth  An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    title before:
+      An AI's comparison of an act against a norm never yields a breach, a verdict or a determination
+    title now:
+      An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal
+    body before:
+      An AI's comparison of an act against a norm never yields "breach", "within powers", a verdict or a determination. A proposal cannot determine. What Civicsmith states in a determination is no such comparison: it follows by fixed steps from answers that rest on captured documents and that members have taken up.
+    body now:
+      An AI's comparison of an act against a norm settles nothing. That the act broke the norm, or followed it, an AI may say only as a proposed determination, with all the evidence for and against, and it counts for nothing until a member explicitly agrees. What Civicsmith states in a determination is no such proposal: it follows by fixed steps from answers that rest on captured documents and that members have taken up.
+  cited at: packages/slice/determinations/contract.ts (ComparisonProposal), packages/slice/determinations/contract.ts ((file)), packages/slice/determinations/src/comparing.ts ((file)), packages/slice/determinations/src/comparisons.ts (comparisonRead), packages/slice/determinations/test/workers/evidence.cases.ts (Cases.what a comparison found is told until it is laid, and decides nothing)
+
+nsf5b1t4j  requirement  s4een1  Wherever Civicsmith names a government act, it says exactly which one it is  (open)
+  change c9fd1xbjx: Harvest map §6 item 1157 (Bob, 29 December 2026, in chat, on qy34mxaqn): a case speaks to exactly which act it refers to. How that is said, where a case waits for it, and how two cases are known to be of the same act are the session's readings, for him to overturn.
+  new entry:
+    title:
+      Wherever Civicsmith names a government act, it says exactly which one it is
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      A reader, and another team, must be able to tell which act was judged.
+    body:
+      Wherever Civicsmith names a government act, in a case, a letter or a filing, or on a team's page, it says exactly which act it is. Beside its kind, its day and the office, it gives as far as the team's record holds them:
+      
+      - what the act concerned, such as the contract, with its published number;
+      - the other party;
+      - the larger event it was within, such as the meeting;
+      - the number that a public register gives it.
+      
+      Outside the team each is given only where what shows it may go there. A case carries them as data as well as in words.
+      
+      Where what a case may say of an act would fit another act that its project can see in the team's record, whoever prepares the case is told so, with the kind of detail that is missing. A case that states an outcome of such an act isn't ready until it says which act it is. What they are told reads the same whether the record lacks the detail or holds it and can't publish it.
+  cited at: (nowhere in this package)
+
+n8d0x7ke1  flaw  actCalled  (open)
+  from: report by Arch #29 2026-12-29T13:55:45.749Z
+      It calls an act by its kind and its day alone, and the contract promises that a page, a letter and a case call it so. Two awards of one evening read alike. It lacks what the act concerned with its number, the other party, the larger event and the register's number (s4een1).
+      
+      Harvest map item 1157 (Bob: a case speaks to exactly which award it refers to); the unit's page: docs/engineering/slices/port/owed/act-named.md. It is that unit's work, after part 3a of notices unit 10 and before a first case is published; 9b-3 doesn't wait for it.
+
+n5cqc88nc  requirement  0bwqpp  What a norm turns on is asked in one published list of questions, the same for everybody  (open)
+  change cq048r35g: Harvest map §6 item 1158 (Bob, 29 December 2026, in chat, on qn1ryajyy): a case may describe a law's ambiguity and suggest that an office isn't following its spirit, which is technically not breaking the rule. The form, the limits and what a list does with such words are the session's readings, for him to overturn.
+    body before:
+      A determination uses the list of questions that Civicsmith has published for the norm, the same in every copy. It is tied to the norm's exact text. Each question quotes the words it comes from, asks only what a document can settle, such as an amount against a limit, a day against a deadline, or how a vote went, and says which document counts for the answer. Every exception has its question, one that stands in another law too. Where the words need a judgment that no binding text or court has made, the list says so, and nobody answers that question. If the outcome turns on it alone, the outcome is "no measure"; if something else that matters is missing too, it is undetermined.
+      
+      A list may ask about a part of the norm only. It then names that part, and names what it doesn't ask about. Every question that decides whether that part was followed is in it, each exception that bears on the part included, so its outcome can come out either way.
+    body now:
+      A determination uses the list of questions that Civicsmith has published for the norm, the same in every copy. It is tied to the norm's exact text. Each question quotes the words it comes from, asks only what a document can settle, such as an amount against a limit, a day against a deadline, or how a vote went, and says which document counts for the answer. Every exception has its question, one that stands in another law too.
+      
+      Where the words need a judgment that no binding text or court has made, nobody answers that. Where such words ask for one thing beside others that can be checked, as in "within ten days, and promptly", the list names them as not looked at, for which the law gives no measure. Where the whole norm turns on them, or an exception does, the list has a question for them. If the outcome turns on that alone, it is "no measure"; if something else that matters is missing too, it is undetermined.
+      
+      A list may ask about a part of the norm only. It then names that part, and names what it doesn't ask about. Every question that decides whether that part was followed is in it, each exception that bears on the part included, so its outcome can come out either way, unless an exception rests on words without a measure.
+  cited at: (nowhere in this package)
+
+npnmsceza  requirement  7kx8wp  A compliant determination is recorded with the same care as a noncompliant one, and may start a plan  (open)
+  change cq048r35g: Harvest map §6 item 1158 (Bob, 29 December 2026, in chat, on qn1ryajyy): a case may describe a law's ambiguity and suggest that an office isn't following its spirit, which is technically not breaking the rule. The form, the limits and what a list does with such words are the session's readings, for him to overturn.
+    body before:
+      That a norm was followed is stated and kept with the same care as that it wasn't, and may start a plan. So a list that can show that its part of a norm wasn't followed can also show that it was.
+    body now:
+      That a norm was followed is stated and kept with the same care as that it wasn't, and may start a plan. So a list that can show that its part of a norm wasn't followed can also show that it was. Words that the law gives no measure for don't keep it from that: the list names them as not looked at, beside what can be checked.
+  cited at: packages/slice/determinations/contract.ts ((file)), packages/slice/determinations/contract.ts ((file)), packages/slice/determinations/src/determining.ts ((file)), packages/slice/determinations/src/listing.ts (isAsked)
