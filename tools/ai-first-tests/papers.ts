@@ -13,8 +13,8 @@ import type { AiPart, AnswerField, Expect, Item, ItemSet, Passage, SetAnswers, T
 import { DIFFERENCES, SEARCHING, TO_CITE, tell } from "../../packages/found/ai-gate/src/told.ts";
 import { contains, holds, quotes } from "../../packages/found/ai-gate/src/text.ts";
 
+/** `read`: what a reader has to find in the answers that passed, where an AI writes sentences that code can't judge. */
 type Form = { readonly part: AiPart; readonly answer: readonly AnswerField[]; readonly asked?: string; readonly web?: true; readonly read?: string };
-// `read`: what only a reader can judge of its sentences, as `READ_FORMS` says it of the invented forms.
 const ANSWERING: readonly AnswerField[] = ["outcome", "text", "looked", "quotes"];
 /** Each asks in the words of the invented form it stands for, or in the item's own question. */
 export const FORMS: { readonly [name: string]: Form } = {

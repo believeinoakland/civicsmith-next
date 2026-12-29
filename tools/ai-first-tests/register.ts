@@ -19,14 +19,22 @@ mkdirSync(to, { recursive: true });
 const folder = realpathSync(to);
 if (!relative(realpathSync(new URL("../..", import.meta.url).pathname), folder).startsWith("..")) throw new Error("the folder is to be outside the repository");
 
+/** The jobs of forms that no model was asked yet, which the map has no row for. */
+const NOT_ASKED = [
+  ["ask_partly", "1"],
+  ["again_new", "4"],
+  ["cover_more", "14"],
+  ["draft_request", "31"],
+] as const;
 /** Each form's job, as the map has it. Neither of the two columns is ever quoted. */
-const jobs = new Map(
-  readFileSync(new URL("map/forms.csv", import.meta.url), "utf8")
+const jobs = new Map<string, string>([
+  ...NOT_ASKED,
+  ...readFileSync(new URL("map/forms.csv", import.meta.url), "utf8")
     .split("\n")
     .slice(1)
     .map((line) => line.split(","))
-    .map(([job = "", form = ""]) => [form, job]),
-);
+    .map(([job = "", form = ""]) => [form, job] as const),
+]);
 const forms = papers === undefined ? inventedForms() : paperForms(papers);
 for (const form of wanted ?? []) if (!forms.has(form)) throw new Error(`there is no form ${form}`);
 const without: string[] = [];
