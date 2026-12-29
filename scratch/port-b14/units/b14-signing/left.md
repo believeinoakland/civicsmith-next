@@ -1,6 +1,6 @@
 # Part 2a of item 1229: where it stands (29 December 2026)
 
-Branch claude/sm-b14-signing, pushed at 064413b29, with origin/claude/sm-b14-aside (30cfa6252) and origin/main in. All code, words, pages; types pass by folder (citing, assistant, question-reading, question-keeping, ui/ai, ui/question, edge/words, app/plane, world-questions, inquiry). biome, package-keys and `canon merged --dry-run` are clean.
+Branch claude/sm-b14-signing, pushed (its newest commit mends A and B of read.md and gives `others` for finding C), with origin/claude/sm-b14-aside (30cfa6252) and origin/main in. All code, words, pages; types pass by folder (citing, assistant, question-reading, question-keeping, ui/ai, ui/question, edge/words, app/plane, world-questions, inquiry). biome, package-keys and `canon merged --dry-run` are clean.
 
 **NO TEST HAS RUN.** Part 1's own tests weren't run when this was finished, so by my prompt I stopped before running.
 
@@ -11,7 +11,7 @@ Branch claude/sm-b14-signing, pushed at 064413b29, with origin/claude/sm-b14-asi
 4. "Tested" in pr.md; then a blind reader.
 
 ## Needed of part 1
-Nothing more than what is pushed: `ProposalsAsked`, `parseProposalsAsked`, `SetAside` and `OpenProposal` of kernel/work. Both of us edit docs/engineering/slices/port/owed/set-aside.md ("Must act": my lines stand after theirs) and set-aside-beside.diff (only slice/operations is left in it here).
+Nothing more than what is pushed: `ProposalsAsked`, `parseProposalsAsked`, `SetAside` and `OpenProposal` of kernel/work. The contract of slice/assistant is at 99,994 bytes: nothing more goes in without a cut. Both of us edit docs/engineering/slices/port/owed/set-aside.md ("Must act": my lines stand after theirs) and set-aside-beside.diff (only slice/operations is left in it here).
 
 ## For Port
 - kernel/ops makes no context of a project's own sight. app/plane narrows one for the assistant (src/assisting.ts); slice/case-checks needs the like handed to it. An owner's own context must not be given in its place: a suggestion made for a hidden project of theirs would come with it.

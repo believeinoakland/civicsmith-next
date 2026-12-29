@@ -47,3 +47,6 @@ Tue Dec 29 21:25:01 UTC 2026
 - unit 5 = 1241; next free 1242. Flaws nn913fa1k, nzsa10zvv, n6fm377m1 are OURS after 1229 part 1; n6fm377m1 FIRST. Arch folds screen texts after 1271
 - 2a BUILT untested 064413b29 (sm-b14-signing); blind reader going; runs after part 1's pass. Forms: suggestedAgainst / suggestionsAgainst (was setAsideAgainst) / undecidedAgainst. Tell Port #34 forms + 'kernel/ops makes no context of project sight: case-checks must be handed one'
 - 2a READ, e4f036f75; mender going for findings A, B (and reads that commit); C asked of Arch
+- qrpw1x5ws to Bob (contrary answers); mender of 2a adds the list of other open AI-suggested answers
+- 2a mended a364c663f, code done, needs: part 1 passed -> merge, 6 packages' runs, reader of a364c663f (assistant's shortened comments too). 2b builder on claude/sm-b14-aside-slices (from signing)
+- 8b (1240) BUILT but case-checks 2f89d7d6a; reader going; case-checks waits for Port's material-trait + photos (left.md, two patches)

@@ -1,4 +1,4 @@
-# Unit 8b: what holds for a city holds for its parts, an office is held to a policy it relied on, and one recorded as outside isn't (item ITEM)
+# Unit 8b: what holds for a city holds for its parts, an office is held to a policy it relied on, and one recorded as outside isn't (item 1240)
 
 **What a member gets.** A city's policies and laws, and the standards it adopted, bind its departments once the record shows that these were part of it on the day. An office that relied on a policy for one decision is held to it in its others. One recorded as outside, and what is part of it, isn't bound that way, and it reads "not binding on" it.
 
@@ -9,9 +9,9 @@
 - `slice/norm-answers`: each fact and line counts by its paper; an office as outside is a "no".
 - `slice/determinations`: a line to a body above, the day of its paper, and what is recorded of a body above mark a norm as changed, for whoever may see it.
 - `slice/success-records`, `ui/matter`, `edge/words`: each ground in words. "Nothing in the record makes it binding" is said of no such ground.
-- `slice/case-checks`: see left.md; not in this branch yet.
+- `slice/case-checks`: TO WRITE once it is in (left.md).
 
-**Decided, as rulings (item ITEM)**
+**Decided, as rulings (item 1240)**
 1. What is part of an office that is outside is outside with it, on every way that leads through it. *Why:* a division of the port isn't bound by the city's policy where the port isn't. *Cost:* where a record lists the division under the city too, the policy holds by that way until somebody records it outside.
 2. A record of an office as outside, or a line, that doesn't count in a project is there as though not recorded, and nothing says so. *Cost:* two projects may state two outcomes until the paper is open to both.
 3. A reliance whose decision was put off or canceled since can't be told, so neither can whether the policy binds by it.
