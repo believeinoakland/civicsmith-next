@@ -10,14 +10,15 @@ Unit 7 of [what a government is held to](docs/engineering/slices/port/owed/held-
 5. **Before a document is limited, a record of all of a body is told by itself,** not at each norm it is listed at: no contract tells what a body issued, and it would be missed where the body issued nothing yet. The limit is refused either way.
 6. **Expunging leaves a mark where the days stood,** not "every day". The bodies and the kinds stay, by which the lists go on saying that something went.
 7. **The two kinds have tables of their own, and no older table changes.** The feed reads the body all of whose norms are meant (`allOf`) from the record's row, as it reads the office. No migration touches rows that a team holds.
+8. **"Find in this" tells who recorded a reliance, or an office outside one norm, at a passage,** as it does of an adoption (`r36beb`). A record of all of a body isn't told there: that search tells of norms alone, and it names none.
 
-**Contract:** `WhomItBinds` has four fields more; `BindingChanged` has two kinds more and `allOf`; new are `Reliance`, `Outside`, their three ops and refusals. Who must act: `ui/subjects` (the page's "Must act").
+**Contract:** `BesideNorms` of `substrate/norms` says so in its comment (its code is unchanged). `WhomItBinds` has four fields more; `BindingChanged` has two kinds more and `allOf`; new are `Reliance`, `Outside`, their three ops and refusals. Who must act: `ui/subjects` (the page's "Must act").
 
 **For the canon:** nothing.
 
 **Closes** `nfdyt29y7` (`t780te`): each reliance and each office outside is listed at every norm's read, proved by `test/workers/outside.cases.ts`.
 
-**Checks:** `pnpm check packages/substrate/norm-binding packages/edge/words` passed once, after main was merged in; `ui/subjects` type-checks as it stands. `canon package-keys --check` is clean; `canon merged --dry-run` raises one notice, to `ui/subjects`.
+**Checks:** `pnpm check packages/substrate/norm-binding packages/edge/words` passed once, after main was merged in, and `packages/substrate/norm-binding` once more after the first reader's change; `ui/subjects` type-checks as it stands. `canon package-keys --check` is clean; `canon merged --dry-run` raises one notice, to `ui/subjects`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

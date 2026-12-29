@@ -21,3 +21,6 @@
 - 1244 MERGED 7 notices closed, Port #33 + Arch told; 1199 done
 - unit 7 BUILT 7b92d94741 (ids nfdyt29y7), blind reader going; docs/ papers of sm-b13-like to land with it
 - 9a BUILT, blind reader going (with my milder rule for repeated persons, by exchange)
+- unit 7 READ sound, e61feafa39 (reader's). ALL FOUR units + docs papers land in ONE PR (norms+obligations are low). 1242 in.
+- 1239 in. asked #33 about n2rth6sey (ui/home, ours unless it objects). datasets cut + unit 3 paper: worker on sm-b13-datasets. told #33: four units = one PR, tell an hour before
+- n2rth6sey: #33 has it in br-route-3 (1219). Order: 1208, br-route-3, then our joint PR (units 7,9a,2,1): tell #33 an hour before
