@@ -1,6 +1,5 @@
 // What the assistant proposes, held apart and labeled, and the member's act that takes it up.
 import assert from "node:assert/strict";
-import type { RunId } from "@civicsmith/kernel-ops";
 import { entitiesByAlias } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -280,9 +279,7 @@ export const Cases = casesObject({
       assert.deepEqual(await apart(), [ofSecond, [third, "ann", null, undefined]]);
       assert.deepEqual(await apart(w.ctx.bo), [ofSecond], "nothing of a hidden document");
       // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-      const context = { kind: "project", item: PROJECT_A } as const;
-      const inRun = { ...w.ctx.assistant, run: { id: "RUN-1" as RunId, context } };
-      const over = await send(null, plain, inRun);
+      const over = await send(null, plain, w.ctx.inRun);
       assert.deepEqual(await ids(null, null, 10, w.ctx.bo), [[again], null], "told to its project alone");
       refusedWith(await aside(over, null, w.ctx.bo), "proposal_unknown");
       value(await aside(over, "Not ours."));
