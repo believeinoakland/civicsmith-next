@@ -1128,7 +1128,7 @@ export type HomeDetailsShown = {
 };
 /** Takes a draft and a document that its case would carry, or that an archive it would carry holds, and answers what of
  *  a person was found in it and how it stands. It goes by the document's own file (`printedDetails` of
- *  `slice/renditions`). A photo's people are its marks' (`photoMarks` of `slice/renditions`), and an observation is its
+ *  `slice/renditions`). A photo's people, and whether it shows such a list, are its marks' (`photoMarks` of `slice/renditions`), and an observation is its
  *  author's own words: neither is a document here. Admitted to a session of a member who has joined the project and may
  *  see the document. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public

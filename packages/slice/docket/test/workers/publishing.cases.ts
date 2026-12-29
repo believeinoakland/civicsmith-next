@@ -248,8 +248,7 @@ export const Cases = casesObject({
       w.pages.set("https://city.example.org/sign.png", { type: "image/png", body: PHOTO });
       const photo = await w.fetchedAt("https://city.example.org/sign.png");
       const owners = { document: photo, case: w.edition.case, origin: null, printed: none };
-      assert.deepEqual(whyNot(await judge(w, owners)), ["photo_unchecked"]);
-      await w.done("ann", markPhoto, { document: photo, areas: [], lists: false, publicAt: null });
+      // It was public, so nobody has to look at it.
       await w.pass(1000);
       const pictured = goes(await judge(w, owners));
       const shows = await w.done("ann", originalShown, { document: photo });
@@ -450,7 +449,8 @@ export const Cases = casesObject({
     await w.done("ann", restateFiling, { filing, seen, states, why: "It names nobody.", copy: null });
     for (const one of weighed) assert.deepEqual(whyNot(await judging(w, one)), ["weigh_again"]);
     // Another copy of a photo would go once an area is marked.
-    const PHOTO = "https://city.example.org/sign.png";
+    // A link with a key in it, by which nothing is known to have been public.
+    const PHOTO = "https://city.example.org/sign.png?sig=x1";
     const png = atob(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
     );

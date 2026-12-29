@@ -354,7 +354,7 @@ export type HomeDetails = "none" | "not_to_show";
  *    (`restateFiling`), or, of a photo, its area is to be marked;
  *  - `private_list`: it lists private persons by race, sex, age or the like. Then no copy of it goes.
  *
- *  Of a document that was public (`wasPublic` of `slice/renditions`) none of this holds it, and nobody need say it.
+ *  Of a document that was public (`wasPublic`, and of a photo `photoSaid`, of `slice/renditions`) none of this holds it, and nobody need say it.
  *
  *  Said of any other document, or of a photo in whose copy nothing is covered, `covered` is read as `to_cover`. Nothing
  *  here looks for these: a member does. */
@@ -684,8 +684,8 @@ export const filingOfItem: (
  *    address or a person's telephone number, or in which one is still to be covered (`HomeDetailsPrinted`);
  *  - `private_list`: it is one that wasn't public and lists private persons by race, sex, age or the like (the same);
  *  - `photo_unchecked`, `copy_being_made`, `copy_impossible`: it is a document the team adds, or what a statement rests
- *    on, and the copy that goes in place of a file a member supplied and of every photo can't go: it is a photo no
- *    member has checked for areas to cover; the copy is still being made, or it is an archive kept back by what passes
+ *    on, and the copy that goes in place of a file a member supplied and of every photo can't go: it is a photo that wasn't public and no
+ *    member has checked; the copy is still being made, or it is an archive kept back by what passes
  *    by itself (`passes` of `Carried` in `slice/renditions`); or none can be made, so that another file of the same is
  *    the way on, as of a link alone and of a file that no case would carry whole or as a copy, as a register's kept file;
  *  - `holds_whole_standard`: it is a response or a statement, and a whole standard that is sold bars it (rule: a

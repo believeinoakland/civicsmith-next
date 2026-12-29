@@ -942,6 +942,12 @@ export const Cases = casesObject({
     const one = documentOf(made);
     assert.deepEqual([one.is, one.travels.as, one.text], ["photo", "photo_copy", null]);
     assert.ok(!made.files.some(({ sha256: digest }) => digest === sha256(bytes)));
+    // One that lists private persons is named, and nothing of it goes.
+    await w.done("ann", markPhoto, { document, areas: [], lists: true, publicAt: null });
+    const named = await composed(w, draft);
+    const list = documentOf(named);
+    assert.deepEqual([list.is, list.travels.as], ["photo", "private_list"]);
+    assert.ok(!named.files.some(({ sha256: digest }) => digest === (one.travels as { copy?: string }).copy));
   },
 
   // canon:f37tfh — Releasing a scan hold returns the file to use as well as to opening
