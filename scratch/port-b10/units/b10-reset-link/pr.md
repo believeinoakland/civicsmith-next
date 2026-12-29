@@ -5,6 +5,7 @@ Items 1097 and 1110 (Bob, 27 and 28 December 2026), and his word of 29 December:
 ## What changed
 
 - `kernel/credentials`: `resetPassword` takes what the browser holds. A link that an administrator made, whose member administers the team as it is used, is refused `reset_browser_unknown` in every browser that member hasn't signed in from in the last 400 days, and in every browser where whoever made it for them has signed in too. The refusal doesn't spend the link, and is judged again in the transaction that spends it. A link for a member who is no administrator opens in any browser, as before.
+- `kernel/credentials`: a link that isn't held to a browser (made for a member who is no administrator, or by whoever holds the hosting account), once spent, also voids that member's unspent recovery codes, and no browser they signed in from until then counts as theirs for a link until they sign in there again. Their sessions end as before. A sign-in or a new set of codes begun before the password was replaced comes to nothing. `browsers` has one column more (`counts`), with its migration. The page of the link and whoever makes it (`ui/settings`, the `let-in` command) say first that the codes are lost and new ones are to be made.
 - `app/plane` (`src/door.ts` alone): the door gives `resetPassword` the browser's cookie, and overwrites whatever the page says of one.
 - `kernel/members`: `MEMBERS_EXPOSURE` says also whether a member administers, so that this is asked inside the same transaction.
 - `kernel/credentials` `FirstEntry`, `slice/restore` `letFirstIn`, `tool/team-copy` `let-in`: whoever holds the hosting account can let in any present administrator, as often as needed: each of them in a copy just put back, and, in a team at work, one who lost their password, their recovery codes and every known browser. That link opens in any browser, and every administrator is told each time who was let in, when, whether they used it, and the reason.
@@ -18,19 +19,22 @@ Items 1097 and 1110 (Bob, 27 and 28 December 2026), and his word of 29 December:
 4. **A letting in ends only that member's earlier link,** where it ended everybody's, since several administrators are now let in side by side.
 5. **A link one makes for oneself is held to a known browser too,** which is the one it is made in.
 6. **One code for both reasons a browser is refused,** so that nobody learns from it who signed in where. It names nobody.
-7. **Whoever made a link is told by the name it was issued under:** the operator's class has a name that no handle can be. So no table changes, and a link of any other origin is held to the browser.
+7. **Whoever made a link is told by the name it was issued under:** the operator's class has a name that no handle can be. So this needs no column, and a link of any other origin is held to the browser.
+8. **What somebody gained by an ordinary member's link ends with that member's next link.** Else an administrator could use such a link, make recovery codes or keep a browser as that member, and use them once the member had come back and been made an administrator in good faith. *Cost:* a member helped back in by a link makes new recovery codes. The browser they use the link in counts again once they sign in there.
 
 ## What it doesn't stop
 
 - Somebody who can read the files of the computer that the other signs in on, where they never signed in themself: they could take its open session as well.
 - An administrator who also holds the hosting account (`nsz6h9`). Everybody is told.
 - Somebody at a browser where the other signed in and the link's maker never did, as at a computer several people use: item 1110 told Bob of this.
-- An administrator who uses a link for a member who is no administrator, and keeps what they gained there until that member is an administrator. `rhk8yx` leaves links for such a member open. They can keep the password, if the member is made an administrator before noticing that their own no longer works. And, though the member noticed and chose a new password by another link, they keep the ten recovery codes they had made in the member's name, and the browser they signed in from as the member, in which a later link of theirs opens: `resetPassword` ends the sessions, and neither the codes nor the known browsers. Every existing administrator must agree to the addition, but nothing tells them of this.
+- A signing key that whoever used an ordinary member's link registered in the member's name, and an administrator approved: it signs in nobody, and stands until it is revoked. Every administrator is told of each approval, as before.
+- An administrator who uses a link for an ordinary member, and has that member made an administrator before the member notices that their own password no longer works. Every existing administrator must agree to the addition. Whether more is to stand against it is put to Bob in the canon viewer, question `q5h88f6cz`.
 
 ## For the canon
 
 - `rhk8yx`, after "In any other browser it does nothing, and says why.": "Nor does it open in a browser where the administrator who made it for them has signed in."
 - `hsk2aa`, after "revoke a key,": "let in an administrator of the team who has no other way in,".
+- `91cyry`, under "It must show": "Before a new password is set by a link that an administrator didn't make for an administrator, that the member's recovery codes stop working, and that they make new ones once they are in."
 
 ## Must act
 
@@ -38,7 +42,7 @@ Nobody (`docs/engineering/slices/port/owed/sm-b10-reset-link.md`).
 
 ## Tests
 
-New: one case on the links of administrators in `kernel/credentials`, one on a team at work in `slice/restore`, two lines at the door in `app/plane` and one in `ui/settings`. Changed expectations in the cases on a copy put back. The walks of `e2e/journeys` still hold as written; they weren't run.
+New: two cases in `kernel/credentials`, on the links of administrators and on what somebody gained by a member's link, one on a team at work in `slice/restore`, two lines at the door in `app/plane` and one in `ui/settings`. Changed expectations in the cases on a copy put back. The walks of `e2e/journeys` still hold as written; they weren't run.
 
 ## Notices it closes (13)
 

@@ -17,3 +17,6 @@
 - packets-b = 1158 READ by me, sound; lands behind 1154 (land-packets.log)
 - unit 2 built 6697f3024, PR opened, reader STARTED -> p19/b10-reset-link/read.md; question on ordinary member made admin: to raise in viewer
 - q5h88f6cz raised (rhk8yx). Design 7 READ; 7a builder STARTED (sm-b10-sharing on top of reset-link); 7b after it, in slice/watches
+- 1159 (unit 2) READ: hole by an ordinary member's link; mend given to its builder; then its reader (a062e66ed4e918a29) reads the mend; b09b13515 one sentence
+- mend b087ed12b of 1159 pushed; reader resumed
+- 1159 SOUND (mend read; c12a9654c by me); order now 1152, 1159, 1155, 1154, 1158
