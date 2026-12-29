@@ -1499,7 +1499,7 @@ export const WARNED_ACTS = {
   set_find_aside: ["Set this find aside", "It is kept, and offered to nobody again. What was found stays as it is."],
   expunge_from_assistant: [
     "Remove these words for good",
-    "What was asked, searched for, found and answered is destroyed here, and work still going on ends. A copy on somebody's own device is not reached. That it was removed, by whom and on what ground, stays. What it proposed is removed where that is held. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+    "What was asked, searched for, found and answered is destroyed here, and work still going on ends. If it was for something you asked for in your queue, the same goes for every other time the assistant had that. A copy on somebody's own device is not reached. That it was removed, by whom and on what ground, stays. What it proposed is removed where that is held. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
   sign_case: [
     "Sign and publish",

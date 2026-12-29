@@ -175,9 +175,6 @@ function goesRound(state: State, looker: C.LimitedLooker, ctx: CallContext): voi
     }
     const seen = sql`UPDATE ${READING} SET seen = ${day} WHERE document = ${document}`;
     statements.push(seen);
-    // Whether an AI may have it can't be told just now, or its holder is in none of its projects for now, so what there
-    // is waits.
-    if (may === "untold" || !isWithin(state, holder, limitedTo)) continue;
     const held = readingOf(state, document);
     const reading = held?.stands === stands ? held : null;
     if (held !== null && reading === null) statements.push(...forgets(document));
@@ -190,6 +187,9 @@ function goesRound(state: State, looker: C.LimitedLooker, ctx: CallContext): voi
       statements.push(
         sql`DELETE FROM ${BESIDE} WHERE document = ${document} AND question = ${question} AND part = ${part}`,
       );
+    // Whether an AI may have it can't be told just now, or its holder is in none of its projects for now: what still
+    // stands waits.
+    if (may === "untold" || !isWithin(state, holder, limitedTo)) continue;
     const isResting = reading?.last != null && daysFrom(reading.last, day) < DAYS_BETWEEN;
     if (!isTested || reading?.asks != null || isResting) continue;
     open ??= looker.open().flatMap((question) => asked(question) ?? []);
