@@ -744,7 +744,7 @@ export const ACTS = {
   take_up_escalation: ["Take this up", "What it asks for next comes to you."],
   ask_for_comparison: [
     "Ask for a comparison",
-    "It goes to your queue, for you to do. It sets the act beside each rule, and never says which outcome that is.",
+    "It goes to your queue, for you to do. A comparison sets the act beside each rule, and never says which outcome that is.",
   ],
   propose_comparison: [
     "Send a comparison",

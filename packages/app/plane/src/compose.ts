@@ -3039,7 +3039,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       above: aboveReader({ ...reads, projects: recordOf(PLANE_PROJECTS), everyProject, whole: wholeNow, named }),
       asked: askedReader({
         ...{ record: own, ops: ownOps, instanceNamed, activeProject: common.activeProject, inquiries, norms, datasets },
-        ...{ analysisProposals, safety, drafts, publication, actions: actionKeeping.held, filings },
+        ...{ money, analysis, analysisProposals, safety, drafts, publication, actions: actionKeeping.held, filings },
         determinations: determining,
       }),
       patience: (milliseconds) => {

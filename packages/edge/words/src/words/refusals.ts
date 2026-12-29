@@ -3926,7 +3926,10 @@ export const REFUSALS = {
     "You asked for this already, and it is still in your queue.",
     "Do it from there, or mark it done and ask again.",
   ],
-  asked_unknown: ["What this is about is gone, or you can't see all of it.", "Look at your queue again."],
+  asked_unknown: [
+    "What this is about is gone, or you can't see all of it.",
+    "Open the page again to see what is there now.",
+  ],
   task_unknown: ["There is no such thing to do that you can see.", "Go back to your list."],
   class_not_set_aside: [
     "Only what was noticed can be set aside for a project.",

@@ -5391,7 +5391,9 @@ export const SCREEN_WORDS = {
   "screen.bias.all-sets-means": { en: "Goes back to the list of sets." },
   "screen.bias.ask-others": { en: "Put reading it in your queue" },
   "screen.bias.asked": { en: "It is in your queue." },
-  "screen.bias.asked-says": { en: "What comes of it is listed here as a proposal." },
+  "screen.bias.asked-says": {
+    en: "Write what you find in the policy as a set of statements, then mark it done in your queue.",
+  },
   "screen.bias.back-to-draft": { en: "Take it back to a draft" },
   "screen.bias.bars-says": {
     en: "These sentences of the policy say how strong support must be. They are left out: a project sets its bar itself.",

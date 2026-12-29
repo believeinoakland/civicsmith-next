@@ -6,7 +6,7 @@ import { READING_WORK } from "@civicsmith/intake-interpretation";
 import type { ActiveProjectReader } from "@civicsmith/kernel-authority";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type PackageOps } from "@civicsmith/kernel-ops";
-import { heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
+import { expungedAt, heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
 import type { WorkKind } from "@civicsmith/kernel-work";
 import { ACTION_WORK } from "@civicsmith/slice-action-dates";
 import { actionOf, type HeldActions } from "@civicsmith/slice-action-keeping";
@@ -28,6 +28,7 @@ import { STEP_WORK } from "@civicsmith/slice-steps";
 import { STANDING_WORK } from "@civicsmith/slice-sweeps";
 import { HYPOTHESIS_WORK } from "@civicsmith/slice-understanding";
 import { readScript, SCRIPT_WORK } from "@civicsmith/slice-wizard-scripts";
+import { type Analysis, gradeFactsOf } from "@civicsmith/substrate-analysis";
 import {
   ANALYSIS_WORK_KINDS,
   type AnalysisProposals,
@@ -35,7 +36,7 @@ import {
   analysisWorkStands,
 } from "@civicsmith/substrate-analysis-proposals";
 import { countedOf, type Datasets } from "@civicsmith/substrate-datasets";
-import { MONEY_WORK_KINDS } from "@civicsmith/substrate-money";
+import { factOf, MONEY_WORK_KINDS, type Money } from "@civicsmith/substrate-money";
 import { NORMS_WORK_KIND } from "@civicsmith/substrate-norm-binding";
 import { type Norms, normOf } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_WORK_KINDS } from "@civicsmith/substrate-obligations";
@@ -52,6 +53,8 @@ type Reads = {
   readonly inquiries: Inquiries;
   readonly norms: Norms;
   readonly datasets: Datasets;
+  readonly money: Money;
+  readonly analysis: Analysis;
   readonly analysisProposals: AnalysisProposals;
   readonly safety: FileSafety;
   readonly drafts: CaseDrafts;
@@ -69,6 +72,8 @@ type Row<Q> = {
   readonly names: (ask: Q) => readonly Thing[];
   /** Under what a thing with no page of its own is found, or what stands for one that names nothing. */
   readonly about?: { readonly kind: string };
+  /** The title of what it is about, where the record gives it none. */
+  readonly titled?: (reads: Reads, ctx: CallContext, ask: Q) => string | null;
   readonly words?: (ask: Q) => string;
   /** Whether it can still be done, once all it names is seen; `hidden` where that shows that it is not. */
   readonly over?: (reads: Reads, ctx: CallContext, ask: Q, project: Id<string> | null) => Promise<Over> | Over;
@@ -172,7 +177,6 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
       const { tables, documents, facts, calculations } = ask.recipe;
       return [...[...documents, ...facts, ...calculations].map(as("record")), ...tables.map(as("table"))];
     },
-    about: { kind: "calculation" },
     words: (ask) => ("recipe" in ask ? ask.recipe.question : ""),
     over: analysisOver,
   }),
@@ -213,6 +217,10 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
     says: "drafting",
     names: ({ draft, project }) => [as("judged")(draft), as("project")(project)],
     about: { kind: "case_draft" },
+    titled: ({ drafts }, ctx, { project, draft }) => {
+      const read = draftReached(drafts, ctx, project, draft);
+      return read.ok ? read.value.parts.title.words : null;
+    },
     over: ({ drafts }, ctx, { project, draft }) => {
       const read = draftReached(drafts, ctx, project, draft);
       if (!read.ok) return "hidden";
@@ -296,6 +304,29 @@ export function assertAsked(kinds: readonly string[]): void {
   if (untold.length > 0) throw new TypeError(`app/plane: no row in src/asked.ts for the work ${untold.join(", ")}`);
 }
 
+/** The documents that a thing named was read from or rests on: a table's, a payment's, a calculation's. Such a thing goes
+ *  with its document and is never expunged itself, so the document is named too, and the request goes with that. One
+ *  expunged before the asking is not: what is still held of the thing stands without it. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+function behind(reads: Reads, ctx: CallContext, thing: Thing): readonly string[] {
+  return documentsOf(reads, ctx, thing).filter((one) => expungedAt(reads.record, one as Id<string>) === null);
+}
+function documentsOf(reads: Reads, ctx: CallContext, { is, id }: Thing): readonly string[] {
+  if (is === "table") {
+    const table = countedOf(reads.datasets, ctx, { table: id as never });
+    return table.ok ? maybe("record", table.value.document).map((one) => one.id) : [];
+  }
+  if (is !== "record") return [];
+  const fact = factOf(reads.money, ctx, id);
+  if (fact.ok) {
+    const { source } = fact.value;
+    if ("passage" in source) return [source.passage.document];
+    return documentsOf(reads, ctx, "fact" in source ? as("record")(source.fact) : as("table")(source.tableRow.table));
+  }
+  const calculation = gradeFactsOf(reads.analysis, ctx, id);
+  return calculation.ok ? calculation.value.restsOn().flatMap(({ documents }) => documents) : [];
+}
+
 /** What a request is of, as the feed is told it for a call. */
 // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
 export const askedReader =
@@ -303,17 +334,12 @@ export const askedReader =
   async (ctx, { kind, ask, subject }) => {
     const row = ASKED.get(kind);
     if (row === undefined) throw new TypeError(`app/plane: nothing is told of the work ${kind}`);
-    const { activeProject, datasets, instanceNamed, actions, filings } = reads;
+    const { activeProject, instanceNamed, actions, filings } = reads;
     // What it concerns is named by the request itself, and by what is asked not always.
     const concerned = as(SEES.record(reads, ctx, String(subject)) ? "record" : "project");
     const named = row.names(ask);
     const things =
       subject === null || named.some(({ id }) => id === subject) ? named : [...named, concerned(String(subject))];
-    // What a table is from is named too, so that the request goes with that document.
-    const tables = things.flatMap(({ is, id }) => {
-      const table = is === "table" ? countedOf(datasets, ctx, { table: id as never }) : null;
-      return table?.ok && table.value.document !== null ? [String(table.value.document)] : [];
-    });
     const action = things.flatMap(({ is, id }) =>
       is === "text" ? [actionOfFiling(filings, id as Id<string>)] : [],
     )[0];
@@ -336,14 +362,18 @@ export const askedReader =
             ? { kind: "question", id: of.id as Id<string> }
             : null,
       words: words === "" ? null : words,
-      names: [...things.map(({ id }) => id), ...tables, ...(action == null ? [] : [action])],
+      // Read as the request is taken, and at no look: what stands behind many things is much to find.
+      get names() {
+        const documents = things.flatMap((one) => behind(reads, ctx, one));
+        return [...things.map(({ id }) => id), ...documents, ...(action == null ? [] : [action])];
+      },
       over: project !== null && activeProject(project as Id<string>) === false ? "project_closed" : over,
     };
 
     /** What it is about, with its title; `null` where the call may not see that. */
     async function subjectOf() {
-      const [from] = tables;
-      if (first?.is === "table" && from !== undefined)
+      const from = first?.is === "table" ? behind(reads, ctx, first)[0] : undefined;
+      if (from !== undefined)
         return { kind: "document", id: from, title: (await instanceNamed(ctx, from))?.title ?? null };
       const on = first?.is === "table" ? null : first;
       // It names nothing that has a page.
@@ -354,8 +384,9 @@ export const askedReader =
       }
       if (on.is === "determination") return { kind: "determination", id: on.id, title: null };
       if (row?.about !== undefined && on.is !== "project" && on.is !== "record")
-        return { ...row.about, id: on.id, title: null };
+        return { ...row.about, id: on.id, title: row.titled?.(reads, ctx, ask) ?? null };
       const called = await instanceNamed(ctx, on.id);
-      return called === null ? null : { ...called, id: on.id };
+      // The docket, where responses are filed, opens a case by that name.
+      return called === null ? null : { ...called, ...(on.is === "case" && { kind: "case" }), id: on.id };
     }
   };

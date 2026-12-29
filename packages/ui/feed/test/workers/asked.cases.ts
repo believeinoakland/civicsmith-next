@@ -74,6 +74,9 @@ export const Cases = casesObject({
       assert.deepEqual(new Set(await queue(w, "bo")), new Set([again, other]));
       await w.pass(15 * DAY);
       assert.equal(await w.refused("bo", takeBackDone, { item }), "item_unknown");
+      // Its words can still be taken out for good.
+      const gone = await w.done("bo", expungeAskedWords, { item, ground: { ground: "confidential" } });
+      assert.equal(gone.item, item);
     },
 
   // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items

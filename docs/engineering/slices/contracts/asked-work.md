@@ -172,7 +172,7 @@ Outside the ops: `memberRoute(feed)`, the route that the root registers. Its `ta
 | next steps | the question, or the project | the question's state |
 | hypotheses, versions | the question (`heldAndVisible`) | the question's state (`questionOf`): a divided one is over. One given its successor isn't: "earlier" is what an older Civicsmith left, and such a one refuses the asking |
 | comparison | the project; the event and the office, rows of the record; the norms (`normOf`) | the project |
-| recipe, table, lint | the project, documents, facts and calculations, by the record; tables have no id there, so `countedOf` tells, and names the document each is from | `analysisWorkStands` |
+| recipe, table, lint | the project, documents, facts and calculations, by the record; tables have no id there, so `countedOf` tells. The document behind a table, a payment or a calculation is named too, for such a thing is never expunged itself | `analysisWorkStands` |
 | respects | the candidate, by the op `read_candidate`: its reader is given to one package alone | its state there, and whether both sides are held |
 | judgments | the questions, norms, projects and documents of the pairs, and the pairs by the op `pairs_to_judge` | a pair that forms no more |
 | a case's draft | the project and the draft (`draftReached`, which asks the call; `draftHeld` asks nobody) | set aside or published, in the same answer |

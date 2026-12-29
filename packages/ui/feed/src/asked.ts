@@ -212,7 +212,10 @@ export async function expungeAskedRun(
   { item, ground }: { readonly item: string; readonly ground: ExpungeGround },
 ) {
   if (!isSession(ctx)) return refuse("not_a_session");
-  const held = askedBy(state, ctx.caller).find(({ request }) => `${ITEM}${request}` === item);
+  const held = state
+    .rows(ofAsker(ctx.caller))
+    .map(keptOf)
+    .find(({ request }) => `${ITEM}${request}` === item);
   if (held === undefined || (await state.given.asked(ctx, held)) === null) return refuse("asked_unknown");
   if (ground.ground === "lawful_demand" && !state.given.demandKnown(ground.demandKind))
     return refuse("demand_kind_unlisted");

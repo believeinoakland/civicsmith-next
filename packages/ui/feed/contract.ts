@@ -187,8 +187,8 @@ export type FeedWaiting = {
 
 /** Of a request for work, what the composition root tells, which alone knows what each kind of work names: which sentence
  *  says it (`says`); what it is about, whose page it leads to, and the question or project it bears on; the member's own
- *  words in it, `null` where it holds none; every thing it names, by its id; and why it can't be done any more, `null`
- *  where it can. */
+ *  words in it, `null` where it holds none; every thing it names, and each document behind one, by its id; and why it
+ *  can't be done any more, `null` where it can. */
 export type AskedOf = {
   readonly says: AskedSays;
   readonly subject: ItemSubject;
@@ -880,8 +880,8 @@ export type AskedOver =
   | "sides_changed"
   | "file_waits";
 
-/** `expunge_asked_words`. Takes a request of the caller's own, by its item, open or marked done in the last 14 days, and
- *  a ground, and removes for good what it asked, a member's words among it, and the request with that; a tombstone
+/** `expunge_asked_words`. Takes a request of the caller's own, by its item, open or marked done however long ago, and a
+ *  ground, and removes for good what it asked, a member's words among it, and the request with that; a tombstone
  *  stays. It asks for the password. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:d5kpaf — An expunging leaves a tombstone, never the content

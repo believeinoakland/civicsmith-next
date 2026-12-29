@@ -564,8 +564,6 @@ export const Cases = casesObject({
     assert.equal(gone.ok ? gone.value.removed : gone.code, "now");
   },
 
-  // canon:yjtmcf — Watch mark
-  // canon:25nyjs — A watch mark is read back only to the member who set it
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
   // canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
   "with no AI connected, work asked for stands in the queue of the member who asked, who does it by hand and marks it done":
@@ -646,6 +644,8 @@ export const Cases = casesObject({
       );
     },
 
+  // canon:yjtmcf — Watch mark
+  // canon:25nyjs — A watch mark is read back only to the member who set it
   // canon:2aj7dr — A flag for a second look is seen by everyone who may see the item, and any of them who contributes clears it
   "a question is marked and flagged, and a change of its words is told to the member who marked it alone": async (
     state,
