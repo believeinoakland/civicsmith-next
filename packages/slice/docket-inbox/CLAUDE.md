@@ -33,15 +33,16 @@ Rules a change must keep:
 - `src/outside.ts`: the door, what is sent, and standing, read from the public docket at each call and kept nowhere.
 - `src/stated.ts` reads the form of what a member states; the docket judges the content.
 - `src/tables.ts`: members' words stand apart from what was done, so that an expunging takes the first and leaves the second. An open suggestion never travels; once decided it moves to tables that do.
-- `src/suggestions.ts`: how a suggestion stands is told by the table it is in. Who sees one is judged in one place, `suggestionsSeen`, by its document as that is limited now, or last was once it is gone, and by the hidden project whose run it came from. Taking one up judges again inside the filing's own commit. An uptake is kept as `edited` where what is filed isn't what was proposed, whatever the call says.
+- `src/suggestions.ts`: how a suggestion stands is told by the table it is in. Who sees one is judged in one place, `suggestionsSeen`, by its document as that is limited now, or last was once it is gone, and by the hidden project whose run it came from. One that an AI made of a letter's file that gave way since is in no answer (`openOnes`), and only an expunging still finds it. Taking one up judges again inside the filing's own commit. An uptake is kept as `edited` where what is filed isn't what was proposed, whatever the call says.
 - `src/expunging.ts`: words go by the store's `expunge`, which leaves its tombstone, and `EXPUNGED` keeps why, and what the hold's check answered. A suggestion that goes with its filing goes by the answer that the docket hands on, in the docket's commit.
+- What an AI suggested of a file that gave way goes by `suggestedOf` with the instant at which it did. Where a member's reason stays, the row of words is added again without the rest, and `EXPUNGED` has the id with `BUT_REASON`, so that the reason can still go by a row of its own.
 - An answer of the hold's check covers one bundle, so places of several go one after another. The first commit judges the whole act and keeps in `TO_EXPUNGE` what is still to go; from then on only the hold is judged, and the consumer ends what a stop or a later hold left.
-- `src/consumer.ts`: a document whose suggestions a hold keeps is set apart and tried again once a day, so that the feed goes on. What an act left waits the same way. Its wake is then an instant to come, never the present one, which would keep the alarm firing.
+- `src/consumer.ts`: a document whose suggestions a hold keeps is set apart and tried again once a day, so that the feed goes on. What an act left waits the same way, and so does each file of a letter, by itself. The record's cascades tell of those files, and can be read only in a run, so every firing reads them. Its wake is then an instant to come, never the present one, which would keep the alarm firing.
 - `src/items.ts`: a To-do is read from the inbox itself. A page may be empty and still have a next.
 
 ## Dependencies
 
-- `kernel/record`: who could see a document since removed.
+- `kernel/record`, `kernel/passages`: who could see a document since removed, and which file of a letter gave way, and when.
 - `kernel/store`, `kernel/ops`, `kernel/scheduler`, `kernel/work`, `kernel/notice`, `kernel/authority`, `kernel/grammar`: its tables, ops, consumer, kind of work, items, who the caller is and the shared shapes. `kernel/provenance`: whether a reason begins with a web address.
 - `intake/inbox`: where what is sent lies. `intake/capture`, `intake/captured-files`, `intake/gathering`, `intake/file-safety`, `intake/withholding`: a document held, how its file is stated, and one expunged.
 - `slice/docket`: every filing, and what it calls as one is expunged. `slice/public-docket`, `slice/publication`: the published case and the standing given on it.

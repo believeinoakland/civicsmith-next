@@ -14,10 +14,11 @@
 //    | open | `suggestResponse` | the assistant in a run, or a member's session | being taken up or set aside |
 //    | taken up, how, and as which filing | `takeUpResponse`, in the filing's own commit | a member who holds contribute and sees its document | nothing |
 //    | set aside, with or without a reason | `setResponseAside` | the same | nothing |
-//    | gone, being expunged while it was open | `expungeFromDocketInbox` by whoever sees it, or the consumer with its document | the same | nothing |
+//    | gone, being expunged while it was open | `expungeFromDocketInbox` by whoever sees it, or the consumer with its document, or with the file of it that an AI had read, once that gave way | the same | nothing |
 //
 //    That the words of a decided one were expunged is no state: it stands as it stood. An open one is nothing but what
-//    it says, so nothing is left of it to take up.
+//    it says, so nothing is left of it to take up. From the moment the file gave way that an AI had read, its suggestion
+//    is answered to nobody and nobody may decide on it.
 //
 // Which one place answers each fact:
 //
@@ -30,6 +31,7 @@
 // | whom an edition names | `subjectsNamed` of `slice/docket` |
 // | who was given standing, and until when | `docketOf` and `endOfGrant` of `slice/public-docket` |
 // | how many were sent, and whether a bound is reached | `boundOfKind` of `intake/inbox` |
+// | whether a suggestion was made of a file that gave way since | `readBefore` of `kernel/passages`, by when it was made |
 // | what a suggestion says | `suggestion` while it is open, `suggestion_words` after |
 // | which filing a suggestion was taken up as | `suggestion_decided` |
 // | that words were expunged, on what ground, why, and whether a hold stood | `expunged` |
