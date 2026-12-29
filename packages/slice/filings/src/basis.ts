@@ -61,15 +61,22 @@ const always = () => true;
 function ofAction(state: State, action: ActionHeld): readonly Rested[] {
   const { given } = state;
   const { laws, tier, to } = action;
+  const under = determinationsUnder(action);
   const course = must(courseOf(given.dates, given.whole(), action.action), "the dates of an action");
   return [
     { name: "risk", stands: tier, seen: always },
     { name: "laws", stands: laws, seen: always },
-    // The norms that a text would name turn on how those of its determinations read outside.
-    {
-      ...{ name: "norms", stands: normsNamed(state, action.action).map(ofKey) },
-      seen: (eyes) => determinationsUnder(action).every((id) => eyes.sees(id)),
-    },
+    // The norms that a text would name turn on how those of its determinations read outside, so the name says which those
+    // are: once one is taken off, nobody who may not see it learns by this that something moved.
+    ...(under.length === 0
+      ? []
+      : [
+          {
+            name: `norms:${under.join(",")}`,
+            stands: normsNamed(state, action.action).map(ofKey),
+            seen: (eyes: Eyes) => under.every((id) => eyes.sees(id)),
+          },
+        ]),
     // Who holds the office is the one part of it that may be kept from a call.
     {
       ...{ name: "addressee", stands: to },
@@ -135,7 +142,8 @@ const goneFrom = (name: string): Rested => ({
   ...{ name, stands: null },
   seen: (eyes) => {
     const [form, thing = ""] = name.split(":");
-    return (form !== "rests" && form !== "reads") || eyes.sees(thing as Id<string>);
+    if (form !== "rests" && form !== "reads" && form !== "norms") return true;
+    return thing.split(",").every((one) => eyes.sees(one as Id<string>));
   },
 });
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away

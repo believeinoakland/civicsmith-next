@@ -5,30 +5,21 @@ import { passageText } from "@civicsmith/intake-text";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { type Id } from "@civicsmith/kernel-grammar";
 import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
-import type { StatementKept } from "@civicsmith/slice-action";
 import { determinationOf } from "@civicsmith/slice-determinations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, value, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { bring } from "@civicsmith/world/intake-capture";
-import { PART, stateInCase } from "@civicsmith/world/stated-cases";
+import { stateInCase } from "@civicsmith/world/stated-cases";
 import { determinationsOf } from "@civicsmith/world-actions";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged } from "@civicsmith/world-determinations/cases";
 import { FILINGS_PACKAGE, statementOutside } from "../../contract.ts";
-import { statementsOpened } from "./cited.ts";
+import { carrying, statementsOpened } from "./cited.ts";
 import { approve, prepare, readAs, refusals, revise, send } from "./saying.ts";
 import { filingsOf, opened, world } from "./world.ts";
 
 const LETTER = "We write about the lease. {{statement}} Please answer us in writing.";
-/** What an action carries of a determination, and rests on. */
-const carrying = (
-  { determination, norm }: { readonly determination: string; readonly norm: string },
-  gave: StatementKept["gave"],
-) => ({
-  ...{ tier: "file_freely" as const, rests: [{ on: { determination }, as: "rests_on" }] as never },
-  states: [{ determination, norm, portion: null, gave, part: PART }] as never,
-});
 const codesOf = async (w: World, text: string) => (await refusals(w, text)).map(({ code }) => code);
 
 export const Cases = casesObject({
@@ -119,7 +110,7 @@ export const Cases = casesObject({
     assert.deepEqual([next.statements, next.blanks.map(({ value: it }) => it)], [[], [null]]);
     assert.deepEqual(await codesOf(w, kept.text), ["blank_open"]);
   },
-  // canon:e9fb6a
+  // canon:e9fb6a — Where a law asks that a letter name the breach, the starter template keeps the law's heading, and no sentence says that a rule was broken
   "with none to place the blank reads as nothing, and what a letter names tells nothing of what is withheld": async (
     state,
     env,

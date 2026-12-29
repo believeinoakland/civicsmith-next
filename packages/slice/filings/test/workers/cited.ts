@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { recordGiver } from "@civicsmith/intake-sources";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { ActionId, EntryId } from "@civicsmith/slice-action";
-import type { EntryKept } from "@civicsmith/slice-action-keeping";
+import type { EntryKept, StatementKept } from "@civicsmith/slice-action-keeping";
 import { type citeLeg, concludeQuestion } from "@civicsmith/slice-citing";
 import { type FindingAsked, statementOf } from "@civicsmith/slice-determinations";
 import { readQuestion } from "@civicsmith/slice-question-reading";
@@ -14,6 +14,7 @@ import { published } from "@civicsmith/world/editions";
 import { arrivedAt, bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { accepted, opened as asked, cited } from "@civicsmith/world/slice-inquiry";
+import { PART } from "@civicsmith/world/stated-cases";
 import { determinationsOf, preparedOf } from "@civicsmith/world-actions";
 import type { OneOfEach } from "@civicsmith/world-actions/cases";
 import type { SentenceMark, SentenceShown, TextId } from "../../contract.ts";
@@ -158,3 +159,12 @@ export async function statementsOpened(w: World, { norm }: OneOfEach, determinat
     assert.ok(["accepted", "not_given"].includes(given), given);
   }
 }
+
+/** What an action carries of a determination, and rests on. */
+export const carrying = (
+  { determination, norm }: { readonly determination: string; readonly norm: string },
+  gave: StatementKept["gave"],
+) => ({
+  ...{ tier: "file_freely" as const, rests: [{ on: { determination }, as: "rests_on" }] as never },
+  states: [{ determination, norm, portion: null, gave, part: PART }] as never,
+});
