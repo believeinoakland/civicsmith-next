@@ -119,18 +119,9 @@ function leftUnder(making: Making, { determinations, undetermined, carried, ende
 /** How this case states what the record holds, given to whoever states a determination in it. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 function statedIn(making: Making, chain: ChainMade, judged: Judgement): C.StatedInCase {
-  const carried = carriedIn(making, judged);
-  // By what it quotes a copy of a draft is known to give words that read otherwise since.
-  const quoted = <T>(at: Parameters<Making["quote"]>[0], words: T): T => {
-    making.quote(at);
-    return words;
-  };
   return {
-    ...carried,
-    asCarried: (read) => {
-      const its = carried.asCarried(read);
-      return its === null || its === "waits" ? its : quoted(read.passage, its);
-    },
+    // By what it quotes a copy of a draft is known to give words that read otherwise since.
+    ...carriedIn(making, judged, (at) => making.quote(at)),
     whyNot: (document, rule) => judged.whyNot(document, rule),
     ...statedBeside(making, chain),
   };

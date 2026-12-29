@@ -1,6 +1,8 @@
 // What a copy of a draft gives of a rule, while nobody has looked through a document that it was worked out from.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { combine, get, profileId } from "@civicsmith/found-jurisdictions";
+import { coveredByForm } from "../src/copied.ts";
 import { determinationCut } from "../src/cut-rules.ts";
 import { namesAny } from "../src/stated.ts";
 
@@ -48,4 +50,25 @@ test("a number read where nobody looked is in no passage, no word on a sum and n
   // The rule's words are held in no document here, and what is said of the contract was looked through.
   assert.deepEqual(kept, [`The rule gives ${HIDDEN}.`, `It is of ${HIDDEN}.`]);
   assert.equal(JSON.stringify(made).split("[left out]").length - 1, 5);
+});
+
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+test("a cause shown by a finding is cut where the chain is unread, since nothing tells then what the finding rests on", () => {
+  const id = profileId("test-port-ellery");
+  const profile = id === null ? null : get(id);
+  assert.ok(profile);
+  const place = combine([profile]);
+  assert.ok(place.ok);
+  const making = {
+    reach: { materials: [{ material: "INFO-1" }] },
+    stated: () => ({ stated: MINUTES, travels: { as: "unchecked" } }),
+    state: { given: { jurisdiction: () => place } },
+  };
+  const cause = { says: `They had ${HIDDEN} wrong.`, shownBy: [{ to: "finding", finding: "F-1" }] };
+  const one = { determination: "DETR-1", act: {}, rests: [], norms: [], rules: [], cause, effect: null };
+  const saidWith = (chain: object[] | null) => {
+    const facts = { chain, calculations: [], determinations: [one], outcomes: [] };
+    return JSON.stringify(coveredByForm(making as never, { facts, undrawn: [] } as never)).includes(HIDDEN);
+  };
+  assert.deepEqual([saidWith(null), saidWith([{ key: "F-1", claim: "", legs: [{ leg: 1 }] }])], [false, true]);
 });

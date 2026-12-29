@@ -19,7 +19,7 @@ import type { StandardDetail } from "@civicsmith/substrate-standards";
 import type * as C from "../contract.ts";
 import type { ChainMade } from "./chain.ts";
 import { cutByForm } from "./copied.ts";
-import { Making, type Stated } from "./making.ts";
+import { Making, type Quoted, type Stated } from "./making.ts";
 import type { Pins } from "./pins.ts";
 import { asCovered } from "./quoted.ts";
 import { isLimited } from "./seen.ts";
@@ -185,14 +185,17 @@ export class Judgement {
   }
 
   /** What a prepared case is watched by beside what it carries. */
-  pins(making: Making): Pick<Pins, "heldBack" | "judgedAlone"> {
+  pins(making: Making): Pick<Pins, "heldBack" | "judgedAlone" | "givenAlone"> {
     const isReached = new Set<string>(making.reach.materials.map(({ material }) => material));
     const held = [...new Set([...this.#all.keys(), ...this.#from.values(), ...this.#passages])].filter(
       this.#isConcerned,
     );
+    const judgedAlone = [...this.#went].filter((one) => !this.#all.has(one) && !isReached.has(one)).sort();
+    const isGiven = new Set<string>([...making.quoted.values()].map(({ from }) => from.document));
     return {
       heldBack: held.sort().map((document) => ({ document, limited: isLimited(this.#state, document) })),
-      judgedAlone: [...this.#went].filter((one) => !this.#all.has(one) && !isReached.has(one)).sort(),
+      judgedAlone,
+      givenAlone: judgedAlone.filter((one) => isGiven.has(one)),
     };
   }
 }
@@ -200,9 +203,13 @@ export class Judgement {
 // ---- what a rule is given ----
 
 /** How a case carries what a rule rests on: of what it reaches as it is there, and of what is only judged as the rounds
- *  found it. */
+ *  found it. `gives` is told of each place whose words are given. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-export function carriedIn(making: Making, judged: Judgement): C.CarriedInCase {
+export function carriedIn(
+  making: Making,
+  judged: Judgement,
+  gives: (at: Quoted) => void = () => undefined,
+): C.CarriedInCase {
   const { given } = making.state;
   const reached = new Map<string, boolean>(
     making.reach.materials.map(({ material, by }) => [
@@ -229,7 +236,11 @@ export function carriedIn(making: Making, judged: Judgement): C.CarriedInCase {
       const one = isCarried(document) ? making.stated(document) : null;
       return one === null ? null : { sha256: one.stated, copy: one.grade };
     },
-    asCarried: (read) => (judged.isKept(read.passage.document) ? null : wordsOf(read)),
+    asCarried: (read) => {
+      const its = judged.isKept(read.passage.document) ? null : wordsOf(read);
+      if (its !== null && its !== "waits") gives(read.passage);
+      return its;
+    },
     ruleWords: (norm, portion) => {
       const held = normOf(given.norms, given.whole(), norm as NormId);
       if (!held.ok) return null;
@@ -240,8 +251,10 @@ export function carriedIn(making: Making, judged: Judgement): C.CarriedInCase {
       if (!isFree(making, held.value) && !isReliedOn(making, norm, portion, passages)) return null;
       const all = passages.map((passage) => {
         const text = passageText(given.text, given.whole(), passage.document, passage.extent);
-        if (!text.ok || text.value.read !== "whole" || text.value.parts.length === 0) return null;
-        const words = text.value.parts.map((part) => part.text).join("\n");
+        if (!text.ok || text.value.read !== "whole") return null;
+        const parts = text.value.parts.filter(({ says }) => says === "document");
+        if (parts.length === 0) return null;
+        const words = parts.map((part) => part.text).join("\n");
         const carried = wordsOf({ passage, words, text: "own" });
         // Nobody is asked to make a copy of one that isn't carried, so nothing waits for it.
         return carried === "waits" && !isCarried(passage.document) ? null : carried;
@@ -252,6 +265,7 @@ export function carriedIn(making: Making, judged: Judgement): C.CarriedInCase {
       if (words.length < all.length) return "waits";
       const whole = words.join("\n");
       if (whole.length > LIST_MAX.text) return null;
+      passages.forEach(gives);
       const heldIn = passages.flatMap(({ document, extent }): Passage<Sha256Hex>[] => {
         const one = isCarried(document) ? making.stated(document) : null;
         return one === null ? [] : [{ document: one.stated, extent }];

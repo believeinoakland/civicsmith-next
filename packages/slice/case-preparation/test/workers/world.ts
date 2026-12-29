@@ -176,6 +176,12 @@ export const NOTHING_DETERMINED: NonNullable<Slots["determined"]> = {
   carried: [],
   drafted: [],
   unseen: false,
+  otherwise: [],
+  unstated: [],
+  unmentioned: [],
+  unbroken: [],
+  causeless: [],
+  shownNoMore: [],
 };
 export const slotsOf = starter(
   "the slots",
@@ -268,6 +274,8 @@ export const checksOf = starter("slice-case-checks", (w) => {
   value(registerOutwardActs(checking, { read: () => slots.outward, sees: seen, movedAfter: movedAfter("outward") }));
   value(
     registerDeterminations(checking, {
+      couldBring: () => [],
+      settles: () => ({ brings: [], holdBack: [] }),
       read: async () => slots.determined,
       offices: () => [],
       sees: seen,

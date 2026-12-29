@@ -533,11 +533,13 @@ export type CaseMoved = {
  *    and a finding of the case holds one of its sides; `untold` where a side stands in a document that a leg cites, at
  *    another place, so that only `conflictsToDisclose` tells whether it bears. One that only a run over a hidden
  *    project has judged is in no feed, and signing refuses no case for it.
- *  - *Something of a document held back from a rule* (any feed, by its id): `untold`, since the case might state more now.
+ *  - *Something of a document held back from a rule* (any feed, by its id, or by that of what it came in): `untold`,
+ *    since the case might state more now.
  *    It is never a cause, nor `expunged`: the case says nothing of that document.
- *  - *Something of a document that was judged and may go, and that the case doesn't carry* (any feed, by its id):
- *    `untold` too, since an outcome may rest on what can go no more; and `determination_changed` where it was removed, is
- *    out of use or was limited to projects since.
+ *  - *Something of a document that was judged and may go, and that the case doesn't carry* (any feed, alike):
+ *    `untold` too, since an outcome may rest on what can go no more; and `determination_changed` where it was itself
+ *    removed, is out of use or was limited to projects since; `expunged` with it where it was removed and the case gives
+ *    words of it, as a rule's own.
  *  - *A determination* that waits for a held case to be published is no change (`DeterminationsForCases`).
  *
  *  What moved so is settled by `judgeCase` in the preparer's own session: once that finds the case whole, what an answer
