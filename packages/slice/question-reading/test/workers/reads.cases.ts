@@ -324,7 +324,7 @@ export const Cases = casesObject({
     assert.ok(!stray.ok && stray.code === "position_malformed");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:388sqf — A run's context kind must match the item it names
   // canon:74htc9 — Starting a run over a question never depends on a project the member cannot see
   "packages beneath are told what rests on a document they limit, a question's words, and whether a run may be over it":

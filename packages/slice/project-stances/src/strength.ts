@@ -12,6 +12,7 @@ import {
   gradeFinding,
   type LegFacts,
   type Strength,
+  supportOf,
 } from "@civicsmith/slice-basis";
 import { axesRead, type Chain, type StrengthShown } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
@@ -77,11 +78,14 @@ export async function readingUnder(
   const version = stance?.stands ? versionTold(stance.stands).version : null;
   const read = await reader.chain(question, version);
   const chain = read.ok ? read.value : null;
-  const strength = chain === null ? UNREAD : freezeStrength(graded(factsUnder(reader.stances(), chain), question));
+  const worth = chain === null ? null : graded(factsUnder(reader.stances(), chain), question);
+  const strength = worth === null ? UNREAD : freezeStrength(worth);
   const legs = chain?.findings.get(question)?.legs ?? [];
   const facts = chain?.facts.get(question) ?? [];
   const isShown = legs.map(({ seen, target }) => seen && !reader.tellsOf(target));
   const counts = (role: LegFacts["role"]): number => facts.filter((leg, i) => isShown[i] && leg.role === role).length;
+  // canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+  const support = worth === null ? ({ state: "undetermined", legs: [] } as const) : supportOf(worth);
   const held = stance?.applied ?? [];
   const isCounted = ({ leg }: AppliedAct): boolean => leg === null || legs.some((one) => one.leg === leg);
   const applied = appliedShown(reader, held.filter(isCounted));
@@ -93,6 +97,7 @@ export async function readingUnder(
     version,
     strength,
     against: againstBar(reader.bar(), strength),
+    support: { state: support.state, legs: support.legs.flatMap((i) => (isShown[i] ? (legs[i]?.leg ?? []) : [])) },
     supports: counts("supports"),
     cutsAgainst: counts("cuts_against"),
     applied,

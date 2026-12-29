@@ -30,15 +30,17 @@ import {
   claimsWith,
   conclusionSides,
   headKnown,
+  knownOfVersion,
   type Naming,
   type Question,
   type QuestionView,
+  readOf,
   type Stance,
   shownOf,
   sidesOfConclusion,
   stanceIn,
 } from "./seen.ts";
-import { effectShown } from "./strength.ts";
+import { effectShown, legNamed, supportShown } from "./strength.ts";
 import { marksBeside, tensionsOn } from "./tension.ts";
 
 type Own = NonNullable<Question["conclusion"]>;
@@ -205,6 +207,34 @@ function marksOfProject(view: QuestionView, question: string, project: string, v
   );
 }
 
+/** Whether nothing for what was concluded counts, as whoever concluded reads it now, and which of the things cited are
+ *  why: worked out at each reading, and the conclusion stands all the same. A project that has since stood on another
+ *  reading is told nothing here, since what is read for it is that one and not what it concluded on. */
+// canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+function supportOfConclusion(
+  view: QuestionView,
+  naming: Naming<Question>,
+  own: Own | null,
+  version: Projects["version"],
+): View | null {
+  const { question, basis } = naming.given;
+  const stance = valueIn(view.readings.stance);
+  const stoodOn = own === null ? (readOf(stance?.each ?? [], "version")[0]?.version ?? null) : null;
+  const cited =
+    stoodOn === null
+      ? { basis, known: headKnown(view, naming) }
+      : {
+          basis: stoodOn.given.basis,
+          known: knownOfVersion(stoodOn, question, view.memory.every, view.address.within),
+        };
+  const named = (leg: string): View | null =>
+    cited.basis.legs.some((one) => one.leg === leg) ? legNamed(cited, leg, question) : null;
+  // Of the question's own conclusion no more is told than whether, and what is why: something may be withheld besides.
+  if (own !== null) return supportShown({ support: own.support, axes: null, withheld: true }, named);
+  if (stance === null || stance.given.reading.version !== version) return null;
+  return supportShown({ ...stance.given.reading, axes: stance.given.axes }, named);
+}
+
 /** The way to where an act of an office is set beside a rule, with what the evidence does there. It stands with every
  *  conclusion alike: nobody is asked whether this one is about an office. */
 // canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
@@ -252,6 +282,7 @@ export function concluded(view: QuestionView, naming: Naming<Question>): View | 
             project === null ? null : marksOfProject(view, question.question, project, conclusion.version),
             layout("small", overturns(conclusion.falsifier, drafted)),
             commentShown(theirs?.comment ?? null),
+            supportOfConclusion(view, naming, own, conclusion.version),
             ...(own?.conditions ?? []).flatMap(({ conditions }) =>
               conditions.map(({ what, since }) =>
                 changed(codeWord("question-reading", what), since === null ? null : moment(since)),
