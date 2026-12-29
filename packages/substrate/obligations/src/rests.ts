@@ -24,9 +24,10 @@ import type {
   OccurrenceTrigger,
   Transition,
 } from "../contract.ts";
-import { type Force, type ForceRests, forceReader, forceSeen, isToldOf } from "./force.ts";
+import { type ForceReader, type ForceRests, forceReader, forceSeen, isToldOf } from "./force.ts";
 import { type Gone, goneSeen, seenHeld } from "./held.ts";
-import { canonical, isObject, json, placeless, text } from "./shapes.ts";
+import { dayOf } from "./occurrences.ts";
+import { canonical, dayBand, isObject, json, placeless, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 
 /** An event that dates what is met, or leaves it undated, as read: the attestation that governed its when, and, where
@@ -202,6 +203,9 @@ export function daysStand(state: ObligationsState, row: Record<string, unknown>,
   return documentsOf(row)?.every((one) => gone.has(one) || state.standsIn(one, at)) ?? true;
 }
 
+/** What a derivation says of the source: its answer, and that it had ended before the due date. */
+type OnSource = Pick<Derivation, "sourceInForce" | "sourceEnded">;
+
 /** What the call is told of the source by a recorded change of state, where it may see what the change rests on, the
  *  obligation aside, and goes by it: the answer recorded, where it sees all that this turned on, else its own for the same
  *  days (`own`), whatever that is; `null` where it may not. */
@@ -211,8 +215,8 @@ function restsSeen(
   ctx: CallContext,
   row: Record<string, unknown>,
   gone: ReturnType<Gone>,
-  own: (rests: ForceRests) => InForceRead,
-): InForceRead | null {
+  own: (rests: ForceRests, row: Record<string, unknown>) => OnSource,
+): OnSource | null {
   const documents = documentsOf(row);
   if (!daysStand(state, row, gone)) return null;
   const rests = json<Rests>(row.rests);
@@ -227,7 +231,8 @@ function restsSeen(
     const read = source === undefined ? null : source(ctx, ask);
     if (read === null || !read.ok || !read.value.evidence.some((one) => one.calculation === calculation)) return null;
   }
-  const { sourceInForce } = json<{ readonly sourceInForce: InForceRead }>(row.derivation);
+  const { sourceInForce, sourceEnded } = json<OnSource>(row.derivation);
+  const recorded = { sourceInForce, ...(sourceEnded === undefined ? {} : { sourceEnded }) };
   const force = rests.force ?? null;
   if (force === null)
     for (const id of idsIn(sourceInForce)) {
@@ -236,11 +241,14 @@ function restsSeen(
     }
   if (!periodSeen(state, ctx, sourceInForce, documents, gone)) return null;
   if (!triggerSeen(state, ctx, text(row.obligation), json<OccurrenceTrigger>(row.trigger), rests)) return null;
-  if (force === null) return sourceInForce;
+  if (force === null) return recorded;
   if (!isToldOf(state, ctx, force, gone)) return null;
-  if (forceSeen(state, ctx, force, gone) === "seen") return sourceInForce;
-  const mine = own(force);
-  return "answer" in mine ? { ...mine, answer: { ...mine.answer, removed: [] } } : mine;
+  if (forceSeen(state, ctx, force, gone) === "seen") return recorded;
+  const { sourceInForce: mine, sourceEnded: ended } = own(force, row);
+  return {
+    sourceInForce: "answer" in mine ? { ...mine, answer: { ...mine.answer, removed: [] } } : mine,
+    ...(sourceEnded === undefined || ended === undefined ? {} : { sourceEnded: ended }),
+  };
 }
 
 /** The word on its source that a recorded change rests on; `null` where it rests on none, or it wasn't kept. */
@@ -265,20 +273,18 @@ export function isTheirs(
   return force === null || isToldOf(state, ctx, force, gone);
 }
 
+const withoutSource = ({ sourceInForce: _, sourceEnded: __, ...rest }: Derivation) => rest;
+
 /** A recorded change as answered, with what the call is told of the source, each passage that went with a text its
  *  obligation was adopted from naming its document whole. */
-const transitionOf = (
-  row: Record<string, unknown>,
-  gone: ReturnType<Gone>,
-  sourceInForce: InForceRead,
-): Transition => ({
+const transitionOf = (row: Record<string, unknown>, gone: ReturnType<Gone>, onSource: OnSource): Transition => ({
   obligation: text(row.obligation) as ObligationId,
   occurrence: text(row.occurrence) as OccurrenceKey,
   state: text(row.state) as OccurrenceState,
   asOf: text(row.as_of) as Instant,
   at: text(row.recorded_at) as Instant,
   cause: text(row.cause) as Transition["cause"],
-  derivation: placeless({ ...json<Derivation>(row.derivation), sourceInForce }, gone),
+  derivation: placeless({ ...withoutSource(json<Derivation>(row.derivation)), ...onSource }, gone),
   by: text(row.author) as Transition["by"],
 });
 
@@ -291,12 +297,15 @@ export function transitionSight(
   ctx: CallContext,
 ): (row: Record<string, unknown>) => Transition | null {
   const memo = new Map<string, Gone | null>();
-  const forces = new Map<string, (days: ForceRests["days"]) => Force>();
-  const own = ({ source, days }: ForceRests) => {
+  const forces = new Map<string, ForceReader>();
+  const own = ({ source, days }: ForceRests, row: Record<string, unknown>): OnSource => {
     const key = canonical(source);
     const force = forces.get(key) ?? forceReader(state, ctx, { source });
     forces.set(key, force);
-    return force(days).read;
+    const { dueDate } = json<Derivation>(row.derivation);
+    const dueFrom = dueDate === null ? null : dayBand(dueDate).earliest;
+    const sourceEnded = dueFrom === null ? null : force.ended(dueFrom, dayOf(state, text(row.as_of)));
+    return { sourceInForce: force(days).read, ...(sourceEnded === null ? {} : { sourceEnded }) };
   };
   return (row) => {
     const obligation = text(row.obligation);

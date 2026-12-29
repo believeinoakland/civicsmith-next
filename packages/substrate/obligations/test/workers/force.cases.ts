@@ -260,6 +260,43 @@ export const Cases = casesObject({
       ]);
     },
 
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "the day a source ended, as one project's document alone says, is told in a recorded change to nobody who doesn't see that document":
+    async (s) => {
+      const w = await world(s);
+      const ben = { ...w.ctx.bo, sight: { projects: [PROJECT_B], skeleton: [], administers: false } } as CallContext;
+      const repeal = await event(w, "vote", "2030-12-31", []);
+      const start = { stated: true, date: day("2020-01-01"), cites: page(captured(w)) };
+      const due = { basis: "window", date: day("2026-06-10") };
+      const { clerk, id } = await onMeetings(w, { start, end: { stated: true, event: repeal.id } }, due);
+      await event(w, "meeting", "2026-02-05", [clerk]);
+      let passes = 0;
+      for (const [date, restricted] of [
+        ["2026-03-20", false],
+        ["2030-06-01", true],
+        ["2026-03-15", PROJECT_B],
+      ] as const) {
+        const datedFact = await heldFact(w, date, restricted);
+        await wrote(w, attest, { event: repeal.id, attestation: { datedFact, passage: null } }, w.ctx.ada);
+        const all = value(eventOf(w.time, w.ctx.ada, repeal.id)).attestations;
+        const attestation = all.find(({ by }) => "datedFact" in by && by.datedFact === datedFact)?.id;
+        await wrote(w, chooseGoverning, { event: repeal.id, attestation, reason: "It tells the day." }, w.ctx.ada);
+        passes += 1;
+        at(w, `2026-06-01T1${passes}:00:00Z`);
+        await firePass(w);
+      }
+      const key = (await read(w, id)).occurrences[0]?.key ?? assert.fail("an occurrence");
+      const told = [w.ctx.ada, ben, w.ctx.ann].map((ctx) => {
+        const known = value(stateKnownOn(w.obligations, ctx, id as ObligationId, key, "2026-12-31"));
+        return [known?.state, known?.derivation.sourceEnded?.lastDay];
+      });
+      assert.deepEqual(told, [
+        ["discharged", "2026-03-15"],
+        ["discharged", "2026-03-20"],
+        ["discharged", undefined],
+      ]);
+    },
+
   // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
   "where the record can't tell whether its source was in force that day, an occurrence comes to be overdue all the same, with that and why beside it":
