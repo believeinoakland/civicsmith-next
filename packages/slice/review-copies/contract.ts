@@ -97,6 +97,7 @@ import type {
   FindingRole,
   MachineDraft,
   RelatedWork,
+  RulesLeftOut,
   StatementKind,
 } from "@civicsmith/slice-case-document";
 import type {
@@ -365,7 +366,8 @@ export type CopyMaterial = Material extends infer One
   : never;
 
 /** The evidence of a case as a publication would state it, but for what a contradiction or a withheld source may still
- *  lack, and the parts that could not be composed, each `null` and named in `undrawn`, since some may be `null` in a case too. */
+ *  lack, and the parts that could not be composed, each `null` and named in `undrawn`, since some may be `null` in a case
+ *  too. `rulesLeftOut` is no part of its own: it is there only where `determinations` is drawn and something was left out. */
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 export type CopyEvidence = {
   readonly facts: {
@@ -376,6 +378,9 @@ export type CopyEvidence = {
           ? readonly CopyMaterial[]
           : CaseDocument[Part]
     > | null;
+  } & {
+    // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+    readonly rulesLeftOut?: AsData<RulesLeftOut> | null;
   };
   readonly undrawn: readonly EvidencePart[];
 };
@@ -464,7 +469,8 @@ export type StatementShown = {
   readonly exclusions: readonly { readonly what: string; readonly why: string }[];
 } | null;
 
-/** The draft's other words as a copy shows them, `null` for a part nobody has written or that was expunged. */
+/** The draft's other words as a copy shows them, `null` for a part nobody has written or that was expunged. The rules that
+ *  its owners put into the case (`DraftWords.rules`) are none of them: the evidence has what is stated of each. */
 export type CopyWords = {
   readonly title: string | null;
   readonly addressed: CaseDocument["addressed"] | null;

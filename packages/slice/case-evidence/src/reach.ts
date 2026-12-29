@@ -176,6 +176,7 @@ function broughtByRules(
     case: stands.as === "new_case" ? null : stands.case,
     // One that the project concludes no longer brings nothing in, as none of its legs does.
     findings: findings.flatMap(({ question, version }) => (named.has(question) && version !== null ? [question] : [])),
+    rules: asked.chosen,
   };
   const all = reader(state.given.whole(), project, of);
   const shown = reader(ctx, project, of);

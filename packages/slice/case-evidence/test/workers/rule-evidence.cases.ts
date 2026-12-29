@@ -18,15 +18,17 @@ import { zipped } from "./zip.ts";
 
 const paper = (w: World) => capture(w, "https://port.example/lease", "The lease runs for ten years.");
 /** Has determinations bring documents in, as the package above registers what reads them: each is told to whoever may see
- *  it, and nothing is said of it to whoever may not (`unseenBy`). */
+ *  it, and nothing is said of it to whoever may not (`unseenBy`). Answers by which chosen rules each was asked. */
 function determined(
   w: World,
   found: { documents: readonly string[] | null },
   question: string,
   unseenBy: Who | null = null,
-): void {
+): readonly C.ReachAsked["chosen"][] {
+  const asked: C.ReachAsked["chosen"][] = [];
   const answered = C.registerRuleEvidence(evidenceOf(w), (ctx, project, of) => {
     assert.equal(project, TIPS);
+    asked.push(of.rules);
     if (found.documents === null) return null;
     return (ctx.caller === unseenBy ? [] : found.documents).map((document) => ({
       document: document as Id<string>,
@@ -35,7 +37,9 @@ function determined(
     }));
   });
   assert.equal(answered.ok, true);
+  return asked;
 }
+const CHOSEN = [{ determination: "DETR-1", norm: "LAW-1", portion: null }] as unknown as C.ReachAsked["chosen"];
 /** What the case of a draft reaches as whoever composes it asks. */
 async function composing(w: World, draft: string, who: Who, rules: NonNullable<C.ReachAsked["rules"]>) {
   const { findings } = await reachOf(w, draft, who);
@@ -43,6 +47,7 @@ async function composing(w: World, draft: string, who: Who, rules: NonNullable<C
   return await C.reachOf(evidenceOf(w), await w.as(who), {
     ...hereOf(w, draft),
     findings: asked,
+    chosen: CHOSEN,
     rules,
   } as C.ReachAsked);
 }
@@ -105,7 +110,7 @@ export const Cases = casesObject({
     const draft = await draftOn(w, [{ question }]);
     const without = { ann: await reachOf(w, draft, "ann"), bo: await reachOf(w, draft, "bo") };
     const found: { documents: readonly string[] | null } = { documents: [minutes] };
-    determined(w, found, question, "bo");
+    const asked = determined(w, found, question, "bo");
 
     // No act here goes by it, not even to say that something is out of sight.
     for (const who of ["ann", "bo"] as const) {
@@ -120,6 +125,8 @@ export const Cases = casesObject({
     // Whoever composes finds it, and is told why only where they may see it.
     const ann = await composing(w, draft, "ann", { allBut: [] });
     const bo = await composing(w, draft, "bo", { allBut: [] });
+    // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+    assert.deepEqual([asked[0], ...asked.slice(-2)], [[], CHOSEN, CHOSEN]);
     assert.deepEqual([reachedBy(ann, minutes)?.seen, reachedBy(bo, minutes)?.seen], [true, false]);
     const [toAnn, toBo] = [await carried(w, "ann", ann, minutes), await carried(w, "bo", bo, minutes)];
     assert.deepEqual([toAnn.why, toAnn.days], ["limited_to_projects", 1]);
