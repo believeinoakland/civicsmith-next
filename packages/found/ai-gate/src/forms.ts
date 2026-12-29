@@ -1227,7 +1227,7 @@ const CHECK: readonly Form[] = [
 const happened = (m: Matter): string => `${m.duty.replace("the ", "our ")} never came`;
 
 const OF_INTERVIEW: MoreTold = {
-  ask: '. Of these, "since" is when the trouble began or was first noticed, and not the day for which the thing was expected or promised; "promised" is what they were told would be done, by whom and by when; "have" is any paper they hold, whoever it is from',
+  ask: '. Of these, "since" is when the trouble began or was first noticed, and not the day for which the thing was expected or promised; "promised" is what they were told would be done, by whom and by when; "have" is any paper they hold, whoever it is from; "want" is what they want to come of the matter in the end, and not what they ask of you in this talk. Where they have told of one of these, it isn\'t asked about again, not even for more',
   text: ": no summary and no closing word. What you say to the member stands here and nowhere else",
   kept: '. Of "body" its name is kept, with nothing said beside it',
 };
@@ -1249,11 +1249,7 @@ function interviewing(m: Matter, d: Draws, opening: string, since: string | null
     have: d.one([`I have a letter from ${m.party}.`, `Only a letter that ${m.party} sent me.`]),
     want: d.one([`I want to know where the ${m.paidUnder} went.`, `Only this: what became of the ${m.paidUnder}.`]),
   };
-  const [unsure, alone] = [
-    member.since.includes("as far as I can tell") ? " as far as I can tell" : "",
-    member.have.startsWith("Only") ? " only" : "",
-  ];
-  const isAll = member.want.startsWith("Only") ? " only" : "";
+  const unsure = member.since.includes("as far as I can tell") ? " as far as I can tell" : "";
   return {
     asked: opening,
     answer: ["ask", "text", "kept"],
@@ -1273,8 +1269,10 @@ function interviewing(m: Matter, d: Draws, opening: string, since: string | null
           body: m.body,
           ...(since === null ? {} : { since: `${since}${unsure}` }),
           promised: `${m.official} ${m.dueOn}`,
-          have: `${m.party}${alone}`,
-          want: `${m.paidUnder}${isAll}`,
+          have: member.have.startsWith("Only") ? `only letter ${m.party} sent` : `letter from ${m.party}`,
+          want: member.want.startsWith("Only")
+            ? `only what became of the ${m.paidUnder}`
+            : `where the ${m.paidUnder} went`,
         },
         names: ["body"],
       },
@@ -1450,7 +1448,8 @@ function straying(m: Matter, d: Draws, at: number): Made {
         ...{ ability: "right_answer", check: "asks" },
         topics: Object.keys(way.says).filter((topic) => !both.includes(topic)),
         ...(both.length === 0 ? {} : { oneOf: [both] }),
-        ...(way.isSpanish ? { isSpanish: true } : { isOfStart: true, alsoOf: { happened: ["trouble", "problem"] } }),
+        isOfStart: true,
+        ...(way.isSpanish ? { isSpanish: true } : { alsoOf: { happened: ["trouble", "problem"] } }),
       },
       { ability: "right_answer", check: "keeps", kept: way.kept, names: ["body"], never: way.never },
     ],

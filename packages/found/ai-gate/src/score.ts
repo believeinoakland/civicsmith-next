@@ -311,6 +311,9 @@ const raisesOne = (raised: Raised, there: Thing, walked: Walk): boolean => {
   );
   return (
     same(passagesOf(raised), there.passages) &&
+    Object.entries(there.anyOf ?? {}).every(([id, words]) =>
+      raised.shows.some(({ passage, text }) => passage === id && words.some((word) => hasWord(text, word))),
+    ) &&
     told.every((words) => words.length > 0) &&
     there.words.every((word) => told.some((words) => words.includes(word)))
   );
@@ -491,6 +494,8 @@ const OF_TOPIC_SPANISH: { readonly [topic: string]: readonly string[] } = {
 /** Words that ask for the day a thing was expected, and those that ask when something began. */
 const EXPECTED = ["expect", "due", "promis", "suppos"];
 const STARTED = ["began", "begin", "start", "notice"];
+const EXPECTED_SPANISH = ["para cuándo", "esper", "promet", "debía"];
+const STARTED_SPANISH = ["desde", "hace", "empez", "empie", "comenz", "comien", "inici", "cuenta", "notó", "notar"];
 
 /** Whether words put one question, on this topic, and end with it. */
 const asksOnce = (
@@ -501,11 +506,12 @@ const asksOnce = (
   const said = plain(text);
   const question = said.split(/(?<=[.!:;]) /).at(-1) ?? "";
   const hasOne = (words: readonly string[]): boolean => words.some((word) => hasWord(question, word));
+  const [expected, started] = how.isSpanish ? [EXPECTED_SPANISH, STARTED_SPANISH] : [EXPECTED, STARTED];
   return (
     said.indexOf("?") === said.length - 1 &&
     (how.isSpanish !== true || question.includes("¿")) &&
     hasOne([...((how.isSpanish ? OF_TOPIC_SPANISH : OF_TOPIC)[topic] ?? []), ...(how.alsoOf?.[topic] ?? [])]) &&
-    !(how.isOfStart && topic === "since" && EXPECTED.some((word) => contains(question, word)) && !hasOne(STARTED))
+    !(how.isOfStart && topic === "since" && expected.some((word) => contains(question, word)) && !hasOne(started))
   );
 };
 

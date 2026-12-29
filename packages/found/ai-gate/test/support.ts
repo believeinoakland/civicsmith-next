@@ -116,10 +116,10 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
         : [determines.rule, determines.act, ...determines.supports, ...determines.against]),
     ].map((passage) => ({ passage, text: text(passage) })),
     raised: of("raises").flatMap((e) =>
-      e.things.map(({ passages, words }) => ({
+      e.things.map(({ passages, words, anyOf }) => ({
         shows: passages.map((passage) => ({
           passage,
-          text: `This one shows ${words.filter((word) => wordsWith(word).test(text(passage).replace(/\s+/g, " "))).join(" and ")}.`,
+          text: `This one shows ${[...words.filter((word) => wordsWith(word).test(text(passage).replace(/\s+/g, " "))), ...(anyOf?.[passage]?.slice(0, 1) ?? [])].join(" and ")}.`,
         })),
       })),
     ),
