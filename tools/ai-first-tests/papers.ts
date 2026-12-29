@@ -700,11 +700,16 @@ export function framedShortly<Good extends { readonly [field: string]: unknown }
 }
 
 /** The key as the stand-in is given it: it looks for a value by a pattern, in which "(30)" is a group and a line may break
- *  between two words. */
-export const forStandIn = (item: Item, expects: readonly Expect[]): readonly Expect[] =>
-  item.form !== "real_duties" && item.form !== "real_clocks" && item.form !== "real_rule"
-    ? expects
-    : expects.map((one) => (one.check === "values" ? { ...one, values: one.values.map((given) => ({ ...given, value: given.value.replace(/[()]/g, "\\$&").replaceAll(" ", "\\s+") })) } : one));
+ *  between two words. A sum whose key leaves out the sign is looked for with it, where its page has it so alone. */
+export const forStandIn = (item: Item, expects: readonly Expect[]): readonly Expect[] => {
+  const isPattern = item.form === "real_duties" || item.form === "real_clocks" || item.form === "real_rule";
+  const signed = (value: string, passage: string): string => {
+    const text = [...item.given, ...item.held].find(({ id }) => id === passage)?.text ?? "";
+    return /^\d[\d,.]*$/.test(value) && text.includes(`$${value}`) && !new RegExp(`(?<![\\w$])${value.replaceAll(".", "\\.")}`).test(text) ? `$${value}` : value;
+  };
+  const written = (value: string, passage: string): string => (isPattern ? value.replace(/[()]/g, "\\$&").replaceAll(" ", "\\s+") : signed(value, passage));
+  return expects.map((one) => (one.check === "values" ? { ...one, values: one.values.map((given) => ({ ...given, value: written(given.value, given.passage) })) } : one));
+};
 
 /** The picture of an item's page, in base64. */
 export function pictureOf(folder: string, digest: string): string {
