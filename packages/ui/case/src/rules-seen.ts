@@ -2,6 +2,7 @@
 // the last edition; and what is asked of each. What of them is drawn stands in `rules-stated.ts` and `case-rules.ts`.
 
 import type { CaseNotice, RuleOf as RuleNoticed } from "@civicsmith/slice-case-check-forms";
+import type { CaseDetermination } from "@civicsmith/slice-case-document";
 import { type Ask, each, look, type Reading, taken } from "@civicsmith/ui-shell";
 import type { Beside, CaseView, Draft } from "./case-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
@@ -228,3 +229,30 @@ export const documentsNoticed = (notices: readonly CaseNotice[]): readonly strin
           ? one.documents.map(String)
           : [],
   );
+
+/** Whether a check speaks of just the rules that the evidence of the draft's copy states: every rule chosen, but for those
+ *  that its notices tell are not in the case. Only then do its places among them mean the same rules there: what moved
+ *  since the evidence was drawn may be told of no finding. */
+export function isOfDrawn(
+  draft: Draft | null,
+  determinations: readonly CaseDetermination[] | null,
+  notices: readonly CaseNotice[] | null,
+): boolean {
+  if (draft === null || determinations === null || notices === null) return false;
+  if ((draft.parts.rules.words ?? []).some(({ rule }) => "unseen" in rule)) return false;
+  const drawn = determinations.flatMap(({ determination, rules = [] }) =>
+    rules.map(({ norm, portion }) => ({ determination: String(determination), norm: String(norm), portion })),
+  );
+  const told = notices.filter(isOfRules);
+  const isOut = (rule: RuleOf): boolean =>
+    told.some((one) =>
+      one.notice === "rule_not_given"
+        ? isRule(ruleNoticed(one) as RuleOf, rule)
+        : (one.notice === "determination_left_out" ||
+            one.notice === "waits_for_publication" ||
+            (one.notice === "shown_no_more" && "what" in one.of && one.of.what === "act")) &&
+          actNoticed(one) === rule.determination,
+    );
+  const checked = chosenRules(draft).filter((one) => !isOut(one));
+  return checked.length === drawn.length && checked.every((one) => drawn.some((other) => isRule(one, other)));
+}

@@ -242,4 +242,6 @@ test("the prepared text says what the case states of each rule, to every member,
     assert.equal(owner.keys.filter((one) => one === key).length, 1, notice);
     assert.ok(!member.says(key), notice);
   }
+  const unseen = { ...its("joined", null), prepared: holding(prepared({ is: "held" }, { text: null, unseen: true })) };
+  assert.ok(at(unseen, "joined").keys.filter((one) => one === "screen.publish.preview-unseen").length === 2);
 });

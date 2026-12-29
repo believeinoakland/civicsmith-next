@@ -12390,7 +12390,7 @@ export const SCREEN_WORDS = {
   "screen.publish.rules": { en: "What this case states of rules" },
   "screen.publish.rules-means": { en: "Each act that the case sets beside a rule, and what the page will say of it." },
   "screen.publish.rules-drawn": {
-    en: "The case isn't prepared, so this is what the draft states as it was last drawn.",
+    en: "This is what the draft states of them, as it was last drawn.",
   },
   "screen.publish.rules-prepared": { en: "These are the words of the prepared case, as they would be published." },
   "screen.publish.rules-none": { en: "This case sets no act beside a rule." },

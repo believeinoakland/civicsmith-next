@@ -4,8 +4,8 @@
 import { layout, row, said, section, strong, type View, withIcon } from "@civicsmith/ui-shell";
 import { actsHere } from "./case-rules.ts";
 import type { Draft } from "./case-seen.ts";
-import { type CeremonyView, checkedIn, wholeIn } from "./ceremony-seen.ts";
-import { asked, factsIn, note, small, unreadSaid } from "./parts.ts";
+import { type CeremonyView, checkedIn, preparedIn, wholeIn } from "./ceremony-seen.ts";
+import { asked, factsIn, note, small, unreadSaid, valueIn } from "./parts.ts";
 import type { RuleOf } from "./rules-seen.ts";
 import { actInCase, ruleCalled, ruleStated } from "./rules-stated.ts";
 import { choosing, isChosen, mayChoose, rulesTold } from "./rules-told.ts";
@@ -64,10 +64,12 @@ function prepared(view: CeremonyView, draft: Draft, text: string): View {
 export function rulesStated(view: CeremonyView, draft: Draft): View {
   const text = wholeIn(view)?.text ?? null;
   const its = asked(view.readings.prepared);
+  const isUnseen = valueIn(preparedIn(view))?.unseen === true;
   return section(
     "screen.publish.rules",
     layout(
       "stack",
+      text === null && isUnseen ? note("screen.publish.preview-unseen") : null,
       small(said(text === null ? "screen.publish.rules-drawn" : "screen.publish.rules-prepared")),
       text !== null
         ? prepared(view, draft, text)

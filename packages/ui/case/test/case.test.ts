@@ -368,6 +368,20 @@ test("a rule out of the reader's sight stays as it was, and only an owner is tol
   assert.ok(of("owner").says("screen.case.rule-unseen") && !of("joined").says("screen.case.rule-unseen"));
 });
 
+// canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+test("a fault names its rule only where the check speaks of the very rules that are drawn", () => {
+  const facts = evidence({ determinations: determined({ none: "held_back" }) });
+  const of = { determination: 0, rule: 0, question: null, material: null, at: null, words: null };
+  const named = (notices: readonly object[]) =>
+    at({
+      ...{ draft: yes(draft({ rules: RULES })), copy: copy({ copy: { evidence: { facts, undrawn: [] } } }) },
+      standing: standing("owner"),
+      check: beside(checked({ ready: false, faults: [fault("determination_misstated", { of })], notices })),
+    }).says("screen.published.no-date");
+  assert.ok(named([]));
+  assert.ok(!named([{ notice: "rule_not_given", why: "replaced", ...CHOSEN }]));
+});
+
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 test("a rule chosen that isn't drawn yet is told as that, and never as one with no outcome", () => {
   const { keys, says } = at({ draft: yes(draft({ rules: RULES })), ruled: ruled("joined") });
