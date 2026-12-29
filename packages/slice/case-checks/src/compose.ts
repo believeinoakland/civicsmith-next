@@ -361,6 +361,7 @@ async function composedOn(
     acts: slots.acts,
     determinations: slots.stated,
     named: slots.named,
+    rowed: slots.rowed,
     causes: slots.causes,
     carried: slots.carried,
     leftOut: { ...making.rests.leftOut, ...slots.leftOut },

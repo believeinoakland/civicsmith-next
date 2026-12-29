@@ -830,6 +830,13 @@ export type RulesAsked = {
   readonly findings: readonly QuestionId[];
   readonly rules: readonly RuleOf[];
 };
+/** What a prepared case has of its determinations, by which `sees` asks of no more: its rules, with those that it names as
+ *  left out; those of them beside which its rows stand; and the determinations whose cause it states. */
+export type RulesHad = {
+  readonly rules: readonly RuleOf[];
+  readonly rows: readonly RuleOf[];
+  readonly causes: readonly Id<string>[];
+};
 /** What the package that keeps determinations gives a case.
  *  - `couldBring` gives every document that the chosen rules could bring, by which `registerDeterminations` fills the slot of
  *    `slice/case-evidence` (`registerRuleEvidence`).
@@ -879,10 +886,15 @@ export type RulesAsked = {
  *    that `read` would give for the same call, case and findings, its office, by its id as the determination has it, and
  *    which questions of the team's own it rests on as this case, or an earlier edition of it, states their findings,
  *    beneath the case's own too; none, where only an outcome names it and it rests on no such. One that waits, or of
- *    which the case waits for an owner who may see it (`unseen`), isn't among them. By this a leg on a rule is measured against the office whose act is
+ *    which the case waits for an owner who may see its act, its findings or its rules (`unseen`), isn't among them; one of
+ *    which only what shows a row or a cause is out of the call's sight is, since what the case can state isn't known yet
+ *    and a tie would else be told of by who prepares it. By this a leg on a rule is measured against the office whose act is
  *    judged there, and a tie to it is disclosed. `null` where it can't be told, when what was determined is unread.
  *  - `sees` answers at once whether a call may be told of each determination, or outcome by the act that carried it,
- *    with all that it rests on; and `restsOn`, what that is, whoever may see it: each document, those of its rules too,
+ *    with all that it rests on, for `had` `null`, as for a sentence that cites it; or, by what a prepared case has of it,
+ *    with that alone, as `read` asks for `unseen`: never of what only an outcome was worked out from, held back or not,
+ *    since whoever learned that some of it is out of their sight would learn what a reason stands on; and `restsOn`, what
+ *    it rests on, whoever may see it: each document, those of its rules too,
  *    laid, looked through, left out, giving a day or holding a rule's words, and held back or not; of its rules those in
  *    `rules` alone, so that a copy goes by nothing that only a rule its owners left out rests on, or all where that is
  *    `null`, as for a sentence that cites it; and anything else as a
@@ -969,7 +981,13 @@ export type DeterminationsForCases = {
         readonly findings: readonly QuestionId[];
       }[]
     | null;
-  readonly sees: (ctx: CallContext, project: Id<string>, named: readonly Waiting[]) => readonly boolean[];
+  // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+  readonly sees: (
+    ctx: CallContext,
+    project: Id<string>,
+    named: readonly Waiting[],
+    had: RulesHad | null,
+  ) => readonly boolean[];
   readonly restsOn: (
     project: Id<string>,
     named: readonly Waiting[],

@@ -33,6 +33,8 @@ export type SlotsRead = Readonly<
   readonly rulesLeftOut: RulesLeftOut | null;
   /** The rules so named, by their determinations. */
   readonly named: readonly RuleOf[];
+  /** Those of the rules stated beside which rows stand. */
+  readonly rowed: readonly RuleOf[];
   /** The acts and the determinations stated, and the outcomes carried, by their ids. */
   readonly acts: readonly string[];
   readonly stated: readonly string[];
@@ -100,6 +102,9 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
     outcomes: read?.outcomes ?? null,
     rulesLeftOut: read?.leftOut ?? null,
     named: namedIn(read?.against ?? []),
+    rowed: (read?.determinations ?? []).flatMap(({ determination, rules = [] }) =>
+      rules.flatMap(({ norm, portion, rows }) => (rows.length > 0 ? [{ determination, norm, portion }] : [])),
+    ),
     acts: acts?.acts.map(({ action }) => action) ?? [],
     stated: read?.determinations.map(({ determination }) => determination) ?? [],
     causes:

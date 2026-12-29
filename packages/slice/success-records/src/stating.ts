@@ -4,7 +4,7 @@
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
-import type { CarriedInCase, RulesAsked, StatedInCase } from "@civicsmith/slice-case-checks";
+import type { CarriedInCase, RulesAsked, RulesHad, StatedInCase } from "@civicsmith/slice-case-checks";
 import {
   type CaseDetermination,
   type CaseRule,
@@ -195,13 +195,34 @@ export const readsIn = (
 export function isPartKept(
   state: State,
   ctx: CallContext,
-  { project, act, rests, norms, cause }: DeterminationHeld,
+  held: DeterminationHeld,
   rules: readonly Ruled[] | null = null,
 ): boolean {
+  const { norms } = held;
   const isRowed = ({ rule }: Ruled) => "none" in rule && !isUntold(rule.none) && rule.words !== null;
   const beside = rules?.filter(isRowed).map(({ norm }) => norm) ?? norms.filter(({ shows }) => "none" in shows);
-  const rows = beside.flatMap((one) => one.rows);
   const isCaused = rules?.some(({ reads }) => reads === "not_followed") ?? true;
+  return isKeptOf(state, ctx, held, beside, isCaused);
+}
+/** The same of a determination by what a prepared case has of it. */
+// canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+export function isHadKept(state: State, ctx: CallContext, held: DeterminationHeld, had: RulesHad): boolean {
+  const { determination } = held;
+  const isAmong = (all: readonly RuleOf[]) => {
+    const keys = new Set(all.map(ruleKey));
+    return ({ norm, portion }: NormShown) => keys.has(ruleKey({ determination, norm, portion }));
+  };
+  const norms = held.norms.filter(isAmong(had.rules));
+  return isKeptOf(state, ctx, { ...held, norms }, norms.filter(isAmong(had.rows)), had.causes.includes(determination));
+}
+function isKeptOf(
+  state: State,
+  ctx: CallContext,
+  { project, act, rests, norms, cause }: DeterminationHeld,
+  beside: readonly NormShown[],
+  isCaused: boolean,
+): boolean {
+  const rows = beside.flatMap((one) => one.rows);
   const things = [
     act.event,
     ...rests.map((on) => (on.from === "accepted" ? on.finding.imported : on.finding)),

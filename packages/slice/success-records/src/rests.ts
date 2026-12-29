@@ -251,7 +251,7 @@ const countingIn = (state: State, project: Id<string>, all: readonly RestedOn[] 
   }) ?? null;
 
 /** Which rules of a determination are asked about; `null` for all. */
-type Among = ((of: RuleOf) => boolean) | null;
+export type Among = ((of: RuleOf) => boolean) | null;
 /** What a determination rests on, as a case would state it: one of the project named, or, for `null`, of any. Of the rules
  *  that `isAmong` leaves out nothing is told, neither a paper nor that words of theirs were removed. */
 // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition

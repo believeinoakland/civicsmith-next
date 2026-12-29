@@ -297,16 +297,19 @@ export const Cases = casesObject({
     );
     const { slot } = given;
     const all = [{ carried: waits.carried[0]?.carried ?? "" }, { carried: carried.carried }] as const;
-    const told = async (who: "ann" | "bo" | "dee") =>
-      slot.sees(await w.as(who), TIPS, [...all, { determination: its.id as Id<string> }]);
-    assert.deepEqual(
-      [await told("ann"), await told("bo"), await told("dee")],
-      [
-        [true, true, true],
-        [true, false, true],
-        [false, false, false],
-      ],
-    );
+    // Of a prepared case, by what it has of them; and of a cite, by all that they rest on.
+    for (const had of [null, { rules: given.of.rules, rows: [], causes: [] }]) {
+      const told = async (who: "ann" | "bo" | "dee") =>
+        slot.sees(await w.as(who), TIPS, [...all, { determination: its.id as Id<string> }], had);
+      assert.deepEqual(
+        [await told("ann"), await told("bo"), await told("dee")],
+        [
+          [true, true, true],
+          [true, false, true],
+          [false, false, false],
+        ],
+      );
+    }
   },
 
   // canon:fef1ad — The outside reviewer
@@ -396,7 +399,7 @@ export const Cases = casesObject({
       assert.deepEqual([given?.unseen, given?.determinations.length, rests()], [false, 1, false]);
       assert.deepEqual(stood(given), { answer: "undetermined", because: "What this case carries doesn't show it." });
       assert.deepEqual(given, await read("ann"), "one who may read it is given the same case, and told no more");
-      assert.deepEqual([slot.sees(bo, TIPS, named), (await offices("bo"))?.length], [[true], 1]);
+      assert.deepEqual([slot.sees(bo, TIPS, named, null), (await offices("bo"))?.length], [[true], 1]);
     },
 
   "an outcome rests on what showed its cure, though a later judgment of that act finds otherwise": async (

@@ -8,7 +8,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { consequenceOf, cureOf, outcomeStands } from "@civicsmith/slice-breach-effects";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
-import type { DeterminationsForCases, RulesAsked, StatedInCase } from "@civicsmith/slice-case-checks";
+import type { DeterminationsForCases, RulesAsked, RulesHad, StatedInCase } from "@civicsmith/slice-case-checks";
 import type { CaseOutcome, JudgedRef, MachineDraft } from "@civicsmith/slice-case-document";
 import type { RuleEvidence } from "@civicsmith/slice-case-evidence";
 import { type DeterminationHeld, determinationOf, type Evidence, statementOf } from "@civicsmith/slice-determinations";
@@ -33,7 +33,7 @@ import {
 } from "./outcomes.ts";
 import { type Gathered, ownActsOf } from "./own-acts.ts";
 import { removedBeneath, removedUnder } from "./removed.ts";
-import { determinationRests, outcomeRests } from "./rests.ts";
+import { type Among, determinationRests, outcomeRests } from "./rests.ts";
 import { type Brought, broughtBy, partOf, type Ruled } from "./ruling.ts";
 import { showedBy } from "./showed.ts";
 import { State } from "./state.ts";
@@ -43,6 +43,7 @@ import {
   Determining,
   determinationStated,
   type IsStated,
+  isHadKept,
   isMade,
   isPartKept,
   onFindings,
@@ -707,15 +708,29 @@ const officesIn =
     });
   };
 
+/** The rules by which something of a determination is asked, given by their ids; every one of it for `null`. */
+const amongst = (rules: readonly RuleOf[] | null): Among => {
+  if (rules === null) return null;
+  const keys = new Set(rules.map(ruleKey));
+  return (of) => keys.has(ruleKey(of));
+};
 /** Whether the call may be told of a determination, one of the project named or, for `null`, of any, with all that a case
- *  states of it and all that counts there for its rules. */
-function isDeterminationTold(state: State, ctx: CallContext, project: Id<string> | null, id: string): boolean {
+ *  states of these rules of it and all that counts there for them. */
+function isDeterminationTold(
+  state: State,
+  ctx: CallContext,
+  project: Id<string> | null,
+  id: string,
+  among: Among = null,
+): boolean {
   const { determinations, whole } = state.given;
   const read = determinationOf(determinations, whole(), id);
-  if (!read.ok || (project !== null && read.value.project !== project) || isPartKept(state, ctx, read.value))
-    return false;
+  if (!read.ok || (project !== null && read.value.project !== project)) return false;
+  const { determination } = read.value;
+  const norms = read.value.norms.filter(({ norm, portion }) => among?.({ determination, norm, portion }) ?? true);
+  if (isPartKept(state, ctx, { ...read.value, norms })) return false;
   const its = read.value.project;
-  const papers = (determinationRests(state, null, id, null) ?? []).flatMap((one) =>
+  const papers = (determinationRests(state, null, id, among) ?? []).flatMap((one) =>
     "document" in one ? [one.document] : [],
   );
   return !isKeptFrom(
@@ -725,8 +740,21 @@ function isDeterminationTold(state: State, ctx: CallContext, project: Id<string>
     papers.filter((one) => countsIn(state, its, one)),
   );
 }
-/** The same of an outcome, by the act that carried it. */
-function isOutcomeTold(state: State, ctx: CallContext, project: Id<string>, carried: string): boolean {
+/** Whether the call may be told of what a prepared case has of a determination, and no more is asked of it. */
+// canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+function isHadTold(state: State, ctx: CallContext, project: Id<string>, id: string, had: RulesHad): boolean {
+  const read = determinationOf(state.given.determinations, state.given.whole(), id);
+  return read.ok && read.value.project === project && !isHadKept(state, ctx, read.value, had);
+}
+/** The same of an outcome, by the act that carried it. What a prepared case has of its determinations is asked by
+ *  themselves, and here only whether the call may read the project of what cured it. */
+function isOutcomeTold(
+  state: State,
+  ctx: CallContext,
+  project: Id<string>,
+  carried: string,
+  isPrepared = false,
+): boolean {
   const one = carriedHeld(state, carried);
   const reads = readsProject(state, ctx, project);
   if (one === null || one.project !== project || reads === null) return false;
@@ -734,6 +762,11 @@ function isOutcomeTold(state: State, ctx: CallContext, project: Id<string>, carr
   if (isKeptFrom(state, ctx, project, outcomeShownBy(state, one.of).map(thingOf))) return false;
   // What cured a breach may have been found in another project. A document that shows the act undone was asked of above.
   const { breach, cured } = showedBy(state, one);
+  if (isPrepared)
+    return cured.every((id) => {
+      const by = determinationOf(state.given.determinations, state.given.whole(), id);
+      return by.ok && readsProject(state, ctx, by.value.project) !== null;
+    });
   return (
     breach.every((id) => isDeterminationTold(state, ctx, project, id)) &&
     cured.every((id) => isDeterminationTold(state, ctx, null, id))
@@ -759,16 +792,17 @@ export const determinationsForCases: typeof C.determinationsForCases = (successe
       }
     },
     offices: officesIn(state),
-    sees: (ctx, project, named) =>
-      named.map((one) =>
-        "determination" in one
+    sees: (ctx, project, named, had) =>
+      named.map((one) => {
+        if ("carried" in one) return isOutcomeTold(state, ctx, project, one.carried, had !== null);
+        return had === null
           ? isDeterminationTold(state, ctx, project, one.determination)
-          : isOutcomeTold(state, ctx, project, one.carried),
-      ),
+          : isHadTold(state, ctx, project, one.determination, had);
+      }),
     removed: (ctx, project, named, rules) =>
       named.map((one) => {
         if ("determination" in one)
-          return isDeterminationTold(state, ctx, project, one.determination)
+          return isDeterminationTold(state, ctx, project, one.determination, amongst(rules))
             ? removedUnder(
                 state,
                 ctx,
@@ -779,14 +813,12 @@ export const determinationsForCases: typeof C.determinationsForCases = (successe
         const carried = isOutcomeTold(state, ctx, project, one.carried) ? carriedHeld(state, one.carried) : null;
         return carried === null ? [] : removedBeneath(state, ctx, carried);
       }),
-    restsOn: (project, named, rules) => {
-      const among = rules === null ? null : new Set(rules.map(ruleKey));
-      return named.map((one) =>
+    restsOn: (project, named, rules) =>
+      named.map((one) =>
         "determination" in one
-          ? determinationRests(state, project, one.determination, among && ((of) => among.has(ruleKey(of))))
+          ? determinationRests(state, project, one.determination, amongst(rules))
           : outcomeRests(state, project, carriedHeld(state, one.carried), rules),
-      );
-    },
+      ),
     published(project, carried, as) {
       // Whoever tells of an edition does so again until this returned, so a refusal may not pass for that.
       must(publishedIn(state, project, carried as readonly C.SuccessActId[], as), "what an edition states");

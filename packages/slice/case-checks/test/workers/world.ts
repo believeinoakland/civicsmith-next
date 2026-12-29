@@ -194,7 +194,7 @@ export type Slots = {
   /** What the rules could bring, and what they need of it as it is carried: nothing, unless a test says otherwise. */
   could: Could | ((rules: C.RulesAsked["rules"]) => Could);
   /** By which rules each of what the second slot answers was asked, the last of each. */
-  asked: Partial<Record<Exclude<keyof C.DeterminationsForCases, "sees" | "published">, object | null>>;
+  asked: Partial<Record<Exclude<keyof C.DeterminationsForCases, "published">, object | null>>;
   settles: (can: C.CarriedInCase) => ReturnType<C.DeterminationsForCases["settles"]>;
   /** Whose acts these are, given how the case states its findings. */
   offices: (states: C.FindingStatedAs) => ReturnType<C.DeterminationsForCases["offices"]>;
@@ -350,7 +350,10 @@ export const checksOf = starter("slice-case-checks", (w) => {
         slots.asked.offices = rules;
         return slots.offices(states);
       },
-      sees: seen,
+      sees: (ctx, project, named, had) => {
+        slots.asked.sees = had;
+        return seen(ctx, project, named);
+      },
       restsOn: (_project, named, rules) => {
         slots.asked.restsOn = rules;
         return named.map(() => slots.restsOn);

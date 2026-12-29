@@ -81,12 +81,19 @@ export function basesOf({ given }: State, ctx: CallContext, question: string): r
 export const versionHeld = (state: State, ctx: CallContext, question: string, version: string): Sha256Hex | null =>
   basesOf(state, ctx, question)?.find((one) => one.version === version)?.digest ?? null;
 
-/** What the packages that fill the slots say of one act, determination or outcome; no where the slot is empty. */
-export const slotSees = (state: State, ctx: CallContext, project: Id<string>, cite: DraftCite): boolean => {
+/** What the packages that fill the slots say of one act, determination or outcome; no where the slot is empty. `had`, what
+ *  a prepared case has of its rules, or `null` for a cite, of which all that it rests on is asked. */
+export const slotSees = (
+  state: State,
+  ctx: CallContext,
+  project: Id<string>,
+  cite: DraftCite,
+  had: C.RulesHad | null = null,
+): boolean => {
   if (cite.to === "action") return state.outwardActs?.sees(ctx, project, [cite.action])[0] === true;
   const { determinations } = state;
-  if (cite.to === "determination") return determinations?.sees(ctx, project, [cite])[0] === true;
-  return cite.to === "outcome" && determinations?.sees(ctx, project, [cite])[0] === true;
+  if (cite.to === "determination") return determinations?.sees(ctx, project, [cite], had)[0] === true;
+  return cite.to === "outcome" && determinations?.sees(ctx, project, [cite], had)[0] === true;
 };
 /** What a case states that the slots gave, as a draft would cite each, a determination among it of which it only names a
  *  rule as left out. */
@@ -113,6 +120,10 @@ export function seenOfCase(checking: C.Checking, ctx: CallContext, kept: C.CaseP
     isObservation(material)
       ? seesMaterial(state, ctx, material as Id<string>)
       : seenOrGone(given.time, ctx, material as Id<string>, opens as Parameters<typeof seenOrGone>[3]);
+  const had: C.RulesHad = {
+    rules: [...pins.rules, ...pins.named],
+    ...{ rows: pins.rowed, causes: pins.causes as C.RulesHad["causes"] },
+  };
   const unseen =
     seen.size < pins.findings.length ||
     !pins.materials.every(isSeen) ||
@@ -121,7 +132,9 @@ export function seenOfCase(checking: C.Checking, ctx: CallContext, kept: C.CaseP
       const read = calculationIn(state, { of: ctx }, calculation);
       return read.ok || read.code !== "calculation_unknown";
     }) ||
-    !givenBySlots(pins).every((cite) => orElse(() => slotSees(state, ctx, pins.project as Id<string>, cite), false));
+    !givenBySlots(pins).every((cite) =>
+      orElse(() => slotSees(state, ctx, pins.project as Id<string>, cite, had), false),
+    );
   const findings = pins.findings.flatMap(({ question, role }) =>
     role !== null && seen.has(question) ? [question as C.CaseMoved["findings"][number]] : [],
   );

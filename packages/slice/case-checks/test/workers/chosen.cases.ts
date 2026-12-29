@@ -184,6 +184,9 @@ export const Cases = casesObject({
       assert.deepEqual(slots.asked.removed, [CHOSEN, LEFT]);
       const unseen = async () => C.seenOfCase(checksOf(w), await w.as("ann"), made.pins).unseen;
       assert.equal(await unseen(), false);
+      // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+      // Whether a call may see it is asked of what it has of these, and not of what they were worked out from.
+      assert.deepEqual(slots.asked.sees, { rules: [CHOSEN, LEFT], rows: [], causes: [] });
 
       // Judged again it is held to what comes out now, whichever of the two says something.
       const misstated = async () =>
