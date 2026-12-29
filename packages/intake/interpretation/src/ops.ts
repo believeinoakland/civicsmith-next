@@ -16,7 +16,7 @@ import {
   declareWorkKind,
   openProposalsShape,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   proposedShape,
@@ -92,11 +92,11 @@ const parseStated = (input: unknown): Outcome<ArgsOf<typeof C.stateReading>, "ar
   const says = isObject(input) && "data" in input ? "data" : "names";
   return parser<ArgsOf<typeof C.stateReading>>({ document: text, [says]: json, justification: text })(input);
 };
-/** What a read of open proposals is asked: what the work kernel's shape holds, with a document beside it. */
+/** What a read of proposals is asked: what the work kernel's shape holds, with a document beside it. */
 const parseOpen = (input: unknown): Outcome<ArgsOf<typeof C.openReadingProposals>, "arguments_malformed"> => {
   const { document, ...rest } = isObject(input) ? input : {};
   if (!orNull(text)(document)) return { ok: false, code: "arguments_malformed" };
-  const asked = parseOpenProposalsAsked(rest);
+  const asked = parseProposalsAsked(rest);
   return asked.ok ? { ok: true, value: { ...asked.value, document: document as string | null } } : asked;
 };
 
