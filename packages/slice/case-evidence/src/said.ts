@@ -9,7 +9,8 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import { type CaseDay, dayOf, type HowTheyKnow } from "@civicsmith/slice-case-facts";
 import { observationsNamed } from "@civicsmith/slice-content";
-import type { ToCover } from "@civicsmith/slice-renditions";
+import type { ListedCover, ToCover } from "@civicsmith/slice-renditions";
+import { draftHeld } from "@civicsmith/slice-case-drafts";
 import type * as C from "../contract.ts";
 import { wordId } from "./credit.ts";
 import { lookStands } from "./standing.ts";
@@ -182,39 +183,66 @@ export function lookActOf(state: State, { project, draft }: C.DraftHere, documen
   return row?.act == null ? null : Number(row.act);
 }
 /** The newest look through a document for a draft, with how it stands by the table in `standing.ts`. */
-function lastLook(state: State, { project, draft }: C.DraftHere, document: Id<string>) {
+function lastLook(state: State, { project, draft }: Pick<C.DraftHere, "project" | "draft">, document: Id<string>) {
   const [row] = state.rows(
     project,
     sql`SELECT * FROM ${LOOK} WHERE project = ${project} AND draft = ${draft} AND document = ${document} ORDER BY act DESC LIMIT 1`,
   );
+  const said = listsSaid(row);
   const stands = lookStands({
     over: row === undefined ? null : String(row.reading),
     now: readingNow(state, document),
-    saysOfLists: row?.lists != null,
+    saysOfLists: said !== null,
+    factsStand: said?.is !== "covered" || said.material.every((key) => factKeys(state, { project, draft }).has(key)),
   });
-  return { row, stands };
+  return { row, said, stands };
 }
+/** What was said of lists, `null` where nobody was asked, or, of one that is a list, of its columns. */
+const listsSaid = (row: Row | undefined): C.ListsSaid | null => {
+  const said = row?.lists == null ? null : fromJson<{ readonly is: string; readonly tables?: unknown }>(row.lists);
+  return said === null || (said.is === "covered" && said.tables === undefined) ? null : (said as C.ListsSaid);
+};
+/** The facts that a draft says are material to its case, by their keys. */
+const factKeys = (state: State, { project, draft }: Pick<C.DraftHere, "project" | "draft">): ReadonlySet<string> =>
+  new Set(
+    draftHeld(state.given.caseDrafts, project, draft)?.parts.person_facts.words?.map(({ key }) => String(key)) ?? [],
+  );
 /** The look through a document that counts for a draft; `null` for nobody. */
 // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 export function lookOf(state: State, draft: C.DraftHere, document: Id<string>): Look | null {
-  const { row, stands } = lastLook(state, draft, document);
-  if (row === undefined || stands !== "looked") return null;
+  const { row, said, stands } = lastLook(state, draft, document);
+  if (row === undefined || said === null || stands !== "looked") return null;
   return {
     act: Number(row.act),
     by: String(row.by_actor) as Actor,
     at: String(row.at) as Instant,
-    lists: fromJson(row.lists),
+    lists: said,
     ...saidIn(row),
     covers: fromJson(row.covers),
   };
 }
+/** What `slice/renditions` covers of the lists in a document, by what a member said of them; `null` for nothing. */
+export const listedBy = (lists: C.ListsSaid): ListedCover | null =>
+  lists.is === "none"
+    ? null
+    : {
+        tables: lists.tables.flatMap(({ key, columns }) => (columns === null ? [] : [{ key, columns }])),
+        names: lists.names,
+        visible: lists.visible,
+      };
 const saidIn = (row: Row): Said => ({ notPersonal: fromJson(row.not_personal), marked: fromJson(row.marked) });
 /** What was marked, and said to be no person's, over the document as it reads now, also in a look that counts for nothing
- *  since nobody was asked then of lists: whoever looks next is shown it, and decides anew. */
-export function saidBefore(state: State, draft: C.DraftHere, document: Id<string>): Said {
-  const { row, stands } = lastLook(state, draft, document);
-  const isShown = stands === "looked" || stands === "lists_unsaid";
-  return row !== undefined && isShown ? saidIn(row) : { notPersonal: [], marked: [] };
+ *  since nobody was asked then of lists, or a fact left readable is material no more: whoever looks next is shown it, and
+ *  decides anew. */
+export function saidBefore(
+  state: State,
+  draft: C.DraftHere,
+  document: Id<string>,
+): Said & { readonly lists: C.ListsSaid | null } {
+  const { row, said, stands } = lastLook(state, draft, document);
+  if (row === undefined || stands === "nobody" || stands === "read_otherwise")
+    return { notPersonal: [], marked: [], lists: null };
+  return { ...saidIn(row), lists: said };
 }
 export { readingNow };

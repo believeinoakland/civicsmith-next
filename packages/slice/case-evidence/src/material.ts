@@ -18,7 +18,7 @@ import { whose } from "./credit.ts";
 import { goneFor, isLimited } from "./gone.ts";
 import { containerOf, copyOf, pinsOf } from "./pins.ts";
 import { behindOf, isObservation } from "./reach.ts";
-import { daysOf, leftOutOf, lookActOf, lookOf, sourceHere } from "./said.ts";
+import { daysOf, leftOutOf, listedBy, lookActOf, lookOf, sourceHere } from "./said.ts";
 import { isSession, keep, type State, textName } from "./state.ts";
 import { accept, unique } from "./values.ts";
 
@@ -165,10 +165,15 @@ export async function materialIn(
   const lookedFor = new Set<Id<string>>();
   for (let at = 0; at < seen.length; at += CONTENT_PAGE_MAX) {
     const some = seen.slice(at, at + CONTENT_PAGE_MAX);
-    const how = await carry(state.given.renditions, ctx, some, (document) => {
+    const covers = (document: Id<string>) => {
       lookedFor.add(document);
       return lookOf(state, draft, document)?.covers ?? null;
-    });
+    };
+    const lists = (document: Id<string>) => {
+      const look = lookOf(state, draft, document);
+      return look === null ? null : listedBy(look.lists);
+    };
+    const how = await carry(state.given.renditions, ctx, some, covers, lists);
     some.forEach((id, index) => travels.set(id, how[index] ?? null));
   }
   const waited: Waited[] = [];

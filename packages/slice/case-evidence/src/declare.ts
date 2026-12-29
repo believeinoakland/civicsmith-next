@@ -74,7 +74,27 @@ export const look = <A, T extends JsonValue, K extends string>(
 const named = { project: text, draft: text } as const;
 /** The most of what a member says of one document in one act; more is no look a person made. */
 const SAID_MAX = 5_000;
-const placed = fields({ what: oneOf("home_address", "phone_number", "listed_person"), place: isObject });
+const placed = fields({ what: oneOf("home_address", "phone_number", "listed_person", "person_fact"), place: isObject });
+
+const word = (value: unknown): boolean => typeof value === "string" && value.trim() !== "" && value.length <= WORD_CHARS;
+/** The most characters of one name or word that a member gives of a list. */
+const WORD_CHARS = 200;
+const lists = either(
+  fields({ is: oneOf("none") }),
+  fields({
+    is: oneOf("covered"),
+    tables: listOf(
+      fields({
+        key: text,
+        columns: orNull(listOf(fields({ key: text, is: oneOf("stays", "material", "everywhere") }), SAID_MAX)),
+      }),
+      SAID_MAX,
+    ),
+    names: listOf(word, LISTED_WORDS_MAX),
+    visible: listOf(word, LISTED_WORDS_MAX),
+    material: listOf(text, SAID_MAX),
+  }),
+);
 
 const contribution = either(
   oneOf("publishing", "everything_else"),
@@ -133,7 +153,7 @@ export const PARSE = {
     shown: text,
     notPersonal: listOf(text, SAID_MAX),
     marked: listOf(placed, SAID_MAX),
-    lists: fields({ is: oneOf("none", "covered") }),
+    lists,
   }),
 };
 

@@ -65,6 +65,8 @@ function ofCalculation(state: State, who: CallContext, id: Id<"CALC">): Behind |
     unread: rests.every((one) => one.whole || one.why === "word_alone") ? null : "calculations",
   };
 }
+const daysOf = ({ derivation: { sourceEnded, triggerDate, dueDate } }: OccurrenceRead["occurrence"]): string =>
+  json([sourceEnded ?? null, triggerDate, dueDate]);
 /** The documents that hold an occurrence's rule and the date that set it running. One that its duty gives no more has
  *  none, and whoever states the leg says so. */
 async function ofOccurrence(
@@ -74,10 +76,11 @@ async function ofOccurrence(
 ): Promise<Behind | null> {
   const asOf = instantAt(state.given.clock.now(), "second");
   const read = await occurrenceAt(state.given.obligations, who, { obligation, occurrence, asOf });
-  if (!read.ok) {
-    const isGiven = await occurrenceAt(state.given.obligations, state.given.whole(), { obligation, occurrence, asOf });
-    return !isGiven.ok && isGiven.code === "occurrence_unknown" ? NOTHING : null;
-  }
+  const whole = await occurrenceAt(state.given.obligations, state.given.whole(), { obligation, occurrence, asOf });
+  if (!read.ok) return !whole.ok && whole.code === "occurrence_unknown" ? NOTHING : null;
+  // What the caller may not see says that nothing was owed by then, or gives it another day.
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
+  if (!whole.ok || daysOf(whole.value.occurrence) !== daysOf(read.value.occurrence)) return null;
   const passages = [...read.value.source.passages, ...(read.value.trigger?.passages ?? [])];
   return {
     documents: unique(passages.map(({ document }) => document as Id<string>)),

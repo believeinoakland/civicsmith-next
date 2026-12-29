@@ -99,25 +99,42 @@ export const confirmStands = standing(CONFIRM_TABLE);
 // ---- a look through one document, for one draft ----
 
 /** What is known of a look: the reading the last one was over, `null` where nobody looked, and the reading now; and
- *  whether whoever looked said of the document whether it lists private persons by race or the like, which was not
- *  always asked. */
-export type LookFacts = { readonly over: string | null; readonly now: string; readonly saysOfLists: boolean };
-export type LookStands = "nobody" | "looked" | "lists_unsaid" | "read_otherwise";
+ *  whether whoever looked said of the document whether it lists private persons by race or the like, and of one that does
+ *  what stays of it, which was not always asked; and whether the draft still says of each fact left readable there that it
+ *  is material. */
+export type LookFacts = {
+  readonly over: string | null;
+  readonly now: string;
+  readonly saysOfLists: boolean;
+  readonly factsStand: boolean;
+};
+export type LookStands = "nobody" | "looked" | "lists_unsaid" | "fact_gone" | "read_otherwise";
 // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 export const LOOK_TABLE: readonly Row<LookStands, LookFacts>[] = [
   { reads: "nobody", when: ({ over }) => over === null, next: [{ by: "checkHomeDetails", to: ["looked"] }] },
   {
     reads: "looked",
-    when: ({ over, now, saysOfLists }) => over === now && saysOfLists,
+    when: ({ over, now, saysOfLists, factsStand }) => over === now && saysOfLists && factsStand,
     next: [
       { by: "checkHomeDetails", to: ["looked"] },
+      { by: "a fact left readable is taken out of the draft", to: ["fact_gone"] },
       { by: "the document is read otherwise", to: ["read_otherwise"] },
     ],
   },
   // It counts as nobody: the document may be such a list, and nobody was asked. What was marked is shown again.
   {
     reads: "lists_unsaid",
+    when: ({ over, now, saysOfLists }) => over === now && !saysOfLists,
+    next: [
+      { by: "checkHomeDetails", to: ["looked"] },
+      { by: "the document is read otherwise", to: ["read_otherwise"] },
+    ],
+  },
+  // It counts as nobody: a fact would stay readable of which nobody says that it is material now.
+  // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+  {
+    reads: "fact_gone",
     when: ({ over, now }) => over === now,
     next: [
       { by: "checkHomeDetails", to: ["looked"] },
