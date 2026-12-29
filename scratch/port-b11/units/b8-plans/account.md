@@ -22,8 +22,8 @@ Branch claude/sm-b11-plans, from claude/sm-b8-plans at 986167730; origin/main wi
 - `isKept`: an earlier `not_followed` hidden from the call isn't counted, so that nothing hints at it.
 - matters.ts notes `withheld` for any part of a norm's answers, one that changed nothing too.
 
-## Not built, for the coordinator
-- `1b41t1` says that whoever answers for a plan is told **once** that a source ended. The scenario shows it; no item tells it. `slice/action-dates` has the same open (`nnct5v8dq`). It would be a Status item beside `plan_member_left` in src/items.ts, some 600 bytes of contract, two sentences in edge/words and one case.
+## Built since the readers' copies (a1989cea8): the item of `1b41t1`
+- src/items.ts `endedUnder`, `endedItem`, `sourcesEnded`; one kind in the contract, its words, one case in days.cases.ts (deeds.ts: a rule may end by an event). Alike `lawsEnded` of `slice/action-dates` (1201). `daysDue` now shares its loop over plans (`plansFrom`), and `daySubject` its subject of a scenario.
 
 ---
 # slice/plans, job A (27 December 2026): account, for the blind checker

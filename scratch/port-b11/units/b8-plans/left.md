@@ -2,9 +2,9 @@
 **Branch** claude/sm-b11-plans, pushed, no pull request; origin/main with 1194 and 1196 is in it. claude/sm-b8-plans is history.
 **Left, in this order**
 1. Jobs A and B are read blind together, in halves (account.md says what to look at hardest), and mended.
-2. `1b41t1`: nobody is told **once** that a source a plan's phase waits on has ended; the scenario only shows it (`sourceEnded`). `slice/action-dates` has the same open (`nnct5v8dq`). To build here: a Status item in src/items.ts, some 600 bytes of contract, two sentences in edge/words, one case.
+2. `1b41t1`: **done** (29 December, account.md).
 3. When Port #31's claude/br-law-ended is on main: take it in. This branch differs from main in contract.ts and src/handle.ts of substrate/obligations by `changeSeen` and `changeLimits` alone.
-4. pr.md: fill its one bracket, then the notices it names.
+4. pr.md: fill its one bracket (what the blind reading found); the notices are listed. Take main in first: `package-keys --check` fails here on `substrate/analysis` alone, mended on main by 1202.
 Then slice/plan-replies: `OptionProposal` has no `why` for an addressee not known yet.
 **The checks:** see the end of this section.
 `pnpm check` of slice/plans, substrate/obligations, app/plane, ui/find and edge/words passed over that merge (head 9455dd3cd); so did biome, package-keys --check and merged --dry-run, which names nobody unstated.
