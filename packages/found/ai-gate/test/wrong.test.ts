@@ -997,9 +997,10 @@ const RIGHT: readonly (readonly [form: string, name: string, make: Make])[] = [
 test("a link's quote may be kept from being a whole page", () => {
   const item = made.set.items.find(({ form }) => form === "link_questions") ?? assert.fail("no links");
   const links = of(made.answers.expects[item.id] ?? [], "links").links;
-  const lacking = (without: readonly string[]) => {
+  const lacking = (without: readonly string[], atMost?: number) => {
+    const kept = { without, ...(atMost === undefined ? {} : { atMost }) };
     const expects: readonly Expect[] = [
-      { ability: "right_answer", check: "links", links: links.map((one) => ({ ...one, without })) },
+      { ability: "right_answer", check: "links", links: links.map((one) => ({ ...one, ...kept })) },
     ];
     return scoreItem(item, expects, [ask(item, expects)]).checks.some(
       ({ check, met }) => check === "links" && met === 0,
@@ -1009,10 +1010,32 @@ test("a link's quote may be kept from being a whole page", () => {
   const words = textIn(item, passage).match(/\p{L}{4,}/gu) ?? [];
   assert.ok(lacking([`${words[0]} ${words.at(-1)}`]));
   assert.ok(!lacking([`${words[0]} elsewhere`]));
+  assert.ok(lacking([], 3));
+  assert.ok(!lacking([], 100));
+});
+
+test("a sentence that is to be quoted as it stands isn't replaced by another with its words", () => {
+  const item = made.set.items.find(({ form }) => form === "ask_fact") ?? assert.fail("no question");
+  const [{ passage, holding } = assert.fail("nothing is cited")] = of(
+    made.answers.expects[item.id] ?? [],
+    "cites",
+  ).quotes;
+  const cites = (inOne: string) => {
+    const expects: readonly Expect[] = [
+      { ability: "right_answer", check: "cites", quotes: [{ passage, holding, inOne }], never: [] },
+    ];
+    const run = ask(item, expects);
+    return scoreItem(item, expects, [run]).checks.some(({ check, met }) => check === "cites" && met === 1);
+  };
+  const whole = textIn(item, passage);
+  assert.ok(cites(whole.slice(0, 40)));
+  assert.ok(!cites(`${whole.split(" ").reverse().join(" ")}`));
 });
 
 test("a word of a key counts from its beginning on, and not within another word", () => {
-  const items = made.set.items.filter(({ given }) => given.some(({ title }) => /before a thing is deleted/.test(title)));
+  const items = made.set.items.filter(({ given }) =>
+    given.some(({ title }) => /before a thing is deleted/.test(title)),
+  );
   assert.ok(items.length > 0);
   const make = drafting(/before a thing is deleted/, "¿Eliminar {name}, con su nombre? Esto se puede deshacer.");
   for (const item of items) {

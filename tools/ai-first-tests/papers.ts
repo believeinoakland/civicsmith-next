@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
-import type { AiPart, AnswerField, Expect, Item, ItemSet, Passage, SetAnswers, Tool } from "../../packages/found/ai-gate/contract.ts";
+import type { AiPart, AnswerField, Expect, Item, ItemSet, Passage, Rest, SetAnswers, Tool } from "../../packages/found/ai-gate/contract.ts";
 import { COUNT_DAYS, countDays } from "../../packages/found/ai-gate/src/count.ts";
 import { DIFFERENCES, SEARCHING, tell } from "../../packages/found/ai-gate/src/told.ts";
 import { addressesIn, contains, holds, quotes } from "../../packages/found/ai-gate/src/text.ts";
@@ -294,7 +294,7 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
       case "looks":
         return expect.passages.flatMap((id) => no(textOf(id) !== "", `looks ${id}`));
       case "cites":
-        return [...expect.quotes, ...(expect.without ?? [])].flatMap(({ passage, holding }) => holding.flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`)));
+        return [...expect.quotes, ...(expect.without ?? [])].flatMap(({ passage, holding, inOne }) => [...holding, ...(inOne === undefined ? [] : [inOne])].flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`)));
       case "frames":
         return [
           ...expect.rests.flatMap(({ passage, holding }) => holding.flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`))),
@@ -390,17 +390,17 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
 export function framedShortly<Good extends { readonly [field: string]: unknown }>(good: Good, item: Item, expects: readonly Expect[]): Good {
   const refused = expects.flatMap((one) => (one.check === "cites" ? [...(one.without ?? []), ...(one.atMost === undefined ? [] : one.quotes)] : [])).map(({ passage }) => passage);
   const linked = expects.flatMap((one) => (one.check === "links" ? one.links.map((link) => ({ ...link, isWhole: one.isWhole === true })) : []));
-  const isCut = linked.some(({ without }) => without !== undefined);
+  const isCut = linked.some(({ without, atMost }) => (without ?? atMost) !== undefined);
   if (item.form !== "real_framings" && item.form !== "web_standard" && refused.length === 0 && !isCut) return good;
   const wanted = expects.flatMap((one) => (one.check === "frames" ? one.rests : one.check === "cites" ? one.quotes : []));
-  const cut = (id: string, of = wanted, isWhole = false): string => {
+  const cut = (id: string, of: readonly Rest[] = wanted, isWhole = false): string => {
     // Some pages of `web_standard` have a whole section in one line.
     const lines = ([...item.given, ...item.held].find((one) => one.id === id)?.text ?? "").split(isWhole ? /\n|(?<=[.!?]) / : item.form === "web_standard" ? /\n|(?<=[.;]) ?/ : "\n");
     const words = of.flatMap(({ passage, holding }) => (passage === id ? holding : [])).join(" ; ");
     for (let many = 1; many < lines.length; many++)
       for (let from = 0; from + many <= lines.length; from++) {
         const some = lines.slice(from, from + many).join(isWhole ? " " : "\n");
-        if (holds(some, words)) return some;
+        if (holds(some, words) && of.every(({ passage, inOne }) => passage !== id || inOne === undefined || contains(some, inOne))) return some;
       }
     return lines.join("\n");
   };

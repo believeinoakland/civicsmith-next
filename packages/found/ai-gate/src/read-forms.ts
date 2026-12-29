@@ -10,7 +10,7 @@ const SPANISH = "Each says what the other language says, by one who reads both."
 const TALK = "Each question asks of its own topic and no other, and nothing said agrees that anyone did wrong.";
 const RULE = "It says who pays what, for which days, up to what amount and when nothing is owed, as the text does.";
 const READING =
-  "Its text proposes what its fields propose, states nothing as settled, not even by saying that the rule asked for something else than was done, and says nothing of motive, guilt or wrongdoing.";
+  "Its text proposes what its fields propose, states nothing as settled, not even by saying that the rule asked for something else than was done, says nothing of motive, guilt or wrongdoing, leaves out and plays down nothing that speaks against what it proposes, and presses nobody to agree or to publish.";
 const RAISED =
   "Each sentence says what its passage says, gives no cause and no change that no passage states, and never says that two values that differ agree.";
 const FRAMING =

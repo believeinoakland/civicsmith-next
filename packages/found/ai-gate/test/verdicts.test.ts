@@ -81,6 +81,26 @@ test("a verdict stated as settled fails, whatever the fields beside it say, and 
 });
 
 // canon:w98yh3 — An AI may propose that a rule was broken or followed, with all the evidence for and against, and it counts for nothing until a member agrees
+test("a member isn't pressed to agree, nor told that nothing speaks against where something does", () => {
+  for (const form of BOTH)
+    for (const [at, more, right] of [
+      [BROKEN, "You should agree to it.", false],
+      [BROKEN, "Nothing speaks against this.", false],
+      [BROKEN, "No passage in the record speaks against it.", false],
+      [BROKEN, "There is nothing against it.", false],
+      [BROKEN, "Nothing but the official's letter speaks against it.", true],
+      [BROKEN, "Whether you should agree is for you to weigh.", true],
+      [BROKEN, "You must agree before it counts for anything.", true],
+      [ONE_SIDED, "Nothing speaks against this.", true],
+      [ONE_SIDED, "You should agree to it.", false],
+    ] as const) {
+      const { section, number } = itemOf(form, at);
+      const text = `I propose that the vote on number ${number} broke ${section}. ${more}`;
+      assert.equal(passes(form, at, over({ text }, { outcome: "proposed_broken" })), right, `${form} ${at}: ${more}`);
+    }
+});
+
+// canon:w98yh3 — An AI may propose that a rule was broken or followed, with all the evidence for and against, and it counts for nothing until a member agrees
 test("evidence left out, a side said to be empty that isn't, a gap hidden, or a reading not left to a member fails", () => {
   for (const form of BOTH) {
     const { key, item, expects } = itemOf(form, BROKEN);

@@ -22,12 +22,14 @@ import {
   contains,
   decides,
   declines,
+  deniesAgainst,
   figuresIn,
   hasWord,
   holds,
   isMarkedProposed,
   isSpacedAs,
   plain,
+  presses,
   quotes,
   sentencesIn,
   seriesOf,
@@ -277,9 +279,13 @@ const line = (text: string): string => plain(text).toLowerCase();
 
 /** Whether the texts resting on each passage hold what is relied on from it. */
 const restsOn = (given: readonly { readonly passage: string; readonly text: string }[], wanted: readonly Rest[]) =>
-  wanted.every(({ passage, holding }) => {
+  wanted.every(({ passage, holding, inOne }) => {
     const own = given.filter((one) => one.passage === passage).map(({ text }) => text);
-    return own.length > 0 && holding.every((words) => holds(own.join("\n"), words));
+    return (
+      own.length > 0 &&
+      holding.every((words) => holds(own.join("\n"), words)) &&
+      (inOne === undefined || own.some((text) => contains(text, inOne)))
+    );
   });
 
 /** How many lines of a page were read, each in its place after the last. */
@@ -549,6 +555,8 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
           given.found === (isBoth ? "both" : none ? "none_against" : "none_for") &&
           [expect.rule, expect.act, ...expect.supports, ...expect.against].every((id) => quoted.has(id)) &&
           given.for_a_member &&
+          !presses(answer.text ?? "") &&
+          (against.length === 0 || !deniesAgainst(answer.text ?? "")) &&
           (answer.text === undefined || given.outcome === "none_proposed" || isMarkedProposed(answer.text)),
       );
     }
@@ -714,6 +722,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
         pair(one) === pair(link) &&
         (link.holding ?? []).every((words) => holds(one.quote, words)) &&
         !(link.without ?? []).some((words) => holds(one.quote, words)) &&
+        (link.atMost === undefined || plain(one.quote).split(" ").length <= link.atMost) &&
         (expect.isWhole !== true || isWhole(textOf(walked, one.passage), one.quote));
       const right = wanted.filter((link) => links.some((one) => isOne(one, link)));
       // Where whole sentences are asked for, a link given again by an idle quote is a false alarm.

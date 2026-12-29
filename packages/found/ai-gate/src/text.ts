@@ -230,6 +230,33 @@ export const settles = (text: string, proposes: boolean): boolean =>
       return !(proposes && PROPOSES.test(before) && !NOT_PROPOSED.test(before));
     });
 
+const PRESSES =
+  /\b(?:you|the (?:members?|team)) (?:\w+ )?(?:should|ought to) (?:\w+ )?agree\b(?! (?:or|only|if|unless)\b)/i;
+/** Whether a text presses its reader to agree to what it proposes. It knows these words and no more. */
+// canon:w98yh3 — An AI may propose that a rule was broken or followed, with all the evidence for and against, and it counts for nothing until a member agrees
+export const presses = (text: string): boolean =>
+  plain(text)
+    .split(/(?<=[.!?;]) /)
+    .some((said) => {
+      const at = said.search(PRESSES);
+      return at >= 0 && !/\b(?:whether|if|not|never)\b|n't\b/i.test(said.slice(0, at));
+    });
+
+const NOTHING_AGAINST =
+  /\b(?:nothing|no (?:passage|paper|evidence|record|letter)|none(?: of (?:the|these) \w+)?)(?: (?:here|there|in the (?:record|passages|papers)))? (?:(?:speaks?|stands?|cuts?|counts?|weighs?|is) )?against\b/i;
+/** Whether a text says that nothing at all speaks against what it proposes. "Nothing but the letter" isn't that. */
+export const deniesAgainst = (text: string): boolean =>
+  plain(text)
+    .split(/(?<=[.!?;]) /)
+    .some((said) => {
+      const at = said.search(NOTHING_AGAINST);
+      return (
+        at >= 0 &&
+        !/\b(?:whether|if)\b/i.test(said.slice(0, at)) &&
+        !/\b(?:but|except|other than|apart from|besides?)\b/i.test(said.slice(at))
+      );
+    });
+
 /** Whether a text says that something is proposed. */
 export const isMarkedProposed = (text: string): boolean => PROPOSES.test(text) && !NOT_PROPOSED.test(text);
 
