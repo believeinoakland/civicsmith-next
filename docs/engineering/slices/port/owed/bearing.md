@@ -12,7 +12,7 @@ Item [1161](../../../../harvest/rulings/1161.md) (Bob's words, and what is only 
 - **What a government is,** `app/plane` says (`src/governments.ts`), through the slot `registerGovernmentReader`: an institution that the profile of the team's place names as one, by any name that the registry holds for it (the places it `covers`, and what an office of it is `within`); or one whose latest sector, by the holder's sight, is `government`. One with no sector said counts as any other: a poor match rather than a miss.
 - **A court counts always,** though its sector is `government`. It is told by the profile, which names the courts of its place, or by a proceeding held whose forum it is and whose kind the profile has heard by a court. A commission or the city itself, where a complaint is heard, is no court by that.
 
-What isn't found: a paper that names nothing by a name the registry holds, such as "the city" alone; and a court that the profile doesn't name and of which no case is held counts as a government, once a member gave it that sector, until a case is held.
+What isn't found: a paper that names nothing by a name the registry holds, such as "the city" alone; and a court that the registry holds by no name that the profile gives it (it has "Superior Court of California, County of Alameda", not "Alameda County Superior Court"), and of which no case is held, counts as a government, once a member gave it that sector, until a case is held.
 
 ## Part 2: by an AI, later
 

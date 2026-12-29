@@ -3,7 +3,7 @@
 import type { EntityId } from "@civicsmith/substrate-entities";
 
 /** What of a question the rule is asked by: everything it is about, as far as the call may see, a document among it, whose
- *  `entity` is `null`; and of each whether it is the government itself (`GovernmentReader`). */
+ *  `entity` is `null`; and of each whether it is a government (`GovernmentReader`). */
 export type Asking = readonly { readonly entity: EntityId | null; readonly isGovernment: boolean }[];
 
 /** The entities a question is about whose name, where it stands in material, makes the material bear on the question;
