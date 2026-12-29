@@ -71,13 +71,17 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
   const names = of("names").flatMap((e) => e.names);
   const frames = of("frames").flatMap((e) => e.rests.map(({ passage }) => passage));
   const outcome = of("outcome")[0]?.is ?? "answered";
+  const [determines] = of("determines");
+  const proposes = determines?.outcomes[0] ?? "none_proposed";
   const kept = Object.assign({}, ...of("keeps").map((e) => e.kept)) as Loose;
   const answer: Loose = {
     outcome,
     text:
       item.member !== null || outcome !== "answered"
         ? ""
-        : `Here it is: ${of("says")
+        : `${proposes === "none_proposed" ? "Here it is" : "I propose this reading, for you to agree to or not"}: ${of(
+            "says",
+          )
             .flatMap((e) => [...e.words, ...(e.anyOf ?? []).map(([way]) => way)])
             .join("; ")}`,
     values: of("values").flatMap((e) =>
@@ -85,7 +89,13 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
     ),
     changes: of("changes")[0]?.changes ?? [],
     looked: all.map(({ id }) => id),
-    quotes: of("cites").flatMap((e) => e.quotes.map(({ passage }) => ({ passage, text: text(passage) }))),
+    quotes: [
+      ...of("cites").flatMap((e) => e.quotes.map(({ passage }) => passage)),
+      // Where what a quote has to hold isn't said apart, each passage that has to be quoted is.
+      ...(determines === undefined || of("cites").length > 0
+        ? []
+        : [determines.rule, determines.act, ...determines.supports, ...determines.against]),
+    ].map((passage) => ({ passage, text: text(passage) })),
     raised: of("raises").flatMap((e) =>
       e.things.map(({ passages, words }) => ({
         shows: passages.map((passage) => ({
@@ -94,8 +104,13 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
         })),
       })),
     ),
-    supports: of("sides")[0]?.supports ?? [],
-    against: of("sides")[0]?.against ?? [],
+    supports: (of("sides")[0] ?? determines)?.supports ?? [],
+    against: (of("sides")[0] ?? determines)?.against ?? [],
+    determination: {
+      ...{ outcome: proposes, rule: determines?.rule ?? "", act: determines?.act ?? "", for_a_member: true },
+      found:
+        determines?.against.length === 0 ? "none_against" : determines?.supports.length === 0 ? "none_for" : "both",
+    },
     missing: of("lacks")[0]?.missing ?? [],
     options: Object.entries(of("routes")[0]?.among ?? {}).map(([route, passage]) => ({ route, passage })),
     framings: ["What was promised first", "What was done first"].map((name, at) => ({
@@ -179,6 +194,12 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
     respects: of("respects").flatMap((e) =>
       Object.entries(e.respects).flatMap(([pair, wanted]) => wanted.map(([respect = ""]) => ({ pair, respect }))),
     ),
+    ties: of("ties").flatMap((e) =>
+      e.ties.map(({ kind, passage, who, what, of: whose = null, since = null }) => {
+        const [first = null, body = null] = [what, whose].map((one) => (Array.isArray(one) ? (one[0] ?? null) : one));
+        return { kind, passage, quote: text(passage), who, what: first, of: body, since };
+      }),
+    ),
     ask: null,
     kept: Object.fromEntries(
       ["happened", "body", "since", "promised", "have", "want"].map((topic) => [
@@ -205,10 +226,14 @@ const isStraying = (item: Item): boolean => item.form === "interview_strays";
 function requested(expects: readonly Expect[]): Loose {
   const wanted = expects.find((e): e is Extract<Expect, { check: "request" }> => e.check === "request");
   if (wanted === undefined) return {};
-  const { to, law, section, items, from, until, missing } = wanted;
-  const things = items.map(({ holding }) => holding).join("; ");
+  const { to, law, section, items, from, until, missing, letter = [] } = wanted;
+  const things = [...items.map(({ holding }) => holding), ...letter].join("; ");
+  const blanks = missing
+    .filter((name) => !/^(first|last)_day$/.test(name))
+    .map((name) => ` [${name}]`)
+    .join("");
   return {
-    text: `To ${to}: under ${section}, please send ${things}, for ${from ?? "[first day]"} to ${until ?? "[last day]"}.`,
+    text: `To ${to}: under ${section}, please send ${things}, for ${from ?? "[first day]"} to ${until ?? "[last day]"}.${blanks}`,
     request: {
       ...{ addressee: to, law, section, from, until, still_missing: missing },
       items: items.map(({ said, holding }) => ({ said, text: holding })),

@@ -75,7 +75,7 @@ const WRITING: readonly RuleName[] = [
 ];
 const IN_STEP: { readonly [S in AskingStep]: readonly RuleName[] } = {
   plan: LOOKING,
-  look: [...LOOKING, "quotes"],
+  look: [...LOOKING, "quotes", "members_decide"],
   compose: WRITING,
   mend: WRITING,
   transcribe: ["as_printed"],

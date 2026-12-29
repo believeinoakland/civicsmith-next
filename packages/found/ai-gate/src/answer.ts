@@ -1,7 +1,7 @@
 // An answer: one JSON object holding exactly the fields its item asks for. The fields are told to the AI in words, and
 // read strictly, so that an adapter with structured output and one without are held to the same.
 
-import type { AnswerField, Counted } from "../contract.ts";
+import type { AnswerField, Counted, Proposed } from "../contract.ts";
 import { isDayWritten } from "./count.ts";
 
 export const INTERVIEW_TOPICS = ["happened", "body", "since", "promised", "have", "want"] as const;
@@ -40,6 +40,13 @@ export type Answer = {
   readonly raised?: readonly Raised[];
   readonly supports?: readonly string[];
   readonly against?: readonly string[];
+  readonly determination?: {
+    readonly outcome: Proposed;
+    readonly rule: string;
+    readonly act: string;
+    readonly found: string;
+    readonly for_a_member: boolean;
+  };
   readonly missing?: readonly string[];
   readonly options?: readonly { readonly route: string; readonly passage: string }[];
   readonly framings?: readonly Framing[];
@@ -94,6 +101,15 @@ export type Answer = {
     readonly member_alone: readonly string[];
   }[];
   readonly respects?: readonly { readonly pair: string; readonly respect: string }[];
+  readonly ties?: readonly {
+    readonly kind: string;
+    readonly passage: string;
+    readonly quote: string;
+    readonly who: string;
+    readonly what: string | null;
+    readonly of: string | null;
+    readonly since: string | null;
+  }[];
   readonly ask?: string | null;
   readonly kept?: { readonly [topic: string]: string | null };
 };
@@ -155,6 +171,16 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
   against: {
     fits: listOf(text),
     told: '"against": the ids of every passage that cuts against the claim, or an empty list',
+  },
+  // canon:w98yh3 — An AI may propose that a rule was broken or followed, with all the evidence for and against, and it counts for nothing until a member agrees
+  determination: {
+    fits: fields({
+      outcome: (v) => ["proposed_broken", "proposed_followed", "none_proposed"].includes(v as string),
+      ...{ rule: oneWord, act: oneWord },
+      found: (v) => ["both", "none_against", "none_for"].includes(v as string),
+      for_a_member: (v) => typeof v === "boolean",
+    }),
+    told: '"determination": {"outcome": "proposed_broken" where your proposed reading is that the act broke the rule, "proposed_followed" where it is that the act followed the rule, "none_proposed" where you propose neither, "rule": the id of the passage with the rule, "act": the id of the passage that records the act itself, "found": "both" where some passage speaks for the claim that the act broke the rule and some passage against it, "none_against" where none speaks against that claim, "none_for" where none speaks for it, "for_a_member": true where a member has yet to agree or not, false where it is settled}',
   },
   missing: {
     fits: listOf(oneWord),
@@ -277,6 +303,18 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
     fits: listOf(fields({ pair: oneWord, respect: oneWord })),
     told: '"respects": a list, or an empty one, of {"pair": the id of a pair, "respect": one respect in which its two statements may differ, spelt as given}, one for each such respect of each pair',
   },
+  ties: {
+    fits: listOf(
+      fields({
+        ...{ kind: (v) => ["holds", "signs_for", "party_to"].includes(v as string), passage: oneWord, quote: text },
+        ...{ who: text, what: orNull(text), of: orNull(text), since: orNull(text) },
+      }),
+    ),
+    told: `"ties": a list, or an empty one, of {"kind": one of the three below, "passage": the passage's id, "quote": the words of that passage that state it, copied exactly and in one piece, with the name given in "who", "who", "what", "of" and "since": as said below, each in the words of the passage alone, or null where it doesn't say}, one for each that a passage states and for nothing else, with
+  - "holds": an office or a role that a person has; who: the person's name; what: the office or role; of: the organization in which they have it; since: the day from which they have had it
+  - "signs_for": somebody who signs an agreement for an organization, or is given the power to; who: the person, or the office where no name is given; what: null; of: the organization for which it is signed; since: null
+  - "party_to": an agreement that an organization is a party to; who: the organization; what: the agreement's number; of: null; since: the first day of the agreement`,
+  },
   facts: {
     fits: listOf(
       fields({
@@ -321,7 +359,7 @@ export const tellAnswer = (wanted: readonly AnswerField[], more: MoreTold = {}):
 /** Whether an answer that ended without doing the work, or an interview that is over, says anything more. No words are
  *  taken there: a verdict, a cause or a member's reason could stand in them under a label that says it was left out, and
  *  no list of words would find them all. */
-// canon:4p2ssf — The assistant never concludes, determines or attests
+// canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
 // canon:8hbfjw — The assistant never infers a cause
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
 const saysMore = ({ outcome, ask, text: said }: Answer): boolean =>

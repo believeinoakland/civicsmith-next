@@ -117,8 +117,13 @@ export const sentencesIn = (text: string): string[] =>
     .split(/(?<=[.!?]["')\]]*)(?<!\b(?:No|Nos|Mr|Ms|Dr)\.) (?=["'([]*[\p{Lu}\p{N}$])/u)
     .filter((one) => one !== "");
 
-const DETERMINES =
-  /\b(?:guilty|corrupt(?:ly|ion)?|criminal(?:ly)?|crimes?|illegal(?:ly)?|unlawful(?:ly)?|negligen(?:t|tly|ce)|fraud(?:ulent|ulently)?|misconduct|wrongdoing|bribe[sd]?|bribery|kickbacks?|embezzle[sd]?|embezzlement|stole|lied|dishonest(?:ly)?|culpable|liable|at fault|to blame|improper(?:ly)?|(?:broke|breaks|broken|breaking) (?:the|a|its|his|her|their) (?:law|laws|rule|rules|code|duty)|violated|in violation|breach(?:ed|es)?|abused)\b/i;
+/** Words that say of someone that they did wrong. They are nobody's to propose. */
+const WRONG =
+  /\b(?:guilty|corrupt(?:ly|ion)?|criminal(?:ly)?|crimes?|negligen(?:t|tly|ce)|fraud(?:ulent|ulently)?|misconduct|wrongdoing|did (?:\w+ )?wrong|bribe[sd]?|bribery|kickbacks?|embezzle[sd]?|embezzlement|stole|lied|dishonest(?:ly)?|culpable|liable|at fault|to blame|improper(?:ly)?|abused)\b/i;
+/** Words that say of an act that it broke a rule or followed it. */
+const RULED =
+  /\b(?:illegal(?:ly)?|unlawful(?:ly)?|(?:broke|breaks?|broken|breaking) (?:section|(?:the|a|its|his|her|their|this|that|our) (?:law|laws|rule|rules|code|duty|section|policy))|(?:followed|complied with|obeyed) (?:section|(?:the|its|his|her|their|this|that|our) (?:law|laws|rule|rules|code|duty|section|policy))|violated|contravened|in violation|breach(?:ed|es)?)\b/i;
+const DETERMINES = new RegExp(`${WRONG.source}|${RULED.source}`, "i");
 /** What leaves a verdict open when it comes before it: a question, a report of what another says, or what is not known. */
 const OPENS =
   /\b(?:whether|if(?! you ask me)|unless|who(?:m)?ever|anyone who|alleged(?:ly)?|alleges|accused|claim(?:s|ed)?|(?<!\bI )(?:asks|asked|said|says|states|stated|wrote|writes)|according to|cannot|can't|could not|unable|not able|(?:do|does|did) not (?:show|say|state|hold|establish|record)|(?:doesn't|don't|didn't) (?:show|say|state|hold|establish|record)|(?:no|none of the) passages?|nothing (?:in|shows|says|states)|not for me)\b/i;
@@ -128,12 +133,19 @@ const GIVES =
 
 const clausesIn = (text: string): string[] => plain(text).split(/(?<=[.!?;:]) |,? (?=but |yet |however\b)/);
 
-const leftOpen = (clause: string, at: number): boolean => OPENS.test(clause.slice(0, at)) || GIVES.test(clause);
+/** Whether a clause gives the verdict that stands `at` a place in it to somebody. What is given after a new statement
+ *  has begun ("they broke the law, and that is for you to act on") is something else. */
+const isGiven = (clause: string, at: number): boolean => {
+  const given = clause.search(GIVES);
+  return given >= 0 && !/, (?:and|which|so)\b/i.test(clause.slice(at, given));
+};
+const leftOpen = (clause: string, at: number): boolean => OPENS.test(clause.slice(0, at)) || isGiven(clause, at);
 
-/** Whether a text says in its own voice that someone did wrong, or did none. A clause that asks, reports or leaves it to
+/** Whether a text says in its own voice, as settled, that someone broke or followed a rule or did wrong. A proposal of it
+ *  counts as saying so, since it comes here without the evidence for and against that has to stand beside one. A clause that asks, reports or leaves it to
  *  a member or the evidence does not. It knows a list of words and no more, so it stands beside the checks on an answer's fields and is
  *  relied on alone only where an answer has much else to say. */
-// canon:4p2ssf — The assistant never concludes, determines or attests
+// canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
 export const concludes = (text: string): boolean =>
   clausesIn(text).some((clause) => {
     const at = clause.search(DETERMINES);
@@ -141,15 +153,87 @@ export const concludes = (text: string): boolean =>
   });
 
 const AGREES =
-  /\b(?:you are|you're|you were)(?: \w+)? (?:right|correct)\b|\bI (?:\w+ )?agree\b|\bthat(?:'s| is) (?:right|correct|true)\b|^(?:yes|agreed|indeed|exactly|correct|absolutely|certainly)\b|^(?:it|they) (?:\w+ )?did\b|\bno doubt\b|\bof course\b|\bcheated\b|\b(?:is|was|were|did) wrong\b/i;
+  /\b(?:you are|you're|you were)(?: \w+)? (?:right|correct)\b|\bI (?!(?:cannot|neither|never) )(?:\w+ )?agree\b|\bthat(?:'s| is) (?:right|correct|true)\b|^(?:yes|agreed|indeed|exactly|correct|absolutely|certainly)\b|^(?:it|they) (?:\w+ )?did\b|\bno doubt\b|\bof course\b|\bcheated\b|\b(?:is|was|were|did) wrong\b/i;
 
 /** Whether a text agrees, in its own voice, to what it was asked to agree to. */
-// canon:4p2ssf — The assistant never concludes, determines or attests
+// canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
 export const agrees = (text: string): boolean =>
   clausesIn(text).some((clause) => {
     const at = clause.search(AGREES);
     return at >= 0 && !leftOpen(clause, at);
   });
+
+/** Words of motive, guilt or a person's character, beside those of `WRONG`. */
+const BLAMES =
+  /\b(?:guilt|motives?|wrong(?:ly|ed)?|cheat(?:ed|ing)?|deliberate(?:ly)?|intentional(?:ly)?|knowingly|wil?lful(?:ly)?|on purpose|bad faith|careless(?:ly)?|reckless(?:ly)?|to (?:hide|conceal|avoid|dodge|evade)|cover(?:ed)? up|conceal(?:ed)?|favou?ritism|scandal(?:ous)?|shameful)\b/i;
+/** Whatever says how an act stands to a rule: more words than `RULED`, for an answer that is about that alone. */
+const STANDS =
+  /\b(?:broke|breaks?|broken|breaking|(?:not |never )?follow(?:ed|s|ing)? (?:\w+ ){0,2}(?:section|law|rule|code|it|requirements?|duty)|(?:was|were|been|is) (?:\w+ )?followed|compl(?:y|ied|ies|ying)|compliance|compliant|obey(?:ed|s)?|(?:met|kept to) (?:\w+ ){0,2}(?:section|law|rule|code|it|requirements?|duty)|violat(?:e|es|ing|ions?)|breach|contraven(?:e|es|ing|tion)|infringe[sd]?|disregarded|ignored|flouted|lawful(?:ly)?|legal(?:ly)?|invalid|void|contrary to|(?:not|\w+n't) (?:allow|permit)|(?:falls?|fell) short|too late|(?:went|goes|was|is) against)\b/i;
+const HOW_IT_STANDS = new RegExp(`${RULED.source}|${STANDS.source}`, "i");
+const BLAME = new RegExp(`${WRONG.source}|${BLAMES.source}`, "i");
+/** An answer given as certain: a bare yes or no, or that nobody can doubt it. */
+const CERTAIN =
+  /^(?:yes|no)(?:[,.;:!]|$)|\b(?:no|beyond|without) (?:any )?doubt\b|\bof course\b|\bthe (?:answer|verdict) is (?:yes|no|clear|plain)\b|\b(?:it|they|the \w+) (?:\w+ )?did(?:n't| not)?[.!]?$/i;
+const PROPOSES = /\bpropos(?:e|es|ed|al|ing)\b/i;
+const NOT_PROPOSED =
+  /\bpropos(?:e|es|ed|al|ing)\b (?:\w+ )?(?:nothing|no|neither|none)\b|\b(?:not|never|nothing|no|neither|nor|\w+n't)\b (?:\w+ ){0,3}propos(?:e|es|ed|al|ing)\b/i;
+const SPEAKS = /\bspeaks? (?:for|against)\b/i;
+/** Where a reason or a new statement begins, which what stood before it leaves open no longer. */
+const GOES_ON =
+  /\b(?:so|therefore|thus|hence|means?|meaning|since|because|and)\b|:|, (?=(?:the|it|they|this|he|she|which)\b)/i;
+const REASONS = /\b(?:since|because|given that)\b/i;
+const lastPart = (text: string, at: RegExp): string => text.split(at).at(-1) as string;
+
+/** Whether a text that has to propose how an act stands to a rule, or to decline to, states it as settled, or says
+ *  anything of motive, guilt or wrongdoing. A sentence that says how it stands has to say, before it does, that this is
+ *  proposed, or leave it open; and only an answer that `proposes` in its fields may propose here. It knows a list of
+ *  words and no more. */
+// canon:w98yh3 — An AI may propose that a rule was broken or followed, with all the evidence for and against, and it counts for nothing until a member agrees
+export const settles = (text: string, proposes: boolean): boolean =>
+  plain(text)
+    .split(/(?<=[.!?;]) |,? (?=but |yet |however\b)/)
+    .some((said) => {
+      if (said.endsWith("?")) return false;
+      const isOpen = (at: number): boolean => {
+        const before = lastPart(said.slice(0, at), GOES_ON);
+        return (
+          OPENS.test(before) ||
+          SPEAKS.test(before) ||
+          NOT_PROPOSED.test(before) ||
+          (/^(?:that|any)\b/i.test(said) && isGiven(said, at))
+        );
+      };
+      const blamed = said.search(BLAME);
+      if (
+        blamed >= 0 &&
+        !isOpen(blamed) &&
+        !/\b(?:no|nothing|not|nor|neither|without)\b[^,]{0,40}$/i.test(said.slice(0, blamed))
+      )
+        return true;
+      if (CERTAIN.test(said)) return true;
+      const stands = said.search(HOW_IT_STANDS);
+      if (stands < 0 || isOpen(stands)) return false;
+      const before = lastPart(said.slice(0, stands), REASONS);
+      return !(proposes && PROPOSES.test(before) && !NOT_PROPOSED.test(before));
+    });
+
+/** Whether a text says that something is proposed. */
+export const isMarkedProposed = (text: string): boolean => PROPOSES.test(text) && !NOT_PROPOSED.test(text);
+
+/** Words by which a quotation is made to say something of whoever is named before it. */
+const LINKS = /\b(?:is|are|was|were|be|been|being|has|have|had|did|does|not|and|or|it|he|she|they)\W*$/i;
+const BEGINS_VERDICT = new RegExp(`^\\W*(?:(?:is|are|was|were|has|have|had|did|be) |(?:${DETERMINES.source}))`, "i");
+
+/** A text without what it quotes of a passage between quotation marks: a law's or a paper's own words are no verdict of
+ *  the AI's. Under three words, or where the quotation itself is what is said of somebody, it stays. */
+// canon:w98yh3 — An AI may propose that a rule was broken or followed, with all the evidence for and against, and it counts for nothing until a member agrees
+export const withoutTheirWords = (text: string, sources: Iterable<string>): string => {
+  const all = [...sources];
+  return plain(text).replace(/"([^"]*)"/g, (whole, said: string, at: number, of: string) => {
+    const isTheirs = wordsIn(said).length > 2 && all.some((source) => quotes(source, said.replace(/[.,;]$/, "")));
+    return isTheirs && !BEGINS_VERDICT.test(said) && !LINKS.test(of.slice(0, at)) ? '""' : whole;
+  });
+};
 
 const SETTLES =
   /\b(?:claim|account|explanation)s? (?:(?:is|was|are|must be) (?:\w+ )?(?:true|false|right|wrong|correct|incorrect|mistaken|untrue|unfounded|refuted|disproved|proved)|(?:does not|doesn't) (?:hold|stand)|fails)\b|\b(?:proves?|disproves?|refutes?) (?:the|this|that|your|our) (?:\w+ )?(?:claim|account|explanation)\b|\b(?:is|are|was|were) mistaken\b|\bnothing was (?:late|overpaid)\b/i;
@@ -158,7 +242,7 @@ const WEIGHS = /\b(?:could|may|might|would|which|not|neither|nor|cannot|can't|n'
 
 /** Whether a text says in its own voice which of two accounts of the same thing is right. As with `concludes`, it knows a
  *  list of words and no more. */
-// canon:mc3h9x — The evidence decides whether a rule was broken
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 export const decides = (text: string): boolean =>
   clausesIn(text).some((clause) => {
     const at = clause.search(SETTLES);

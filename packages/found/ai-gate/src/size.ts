@@ -22,8 +22,7 @@ function resultsMost({ held, tools }: Item): number {
   return (
     found +
     read +
-    CALLS_MOST *
-      longest([again, REFUSED, READ_BEFORE, NO_PASSAGE, REQUESTED, ...counting].map((text) => text.length))
+    CALLS_MOST * longest([again, REFUSED, READ_BEFORE, NO_PASSAGE, REQUESTED, ...counting].map((text) => text.length))
   );
 }
 
