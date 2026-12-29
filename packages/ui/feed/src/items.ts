@@ -28,14 +28,18 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { determineAuthority } from "@civicsmith/kernel-provenance";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { ASKED_OVER, ASKED_SAYS, askedBy, type Held, RUN_SAYS, runOf } from "./asked.ts";
+import { ASKED_OVER, ASKED_SAYS, RUN_SAYS } from "./asked.ts";
+import { type Held, listedFor, mayTake, runOf, toldOf } from "./asked-whose.ts";
 import {
   askForCheck,
+  forwardAsked,
   forwardTask,
+  letGoAsked,
   PACKAGE_NAME,
   putTaskAside,
   recordCheck,
   startAssistantOn,
+  takeAsked,
   takeCheck,
 } from "./declare.ts";
 import { checkOf, isReached } from "./inbox.ts";
@@ -65,6 +69,9 @@ const kind = <const Code extends string>(
     }),
     `the kind of item ${name}`,
   );
+
+/** The sentence of what another member asked, beside the one of what the reader did. */
+const byOther = <Says extends C.AskedSays>(says: Says): `by_${Says}` => `by_${says}`;
 
 export const FEED_ITEMS: typeof C.FEED_ITEMS = Object.freeze({
   authorityUndetermined: kind(
@@ -102,7 +109,15 @@ export const FEED_ITEMS: typeof C.FEED_ITEMS = Object.freeze({
   keyPending: kind(8, "key_pending", ["pending", "from_member"], "status"),
   // What says that it is done is its member alone: no later act, and no run's end, is taken for it.
   // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
-  workAsked: kind(10, "work_asked", [...ASKED_SAYS, ...ASKED_OVER, ...RUN_SAYS], "general_resolve"),
+  workAsked: kind(
+    10,
+    "work_asked",
+    [...ASKED_SAYS, ...ASKED_SAYS.map(byOther), ...ASKED_OVER, ...RUN_SAYS, "passed_on"],
+    "general_resolve",
+  ),
+  // Nobody of those told has to take it, so it is no to-do, and each may mute it.
+  // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+  workToTake: kind(11, "work_to_take", ASKED_SAYS.map(byOther), "status"),
   projectInvited: kind(9, "project_invited", ["invited", "from_invitation"], [joinProject]),
 });
 
@@ -458,45 +473,77 @@ const keys = (state: State) => (ctx: CallContext) =>
 
 // ---- work asked for ----
 
-/** A request for work, as whoever asked meets it: what they asked, of what, in their words; and why it can't be done any
- *  more, or how the assistant's run for it stands. `null` where they may not see all that it names, and while the
- *  assistant works on it, since there is nothing for them to do. The assistant is offered where it could take it and
- *  hasn't had it. */
+/** A request for work, as whoever has it meets it: what was asked, by whom, of what, in their words; and why it can't be
+ *  done any more, or how the assistant's run for it stands. As the others meet it who may take it, while nobody has: that,
+ *  and the act of taking it. `null` for what the caller isn't told of or can do nothing with: one that another took; one
+ *  that nobody can do now, for whoever hasn't it; and, while the assistant works on it, for whoever has it. One marked
+ *  done is told to whoever asked it and whoever had it. */
 // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
 // canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
+// canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
 async function workItem(
   state: State,
   ctx: CallContext,
   held: Held,
   assists: ReturnType<C.AssistsReader>,
 ): Promise<Item | null> {
-  const asked = await state.given.asked(ctx, held);
-  if (asked === null) return null;
-  const { says, subject, over, words: own } = asked;
-  // Of one marked done it is told what it was, whatever became of a run.
-  const run = held.done ? null : await runOf(state, ctx, held, says);
-  if (run?.stands === "works") return null;
-  const values = { words: own, ...(run?.stands === "ended" && { proposed: run.proposed }) };
-  const isOffered = !held.done && run === null && over === null && (await assists(held));
-  return {
-    kind: FEED_ITEMS.workAsked,
+  const told = await toldOf(state, ctx, held, true);
+  if (told === null) return null;
+  const { has, isTaken, shared, projects } = told;
+  const { says, subject, over, words: own, case: under } = told.asked;
+  const isMine = held.asker === ctx.caller;
+  const said = isMine ? says : byOther(says);
+  const values = { words: own, ...(!isMine && { by: held.asker }) };
+  const item = {
     key: held.request,
     subject,
     instances: [],
-    case: asked.case,
-    summary: words(says, values),
-    detail: words(over ?? run?.says ?? says, values),
+    case: under,
+    summary: words(said, values),
     basis: { rests: [{ kind: subject.kind, id: subject.id }], derivation: null },
     door: null,
-    options: isOffered ? [on(startAssistantOn, null)] : [],
     raised: { at: held.at },
     deadline: null,
-    addressed: [{ to: "member", member: ctx.caller }],
+  } as const;
+  if (has !== ctx.caller && !held.done)
+    return !isMine && over === null && mayTake(ctx, told)
+      ? {
+          ...item,
+          kind: FEED_ITEMS.workToTake,
+          detail: item.summary,
+          options: [on(takeAsked, null)],
+          addressed: "all_who_see",
+        }
+      : null;
+  if (has === null) return null;
+  // Of one marked done it is told what it was, whatever became of a run.
+  const run = held.done ? null : await runOf(state, ctx, held, says);
+  if (run?.stands === "works") return null;
+  const { last } = held;
+  const from = isTaken && last?.did === "forwarded" ? last.by : null;
+  const isGoing = held.done || over !== null || run?.stands === "waits";
+  const isShared = shared.length > 0;
+  const options = [
+    ...(!isGoing && run === null && (await assists(held)) ? [on(startAssistantOn, null)] : []),
+    ...(!isGoing && mayTake(ctx, told) ? [on(takeAsked, null)] : []),
+    ...(!isGoing && projects.length > 0 ? [on(forwardAsked, null)] : []),
+    ...(!isGoing && isTaken && (isShared || !isMine) ? [on(letGoAsked, null)] : []),
+  ];
+  return {
+    ...item,
+    kind: FEED_ITEMS.workAsked,
+    detail: words(over ?? run?.says ?? (from === null ? said : "passed_on"), {
+      ...values,
+      ...(run?.stands === "ended" && { proposed: run.proposed }),
+      ...(from !== null && { from }),
+    }),
+    options,
+    addressed: [{ to: "member", member: has }],
   };
 }
 const worksAsked = (state: State) => (ctx: CallContext) => {
   const assists = state.given.assists(ctx);
-  return askedBy(state, ctx.caller).map((held) => ({
+  return listedFor(state, ctx).map((held) => ({
     order: orderOf(held.at, held.request),
     item: () => workItem(state, ctx, held, assists),
   }));
@@ -515,7 +562,7 @@ export const producers = (state: State): readonly ItemProducerSpec[] => {
     listed(state, "feed_ballots", [all.ballotOpen], ballots(state)),
     listed(state, "feed_expertise", [all.expertiseDeclared], expertise(state)),
     listed(state, "feed_ownerless", [all.projectOwnerless], ownerless(state)),
-    listed(state, "feed_asked", [all.workAsked], worksAsked(state)),
+    listed(state, "feed_asked", [all.workAsked, all.workToTake], worksAsked(state)),
     listed(state, "feed_keys", [all.keyPending], keys(state)),
   ];
 };

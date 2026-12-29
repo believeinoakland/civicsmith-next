@@ -566,9 +566,9 @@ export const Cases = casesObject({
 
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
   // canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
-  "with no AI connected, work asked for stands in the queue of the member who asked, who does it by hand and marks it done":
+  "with no AI connected, work asked for stands in the queue of the member who asked, who does it by hand and marks it done, or of whoever joined its project and has it":
     async (state, env) => {
-      const { store, does, bring } = await member(state, env);
+      const { post, fay, enter, store, does, bring } = await member(state, env);
       const { document, isRead } = await bring("lease.txt", "The Board approved the lease for $240,000.\n");
       for (let fired = 0; fired < 100 && !(await isRead()); fired += 1) {
         await store.alarm();
@@ -619,12 +619,12 @@ export const Cases = casesObject({
         readonly subject: { readonly id: string };
         readonly summary: { readonly code: string; readonly values: { readonly words?: string | null } };
         readonly detail: { readonly code: string };
-        readonly options: readonly unknown[];
+        readonly options: readonly { readonly op: { readonly name: string } }[];
       };
-      const queue = async () => {
-        const asked = { order: "usual", class: "to_do", after: null, limit: 100 };
-        const { items } = await does<{ items: readonly Told[] }>("read_feed", asked);
-        return items.filter(({ kind }) => kind === "work_asked");
+      const queue = async (whose?: string, of = "work_asked") => {
+        const asked = { order: "usual", class: null, after: null, limit: 100 };
+        const { items } = await does<{ items: readonly Told[] }>("read_feed", asked, null, whose);
+        return items.filter(({ kind }) => kind === of);
       };
       for (const [op, args] of presses) assert.ok(await does(op, args), op);
       const waiting = await queue();
@@ -636,11 +636,9 @@ export const Cases = casesObject({
         inOrder(presses.map(([, , told]) => [...told, told[0]])),
       );
 
-      assert.deepEqual(
-        waiting.flatMap(({ options }) => options),
-        [],
-        "nothing offers an assistant that isn't there",
-      );
+      const offers = (name: string) =>
+        waiting.filter(({ options }) => options.some(({ op }) => op.name === name)).map(({ id }) => id);
+      assert.deepEqual(offers("start_assistant_on"), [], "nothing offers an assistant that isn't there");
 
       const place = { on: "questions", questions: [question] };
       const step = { work: "Ask the clerk for the lease", place, project: null, day: null, apart: [], start: false };
@@ -659,6 +657,63 @@ export const Cases = casesObject({
       await does("close_plan", { plan, seen, reason, differently: null });
       const closed = (await queue()).find(({ subject }) => subject.id === plan);
       assert.deepEqual([closed?.summary.code, closed?.detail.code], ["plan_options", "plan_closed"]);
+
+      // A member who joins the project is told of all that concerns it, and each can be passed to them.
+      const { secret } = await does<{ secret: string }>("invite_member", { cover: "Bo", capabilities: ["contribute"] });
+      const enrolled = await post({ op: "enroll", args: { invitation: secret, handle: "bo", password: PASSWORD } });
+      assert.ok((await told(enrolled)).ok);
+      const bo = await enter("bo");
+      const shared = offers("forward_asked").filter((id) => id !== item && id !== closed?.id);
+      const pass = async (id: string) => {
+        const args = { item: id, to: "bo" };
+        const said = await told(await post({ op: "forward_asked", args, password: PASSWORD }, { cookie: fay }));
+        return said.ok ? "passed" : said.code;
+      };
+      const [first = assert.fail("nothing is shared"), ...others] = shared;
+      assert.equal(await pass(first), "asked_recipient_unfit");
+      await does("invite_to_project", { project, member: "bo" });
+      await does("join_project", { project }, null, bo);
+      const requestOf = (id: string) => id.slice(id.indexOf(":"));
+      const toTake = (await queue(bo, "work_to_take")).map(({ id }) => requestOf(id)).sort();
+      assert.deepEqual([shared.length, toTake], [7, shared.map(requestOf).sort()]);
+      await does("take_asked", { item: first }, null, bo);
+      assert.equal(await pass(first), "asked_taken");
+      for (const id of others) assert.equal(await pass(id), "passed", id);
+      assert.deepEqual((await queue(bo)).map(({ id }) => id).sort(), [...shared].sort());
+      assert.equal((await queue()).length, presses.length - 1 - shared.length);
+
+      // Two papers that disagree, one limited to that project and one to another, which bo isn't in: a request on the two
+      // names both papers by their pair alone, and bo is told nothing of it until he is in both.
+      const memo = await bring("memo.txt", "The Board never voted on the lease.\n");
+      for (let fired = 0; fired < 100 && !(await memo.isRead()); fired += 1) {
+        await store.alarm();
+        await passes(100);
+      }
+      const other = (await does<{ project: string }>("create_project", { name: "Kept apart", sight: "hidden" }))
+        .project;
+      const side = async (one: string, limitedTo: string) => {
+        const { address } = await does<{ address: string }>("mark_citable", {
+          document: one,
+          place: null,
+          quote: null,
+        });
+        await does("limit_to_projects", { documents: [one], projects: [limitedTo], reason: "It was in confidence." });
+        return { passage: { document: one, address } };
+      };
+      const sides = { a: await side(document, project), b: await side(memo.document, other) };
+      const { candidate } = await does<{ candidate: string }>("flag_candidate", { ...sides, reason: "Both can't be." });
+      await does("ask_for_respects", { candidate });
+      const pair = (await queue()).find(({ subject }) => subject.id === candidate) ?? assert.fail("nothing is asked");
+      const ofPair = async () => (await queue(bo, "work_to_take")).filter(({ subject }) => subject.id === candidate);
+      assert.deepEqual(await ofPair(), []);
+      assert.equal(await pass(pair.id), "asked_recipient_unfit");
+      await does("invite_to_project", { project: other, member: "bo" });
+      await does("join_project", { project: other }, null, bo);
+      assert.deepEqual(
+        (await ofPair()).map(({ summary }) => summary.code),
+        ["by_respects"],
+      );
+      assert.equal(await pass(pair.id), "passed");
     },
 
   // canon:yjtmcf — Watch mark
