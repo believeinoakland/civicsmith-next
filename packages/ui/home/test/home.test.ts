@@ -383,6 +383,17 @@ test("a to-do is marked done where it says that it leaves so, and an invitation 
     [offers({}), offers({ options: [start] })],
     [["mark_items_done"], ["mark_items_done", start.op.name]],
   );
+  // What another asked for is taken by one press; whoever has it lets it go, or passes it on.
+  const [take, pass, letGo] = ["take_asked", "forward_asked", "let_go_asked"].map((name) => ({
+    op: { name },
+    on: null,
+  }));
+  assert.deepEqual(offers({ kind: "work_to_take", class: "status", door: null, whose: null, options: [take] }), [
+    "take_asked",
+    "mute_item",
+    "mute_kinds",
+  ]);
+  assert.deepEqual(offers({ options: [pass, letGo] }), ["mark_items_done", "forward_asked", "let_go_asked"]);
   const lately = (resolved: readonly object[], more = false) =>
     drawn(queue, { memory: { shows: "answered" }, readings: { resolved: yes({ resolved, more }) } });
   const done = { kind: "copy_left_behind", subject: TO_END.subject, by: "bo", at: AT, undecided: false };
