@@ -111,6 +111,7 @@ export function mayGoOut(state: State, action: string): boolean {
 }
 
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
 export function toldOfAction(state: State, action: string): readonly Actor[] | "all_who_see" {
   const held = heldAction(state, action);
   if (held === null) return [];

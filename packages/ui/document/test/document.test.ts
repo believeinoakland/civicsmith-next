@@ -955,7 +955,7 @@ test("a first act, or taking a recommendation, weighs as for good and says what 
 });
 
 // canon:cvxbqn — Informing once, at the act, is respect
-// canon:q7x94s — A question naming a person who holds no public role warns the member, who decides
+// canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 test("whoever concludes is asked of the persons named, and of what is limited only once the act was refused for it", () => {
   const candidate = { ...CANDIDATE, state: "taken_up", takenUp: { question: "INQ-1", by: "ana", at: AT } };
   const concluding = (state: string, refusedLimited: readonly string[] = [], remember = (_: object): void => {}) => {
