@@ -25,3 +25,6 @@ Read only what comes after it.
 2. Typecheck; suites one at a time: norm-answers, determinations, case-evidence, case-checks, success-records, its `whole` alone,
    edge/words, slice/publication; biome (CLAUDE.md too), key lists, `merged --dry-run`.
 3. Pull request from body.md (ready, no auto-merge, `gh api`), unsubscribe.
+
+
+# Landed 11:46: pull request open, see the coordinator report. Flaw ncq6jgtag raised.

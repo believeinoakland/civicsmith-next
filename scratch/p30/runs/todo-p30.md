@@ -54,3 +54,4 @@
 - 11:11 LAST READER done: claude/br-6b2 a108e8f53 (c24749a56, c77a2cdb9 read by me). Waits for claude/br-6b2-fast (082683d71 read, no fault; units/br-6b2/land/left.md says how it joins). Then the same agent joins, tests, opens the PR.
 - 11:24 SPEED done (082683d71: one rule 2/4 s, five 4.4/10.7 s). Last reader woken to join and open 6b-2's PR. At his report: merge26 with units/br-6b2/close.txt, then CLOSE (handoff, prompt, Port #31).
 - 11:26 HANDOFF = PR 1180 (470f2c5f2, read by me), merge26 runs. Waiting for 6b-2's PR.
+- 11:47 6b-2 = PR 1181 (56c90e6cc; join read by me). ncq6jgtag closed: no fault, an installed copy gives a call 300 s (cpuMilliseconds of app/plane), some 170 rules. merge26 runs with close.txt.
