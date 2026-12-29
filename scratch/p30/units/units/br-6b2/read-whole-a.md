@@ -16,3 +16,8 @@ Read at 15ce845b0 against §7, §14, §15, items 1095, 1107, 1114, 1125, 1127 an
 
 ## Looked for and not found
 A left-out rule in papers, texts, days or `brings`; an outcome without its part (says, before, beneath a cure, left out, checker); a reason that differs between two owners; `others` for what another project alone holds; a day, kind or name from a paper that may not go or is purged (a purged paper's attestation is gone from the event altogether); a case that rules out a proposed determination (1125, 1127).
+
+## Join and tests
+Reader B's 1ed5fa72e and 9a63dc731 read and found right (against materials.ts, where a copy is wanted), merged in 504411bcc. body.md set right by his point 5, and decision 9 by mend 1.
+Passed: found/rule-questions, slice/case-document, slice/case-judging, tool/case-checker, slice/norm-answers whole; slice/success-records whole at 504411bcc, its part `whole` alone (under a second suite two runs of the package had cases cut off by the runtime's 30 seconds, no assertion failed). slice/case-checks and the other users of what changed weren't run at the join: ci's.
+Read by one person alone: ee4ac026f, 2ea8294d8, 1483348af, 26529aac7, 353523d17 and the merge.

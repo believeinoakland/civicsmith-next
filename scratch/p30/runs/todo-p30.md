@@ -48,3 +48,6 @@
 - 09:35 E WRITTEN (claude/br-6b2 15ce845b0; body.md, close.txt 85 ids). BLOCKER: checkCase 10-15 s, prepareCase 27 s with one rule: mender on claude/br-6b2-fast (/home/user/br-9b). READERS: A on claude/br-6b2 (/home/user/br-6b2), B on claude/br-6b2-read (/home/user/br-6b2-d). Then one joins, opens the PR, merge with close.txt.
 - 09:40 HANDOFF drafted on claude/p30-handoff (e5362fb01); its worker names the lines to bring up to date. 658 notices open today, ~150 newer than the plan and in no unit.
 - 10:03 READER B done (claude/br-6b2-read 9a63dc731); reader A joins it, mends his point 4 and body.md. Speed's mender runs. Then: join claude/br-6b2-fast (read by another), ci, PR, merge with units/br-6b2/close.txt.
+- 10:34 ARCH #27 closed; ARCH #28 takes over (id in ARCH-HANDOFF.md or its message). 1162 = item 1154, 1169 = 1153, 1176 = 1155 (comes from Arch #28). Prompt and handoff for Port #31 must name Arch #28.
+- 10:35 ARCH #28 = session_012hdw2VEsojacmTEZnN62Ti leads; records 1176 as 1155.
+- 10:45 READER A done, both joined (504411bcc). STARTED: last reader and lander of 6b-2 (reads five commits, the day's sentence, joins claude/br-6b2-fast when done, opens the PR). Then merge26 with units/br-6b2/close.txt.
