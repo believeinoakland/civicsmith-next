@@ -11,8 +11,8 @@ import {
   readCopy,
   withdrawMark,
 } from "../../contract.ts";
-import { latin, photo } from "./images.ts";
-import { at, id, MINUTE, value, world } from "./support.ts";
+import { gif, latin, photo } from "./images.ts";
+import { at, bytesOf, id, MINUTE, value, world } from "./support.ts";
 
 const madeOf = ({ copy }: PhotoShown) => {
   if (copy.is !== "made") assert.fail(`the copy is ${JSON.stringify(copy)}`);
@@ -86,5 +86,15 @@ export const Cases = casesObject({
       const file = await readCopy(w.renditions, await w.as("ann"), id(document), madeOf(shown).digest, all);
       assert.ok(!latin(value(file).bytes).includes("Ada"));
       assert.equal(await w.refused("ann", markPhoto, { ...says, lists: false }), "photo_was_public");
+
+      // One of a kind in which nothing can be covered goes too, its picture as it was coded: its file verifies it.
+      const image = [...gif().subarray(13)];
+      const comment = [0x21, 0xfe, 3, ...bytesOf("Ada"), 0];
+      const noted = Uint8Array.from([...gif().subarray(0, 13), ...comment, ...image]);
+      const drawn = await w.fetched("ann", "hall.gif", noted, "image/gif");
+      const { digest, bytes, format, covered, pixels } = madeOf(await w.done("ann", photoMarks, { document: drawn }));
+      assert.deepEqual([bytes, format, covered, pixels], [gif().length, "gif", false, null]);
+      const read = await readCopy(w.renditions, await w.as("ann"), id(drawn), digest, all);
+      assert.deepEqual(value(read).bytes, gif());
     },
 });

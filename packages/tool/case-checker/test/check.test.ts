@@ -425,6 +425,15 @@ test("a photo written again with the same picture is no difference, and its byte
   assert.deepEqual(of(check, "dredging").beneath, [{ finding: "gate", result: "recreated", unconfirmed: true }]);
 });
 
+test("a photo whose pixels the case doesn't state is verified by its file", async () => {
+  const travels = { as: "photo_copy", copy: PHOTO_COPY, pixels: null, covered: false } as const;
+  const its = await pack({ ...several, materials: [minutes(), leaseDocument(), photo({ travels })] });
+  assert.deepEqual(results(await checked(its.parts)), ALL);
+  const again = await checked(tampered(its, { [COPY]: png(4, 3, GATE, "taken at the gate with a phone") }));
+  assert.deepEqual(of(again, "gate").differs, [{ code: "file_altered", path: COPY, wanted: PHOTO_COPY }]);
+  assert.deepEqual(codes(of(again, "gate").unconfirmed), []);
+});
+
 test("a photo of another picture, or that is no picture, differs; one of a kind not decoded here is only not checked", async () => {
   const why = async (bytes: Uint8Array | string) => {
     const { differs, missing } = of(await tamperedCheck({ [COPY]: bytes }), "gate");

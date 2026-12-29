@@ -438,9 +438,10 @@ export type PhotoCopyStands =
   | { readonly is: "waiting" }
   | { readonly is: "cannot"; readonly why: CopyUnmade };
 
-/** The copy of a photo that a case carries: the digest and size of its file; its format; its width and height; whether
- *  an area of it is covered; and the digest of its picture, as `slice/case-facts`' `pixelsDigest` takes it, by
- *  which a reader verifies it. It is a file of its own that holds nothing of the photo's own details, is never a
+/** The copy of a photo that a case carries: the digest and size of its file; its format; whether an area of it is covered;
+ *  its width and height; and the digest of its picture, as `slice/case-facts`' `pixelsDigest` takes it, by which a
+ *  reader verifies it. The last three are `null` of a copy whose coding isn't read here, as a GIF's, a WebP's or a
+ *  progressive JPEG's: with nothing covered none of its pixels has to be. It is a file of its own that holds nothing of the photo's own details, is never a
  *  capture, and is never graded or cited. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:fdjans — A published rendering that is an image is verified by its pixels
@@ -448,11 +449,11 @@ export type PhotoCopyStands =
 export type PhotoCopy = {
   readonly digest: Sha256Hex;
   readonly bytes: number;
-  readonly format: "jpeg" | "png";
-  readonly width: number;
-  readonly height: number;
+  readonly format: "jpeg" | "png" | "gif" | "webp";
+  readonly width: number | null;
+  readonly height: number | null;
   readonly covered: boolean;
-  readonly pixels: Sha256Hex;
+  readonly pixels: Sha256Hex | null;
 };
 
 /** Why no copy can be made, and signing must wait: `found/images`' code. Of a photo whose format cannot be covered, the

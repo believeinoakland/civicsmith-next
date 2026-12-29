@@ -72,6 +72,16 @@ test("a covered copy is read back with what it covers, and a reader is told of i
   }
 });
 
+// canon:fdjans — A published rendering that is an image is verified by its pixels
+test("a photo's copy whose pixels aren't stated is read back, and a reader is told that its file verifies it", () => {
+  const photo = { as: "photo_copy", copy: digest(COPY), pixels: null, covered: false } as const;
+  const doc = resting({ is: "photo", travels: photo, text: null });
+  assert.deepEqual(readCaseDocument(writeCaseDocument(doc)), { ok: true, value: doc });
+  const page = writeCaseDocument(doc);
+  assert.ok(page.includes(words["photo.by_its_file"].replace("{copy}", photo.copy)));
+  assert.equal(page.includes(opening("photo.file_bytes_only")), false);
+});
+
 test("each thing a copy may leave out besides is read back, and told in words of its own", () => {
   const parts: Readonly<Record<LeftOutOfCopy, true>> = {
     earlier_versions: true,

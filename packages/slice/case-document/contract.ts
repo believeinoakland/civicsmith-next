@@ -1577,6 +1577,7 @@ export type FixedWordKey =
   | "workbook.nothing_to_clean"
   // canon:fdjans — A published rendering that is an image is verified by its pixels
   | "photo.file_bytes_only"
+  | "photo.by_its_file"
   // canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
   | "thinking.never_relied_on"
   // canon:kz6rn4 — The disclosure is stated and attributed

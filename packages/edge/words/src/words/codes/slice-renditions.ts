@@ -27,6 +27,8 @@ export const renditions = vocabulary<Met>()({
   cannot: "It can't be made.",
   jpeg: "JPEG picture",
   png: "PNG picture",
+  gif: "GIF picture",
+  webp: "WebP picture",
   whole: "The whole document",
   photo_copy: "A copy of the photo, without the camera's details",
   cleaned_copy: "A copy cleaned of hidden details",

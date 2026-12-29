@@ -93,7 +93,8 @@ class Subject {
     const material = "material" in entry ? this.#materials.get(entry.material) : undefined;
     if (entry.is === "copy" && material?.travels.as === "photo_copy") {
       const { pixels } = material.travels;
-      return (bytes) => judgePicture(bytes, pixels);
+      // Of a picture whose pixels aren't stated, the file's own bytes are what is stated.
+      return pixels === null ? null : (bytes) => judgePicture(bytes, pixels);
     }
     if (entry.is === "attestation" && material !== undefined)
       return (bytes) => ({

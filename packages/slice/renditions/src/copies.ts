@@ -2,7 +2,7 @@
 // kept among the derived files, and recorded last of all.
 import { officeFlavours } from "@civicsmith/found-formats";
 import { openPdf } from "@civicsmith/found-formats-pdf";
-import { cleanDocument, coverAreas, uprightRows } from "@civicsmith/found-images";
+import { cleanDocument, coverAreas, uprightRows, withoutDetails } from "@civicsmith/found-images";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -48,12 +48,16 @@ const CLEAN = "clean";
 /** What the copy of a photo that was public is made from: its file alone, whatever was marked on it. */
 const PUBLIC = "public";
 
-/** What a photo's copy is to be made from now, and the areas that this covers, told together: a mark made and withdrawn
+/** What a photo's copy is to be made from now, and the areas that this covers, `null` where the photo is shown as it is,
+ *  told together: a mark made and withdrawn
  *  while the file is read leaves the same marks standing, and a copy made in between would be kept as theirs. `null`
  *  where there is none to make: nobody checked it, or it shows a list of private persons. */
-function photoMadeOf(state: RenditionsState, document: Id<string>): { of: string; areas: readonly Area[] } | null {
+function photoMadeOf(
+  state: RenditionsState,
+  document: Id<string>,
+): { of: string; areas: readonly Area[] | null } | null {
   const { publicBy, by } = photoNow(state, document);
-  if (publicBy !== null) return { of: PUBLIC, areas: [] };
+  if (publicBy !== null) return { of: PUBLIC, areas: null };
   if (by === null) return null;
   return { of: written(by.map(({ mark }) => mark)), areas: by.flatMap(({ areas }) => areas.map(({ box }) => box)) };
 }
@@ -140,10 +144,10 @@ function ownCopy(state: RenditionsState, document: Id<string>): OwnCopy | null {
     copy: {
       ...copy,
       format: String(row.format) as PhotoCopy["format"],
-      width: Number(row.width),
-      height: Number(row.height),
+      width: row.width === null ? null : Number(row.width),
+      height: row.height === null ? null : Number(row.height),
       covered: isSet(row.covered),
-      pixels: String(row.pixels) as Sha256Hex,
+      pixels: textOrNull<Sha256Hex>(row.pixels),
     },
   };
 }
@@ -166,21 +170,34 @@ const NO_COPY: Kept = {
   why: null,
 };
 
-/** A photo with every marked area covered, and nothing of its own details. */
+/** What says that a copy holds no whole picture. Whatever else its pixels aren't read for is its coding. */
+const NO_PICTURE: readonly string[] = ["truncated-image-data", "decode-failed", "image-unreadable"];
+
+/** What says that no copy to be shown is made of a picture of its kind, as none is covered: the way on is the same. */
+const NO_COPY_OF_KIND: readonly string[] = ["not-a-strippable-format", "animated-image"];
+
+/** A photo with every marked area covered, or, where it is shown as it is (`areas` is `null`), with nothing covered and
+ *  its coded data left as they are; and nothing of its own details. */
 // canon:fdjans — A published rendering that is an image is verified by its pixels
-async function coveredPhoto(photo: Uint8Array | null, areas: readonly Area[]): Promise<Made> {
+async function coveredPhoto(photo: Uint8Array | null, areas: readonly Area[] | null): Promise<Made> {
   if (photo === null) return { why: "photo-too-large" };
-  const covered = await coverAreas(photo, areas);
-  if (!covered.ok) return { why: covered.code };
-  const { bytes, format, width, height } = covered;
+  const copy = areas === null ? await withoutDetails(photo) : await coverAreas(photo, areas);
+  if (!copy.ok) return { why: NO_COPY_OF_KIND.includes(copy.code) ? "not-a-coverable-format" : copy.code };
+  const { bytes, format } = copy;
   // The picture is digested by its rows, since a phone's photo is more than can be held.
-  let digest: PixelsDigest = startPixelsDigest(width, height);
-  const read = await uprightRows(bytes, (rows) => {
-    digest = digest.update(rows);
+  let digest: PixelsDigest | null = null;
+  const read = await uprightRows(bytes, (rows, { width, height }) => {
+    digest = (digest ?? startPixelsDigest(width, height)).update(rows);
   });
-  if (!read.ok) return { why: read.code };
-  const pixels = digest.digest();
-  const row = { ...NO_COPY, format, width, height, covered: bit(areas.length > 0), pixels };
+  if (!read.ok && (areas !== null || NO_PICTURE.includes(read.code))) return { why: read.code };
+  const size = read.ok
+    ? {
+        width: read.width,
+        height: read.height,
+        pixels: (digest ?? startPixelsDigest(read.width, read.height)).digest(),
+      }
+    : {};
+  const row = { ...NO_COPY, format, ...size, covered: bit(areas !== null && areas.length > 0) };
   return { file: bytes, row: { ...row, digest: sha256(bytes), bytes: bytes.length } };
 }
 
@@ -301,7 +318,7 @@ async function makeClaimed(state: RenditionsState, ctx: CallContext, usable: Usa
   const { is } = await lookAt(state, ctx, document, { bytes, mediaType: held.mediaType });
   if (is === null || !isUsable()) return leave(null, again);
   const of = madeOf(state, document, is);
-  const areas = is === "photo" ? (photoMadeOf(state, document)?.areas ?? []) : [];
+  const areas = is === "photo" ? (photoMadeOf(state, document)?.areas ?? null) : null;
   if (of === null) {
     const via = is === "photo" ? undefined : originsOf(state, document);
     return endClaim(state, document, claimed, { is, made: null, due: null, ...(via === undefined ? {} : { via }) });
