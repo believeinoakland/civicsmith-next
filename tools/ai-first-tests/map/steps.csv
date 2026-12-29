@@ -8,7 +8,7 @@ Pages too poor for ordinary text recognition: read by two AIs of different maker
 "Papers of a county of 2026: budgets, contracts, signatures",done,"26 pages, 12 of them scanned by the county itself.",
 "Fifteen more jobs: linking papers to questions, reading a policy, redaction, accusing sentences, edition notes, help with a field, translation, a reply laid out, an act beside a rule, risk tiers, standing wishes, two statements that conflict or not, plain requests, a table's columns, a note beside a source",done,"First, short batteries, two models.",
 Civicsmith's own text recognition on the same 84 pages,done,"No AI is needed for ordinary typed pages. It is for tables, handwriting and old print.",
-Should tables go to the AIs even where our own recognition calls the page legible?,waits for Bob,Question qxf1any7b in the canon viewer.,https://civicsmith-canon.believeinoakland.workers.dev/#question:qxf1any7b
+Should tables go to the AIs even where our own recognition calls the page legible?,decided,"Bob, 28 December: yes by default; an administrator can turn it off. Not built.",https://civicsmith-canon.believeinoakland.workers.dev/#question:qxf1any7b
 "The jobs of text again, on real papers",done,"189 questions with the harder ones, on 21 papers of a county of 2025 and 2026; every answer read.",
 "Collecting: the open web, from kept copies of pages",done,"30 questions over 48 pages. No live search yet, and nearly all pages stand at one host.",
 "The jobs never tried: legal theories, clocks, guides, wizard scripts, interface translation, register rows, broken text",done,"First, short batteries, two models. Nearly all passed.",
@@ -16,5 +16,12 @@ Should tables go to the AIs even where our own recognition calls the page legibl
 Speech to text,later,The one job not tried at all.,
 Long accounts for the sentence check,later,,
 Proving the invented tests wrong,done,48 of 83 can pass a wrong answer. The checks are made stricter.,
-"Asking the changed tests again, and reading every answer",next,,
-"The tests in the store, and one workflow for each model",next,Item 1124.,
+"A store for the tests, their answers and what each costs",done,The tests as they are now aren’t in it yet: that waits for Bob’s word.,
+"Luna asked all 144 tests, and every answer read",done,"Until 29 December, about 04:00 UTC. 37 tests needed a mend. The answers don’t count for the tests as they are now, and aren’t in the figures on this page.",
+No AI is asked until the tests are debugged,decided,"Bob, 29 December.",
+"Nine rounds of fresh readers, who try to prove the tests, the programs and the AI modules wrong",done,"Round 1 found 122 serious faults in 75 tests, round 7 one each in two tests, rounds 8 and 9 none in the tests and none in the programs. Each of those last two found two in the AI modules. All are mended.",
+"Error messages of AI providers, read rightly",done,"119 collected, 38 of them worded from memory. The old code misread 34.",
+"The tests tried by stand-ins, with no AI",done,"After round 8 the good one passed all 1,440 items and the poor one none. To be run again after the last mends.",
+"The last mends of the programs, the proof by stand-ins, and round 10",next,The debugging is done when a whole round finds nothing serious. Then Bob is told.,
+"Asking Luna all 144 tests again, then Haiku",later,"Only at Bob’s word, once the debugging is done. 80 of the 144 ask something else or show another paper since.",
+A new job: telling a member that a private document of theirs bears on another project’s question,to come,"New on 29 December. It isn’t among the 41 jobs, and no test of it exists yet.",

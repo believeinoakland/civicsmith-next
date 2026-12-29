@@ -1,6 +1,6 @@
 # The page of the map
 
-A private page, "Civicsmith AI model map" (slug `a6fc602c-8915-4e8b-9aaa-173f4643d14b`), shows what these files hold: which model did how well at which job, what was tested, by which protocol, at what cost, and what comes next. It is made from the artifact type "Data"; its page is `index.html` here, the document `files/index.html` of its database.
+A private page, "Civicsmith AI model map" (slug `f4c0fa5b-7363-4d4e-a7f7-437e2b126d91`), shows what these files hold: which model did how well at which job, what was tested, by which protocol, at what cost, and what comes next. It is made from the artifact type "Data"; its page is `index.html` here, the document `files/index.html` of its database.
 
 **After each stage,** in this order:
 
