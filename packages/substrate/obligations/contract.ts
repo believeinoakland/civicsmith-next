@@ -138,6 +138,7 @@ import {
   registerOccurrenceEvidence as registerOccurrenceEvidenceImpl,
   registerProceedingReader as registerProceedingReaderImpl,
   registerTriggerSource as registerTriggerSourceImpl,
+  standsOn as standsOnImpl,
   startedBy as startedByImpl,
   stateKnownOn as stateKnownOnImpl,
   transitionsFor as transitionsForImpl,
@@ -908,6 +909,30 @@ export const occurrenceAt: (
     { readonly unread?: readonly SourceUnread[]; readonly outside?: EventOutside; readonly notOwed?: NotOwed }
   >
 > = occurrenceAtImpl;
+
+/** Takes the handle, the call's context, an obligation, the inclusive local days its source is asked of (`null` at an end
+ *  left open) and one of its occurrences as this call was just answered it (`null` for none), or, with none, an event that
+ *  sets none running (`event`), as one outside its condition; and answers in the same turn, each once in id order, what
+ *  must be seen to be told the source's answer for those days and that occurrence's state, or how that event lies: the
+ *  norms, documents and events that the answer, or that the source has ended, turned on; the event,
+ *  with the documents its day and status come from; the documents of the amounts and the limits that its trigger's
+ *  condition was judged by; the event or the payment matched to it, with what dates that; and the calculation that counted
+ *  as its evidence. A money fact whose document isn't told, as a table's, and an item of a trigger source stand by their
+ *  own ids. Not in it: what the obligation itself is seen by (`obligationRests`), nor that the event names the entity that
+ *  the trigger does. Of an obligation that the call may not see its own id is answered. Read by `substrate/datasets`, whose
+ *  tables are shown to others later. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+export const standsOn: (
+  obligations: Obligations,
+  ctx: CallContext,
+  ask: {
+    readonly obligation: ObligationId;
+    readonly days: { readonly earliest: string | null; readonly latest: string | null };
+    readonly occurrence: Occurrence | null;
+    readonly event?: EventId | null;
+  },
+) => { readonly on: readonly Id<string>[] } = standsOnImpl;
 
 /** The occurrences one item of a trigger source started, one for each obligation it set running, in the order of the
  *  obligations' ids: the obligation, the version read, and the occurrence; and what could not be read while they were
