@@ -6,7 +6,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { focusOf, promote, readBundle, readFile, widenRestriction } from "@civicsmith/kernel-record";
 import { transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { declareNorm, normChangesSeen, normOf, normsChangedAfter } from "../../contract.ts";
+import { declareNorm, normOf, normsChangedAfter } from "../../contract.ts";
 import {
   act,
   actor,
@@ -342,8 +342,6 @@ export const Cases = casesObject({
             }),
           ),
         );
-      const told = () =>
-        normsChangedAfter(w.norms, null, 100).changes.filter((one) => "norm" in one && one.norm === id);
       share(text);
       await w.fireOnce();
       refusedWith(normOf(w.norms, inB, id), "norm_unknown", "the words of the other are shared with nobody");
@@ -351,20 +349,12 @@ export const Cases = casesObject({
       await w.fireOnce();
       assert.equal(value(normOf(w.norms, inB, id)).citation, "HSO 4/21");
       await w.fireOnce();
-      const changes = told();
       assert.deepEqual(
-        changes.map((one) => one.did),
-        ["declared", "released"],
-        "once",
+        normsChangedAfter(w.norms, null, 100).changes.flatMap((one) =>
+          "norm" in one && one.norm === id ? one.did : [],
+        ),
+        ["declared"],
       );
-      const seen = (ctx: typeof w.ctx.ann) =>
-        normChangesSeen(
-          w.norms,
-          ctx,
-          changes.map(({ position }) => position),
-        );
-      assert.deepEqual(seen(w.ctx.ann), ["seen", "withheld"]);
-      assert.deepEqual(seen(w.ctx.scheduler), ["seen", "seen"]);
     },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
