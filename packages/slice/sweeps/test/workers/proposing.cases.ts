@@ -252,7 +252,10 @@ export const Cases = casesObject({
     );
   },
   // canon:3c03sk — Proposal
-  "a proposal set aside is so for good, by who has joined its project": async (state, env) => {
+  "a proposal is set aside by who has joined its project, stands apart, and may be taken up, both acts kept": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     const proposal = await propose(w, "run", asking());
     assert.equal(await w.refused("ada", declineStanding, { proposal, reason: null }), "not_joined");
@@ -260,10 +263,36 @@ export const Cases = casesObject({
     const aside = await w.done("bo", declineStanding, { proposal, reason: "We have it." });
     assert.deepEqual([aside.by, aside.reason], ["bo", "We have it."]);
     assert.deepEqual(await open(w, "ann"), []);
-    assert.equal(
-      await w.refused("ann", acceptStanding, { proposal, taken: { uptake: "as_proposed" } }),
-      "proposal_unknown",
-    );
+    const apart = async (who: CallerName, about: readonly string[] | null = null) =>
+      (
+        await w.done(who, openStandingProposals, { request: null, after: null, limit: 9, aside: true, about })
+      ).items.map((one) => [one.id, one.aside?.by, one.aside?.at, one.aside?.reason, one.taken?.by]);
+    const kept = [proposal, "bo", aside.at, "We have it."];
+    assert.deepEqual([await apart("ann", [TIPS]), await apart("ann", [HUSH])], [[[...kept, undefined]], []]);
+    assert.deepEqual([await apart("cy"), await apart("cy", [TIPS])], [[], []], "nor whoever doesn't see its project");
+    assert.equal(await w.refused("ann", declineStanding, { proposal, reason: null }), "proposal_unknown");
+    const taken = { proposal, taken: { uptake: "as_proposed" } } as const;
+    await takeUp(w, "ann", taken);
+    assert.equal(await w.refused("bo", acceptStanding, taken), "proposal_unknown");
+    assert.deepEqual([await open(w, "bo"), await apart("bo")], [[], [[...kept, "ann"]]]);
+    // One whose document is gone is in neither, isn't taken up, and its reason is kept no more.
+    const document = await w.fetched("ann", MINUTES, TEXT);
+    const gone = {
+      of: "watch",
+      document,
+      project: TIPS,
+      page: "as_seen",
+      archiveSave: "ask",
+      until: null,
+      why,
+    } as const;
+    const second = await propose(w, "run", gone);
+    await w.done("bo", declineStanding, { proposal: second, reason: "It names Whistlejack." });
+    assert.equal((await apart("bo")).length, 2);
+    await w.expunge(document);
+    assert.deepEqual([await open(w, "bo"), await apart("bo")], [[], [[...kept, "ann"]]]);
+    assert.equal(await w.refused("ann", acceptStanding, { ...taken, proposal: second }), "proposal_unknown");
+    assert.deepEqual(w.holding("Whistlejack"), []);
   },
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
   "asking for a draft asks the members' work for it, and what answers it is found by it": async (state, env) => {
