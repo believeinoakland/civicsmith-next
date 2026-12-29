@@ -62,7 +62,7 @@ import {
 import type { Eyes } from "./sight.ts";
 import { add, keep, runIn, State } from "./state.ts";
 import { FORGETTING, LEAVING, PASSAGE, SENDING, TAKEN } from "./tables.ts";
-import { accept, jsonOf, must, partsFilled, spelled } from "./values.ts";
+import { accept, jsonOf, must, partsFilled, STATEMENT, spelled } from "./values.ts";
 import { keepPassages, type PassageKept } from "./write.ts";
 
 // ---- which documents ----
@@ -517,7 +517,7 @@ function wordsLeft(state: State, version: VersionHeld, went: Went): PassageGoing
       const mine = words[at] ?? null;
       return gone !== null ? [placeOf(gone)] : mine === null ? [] : [mine];
     });
-    return passages.flatMap((one, at) => (at === 0 ? [one] : [" ", one]));
+    return passages.flatMap((one, at) => (at === 0 ? [one] : [part.blank === STATEMENT ? "\n\n" : " ", one]));
   });
 }
 

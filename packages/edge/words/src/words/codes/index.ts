@@ -169,7 +169,13 @@ import {
 import { escalation, escalationActDid, escalationWhether } from "./slice-escalation.ts";
 import { exported, exportedUnmet } from "./slice-export.ts";
 import { filingTemplates } from "./slice-filing-templates.ts";
-import { filings, filingsBlankFilledFrom, filingsFaceLineLine, filingsUnmet } from "./slice-filings.ts";
+import {
+  filings,
+  filingsBlankFilledFrom,
+  filingsFaceLineLine,
+  filingsStatementPlacedStands,
+  filingsUnmet,
+} from "./slice-filings.ts";
 import {
   find,
   findCameCame,
@@ -458,6 +464,7 @@ export const VOCABULARIES = {
   filings,
   "filings.blank-filled.from": filingsBlankFilledFrom,
   "filings.face-line.line": filingsFaceLineLine,
+  "filings.statement-placed.stands": filingsStatementPlacedStands,
   find,
   "find.came.came": findCameCame,
   "find.held-now.since": findHeldNowSince,

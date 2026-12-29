@@ -1,15 +1,16 @@
 // How all that a text rests on stands, and whether it moved (the contract's head, "what moved"); and whether a text may
 // be prepared for an action at all. Both go by what is so, and tell a call only what it may see.
 import { canonicalJson, type Id, sha256 } from "@civicsmith/kernel-grammar";
-import { type ActionHeld, type Written as ActionWords, claimStands, entryOf } from "@civicsmith/slice-action";
+import { type ActionHeld, type Written as ActionWords, entryOf } from "@civicsmith/slice-action";
 import { type ClockHeld, clockOf, courseOf } from "@civicsmith/slice-action-dates";
 import { findingStands } from "@civicsmith/slice-determinations";
 import { questionOf } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import type { BasisMoved, BasisNow, BasisSeen, MayPrepare, RestsUpon } from "./given.ts";
-import { actionWhole, citeSeen, determinationWhole, restsOf } from "./rests.ts";
+import { actionWhole, citeSeen, determinationRead, determinationsUnder, determinationWhole, restsOf } from "./rests.ts";
 import { actionSeen, type Eyes } from "./sight.ts";
 import type { State } from "./state.ts";
+import { normsNamed, ofKey, tellsOfBreach } from "./statement.ts";
 import { asJson, must } from "./values.ts";
 import { goesToVenue } from "./venue.ts";
 
@@ -36,8 +37,22 @@ const dateSays = ({ due, owedBy, stands }: ClockHeld) => ({
 function judged(state: State, id: string) {
   const held = determinationWhole(state, id);
   if (held === null) return null;
-  const norms = held.norms.map(({ norm, portion, outcome }) => ({ norm, portion, outcome }));
-  return { standing: held.standing, norms, rests: held.rests.map((one) => one.from) };
+  return { standing: held.standing, rests: held.rests.map((one) => one.from) };
+}
+/** How each norm of it reads, and on which part, each by itself: told only to a call from which nothing of how it reads is
+ *  withheld, so that nobody learns that it moved who may not learn how it reads. */
+function normsJudged(state: State, id: string, seen: Rested["seen"]): readonly Rested[] {
+  return (determinationWhole(state, id)?.norms ?? []).map(({ norm, portion, reads, shows }) => ({
+    name: `reads:${id}:${norm}:${portion ?? ""}`,
+    stands: [reads, "by" in shows ? (shows.part?.key ?? null) : null],
+    seen: (eyes) => {
+      if (!seen(eyes)) return false;
+      const mine = determinationRead(state, eyes.ctx, id)?.norms;
+      const isTold = mine?.some((one) => one.norm === norm && one.portion === portion && !one.withheld) === true;
+      if (!isTold) eyes.withheld = true;
+      return isTold;
+    },
+  }));
 }
 
 /** Something a text rests on: its name in a basis, how it stands, and whether a call sees it. */
@@ -45,13 +60,16 @@ type Rested = { readonly name: string; readonly stands: unknown; readonly seen: 
 const always = () => true;
 function ofAction(state: State, action: ActionHeld): readonly Rested[] {
   const { given } = state;
-  const { claimsBreach, override, laws, tier, to } = action;
-  const claim = { claimsBreach, override, carried: claimStands(given.actions, action.action) };
+  const { laws, tier, to } = action;
   const course = must(courseOf(given.dates, given.whole(), action.action), "the dates of an action");
   return [
     { name: "risk", stands: tier, seen: always },
     { name: "laws", stands: laws, seen: always },
-    { name: "claim", stands: claim, seen: always },
+    // The norms that a text would name turn on how those of its determinations read outside.
+    {
+      ...{ name: "norms", stands: normsNamed(state, action.action).map(ofKey) },
+      seen: (eyes) => determinationsUnder(action).every((id) => eyes.sees(id)),
+    },
     // Who holds the office is the one part of it that may be kept from a call.
     {
       ...{ name: "addressee", stands: to },
@@ -60,14 +78,15 @@ function ofAction(state: State, action: ActionHeld): readonly Rested[] {
         return mine !== null && digestOf(mine.to) === digestOf(to);
       },
     },
-    ...restsOf(action).map((on): Rested => {
+    ...restsOf(action).flatMap((on): readonly Rested[] => {
       const [thing = ""] = Object.values(on) as readonly string[];
       const seen = (eyes: Eyes) => eyes.sees(thing as Id<string>);
-      if ("determination" in on) return { name: `rests:${thing}`, stands: judged(state, thing), seen };
-      if (!("question" in on)) return { name: `rests:${thing}`, stands: true, seen };
+      if ("determination" in on)
+        return [{ name: `rests:${thing}`, stands: judged(state, thing), seen }, ...normsJudged(state, thing, seen)];
+      if (!("question" in on)) return [{ name: `rests:${thing}`, stands: true, seen }];
       const question = questionOf(given.inquiries, given.whole(), thing);
       const stands = question.ok ? [question.value.state, question.value.conclusion?.version ?? null] : null;
-      return { name: `rests:${thing}`, stands, seen };
+      return [{ name: `rests:${thing}`, stands, seen }];
     }),
     ...course.dates.map(
       (one): Rested => ({
@@ -80,21 +99,22 @@ function ofAction(state: State, action: ActionHeld): readonly Rested[] {
     ),
   ];
 }
-function ofCite(state: State, { on, thing }: RestsUpon["cites"][number]): Rested {
+function ofCite(state: State, { on, thing }: RestsUpon["cites"][number]): readonly Rested[] {
   const { actions, determinations, whole } = state.given;
   const name = `cite:${Object.values(on)[0]}`;
   const seen = (eyes: Eyes) => citeSeen(eyes, { on, thing });
   if ("entry" in on) {
     const held = entryOf(actions, whole(), on.entry);
-    return { name, stands: held.ok ? [held.value.stands, held.value.expunged] : null, seen };
+    return [{ name, stands: held.ok ? [held.value.stands, held.value.expunged] : null, seen }];
   }
-  if ("determination" in on) return { name, stands: judged(state, on.determination), seen };
+  if ("determination" in on)
+    return [{ name, stands: judged(state, on.determination), seen }, ...normsJudged(state, on.determination, seen)];
   const { rests, because } = findingStands(determinations, on.finding);
-  return { name, stands: { from: rests.from, because }, seen };
+  return [{ name, stands: { from: rests.from, because }, seen }];
 }
 const restedOn = (state: State, of: RestsUpon): readonly Rested[] => [
   ...state.once(null, `rested ${of.action}`, () => ofAction(state, actionWhole(state, of.action))),
-  ...of.cites.map((one) => ofCite(state, one)),
+  ...of.cites.flatMap((one) => ofCite(state, one)),
 ];
 const digested = (rested: readonly Rested[]): string =>
   canonicalJson(Object.fromEntries(rested.map(({ name, stands }) => [name, digestOf(stands)])));
@@ -113,7 +133,10 @@ export const basisSeen: BasisSeen = (eyes, of) => digested(restedOn(eyes.state, 
 /** What a name of a basis stands for that is there no more: a thing that was taken off the action, or a date of it. */
 const goneFrom = (name: string): Rested => ({
   ...{ name, stands: null },
-  seen: (eyes) => !name.startsWith("rests:") || eyes.sees(name.slice("rests:".length) as Id<string>),
+  seen: (eyes) => {
+    const [form, thing = ""] = name.split(":");
+    return (form !== "rests" && form !== "reads") || eyes.sees(thing as Id<string>);
+  },
 });
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 export const basisMoved: BasisMoved = (eyes, of, basis) => {
@@ -138,7 +161,7 @@ export const mayPrepare: MayPrepare = (eyes, purpose) => {
   const action = actionWhole(state, seen.action);
   const refused: C.TextPrepareRefused[] = [];
   if (actionOver(action)) refused.push("action_over");
-  const unstated = action.tier.governs === "undetermined" && action.claimsBreach;
+  const unstated = action.tier.governs === "undetermined" && tellsOfBreach(state, action.action);
   if (unstated && goesToVenue(state, action.action)) refused.push("risk_unstated");
   if (action.tier.governs === "not_without_counsel") refused.push("counsel_drafts");
   const documented = restsOf(action).some((on) => "determination" in on || "question" in on);

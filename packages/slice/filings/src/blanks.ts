@@ -35,6 +35,7 @@ import {
 } from "./rests.ts";
 import { Eyes, openToReaders } from "./sight.ts";
 import { State } from "./state.ts";
+import { carriedBy, normsNamed, type StatedNow, statedTo } from "./statement.ts";
 import { accept, asJson, must, refuse, wordsOf } from "./values.ts";
 import { venueOf, venueToldBy } from "./venue.ts";
 import { zoneIn } from "./view.ts";
@@ -43,7 +44,7 @@ import type { BlankKept, PassageKept } from "./write.ts";
 type Why = Exclude<Extract<C.BlankFilled, { readonly value: null }>["why"], "passage_removed">;
 /** Which reason is told where several parts have none: what the call may not know first, what is only missing last. */
 const WHYS: readonly Why[] = ["withheld", "not_for_all", "expunged", "undetermined", "yours_to_fill", "not_recorded"];
-type Part = Why | Pick<BlankKept, "value" | "from" | "acts" | "through" | "passages">;
+type Part = Why | Pick<BlankKept, "value" | "from" | "acts" | "through" | "passages" | "states">;
 const isWhy = (part: Part): part is Why => typeof part === "string";
 const from = (value: string, ...things: readonly Id<string>[]): Part => ({
   value,
@@ -253,23 +254,52 @@ class Filling {
       return whys.length > 0 ? joined(whys) : through(from(day, act.event), [...this.stating(act.event), ...given.by]);
     });
   }
-  /** The norms found broken; where none was, those the act was judged by. One found kept is never named beside one
-   *  found broken, since a letter says of all of them what it says of one. */
+  /** The norms a text names (rule: the norms a text names), by their citations. */
   norms(): Part {
     const { norms, whole } = this.state.given;
-    return this.judged((held) => {
-      if (held.standing.is !== "live") return "undetermined";
-      const broken = held.norms.filter((one) => one.outcome === "noncompliant");
-      return joined(
-        (broken.length > 0 ? broken : held.norms).map(({ norm, portion }) => {
-          const why = this.kept(norm);
-          if (why !== null) return why;
-          const read = normOf(norms, whole(), norm);
-          if (!read.ok) return "undetermined";
-          return from(portion === null ? read.value.citation : `${read.value.citation}, ${portion}`, norm);
-        }),
-      );
+    const judged = determinationsUnder(this.action).map((id): Why | null => {
+      const why = this.kept(id);
+      if (why !== null) return why;
+      return determinationWhole(this.state, id)?.standing.is === "live" ? null : "undetermined";
     });
+    const whys = judged.flatMap((why) => why ?? []);
+    if (whys.length > 0) return joined(whys);
+    return joined(
+      normsNamed(this.state, this.action.action).map(({ norm, portion }) => {
+        const why = this.kept(norm);
+        if (why !== null) return why;
+        const read = normOf(norms, whole(), norm);
+        if (!read.ok) return "undetermined";
+        return from(portion === null ? read.value.citation : `${read.value.citation}, ${portion}`, norm);
+      }),
+    );
+  }
+  /** Each statement that the action carries, whole, a paragraph of its own; no words where it carries none. One that reads
+   *  otherwise than the action carries it is given by none of its outcomes. */
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+  statement(): Part {
+    const given: StatedNow[] = [];
+    const whys: Why[] = [];
+    for (const one of carriedBy(this.state, this.action.action)) {
+      const why = this.kept(one.determination);
+      const now = why === null && one.stands === "stands" ? statedTo(this.state, this.eyes.ctx, one) : null;
+      if (now !== null && "says" in now) {
+        given.push(now);
+        whys.push(...now.documents.flatMap((document) => this.kept(document) ?? []));
+      } else whys.push(why ?? (now !== null && now.none === "withheld" ? "withheld" : "undetermined"));
+    }
+    if (whys.includes("withheld")) this.eyes.withheld = true;
+    if (whys.length > 0) return joined(whys);
+    return {
+      value: given.map(({ says }) => says).join("\n\n"),
+      from: [...new Set(given.map(({ determination }) => determination))],
+      acts: [],
+      through: [...new Set(given.flatMap(({ documents }) => documents))],
+      passages: given.map(({ says, gives }) => ({ of: gives, bare: bareWords(says) })),
+      states: given.map(({ determination, norm, portion, documents, pieces }) => ({
+        ...{ determination, norm, portion, documents, pieces },
+      })),
+    };
   }
   /** What published findings claim, and other teams' that were accepted. A member's words that aren't published stay
    *  where they are: they could be removed there for good, and not here. */
@@ -379,6 +409,7 @@ const READ: Partial<Record<C.BlankName, (one: Filling) => Part>> = {
   act_day: (one) => one.actDay(),
   norms: (one) => one.norms(),
   findings: (one) => one.findings(),
+  statement: (one) => one.statement(),
   laws: (one) => one.laws(),
   dates: (one) => one.dates(),
   venue: (one) => one.venue(),
