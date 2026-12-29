@@ -16,3 +16,12 @@ Read, not tested: the sight of another member of an action, a letter, a determin
 Pull request 1239, head 1c4a9daa2, ready, no auto-merge. One `pnpm check` of the six folders passed on 20d3b3e31; main (1236) was merged in after it and nothing run again: ci does that.
 Read by the reader alone: 20d3b3e31 (12 files, +235 -99) and 1c4a9daa2 (the owed page's three lines); two clean merges of main.
 Notices met: nn2nkpx03, nzd8hetrz, nn28r0xcz, ng1e526n1, nnb0t148a, each whole; also n86caykb0, and nm1krj50h with the answer "nobody else".
+
+# Second reader (f0dfe792e)
+Read 20d3b3e31 whole and 1c4a9daa2, asked.ts, asked-whose.ts, items/done/reads of ui/feed, app/plane's asked.ts, the canon entries and 1190. Its seven mends are right; the second was incomplete. Mended, in one commit:
+1. A request whose only project counted no more (a hidden one the asker had left, or one that stopped drawing on the question) stayed with whoever took it: the asker read "somebody has it", by a project hidden from them, and couldn't get it back, against 72p2gr ("where it concerns no project, it is in the asker's queue alone"). Now the asker's again; only while the asker can't have it does it stay with its holder, so it is never nobody's.
+2. "Recently resolved": naming the doer is right where they share no project (jgjdb8, pzk1wd), since such a project can be found by all; but it named a member of a hidden project to an asker no longer in it (ba1qzw). That entry is now left out. Cost: that asker isn't told there that it was done.
+Three lines of assertions added to the existing case; no new case.
+Judged and left: `others` of expunge_asked_words (only they can remove their run's copy). A request whose asker has gone and that concerns no project they and others share is in nobody's queue, by asked-work.md, and theirs again on return.
+Narrowing for cost: nothing left out that ought to show. The early exits drop only what the caller neither has nor can take; the 14 days are those of take_back_done and recently_resolved, and the latest mark decides, so one brought back stays in.
+One `pnpm check packages/ui/feed` passed; package-keys and biome clean.
