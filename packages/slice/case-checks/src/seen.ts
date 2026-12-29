@@ -60,6 +60,14 @@ export function maySeeAll(state: State, member: Actor, pins: Pins): boolean {
   );
 }
 
+/** The same of a prepared case as it is kept, `null` where that can't be told. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function maySeeCase(checking: C.Checking, member: Actor, kept: C.CasePins): ReturnType<typeof C.maySeeCase> {
+  const state = State.of(checking);
+  const pins = pinsOf(kept);
+  return pins === null ? null : orElse<boolean | null>(() => maySeeAll(state, member, pins), null);
+}
+
 /** Whether a call may see a document or an observation that is held. */
 export function seesMaterial({ given }: State, ctx: CallContext, id: Id<string>): boolean {
   if (isObservation(id)) return observationsNamed(given.contents, ctx, [id])[0] != null;

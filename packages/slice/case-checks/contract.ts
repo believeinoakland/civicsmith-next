@@ -223,7 +223,11 @@ import {
   caseChecksRebuild as caseChecksRebuildImpl,
 } from "./src/readings.ts";
 import { checksExpungedUnderHold as checksExpungedUnderHoldImpl } from "./src/removing.ts";
-import { caseStates as caseStatesImpl, seenOfCase as seenOfCaseImpl } from "./src/seen.ts";
+import {
+  caseStates as caseStatesImpl,
+  maySeeCase as maySeeCaseImpl,
+  seenOfCase as seenOfCaseImpl,
+} from "./src/seen.ts";
 import { startCaseChecks as startCaseChecksImpl } from "./src/start.ts";
 import {
   registerDeterminations as registerDeterminationsImpl,
@@ -601,6 +605,13 @@ export const seenOfCase: (
   ctx: CallContext,
   pins: CasePins,
 ) => { readonly findings: readonly QuestionId[]; readonly unseen: boolean } = seenOfCaseImpl;
+
+/** Takes the handle, a member and what a prepared case rests on, and returns whether that member may see all of it, with
+ *  no call of theirs, as `whatMoved` asks it of whoever prepared a case; `null` where that can't be told. What the
+ *  packages of acts and determinations keep is judged by a member's own call alone (`seenOfCase`) and isn't asked here.
+ *  Internal: it applies no sight of whoever asks. */
+// canon:zsh6r9 — Every owner of the project agrees to what a case holds before one of them signs it
+export const maySeeCase: (checking: Checking, member: Actor, pins: CasePins) => boolean | null = maySeeCaseImpl;
 
 /** Takes the handle, what a prepared case rests on and documents, and returns whether it states any of them, or one
  *  stands behind what it states, or shows how a rule stood or when the act was though the case doesn't carry it; `null`
