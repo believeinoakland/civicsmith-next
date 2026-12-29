@@ -61,13 +61,13 @@ Port #33 (`session_012hdw2ScGbbMhxLZdVMPTka`) has the main chain; Port B #13 (`s
 
 | Order | What | Items |
 |---|---|---|
-| 1 | Port B's one pull request: [like cases](../engineering/slices/port/owed/like-cases.md), [what a government is held to](../engineering/slices/port/owed/held-to.md), with the code of `substrate/dataset-forms` ([1220](rulings/1220.md), recorded and folded). Its unit 3, the tables, is item 1221 and comes in a pull request after it | 1211 to 1214, 1220; then 1221 |
-| 2 | `claude/br-public`, Port #33: what was public goes out whole, addresses and telephones included; a list that wasn't public is refused | 1204 |
-| 3 | `claude/br-10d` | 1223 |
-| 4 | Port #33's small mends | 1224 |
+| 1 | `claude/br-public`, Port #33: what was public goes out whole, addresses and telephones included; a list that wasn't public is refused | 1204 |
+| 2 | `claude/br-10d` | 1223 |
+| 3 | Port #33's small mends | 1224 |
+| when ready | Port B: the tables of [like cases](../engineering/slices/port/owed/like-cases.md), its unit 3 (`claude/sm-b13-tables`) | 1221 |
 | after 1204 | Port #33: photos that were public, shown as they are | 1217 |
 
-**Next free item: 1225.** 1205 is stopped, with no code. Of the numbers given out, those not named here are recorded.
+**Next free item: 1227.** 1226 is Port #33's: in `found/redaction`, a table cell with a covered address keeps its town. 1205 is stopped, with no code. Of the numbers given out, those not named here are recorded.
 
 **The plan goes on in its order,** with no further word from Bob (item 1160, readings 2 and 3): `ui/action`, the rest of `ui/matter`, `ui/wizards` and the installer, once the open notices are worked off; like cases and what a government is held to come before the trial installation (Bob, item [954](rulings/954.md)), and he is told before that. The trial installation (item [454](rulings/454.md)) now puts up nine helpers and four images, more than its item says. The proposed determination (items 1125, 1127, 1158) and AI readings of poor pages and tables (1120, 1122) come after the installer.
 
@@ -92,7 +92,7 @@ Port #33 (`session_012hdw2ScGbbMhxLZdVMPTka`) has the main chain; Port B #13 (`s
 
 ## Folds
 
-Every contract is folded. Without code on `main`: the installer and `substrate/dataset-forms`. **Waiting for their code:** what items 995, 1014, 1015, 1017, 1018 and 1023 say of units 6c and 12; those of items 973, 1057 and 1058 and `6mfsp9`, with like cases. Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`. **To fold:** with `ui/wizards`, `1zf3sf`'s acts (item [972](rulings/972.md)). `q0306b` asks the same of evidence as `1vvs96` now does of a determination left out; nobody builds that yet.
+Every contract is folded. Without code on `main`: the installer. **Waiting for their code:** what items 995, 1014, 1015, 1017, 1018 and 1023 say of units 6c and 12; what items 973, 1057 and 1058 say of units 3 to 6 and 8 to 13 of like cases and held to; and `6mfsp9`, with item 1204. Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`. **To fold:** with `ui/wizards`, `1zf3sf`'s acts (item [972](rulings/972.md)). `q0306b` asks the same of evidence as `1vvs96` now does of a determination left out; nobody builds that yet.
 
 **To make one:** read each entry again first (`show <key> --full`), since a fold sets its whole text; `canon fold <file> --as architect --by "<session>"`; `canon applied <question> <change> --as architect`.
 
@@ -112,7 +112,7 @@ Every contract is folded. Without code on `main`: the installer and `substrate/d
 - Today, by Arch #31: those of [1199](rulings/1199.md) (new questions are looked at weekly; a document's own "From:" line is read), [1207](rulings/1207.md), [1216](rulings/1216.md) and [1218](rulings/1218.md) (telephones go as addresses do; plates as faces; a list that was never public isn't published at all; a cited row of a public register has nothing covered), and [1222](rulings/1222.md).
 - Earlier: [1167](rulings/1167.md), [1168](rulings/1168.md), [1173](rulings/1173.md), 1176, 1179, 1180 (1), [948](rulings/948.md) (7), [936](rulings/936.md), [945](rulings/945.md) (3), [966](rulings/966.md) (7), [967](rulings/967.md), [984](rulings/984.md) (1), (3), (4), [986](rulings/986.md), 995 (1) to (5), [1003](rulings/1003.md) (8), 1005, [1010](rulings/1010.md), [1014](rulings/1014.md), [1015](rulings/1015.md), [1017](rulings/1017.md), [1018](rulings/1018.md), [1020](rulings/1020.md) to [1025](rulings/1025.md), [1027](rulings/1027.md) to [1029](rulings/1029.md), and [1034](rulings/1034.md) to [1069](rulings/1069.md).
 
-**Not told:** [1070](rulings/1070.md) to [1085](rulings/1085.md), the readings of his own two answers in 1083 and 1084 first; [1139](rulings/1139.md) to [1156](rulings/1156.md); [1157](rulings/1157.md), [1158](rulings/1158.md), 1160 and [1161](rulings/1161.md) (he confirmed 1161 (2) with item [1164](rulings/1164.md)); [1177](rulings/1177.md); the rest of 1180, 1183 (1) and (2), 1185 (1) to (5), above all that a reason is given for each person named and that names stay covered in the list itself; and [1186](rulings/1186.md) to [1206](rulings/1206.md) and 1211 to 1220, but for those above. Two rest on his words and need no question: [1142](rulings/1142.md) (1), by [1097](rulings/1097.md) and [1110](rulings/1110.md); and [1147](rulings/1147.md) (8), by [351](rulings/351.md) (e).
+**Not told:** [1070](rulings/1070.md) to [1085](rulings/1085.md), the readings of his own two answers in 1083 and 1084 first; [1139](rulings/1139.md) to [1156](rulings/1156.md); [1157](rulings/1157.md), [1158](rulings/1158.md), 1160 and [1161](rulings/1161.md) (he confirmed 1161 (2) with item [1164](rulings/1164.md)); [1177](rulings/1177.md); the rest of 1180, 1183 (1) and (2), 1185 (1) to (5), above all that a reason is given for each person named and that names stay covered in the list itself; and [1186](rulings/1186.md) to [1206](rulings/1206.md) and [1211](rulings/1211.md) to 1220, but for those above, 1211 (6) and (9) first; [1225](rulings/1225.md). Two rest on his words and need no question: [1142](rulings/1142.md) (1), by [1097](rulings/1097.md) and [1110](rulings/1110.md); and [1147](rulings/1147.md) (8), by [351](rulings/351.md) (e).
 
 - **To put to him when the last packages are in:** one reading across all packages for what can't be undone, before a first team publishes. Recommended: item [980](rulings/980.md) names what no test tries of a signing.
 - **Not decided:** who keeps the lists of rules (item [994](rulings/994.md)); a lawyer's look at Civicsmith's own statements before a first case; whether a design may propose simpler rules to him where one rule makes dozens of cases; `canon notices --below` as a part of `ci` (531).
