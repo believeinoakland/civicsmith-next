@@ -1,6 +1,6 @@
 # Work that a member asks for, and how it reaches a member
 
-29 December 2026. It answers the flaw `np97jx0rb` (on `registerRoute` of `kernel/work`) and rests on `72p2gr`, `p4f8rw`, `y3drm9`, `1s6kfb`, `h6zan6` and `13278s`. Written from the code and contracts of `main` at dfc87cba8 and of `claude/sm-b11-replies` at a62251854. Nothing was built or run. One point is Bob's: `qvs1ad53m`, on `72p2gr` (§2). "Request" is a piece of work asked for through `askForWork`, never a records request.
+29 December 2026. It answers the flaw `np97jx0rb` (on `registerRoute` of `kernel/work`) and rests on `72p2gr`, `p4f8rw`, `y3drm9`, `1s6kfb`, `h6zan6` and `13278s`. Written from the code and contracts of `main` at dfc87cba8 and of `claude/sm-b11-replies` at a62251854. It was read a second time against the canon and the code the same day; §13 says what that changed, and the paper reads as it stands since. One point is Bob's: `qvs1ad53m`, on `72p2gr` (§2). "Request" is a piece of work asked for through `askForWork`, never a records request.
 
 **In short.** Every button that asks for work is refused today, for nothing keeps a request. `ui/feed`, which keeps the queue and the task inbox, is to keep it. A request then stands in the queue of the member who asked. They do the work themselves, or start the assistant on it, where the team has one. No request needs an AI. Whether teammates see it too, and may take it, waits for Bob; it is built last and changes nothing built before.
 
@@ -8,7 +8,7 @@
 
 1. **Which requests go to a member with no AI in it at all?** All of them: 20 kinds on `main` and one that Port B is building (§3). `askForWork` hands every request to the member's route and to nothing else. The assistant gets one only by `HandOver`, in the call of a member who hands it over. With no AI connected, or no worker for it, everything here works but that one act, which is then not offered.
 2. **Who is asked?** Today nobody, since no route is registered. As built first: the member who asked, and nobody else. As recommended to Bob: the members who have joined the project that the request concerns, the first who takes it having it. A request never goes to somebody who may not see all it names.
-3. **What stands on that member's list?** In their one queue, under "To do": what is asked for, in the words of the button; the question, act, document or draft it is about, as a link; who asked and when; and what they can do: do it on that page, start the assistant on it, mark it done, take it back. Once the assistant has it, the same item says how far that is and how many things wait to be decided.
+3. **What stands on that member's list?** In their one queue, under "To do": what is asked for, in the words of the button; the question, act, document or draft it is about, as a link; who asked and when; and what they can do: do it on that page, start the assistant on it (part 2), mark it done. Once the assistant has it, the same item says how far that is and how many things wait to be decided.
 
 ## 2. What is so today
 
@@ -60,23 +60,24 @@ Two more doors lead to the same ops: an answer of the assistant may offer most o
 
 ## 4. What a member sees
 
-1. **They press.** The receipt reads: "It is in your queue." The page keeps beside its button what was asked and is not done: "You asked for this on 29 December", with the acts of the item.
+1. **They press.** The button says beforehand: "It goes to your queue, for you to do." From part 3 on, the page keeps beside its button what was asked and is not done: "You asked for this on 29 December".
 2. **In the queue** (`6mjkke`) one to-do for each request, under the question or project it is about; the bell counts it as any item. It is a to-do, since the member has put it on themselves; it leaves by one press, so it can't nag. No second list is made (`h6zan6`).
-3. **They do it themselves:** the item leads to the page of the thing, where the act by hand stands. Nothing guesses that some later act was the work asked for. They mark it done. *Cost:* one press; instead of an inference in 18 packages that would often be wrong.
-4. **Or they start the assistant.** "Start the assistant on it" hands it over in that same call. The panel then shows what it would take, and nothing is spent until they accept (`assistantRoute`). The item stays theirs and reads: "Waits for you to say yes", "The assistant is working on it", or, once it has ended, "The assistant has finished: 3 things to decide" or "It ended and proposed nothing". A run that ended leaves the request open: a machine resolves nothing (`7e02jj`). *Cost:* one more press to mark it done.
+3. **They do it themselves:** the item leads to the page of the thing, where the act by hand stands. Nothing guesses that some later act was the work asked for. They mark it done, as they mark any to-do that names no act of its own (`mark_items_done`), and can bring it back for 14 days. *Cost:* one press; instead of an inference in 18 packages that would often be wrong.
+4. **Or they start the assistant** (part 2). "Start the assistant on it" hands it over in that same call. The panel then shows what it would take, and nothing is spent until they accept (`assistantRoute`). While it waits for their yes, the item says so. While the assistant works, there is nothing for them to do, so the item leaves the queue and the bell, and the panel and the page of the thing tell how far it is. It is back once the run has ended or stopped: "The assistant has finished: 3 things to decide", or "It ended and proposed nothing", and "Mark it done" then stands first. A run that ended leaves the request open: a machine resolves nothing (`7e02jj`). *Cost:* one press.
+   *Is there a truer end than that press?* Two were tried. **The run's end** ends it: it would say a member's work was done because a machine stopped, though what it proposed waits, or it proposed nothing. **The last thing proposed being decided** ends it: that is a member's act, but on the proposal. Whoever set all three aside has decided them and still lacks what they asked for. And what is open can't be told by the same rule for all: each of 18 packages tells an open proposal only to who may see all of it, so "none is left" may mean "none that you see". So the press stays, and is asked for only when nothing else is left to do.
 5. **What comes back** is listed where it is today: in the panel and on the page of its kind, by `request` of each package's read of open proposals. This paper adds no act of deciding.
 6. **Without AI** the button "Start the assistant on it" isn't there: not where the team has no worker or no account serves the member, nor for a kind that the assistant doesn't take.
-7. **They take it back** at any time, done or not.
+7. **There is no act of taking back.** While a request is its asker's alone, "take it back" and "mark it done" would do the same: it leaves their queue, and nobody else had it. Part 4 adds it, where a teammate may have begun.
 
 ## 5. In whose sight, and when
 
-One judge, `seen(ctx, request)`, answers whether the call sees every thing the request names: each id by `heldAndVisible`, a project by the call's sight, and what has no id in the record by its row in the root's table (§8). All or nothing: a request of which one part is hidden is answered as none, uncounted (`2bsz3c`, `yw3b6b`). It is asked:
+One reader, which the root makes (`AskedReader`, §8), answers of a request, for a call, what it is about, all it names, and whether it can still be done; or `null` where the call may not see every thing it names. All or nothing: a request of which one part is hidden is answered as none, uncounted (`2bsz3c`, `yw3b6b`). It is asked:
 
 | At | What is asked | Who refuses |
 |---|---|---|
-| asking | the package's own judgment, as today; then `seen` again in the transaction that writes the row, since the call may have waited between | the package; `take` |
-| each listing, count and opening | `seen`; and whether it can still be done (`stands`) | the feed |
-| each act on it: done, taken back, handed over | `seen`, and whose it is | the feed |
+| asking | the package's own judgment, as today; then the reader, and in the transaction that writes the row whether a document named was expunged meanwhile, since the removal of what rests on it would pass a row written after it | the package; `take` |
+| each listing and count | the reader | the feed |
+| each act on it: done, brought back, expunged, handed over | the reader, and whose it is: an item not in the caller's queue can't be acted on | the feed |
 | passing on or taking (part 4) | `maySee` of whoever is to have it, for each thing | the feed, `recipient_unfit` |
 | handing over | the three above; then `mayHandOver`, what is kept from AI, and whether a run could read it, all in `assistantRoute`, unchanged | the assistant's own code, passed on |
 | what comes back | the receiving op, as today | its package |
@@ -85,7 +86,7 @@ An answer is never kept from one moment to the next. `take` refuses a call that 
 
 ## 6. The states of a request
 
-A row holds who asked, when, the kind, what is asked, whose it is, and how it ended. All else is read as it is asked for.
+A row holds who asked, when, the kind and what is asked. How it ended is the mark every such to-do has (`done`). All else is read as it is asked for.
 
 | State | How it comes about | In a queue | What is told, and to whom |
 |---|---|---|---|
@@ -95,18 +96,17 @@ A row holds who asked, when, the kind, what is asked, whose it is, and how it en
 | open, somebody's (part 4) | taken or passed on | that member's "To do" | to the asker: who has it |
 | with the assistant | handed over; or begun as a reply was recorded | its holder's | how the run stands, read of the run and never written here |
 | done | marked done by whoever has it | no | "Recently resolved": who and when, for 14 days (`jgjdb8`) |
-| taken back | by the asker | no | to a holder other than the asker, in the same list |
-| opened again | by whoever ended it, within 14 days | as before | the line stays in its history |
-| **out of date** | the question is divided or given its successor, the draft published or set aside, the text sent, the action or plan closed, the candidate resolved | stays, and says so | "This can't be done any more", with why, where they may see why; only marking done and taking back are offered |
-| **material held out of use** | a file under a safety hold, or its text not read yet | stays | "It waits for the file"; it isn't handed over |
+| opened again | by whoever ended it, within 14 days (`take_back_done`) | as before | both marks stay |
+| taken back (part 4) | by the asker | no | to a holder other than the asker |
+| **out of date** | the question is divided, the draft published or set aside, the text sent, the action closed, the two sides decided or no longer held as they were, the project closed | stays, and says so | why it can't be done any more; it can be marked done |
+| **material held out of use** | a file under a safety hold | stays | "It waits: a file it rests on can't be used yet"; it isn't handed over |
 | **material out of sight** | limited since, or the member left its project | gone, and back once they see it again | nothing: not even that there was one. *Cost:* the asker may wonder where it went; a hint would tell of the limit |
-| **material expunged or purged** | a thing it names is gone | gone for good | nothing; what was asked is deleted (§7) |
-| **its project closed** | deactivated | out of every queue, back if it is opened again (`tg3dnr`) | on the project's page to its members: "Asked for before the project was closed" |
+| **material expunged or purged** | a thing it names is gone | gone for good | nothing; what was asked is removed (§7) |
 | **the asker gone** | no longer an active member | in nobody's queue | nothing, while requests are the asker's alone; it is theirs again if they return. In part 4 a shared one stays with the project: "Asked by Rosa, who has left" |
 | **the holder gone** (part 4) | as above | nobody's again at once, as a task is (`holderOf`) | "Dev had it and has left" |
 | its run stopped, refused or its member gone | the run's own table | as before the hand-over | "The assistant stopped", with the run's own reason to its own member |
 
-Asked twice: the same member, kind and words, while the first is open, is refused `asked_already`, naming the first. Two presses must not make two. Another member may ask the same.
+Asked twice: the same member, kind and words, while the first is open, is refused `asked_already`. It can't name the first, since only a route's code passes `askForWork`; the first is in the same member's queue. Two presses must not make two. Another member may ask the same.
 
 ## 7. Who keeps it: `ui/feed`
 
@@ -114,51 +114,82 @@ Asked twice: the same member, kind and words, while the first is open, is refuse
 
 | Reason for a package of its own | Here |
 |---|---|
-| 1. One scope each | the same: the meaning scope, as tasks that name a project. Every read applies the call's sight. `qxqtgv`, on where a task naming a project is stored, stays open for both alike |
+| 1. One scope each | the same: the meaning scope, as tasks that name a project. What rows here name of a hidden project is an id, as a task's row does, and every read applies the call's sight. `qxqtgv`, on where a task naming a project is stored, stays open for both alike |
 | 2. Free of the store | no |
 | 3. A cycle | none: `kernel/work` is beneath it, and it learns of what stands above by readers the root makes, as today |
 | 4. Isolation | no: nothing here is dangerous or can't be undone but expunging |
-| 5. Size | 3,965 lines and a contract of 44,611 bytes now; about 5,100 lines and 62,000 bytes after all parts, under both bounds |
+| 5. Size | 3,965 lines and a contract of 44,611 bytes now; about 4,600 lines and 58,000 bytes after all parts, under both bounds |
 
-*Not `slice/assistant`:* a team with no AI needs it, and it is Port B's. *Not `kernel/work`:* it holds no table, by design. *Not `app/plane`:* it wires and keeps nothing of the members'. *Against `ui/feed`:* what is asked may hold members' words, which it has little of so far, so it gains an op that expunges.
+*Not `slice/assistant`:* a team with no AI needs it, and it is Port B's. *Not `kernel/work`:* it holds no table, by design. *Not `app/plane`:* it wires and keeps nothing of the members'. *Against `ui/feed`:* what is asked may hold members' words, which it has little of so far, so it gains an op that expunges. *That no lower package needs it:* checked. `ui/feed` is imported by `app/plane` alone for what runs, and by the screens and `edge/words` for types. The packages that ask import `kernel/work`, which is given the route by the root and names no keeper. So the arrow stays downward, and the kernel's world of tests goes on with a route of its own.
 
 **Tables,** all in the meaning scope and exported as tasks are:
 
 | Table | Holds | A purge of a thing clears |
 |---|---|---|
-| `asked` | request, kind, receiver, asker, when, holder, how and when it ended, and how many things it names | nothing: it names none and holds no words |
-| `asked_of` | request and each id it names, one a row; `bundleColumn` is the id | that row, so the request is unreadable from that commit on |
+| `asked` | request, kind, receiver, asker, when, and how many things it names | nothing: it names none and holds no words |
+| `asked_of` | request and each id it names, one a row; `bundleColumn` is the id | that row, so the request is told to nobody from that commit on |
 | `asked_what` | the request as asked (`ask`, `subject`) | nothing by itself; see below |
-| `asked_line` | its history, only ever added to; no words | nothing |
 
-**What was asked is deleted** by a consumer, `feed-asked`: at its next run where a row of `asked_of` is missing, by the count; and 14 days after it ended. A litigation hold is asked first (`askHold`), of each project or question named, and what is held waits. *Tradeoff:* between a purge and that run, the words lie unread in the store, where a purge can clear by one column only. A policy's text or a script may be among them. The consumer is due at once while a count is short. To remove a member's words at once, on a ground, there is `expunge_asked_words`, terminal and with the password, as every package has that keeps members' words.
+How it ended is in `done`, the table of every to-do marked done. Beside these stand the two tables by which any package follows what is expunged (`declareExpungedTables`).
+
+**Nothing goes for its age.** What was asked stays once it is done, as what is recorded does (`nnapet`: "Material is added, not removed, save by purge and expunging").
+
+**What goes with something it names,** and when, since a purge and an expunging are two acts:
+
+| | An expunging of a document | A purge of one bundle |
+|---|---|---|
+| At once, in the removal's own commit | the document is held no more, so the request is told to nobody | its row of `asked_of` is cleared, so the request is told to nobody |
+| Then | the consumer `feed-asked-expunged`, made by `whenExpunged` of `kernel/passages` as in 19 other packages, removes the request, on the same ground, by the same member, the document's hold asked again, and leaves a tombstone | the consumer `feed-asked`, due at once while a count is short, removes the rest; while a litigation hold stands it waits a day at a time, since what else the request names may be under it |
+
+*Does the canon allow words to lie unread until a consumer has run?* Yes, for both, where nobody is told of them meanwhile. A package whose rows are in another scope than the document can't join the transaction that removes it. `whenExpunged` is the one way made for that, and what `2tmbhk`, `d5kpaf` and `5qbxm3` ask of an expunging holds in it: the ground, the member, the tombstone, the hold. A purge clears only the rows that are keyed to its bundle (`a19qth`), and `slice/steps` removes what one leaves in the same way (`steps-orphans`). What a request holds of a document is ids, places, and the member's own words about it; the file's words come in only as a sheet's name, which `rk4e26` lets stand for now, so files that gave way aren't followed.
+
+To remove a member's words at once, on a ground, there is `expunge_asked_words`, terminal and with the password, as every package has that keeps members' words. The request goes with them. What went on under a hold is told to the package that keeps the holds (`askedExpungedUnderHold`).
 
 **Ops, all admitted to a member's own session alone:**
 
 | Op | Nature | Part |
 |---|---|---|
-| `asked_work`: of one thing or of all, those the call may be shown | look | 1 |
-| `read_asked`: one, with what is asked, its history and its run | look | 1 |
-| `finish_asked`, `take_back_asked`, `reopen_asked` | act, reversible | 1 |
 | `expunge_asked_words` | act, terminal | 1 |
 | `start_assistant_on` | act, reversible: the run can be stopped | 2 |
-| `take_asked`, `let_go_asked`, `forward_asked` | act, reversible | 4 |
+| `asked_of_thing`: the requests about one thing, those the call may be shown | look | 3 |
+| `take_asked`, `let_go_asked`, `forward_asked`, `take_back_asked` | act, reversible | 4 |
 
-Outside the ops: `memberRoute(feed)`, the route that the root registers. Its `registered` keeps the hand-over in the handle, for its life; `take` writes the four tables in one transaction and starts nothing.
+Reading, marking done and bringing back need none of their own in part 1: the item tells what was asked, and its kind names no act of its own (`general_resolve`), so `read_feed`, `mark_items_done`, `take_back_done` and `recently_resolved` serve it as they are, and so do the screens. Part 4, in which a request has a holder, says whether marking done must then ask whose it is.
+
+Outside the ops: `memberRoute(feed)`, the route that the root registers. Its `take` writes the three tables in one transaction and starts nothing. Its `registered` keeps the hand-over from part 2 on.
 
 **Order at the hand-over.** The feed judges, notes in one transaction who hands it over, and then calls `HandOver` in the same call. A refusal is passed on and the note taken back. If the program stops in between, the run is found by `runOfRequest`, and pressing again gives the run it has: `assistantRoute` keeps one for each member and request. So what is told of a run always comes from the run.
 
-**Reused as it stands:** the queue's reading, order, homes under questions and projects, snooze, the bell (`open_items`), "recently resolved", `maySee`, sealed positions, `NameReader`. A producer `asked_work` raises a kind `workAsked`, a to-do; part 4 adds `workToTake`, a Status item, since nobody must do it and each may mute it (`13278s`: only what can be acted on reaches the queue). `mark_items_done` isn't used: it closes an item by its door, and this has its own.
+**Reused as it stands:** the queue's reading, order, homes under questions and projects, snooze, the bell (`open_items`), marking done and bringing back, "recently resolved", `maySee`, sealed positions, `NameReader`. A producer `feed_asked` raises a kind `workAsked`, a to-do; part 4 adds `workToTake`, a Status item, since nobody must do it and each may mute it (`13278s`: only what can be acted on reaches the queue).
 
 ## 8. What `app/plane` wires
 
 1. `kept(registerRoute(bound.work, memberRoute(feed)))` after `startFeed`. The kernel closes at its first use, which no start makes.
-2. **`src/asked.ts`, one table with a row for each kind that is asked:** `names`, the ids in what is asked; `about`, the thing whose page it leads to, of those; `sees`, for what no id of the record tells, such as a table's key or a candidate; `stands`, whether it can still be done, or the code why not; `shared`, whether part 4 may show it to others. It rests on readers that exist, `questionOf`, `draftHeld`, `candidateToActOn`, `analysisWorkStands`, `actionOf`, `actionOfFiling`, `ActiveProjectReader`, and on the packages' own looks where there is no reader, as for a text that was sent.
-3. A kind bound by a package that asks, with no row, stops the start, so none is forgotten. The 12 kinds nobody asks for have a row that says so. *Instead of* a reader in each of 18 packages: that changes 18 contracts for what the root can tell, as `requestConcerns` and `handOverJudge` do already.
+2. **`src/asked.ts`, one table with a row for each kind that is asked:** `says`, the sentence of the item; `about`, the thing whose page it leads to; `names`, every id in what is asked, each with what it is; `words`, the member's own words in it; `over`, whether it can still be done, or the code why not. A second small table says how each sort of thing named is seen. *Tried in the code, kind by kind:*
+
+| Kind | What it names, and how that is seen | Can it still be done |
+|---|---|---|
+| next steps | the question, or the project | the question's state |
+| hypotheses, versions | the question (`heldAndVisible`) | the question's state (`questionOf`): a divided one is over. One given its successor isn't: "earlier" is what an older Civicsmith left, and such a one refuses the asking |
+| comparison | the project; the event and the office, rows of the record; the norms (`normOf`) | the project |
+| recipe, table, lint | the project, documents, facts and calculations, by the record; tables have no id there, so `countedOf` tells, and names the document each is from | `analysisWorkStands` |
+| respects | the candidate, by the op `read_candidate`: its reader is given to one package alone | its state there, and whether both sides are held |
+| judgments | the questions, norms, projects and documents of the pairs, and the pairs by the op `pairs_to_judge` | a pair that forms no more |
+| a case's draft | the project and the draft (`draftReached`, which asks the call; `draftHeld` asks nobody) | set aside or published, in the same answer |
+| responses | the published case (`editionsOf`) | always |
+| a policy, a follow, a gathering, registers | the project, or nothing | the project |
+| a reading | the document, and the question and project it is for | the file's use (`useOf`) |
+| an action | the action (`actionOf`) | its state |
+| a text's sentences | the text's action (`actionOfFiling`, `actionOf`), since the text is seen as its action is | sent (`textsOfAction`), or the action's state |
+| theories | the project, questions, determinations (`determinationSight`) | the project |
+| a wizard | the script it starts from, by the op `read_script` | always |
+
+   So the root can tell of all, and no package's contract changes. In every kind a closed project says so.
+3. A kind bound by a package that asks, with no row, stops the start, so none is forgotten. The 12 kinds nobody asks for are listed as such. *Instead of* a reader in each of 18 packages: that changes 18 contracts for what the root can tell, as `requestConcerns` and `handOverJudge` do already. *Nor* by running the asking again without writing: none of the 18 ops has a dry run.
 4. `RunReader`: calls `run_of_request` and `run_progress` in the member's own call, and answers whether the run waits for them, works or has ended, and how many things it proposed. Both ops tell a run to its own member alone, so nobody else is told more than that it was handed over.
 5. `assists(ctx, kind)`: whether the kind is in `WORK_TAKEN` and an account serves this member, by what `ui/ai` goes by to show its panel.
 
-**Port B's packages are not changed.** `slice/assistant` and `slice/run-kinds` stand as they are. `slice/plan-replies` needs a row in the table of point 2, `shared` for `askForOptions` and the asker's alone where a reply is named, since that run begins by itself and a teammate would do the work twice. Whoever lands second adds the row; without it the start fails, and `ci` shows it. The coordinator should tell Port B.
+**Port B's packages are not changed.** `slice/assistant` and `slice/run-kinds` stand as they are. `slice/plan-replies` needs a row in the table of point 2, `shared` for `askForOptions` and the asker's alone where a reply is named, since that run begins by itself and a teammate would do the work twice. Whoever lands second adds the row; without it the start fails, and `ci` shows it. The sentence of the item stands already (`plan_options`), so the row is one line in `src/asked.ts`.
 
 ## 9. What needs an AI
 
@@ -169,9 +200,9 @@ Only the run after `start_assistant_on`. Asking, listing, doing, ending and, lat
 To be folded with the part that makes them so, in these words:
 
 - **`y3drm9`,** in place of "the interface registers the member route and is always present": "The member route is `ui/feed`'s and is always present: it keeps each request with whose it is."
-- **`epwtsj`,** added: "It keeps the work that members ask for through `kernel/work` until it is done or taken back, and hands a request to the assistant when its member says so."
-- **New, a rule under `k45v2e`:** *Work a member asks for stands in their queue until they mark it done or take it back.* "A member does it on the page of what it is about, or starts the assistant on it. That a run has ended doesn't end it. Who may no longer see something it names is told nothing of it. It is gone for good once something it names is." Why: "Work asked for and kept nowhere is lost, and a machine's having finished isn't a member's having decided."
-- **`6mjkke`,** acts: "Start the assistant on work asked for; Mark it done; Take it back". It must show: "Work asked for: what, of what, by whom and when; and, where the assistant has it, how that stands."
+- **`epwtsj`,** added with part 1: "It keeps the work that members ask for through `kernel/work`, and is the member route." Added with part 2: "It hands a request to the assistant when its member says so."
+- **New, a rule under `k45v2e`:** *Work a member asks for stands in their queue until they mark it done.* "A member does it on the page of what it is about. That a run of the assistant has ended doesn't end it. Who may no longer see something it names is told nothing of it. It is gone for good once something it names is." Why: "Work asked for and kept nowhere is lost, and a machine's having finished isn't a member's having decided."
+- **`6mjkke`,** with part 1, it must show: "Work the member asked for: what, of what and when; and why, where it can't be done any more." Its act, "Mark it done", is there already. With part 2, acts: "Start the assistant on work asked for"; it must show: "Of work the assistant has: that it waits for the member's yes, or has ended, and what it proposed."
 - **After Bob's answer,** `72p2gr`: which members see a request and may take it.
 
 ## 11. The parts
@@ -180,8 +211,8 @@ Lines count code, contract, tests and words together. Each part is one pull requ
 
 | Part | What | Size | Its tests, in a line | Closes |
 |---|---|---:|---|---|
-| **1. Kept, and in the asker's queue** | `ui/feed`: tables, route, looks, ending, expunging, consumer, item. `app/plane`: §8, 1 to 3. `ui/home`: the item's acts. `edge/words`: a name for each kind, the new codes, and the acts' words made true ("It is in your queue"), "Ask others to read it" among them | 1,500 | the table of §6 walked from its rows but for the runs; one thing out of sight hides all of it; a purge of one thing named leaves no words | half of `np97jx0rb`: no button is refused with `route_absent` |
-| **2. Started on by the assistant** | `ui/feed`: `start_assistant_on`, how a run stands. `app/plane`: §8, 4 and 5. `ui/home`, `edge/words` | 450 | handed over after a restart; a refusal leaves the request as it was; pressed twice it has one run; with no assistant nothing offers it | `np97jx0rb` |
+| **1. Kept, and in the asker's queue** | `ui/feed`: tables, route, item, expunging, the two consumers. `app/plane`: §8, 1 to 3. `ui/home`: that the item's words are the member's. `edge/words`: a sentence for each kind, the new codes, and the acts' words made true ("It goes to your queue, for you to do"), "Ask others to read it" among them, and those that offer the assistant on it | 1,100 | the table of §6 walked from its rows but for the runs; one thing out of sight hides all of it; a purge of one thing named leaves no words; and one through the whole program, from the press to done by hand, with no AI connected | half of `np97jx0rb`: no button is refused with `route_absent` |
+| **2. Started on by the assistant** | `ui/feed`: `start_assistant_on`, how a run stands. `app/plane`: §8, 4 and 5. `ui/home`; `edge/words`, the buttons' words again | 450 | handed over after a restart; a refusal leaves the request as it was; pressed twice it has one run; with no assistant nothing offers it | `np97jx0rb` |
 | **3. On the page where it was asked** | What is asked and open, beside the button: `ui/question`, `ui/matter`, `ui/document`, `ui/case`, `ui/subjects`, `ui/settings`, by one view in `ui/shell` | 550 | the view draws each state of §6 that has words | nothing by itself; without it the queue alone tells |
 | **4. Shared with the project** (after `qvs1ad53m`; not built if the answer is option 2, but for passing on) | `ui/feed`: `take_asked`, `let_go_asked`, `forward_asked`, the Status item, the holder gone. `ui/home`, `edge/words` | 600 | the first who takes it has it; nobody is reached who may not see it all; a kind kept to its asker reaches nobody | `qvs1ad53m` |
 | **5. Options for a plan** | the row of §8, with whichever of this and Port B's branch lands second | 40 | none of its own: the start fails without it | nothing |
@@ -193,7 +224,7 @@ In part 4 "the joined members of its project" are those of the project a request
 - Nine ops have no button at all (§3). Asking works through them once part 1 stands, but no screen offers them. Each is its own screen's to add.
 - `wizard_script` stands in no row of `WORK_TAKEN`, though `slice/wizard-scripts` heads its section "what the assistant proposes". Handed over it would be `request_absent`, so §8, 5 keeps it from being offered.
 - No screen decides on what is proposed in analysis. `br-asked.md` has raised that.
-- `registerRoute`'s flaw went unseen because each world of tests registers a route by hand. Nothing is added for it: part 1's check at the start and the queue itself would show it.
+- `registerRoute`'s flaw went unseen because each world of tests registers a route by hand. Part 1's one test through the program closes that gap.
 
 ## 12. Decided here, technically
 
@@ -204,4 +235,21 @@ In part 4 "the joined members of its project" are those of the project a request
 | Nothing is told of a request that went out of sight | `2bsz3c`: neither name, count nor hint | the asker may wonder |
 | How a run stands is read of the run | two copies would come apart | two looks for each request handed over, as the queue is read; only those handed over, or begun by a reply, are asked |
 | What each kind names stands in one table in the root | 18 contracts stay as they are | the root knows the inside of 21 kinds of ask, as typed by their owners |
-| Words go 14 days after the end | so that ending can be undone | they stay that long; expunging takes them at once |
+| Nothing goes for its age | `nnapet` | words of finished work stay until a purge or an expunging |
+| A request is marked done as any to-do without an act of its own is | nothing new to learn, to build or to keep in step | in part 1 there is no word for "I no longer want this" |
+
+## 13. What the second reading changed
+
+29 December 2026, against `72p2gr`, `y3drm9`, `6mjkke`, `13278s`, `7e02jj` and the canon on expunging (`hh252g`), and in the code at dfc87cba8.
+
+| Doubt or finding | What was found | Changed |
+|---|---|---|
+| Words that stay in the store after something they name is purged | allowed, unread, until a consumer runs (§7). But the first design noticed only a purge: **an expunging clears no other package's rows**, so a request on an expunged document would have been hidden and its words kept for ever, with no tombstone | §7: `whenExpunged`, as elsewhere |
+| Words deleted 14 days after the end | against `nnapet`; and nothing needed it | taken out |
+| Whether the root can tell of all kinds | it can. Three readers named first don't serve: `candidateToActOn` is given to one package alone, `draftHeld` asks no caller, and no reader tells "given its successor", which isn't what `question_earlier` means | §8's table |
+| That a member must mark done what the assistant finished | it stays, and is asked for only when nothing else is left; meanwhile the item is out of the queue | §4, 4 |
+| Four ops and a history of its own for ending a request | the to-do that names no act of its own is that already, screens and undoing included | §7 |
+| `ui/feed` as keeper | holds, and no lower package needs it | §7 |
+| A request told to somebody who may not see what it names | none is: the producer reads the caller's own alone, and one thing hidden hides it. An administrator is told of nobody else's | - |
+| That every request can be done with no AI | the act by hand of each row in §3 stands in its package's contract and admits a member. For nine kinds no screen has a button to ask, so only an answer of the assistant's, or a later screen, asks for them | - |
+| Buttons that offer to start the assistant on a request | not so before part 2 | §11, part 1's words |

@@ -566,6 +566,86 @@ export const Cases = casesObject({
 
   // canon:yjtmcf — Watch mark
   // canon:25nyjs — A watch mark is read back only to the member who set it
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  // canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
+  "with no AI connected, work asked for stands in the queue of the member who asked, who does it by hand and marks it done":
+    async (state, env) => {
+      const { store, does, bring } = await member(state, env);
+      const { document, isRead } = await bring("lease.txt", "The Board approved the lease for $240,000.\n");
+      for (let fired = 0; fired < 100 && !(await isRead()); fired += 1) {
+        await store.alarm();
+        await passes(100);
+      }
+      const { project } = await does<{ project: string }>("create_project", { name: "The pier", sight: null });
+      const none = { about: [], requirement: null, acknowledged: [], drafted: null };
+      const { question } = await does<{ question: string }>("open_question", {
+        ...{ question: "Who let the pier?", project, ...none },
+      });
+      const { draft } = await does<{ draft: string }>("start_draft", { project, case: null, title: "The pier" });
+      const source = { name: "The lease policy", address: null, retrieved: null, sha256: null };
+      // Each is pressed as its page presses it, and answered with the sentence, the thing and the words it is told by.
+      const presses: readonly (readonly [op: string, args: object, told: readonly (string | null)[]])[] = [
+        ["ask_for_steps", { over: "question", id: question }, ["next_step", question, null]],
+        ["ask_for_steps", { over: "project", id: project }, ["next_step", project, null]],
+        ["ask_for_hypotheses", { question }, ["hypotheses", question, null]],
+        ["ask_for_versions", { question }, ["versions", question, null]],
+        ["ask_for_drafting", { project, draft, is: "flags" }, ["drafting", draft, null]],
+        ["ask_for_reading", { document, part: null, seeks: "date", for: null }, ["reading", document, null]],
+        ["ask_for_follow", { want: "New leases", project }, ["follow", project, "New leases"]],
+        [
+          "ask_for_standing",
+          { gather: "The minutes", of: "request", project: null },
+          ["gathering", "standing_intent", "The minutes"],
+        ],
+        [
+          "ask_for_wizard_script",
+          { wish: "To bring a lease in", from: null },
+          ["script", "wizard_script", "To bring a lease in"],
+        ],
+        [
+          "ask_for_policy_reading",
+          { text: "Leases are put to a vote.", source, project },
+          ["policy", project, source.name],
+        ],
+        ["ask_for_theories", { project, about: [{ question }] }, ["theories", project, null]],
+      ];
+      type Told = {
+        readonly id: string;
+        readonly kind: string;
+        readonly subject: { readonly id: string };
+        readonly summary: { readonly code: string; readonly values: { readonly words?: string | null } };
+        readonly detail: { readonly code: string };
+      };
+      const queue = async () => {
+        const asked = { order: "usual", class: "to_do", after: null, limit: 100 };
+        const { items } = await does<{ items: readonly Told[] }>("read_feed", asked);
+        return items.filter(({ kind }) => kind === "work_asked");
+      };
+      for (const [op, args] of presses) assert.ok(await does(op, args), op);
+      const waiting = await queue();
+      const inOrder = (all: readonly (readonly unknown[])[]) => all.map((one) => JSON.stringify(one)).sort();
+      assert.deepEqual(
+        inOrder(
+          waiting.map(({ subject, summary, detail }) => [summary.code, subject.id, summary.values.words, detail.code]),
+        ),
+        inOrder(presses.map(([, , told]) => [...told, told[0]])),
+      );
+
+      const place = { on: "questions", questions: [question] };
+      const plan = { work: "Ask the clerk for the lease", place, project: null, day: null, apart: [], start: false };
+      assert.ok(await does("plan_step", plan));
+      const isIt = ({ summary, subject }: Told) => summary.code === "next_step" && subject.id === question;
+      const item = waiting.find(isIt)?.id ?? assert.fail("what was asked is not in the queue");
+      const [done] = await does<{ outcome: { ok: boolean } }[]>("mark_items_done", { items: [item] });
+      assert.equal(done?.outcome.ok, true);
+      assert.equal((await queue()).length, presses.length - 1);
+      const { resolved } = await does<{ resolved: { item: string }[] }>("recently_resolved", {});
+      assert.deepEqual(
+        resolved.map((one) => one.item),
+        [item],
+      );
+    },
+
   // canon:2aj7dr — A flag for a second look is seen by everyone who may see the item, and any of them who contributes clears it
   "a question is marked and flagged, and a change of its words is told to the member who marked it alone": async (
     state,

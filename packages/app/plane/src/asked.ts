@@ -1,0 +1,361 @@
+// What is told of the work that members ask for: of each kind, which sentence says it, what it names, what it is about,
+// and whether it can still be done. A new kind that members ask for gets a row in `ASKED`; one that nobody asks for, only
+// a run started directly, stands in `UNASKED`. A kind with neither stops the start.
+import { type FileSafety, useOf } from "@civicsmith/intake-file-safety";
+import { READING_WORK } from "@civicsmith/intake-interpretation";
+import type { ActiveProjectReader } from "@civicsmith/kernel-authority";
+import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
+import { type CallContext, call, type PackageOps } from "@civicsmith/kernel-ops";
+import { heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
+import type { WorkKind } from "@civicsmith/kernel-work";
+import { ACTION_WORK } from "@civicsmith/slice-action-dates";
+import { actionOf, type HeldActions } from "@civicsmith/slice-action-keeping";
+import { POLICY_STATEMENTS_WORK } from "@civicsmith/slice-bias";
+import { type CaseDrafts, DRAFTING_WORK, draftReached } from "@civicsmith/slice-case-drafts";
+import { VERSION_WORK } from "@civicsmith/slice-citing";
+import { readCandidate } from "@civicsmith/slice-contradiction";
+import { JUDGMENT_WORK, type PairAsked, pairsToJudge, RECOMMENDATION_WORK } from "@civicsmith/slice-contradiction-acts";
+import { type PacketMatterAsked, THEORIES_WORK } from "@civicsmith/slice-counsel-packets";
+import { COMPARISON_WORK, type Determinations, determinationSight } from "@civicsmith/slice-determinations";
+import { RESPONSE_WORK } from "@civicsmith/slice-docket-inbox";
+import { actionOfFiling, FILINGS_WORK, type Filings, textsOfAction } from "@civicsmith/slice-filings";
+import { FOLLOW_WORK } from "@civicsmith/slice-following";
+import { GUIDE_WORK_KINDS } from "@civicsmith/slice-guides";
+import { type Inquiries, type InstanceNamer, questionOf } from "@civicsmith/slice-inquiry";
+import { editionsOf, type Publication } from "@civicsmith/slice-publication";
+import { REGISTER_WORK } from "@civicsmith/slice-register-imports";
+import { STEP_WORK } from "@civicsmith/slice-steps";
+import { STANDING_WORK } from "@civicsmith/slice-sweeps";
+import { HYPOTHESIS_WORK } from "@civicsmith/slice-understanding";
+import { readScript, SCRIPT_WORK } from "@civicsmith/slice-wizard-scripts";
+import {
+  ANALYSIS_WORK_KINDS,
+  type AnalysisProposals,
+  type AnalysisWork,
+  analysisWorkStands,
+} from "@civicsmith/substrate-analysis-proposals";
+import { countedOf, type Datasets } from "@civicsmith/substrate-datasets";
+import { MONEY_WORK_KINDS } from "@civicsmith/substrate-money";
+import { NORMS_WORK_KIND } from "@civicsmith/substrate-norm-binding";
+import { type Norms, normOf } from "@civicsmith/substrate-norms";
+import { OBLIGATIONS_WORK_KINDS } from "@civicsmith/substrate-obligations";
+import { ORGANISATIONS_WORK_KINDS } from "@civicsmith/substrate-organisations";
+import { THEME_PLACEMENT_WORK } from "@civicsmith/substrate-ties";
+import { TIME_WORK_KIND } from "@civicsmith/substrate-time";
+import type { AskedOver, AskedReader, AskedSays } from "@civicsmith/ui-feed";
+
+type Reads = {
+  readonly record: RecordHold;
+  readonly ops: PackageOps;
+  readonly activeProject: ActiveProjectReader;
+  readonly instanceNamed: InstanceNamer;
+  readonly inquiries: Inquiries;
+  readonly norms: Norms;
+  readonly datasets: Datasets;
+  readonly analysisProposals: AnalysisProposals;
+  readonly safety: FileSafety;
+  readonly drafts: CaseDrafts;
+  readonly publication: Publication;
+  readonly actions: HeldActions;
+  readonly filings: Filings;
+  readonly determinations: Determinations;
+};
+/** A thing a request names, by what it is to be looked up as. */
+type Thing = { readonly is: keyof typeof SEES; readonly id: string };
+type Over = AskedOver | "hidden" | null;
+type Row<Q> = {
+  readonly says: AskedSays;
+  /** What it names, what it is about first; none where it names nothing. */
+  readonly names: (ask: Q) => readonly Thing[];
+  /** Under what a thing with no page of its own is found, or what stands for one that names nothing. */
+  readonly about?: { readonly kind: string };
+  readonly words?: (ask: Q) => string;
+  /** Whether it can still be done, once all it names is seen; `hidden` where that shows that it is not. */
+  readonly over?: (reads: Reads, ctx: CallContext, ask: Q, project: Id<string> | null) => Promise<Over> | Over;
+};
+
+const seesProject = ({ sight }: CallContext, id: string): boolean =>
+  sight.projects === "all" || (sight.projects as readonly string[]).includes(id);
+
+/** How each sort of thing is seen by a call. */
+const SEES = {
+  /** Whatever the record tells of by its id: a question, a document, an event, an entity, a fact, a calculation. */
+  record: ({ record }: Reads, ctx: CallContext, id: string) => heldAndVisible(record, ctx, id as Id<string>).ok,
+  project: (_: Reads, ctx: CallContext, id: string) => seesProject(ctx, id),
+  norm: ({ norms }: Reads, ctx: CallContext, id: string) => normOf(norms, ctx, id as never).ok,
+  table: ({ datasets }: Reads, ctx: CallContext, id: string) => countedOf(datasets, ctx, { table: id as never }).ok,
+  action: ({ actions }: Reads, ctx: CallContext, id: string) => actionOf(actions, ctx, id).ok,
+  /** A text prepared for an action is seen as the action is. */
+  text: ({ actions, filings }: Reads, ctx: CallContext, id: string) => {
+    const action = actionOfFiling(filings, id as Id<string>);
+    return action !== null && actionOf(actions, ctx, action).ok;
+  },
+  determination: ({ determinations }: Reads, ctx: CallContext, id: string) =>
+    determinationSight(determinations, ctx, id) !== null,
+  case: ({ publication }: Reads, _: CallContext, id: string) => editionsOf(publication, id as Id<"CASE">).length > 0,
+  script: async ({ ops }: Reads, ctx: CallContext, script: string) =>
+    (await call(ops, ctx, readScript, { script, version: null })).ok,
+  /** Judged where the row says whether it can still be done, which tells both in one answer. */
+  judged: () => true,
+} as const satisfies Record<string, (reads: Reads, ctx: CallContext, id: string) => boolean | Promise<boolean>>;
+
+const as =
+  (is: Thing["is"]) =>
+  (id: string): Thing => ({ is, id });
+const maybe = (is: Thing["is"], id: string | null | undefined): readonly Thing[] =>
+  id === null || id === undefined ? [] : [{ is, id }];
+
+const questionOver = ({ inquiries }: Reads, ctx: CallContext, id: string): Over => {
+  const read = questionOf(inquiries, ctx, id);
+  if (!read.ok) return "hidden";
+  return read.value.state === "divided" ? "question_divided" : null;
+};
+const actionOver = ({ actions }: Reads, ctx: CallContext, id: string | null): Over => {
+  const read = id === null ? null : actionOf(actions, ctx, id);
+  if (read === null || !read.ok) return "hidden";
+  return read.value.state === "resolved" || read.value.state === "abandoned" ? "action_closed" : null;
+};
+const analysisOver: Row<AnalysisWork>["over"] = async ({ analysisProposals }, ctx, ask, project) =>
+  (await analysisWorkStands(analysisProposals, ctx, project, ask)) ? null : "file_waits";
+
+/** The things a side of a pair names. A payment's row, or a passage of a document, is of the record. */
+function ofSide(side: PairAsked["a"]): readonly Thing[] {
+  if ("claim" in side) return [as("record")(side.claim.question)];
+  if ("conclusion" in side) return [as("record")(side.conclusion.question), as("project")(side.conclusion.project)];
+  if ("rule" in side) return [as("norm")(side.rule.norm)];
+  if ("amount" in side) return [as("record")(side.amount)];
+  return [as("record")(side.passage.document)];
+}
+const ofMatter = (matter: PacketMatterAsked): Thing =>
+  "question" in matter ? as("record")(matter.question) : as("determination")(matter.determination);
+
+/** A row for a kind, typed by what that kind asks. */
+const row = <Q extends JsonValue, P extends JsonValue>(
+  kind: WorkKind<Q, P>,
+  is: Row<Q>,
+): readonly [string, Row<JsonValue>] => [kind.name, is as unknown as Row<JsonValue>];
+const analysisRow = (kind: { readonly name: string }, is: Row<AnalysisWork>): readonly [string, Row<JsonValue>] => [
+  kind.name,
+  is as unknown as Row<JsonValue>,
+];
+const [RECIPE_WORK, TABLE_WORK, LINT_WORK] = ANALYSIS_WORK_KINDS;
+
+/** The kinds that members ask for. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
+  row(STEP_WORK, {
+    says: "next_step",
+    names: ({ over, id }) => [{ is: over === "project" ? "project" : "record", id }],
+    over: (reads, ctx, { over, id }) => (over === "project" ? null : questionOver(reads, ctx, id)),
+  }),
+  row(HYPOTHESIS_WORK, {
+    says: "hypotheses",
+    names: ({ question }) => [as("record")(question)],
+    over: (reads, ctx, { question }) => questionOver(reads, ctx, question),
+  }),
+  row(VERSION_WORK, {
+    says: "versions",
+    names: ({ question }) => [as("record")(question)],
+    over: (reads, ctx, { question }) => questionOver(reads, ctx, question),
+  }),
+  row(COMPARISON_WORK, {
+    says: "comparison",
+    names: ({ project, event, office, norms }) => [
+      ...[as("record")(event), as("record")(office), as("project")(project)],
+      ...norms.map(({ norm }) => as("norm")(norm)),
+    ],
+  }),
+  analysisRow(RECIPE_WORK, {
+    says: "recipe",
+    names: (ask) => {
+      if (!("recipe" in ask)) return [];
+      const { tables, documents, facts, calculations } = ask.recipe;
+      return [...[...documents, ...facts, ...calculations].map(as("record")), ...tables.map(as("table"))];
+    },
+    about: { kind: "calculation" },
+    words: (ask) => ("recipe" in ask ? ask.recipe.question : ""),
+    over: analysisOver,
+  }),
+  analysisRow(TABLE_WORK, {
+    says: "table",
+    names: (ask) => {
+      if ("structure" in ask) return [as("record")(ask.structure.document)];
+      return "types" in ask ? [...maybe("record", ask.types.document), as("table")(ask.types.table)] : [];
+    },
+    over: analysisOver,
+  }),
+  analysisRow(LINT_WORK, {
+    says: "lint",
+    names: (ask) => ("lint" in ask ? [as("record")(ask.lint.calculation), ...maybe("record", ask.lint.document)] : []),
+    over: analysisOver,
+  }),
+  row(RECOMMENDATION_WORK, {
+    says: "respects",
+    names: ({ candidate }) => [as("judged")(candidate)],
+    about: { kind: "contradiction" },
+    over: async ({ ops }, ctx, { candidate }) => {
+      const read = await call(ops, ctx, readCandidate, { candidate });
+      if (!read.ok) return "hidden";
+      const { state, takenUp, held } = read.value;
+      const isOpen = takenUp === null && state !== "dismissed" && state !== "resolved" && held.a && held.b;
+      return isOpen ? null : "sides_changed";
+    },
+  }),
+  row(JUDGMENT_WORK, {
+    says: "judgments",
+    names: ({ pairs }) => pairs.flatMap(({ a, b }) => [...ofSide(a), ...ofSide(b)]),
+    over: async ({ ops }, ctx, { pairs }) => {
+      const read = await call(ops, ctx, pairsToJudge, { pairs });
+      return read.ok && !read.value.includes(null) ? null : "sides_changed";
+    },
+  }),
+  row(DRAFTING_WORK, {
+    says: "drafting",
+    names: ({ draft, project }) => [as("judged")(draft), as("project")(project)],
+    about: { kind: "case_draft" },
+    over: ({ drafts }, ctx, { project, draft }) => {
+      const read = draftReached(drafts, ctx, project, draft);
+      if (!read.ok) return "hidden";
+      return read.value.aside || read.value.stands.as === "published" ? "draft_closed" : null;
+    },
+  }),
+  row(RESPONSE_WORK, { says: "responses", names: (ask) => [as("case")(ask.case)] }),
+  row(POLICY_STATEMENTS_WORK, {
+    says: "policy",
+    names: ({ project }) => maybe("project", project),
+    about: { kind: "bias" },
+    words: ({ source }) => source.name,
+  }),
+  row(READING_WORK, {
+    says: "reading",
+    names: ({ document, for: purpose }) => [
+      ...[as("record")(document), ...maybe("record", purpose?.question), ...maybe("project", purpose?.project)],
+    ],
+    over: ({ safety }, ctx, { document }) => {
+      const use = useOf(safety, ctx, document as Id<string>, null);
+      return use.ok && use.value.use === "held" ? "file_waits" : null;
+    },
+  }),
+  row(FOLLOW_WORK, {
+    says: "follow",
+    names: ({ project }) => maybe("project", project),
+    about: { kind: "follow" },
+    words: ({ want }) => want,
+  }),
+  row(STANDING_WORK, {
+    says: "gathering",
+    names: ({ project }) => maybe("project", project),
+    about: { kind: "standing_request" },
+    words: ({ gather }) => gather,
+  }),
+  row(ACTION_WORK, {
+    says: "action",
+    names: ({ action }) => [as("action")(action)],
+    over: (reads, ctx, { action }) => actionOver(reads, ctx, action),
+  }),
+  row(FILINGS_WORK, {
+    says: "filings",
+    names: ({ text }) => [as("text")(text)],
+    over: (reads, ctx, { text }) => {
+      const action = actionOfFiling(reads.filings, text as Id<string>);
+      const over = actionOver(reads, ctx, action);
+      if (over !== null || action === null) return over;
+      const held = textsOfAction(reads.filings, ctx, action).find((one) => one.text === text);
+      return held !== undefined && held.sent !== null ? "text_sent" : null;
+    },
+  }),
+  row(THEORIES_WORK, {
+    says: "theories",
+    names: ({ project, about }) => [...maybe("project", project), ...about.map(ofMatter)],
+  }),
+  row(SCRIPT_WORK[0], {
+    says: "script",
+    names: ({ from }) => maybe("script", from?.script),
+    about: { kind: "wizard_script" },
+    words: ({ wish }) => wish,
+  }),
+  row(REGISTER_WORK, {
+    says: "registers",
+    names: (ask) => (ask.want === "search" ? [] : maybe("project", ask.project)),
+    about: { kind: "register" },
+    words: (ask) => (ask.want === "search" ? ask.words : ""),
+  }),
+]);
+
+/** The kinds that a run is started for directly, and no member asks for by an act of its package. */
+const UNASKED: ReadonlySet<string> = new Set(
+  [
+    ...[...MONEY_WORK_KINDS, NORMS_WORK_KIND, TIME_WORK_KIND, THEME_PLACEMENT_WORK],
+    ...[...OBLIGATIONS_WORK_KINDS, ...ORGANISATIONS_WORK_KINDS, ...GUIDE_WORK_KINDS],
+  ].map(({ name }) => name),
+);
+
+/** Throws where a kind of work is bound that nothing is told of here, naming it. */
+export function assertAsked(kinds: readonly string[]): void {
+  const untold = kinds.filter((kind) => !ASKED.has(kind) && !UNASKED.has(kind));
+  if (untold.length > 0) throw new TypeError(`app/plane: no row in src/asked.ts for the work ${untold.join(", ")}`);
+}
+
+/** What a request is of, as the feed is told it for a call. */
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+export const askedReader =
+  (reads: Reads): AskedReader =>
+  async (ctx, { kind, ask, subject }) => {
+    const row = ASKED.get(kind);
+    if (row === undefined) throw new TypeError(`app/plane: nothing is told of the work ${kind}`);
+    const { activeProject, datasets, instanceNamed, actions, filings } = reads;
+    // What it concerns is named by the request itself, and by what is asked not always.
+    const concerned = as(SEES.record(reads, ctx, String(subject)) ? "record" : "project");
+    const named = row.names(ask);
+    const things =
+      subject === null || named.some(({ id }) => id === subject) ? named : [...named, concerned(String(subject))];
+    // What a table is from is named too, so that the request goes with that document.
+    const tables = things.flatMap(({ is, id }) => {
+      const table = is === "table" ? countedOf(datasets, ctx, { table: id as never }) : null;
+      return table?.ok && table.value.document !== null ? [String(table.value.document)] : [];
+    });
+    const action = things.flatMap(({ is, id }) =>
+      is === "text" ? [actionOfFiling(filings, id as Id<string>)] : [],
+    )[0];
+    const project = things.find(({ is }) => is === "project")?.id ?? null;
+    const [first = null] = things;
+    const of = await subjectOf();
+    if (of === null) return null;
+    const over = (await row.over?.(reads, ctx, ask, subject)) ?? null;
+    if (over === "hidden") return null;
+    // Last, once nothing more is waited for but another package's look at a script.
+    for (const { is, id } of things) if (!(await SEES[is](reads, ctx, id))) return null;
+    const words = row.words?.(ask) ?? "";
+    return {
+      says: row.says,
+      subject: of,
+      case:
+        project !== null
+          ? { kind: "project", id: project as Id<string> }
+          : of.kind === "question"
+            ? { kind: "question", id: of.id as Id<string> }
+            : null,
+      words: words === "" ? null : words,
+      names: [...things.map(({ id }) => id), ...tables, ...(action == null ? [] : [action])],
+      over: project !== null && activeProject(project as Id<string>) === false ? "project_closed" : over,
+    };
+
+    /** What it is about, with its title; `null` where the call may not see that. */
+    async function subjectOf() {
+      const [from] = tables;
+      if (first?.is === "table" && from !== undefined)
+        return { kind: "document", id: from, title: (await instanceNamed(ctx, from))?.title ?? null };
+      const on = first?.is === "table" ? null : first;
+      // It names nothing that has a page.
+      if (on === null) return { kind: row?.about?.kind ?? kind, id: kind, title: null };
+      if (on.is === "action" || on.is === "text") {
+        const read = actionOf(actions, ctx, action ?? on.id);
+        return read.ok ? { kind: "action", id: read.value.action, title: read.value.name.words } : null;
+      }
+      if (on.is === "determination") return { kind: "determination", id: on.id, title: null };
+      if (row?.about !== undefined && on.is !== "project" && on.is !== "record")
+        return { ...row.about, id: on.id, title: null };
+      const called = await instanceNamed(ctx, on.id);
+      return called === null ? null : { ...called, id: on.id };
+    }
+  };

@@ -222,6 +222,7 @@ import {
   registerHoldCheck,
   writesSoFar,
 } from "@civicsmith/kernel-store";
+import { registerRoute } from "@civicsmith/kernel-work";
 import { ACTION_ITEMS, ACTION_PACKAGE, actionKindReader, startActions } from "@civicsmith/slice-action";
 import {
   ACTION_DATES_ITEMS,
@@ -801,10 +802,11 @@ import {
   TIME_WORK_KIND,
 } from "@civicsmith/substrate-time";
 import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
-import { FEED_ITEMS, FEED_PACKAGE, startFeed } from "@civicsmith/ui-feed";
+import { askedExpungedUnderHold, FEED_ITEMS, FEED_PACKAGE, memberRoute, startFeed } from "@civicsmith/ui-feed";
 
 import type { Installed, Release } from "../contract.ts";
 import { aboveReader, instanceNamer, nameReader } from "./above.ts";
+import { askedReader, assertAsked } from "./asked.ts";
 import {
   assistantReaders,
   DRAFTED,
@@ -822,7 +824,7 @@ import { DRAFTED as WIZARD_DRAFTED } from "./drafted.ts";
 import { escalationReaders } from "./escalating.ts";
 import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { governmentReader } from "./governments.ts";
-import { casesOf, holdFeeds } from "./holds.ts";
+import { casesOf, holdFeeds, source } from "./holds.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { casesStating, heldCasesOf, preparationsWorked } from "./prepared.ts";
@@ -3014,7 +3016,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ...{ ...reads, named, norms, steps, acts },
     ...{ publication, entities },
   });
-  kept(
+  const feed = kept(
     startFeed({
       ...holds(FEED_PACKAGE),
       ...common,
@@ -3035,6 +3037,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       answered: requestsAnsweredReader(projects),
       named,
       above: aboveReader({ ...reads, projects: recordOf(PLANE_PROJECTS), everyProject, whole: wholeNow, named }),
+      asked: askedReader({
+        ...{ record: own, ops: ownOps, instanceNamed, activeProject: common.activeProject, inquiries, norms, datasets },
+        ...{ analysisProposals, safety, drafts, publication, actions: actionKeeping.held, filings },
+        determinations: determining,
+      }),
       patience: (milliseconds) => {
         let waited: ReturnType<typeof setTimeout>;
         const over = new Promise((resolve) => {
@@ -3045,6 +3052,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       zone: () => profiles.zone() ?? "UTC",
     }),
   );
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  assertAsked(bound.asked());
+  kept(registerRoute(bound.work, memberRoute(feed)));
+  kept(registerRemovedUnderHold(litigation, "ui/feed", source(askedExpungedUnderHold, feed)));
 
   works = () => !restorationUnderway(restoring) && common.custody().administrators.length > 0;
   return {
