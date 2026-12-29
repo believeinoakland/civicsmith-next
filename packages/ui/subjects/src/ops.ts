@@ -204,6 +204,7 @@ type Owned = Pick<
     | "arisingIn"
     | "declareObligation"
     | "linkUse"
+    | "matchOccurrence"
     | "namesOfObligations"
     | "obligationsOf"
     | "occurrencesOf"
@@ -292,6 +293,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   linesRemovedOf: opRef("lines_removed_of"),
   linkJudgment: opRef("link_judgment"),
   linkUse: opRef("link_use_of_power"),
+  matchOccurrence: opRef("match_occurrence"),
   moneyOf: opRef("money_of"),
   myObservations: opRef("my_observations"),
   namesOfObligations: opRef("names_of_obligations"),
