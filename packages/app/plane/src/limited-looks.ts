@@ -1,7 +1,7 @@
 // What an AI's own look through limited documents reads and asks, for the package that decides when and keeps what came
 // of it. All of it but a unit is read without a member's call, so what it answers goes to that package alone.
 import { keptFrom, type TextKeeping, type UnitNumber, unitsHeld, unitsNamed } from "@civicsmith/intake-text";
-import type { HiddenReader, MaterialForAi } from "@civicsmith/kernel-authority";
+import type { HiddenReader, JoinedReader, MaterialForAi } from "@civicsmith/kernel-authority";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Assistant, limitedLooker } from "@civicsmith/slice-assistant";
@@ -26,6 +26,7 @@ type Reads = {
   readonly held: HeldQuestions;
   readonly inquiries: Inquiries;
   readonly hidden: HiddenReader;
+  readonly joined: JoinedReader;
   readonly materialForAi: MaterialForAi;
   /** The scheduler's own call. */
   readonly whole: () => CallContext;
@@ -37,7 +38,7 @@ const ANY_OPEN = { states: ["open"], about: null, askedIn: null, norm: null, ope
 
 // canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
 export const limitedLooks = (reads: Reads): LimitedLooker => {
-  const { assistant, text, holder, held, inquiries, hidden, materialForAi, whole } = reads;
+  const { assistant, text, holder, held, inquiries, hidden, joined, materialForAi, whole } = reads;
   /** Some units of a text that is read, with how it stands, by the same mark as the names in it are looked for by. */
   const readFrom = (document: Id<string>, after: Parameters<typeof unitsHeld>[2], limit: number) => {
     const read = unitsHeld(text, document, after, limit);
@@ -96,7 +97,7 @@ export const limitedLooks = (reads: Reads): LimitedLooker => {
       return one == null ? null : { place: one.place as JsonValue, text: one.text };
     },
     look: async (ctx, { holder: member, document, units, questions }) =>
-      limitedLooker(assistant, { text, holder, hidden })(ctx, {
+      limitedLooker(assistant, { text, holder, hidden, joined })(ctx, {
         ...{ holder: member, document, questions },
         units: units as readonly UnitNumber[],
       }),

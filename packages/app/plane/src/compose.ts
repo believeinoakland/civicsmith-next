@@ -2974,7 +2974,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const governed = { ops: ownOps, entities, organisations, view: () => jurisdiction().view };
   kept(registerGovernmentReader(watches, governmentReader(governed)));
   const limitedReads = {
-    ...{ assistant, text, held, inquiries, hidden: common.hidden, whole: common.whole },
+    ...{ assistant, text, held, inquiries, hidden: common.hidden, joined: common.joined, whole: common.whole },
     holder: (document: Id<string>) => holdingOf(documents.captureHold, document).holder,
     materialForAi: materialForAi(projects),
   };
