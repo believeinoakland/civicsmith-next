@@ -85,7 +85,7 @@ async function chain(w: World) {
 }
 
 export const Cases = casesObject({
-  // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+  // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
   "a norm binds the body that issued it while it is in force; of another body that is undetermined": async (s) => {
     const w = await world(s);
@@ -366,7 +366,7 @@ export const Cases = casesObject({
     refusedWith(await act(w, bindsAt, { norm: n.id, body: board, date: "2025-1-1" }), "date_malformed");
   },
 
-  // canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+  // canon:t780te — Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
   // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
   "whom a norm binds lists its adoptions, impositions and benchmarks, and commitments unread until the slot is filled":
     async (s) => {
@@ -495,7 +495,7 @@ export const Cases = casesObject({
     });
   },
 
-  // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+  // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
   "a norm reached by two ways binds by either, whichever is read first, and its own basis is named once": async (s) => {
     const w = await world(s);
     const { board, code, bylaw } = await chain(w);
@@ -590,7 +590,7 @@ export const Cases = casesObject({
       });
     },
 
-  // canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+  // canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
   "on what it turns whether a norm binds is told of the bodies meant alone, by each norm that leads there": async (
     s,
   ) => {

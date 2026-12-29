@@ -219,7 +219,7 @@ export function factsOf(state: State, documents: readonly string[]): readonly Fa
   return found;
 }
 /** Whether everybody who sees a document limited as the second is also sees one limited as the first. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const isWithin = (limits: readonly string[] | null, of: readonly string[] | null): boolean =>
   limits === null || (of !== null && of.every((project) => limits.includes(project)));
 

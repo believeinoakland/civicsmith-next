@@ -202,7 +202,7 @@ export const Cases = casesObject({
     assert.equal(asked(1, 1.9, addressOf(theirs)), null);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "whatever met a document, or rests on it, is named where others than those of the projects see it": async (
     state,
     env,

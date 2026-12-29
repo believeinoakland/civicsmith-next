@@ -300,7 +300,7 @@ export type AdoptionGiven = Pick<Adoption, "act" | "cites" | "from">;
 /** Takes a norm, the adopting body (required when the act is an event; read from the act's issuer when it is a
  *  norm, and refused where it is given and isn't that one (rule: one body)), the adopting act, its passage, the start,
  *  the kind's detail and a reason, and records the adoption, as the caller's act. */
-// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:gak90s — The adopting act is a held norm or a dated event the record holds, and the adoption starts at a date or an event
 // canon:nxfm3b — An adoption cites the passage of the adopting act that states it, and the adopting body is that act's issuer
 export const recordAdoption: Op<
@@ -357,7 +357,7 @@ export type ImpositionGiven = Pick<Imposition, "by" | "cites">;
 /** Takes a norm, a body, the imposing law and portion, the passage that says so (within the law's held text, and
  *  within the portion's passage where a portion is named) and a reason, and records the imposition, as the caller's
  *  act. */
-// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 export const recordImposition: Op<
   {
     readonly norm: string;
@@ -471,7 +471,7 @@ export type BindingRead = Binding & { readonly removed: readonly RemovedNote[] }
  *  none of them in force, and leaves none undetermined, by itself. What the call may not see is neither read nor named
  *  (the head's rule). An office that was corrected and the one read in its place are answered alike (rule: one body).
  *  Read by obligations, the slices and the layers. */
-// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
 // canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
@@ -498,7 +498,7 @@ export const bindsAt: Op<
  *  from that list, and the day (`removedNotes` of `kernel/passages`), whatever is read again since, and nothing of whom
  *  it was about. */
 // canon:tnxf4b — The removal of cited material is never silent
-// canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+// canon:t780te — Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
 // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
 export type WhomItBinds = {
   readonly adoptions: readonly Adoption[];
@@ -524,7 +524,7 @@ export type AdoptionHeld = {
  *  and answers its standing adoptions as `whomItBinds` lists them (the head's rule), oldest first, each with its start
  *  as `binds` reads it, for the layers' own reads (standards' edition in force). That one went is told by `binds` of that
  *  norm for the body (`BindingRead`), which whoever takes its place in the list as a premise asks and hands on. */
-// canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+// canon:t780te — Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
 export const adoptionsOf: (
   bindings: NormBindings,
   ctx: CallContext,
@@ -536,7 +536,7 @@ export const adoptionsOf: (
  *  that incorporates it; `facts`, the body's adoptions of it and its impositions on the body; `laws`, each that imposes
  *  it so, on whose own force that rests; and `events`, each at which such an adoption starts or by which it was made. How a norm, a law or an event stands is their
  *  owners' to tell, and nothing of it is said here. */
-// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 export type BindingTurnsOn = {
   readonly norm: NormId;
   readonly facts: readonly BindingFactId[];
@@ -551,7 +551,7 @@ export type BindingTurnsOn = {
  *  impositions that stand. For a package that keeps an answer and has to know that it may have been another for a while.
  *  The head's rule holds, so it is asked for what is so with a context that sees the whole record, as the scheduler's own
  *  calls do. */
-// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 export const bindingTurnsOn: (
   bindings: NormBindings,
   ctx: CallContext,
@@ -579,7 +579,7 @@ export const bodiesBound: (
  *  or an imposition; an event, with each adoption that starts at it or was made by it; a law or a norm that leads to
  *  the one asked about; or a body, with all that was issued by it or recorded for it under that id. What it finds to bind is bound by the rest alone, so whoever names all that moved since a day
  *  learns whether something that stood unmoved bound the body all the while. */
-// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 export const bindsWithout: (
   bindings: NormBindings,
   ctx: CallContext,
@@ -588,7 +588,7 @@ export const bindsWithout: (
 ) => Outcome<BindingRead, NormUnknown | EntityUnknown | DateMalformed> = bindsWithoutImpl;
 
 /** Takes a norm, and answers whom it binds. */
-// canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+// canon:t780te — Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
 export const whomItBinds: Op<{ readonly norm: string }, WhomItBinds, ArgumentsMalformed | NormUnknown, "look"> =
   whomItBindsImpl;
 
@@ -597,7 +597,7 @@ export const whomItBinds: Op<{ readonly norm: string }, WhomItBinds, ArgumentsMa
  *  projects with every norm it names, names a passage of one of them, or an event that goes with them. What was
  *  withdrawn, and what was only proposed, rests on nothing. The composition root gives the reader to
  *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const bindingResting: (bindings: NormBindings) => RestingReader = bindingRestingImpl;
 
 // ---- withdrawing a fact ----
@@ -691,7 +691,7 @@ export type ProposalText = "why";
  *  `text_malformed`, here and where a proposal is taken up edited; the assistant's own is taken. Whatever the assistant
  *  proposes in a run over a project is made for that project, and in any other for none. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 // canon:b3280c — The machine proposes laws with their captured text, and never states the law
 export const proposeToNorms: Op<
   Proposed<NormsProposal>,

@@ -1289,7 +1289,7 @@ export const documentInHand: (
 /** Takes the reading handle, and returns the reader `intake/withholding` asks what rests on documents about to be
  *  limited to some projects (`registerRestingReader`): the imported editions that have one of them among what their
  *  case rests on, which every member sees. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const importsResting: (held: ImportsHeld) => RestingReader = importsRestingImpl;
 
 // ---- removing what may not be held ----

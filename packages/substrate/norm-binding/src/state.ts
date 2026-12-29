@@ -156,7 +156,7 @@ export class BindingState {
 }
 
 /** Whether the caller is a member acting in their own session: the only caller that adopts, records or decides. */
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const isMember = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
 
 /** Whether the call may fully see the project: it participates in it, or sees every project. */

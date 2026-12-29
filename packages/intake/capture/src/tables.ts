@@ -105,7 +105,7 @@ export const GAVE_WAY = table("gave_way", (t) => [
 ]);
 /** The secret that marks of files are made with, drawn at the first. It goes where the marks go, or they would tell nothing
  *  there; no answer, refusal or log gives it. */
-// canon:5871np — A team can take a copy of its whole record at any time, in an open documented form
+// canon:5871np — A team's copy is complete with an administrator's signature, and a reduced one without
 export const MARK_KEY = table(
   "mark_key",
   (t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), secret TEXT NOT NULL)`],

@@ -166,7 +166,7 @@ class Part {
   /** What an entry was learned from, told to those alone who see the entry by that. A reader and the recorder see it
    *  whatever that was, and a mistake is seen with the entry it is about; so that these name none tells of nothing the
    *  member may not see. What was cleared since every member could see. */
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   #learned(entry: string): readonly Row[] {
     const state = this.#state;
     const own = sql`SELECT 1 FROM ${ENTRY} WHERE entry = ${entry} AND by_member = ${this.#ctx.caller}`;

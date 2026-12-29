@@ -540,7 +540,7 @@ export const Cases = casesObject({
     assert.equal(keptFileOf(registersOf(w), documentOf(first) as never), null);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date

@@ -1174,7 +1174,7 @@ export const spotCheck: Op<
  *  that none was stated or is held. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
-// canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
+// canon:4x1he7 — Each row of a frozen table of acts takes its act's governing attestation's grade, and the table its weakest row's
 // canon:b0fwqj — A relationship column that is empty reads "none held", never "none"
 export type FrozenUses = { readonly table: Table; readonly grade: Grade; readonly rowGrades: readonly Grade[] };
 
@@ -1182,7 +1182,7 @@ export type FrozenUses = { readonly table: Table; readonly grade: Grade; readonl
  *  (or `null`), and freezes the held uses of powers the caller may see into a table, read through
  *  `substrate/obligations`' `heldUses`, as the caller's act; a machine never freezes one. More uses than one table
  *  takes (5,000) are refused, never frozen short. It carries no rung, on the ground of an observation. */
-// canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+// canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
 // canon:jxc94a — Policy against what an office does holds the provision at its version beside the measured rate, never storing practice as a norm
 // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
 export const freezeUses: Op<
@@ -1371,7 +1371,7 @@ export const takeUpTable: <C extends string>(
  *  something it rests on stands can't be told. The composition root gives it `kernel/authority`'s `hiddenReader` and
  *  `kernel/passages`' `standsOutside` over the packages whose rows a set or a table of uses may name, gives the reader
  *  to `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 export const datasetsResting: (datasets: Datasets, hidden: HiddenReader, stands: OutsideReader) => RestingReader =
   datasetsRestingImpl;
@@ -1379,7 +1379,7 @@ export const datasetsResting: (datasets: Datasets, hidden: HiddenReader, stands:
 /** Answers, of what is counted, how each thing it is seen by stands with whoever sees none of the projects named once
  *  the documents asked are limited to them, or `null` where that can't be told. It is seen by all of them together, so
  *  it goes where one does; and where another stays, whatever is computed over it rested on that too. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type CountedOutside = (asked: LimitAsked) => (counted: CountedRef) => readonly (StandsOutside | null)[];
 
 /** Takes the same, and returns the reader of how a table, a set or a draw stands with whoever sees none of the projects
@@ -1387,7 +1387,7 @@ export type CountedOutside = (asked: LimitAsked) => (counted: CountedRef) => rea
  *  where no document is told. A set may hold calculations, which it asks of the reader given, as anything else it names.
  *  For `substrate/analysis`, whose calculations rest on these.
  *  Internal: it applies no sight. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const datasetsOutside: (datasets: Datasets, hidden: HiddenReader, stands: OutsideReader) => CountedOutside =
   datasetsOutsideImpl;
 

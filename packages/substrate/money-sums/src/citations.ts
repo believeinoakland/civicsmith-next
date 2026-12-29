@@ -90,7 +90,7 @@ export const isStated = (
 /** What a parameter cites as the call sees it: nothing where it may not see the document, or could not, nor where the
  *  file that the passage was read in gave way. That the source is gone is told from when the document is deleted,
  *  whatever keeps the passage here a while. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function citesSeen(
   state: SumsState,

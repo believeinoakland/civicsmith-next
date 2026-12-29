@@ -129,7 +129,7 @@ const heldFiles = (state: SourcesState, document: string): boolean =>
 
 /** What a document stands on. `untold` has it follow as well each document from which the bytes came though no arrival
  *  says so: only for an answer that tells of none the call may not see, since such a one is limited. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function originOf(state: SourcesState, document: string, { untold = false } = {}): Origin {
   const arrivals: Behind[] = [];
   const ways = new Map<string, ByCopy>();
