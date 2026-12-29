@@ -197,9 +197,12 @@ function readable(message: Fields): Fields {
 function readCompletion(given: Fields): Answered | Unread | null {
   const [choice] = list(given.choices);
   if (!isFields(choice)) return null;
-  const why = whyOf(text(choice.finish_reason));
-  // One cut in its thinking, or stopped by a filter, may have nothing to say, and some then leave the message out.
-  if (!isFields(choice.message) && why !== "length" && why !== "refused") return null;
+  const reason = text(choice.finish_reason);
+  const why = whyOf(reason);
+  // One cut in its thinking, or stopped by a filter, may have nothing to say, and some then leave the message out. So may
+  // one whose call Google could not read, as in `function_call_filter: MALFORMED_FUNCTION_CALL`.
+  const isSilent = why === "length" || why === "refused" || reason.startsWith("function_call_filter:");
+  if (!isFields(choice.message) && !isSilent) return null;
   const message = under(choice, "message");
   const calls = fieldsIn(message.tool_calls).map(({ id, function: called }) => {
     const { name, arguments: takes }: Fields = isFields(called) ? called : {};

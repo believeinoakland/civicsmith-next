@@ -81,6 +81,22 @@ export const Cases = casesObject({
     assert.deepEqual([await w.keys(), w.alarm.at], [[], null]);
   },
 
+  // canon:7xqse6 — How a run starts, is bounded and resumes
+  "a stretch written by a program that stopped before it set its alarm is woken once it is asked for again": async (
+    state,
+  ) => {
+    const { ai } = gateway(playing);
+    const { as, asked } = desk(TWO);
+    const w = world(state, { desk: as, ai });
+    await w.takeUp();
+    w.alarm.at = null;
+    w.anew();
+    await w.takeUp();
+    assert.notEqual(w.alarm.at, null);
+    await w.run(1);
+    assert.equal(only(asked, "told").length, 3);
+  },
+
   // canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
   "the AI is told the words the desk sent and no others; what is asked, was found and a tool answered are said to it":
     async (state) => {

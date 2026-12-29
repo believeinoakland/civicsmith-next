@@ -230,6 +230,15 @@ for (const form of FORMS) {
       [404, error("model_not_found"), "model_gone"],
       [410, {}, "model_gone"],
       [413, {}, "too_long"],
+      [413, error("request_too_large", "Request exceeds the maximum allowed number of bytes"), "too_long"],
+      // Too large for what the account may send in a minute, and not for the AI.
+      [
+        413,
+        error("", "Request too large for model `m` on tokens per minute (TPM): Limit 8000, Requested 9000"),
+        "limit",
+      ],
+      [400, error("", "Request too large for m on tokens per min (TPM): Limit 8000, Requested 9000"), "limit"],
+      [413, error("", "The maximum context length is 8192 tokens, whatever your tokens per minute"), "too_long"],
       [400, error("context_length_exceeded"), "too_long"],
       [400, { error: { message: "prompt is too long: 250000 tokens" } }, "too_long"],
       [400, { error: { message: "Unknown field" } }, "form_refused"],
@@ -237,6 +246,7 @@ for (const form of FORMS) {
       [500, {}, "down"],
       [529, { type: "error", error: { type: "overloaded_error" } }, "down"],
       [408, {}, "down"],
+      [499, error("", "Request timed out"), "down"],
       [200, error("server_error"), "down"],
       // Cloudflare's gateway: its own way of saying that it has no key, and that nobody answered it.
       [400, { success: false, error: [{ code: 2044, message: "credentials are required" }] }, "credential_refused"],
@@ -255,6 +265,21 @@ for (const form of FORMS) {
       what: "limit",
       until: "2026-12-23T11:00:00.000Z",
     });
+  });
+
+  test(`${form}: an answer that used up its room before a word is cut at its length, though it comes as an error`, () => {
+    const message =
+      "Could not finish the message because max_tokens or model output limit was reached. Please try again with higher max_tokens.";
+    const got = read(form, { error: { message, type: "invalid_request_error", param: null, code: null } }, 400);
+    assert.ok("text" in got);
+    // What it took nobody said, and it may have been charged.
+    assert.deepEqual([got.stopped, got.text, got.metered.input, got.metered.output], ["length", "", null, null]);
+    for (const [status, words] of [
+      [503, message],
+      [400, "Could not finish the message because the connection was lost"],
+      [400, "max_tokens is too large: the model output limit was reached"],
+    ] as const)
+      assert.ok("what" in read(form, { error: { message: words } }, status), `${status} ${words}`);
   });
 
   test(`${form}: what the provider's own filter stops is the AI's refusal, not trouble with the account`, () => {
@@ -1061,6 +1086,7 @@ test("a choice with no message is an empty answer where its reason says why, and
     for (const [reason, stopped] of [
       ["length", "length"],
       ["content_filter: SAFETY", "refused"],
+      ["function_call_filter: MALFORMED_FUNCTION_CALL", "length_unknown"],
     ] as const) {
       const got = said(reason, more);
       assert.ok("text" in got, reason);

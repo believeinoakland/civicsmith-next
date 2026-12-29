@@ -194,6 +194,74 @@ test("an AI that writes less at most is let less, for the rest of the test", asy
   assert.ok(heard.slice(3).every(({ most }) => most === 4_096));
 });
 
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+test("an answer that used up its room before a word is the AI's, counted at its most, and lowers no bound", async () => {
+  const message =
+    "Could not finish the message because max_tokens or model output limit was reached. Please try again with higher max_tokens.";
+  const cut = { message, type: "invalid_request_error", param: null, code: null };
+  const { found, heard, pauses } = trying((one, call) => (call === 1 ? refusal(400, cut) : plain(one, call)));
+  const { holds, measure, spent } = await found();
+  const [first] = holds?.runs[0]?.replies ?? [];
+  assert.deepEqual([first?.stopped, first?.text, first?.output], ["length", "", null]);
+  assert.deepEqual([measure.parts.case_account?.unfinished, pauses], [0, []]);
+  assert.ok(heard.every(({ most }) => most === 16_384));
+  assert.deepEqual([spent.calls, spent.callsWithoutMoney], [heard.length, 1]);
+});
+
+/** A request too large for what an account may send in a minute, as Groq says it by 413 and OpenAI by 429. */
+const OVER = [
+  [413, "Request too large for model `m` on tokens per minute (TPM): Limit 8000, Requested 9000, please reduce it."],
+  [429, "Request too large for m on tokens per min (TPM): Limit 8000, Requested 9000. The input must be reduced."],
+] as const;
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+test("what the account may send in a minute is never the AI's failure: less is let be written, or it is unreached", async () => {
+  for (const [status, message] of OVER)
+    for (const code of ["rate_limit_exceeded", null]) {
+      const over = () => refusal(status, { message, type: "tokens", code });
+      const fits = trying((one, call) => (call > 0 && one.most > 4_096 ? over() : plain(one, call)));
+      const { holds, measure } = await fits.found();
+      assert.ok(holds?.runs.every(({ cut }) => cut === null));
+      assert.deepEqual([measure.parts.case_account?.unfinished, fits.pauses], [0, []]);
+
+      let large = "";
+      const never = trying((one, call) => {
+        if (call === 1) large = one.said[0] ?? "";
+        return call > 0 && one.said[0] === large ? over() : plain(one, call);
+      });
+      const got = await never.found();
+      assert.deepEqual([got.holds?.runs[0]?.cut, got.measure.parts.case_account?.unfinished], ["unreached", 1]);
+    }
+});
+
+test("an answer cut at a bound lowered for the account's sake is not reached, and one cut at its own is the AI's", async () => {
+  const [[status, message]] = OVER;
+  let first = "";
+  const cut = trying((one, call) => {
+    if (call === 1) first = one.said[0] ?? "";
+    if (call === 0 || one.said[0] !== first) return plain(one, call);
+    return one.most > 2_048 ? refusal(status, { message, code: "rate_limit_exceeded" }) : { stopped: "length" };
+  });
+  assert.equal((await cut.found()).holds?.runs[0]?.cut, "unreached");
+  const own = trying((one, call) => (call === 1 ? { stopped: "length" } : plain(one, call)));
+  assert.equal((await own.found()).holds?.runs[0]?.cut, null);
+});
+
+test("a text truly too long for the AI stays so, by status 413 too", async () => {
+  for (const error of [
+    {},
+    { type: "request_too_large", message: "Request exceeds the maximum allowed number of bytes" },
+    { code: "context_length_exceeded", message: "Request too large" },
+    { message: "The maximum context length is 8192 tokens, whatever your tokens per minute" },
+  ]) {
+    const { found } = trying((one, call) => (call === 0 ? plain(one, call) : refusal(413, error)));
+    const { holds } = await found();
+    assert.ok(
+      holds?.runs.every(({ cut }) => cut === "too_long"),
+      JSON.stringify(error),
+    );
+  }
+});
+
 test("one text too long with the room to write, in Anthropic's words, lets the AI write no less in the others", async () => {
   let long = "";
   const { found, heard } = trying((one, call) => {
@@ -363,6 +431,30 @@ test("a refusal with nothing said of why, where the AI answered before, is asked
     const state = await named.over();
     assert.ok(state?.state === "failed");
     assert.deepEqual([state.because, named.pauses], [because, []]);
+  }
+});
+
+test("tries of a busy provider are not counted against a refusal with nothing said of why", async () => {
+  const { found, pauses } = trying((one, call) =>
+    call === 0 || call > 16
+      ? plain(one, call)
+      : call > 12
+        ? new Response("<html>", { status: 403 })
+        : refusal(503, { message: "overloaded" }),
+  );
+  const { measure, endedEarly } = await found();
+  assert.deepEqual([endedEarly, measure.parts.case_account?.unfinished], [null, 0]);
+  assert.equal(pauses.filter((ms) => ms === 2_000).length, 2 * AT_ONCE);
+});
+
+test("a call refused by a status that doesn't say whether the AI wrote counts at its most, and is made again", async () => {
+  for (const status of [408, 409, 425, 499]) {
+    const { found, heard } = trying((one, call) =>
+      call === 1 ? refusal(status, { message: "Request timed out" }) : plain(one, call),
+    );
+    const { measure, spent } = await found();
+    assert.deepEqual([spent.calls, spent.callsWithoutMoney], [heard.length, 1], String(status));
+    assert.equal(measure.parts.case_account?.unfinished, 0, String(status));
   }
 });
 

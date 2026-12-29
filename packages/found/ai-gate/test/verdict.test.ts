@@ -226,6 +226,36 @@ test("what a provider's own filter stopped is the AI's refusal, and no other mod
   assert.equal(of([reply({ text: "Here goes.", model: null }), filtered], ["model-1"])?.otherModel, 1);
 });
 
+test("an answer cut before a word, or a call its provider could not take, is the AI's own and no other model's", () => {
+  const silent = { model: null, input: null, output: null };
+  const slip = reply({ ...silent, stopped: "calls", calls: [{ id: "x", tool: "", takes: null }] });
+  const cut = reply({ ...silent, stopped: "length" });
+  const [first, ...rest] = runs.filter(({ item }) => CHECKS.has(item)) as [Run, ...Run[]];
+  const of = (replies: Run["replies"], names: readonly string[]) => {
+    const got = measure(full.set, full.answers, [{ ...first, replies }, ...rest], names);
+    assert.ok(got.ok);
+    return got.measure.parts.check;
+  };
+  const last = first.replies.at(-1) as Run["replies"][number];
+  for (const replies of [
+    [cut, cut],
+    [slip, cut, cut],
+  ]) {
+    const named = of(replies, ["model-1"]);
+    assert.deepEqual([named?.otherModel, named?.unfinished], [0, 0]);
+    assert.deepEqual(named, of(replies, []));
+  }
+  // An answer beside them is still to be named, and so is a call that names its tool or a reply that states its use.
+  const unnamed: readonly Run["replies"][] = [
+    [slip, { ...last, model: null }],
+    [reply({ ...silent, stopped: "calls", calls: [{ id: "x", tool: "read", takes: null }] }), cut, cut],
+    [cut, { ...cut, output: 9 }],
+    [cut, { ...cut, text: "So" }],
+    [cut, { ...cut, stopped: "finished" }],
+  ];
+  for (const replies of unnamed) assert.equal(of(replies, ["model-1"])?.otherModel, 1, JSON.stringify(replies));
+});
+
 test("an AI that could not be reached is never marked down for it; one whose provider takes no text so long is", () => {
   const cut = (why: Run["cut"]) =>
     runs
