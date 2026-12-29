@@ -2086,6 +2086,12 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1225** [The pages of a rule, an office and a duty show and take what items 1212 and 1213 record](rulings/1225.md). 29 December, a session, under Bob's delegation
 - **1227** [What only the AI has suggested speaks against a claim is shown to the owners before they sign, and the case doesn't mention it](rulings/1227.md). 29 December, Bob
 - **1228** [A suggestion that was set aside stays visible in the project, marked and in a place of its own, and counts for nothing there](rulings/1228.md). 29 December, Bob
+- **1232** [Every kind of suggestion that is set aside stays visible in the project, a member's as well as an AI's](rulings/1232.md). 29 December, Bob
+- **1233** [The published ratio of what the AI proposed to what members cited still counts a suggestion that was set aside](rulings/1233.md). 29 December, Bob
+- **1234** [Before signing, each owner is told how many suggestions against the case's claims were set aside, of those that they may see](rulings/1234.md). 29 December, Bob
+- **1235** [A published case names each suggestion against its claims that was set aside, with the reason where one was given](rulings/1235.md). 29 December, Bob
+- **1236** [When a suggestion that was set aside is taken up later, the record keeps both acts](rulings/1236.md). 29 December, Bob
+- **1237** [A placement in a theme that was set aside is proposed again only where the theme's test or the document has changed since](rulings/1237.md). 29 December, Bob
 
 ### Leaning, not yet firm
 
