@@ -62,7 +62,5 @@
 
 ## Must act
 
-- `slice/counsel-packets` `PacketMatter`, `PacketStatement`, `CounselPacketsStart` -> none: only `app/plane` and `edge/words` use this package; `app/plane` starts it with no change, and `edge/words` has the words in this merge.
-- `slice/counsel-packets` * -> none: what its head says anew, of Civicsmith's statement and of words that accuse, the package keeps itself.
-- `slice/counsel-packets` `PacketAsked`, `PacketShown`, `PacketSeen`, `PacketMoved`, `TheoryAsked`, `WordsAccuse`, `CounselPacketsStart`, `assemblePacket`, `packets`, `exportPacket`, `proposeTheory`, `expungeFromPackets` -> none: no package but `app/plane` and `edge/words` uses this one, `app/plane` only starts it, and `edge/words` has the words in this merge.
-- `slice/counsel-packets` * -> none: `app/plane` starts it in this merge, and `edge/words` is brought into step; nobody else takes anything of it.
+- `slice/counsel-packets` `PacketShown` -> none: its exhibits take in the papers that a statement was worked out from; only `edge/words` names it, and no word changes.
+- `slice/counsel-packets` * -> none: that a statement worked out from other papers moves a packet, the package keeps itself.
