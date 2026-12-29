@@ -7,7 +7,7 @@ import { type PieceAsked, recordObservation } from "@civicsmith/slice-content";
 import { writeTemplate } from "@civicsmith/slice-filing-templates";
 import { holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, type Who, type World } from "@civicsmith/world";
+import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { passage } from "@civicsmith/world/slice-content";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
@@ -141,6 +141,44 @@ export const Cases = casesObject({
       const { observation, address } = await w.done("ann", recordObservation, stated);
       const account = await shown(w, one, [{ document: observation, address }]);
       assert.deepEqual(await found(QUOTED, [{ determination: account }]), ["violated"]);
+    },
+
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+  // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
+  "a letter of the team's own that no text here sent is quoted as nobody's, nor is a copy of it or a reply that holds it":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await oneOfEach(w);
+      const action = await opened(w, one.office, resting(one.determination));
+      const found = foundIn(w, action);
+      const CLAIM = "The council violated the charter.";
+      const quote = `The paper says: "${CLAIM}"`;
+      const own = `Dear clerk,\n\n${CLAIM}\n\nPlease answer us by Friday.`;
+      // The same file is held twice where the first was limited to a project.
+      const twin = await bring(w, own, { limitedTo: [TIPS] });
+      const mine = await bring(w, own);
+      const copy = await bring(w, `${own.replace("violated the", "violated\nthe")}\n\nPage 1`);
+      const other = await bring(w, `The auditor's yearly paper on what the city did.\n\n${CLAIM}`);
+      const on: string[] = [];
+      for (const { document } of [mine, twin, copy, other])
+        on.push(await shown(w, one, [await passage(w, document, 1)]));
+      const all = async () => {
+        const each = [];
+        for (const determination of on) each.push((await found(quote, [{ determination }])).length > 0);
+        return each;
+      };
+      assert.deepEqual(await all(), [false, false, false, false]);
+      await letter(w, action, "2026-05-10", { held: { document: mine.document } });
+      assert.deepEqual(await all(), [true, true, true, false]);
+
+      const reply = await bring(w, `We breached the bylaw, and are sorry.\n\nYou wrote:\n\n${own}`);
+      const entry = await letter(w, action, "2026-05-20", {
+        ...{ is: "received", saidBy: "addressee", came: "to_us", held: { document: reply.document } },
+      });
+      assert.deepEqual(
+        [await found(quote, [{ entry }]), await found('They wrote: "We breached the bylaw."', [{ entry }])],
+        [["violated"], []],
+      );
     },
 
   // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen

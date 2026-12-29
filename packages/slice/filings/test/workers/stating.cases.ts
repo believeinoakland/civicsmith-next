@@ -1,6 +1,7 @@
 // Civicsmith's own statement in a letter: that it stands there whole or not at all, how it stands as the evidence and the
 // cases move, and what of it goes with a document.
 import assert from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
 import { recordGiver, recordShownGenuine } from "@civicsmith/intake-sources";
 import { passageText } from "@civicsmith/intake-text";
 import { expungeDocument, limitToProjects } from "@civicsmith/intake-withholding";
@@ -8,10 +9,12 @@ import { type Id } from "@civicsmith/kernel-grammar";
 import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
 import { actionOf } from "@civicsmith/slice-action-keeping";
 import { determinationOf } from "@civicsmith/slice-determinations";
+import { lay } from "@civicsmith/slice-norm-answers";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, DUES, value, type Who, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { arrivedAt, bring } from "@civicsmith/world/intake-capture";
+import { passage } from "@civicsmith/world/slice-content";
 import { stateInCase } from "@civicsmith/world/stated-cases";
 import { determinationsOf } from "@civicsmith/world-actions";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
@@ -154,6 +157,37 @@ export const Cases = casesObject({
     const next = await revise(w, kept.text, LETTER);
     assert.deepEqual([next.statements, next.blanks.map(({ value: it }) => it)], [[], [null]]);
     assert.deepEqual(await codesOf(w, kept.text), ["blank_open"]);
+  },
+  // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
+  "a passage laid by a slip is no exhibit once it is laid anew, in a text prepared before that too": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const one = await oneOfEach(w);
+    await statementsOpened(w, one, one.determination);
+    const { act, norms } = value(determinationOf(determinationsOf(w), await w.as("ann"), one.determination));
+    const asked = norms.flatMap(({ answers }) => answers).find(({ question }) => question === "over_limit");
+    const lays = asked?.laid.find(({ is }) => is === "stands")?.asLaid;
+    assert.ok(asked !== undefined && lays?.lays === "passage");
+    const { of } = lays;
+    const slip = await passage(w, of.document, 3);
+    const layWith = (marks: typeof of.marks) =>
+      w.done("ann", lay, {
+        ...{ project: one.project, event: act.event ?? "", office: act.office, norm: one.norm, portion: null },
+        ...{ question: asked.question, lays: { ...lays, of: { ...of, marks } }, drafted: null },
+      });
+    await layWith([...of.marks, slip]);
+    const action = await opened(w, one.office, carrying(one, "not_followed"));
+    const marked = async (text: string) =>
+      (await readAs(w, text)).exhibits.some(
+        ({ piece }) => piece.document === of.document && isDeepStrictEqual(piece.address, slip.address),
+      );
+    const { text: before } = await prepare(w, action, LETTER);
+    assert.equal(await marked(before), true);
+    await layWith(of.marks);
+    const { text: after } = await prepare(w, action, LETTER);
+    assert.deepEqual([await marked(before), await marked(after)], [false, false]);
   },
   // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   // canon:gf3b1j — No outcome is stated outside the team on a withheld source's document before the document is shown to be genuine

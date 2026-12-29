@@ -13,7 +13,7 @@ import { kindIn } from "./profile.ts";
 import { findingsUnder } from "./rests.ts";
 import type { Eyes } from "./sight.ts";
 import type { State } from "./state.ts";
-import { placedIn } from "./statement.ts";
+import { piecesPlaced } from "./statement.ts";
 import { asJson } from "./values.ts";
 import { standardOf, venueSeen } from "./venue.ts";
 
@@ -73,7 +73,7 @@ export function printedWith(eyes: Eyes, of: VersionOf) {
   const { press } = action;
   const cites: readonly CiteHeld[] = citesUnder(eyes, of).map(({ on }) => on);
   const { exhibits, standard } = exhibitsSeen(eyes, standardOf(eyes), [
-    ...placedIn(eyes.state, of.version).flatMap((one) => one.pieces),
+    ...piecesPlaced(eyes.state, of.version),
     ...piecesUnder(eyes, cites),
   ]);
   const contestable = exhibits.filter((one) => one.atVenue === "contestable").map(({ piece }) => piece);
