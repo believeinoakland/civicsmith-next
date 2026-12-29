@@ -548,7 +548,7 @@ export type ActSaid = {
  *  for gives way to the question and how it reads. It is the one place where an outcome is worded, so a letter, a case and a
  *  page say the same. It says that a rule was not followed, and never that somebody broke one or meant to. Its
  *  words are the format's, and change with it. Of a list and a working that aren't of one version it throws. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:xkhh58 — Neutral on policy: Civicsmith's words take no position and never characterize a person or office
 export const civicsmithSays: (list: RuleList, worked: Worked, act: ActSaid) => string = civicsmithSaysImpl;
 
