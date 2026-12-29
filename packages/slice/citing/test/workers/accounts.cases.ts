@@ -581,7 +581,7 @@ export const Cases = casesObject({
       const claim = "The port was billed once.";
       assert.deepEqual(first && { ...first, at: null }, {
         ...{ from: "suggested_version", id: both, opens: document, place: address[0] },
-        ...{ claim, note: "Of 0.", at: null },
+        ...{ claim, note: "Of 0.", at: null, cut: false },
       });
       for (const questions of [[], Array.from({ length: 21 }, () => question)])
         assert.equal(await w.refused("bo", suggestedAgainst, { questions }), "arguments_malformed");
@@ -612,6 +612,8 @@ export const Cases = casesObject({
       );
       assert.ok(!JSON.stringify(aside).includes('"bo"'), "nor who set it aside");
       await cited(w, question, { document: other, place: null });
+      assert.deepEqual(await whole(), aside, "cited in support alone, it isn't answered that it speaks against");
+      await cited(w, question, { document: other, place: null }, { role: "cuts_against" });
       const connected = await whole();
       assert.deepEqual(connected.suggestions.map(({ id }) => id).toSorted(), [both, own].toSorted());
       assert.deepEqual(await undecided(), [true, false], "what ann alone may see keeps nobody else waiting");

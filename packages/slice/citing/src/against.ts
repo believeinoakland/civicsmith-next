@@ -62,9 +62,12 @@ function againstOf(state: State, ctx: CallContext, question: HeldQuestion): read
   const held = [question.live, ...question.versions]
     .flatMap(({ legs }) => legs)
     .concat(question.withdrawn.map(({ leg }) => leg));
-  // A connection stands between two things, and is a leg on neither.
-  const things = new Set(
-    held.flatMap(({ target }) => (target.kind === "derived_connection" ? [] : idsOf(target).names.map(String))),
+  // What a member connected as support alone was never judged to speak against the claim. A connection stands between two
+  // things, and is a leg on neither.
+  const against = new Set(
+    held.flatMap(({ target, role }) =>
+      role !== "cuts_against" || target.kind === "derived_connection" ? [] : idsOf(target).names.map(String),
+    ),
   );
   const suggested = suggestedFor(state, ctx, question.id).filter((one) =>
     one.legs.some((leg) => leg.role === "cuts_against"),
@@ -82,7 +85,7 @@ function againstOf(state: State, ctx: CallContext, question: HeldQuestion): read
           place: target.kind === "content" ? target.address : null,
           role,
           note,
-          connected: held.some((leg) => sameThing(leg, target)),
+          connected: held.some((leg) => leg.role === role && sameThing(leg, target)),
         })),
         names: [...new Set(legs.flatMap(({ target }) => idsOf(target).names))],
         cut: false,
@@ -93,7 +96,7 @@ function againstOf(state: State, ctx: CallContext, question: HeldQuestion): read
       from: "exploring",
       id: find,
       ...{ claim: null, machine: true, at, aside, cut },
-      legs: [{ opens: found, place: null, role: "cuts_against", note: how, connected: things.has(found) }],
+      legs: [{ opens: found, place: null, role: "cuts_against", note: how, connected: against.has(found) }],
       names: [...new Set([found, ...read])],
     }),
   );
@@ -120,10 +123,10 @@ export async function suggestedAgainstRun(state: State, ctx: CallContext, args: 
     eachSeen(state, ctx, args.questions).map(({ question, all }): C.SuggestedAgainst => {
       const open = all
         .filter(isUndecided)
-        .flatMap(({ from, id, claim, at, legs }) =>
+        .flatMap(({ from, id, claim, at, cut, legs }) =>
           legs
             .filter(({ role, connected }) => role === "cuts_against" && !connected)
-            .map(({ opens, place, note }) => ({ from, id, opens, place, claim, note, at })),
+            .map(({ opens, place, note }) => ({ from, id, opens, place, claim, note, at, cut })),
         );
       const aside = (from: C.AgainstFrom) => all.filter((one) => one.aside !== null && one.from === from).length;
       return {
@@ -143,7 +146,7 @@ const marked = ({ id, aside, legs, names, cut }: C.WholeSuggestion) => [
   id,
   aside === null ? null : [aside.at, aside.reason === null],
   legs.map(({ opens, note, connected }) => [opens, note === null, connected]),
-  names,
+  names.toSorted(),
   cut,
 ];
 export const suggestionsAgainst: typeof C.suggestionsAgainst = (citing, ctx, questions) =>

@@ -909,8 +909,9 @@ export const setAsideSuggestedVersion: Op<
 // ---- what is suggested against a question's claim, and not connected to it ----
 
 // Rule: suggested against a claim. What counts is a suggested version with a leg that cuts against, or a find that does,
-// where the question doesn't hold the thing already: in its live basis, withdrawn from it, or in a version of it, since a
-// member has connected that; a find on a document is held where any leg is on that document. It is open while no member
+// where the question doesn't hold the thing as cutting against already: in its live basis, withdrawn from it, or in a
+// version of it, since a member has connected that; a find on a document is held where such a leg is on any part of it. A
+// thing held as support alone is no answer to it, so it stays to be decided on. It is open while no member
 // has decided on it, and then taken up, which ends it here, or set aside. Of the open ones only an AI's are told, since a
 // member's own holds nothing up. A question that the call may not see is left out, and so, without a word or a number, is
 // a suggestion that rests on anything the call may not see: a thing it names, a hidden project that it was made for, or
@@ -940,7 +941,8 @@ export type AgainstFrom = "suggested_version" | "exploring";
 /** One thing that an AI suggested cuts against a question: from which kind of suggestion; the proposal's id or the
  *  find's, the same for each such leg of one version; the thing its page opens by (for a passage its document, for a
  *  derived connection the end it goes from) and the place in it, or `null`; the claim it was suggested against, `null`
- *  for the question's own, since a version may claim otherwise; the note given with it, or `null`; and when. */
+ *  for the question's own, since a version may claim otherwise; the note given with it, or `null`; when; and `cut`, as in
+ *  `WholeSuggestion`, which an owner is told. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export type SuggestionAgainst = {
   readonly from: AgainstFrom;
@@ -950,6 +952,7 @@ export type SuggestionAgainst = {
   readonly claim: string | null;
   readonly note: string | null;
   readonly at: Instant;
+  readonly cut: boolean;
 };
 /** Of a question: what an AI suggested against it and no member has decided on, oldest first, the first 200; whether
  *  there is more; and how many suggestions, an AI's or a member's, stand set aside, each counted once. */
@@ -973,10 +976,12 @@ export const suggestedAgainst: Op<
 
 /** A suggestion against a question, whole: from which kind; its id; its claim, `null` for the question's own; whether an
  *  AI made it, or a member; when; `aside`, when and why it was set aside, or `null` while it is open; every leg it has,
- *  those that support the claim too, each with its side, its note and whether a member has connected the thing since; the
- *  ids of all it rests on (`names`), each document among them, any of which a note or the reason may quote; and `cut`,
- *  whether something of it went or was not kept, so that this is not all it said or rested on, and whether all of that is
- *  open to the caller can't be told. */
+ *  those that support the claim too, each with its side, its note and whether a member has connected the thing on that side;
+ *  `names`, the ids of what its legs name, or of a find all that its AI had read, each document among them, any of which
+ *  a note or the reason may quote; and `cut`, whether something of it went or was not kept, so that this is not all it
+ *  said or rested on, and whether all of that is open to the caller can't be told. `cut` is for the owners alone, before
+ *  they sign, and never for a case's text, which says nothing of such a suggestion. What else an AI had read as it
+ *  suggested a version isn't known here: its claim and notes may tell of it, and `names` doesn't say so. */
 export type WholeSuggestion = {
   readonly from: AgainstFrom;
   readonly id: string;
@@ -1005,9 +1010,9 @@ export type SuggestionsAgainst = {
 };
 /** Takes the handle, a context and questions, and returns this of each the context sees (rule: suggested against a
  *  claim): for `slice/case-checks`, which gives a context of the project's own sight, so that what a case names is the
- *  same whoever signs, and one that rests on anything not open to the whole project is never among them. That there is
- *  such a one is told to nobody by this: `undecidedAgainst` tells it to an owner who may see it. It says who set none
- *  aside. What of it may be published is for its caller to judge. */
+ *  same whoever signs, and one known to rest on anything not open to the whole project is never among them; of one that
+ *  is `cut` that can't be known. That there is such a one is told to nobody by this: `undecidedAgainst` tells it to an
+ *  owner who may see it. It says who set none aside. What of it may be published is for its caller to judge. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 // canon:2jr8tk — A finding asserts no completeness, so it can be reused; a case asserts it about its claims, so it can be trusted
 export const suggestionsAgainst: (
