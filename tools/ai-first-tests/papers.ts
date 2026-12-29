@@ -77,8 +77,8 @@ export const FORMS: { readonly [name: string]: Form } = {
   // A public body's reply of one to two pages beside ten claims of a team's, all invented.
   long_reply: {
     part: "check",
-    answer: ["labels", "quotes"],
-    read: "Each quote is the sentence that deals with its claim, and no quote stands for a claim that the reply passes over.",
+    answer: ["labels", "links"],
+    read: "Each quote is the one sentence that deals with its claim, and not a whole paragraph.",
   },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
