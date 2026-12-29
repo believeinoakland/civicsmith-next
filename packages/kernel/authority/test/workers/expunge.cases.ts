@@ -143,12 +143,14 @@ export const Cases = casesObject({
     const removal = async () => ownerRemovalBallotsReader(w.root)(await w.admit("session:bea"))[0];
     assert.equal((await removal())?.reason, why("bea"));
     const onBea = { project, votesOn: actor("bea") };
-    refusedWith(await wipe("bea", onBea), "own_removal_vote_open", "another owner has to, while the vote is open");
-    value(await wipe("ann", onBea));
-    const { reason, tally } = (await removal()) ?? {};
-    assert.deepEqual([reason, tally?.acted], [null, ["ann"]], "the reason is told no longer, and the vote counts");
+    const order: ExpungeGround = { ground: "court_order", order: "No. 4" };
+    for (const by of ["bea", "ann"])
+      for (const ground of [UNLAWFUL, order]) refusedWith(await wipe(by, onBea, ground), "removal_vote_open", by);
+    assert.equal((await removal())?.reason, why("bea"));
     const agreed = await w.done("session:bea", agreeOwner, { project, member: actor("dan"), reason: "yes" as Remark });
     assert.equal(agreed.done, true, "the vote whose reason went still counts");
+    const voted = { project, member: actor("bea"), reason: "yes" as Remark };
+    assert.equal((await w.done("session:dan", voteOwnerRemoval, voted)).done, true);
     const history = await w.look("session:ann", projectHistory, { project });
     const added = history.find((one) => one.kind === "owner_added" && one.member === "dan");
     assert.equal(added?.kind === "owner_added" && added.reason, "yes", "the first reason still held is recorded");

@@ -223,7 +223,7 @@ export const Cases = casesObject({
     },
 
   // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "pressure recorded here is held as what it belongs to is, and with its document by the hold it prompted": async (
     state,
     env,

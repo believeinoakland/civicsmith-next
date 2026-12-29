@@ -201,10 +201,10 @@ test("an owner whose removal is voted on votes too, and sees the reason given, o
   };
   const held = seen("Absent since May.");
   assert.ok(held.acts.includes("vote_owner_removal") && held.says("screen.project.owner-why"));
-  // Removing that reason is another owner's while the vote is open.
+  // Nobody removes that reason while the vote is open.
   assert.ok(
-    held.says("screen.project.votes-words-own") &&
-      !shown({ who: three }, { position: "owner" }).says("screen.project.votes-words-own"),
+    held.says("screen.project.votes-words-wait") &&
+      !shown({ who: three }, { position: "owner" }).says("screen.project.votes-words-wait"),
   );
   assert.ok(!held.says("screen.shell.expunged") && seen(null).says("screen.shell.expunged"));
 });

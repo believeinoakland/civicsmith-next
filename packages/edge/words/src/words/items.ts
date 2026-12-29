@@ -858,12 +858,12 @@ export const ITEMS = {
     },
   },
   first_in_named: {
-    name: "Who gets in first after your team's record was put back",
+    name: "An administrator let in by whoever holds your team's hosting account",
     says: {
       named:
-        "Your team's record was put back, and {member} was named to get in first, by whoever installed your team's Civicsmith.",
+        "Whoever holds your team's hosting account made a link for {member}, an administrator, to choose a new password. It opens in any browser.",
       entered:
-        "Your team's record was put back, and {member} got in first, named by whoever installed your team's Civicsmith.",
+        "{member}, an administrator, chose a new password by a link that whoever holds your team's hosting account made.",
       reason_given: "The reason given: {reason}",
     },
   },

@@ -183,7 +183,7 @@ function keepGiven(tx: Transaction, mark: string | null, line: LineId, wrote: 0 
  *  under it before is told first; and where the row states what the last line it was written as or found held by under
  *  it states, nothing more is done with it, whatever another import wrote since. */
 // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export async function importSourceLinesRun(
   state: OrgState,
   ctx: CallContext,

@@ -322,7 +322,7 @@ export const Cases = casesObject({
     assert.deepEqual(await judge(doc), { ...refusal, code: "document_not_in_use", heldFor: "threat_found" });
   },
 
-  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
   "a layer's writes are refused for a member who is away: they act only in their own session": async (s) => {
     const w = await world(s);
     const doc = captured(w);

@@ -277,7 +277,7 @@ export const Cases = casesObject({
     refusedWith(await act(w, readContract, { contract: await entity(w) }), "record_absent");
   },
 
-  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
   "the assistant reads a contract but never records or corrects one": async (s) => {
     const w = await world(s);
     const made = await contract(w);

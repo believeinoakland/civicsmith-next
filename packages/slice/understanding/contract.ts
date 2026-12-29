@@ -1350,7 +1350,7 @@ export const isHypothesis: (id: Id<string>) => boolean = isHypothesisImpl;
  *  stands of how something bears on it, names one of the documents or a passage of it. What only the machine proposed
  *  rests on nothing, and neither does what was decided of something noticed: once the document is limited, that isn't
  *  shown to whoever may not see it (`NoticedDecided`). */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const restingReader: (understanding: Understanding) => RestingReader = restingReaderImpl;
 
 // ---- for the packages above ----

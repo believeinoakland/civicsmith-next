@@ -33,7 +33,7 @@ async function eventIn(w: World, doc: string, names: { concerns?: readonly strin
 }
 
 export const Cases = casesObject({
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "what a member placed in a stage, gave for skipping one or stated a definition by rests on the document": async (
     s,
   ) => {
