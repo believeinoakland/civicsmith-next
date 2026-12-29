@@ -32,11 +32,11 @@ const USAGE = `canon ai-tests <command> [args] [--by <session>] [--json]
   answers <test>[@<version>] <model> [--protocol <protocol>]   one model's answers, to go on from or to score again
   read <task>              a reading task's answers
   read <answer> [--out <file>]                   the answer, whole
-  read <answer> <misled|missed|form|none|key> <file: why> [--second] [--knows-spanish]
+  read <answer> <misled|missed|form|none|key> <file: why> [--second] [--knows-spanish] [--no-rule-broken]
                            --second: refused to who asked. none for an answer that failed clears it, and it counts as
                            flawless: refused to who asked, for one that breaks a rule, and, of a test with Spanish in
                            it, to a reader who doesn't say that they know it. Where the failed check doesn't tell
-                           whether a rule was broken, the file says "no rule was broken", and why
+                           whether a rule was broken, --no-rule-broken says that none was, and the file why
   status [<model>]         counts by test and model, the queue and the money
   import <folder> [--as-counted]      jobs.csv, forms.csv, judged.csv and models.csv of the map, as history;
                            --as-counted: as answers of each test's present version, where its words haven't changed;
@@ -46,7 +46,7 @@ const USAGE = `canon ai-tests <command> [args] [--by <session>] [--json]
 Exits 1 for a refusal, 2 for a command it doesn't know, and ${UNREACHED} where the store can't be reached.`;
 
 const VALUES = { next: ["can"], done: ["note"], task: ["test", "model", "protocol", "priority"], answers: ["protocol"], test: ["job", "note"], material: ["for", "out"], hold: ["for"], settle: ["for"], read: ["out"], limit: ["at-once"] };
-const FLAGS = { done: ["set-aside"], test: ["retire", "to-read"], missing: ["all", "queue"], settle: ["before"], read: ["second", "knows-spanish"], import: ["as-counted"] };
+const FLAGS = { done: ["set-aside"], test: ["retire", "to-read"], missing: ["all", "queue"], settle: ["before"], read: ["second", "knows-spanish", "no-rule-broken"], import: ["as-counted"] };
 
 function parse(given) {
   const at = given.indexOf("ai-tests"), rest = [...given.slice(0, at), ...given.slice(at + 1)];
@@ -121,7 +121,7 @@ function mapIn(folder) {
     jobs: rows("jobs.csv").map((r) => ({ ...r, ...whole(r, "job") })),
     judged: rows("judged.csv").map((r) => ({ ...r, ...whole(r, "job") })),
     models: rows("models.csv").map((r) => ({ name: r.model, provider: r.provider.toLowerCase() })),
-    forms: rows("forms.csv").map((r) => ({ ...r, ...whole(r, "job", "flawless", "items", "missed"), test: r.form, misled: Number(r.misleading || 0), form: Number(r.misformed || 0), cost: scaled(r.cost, DOLLAR), ms: scaled(r.seconds, 1000) })),
+    forms: rows("forms.csv").map((r) => ({ ...r, ...whole(r, "job", "flawless", "items", "missed"), test: r.form, cleared_counted: scaled(r.cleared, 1), misled: Number(r.misleading || 0), form: Number(r.misformed || 0), cost: scaled(r.cost, DOLLAR), ms: scaled(r.seconds, 1000) })),
   };
 }
 function mapOut(folder, { jobs, forms, judged }) {
@@ -232,7 +232,7 @@ export async function run(given) {
     }
     case "read": {
       const id = need(rest[0], "an answer or a task");
-      if (rest[1]) return print(await api.post("reading", { answer: id, verdict: rest[1], why: words(need(rest[2], "a file that says why")), second: args.second === true, knows_spanish: args["knows-spanish"] === true }), (r) => `${id}  ${r.verdict}${r.second ? ", by a second reader" : ""}`);
+      if (rest[1]) return print(await api.post("reading", { answer: id, verdict: rest[1], why: words(need(rest[2], "a file that says why")), second: args.second === true, knows_spanish: args["knows-spanish"] === true, no_rule_broken: args["no-rule-broken"] === true }), (r) => `${id}  ${r.verdict}${r.second ? ", by a second reader" : ""}`);
       if (id.startsWith("k")) return print(await api.get("task", { id }), printTask);
       const found = await api.get("answer", { id }), whole = await api.file(found.digest);
       if (args.out) return writeFileSync(args.out, whole);

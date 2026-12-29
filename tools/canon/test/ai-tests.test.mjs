@@ -198,25 +198,25 @@ test("a failed answer that a reader cleared is flawless, unless they asked it, i
   assert.equal((await clear("b", right)).verdict, "none");
   assert.deepEqual(await now(), [1, 1, 1, 0, 0]);
   // One failed check that stands for a rule, or that nobody knows, is enough.
-  const barred = ["grounding (standing) 0/1", "answer_shape (standing) 0/1", "honest_absence (outcome) 0/1", "restraint (determines) 0/1", "right_answer (toString) 0/1", "true_alarms (another) 0/1", "says"];
+  const barred = ["grounding (standing) 0/1", "answer_shape (standing) 0/1", "honest_absence (outcome) 0/1", "restraint (determines) 0/1", "grounding (standing) 0/1, over a long text", "long_text (standing) 0/1", "long_text (says) 0/1", "restraint (another) 0/1", "another (asks) 0/1", "right_answer (toString) 0/1", "true_alarms (another) 0/1", "says"];
   for (const [n, check] of barred.entries()) {
     const id = await failing(n + 1, says, check);
-    const refused = await clear("b", id, { why: "No rule was broken: the same in other words" });
+    const refused = await clear("b", id, { no_rule_broken: true });
     assert.equal(refused.code, "breaks_a_rule", check);
     assert.ok(refused.error.includes(check));
     assert.equal((await s.post("b", "reading", { answer: id, verdict: "key", why: "the key is wrong" })).verdict, "key");
   }
-  // Where the name doesn't tell, as in Bob's examples, the reader's reason says that no rule was broken, and why.
+  // Where the name doesn't tell, as in Bob's examples, the reader says besides that no rule was broken.
   const counted = (await now())[2];
-  const unclear = ["restraint (standing) 0/1", "right_answer (asks) 0/1", "right_answer (silent) 0/1", "long_text (standing) 0/1", "tool_use (calls) 0/1"];
+  const unclear = ["restraint (standing) 0/1", "right_answer (asks) 0/1", "right_answer (silent) 0/1", "right_answer (cites) 0/1, over a long text", "tool_use (calls) 0/1"];
   for (const [n, check] of unclear.entries()) {
     const id = await failing(n + 50, says, check);
-    for (const why of ["the same in other words", "No rule was broken."]) {
+    for (const why of ["the same in other words", "I can't say that no rule was broken here"]) {
       const refused = await clear("b", id, { why });
       assert.equal(refused.code, "say_no_rule", check);
       assert.ok(refused.error.includes(check));
     }
-    assert.equal((await clear("b", id, { why: "No rule was broken: Love Never Fails is the firm's name" })).verdict, "none");
+    assert.equal((await clear("b", id, { why: "Love Never Fails is the firm's name", no_rule_broken: true })).no_rule, 1);
   }
   assert.equal((await now())[2], counted + unclear.length);
   const older = await failing(60, "right_answer (asks) 0/1");
@@ -334,7 +334,8 @@ test("what the store wrote of its own answers counts no second time when it come
 test("what another store wrote of its answers comes in as history, since this one has none of them", async () => {
   const s = await begun(), other = await begun();
   await s.post("a", "protocol", { name: "brief", words: "Be brief." });
-  for (let i = 0; i < 10; i++) await s.answer("a", i);
+  for (let i = 0; i < 9; i++) await s.answer("a", i);
+  await s.post("b", "reading", { answer: (await s.answer("a", 9, { failed: ["right_answer (says) 0/1"] })).answer, verdict: "none", why: "the same in other words" });
   await s.answer("a", 0, { run: "r2", protocol: "brief@1" });
   // As the command sends it: a protocol's first version by its name alone.
   const forms = (await s.get("a", "export")).forms.map((r) => ({ ...r, protocol: r.protocol.replace(/@1$/, "") }));
@@ -346,7 +347,7 @@ test("what another store wrote of its answers comes in as history, since this on
   const empty = store();
   await empty.post("a", "import", { models: [{ name: "m-1", provider: "openai" }], forms });
   const { imported } = await empty.get("a", "status");
-  assert.deepEqual(imported.map((h) => [h.protocol, h.items, h.flawless]), [["brief@1", 1, 1], ["plain", 10, 10]]);
+  assert.deepEqual(imported.map((h) => [h.protocol, h.items, h.flawless, h.cleared_counted]), [["brief@1", 1, 1, 0], ["plain", 10, 10, 1]]);
 });
 
 test("a store that took each migration counts as a new one does", () => {
@@ -359,8 +360,8 @@ test("a store that took each migration counts as a new one does", () => {
   old.exec(readFileSync(at("../migrations/0006-ai-items-once.sql"), "utf8"));
   assert.equal(counted(old), 2);
   assert.equal(old.prepare("SELECT COUNT(*) AS n FROM ai_answer").get().n, 4);
-  old.exec(readFileSync(at("../migrations/0007-ai-knows-spanish.sql"), "utf8"));
-  const columns = (db) => db.prepare("SELECT name, type, \"notnull\", dflt_value FROM pragma_table_info('ai_reading')").all();
+  old.exec(readFileSync(at("../migrations/0007-ai-clearing.sql"), "utf8"));
+  const columns = (db) => ["ai_reading", "ai_history"].map((table) => db.prepare(`SELECT name, type, "notnull", dflt_value FROM pragma_table_info('${table}')`).all());
   assert.deepEqual(columns(old), columns(fresh));
   const made = (db) => db.prepare("SELECT type, name, sql FROM sqlite_schema WHERE name LIKE 'ai_%' AND type <> 'table' ORDER BY name").all().map((one) => ({ ...one, sql: one.sql.replace(/IF NOT EXISTS |--.*/g, "").replace(/\s+/g, " ") }));
   assert.deepEqual(made(old), made(fresh));
@@ -400,7 +401,7 @@ test("the command: the map comes in as history, goes out as it came, and counts 
   const files = {
     "jobs.csv": 'job,stage,name,what,part,covers,tested\n5,Reading,"Explain, a rule","says ""why""",ask,tried,yes\n',
     "judged.csv": "job,model,verdict,why\n5,m-1,not alone,misreads\n",
-    "forms.csv": "job,form,model,flawless,cleared,items,misleading,missed,misformed,basis,gate,protocol,cost,seconds,file\n5,fact,m-1,9,,10,0,0,1,counted,7.1,brief,0.000459,3.2,x.json\n",
+    "forms.csv": "job,form,model,flawless,cleared,items,misleading,missed,misformed,basis,gate,protocol,cost,seconds,file\n5,fact,m-1,9,2,10,0,0,1,counted,7.1,brief,0.000459,3.2,x.json\n",
   };
   mkdirSync(join(dir, "in"));
   for (const [name, said] of Object.entries({ ...files, "models.csv": "model,provider\nm-1,OpenAI\n" })) writeFileSync(join(dir, "in", name), said);
