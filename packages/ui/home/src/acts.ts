@@ -15,6 +15,7 @@ import {
   forwarding,
   issuing,
   keeping,
+  passingOn,
   recording,
   reminding,
   settingAside,
@@ -98,6 +99,11 @@ const PRESSED: readonly Row[] = [
   {
     op: OPS.startAssistantOn,
     draw: (_, item) => act(OPS.startAssistantOn, { on: item.id, tone: "quiet", args: () => ({ item: item.id }) }),
+  },
+  { op: OPS.takeAsked, draw: (_, item) => act(OPS.takeAsked, { on: item.id, args: () => ({ item: item.id }) }) },
+  {
+    op: OPS.letGoAsked,
+    draw: (_, item) => act(OPS.letGoAsked, { on: item.id, tone: "quiet", args: () => ({ item: item.id }) }),
   },
   { op: OPS.answerRequest, draw: answeringRequest },
   {
@@ -225,6 +231,7 @@ const ASKED: readonly Row[] = [
   { op: OPS.recordCheck, draw: recording },
   { op: OPS.determineAuthority, draw: issuing },
   { op: OPS.forwardTask, draw: forwarding },
+  { op: OPS.forwardAsked, draw: passingOn },
   // Keeping the version cited stands with taking the newer one, and alone where that is not offered.
   { op: OPS.keepCited, draw: comparing },
   { op: OPS.takeUpQuestion, draw: takingUp },
