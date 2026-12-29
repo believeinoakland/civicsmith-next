@@ -16,6 +16,7 @@ import {
   type Given,
   identifier,
   layout,
+  link,
   list,
   type Missing,
   moment,
@@ -27,6 +28,7 @@ import {
   type RowParts,
   row,
   said,
+  screenAddress,
   section,
   state,
   strong,
@@ -303,29 +305,58 @@ export function cameFrom(view: DocumentView, { document }: HeldDocument): View {
 
 type Confided = Answer<"limitedDocuments">["items"][number];
 
-/** The projects its holder may share it with, those it is limited to already left out: their own, then those that
- *  anybody may learn of; and the page after them, where there is one. The directory leaves out a project the reader is
- *  invited to, so a discoverable one is taken from their own; a hidden one isn't theirs to pick until they join. */
+/** The projects its holder may share it with, each once, those it is limited to already left out: those on whose questions
+ *  it may bear, their own, and then those that anybody may learn of; and the page after them, where there is one. The
+ *  directory leaves out a project the reader is invited to, so a discoverable one is taken from their own; a hidden one
+ *  isn't theirs to pick until they join. */
 // canon:aw74y2 — A discoverable project shows its existence and name, and accepts requests
 function sharedWith(
   { limitedTo }: Confided,
   own: Answer<"ownProjects">,
+  bearings: Answer<"limitedBearings">,
   { given, each: further }: Reads["listed"],
 ): { readonly offered: readonly { readonly project: string; readonly name: string }[]; readonly next: string | null } {
   const pages = [given, ...further.flatMap((one) => (one.is === "read" ? [one.value] : []))];
   const all = [
+    ...bearings.flatMap(({ projects }) => projects),
     ...own.filter(({ position, sight }) => position !== "invited" || sight === "discoverable"),
     ...pages.flatMap(({ entries }) => entries),
   ];
   const last = pages.length === further.length + 1 ? pages.at(-1) : undefined;
   return {
-    offered: all.filter(({ project }) => !limitedTo.includes(project)),
+    offered: all.filter(
+      ({ project }, at) => !limitedTo.includes(project) && all.findIndex((one) => one.project === project) === at,
+    ),
     next: last?.more ? last.after : null,
   };
 }
 
-/** Picking the projects, with what it means said before the act. Nothing is ticked beforehand, and nothing says which of
- *  them could use it. */
+/** The questions it may bear on, each with the projects that work on it, by the holder's own sight. */
+// canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
+const bearsOn = (bearings: Answer<"limitedBearings">): View | null =>
+  bearings.length === 0
+    ? null
+    : together(
+        layout("note", said("screen.document.share-bears")),
+        layout(
+          "sheet",
+          ...bearings.map(({ question, words, projects }) =>
+            row({
+              key: `bears-${question}`,
+              mark: withIcon("machine"),
+              words: link(screenAddress(["app", "question", ":subject"], { subject: question }), called(words)),
+              beneath: together(
+                said("screen.document.share-bears-in"),
+                called(": "),
+                joined(projects.map(({ name }) => called(name))),
+              ),
+            }),
+          ),
+        ),
+      );
+
+/** Picking the projects, with what it means said before the act, and which of them it may be of use to. Nothing is ticked
+ *  beforehand. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 // canon:vdg0d2 — Nothing is chosen for a member unseen: any default is visible and changeable at the moment it applies
@@ -333,8 +364,10 @@ function sharing(view: DocumentView, one: Confided): View {
   const { memory, readings, remember } = view;
   return state(readings.ownProjects, (own) =>
     state(readings.listed, (listed) => {
-      const { offered, next } = sharedWith(one, own, listed);
+      const bearings = readings.bearings.is === "read" ? readings.bearings.value : [];
+      const { offered, next } = sharedWith(one, own, bearings, listed);
       return form(
+        state(readings.bearings, (read) => bearsOn(read) ?? together()),
         offered.length === 0
           ? empty("screen.document.share-none-left")
           : field({

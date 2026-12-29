@@ -79,6 +79,7 @@ import {
   registerTeamText as registerTeamTextImpl,
   startFind as startFindImpl,
 } from "./src/start.ts";
+import { subjectsIn as subjectsInImpl } from "./src/subjects-in.ts";
 import {
   ASSISTANT_HITS_MAX as ASSISTANT_HITS_MAXImpl,
   DOCUMENTS_NAMED_MAX as DOCUMENTS_NAMED_MAXImpl,
@@ -1188,6 +1189,27 @@ export const findStanding: (
   ctx: CallContext,
   asked: { readonly ask: FindAsk; readonly after: string | null; readonly limit: number },
 ) => Outcome<FoundInThis, FindRefused | NotForAMember> = findStandingImpl;
+
+// ---- for the package that tells whom material bears on ----
+
+/** Which entities one document names: each, of any kind, once, with the name of its that was met, by a reference its
+ *  reading resolved to it and nobody reported wrong, else as a name of its that stands whole in the text; or `null`,
+ *  where `was` says that nothing changed. `stands` is a digest of the text, the references and the registry's names. */
+export type SubjectsNamed = {
+  readonly document: Id<string>;
+  readonly stands: string;
+  readonly named: readonly { readonly entity: EntityId; readonly name: string }[] | null;
+};
+
+/** Takes the handle, the call's context and documents, each with the `stands` answered before or `null`, and returns
+ *  which entities each names. It stops once it read as much as one page of `findInThis` does, one document at least:
+ *  those not answered are asked for again. One the call may not see names none. Internal, and it writes nothing. */
+// canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
+export const subjectsIn: (
+  finding: Finding,
+  ctx: CallContext,
+  documents: readonly { readonly document: Id<string>; readonly was: string | null }[],
+) => readonly SubjectsNamed[] = subjectsInImpl;
 
 // ---- selections ----
 

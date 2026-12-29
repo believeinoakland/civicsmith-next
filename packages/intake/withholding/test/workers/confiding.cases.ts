@@ -13,6 +13,7 @@ import {
   handOver,
   heldInConfidence,
   heldInProject,
+  heldToShare,
   limitedDocuments,
   limitToProjects,
   openToTeam,
@@ -47,6 +48,12 @@ const listed = async (w: World, who: Who, mine = false) => {
   const { items } = await w.done(who, limitedDocuments, { document: null, mine, after: null, limit: 10 });
   return items.map(({ document, limitedTo, mayOpen }) => [document, limitedTo, mayOpen]);
 };
+/** The pieces a member could share now, each with what goes along and the projects of each. */
+const pieces = async (w: World, who: Who) =>
+  heldToShare(w.withholding, await w.as(who)).map(({ document, goes }) => [
+    document,
+    Object.fromEntries(goes.map((one) => [one.document, one.limitedTo])),
+  ]);
 const held = (w: World, who: string) => heldInConfidence(w.withholding)(actor(who));
 /** The documents an archive's files are held as, by their names. */
 async function files(w: World, archive: string): Promise<Readonly<Record<string, InformationId>>> {
@@ -135,6 +142,8 @@ export const Cases = casesObject({
       ["ann", "bo", "bo"],
     );
     assert.deepEqual(await mayOpen(w, "ann", archive), { caller: false, ask: "bo" });
+    assert.deepEqual(await pieces(w, "ann"), [[other, { [other]: [TIPS] }]], "the archive isn't hers to share now");
+    assert.deepEqual(await pieces(w, "bo"), [[plan, { [plan]: [TIPS], [copy]: [TIPS] }]]);
     const answers = await open(w, "ann", archive, other, plan, "INFO-2026-0000000000000000");
     assert.deepEqual(codes(answers), ["not_the_receiver", "done", "not_the_receiver", "document_unknown"]);
     assert.deepEqual(codes(await open(w, "ann", other)), ["not_limited"]);
@@ -172,6 +181,8 @@ export const Cases = casesObject({
       assert.deepEqual(codes(value(await share(w, "bo", [DUES], other))), ["done"]);
       assert.deepEqual([limitedTo(w, other), limitedTo(w, archive)], [[TIPS, DUES], [TIPS]]);
       assert.deepEqual(await listed(w, "cy"), [[other, [DUES], false]]);
+      const goes = { [archive]: [TIPS], [plan]: [TIPS], [other]: [TIPS, DUES], [copy]: [TIPS] };
+      assert.deepEqual(await pieces(w, "bo"), [[archive, goes]]);
       const inEach = [TIPS, DUES].map((one) => heldInProject(w.withholding)(one, actor("bo")));
       assert.deepEqual(inEach, [2, 1], "in the first the archive and the copy, in the other the file");
 

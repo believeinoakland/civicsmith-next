@@ -390,6 +390,7 @@ import {
   registerMarks,
   registerTeamText,
   startFind,
+  subjectsIn,
   type TeamText,
 } from "@civicsmith/slice-find";
 import {
@@ -608,6 +609,7 @@ import {
   marksReader,
   registerMarkable,
   registerStandingQuestions,
+  registerSubjectsReader,
   startWatches,
   WATCHES_ITEMS,
   WATCHES_PACKAGE,
@@ -1254,7 +1256,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   ].map(({ name }) => name);
   // These name a document and hold nothing that its file says, so a passage that goes from one is none of theirs.
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-  const namesAlone = [OPERATIONS_PACKAGE, WATCHES_PACKAGE, STANDING_PACKAGE].map(({ name }) => name);
+  const namesAlone = [OPERATIONS_PACKAGE, STANDING_PACKAGE].map(({ name }) => name);
   const withholding = kept(
     startWithholding({
       ...holds(WITHHOLDING_PACKAGE),
@@ -2886,6 +2888,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   ] as readonly TeamText[])
     kept(registerTeamText(finding, text));
   kept(registerMarks(finding, marksReader(watches)));
+  kept(registerSubjectsReader(watches, (ctx, documents) => subjectsIn(finding, ctx, documents)));
 
   // ---- a copy taken, and a copy put back ----
 
