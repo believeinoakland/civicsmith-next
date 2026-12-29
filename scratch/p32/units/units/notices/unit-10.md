@@ -57,3 +57,55 @@ Figures by race (`rh116q`, `8g2s0y`, `wg6dga`, `23w6jr`) stay with like cases.
   - `ndpp1n2z6` slice/docket-signing: contract.ts:651, src/originals.ts:73
 
 Both stood in close-now.md, and failed its check. Of the notices newer than the plan none is this unit's. **Part 1 is in work** on claude/br-people-1 and closes 13.
+
+## Port #32, 29 December
+
+Newer notices, by the part that closes them. What could show or falsify something comes first.
+
+**Part 2b**
+
+- `njgrz556e` slice/case-evidence, `CaseReach`: the end of a law that only a document out of the owner's sight tells is not wanted, so the case gives a day that nobody owed (`ofOccurrence`, src/reach.ts). A hold on publishing
+
+**Part 3a**
+
+- `n0725y7e7` slice/renditions, `PhotoMark`: a photo marked before members were asked about lists of persons counts as looked at (`carriedPhoto`, src/carrying.ts). A hold on publishing
+- `nrn6d1mm8` slice/public-docket, `k8jkfx`: a docket entry has a photo's and a cleaned copy, and no covered one (src/entry-format.ts:69); the paper rests on the member's word for a list. See that this is enough, else a third kind
+- `nc8x544mb` slice/public-docket, `rjqgja`: the same, where the file is asked for (contract.ts:433)
+
+**Unit `material-trait`** (its page: `docs/engineering/slices/port/owed/material-trait.md`), 10
+
+- `nr9s9jwkg` slice/case-checks, `ew2jnz`: such a fact is given only where a member said that it is material
+- `npwxkjqzq` slice/case-evidence, `ew2jnz`: the same
+- `nqek36sne` slice/case-preparation, `ew2jnz`: the same
+- `nfvs6zsw7` slice/case-checks, `2d7jtz`: a private person is named beside it only with an owner's reason
+- `ncb3ntjbn` slice/case-evidence, `2d7jtz`: the same
+- `njed4bs98` slice/case-preparation, `2d7jtz`: the same
+- `neya5d1wd` found/jurisdictions, `6mfsp9`: its heading words tell a fact from who is told already (`personHeading`); the cited title at contract.ts:1090 still ends "and the race or the like stays"
+- `n4kq7j05m` slice/case-check-forms, `k8jkfx`: the wants and the notice "covered" (contract.ts:170, 186, 621) name what of a person is covered; the second kind comes here too
+- `nw2se6eb2` slice/case-check-forms, `vdyj3p`: the same
+- `n9q4jt8ns` ui/document, `k8jkfx`: what is asked where a photo's areas are marked (src/keeping.ts:917): the race on a photographed list too, where not material. material-trait.md doesn't name this package
+
+The 26 of parts 1 to 3a on `6mfsp9`, `k8jkfx`, `rjqgja` and `vdyj3p` that stand above carry the newer text too (items 1180, 1185). **Those that part 1 or 3a closes before `material-trait` is built must not be closed as whole:** either `material-trait` is built with 3a, or one notice a package stays open for it.
+
+**Unit `act-named`** (`docs/engineering/slices/port/owed/act-named.md`), 16
+
+- `nkp073y4d` slice/case-checks, `DeterminationsForCases`: nobody is told where a case's words fit another act too
+- `nc2rz2qs7` slice/case-document, `CaseDetermination`: a case's act has no number and nothing it concerned
+- `n8d0x7ke1` slice/determinations, `actCalled`: two awards of one evening read alike
+- `ndmzyet1e` slice/filings, `StatementPlaced`: the same in a letter
+- `nks0t6wat` slice/success-records, `determinationsForCases`: a case is told of an act by kind, day and office alone. Its second half, a slow test, is unit 20's: the notice closes with act-named
+- `npeg6hj43` substrate/time, `Event`: which attestation states each detail isn't told
+- `n7qmxmsfq` found/jurisdictions, `idSpaces`: no space for a contract's number
+- `ns5wn875m` slice/follow-readings, `HandedOn`: a proceeding's entry is keyed by this copy's own id
+- `ncnt17cz3` slice/import-keeping, `findingsInHand`: what an edition held states of an act is handed to nobody
+- `nzxf2swfj` slice/action-keeping, `caseStating`: another team's case is never given
+- `nsf5b1t4j` slice/determinations, `s4een1`: the entry behind these
+- `nb81xk64x` found/rule-questions, `bcw5xd`: when two cases are of one act (contract.ts:1158 leaves it to its caller; `isSameAct` answers it)
+- `nsjr4jfvt` slice/action, `jehzrp`: a letter's statement needs a case of the same act; another team's where details settle it
+- `n0fpcbh05` slice/action-keeping, `jehzrp`: the same
+- `n52ed6agt` slice/filings, `jehzrp`: the same
+- `nend0qhcz` slice/action-dates, `jehzrp`: the same
+
+**Part 1, claude/br-people-1 (1208), closes it with its 13:**
+
+- `nymfre95t` slice/case-facts, `CitedOccurrence`: a case prints "Fell due: ..." of a day still ahead, and "Fell due: undetermined" of a duty that nothing is owed for (src/content.ts:685, src/words.ts:662 of slice/case-document; `CitedOccurrence.due`, contract.ts:257).

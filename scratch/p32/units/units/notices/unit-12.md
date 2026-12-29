@@ -93,3 +93,7 @@ The choice of which acts are set beside which rules (`1vvs96`) is 6b-2's.
   - `nw9404zyw` ui/published: src/about.ts:49
 
 **Added by Port #31:** `nn6p5zymg` (slice/case-checks): a case says that the law behind a cited duty ended, where that points against a claim (items 1162 (2), 1089). Before a first case.
+
+## Port #32, 29 December
+
+**Perhaps met already,** by reading; not closed, since whoever opens the unit should see it once: `n25vstt7m`, `ns2ktyex1`, `n2k2st7w5` (`sa8jnn`) and `nwnyhrw3f` (`jfrg3d`). A case without the publisher's account is refused in every edition (`statement_missing`, slice/case-judging src/checks.ts:1250), one whose statements aren't those in force too (`lens_misstated`), and both the complete edition (slice/case-document src/content.ts:1992) and the page (ui/published src/about.ts:297, src/case.ts:438) print them with none left out by choice. Left to see: whether any other form of a published case is handed out.

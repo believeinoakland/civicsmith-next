@@ -1,14 +1,7 @@
 # br-route: what is left
 
-**Where it stands (stopped as Port #31 closed; Port #32 goes on).** claude/br-route is pushed at 764a6c215, nothing uncommitted, main merged in at 9cc20b5a1.
-- Built: all of part 1 (ui/feed, app/plane, ui/home, edge/words), the paper mended, docs/engineering/slices/port/owed/br-route.md.
-- Compiles: ui/feed, app/plane and edge/words with their tests, and ui/home, by tsc before that merge of main. Not compiled again since.
-- Tested, each as it was written: ui/feed test/asked.test.ts (all pass); the new case of app/plane, "with no AI connected, ..." (passes); app/plane's other cases of program.test.ts passed in one run. edge/words: bound.test.ts passed; say.test.ts failed on one word ("conflict"), mended since to "disagree" and not run again.
-- Not run: the other test files of ui/feed (its world.ts changed), ui/home's, app/plane's other files. One `pnpm check packages/ui/feed packages/edge/words packages/ui/home packages/app/plane` was begun and stopped by order after some minutes, with no result.
-- Done: biome on the four folders; package-keys --check --since origin/main.
-- Left of part 1: that one `pnpm check`, a blind reader, the pull request with body.md.
+**Where it stands.** Part 1 is read blind, mended and checked whole (one `pnpm check` of the four packages, all passed); its pull request (number in the coordinator's report, branch claude/br-route) is open and ready, item 1189, not merged: the coordinator merges once ci passes. findings.md says what was mended.
 
-Branch claude/br-route. No pull request (a blind reader reads first, then opens it with body.md). It will be item 1189.
 Bob answered qvs1ad53m on 29 December 2026 ("As recommended."): the project's joined members see a request and the first who takes it has it. Part 4 waits for part 1 alone.
 
 Next, each a pull request (paper §11): part 2 (the assistant started on a request; closes np97jx0rb, whose text asks for the hand-over too), part 4 (shared with the project), part 3 (beside the button).
@@ -23,8 +16,7 @@ PLAN_WORK, for whoever lands second of this and Port B's slice/plan-replies:
  3. Without the row the program doesn't start: "no row in src/asked.ts for the work <its kind's name>"; app/plane's tests show it.
  4. Its button's words in edge/words: "It goes to your queue, for you to do."
 
-For the reader to doubt first:
- - Rows of src/asked.ts that no test has run, typed and read only: comparison, the three of analysis, respects, judgments, responses, an action's look, a text's sentences, registers (refused before it asks).
- - `analysisWorkStands` answers no for more than one reason; the item then says "This waits: something it rests on can't be used now."
- - A document's file that gave way takes no request with it (paper §7: only places are held of it).
+For part 3: no screen has a button for `expunge_asked_words`; it fits beside what was asked.
+For part 2: comments in ui/matter making.ts and ui/subjects calculation-asking.ts already speak of starting the assistant.
+PLAN_WORK's row: a plan has a page, so give it a title (`titled` of a row).
 Found, no notice raised: wizard_script stands in no row of WORK_TAKEN; nine asking ops have no button (paper §11).

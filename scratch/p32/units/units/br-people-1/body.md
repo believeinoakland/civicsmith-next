@@ -1,7 +1,7 @@
 A document that lists private persons with their race, ethnicity, sex, age or the like can't go into a case with their names showing, unless a member said that it is no such list (Bob's item 984, `6mfsp9`). Part 1 of notices unit 10, by `docs/engineering/slices/contracts/case-people-answers.md`, which comes with it. It closes the hole for documents. A row of a public register, an outsider's review copy, and a claim that names somebody beside their covered row wait for part 3a, and so does a photo of such a list that was marked before members were asked about lists (a notice on `slice/renditions`): until then no case resting on such a list is published, and no review link to one is given out.
 
 ## What changes
-- What a case covers has a third kind, `listed_person`: what tells who a private person listed so is. A member marks it; no program looks for it yet. The race or the like stays readable, and so do officials named for what they did.
+- What a case covers has a third kind, `listed_person`: what tells who a private person listed so is. A member marks it; no program looks for it yet. The race or the like stays readable, and so do officials named for what they did. (Bob's item 1180 came after this was built: a race that isn't material to the case is covered too. That is a unit of its own, `material-trait`, before any case is published.)
 - Whoever looks through a document, which every document needs already, says as they save whether it is such a list: "Save: it doesn't", or "Save: it does, and that is covered". Nothing is preselected. Where nothing in a document can be covered there is the first button alone, and the screen says that the case must do without such a list.
 - What is said and what is covered must agree, or saving is refused (`list_uncovered`) before any copy is made.
 - A look from before counts for nothing: the case waits for another, and a prepared case ends. What was marked then is shown again.
@@ -10,6 +10,7 @@ A document that lists private persons with their race, ethnicity, sex, age or th
 - Where that can't be told, a passage is left out of the text: a page of a PDF of which half a word was covered, or whose remaining words are read in another order; a page so long that it is read in parts; and a page that shows a picture and on which a member marked an area, since a scan may have words beneath it that nobody sees.
 - The one thing not read in the copy's file is a page that no program can read there, a scan above all: its words are those a machine read of the original, given only where nothing on that page is covered, and where they hold no number or address covered elsewhere.
 - An area marked for a name on a scanned page let a telephone number that a machine had read elsewhere on that page count as covered, and one area counted for several numbers; now each needs an area of its own, marked as what it is, or the whole page. A copy is made anew once the document was read anew, so that a number a machine reads there now is known as covered. No copy kept from before is found again, and none is deleted.
+- What a member typed of a passage is quoted from a covered copy only where all of it stands there still, since the case also publishes a fingerprint of what was typed, by which a covered name could be found by trying. Words cited at a covered place are not quoted because the same words stand elsewhere beside it, as a short number does. The table of a calculation read from a copy that covers listed persons isn't carried until part 3b, but named by its document.
 - The screens where a photo is marked say that a list of private persons by race or the like in it has to be marked too.
 - Apart, in a commit of its own (`nymfre95t`): the case's document said "Fell due" of a day still ahead, and "Fell due: undetermined" of one that never fell due. It now says "Due: ..." or "No day is given on which it was due: none could be determined, or it never fell due." A duty that was excused keeps its day (pull request 1192).
 
@@ -26,6 +27,9 @@ A document that lists private persons with their race, ethnicity, sex, age or th
 9. *In a gap that the copy's file has without a mark (a page of a PDF, a chart) the mark is put by setting the words that are left against the original's.* *Tradeoff:* where the same words stand before and after what is covered, the mark may stand a word off; no word is told that isn't in the file.
 
 10. *A cell goes whole from the copy, so it goes whole from its text.* *Tradeoff:* the town beside a covered address in one cell is told no more, and the table of a calculation that kept that town isn't carried, but named by its document, until part 3b carries it covered.
+
+## Known, and not closed here
+On a scanned page with a hidden layer of text, an area takes out of the file the hidden words that lie in it. Where that layer lies elsewhere than the picture shows, a name covered by an area can stay in the file as words that nobody sees and a program can read. The copy's text leaves such a page out, and the screen asks to look at it, but doesn't say this. Covering the whole page is safe. The cure is `found/redaction`'s and is to be in before a first case is published.
 
 Part 2b is to find names and columns by itself; what it covers will show in the text with no work of its own.
 

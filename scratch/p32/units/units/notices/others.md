@@ -532,3 +532,13 @@ Unit files 1 to 15 and close-now.md have the rest.
 
 - **`tool/case-checker.CaseCheck, Missing, Unconfirmed, Difference`** (1): until another team's answers are shown beside ours (bcw5xd)
   `nswf8t7dg` slice/import-keeping
+
+## Port #32, 29 December
+
+Newer notices that no numbered page has.
+
+- **claude/br-proposed** (closes both): `nbdcscfsc` substrate/analysis-proposals, no member can take up what is proposed in analysis; `n6fgz3wrx` kernel/ops, a description told twice.
+- **`spirit.md`, part 2** (in the main line; opens slice/case-document, slice/case-checks, ui/case): `np8wrzgqb` slice/case-document, `n3y4w6wx0` slice/case-facts.
+- **The proposed determination, after the installer:** `nxj8048vm` slice/action, `nstdvekpm` slice/action-dates, `nk1d7wc3b` slice/action-keeping (`xnw2z7`, that of a law's spirit); `nvxf2fsdx` kernel/work (`eg4sh8`).
+- **The tests of AI models** (Arch's): flaws mended on claude/ai-tests-modules and not on main: `n48r0s09q`, `nwax1h3gh` fleet/agent, `nh3m0qsmb`, `nnef8n5bs`, `nrmz66zwt` fleet/ai-tester; mended nowhere: `ndfqj5wn5` fleet/agent. What a reader cleared counts as right (`nyh9e4`, item 1183): `n6xr883vv` dist/ai-scorer, `na7yv3akp` dist/ai-list, `nbjmxdekh` found/ai-gate, `nh9mnrmjp` fleet/ai-tester, `nt5gzjhqv` slice/ai-catalog.
+- **Port B's, newer than the plan, 24:** slice/plans `n1eb0j4mz`, `n5kr9f1d5`, `n627j6xc5`, `ncz8w2jsw`, `nnw0c5t1z`, `nw6e1shts`, `nyqmhh343`; slice/plan-replies `nwmwpav4r`, `n34b8m740`, `np89a5cy8`, `ntbeqhmkr`; slice/assistant `nhh7ff29p`, `n0s06wwkx`, `n292034q9`, `n4nk8y84b`, `n71sdz3xt`, `ncqvpvh7a`, `nmn2hq42p`; slice/counsel-packets `nh4nmf7nb` and `ns3vfepyx` (by their text met by 1194 and 1202, for Port B to close), `nq2btzbfm`; slice/run-kinds `n8gwn5v1d`, `nbxsez1r9`; ui/ai `n10bxjwqp`.
