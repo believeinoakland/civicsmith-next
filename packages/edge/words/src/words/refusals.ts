@@ -3421,7 +3421,7 @@ export const REFUSALS = {
   not_a_use: ["This event is not a use of a power.", "Choose a decision, a waiver or an assessment."],
   not_an_office: ["That is not an office.", "Choose the office itself."],
   not_set_against: ["This duty sets no limit that payments could be compared with.", "Choose one that does."],
-  obligation_unknown: ["There is no such duty that you can see.", "Go back to the list."],
+  obligation_unknown: ["There is no such duty or power that you can see.", "Go back to the list."],
   obligation_withdrawn: ["This duty has been withdrawn.", "Enter it anew if it was withdrawn by mistake."],
   obligor_refused: [
     "This duty can't be owed by the one named.",

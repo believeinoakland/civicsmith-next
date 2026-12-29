@@ -1,4 +1,4 @@
-// Starting like-cases: its three looks provided, and its handle made.
+// Starting like-cases: its four looks provided, and its handle made.
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type CallContext,
@@ -12,7 +12,7 @@ import {
 import type { LikeCases, LikeCasesStart } from "../contract.ts";
 import * as D from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
-import { columnsRun, composeRun, readRun } from "./reads.ts";
+import { columnsRun, composeRun, readRun, tellsRun } from "./reads.ts";
 import { LikeCasesState } from "./state.ts";
 
 type Run<T extends JsonValue, C extends string> = (
@@ -30,6 +30,7 @@ export function startLikeCases(start: LikeCasesStart): Outcome<LikeCases, OpNotO
     provide(D.composeMeasure, composeRun),
     provide(D.readMeasure, readRun),
     provide(D.measureColumns, columnsRun),
+    provide(D.whatCalculationTells, tellsRun),
   ];
   for (const provided of provisions) {
     if (provided.ok) continue;

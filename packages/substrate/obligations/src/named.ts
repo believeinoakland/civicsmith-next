@@ -15,6 +15,7 @@ import {
   eventRests,
   eventTrigger,
   expansion,
+  isOwed,
   PIECE_DAYS,
   triggersOf,
 } from "./occurrences.ts";
@@ -42,7 +43,9 @@ const NONE: Found = { trigger: null, resting: null, unread: [] };
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:8ghvb1 — Undetermined is a first-class answer
 function ofEvent(state: ObligationsState, ctx: CallContext, held: Held, ref: string): Found {
-  const given = fieldsOf(held).trigger;
+  const fields = fieldsOf(held);
+  const given = fields.trigger;
+  if (!isOwed(fields)) return NONE;
   const event = eventOf(state.time, ctx, ref);
   if (!event.ok)
     return event.code === "when_stale"
@@ -97,7 +100,7 @@ export function recorded(state: ObligationsState, ctx: CallContext, held: Held, 
 }
 
 /** The instance recorded as the obligation's current version gives it and the call reads it now; or `null` where it gives
- *  it no more: a revision left it out, or its event was merged into another, which gives that one's alone. `source` is
+ *  it no more: a revision left it out or made a power of the duty, or its event was merged into another, which gives that one's alone. `source` is
  *  the trigger source it was recorded from. */
 export function givenNow(
   state: ObligationsState,
@@ -106,8 +109,9 @@ export function givenNow(
   { kind, ref }: OccurrenceTrigger,
   source: string | null,
 ): OccurrenceTrigger | null {
-  const given = fieldsOf(held).trigger;
-  if (kind !== given.kind) return null;
+  const fields = fieldsOf(held);
+  const given = fields.trigger;
+  if (kind !== given.kind || !isOwed(fields)) return null;
   switch (given.kind) {
     case "event": {
       const { trigger } = ofEvent(state, ctx, held, ref);
@@ -134,8 +138,9 @@ export function givenNow(
  *  past a page or a day's bound, and the one found is read. */
 function amongEvents(state: ObligationsState, ctx: CallContext, held: Held, key: string): Found {
   const id = text(held.row.id) as ObligationId;
-  const given = fieldsOf(held).trigger;
-  if (given.kind !== "event") return NONE;
+  const fields = fieldsOf(held);
+  const given = fields.trigger;
+  if (given.kind !== "event" || !isOwed(fields)) return NONE;
   const ids = eventIdsConcerning(state.time, ctx, given.entity, given.eventKind);
   if (!ids.ok) return { ...NONE, unread: [{ source: "events", why: "refused", code: ids.code as ForeignCode }] };
   const ref = ids.value.find((one) => occurrenceKeyOf(id, "event", one) === key);
