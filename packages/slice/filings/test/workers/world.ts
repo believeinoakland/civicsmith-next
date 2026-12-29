@@ -39,7 +39,7 @@ import {
   FILINGS_PACKAGE,
   FILINGS_TYPES,
   FILINGS_WORK,
-  sentLetters,
+  lettersAsSent,
   startFilings,
 } from "../../contract.ts";
 import { actionsOf, datesOf, holdsOf, keepingOf } from "./family.ts";
@@ -110,7 +110,7 @@ export const filingsOf = starter("slice-filings", (w) => {
       randomness: w.randomness,
     }),
   );
-  value(registerSentLetters(withholding, sentLetters(made)));
+  value(registerSentLetters(withholding, lettersAsSent(made)));
   return made;
 });
 

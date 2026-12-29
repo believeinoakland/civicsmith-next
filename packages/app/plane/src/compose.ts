@@ -22,6 +22,7 @@ import {
   CAPTURE_PACKAGE,
   captureHold,
   captureLocked,
+  holdingOf,
   INFORMATION,
   startCapture,
   waitingFiles,
@@ -274,6 +275,7 @@ import {
   type Assistant,
   type AssistantStart,
   assistantDesk,
+  requestJudge,
   runInstructions,
   startAssistant,
 } from "@civicsmith/slice-assistant";
@@ -629,6 +631,7 @@ import {
 import {
   marksReader,
   registerGovernmentReader,
+  registerLimitedLooker,
   registerMarkable,
   registerStandingQuestions,
   registerSubjectsReader,
@@ -847,6 +850,7 @@ import { escalationReaders } from "./escalating.ts";
 import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { governmentReader } from "./governments.ts";
 import { casesOf, holdFeeds, source } from "./holds.ts";
+import { limitedLooks, looksTested } from "./limited-looks.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { plansReaders, shortReader } from "./planning.ts";
@@ -1092,6 +1096,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         const found = await named(ctx, question);
         return found?.kind === "question" ? found.title : null;
       },
+      looksTested,
     }),
   );
   kept(registerKeepAway(projects, keepAwayReader(aiCatalog)));
@@ -2969,6 +2974,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerSubjectsReader(watches, (ctx, documents) => subjectsIn(finding, ctx, documents)));
   const governed = { ops: ownOps, entities, organisations, view: () => jurisdiction().view };
   kept(registerGovernmentReader(watches, governmentReader(governed)));
+  const limitedReads = {
+    ...{ assistant, text, held, inquiries, hidden: common.hidden, joined: common.joined, whole: common.whole },
+    holder: (document: Id<string>) => holdingOf(documents.captureHold, document).holder,
+    materialForAi: materialForAi(projects),
+  };
+  kept(registerLimitedLooker(watches, limitedLooks(limitedReads)));
 
   // ---- a copy taken, and a copy put back ----
 
@@ -3108,9 +3119,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       sharedWith: sharedWithReader(readsAsked),
       mayBeAsked: mayBeAskedReader(readsAsked, ops, away),
       run: askedRunReader(ownOps),
-      assists: assistsReader({
-        ...{ ops: ownOps, takes: WORK_TAKEN, inquiries, stances, position, concerns: requestConcerns(read) },
-      }),
+      assists: assistsReader({ ops: ownOps, judge: requestJudge(assistant) }),
       patience: (milliseconds) => {
         let waited: ReturnType<typeof setTimeout>;
         const over = new Promise((resolve) => {

@@ -2,6 +2,15 @@
 
 Bob's items [1180](../../../../harvest/rulings/1180.md) and [1185](../../../../harvest/rulings/1185.md); canon `ew2jnz`, `6mfsp9`, `23w6jr`, `2d7jtz`, `vdyj3p`, `rjqgja`, `k8jkfx`. Nothing of it is built. For Port #31, after pull request 1208 (part 1 of notices unit 10); names of new things are proposals, and nothing was run.
 
+**Since items [1207](../../../../harvest/rulings/1207.md) and [1216](../../../../harvest/rulings/1216.md)** (Bob, 29 December) nothing is covered because a document lists people by race or the like, so what this page says below of covering a list, a register's row or a column, and of a name beside its covered row, isn't built. What holds instead:
+
+- **A list that was public** travels as it is; a public register's row is such a one.
+- **A list that wasn't public** isn't published and leaves with no review copy. The case may name it as support for a finding, with nothing quoted, and no finding rests on it alone. The program has to refuse the rest (item 1204).
+- **Public** means that anybody could get it: its maker published it, it is in a public register, it was released on a records request, anybody can open it online without signing in, or an archive holds it, whoever put it there. No member is asked to confirm it. Of a document not found so, the member who prepares the case may say where anybody can get it; until then it counts as not public.
+- **Home addresses and phone numbers** that a public document itself prints stay in sight in the case's copy, with nothing for the member to do; a member may still cover a place by their own mark (item [1218](../../../../harvest/rulings/1218.md); `vdyj3p`, `vkn739`). In any other document they are covered as today, and the case's own words never give one. Today the program covers them in every copy, and pull request 1208 does so too: nobody's yet.
+- **A photo that was public** is shown as it is, faces and number plates included, and only its camera details are taken out. The ceremony's Photos step asks for marks only on photos that weren't public, such as the team's own (`k8jkfx`, `jbyp51`, `wzpvt6`). Today it asks for them on every photo. That is item 1217, nobody's yet. To settle there: the label on the published copy, which says "Faces, plates and camera details removed" and isn't true of such a photo.
+- **The questions on the case's own words, figures and tables stay,** and so does the reason for each private person named beside such a fact, one whom a public list names too.
+
 **What changes.** Part 1 leaves the race, the age or the like readable in every list. Now it stays only where a member said that it is material to the case. Nobody publishes before part 3a, so nothing published is wrong meanwhile.
 
 ## What the preparer is asked

@@ -308,6 +308,12 @@ test("an administrator sets what binds the team's AI and sees its use and change
   // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
   assert.ok(sets.says("screen.ai.no-money") && sets.says("ai-accounts.ai-change.what.limits_set"));
 
+  // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
+  const cost = { month: "2026-10", money: [{ amount: "0.4", currency: "USD" }], tokens: null, whole: true };
+  const paid = team(true, ai, { ...more(ai), used: yes({ given: ai, each: [yes([]), yes(cost)] }) });
+  assert.ok(paid.says("screen.ai.looks-one-sum") && paid.says("screen.ai.looks-untested"));
+  assert.ok(!paid.says("screen.ai.looks-nothing") && !paid.says("screen.ai.looks-part"));
+
   const theirs = teamsAi([lineOf(account())], { removed: null, federated: null });
   const reads = team(false, theirs, { ...more(theirs), used: WAITING, changes: WAITING });
   assert.deepEqual(reads.acts, []);
