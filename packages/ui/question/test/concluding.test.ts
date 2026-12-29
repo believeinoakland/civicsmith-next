@@ -1,9 +1,25 @@
 // Concluding on a question and what ends or changes it, as a member is offered and shown it, drawn from given readings.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { codeWord } from "@civicsmith/edge-words";
 import type { Reading } from "@civicsmith/ui-shell";
 import { THIS } from "../src/seen.ts";
-import { AT, drawn, leg, naming, ofProject, read, stance, UNREAD, VERSION, WAITING, worth, yes } from "./given.ts";
+import {
+  AT,
+  axis,
+  counted,
+  drawn,
+  leg,
+  naming,
+  ofProject,
+  read,
+  stance,
+  UNREAD,
+  VERSION,
+  WAITING,
+  worth,
+  yes,
+} from "./given.ts";
 
 const listed = (over: object = {}) => ({
   name: VERSION,
@@ -92,6 +108,37 @@ test("a reading that says whether a rule was followed isn't chosen to conclude o
   assert.equal(sent(reworded).claim, reworded);
 });
 
+// canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+test("that nothing for an answer has a grade is said before it is concluded and after, with what is why, and stops nobody", () => {
+  const inert = axis("unrated", null, null, [{ ...counted("1", ""), state: "inert", why: "no_grade" }]);
+  const support = { state: "none_counts", legs: ["1"] };
+  const none = worth({ support }, { capture: inert, connection: inert });
+  const before = (strength: object, over = {}) =>
+    drawn({
+      readings: {
+        ...{ ...read(), versions: versions(listed()), concludingOn: account(), concludingStrength: yes(strength) },
+        ...over,
+      },
+      memory: { concluding: CHOSEN },
+    });
+  const { says, acts } = before(none);
+  assert.ok(says("screen.question.nothing-for-it") && says(codeWord("basis", "no_grade")));
+  assert.ok(acts.includes("conclude_question"));
+  assert.ok(!before(worth()).says("screen.question.nothing-for-it"));
+
+  const own = (over: object) => {
+    const conclusion = { ...CONCLUDED, drafted: null, adopted: true, applied: [], conditions: [], support, ...over };
+    return drawn({ readings: read({ state: "concluded", conclusion }) });
+  };
+  assert.ok(own({}).says("screen.question.nothing-for-it") && !own({}).says("screen.question.for-it-where"));
+  assert.ok(!own({ support: worth().support }).says("screen.question.nothing-for-it"));
+  // One that can't be named here is no thing withheld: the reading itself shows it.
+  assert.ok(own({ support: { ...support, legs: ["9"] } }).says("screen.question.for-it-where"));
+  const given = stance({ state: "concluded", conclusion: CONCLUDED });
+  const theirs = ofProject({ ...given, axes: none.axes, reading: { ...given.reading, support } });
+  assert.ok(theirs.says("screen.question.nothing-for-it") && theirs.says(codeWord("basis", "no_grade")));
+});
+
 const CONCLUDED = {
   did: "concluded",
   act: "a1",
@@ -109,7 +156,14 @@ const projectConcluded = () => ofProject(stance({ state: "concluded", conclusion
 test("a project takes its own conclusion back, and the question's own is reopened where it is shown", () => {
   const { acts } = projectConcluded();
   assert.ok(acts.includes("withdraw_project_conclusion") && !acts.includes("reopen_question"));
-  const conclusion = { ...CONCLUDED, drafted: null, adopted: true, applied: [], conditions: [] };
+  const conclusion = {
+    ...CONCLUDED,
+    drafted: null,
+    adopted: true,
+    applied: [],
+    conditions: [],
+    support: worth().support,
+  };
   const own = drawn({ readings: read({ state: "concluded", conclusion }) });
   assert.equal(own.acts.filter((name) => name === "reopen_question").length, 1);
   assert.ok(!own.acts.includes("withdraw_project_conclusion") && !own.acts.includes("conclude_question"));

@@ -35,7 +35,7 @@ import {
   stanceIn,
   type Version,
 } from "./seen.ts";
-import { legNamed } from "./strength.ts";
+import { legNamed, strengthHere, supportShown } from "./strength.ts";
 import { quoted, quotedWhole } from "./targets.ts";
 
 const missing = (what: Phrase): Missing => ({ missing: what });
@@ -65,8 +65,11 @@ const answeredThere = ({ origin: from }: Question): View | null =>
         }),
       );
 
-/** What the reading chosen says, in the words that become the answer; and what in it is still held as a hunch, for which
- *  the act is refused. */
+/** What the reading chosen says, in the words that become the answer; what in it is still held as a hunch, for which the
+ *  act is refused; and whether nothing for it counts, which refuses nothing here and keeps it out of a case. A project
+ *  that stands on another reading is told that as the team reads it: how it reads this one itself is told once it stands
+ *  on it. */
+// canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
 function chosenShown(view: QuestionView, question: Question, version: Naming<Version>): View {
   const { basis, claim } = version.given;
   const cited = { basis, known: knownOfVersion(version, question.question, view.memory.every, view.address.within) };
@@ -83,6 +86,13 @@ function chosenShown(view: QuestionView, question: Question, version: Naming<Ver
           space,
           joined(held.map(({ leg }) => legNamed(cited, leg, question.question))),
         ),
+    state(asked(view.readings.concludingStrength), (read) => {
+      const here = strengthHere(view, { version: version.given.name, basis }, read);
+      const says = supportShown(here, (leg) => legNamed(cited, leg, question.question));
+      if (says === null) return null;
+      const isTeams = view.address.within !== null && here === read;
+      return together(says, isTeams ? layout("small", said("screen.question.for-it-as-team")) : null);
+    }),
   );
 }
 

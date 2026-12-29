@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { transact } from "@civicsmith/kernel-store";
 import { armCiting, handBack, moveVersion, openFor, readVersion, writeVersion } from "@civicsmith/slice-citing";
-import { readQuestion } from "@civicsmith/slice-question-reading";
+import { readQuestion, strengthOf } from "@civicsmith/slice-question-reading";
 import { REEVALUATION_PACKAGE } from "@civicsmith/slice-reevaluation";
 import { testify } from "@civicsmith/substrate-entities";
 import { deriveThrough } from "@civicsmith/substrate-ties";
@@ -276,6 +276,15 @@ export const Cases = casesObject({
     const { axes } = await w.done("bo", readStance, { ...on(its), ...PAGE });
     const [why] = axes?.connection.legs ?? [];
     assert.deepEqual([axes?.connection.setBy, why?.leg, why?.state], [null, leg, "inert"]);
+    // canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+    // It is told as the project concludes, which it still may, and at each reading after.
+    const anew = await w.done("ann", conclude, concluding(its, await last(w, its)));
+    assert.deepEqual(anew.support, { state: "none_counts", legs: [leg] });
+    assert.deepEqual((await w.done("bo", readStance, { ...on(its), ...PAGE })).reading.support, anew.support);
+    assert.equal(
+      (await w.done("ann", strengthOf, { question: its, version: "first", asPublished: false })).support.state,
+      "counts",
+    );
 
     // A version without the leg leaves it counting for nothing, and ends what was applied to the claim of the other.
     const { document } = await bring(w, "Another paper altogether.");

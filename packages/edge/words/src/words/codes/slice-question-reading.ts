@@ -12,6 +12,7 @@ type Met = Codes<
   | At<QuestionReading.StrengthShown, "structure">
   | At<QuestionReading.SetShown, "state">
   | At<QuestionReading.LegReadingShown, "state">
+  | At<QuestionReading.SupportShown, "state">
   | At<QuestionReading.OriginsShown, "shared.through">
 >;
 
@@ -63,6 +64,8 @@ export const questionReading = vocabulary<Met, Record<never, never>, typeof ELSE
     graded: "Graded",
     unrated: "Unrated",
     counted: "Counts",
+    counts: "Something that supports it has an earned grade.",
+    none_counts: "Nothing that supports it has an earned grade.",
     inert: "Counts for nothing",
     not_told: "not told",
   },
