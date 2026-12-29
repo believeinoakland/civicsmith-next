@@ -96,8 +96,9 @@ export const coveredText: typeof C.coveredText = (renditions, ctx, document, cop
   const state = RenditionsState.of(renditions);
   const usable = inUse(state, ctx, document);
   if (!usable.ok) return refuse(usable.code === "nothing_captured" ? "copy_unknown" : usable.code);
-  const stands = copyOf(state, document, { digest: copy });
-  if (stands?.is !== "covered") return refuse("copy_unknown");
+  // Found by its places: another copy may be the same file, though less was covered by hand in it.
+  const stands = copyOf(state, document, { covering: copy.of });
+  if (stands === null || stands.copy.digest !== copy.digest) return refuse("copy_unknown");
   const read = passageParts(state.given.text, ctx, document, WHOLE);
   if (!read.ok) return refuse(read.code === "document_unknown" ? read.code : "text_waiting");
   const parts = [...read.value];

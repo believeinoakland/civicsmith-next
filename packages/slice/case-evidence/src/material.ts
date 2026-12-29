@@ -11,7 +11,7 @@ import type { CaseDay, ExtractedUnit } from "@civicsmith/slice-case-facts";
 import { writeExtractedText } from "@civicsmith/slice-case-judging";
 import { CONTENT_PAGE_MAX, observationsNamed, placeInDocument, readObservation } from "@civicsmith/slice-content";
 import { whereStands } from "@civicsmith/slice-publication";
-import { type Carried, carry, coveredText, originalSeal } from "@civicsmith/slice-renditions";
+import { type Carried, type CoveredCopy, carry, coveredText, originalSeal } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { type Account, accountsOf, confirmedHere, servedAround } from "./confirmed.ts";
 import { whose } from "./credit.ts";
@@ -81,7 +81,7 @@ export async function textOfCase(
   travels: Carried,
 ): Promise<string | null | "unread"> {
   if (travels.as === "covered_copy") {
-    const text = coveredText(state.given.renditions, ctx, id, travels.copy.digest);
+    const text = coveredText(state.given.renditions, ctx, id, travels.copy);
     return text.ok ? writeExtractedText(text.value.units) : "unread";
   }
   if (travels.as !== "whole") return null;
@@ -109,12 +109,17 @@ const pageOf = (state: State, ctx: CallContext, document: string, from: null | {
 
 /** Which copy the text of a covered document was made of, kept as the text is told, since its file is asked for by the
  *  text's digest alone. */
-const keepTextCopy = (state: State, project: string, id: string, text: Sha256Hex, copy: Sha256Hex): void => {
-  if (textCopy(state, project, id, text) === copy) return;
-  state.transact(null, project, (tx) => accept(keep(tx, project, textName(id, text), copy)));
+const keepTextCopy = (state: State, project: string, id: string, text: Sha256Hex, { digest, of }: CopyNamed): void => {
+  const named = `${digest} ${of}`;
+  if (state.kept(project, textName(id, text)) === named) return;
+  state.transact(null, project, (tx) => accept(keep(tx, project, textName(id, text), named)));
 };
-export const textCopy = (state: State, project: string, id: string, text: string): Sha256Hex | null =>
-  state.kept(project, textName(id, text)) as Sha256Hex | null;
+type CopyNamed = Pick<CoveredCopy, "digest" | "of">;
+export function textCopy(state: State, project: string, id: string, text: string): CopyNamed | null {
+  const [digest = "", of = ""] = state.kept(project, textName(id, text))?.split(" ") ?? [];
+  // One kept by its digest alone, as they were once, doesn't say of which copy its text is.
+  return of === "" ? null : { digest: digest as Sha256Hex, of };
+}
 
 /** Whether an edition already published states a document's own fingerprint, which can't be called back. */
 function isPublic(state: State, id: Id<string>, own: Sha256Hex): boolean {
@@ -177,7 +182,7 @@ export async function materialIn(
     const text = await textOfCase(state, ctx, id, how);
     const digest = text === null || text === "unread" ? text : sha256(text);
     if (how.as === "covered_copy" && digest !== null && digest !== "unread")
-      keepTextCopy(state, draft.project, id, digest, how.copy.digest);
+      keepTextCopy(state, draft.project, id, digest, how.copy);
     waited.push({
       id,
       travels: how,

@@ -231,10 +231,17 @@ function gathered(
   const pictures = unread.map((at) => {
     const { text, isAll } = readIn(state, ctx, document, at);
     if (text !== null) unheaded?.add(at, text);
+    // What the document's own text shows on the same page is as a rule the very same, read again; but no more of it than
+    // stands there.
+    const own = new Map<string, number>();
     for (const { from, to, what } of text === null ? [] : lookingBy(finder)(text)) {
       const words = (text ?? "").slice(from, to);
-      const known = details.get(keyOfDetail(what, bare(words)));
-      if (known?.stands.some((one) => extentCovers(at, one.at)) === true) continue;
+      const key = keyOfDetail(what, bare(words));
+      const left =
+        own.get(key) ??
+        (details.get(key)?.stands ?? []).filter((one) => one.places.length > 0 && extentCovers(at, one.at)).length;
+      own.set(key, left - 1);
+      if (left > 0) continue;
       // A picture in a document goes whole; where in a page's picture the words stand, no reading says.
       add(what, words, at, at.kind === "image" ? [{ at: "extent", extent: at }] : []);
     }
@@ -275,16 +282,23 @@ function placeKey(place: RemovalPlace): string {
   return written(Object.entries(fields).sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
-/** The places a copy is made of, each once, in an order of their own, by what each is found by. */
+/** The places a copy is made of, each once, in an order of their own, by what each is found by: whether it was found or
+ *  is covered by hand among it, since by that the copy's text differs. No copy made before that was told apart has such
+ *  a key, so none is taken for one of the same places. */
 const askedBy = (cover: readonly C.ToCover[]): readonly (readonly [key: string, one: C.ToCover])[] =>
-  [...new Map(cover.map((one) => [`${one.what} ${placeKey(one.place)}`, one] as const))].sort(([a], [b]) =>
-    a < b ? -1 : 1,
-  );
+  [
+    ...new Map(
+      cover.map((one) => {
+        const how = one.found === true ? "found" : "by hand";
+        return [`${how} ${one.what} ${placeKey(one.place)}`, one] as const;
+      }),
+    ),
+  ].sort(([a], [b]) => (a < b ? -1 : 1));
 /** What a covered copy is found by: the places it was made of. */
 export const placesKey = (cover: readonly C.ToCover[]): string => sha256(written(askedBy(cover).map(([key]) => key)));
 
 type Unmade = { readonly why: C.CoverUnmade };
-type Made = Omit<C.CoveredCopy, "digest" | "bytes"> & { readonly file: Uint8Array };
+type Made = Omit<C.CoveredCopy, "digest" | "of" | "bytes"> & { readonly file: Uint8Array };
 
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
@@ -325,8 +339,8 @@ async function makeCover(
 }
 
 /** What stands at the places asked, by its letters; and the places of which no reading says all that stood there: those a
- *  member found, and every picture. A cell goes whole, so a member may mark for a name, or for an address nothing found,
- *  the very cell that a number was found in: it is by hand too, where nothing of the kind asked was found. */
+ *  member marked, those where nothing is found now, and every picture. A cell goes whole, so a member may mark for a
+ *  name, or for a second number, the very cell that a number was found in: it is by hand, whatever was found there. */
 function standingAt(
   details: ReadonlyMap<string, Detail>,
   asked: readonly C.ToCover[],
@@ -341,9 +355,9 @@ function standingAt(
       taken.set(bare(words), [...(taken.get(bare(words)) ?? []), { at, places: named }]);
       for (const place of named) known.add(`${what} ${place}`);
     }
-  const byHand = asked
-    .filter(({ what, place }) => !known.has(`${what} ${placeKey(place)}`) || isPicture(place))
-    .map(({ place }) => place);
+  const isFound = ({ what, place, found }: C.ToCover): boolean =>
+    found === true && known.has(`${what} ${placeKey(place)}`) && !isPicture(place);
+  const byHand = asked.filter((one) => !isFound(one)).map(({ place }) => place);
   // What a machine read in a picture has no place of its own there, and goes with the area a member marked on it.
   for (const { words, stands } of details.values())
     if (stands.some(({ at, places }) => places.length === 0 && byHand.some((place) => mayHold(at, place))))

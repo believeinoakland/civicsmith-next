@@ -111,20 +111,36 @@ export const Cases = casesObject({
 
   // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-  "an area marked for a listed person's name covers no number that was found without a place": async (state, env) => {
+  "an area covers one number that was found without a place, and one marked for a listed person's name none": async (
+    state,
+    env,
+  ) => {
     const w = world(state, env);
-    const page = "<html><body><nav>Call Ann at (510) 555-0142</nav><p>Jane Doe, Black, denied.</p></body></html>";
+    const page =
+      "<html><body><nav>Call Ann at (510) 555-0142, or Bo at (510) 555-0143</nav><p>Jane Doe, Black, denied.</p></body></html>";
     const { document } = await bring(w, page, { name: "applicants.html" });
     const draft = await draftOn(w, [{ question: await finding(w, [document]) }]);
     const asked = { ...on(draft), document };
     const { shown, found } = await w.done("ann", C.homeDetails, asked);
     assert.deepEqual(
       found.map(({ what, stands }) => [what, stands.map(({ places }) => places.length)]),
-      [["phone_number", [0]]],
+      [
+        ["phone_number", [0]],
+        ["phone_number", [0]],
+      ],
     );
-    const marked = [{ what: "listed_person", place: { at: "area", page: 0, box: [0, 0, 90, 20] } }] as const;
-    const given = { ...asked, shown, notPersonal: [], marked, lists: { is: "covered" } } as const;
-    assert.equal(await w.refused("ann", C.checkHomeDetails, given), "detail_unplaced");
+    const area = (what: string, top: number) => ({ what, place: { at: "area", page: 0, box: [0, top, 90, top + 20] } });
+    const [name, ann, bo] = [area("listed_person", 0), area("phone_number", 20), area("phone_number", 40)];
+    for (const [marked, code] of [
+      [[name], "detail_unplaced"],
+      [[name, ann], "detail_unplaced"],
+      [[name, ann, ann], "detail_unplaced"],
+      // Then each has an area; but a web page has no areas, so no copy is made.
+      [[name, ann, bo], "detail_unknown"],
+    ] as const) {
+      const given = { ...asked, shown, notPersonal: [], marked, lists: { is: "covered" } } as never;
+      assert.equal(await w.refused("ann", C.checkHomeDetails, given), code);
+    }
   },
 
   // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays

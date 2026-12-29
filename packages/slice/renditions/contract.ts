@@ -870,12 +870,16 @@ export const printedDetails: (
 > = printedDetailsImpl;
 
 /** One place to be covered, and what of a person stands there. What tells who a private person listed by race or the like
- *  is (`listed_person`) nothing here finds: a member marks each place of it, and it is covered as what they mark is. */
+ *  is (`listed_person`) nothing here finds: a member marks each place of it, and it is covered as what they mark is.
+ *  `found` is said of a place as `printedDetails` gives it, where nothing but what was found there is to go. Any other
+ *  place is covered by hand: what stood there besides what was found is told in no text of the copy. The same place may
+ *  be given both ways, and is then covered by hand. */
 // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
-export type ToCover = { readonly what: HomeDetail; readonly place: RemovalPlace };
+export type ToCover = { readonly what: HomeDetail; readonly place: RemovalPlace; readonly found?: true };
 
-/** The copy of a document in which something is covered: the digest and size of its file; its format; what is covered,
- *  each kind once; what it leaves out besides, that nobody marked; the places covered of which some words were not
+/** The copy of a document in which something is covered: the digest and size of its file; `of`, an opaque mark of the
+ *  places it was made of, since copies of other places may be the same file, byte for byte, and have another text; its
+ *  format; what is covered, each kind once; what it leaves out besides, that nobody marked; the places covered of which some words were not
  *  looked for in the rest of it; and where it may show words that could not be read, so that a member must look. It is
  *  a file of its own, never a capture, never graded or cited, and of a document a member supplied it is cleaned too.
  *  The document itself stays as it is. */
@@ -883,6 +887,7 @@ export type ToCover = { readonly what: HomeDetail; readonly place: RemovalPlace 
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
 export type CoveredCopy = {
   readonly digest: Sha256Hex;
+  readonly of: string;
   readonly bytes: number;
   readonly format: RedactableFormat;
   readonly covered: readonly HomeDetail[];
@@ -931,11 +936,11 @@ export const coverDocument: (
   >
 > = coverDocumentImpl;
 
-/** Takes the handle, the call's context, a document and the digest of its covered copy, and returns the text a case
+/** Takes the handle, the call's context, a document and its covered copy, and returns the text a case
  *  carries with that copy, in the units of the document's current reading and at their places, so that a passage quoted
  *  is found where it is cited: `slice/case-facts`' `COVERED_MARK` stands where something is covered. A unit of which it
  *  can't be told that nothing covered is left in it is not among them, and `leftOut` gives its place: one in which a
- *  member covered an area or a page by hand, since no reading says which of its words stood there; any of a picture
+ *  member covered a passage, a cell, an area or a page by hand, since no reading says which of its words are meant; any of a picture
  *  that is covered whole, since the copy shows none of it; and one that may hold something covered whose words are not
  *  found there as often as it is covered there, as where a machine read them otherwise than they were found, or the
  *  document was read again since the copy was made. What nobody read in the document is in neither, as it is not in the
@@ -946,7 +951,7 @@ export const coveredText: (
   renditions: Renditions,
   ctx: CallContext,
   document: Id<string>,
-  copy: Sha256Hex,
+  copy: Pick<CoveredCopy, "digest" | "of">,
 ) => Outcome<
   { readonly units: readonly ExtractedUnit[]; readonly leftOut: readonly Extent[] },
   DocumentUnknown | DocumentNotInUse | CopyUnknown | TextWaiting
