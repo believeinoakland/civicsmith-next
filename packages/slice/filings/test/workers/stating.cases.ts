@@ -1,9 +1,9 @@
 // Civicsmith's own statement in a letter: that it stands there whole or not at all, how it stands as the evidence and the
 // cases move, and what of it goes with a document.
 import assert from "node:assert/strict";
-import { recordShownGenuine } from "@civicsmith/intake-sources";
+import { recordGiver, recordShownGenuine } from "@civicsmith/intake-sources";
 import { passageText } from "@civicsmith/intake-text";
-import { expungeDocument } from "@civicsmith/intake-withholding";
+import { expungeDocument, limitToProjects } from "@civicsmith/intake-withholding";
 import { type Id } from "@civicsmith/kernel-grammar";
 import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
 import { actionOf } from "@civicsmith/slice-action-keeping";
@@ -11,13 +11,17 @@ import { determinationOf } from "@civicsmith/slice-determinations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, DUES, value, type Who, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
-import { bring, limit } from "@civicsmith/world/intake-capture";
-import { givenBySomeone } from "@civicsmith/world/intake-sources";
+import { arrivedAt, bring } from "@civicsmith/world/intake-capture";
 import { stateInCase } from "@civicsmith/world/stated-cases";
-import { aboveOf, determinationsOf } from "@civicsmith/world-actions";
+import { determinationsOf } from "@civicsmith/world-actions";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged } from "@civicsmith/world-determinations/cases";
 import { beforePreparing, FILINGS_PACKAGE, type OutgoingShown, statementOutside } from "../../contract.ts";
+import { approvalsHeld } from "../../src/held.ts";
+import { approvalShown, latestOf } from "../../src/outgoing.ts";
+import { textSeen } from "../../src/sight.ts";
+import { State } from "../../src/state.ts";
+import { placedShown } from "../../src/statement.ts";
 import { carrying, statementsOpened } from "./cited.ts";
 import { approve, OWN, prepare, readAs, refusals, revise, send } from "./saying.ts";
 import { actionsOf, filingsOf, opened, words, world, wrote } from "./world.ts";
@@ -90,25 +94,37 @@ export const Cases = casesObject({
     // Held again, the same approval gives its file, with nobody's act.
     const heldAgain = stateInCase(w, one);
     assert.deepEqual(await given(), [null, false, "stands", false]);
-    // Whom a published case let into the project isn't told of a held one: it reads as where there is none.
-    aboveOf(w).opened.set(one.project, "team");
-    const ofDee = async () => {
-      const { statements, approvals, basisMoved, withheld } = await readAs(w, text, "dee");
-      const [placed] = statements;
-      return [placed?.stands, placed?.statedBy, approvals[0]?.gone, basisMoved, withheld];
+    // Who sees the project without having joined it isn't told of a held one: it reads as where there is none.
+    const joined = w.here.projects.get(one.project)?.joined;
+    joined?.add("dee");
+    const sees = await w.as("dee");
+    joined?.delete("dee");
+    const outside = () => {
+      const seen = textSeen(State.of(filingsOf(w)), sees, text);
+      assert.ok(seen !== null && !seen.eyes.takesPart());
+      const of = latestOf(seen.eyes.state, seen.text);
+      const [placed] = placedShown(seen.eyes, of);
+      const [held] = approvalsHeld(seen.eyes.state, text as never);
+      assert.ok(placed !== undefined && held !== undefined);
+      const { gone, file } = approvalShown(seen.eyes, of, held);
+      return [placed.stands, placed.statedBy, placed.withheld, gone, file === null];
     };
-    const kept = [null, null, "withheld", false, true];
-    assert.deepEqual(await ofDee(), kept);
+    const kept = [null, null, true, "withheld", true];
+    assert.deepEqual(outside(), kept);
     heldAgain();
-    assert.deepEqual(await ofDee(), kept);
+    assert.deepEqual(outside(), kept);
     const as = { published: { case: "CASE-2026-aaaaaaaaaaaaaaaa", edition: 1 } };
     stateInCase(w, { ...one, in: as });
-    assert.deepEqual(await ofDee(), ["stands", as, null, false, false]);
+    assert.deepEqual(outside(), ["stands", as, false, null, false]);
     // A packet waits for no case, and is told the same words.
     const of = { determination: one.determination, norm: one.norm as never, portion: null };
     assert.equal(value(statementOutside(filingsOf(w), await w.as("ann"), of)).says, said);
     // Limited to its project a paper may not stand outside, though the words would be the same.
-    await limit(w, placed?.from[0] ?? "", [one.project]);
+    // The first that can be: a public one never is.
+    for (const document of placed?.from ?? []) {
+      const says = { documents: [document], projects: [one.project], reason: "It was given in confidence." };
+      if ((await w.refused("ann", limitToProjects, says)) === "accepted") break;
+    }
     assert.deepEqual(await given(), ["statement_moved", true, "gone", true]);
   },
   // canon:eaw7h9 — Where Civicsmith's statement in a letter already sent has changed since, the letter's page shows both, and nobody has to write again
@@ -171,8 +187,19 @@ export const Cases = casesObject({
       assert.deepEqual([next.statements[0]?.stands, next.statements[0]?.says], ["stands", placed?.now]);
       assert.deepEqual(await codesOf(w, text), []);
 
-      const paper = next.statements[0]?.from[0] ?? "";
-      await givenBySomeone(w, paper);
+      // The first that somebody may have given: of what the copy fetched itself nobody can be said to have.
+      let paper = "";
+      for (const document of next.statements[0]?.from ?? []) {
+        const says = {
+          document,
+          arrived: arrivedAt(w, document),
+          giver: "someone_new",
+          reason: "I was there.",
+        } as const;
+        if ((await w.refused("ann", recordGiver, says)) !== "accepted") continue;
+        paper = document;
+        break;
+      }
       assert.deepEqual((await readAs(w, text)).statements[0]?.stands, "gone");
       const genuine = { by: "issuer", who: "The City", how: "The clerk confirmed it in writing." } as const;
       await w.done("ann", recordShownGenuine, { document: paper, shown: genuine, reason: "I asked." } as never);
