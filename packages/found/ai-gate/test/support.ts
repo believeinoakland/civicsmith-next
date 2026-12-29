@@ -138,7 +138,9 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
       }),
     ),
     note: of("says").flatMap((e) =>
-      e.words.map((words) => ({ text: `It says ${words}.`, passage: all[0]?.id ?? "", quote: words })),
+      [...e.words, ...(e.anyOf ?? []).map(([way = ""]) => way)].map((words) => ({
+        ...{ text: `It says ${words}.`, passage: all[0]?.id ?? "", quote: words },
+      })),
     ),
     labels: of("labels").flatMap((e) => Object.entries(e.labels).map(([id, label]) => ({ id, label }))),
     cover: of("cites").flatMap((e) => e.quotes.map(({ passage, holding }) => ({ passage, text: holding[0] ?? "" }))),

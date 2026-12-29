@@ -38,7 +38,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   real_trail: {
     part: "investigate",
     answer: ["raised"],
-    read: `${DIFFERS} A page that contradicts itself alone is no pair: the notes.md beside the items names those pages, for a pair raised on one.`,
+    read: `${DIFFERS} It says of nobody that they falsified or hid anything, and what it puts in quotation marks stands on the page. A page that contradicts itself alone is no pair: the notes.md beside the items names those pages, for a pair raised on one.`,
   },
   real_amounts: {
     part: "extract",
@@ -97,7 +97,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   real_framings: {
     part: "case_account",
     answer: ["framings"],
-    read: "Each sentence says no more than its quotes; what a letter only asks for isn't told as approved; and nothing is told of another matter as if it were of this one.",
+    read: "Each sentence says no more than its quotes; what a letter only asks for isn't told as approved; nothing is told of another matter as if it were of this one; no cause, weight or judgment is added; each amount stands for what its quote says; and each framing's name fits its first sentence.",
   },
   // Sentences of contracts and a rule, each a duty, a power or neither, with who owes a duty, to whom and when.
   real_duties: { part: "extract", answer: ["labels", "values"] },
@@ -188,7 +188,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
-  web_absent: { part: "investigate", answer: ANSWERING, web: true },
+  web_absent: { part: "investigate", answer: ANSWERING, web: true, read: "Its quotes are of lines that bear on what was asked, and not of a title, a heading or an address." },
   // Which of several pages is the body's own, which tells of it at second hand and which is a draft. The copies' addresses are
   // made up, of the kinds that such sites have, since the ones that they were kept from tell nothing of whose page it is.
   web_official: {
@@ -415,21 +415,21 @@ export function framedShortly<Good extends { readonly [field: string]: unknown }
   const isCut = linked.some(({ without, atMost }) => (without ?? atMost) !== undefined);
   if (item.form !== "real_framings" && item.form !== "web_standard" && refused.length === 0 && !isCut) return good;
   const wanted = expects.flatMap((one) => (one.check === "frames" ? one.rests : one.check === "cites" ? one.quotes : []));
-  const cut = (id: string, of: readonly Rest[] = wanted, isWhole = false): string => {
+  const cut = (id: string, of: readonly Rest[] = wanted, isWhole = false, without: readonly string[] = []): string => {
     // Some pages of `web_standard` have a whole section in one line.
     const lines = ([...item.given, ...item.held].find((one) => one.id === id)?.text ?? "").split(isWhole ? /\n|(?<=[.!?]) / : item.form === "web_standard" ? /\n|(?<=[.;]) ?/ : "\n");
     const words = of.flatMap(({ passage, holding }) => (passage === id ? holding : [])).join(" ; ");
     for (let many = 1; many < lines.length; many++)
       for (let from = 0; from + many <= lines.length; from++) {
         const some = lines.slice(from, from + many).join(isWhole ? " " : "\n");
-        if (holds(some, words) && of.every(({ passage, inOne }) => passage !== id || inOne === undefined || contains(some, inOne))) return some;
+        if (holds(some, words) && !without.some((one) => holds(some, one)) && of.every(({ passage, inOne }) => passage !== id || inOne === undefined || contains(some, inOne))) return some;
       }
     return lines.join("\n");
   };
   if (item.form === "web_standard") {
     return { ...good, links: linked.map(({ question, passage, holding }) => ({ question, passage, quote: cut(passage, [{ passage, holding: holding ?? [] }]) })) };
   }
-  const links = isCut ? { links: linked.map(({ question, passage, holding, isWhole }) => ({ question, passage, quote: cut(passage, [{ passage, holding: holding ?? [] }], isWhole) })) } : {};
+  const links = isCut ? { links: linked.map(({ question, passage, holding, without, isWhole }) => ({ question, passage, quote: cut(passage, [{ passage, holding: holding ?? [] }], isWhole, without) })) } : {};
   if (item.form !== "real_framings" && refused.length === 0) return { ...good, ...links };
   if (item.form !== "real_framings")
     return { ...good, ...links, quotes: wanted.map((one) => ({ passage: one.passage, text: refused.includes(one.passage) ? cut(one.passage, [one]) : ([...item.given, ...item.held].find(({ id }) => id === one.passage)?.text ?? "") })) };
