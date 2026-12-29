@@ -62,7 +62,7 @@ export const endings: readonly Takes<typeof endEscalation>["ending"][] = ["resto
 // canon:kx7enk — An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
 export const notCleared: Refuses<typeof endEscalation> = "breach_not_cleared";
 /** No opening goes without the member's reason. */
-// canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
+// canon:wd1f1s — Opening an escalation takes the member's reason in their own words; the system may show what the record holds, and never offers the reason
 // @ts-expect-error `reason` is required
 export const unreasoned: Takes<typeof openEscalation> = { determination: "" };
 

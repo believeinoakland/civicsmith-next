@@ -438,7 +438,7 @@ export type NotToEscalate =
  *  a letter, or a document, removed since; nothing keeps it. That an action or a cure is out of the call's sight is told by
  *  nothing (rule: what is withheld). It weighs nothing. */
 // canon:tnxf4b — The removal of cited material is never silent
-// canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
+// canon:wd1f1s — Opening an escalation takes the member's reason in their own words; the system may show what the record holds, and never offers the reason
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:71w4ha — Whether a matter warrants action, and how urgently, is a member's judgment recorded only in acts and their reasons
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
@@ -458,7 +458,7 @@ export type OpeningFacts = {
 /** Takes a determination, and answers every code by which opening an escalation of it, or declining to, would be
  *  refused, and what the record holds for the reason, `null` where Civicsmith states no breach, or that
  *  is withheld. */
-// canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
+// canon:wd1f1s — Opening an escalation takes the member's reason in their own words; the system may show what the record holds, and never offers the reason
 export const beforeEscalating: Op<
   { readonly determination: string },
   { readonly refusedFor: readonly (NotToEscalate | PositionCode)[]; readonly facts: OpeningFacts | null },
@@ -470,7 +470,7 @@ export const beforeEscalating: Op<
  *  member may, alone. Rung: reasoned. */
 // canon:7bv7sp — An escalation is opened by a member, never the machine, and is refused without a live noncompliant determination
 // canon:s0wwq3 — An escalation pursues one noncompliant determination, and each determined breach keeps its own
-// canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
+// canon:wd1f1s — Opening an escalation takes the member's reason in their own words; the system may show what the record holds, and never offers the reason
 export const openEscalation: Op<
   { readonly determination: string; readonly reason: Reason },
   { readonly escalation: EscalationShown },
@@ -792,7 +792,7 @@ export type ShownNoBreach = {
  *  the parts of the norms pursued, wherever in the line they are read, as the call sees them (`addressedSeen` of
  *  `breachEnded`), with nothing recorded reading as that. Harm recorded for a norm of which there was no breach is settled
  *  first, as measuring zero (`reviseConsequence` of `slice/breach-effects`). And which ending it may have as far as the call
- *  sees, `null` for neither: never both, since `restored` asks for a cure and `no_breach` for none.
+ *  sees, `null` for neither, and while it is stopped: never both, since `restored` asks for a cure and `no_breach` for none.
  *
  *  Norms and consequences are never joined into one, and the page says of each norm what settled it, never that the office
  *  put right one it hadn't broken. Of an escalation that ended it is what settled each norm then, whatever became of that

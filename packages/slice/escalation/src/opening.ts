@@ -4,7 +4,7 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type OffendingItems, shapes } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type ConsequenceShown, consequencesOf } from "@civicsmith/slice-breach-effects";
-import type { DeterminationHeld, DeterminationId } from "@civicsmith/slice-determinations";
+import { type DeterminationHeld, type DeterminationId, noteReadings } from "@civicsmith/slice-determinations";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { actorRefused, keepAct, placeRefused, shownAfter } from "./acts.ts";
@@ -93,7 +93,7 @@ export const beforeEscalating: typeof C.beforeEscalating = look("before_escalati
   args: which,
 });
 /** What the record holds for the reason: ids alone, which weigh nothing. */
-// canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
+// canon:wd1f1s — Opening an escalation takes the member's reason in their own words; the system may show what the record holds, and never offers the reason
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:71w4ha — Whether a matter warrants action, and how urgently, is a member's judgment recorded only in acts and their reasons
 async function openingFacts(state: State, breach: Breach): Promise<C.OpeningFacts | null> {
@@ -169,6 +169,8 @@ export const openEscalation: typeof C.openEscalation = act("open_escalation", PA
 // canon:s0wwq3 — An escalation pursues one noncompliant determination, and each determined breach keeps its own
 export const runOpen: RunOf<typeof C.openEscalation> = async (state, ctx, args) => {
   const done = onBreach(state, ctx, args, (tx, { held, first, reader: { project } }, why) => {
+    // How each rule reads now is what is pursued, though it changes before anything else notes it.
+    noteReadings(state.given.determinations, tx, held.determination);
     const escalation = createBundle(state, tx, ctx, project, held.determination);
     const office = officeReadAs(state.given.organisations, held.act.office);
     const { n } = state.row(sql`SELECT coalesce(max(n), 0) + 1 AS n FROM ${ESCALATION}`) as Row;

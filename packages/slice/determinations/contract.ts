@@ -163,6 +163,7 @@ import type {
   LaidAsked,
   LaidMalformed,
   NormAnswers,
+  NormHeld,
   NormNotInForce,
   NormRead,
   NormStatement,
@@ -1384,12 +1385,14 @@ export const registerBreachEffects: (
   effects: EffectsOfBreach,
 ) => Outcome<true, EffectsRegistered> = beneath.registerBreachEffects;
 
-/** One determination of a line. Of each norm: how it reads now for the project, whatever the determination stands, and
- *  whether it reads or ever read that it was not followed, before its history tells it (`normsHeld`). */
+/** One determination of a line. Of each norm: how it reads now for the project, whatever the determination stands, and how
+ *  it read when it was noted last, by which a change is told that its history doesn't have yet, with what its outcome and its earlier ones
+ *  rest on (`NormHeld`). */
 export type DeterminationInLine = Pick<DeterminationListed, "determination" | "project"> & {
   readonly event: EventId;
   readonly office: EntityId;
-  readonly norms: readonly (Pick<NormShown, "norm" | "portion" | "reads"> & { readonly wasBroken: boolean })[];
+  readonly norms: readonly (Pick<NormShown, "norm" | "portion" | "reads"> &
+    Pick<NormHeld, "noted" | "rests" | "rested">)[];
 };
 /** Takes the handle and a determination, and returns its line, the oldest first (rule: a line), or none for no such.
  *  Internal: it applies no sight. */
@@ -1478,6 +1481,10 @@ export const copiesWithout: (
   compared: ReadonlyMap<string, boolean>,
   sees: (document: string) => boolean,
 ) => readonly string[] = beneath.copiesWithout;
+/** Takes the handle, a transaction and a determination, and has it noted there how each norm of it reads now (`noteNorms`),
+ *  for an act that goes on that. */
+export const noteReadings: (determinations: Determinations, tx: Transaction, determination: DeterminationId) => void =
+  beneath.noteReadings;
 /** Takes the handle, a transaction, a determination and what happened to its harm or its cures, and tells it in the feed
  *  (`determinationsChangedAfter`). */
 export const tellOfBreach: (

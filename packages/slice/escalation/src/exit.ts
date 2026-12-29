@@ -4,8 +4,9 @@ import { type AllAddressed, breachEnded, cureOf } from "@civicsmith/slice-breach
 import type { CureShown, DeterminationHeld } from "@civicsmith/slice-determinations";
 import type * as C from "../contract.ts";
 import { pursuedTold, type Told, toldOf } from "./breach.ts";
+import { mayMove } from "./effects.ts";
 import { documentsSeen, type Reader, type Seen } from "./eyes.ts";
-import { keyOf, type Line, lastOf, type Norm } from "./line.ts";
+import { type HeldNorms, heldNorms, isUnnoted, keyOf, type Line, lastOf, type Norm } from "./line.ts";
 import type { NormEnded } from "./standing.ts";
 import type { State } from "./state.ts";
 
@@ -35,11 +36,12 @@ export function curesSeen(
 /** What the evidence shows of a norm that had read as not followed, and how it came to: every change from the last time it
  *  read so on. */
 // canon:kx7enk — An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
-function noBreachOf({ reads, had }: Norm): C.ShownNoBreach | null {
+function noBreachOf(one: Norm, held: HeldNorms): C.ShownNoBreach | null {
+  const { reads, had } = one;
   const [latest] = had;
   const last = had.findIndex(({ outcome }) => outcome === "not_followed");
   // Until the change is noted it can't be said since when there was none, nor by what.
-  if ((reads !== "followed" && reads !== "asked_nothing") || last < 0 || latest?.outcome === reads) return null;
+  if ((reads !== "followed" && reads !== "asked_nothing") || last < 0 || isUnnoted(one, held)) return null;
   const changes = had.slice(0, last + 1).map(({ outcome, until, moved, by }) => ({ outcome, until, moved, by }));
   return { reads, since: (latest as Norm["had"][number]).until, changes };
 }
@@ -67,12 +69,13 @@ export function exitNow(state: State, one: Seen): ExitNow {
   const ended = breachEnded(state.given.effects, reader.ctx, line[0].determination, [...pursued.values()]);
   const settledBy = new Map(ended?.restored.map((each) => [keyOf(each), each.by]));
   const cures = curesSeen(line, shown);
+  const held = heldNorms(state, line);
   const isUnsettled = lastOf(line).standing.is === "undetermined";
   const norms = [...pursued].map(([key, { norm, portion }]): NormExit => {
     const reading = told.norms.get(key) as Norm;
     const by = settledBy.get(key) ?? null;
     const cured = by === "cure" ? cures.find((each) => each.key === key)?.cure : undefined;
-    const noBreach = by === "determination" ? noBreachOf(reading) : null;
+    const noBreach = by === "determination" ? noBreachOf(reading, held) : null;
     // While the last determination reads undetermined no breach is cleared, of a norm that it leaves out either.
     const isOpen = isUnsettled && reading.reads !== null && reading.reads !== "not_followed";
     return {
@@ -84,7 +87,8 @@ export function exitNow(state: State, one: Seen): ExitNow {
     };
   });
   const consequences = harmTold(ended?.addressedSeen ?? "undetermined", told);
-  const mayEnd = told.isWhole ? endingOf(norms, consequences) : null;
+  // One that is stopped is reopened first.
+  const mayEnd = told.isWhole && mayMove(one.stands.state, "ended") ? endingOf(norms, consequences) : null;
   return { exit: { norms, consequences, mayEnd }, isWhole: told.isWhole };
 }
 

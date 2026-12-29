@@ -94,7 +94,11 @@ export const Cases = casesObject({
     assert.equal((await laid(w, of, "approved_first", noVote)).norm.reads, "undetermined");
     const { norm } = await laid(w, of, "named_in_order", noOrder);
     assert.equal(norm.reads, "not_followed", JSON.stringify(norm.answers.map(({ reads }) => reads)));
-    assert.equal(normsHeld(answersOf(w), [of], null)[0]?.wasBroken, true);
+    const [held] = normsHeld(answersOf(w), [of], null);
+    assert.deepEqual(
+      [held?.wasBroken, held?.noted, held?.rests.includes(paper as never)],
+      [true, ["not_followed"], true],
+    );
   },
 
   // canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it

@@ -240,9 +240,9 @@ function showsOf(state: State, eyes: Eyes, working: Working, withheld: boolean):
     aboutOthers: aboutOthers(state, eyes, working),
   };
 }
-/** The outcomes it had, each but one that rested on a document of which the call isn't told. */
-function hadOf(state: State, eyes: Eyes, pair: Pair) {
-  const all = spellingsOf(state, pair)
+/** The outcomes it had, the newest first, each with every document it rested on or changed by. */
+const eachHad = (state: State, pair: Pair) =>
+  spellingsOf(state, pair)
     .flatMap((one) => state.rows(sql`SELECT * FROM ${HAD} WHERE pair = ${one}`))
     .sort((one, other) => Number(other.n) - Number(one.n))
     .map((row) => {
@@ -259,6 +259,13 @@ function hadOf(state: State, eyes: Eyes, pair: Pair) {
       } as C.OutcomeHad;
       return { had, documents };
     });
+/** Every document that an outcome it had rested on. */
+export const documentsHad = (state: State, pair: Pair): readonly string[] => [
+  ...new Set(eachHad(state, pair).flatMap(({ documents }) => documents)),
+];
+/** The outcomes it had, each but one that rested on a document of which the call isn't told. */
+function hadOf(state: State, eyes: Eyes, pair: Pair) {
+  const all = eachHad(state, pair);
   const told = toldOf(
     state,
     eyes,

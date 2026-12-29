@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { openToTeam } from "@civicsmith/intake-withholding";
 import { endCure } from "@civicsmith/slice-breach-effects";
 import { readDetermination } from "@civicsmith/slice-determinations";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -41,6 +42,7 @@ import {
 } from "./breaches.ts";
 import { escalationsOf, world } from "./world.ts";
 
+const UNTOLD = ["undetermined", "undetermined"];
 const CHANGES: readonly PursuitChange[] = ["suspend", "resume", "stop", "reopen"];
 /** Where each change is legal, and what a member is told of any other. */
 const LEGAL: Readonly<Record<EscalationState, readonly PursuitChange[]>> = {
@@ -254,7 +256,10 @@ export const Cases = casesObject({
     await harmless(w, last, one.norm);
     const read = (await w.done("ann", readEscalation, { escalation: at.escalation })).escalation;
     assert.deepEqual([read.exit.norms.length, read.exit.consequences, read.exit.mayEnd], [1, "addressed", "restored"]);
-    await ended(w, read, "restored");
+    // Nothing ends one that is stopped, so no ending is shown for it.
+    const stopped = await changed(w, read, "stop");
+    assert.equal(stopped.exit.mayEnd, null);
+    await ended(w, await changed(w, stopped, "reopen"), "restored");
   },
 
   // canon:m3nb22 — A count is a disclosure
@@ -353,11 +358,32 @@ export const Cases = casesObject({
     // The contract counts here no more, and nothing noted it yet.
     await limit(w, String(over?.laid[0]?.documents[0]?.document), [DUES]);
     const now = (await w.done("ann", readEscalation, { escalation })).escalation;
-    assert.deepEqual(
-      [now.pursues.length, now.exit.norms.map((norm) => norm.now)],
-      [2, ["undetermined", "undetermined"]],
-    );
+    assert.deepEqual([now.pursues.length, now.exit.norms.map((norm) => norm.now)], [2, UNTOLD]);
     assert.equal(await w.refused("ann", endEscalation, ending(now, "no_breach")), "breach_not_cleared");
     assert.equal(await w.refused("ann", endEscalation, ending(now, "restored")), "compliance_not_restored");
   },
+
+  // canon:s0wwq3 — An escalation pursues one noncompliant determination, and each determined breach keeps its own
+  // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
+  "a rule broken, undetermined and broken again as one is opened is pursued still, whatever it reads before that is noted":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await breach(w);
+      const { determination } = one;
+      const { norms } = (await w.done("ann", readDetermination, { determination })).determination;
+      const over = norms[0]?.answers.find(({ question }) => question === "over_limit");
+      // Both rules turn on the contract, which for a while counted here no more; nothing noted that it does again.
+      const document = String(over?.laid[0]?.documents[0]?.document);
+      await limit(w, document, [DUES]);
+      await w.pass(DAY);
+      await w.done("ann", openToTeam, { documents: [document], reason: "It is no secret." });
+      const { escalation, pursues } = await open(w, determination);
+      assert.equal(pursues.length, 2);
+      await limit(w, document, [DUES]);
+      const read = async () => (await w.done("ann", readEscalation, { escalation })).escalation;
+      const now = await read();
+      assert.deepEqual([now.pursues, now.exit.norms.map((norm) => norm.now)], [pursues, UNTOLD]);
+      await w.pass(DAY);
+      assert.deepEqual((await read()).pursues, pursues);
+    },
 });

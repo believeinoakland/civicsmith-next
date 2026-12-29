@@ -48,25 +48,29 @@ export const showsOf = ({ shows }: Norm): Norm["reads"] => ("by" in shows ? show
  *  all of them. */
 export const normsOf = (line: readonly (DeterminationHeld | null)[]): ReadonlyMap<string, Norm> =>
   new Map(line.flatMap((one) => one?.norms.map((norm) => [keyOf(norm), norm] as const) ?? []));
-/** Whether a norm's history doesn't tell yet of the last change of what it reads, which waits to be noted (`had` of
- *  `slice/norm-answers`): it had read as not followed and no entry says so, or the newest entry is what it reads now. */
-export const isUnnoted = (one: Norm, wasBroken: boolean): boolean =>
-  wasBroken && (!one.had.some(({ outcome }) => outcome === "not_followed") || one.had[0]?.outcome === showsOf(one));
-/** The norms pursued along a line since an escalation of it was opened (rule: the norms pursued), by their key. One that
- *  had read as not followed only before that is none. That one had read so is known before its history tells it
- *  (`wasBroken`), and then it is pursued. */
-export function normsPursued(state: State, line: Line, opened: Instant): ReadonlyMap<string, Named> {
-  const from = Date.parse(opened);
-  const broken = new Set(
+type InLine = ReturnType<typeof determinationLine>[number]["norms"][number];
+/** Each norm of a line for the project, whoever asks, by its key: what it was noted as last, and what it rests on. */
+export type HeldNorms = ReadonlyMap<string, InLine>;
+export const heldNorms = (state: State, line: Line): HeldNorms =>
+  new Map(
     determinationLine(state.given.determinations, line[0].determination, state.within ?? undefined).flatMap(
-      ({ norms }) => norms.filter(({ wasBroken }) => wasBroken).map(keyOf),
+      ({ norms }) => norms.map((one) => [keyOf(one), one] as const),
     ),
   );
+/** Whether a norm's history doesn't tell yet of the last change of what it reads, which waits to be noted. */
+export const isUnnoted = (one: Norm, held: HeldNorms): boolean =>
+  held.get(keyOf(one))?.noted.some((reads) => reads !== showsOf(one)) === true;
+/** The norms pursued along a line since an escalation of it was opened (rule: the norms pursued), by their key. One that
+ *  had read as not followed only before that is none. One noted last as read so did until its change, which its history
+ *  tells once that is noted. */
+export function normsPursued(state: State, line: Line, opened: Instant): ReadonlyMap<string, Named> {
+  const from = Date.parse(opened);
+  const held = heldNorms(state, line);
   return keyed(
     [...normsOf(line).values()].filter(
       (one) =>
         showsOf(one) === "not_followed" ||
-        isUnnoted(one, broken.has(keyOf(one))) ||
+        held.get(keyOf(one))?.noted.includes("not_followed") === true ||
         one.had.some(({ outcome, until }) => outcome === "not_followed" && Date.parse(until) >= from),
     ),
   );
