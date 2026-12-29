@@ -167,13 +167,36 @@ export type BoundBy = { readonly norm: NormId; readonly on: string | null; reado
 const groundsIn = (basis: readonly BindingBasis[]): readonly BindingBasis[] =>
   basis.flatMap((one) => ("incorporatedBy" in one ? [one, ...groundsIn(one.incorporatedBy.restsOn ?? [])] : [one]));
 
+/** The facts and the lines that grounds name. What a kind of ground rests on is said here for each of them, and one that
+ *  isn't known is refused: passed over, a paper's words would be shown to who may not see it. */
+function namedIn(basis: readonly BindingBasis[]): { readonly facts: Set<string>; readonly lines: ReadonlySet<string> } {
+  const facts = new Set<string>();
+  const lines = new Set<string>();
+  for (const one of basis) {
+    if ("adoption" in one) facts.add(one.adoption);
+    else if ("imposition" in one) facts.add(one.imposition);
+    else if ("reliance" in one) facts.add(one.reliance);
+    else if ("partOf" in one) {
+      for (const line of one.partOf.lines) lines.add(line);
+      if ("adoption" in one.partOf.by) facts.add(one.partOf.by.adoption);
+    } else if ("outside" in one) {
+      for (const line of one.outside.lines) lines.add(line);
+      facts.add(one.outside.fact);
+    } else if (!("issued" in one || "incorporatedBy" in one || "benchmark" in one || "kindDefault" in one))
+      throw new TypeError(`analysis: a binding rests on what is not known here (${Object.keys(one satisfies never)})`);
+  }
+  return { facts, lines };
+}
+
 /** What the core's answer whether a norm binds a body rests on: that the norm was in force; each norm that incorporates
  *  it, that it was in force, and what makes it bind in turn; each adoption, by the passage that states it, its act and
- *  the days its events give; and each imposition, by its passage and that the law that imposes it was in force. What
+ *  the days its events give; each imposition, by its passage and that the law that imposes it was in force; each
+ *  reliance, by its passage and the decision; each line by which the body is part of another, by the document it was read
+ *  in and the events that bound it; and each record of an office as outside, by its passage. What
  *  puts nothing in force (the kind's default, a member's declaration of a benchmark) is told to whoever sees the
  *  norm. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export async function bindingRests(
@@ -192,9 +215,13 @@ export async function bindingRests(
     for (const { id, cites } of must(relationsAt(state.norms, ctx, one, "referential"), "a norm's relations"))
       if (incorporating.some(({ relation }) => relation === id)) stated.by(cites.document);
   }
-  const facts = new Set<string>(
-    basis.flatMap((one) => ("adoption" in one ? [one.adoption] : "imposition" in one ? [one.imposition] : [])),
-  );
+  const { facts, lines } = namedIn(basis);
+  for (const line of lines) {
+    const seenBy = state.lineSeenBy(line as Id<string>);
+    if (seenBy === null) throw new TypeError("analysis: a binding rests on a line that nothing tells of");
+    for (const document of seenBy.documents) stated.by(document);
+    for (const event of seenBy.events) stated.happened(event);
+  }
   if (facts.size === 0) return stated.all();
   for (const one of norms) {
     const whom = must(await call(state.ops, ctx, whomItBinds, { norm: one }), "whom a norm binds");
@@ -210,6 +237,12 @@ export async function bindingRests(
       stated.by(cites.document);
       stated.inForce(by.norm, on);
     }
+    for (const { id, decision, cites } of whom.reliances) {
+      if (!facts.delete(id)) continue;
+      stated.by(cites.document);
+      stated.happened(decision);
+    }
+    for (const { id, cites } of whom.outside) if (facts.delete(id)) stated.by(cites.document);
   }
   if (facts.size > 0) throw new TypeError("analysis: a binding rests on a fact no norm of it holds");
   return stated.all();
