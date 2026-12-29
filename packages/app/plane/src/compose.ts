@@ -3212,6 +3212,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     /** What a passage of a letter sent is taken out by, and the context that sees the whole record. */
     withholding,
     whole: common.whole,
+    /** Whom the norms bind, by which a case walks up from an office through the reader given it here. */
+    bindings,
     counted: attemptCounter(credentials.root),
     strangers: new Strangers(clock),
     /** Called as each request and each firing begins. */

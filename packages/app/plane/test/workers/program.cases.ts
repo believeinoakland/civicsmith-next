@@ -5,6 +5,7 @@ import { removePassage } from "@civicsmith/intake-withholding";
 import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { readingsUnready, sourcesUnready } from "@civicsmith/slice-export";
 import { RESTORE_PACKAGE, restoreUnready } from "@civicsmith/slice-restore";
+import { bodiesAbove } from "@civicsmith/substrate-norm-binding";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { FILE_KINDS, type FileAskedOf, type Installed, PATHS } from "../../contract.ts";
 import { compose } from "../../src/compose.ts";
@@ -563,6 +564,50 @@ export const Cases = casesObject({
     const gone = await removePassage(withholding, whole(), going as never);
     assert.equal(gone.ok ? gone.value.removed : gone.code, "now");
   },
+
+  // canon:bze10j — That an office is part of a body on a day is shown by the record, on that day or on both sides of it
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  "an office is part of a city between the days of two lists, one of them read of an office since corrected to it":
+    async (state, env) => {
+      const { store, does, bring } = await member(state, env);
+      const entity = async (kind: string, label: string) =>
+        (await does<{ entity: string }>("create_entity", { kind, label, aliases: [] })).entity;
+      const [port, former, city] = [
+        await entity("office", "Port of Ellery"),
+        await entity("office", "Ellery port office"),
+        await entity("body", "Port Ellery"),
+      ];
+      const line = async (from: string, basis: object) =>
+        (
+          await does<{ line: string }>("record_line", {
+            ...{ kind: "part_of", from, to: city, role: null, capacity: null, title: null },
+            ...{ valid: { valid: { from: null, to: null } }, basis },
+          })
+        ).line;
+      const listed = async (office: string, day: string) => {
+        const { document, isRead } = await bring(`${day}.txt`, `Departments of the city, issued ${day}: the port.\n`);
+        for (let fired = 0; fired < 100 && !(await isRead()); fired += 1) {
+          await store.alarm();
+          await passes(100);
+        }
+        const passage = { document, extent: { kind: "document", ref: "the whole document" } };
+        await does("ask_for_date", { passage, kind: "issued", value: day, method: "read" });
+        return line(office, { passage });
+      };
+      const lists = [await listed(former, "2018-06-01"), await listed(port, "2022-06-01")];
+      const told = await line(port, { testimony: { author: "fay", statement: "The port is a city department." } });
+      await does("correct_office", { office: former, to: port });
+
+      // No screen asks this yet, so it is asked of the program started over what the member did.
+      const { bindings, whole, admitWhole } = await compose(state.storage, settings(env), RELEASE);
+      await admitWhole();
+      const above = (date: string) => {
+        const said = bodiesAbove(bindings, whole(), { body: port as never, date });
+        return said.ok ? said.value.above.map(({ body, part, lines }) => [body, part, [...lines].sort()]) : said.code;
+      };
+      assert.deepEqual(above("2020-06-01"), [[city, "yes", [...lists].sort()]]);
+      assert.deepEqual(above("2023-06-01"), [[city, "not_known", [...lists, told].sort()]]);
+    },
 
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
   // canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
