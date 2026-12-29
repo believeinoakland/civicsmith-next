@@ -167,6 +167,46 @@ export const oaklandAlameda: Profile = {
         },
       ],
     },
+    // The numbers of the city's purchase orders and of the county's contracts, one form for each series of
+    // `standard_sources` below, whose word says which series a number is of: a bare number is of none.
+    // canon:4f0xx6 — Recording a contract: its entity, its parties' lines, its events and its amounts
+    contract: {
+      label: "contract or purchase order number",
+      forms: [
+        {
+          form: "po",
+          pattern: { re: R`^[CS]?PO\s?#?\s?((?:19|20)\d{8})$`, flags: "i" },
+          normal: ["PO ", { group: 1 }],
+          clean: { spaces: "collapse" },
+          basis:
+            "2026-12-21 https://cao-94612.s3.amazonaws.com/documents/FY-2020-21-CAO-Contract-Authority-Report.pdf; 2026-12-21 https://cao-94612.s3.amazonaws.com/documents/FY-19-20-CAO-Contract-Authority-Report-with-Attachment.pdf",
+        },
+        {
+          form: "socsa",
+          pattern: { re: R`^SOCSA-(\d{4,6})$`, flags: "i" },
+          normal: ["SOCSA-", { group: 1 }],
+          clean: { spaces: "collapse" },
+          basis:
+            "2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2008.pdf; 2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2009.pdf; 2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2014.pdf",
+        },
+        {
+          form: "phsvc",
+          pattern: { re: R`^PHSVC-(\d{4})$`, flags: "i" },
+          normal: ["PHSVC-", { group: 1 }],
+          clean: { spaces: "collapse" },
+          basis:
+            "2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2005.pdf; 2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2008.pdf; 2026-12-21 https://www.oaklandca.gov/files/assets/city/v/1/finance/documents/sar/sar-2010.pdf",
+        },
+        {
+          form: "procurement",
+          pattern: { re: R`^Procurement Contract (?:No\.|#:) ?(\d{5})$`, flags: "i" },
+          normal: ["Procurement Contract No. ", { group: 1 }],
+          clean: { spaces: "collapse" },
+          basis:
+            "2026-12-21 https://agendadocsearch.acgov.org/api/documents/b9784c3c-80ad-cf3d-8d52-a2390fe00000; 2026-12-21 https://agendadocsearch.acgov.org/api/documents/00254f40-d98f-cee3-8c3c-a237dc800001; 2026-12-21 https://agendadocsearch.acgov.org/api/documents/90886359-2c3e-cfc5-9237-a23d4f300000; 2026-12-21 https://agendadocsearch.acgov.org/api/documents/a579f858-30c1-c981-857d-a20f68100000",
+        },
+      ],
+    },
     fund: {
       label: "fund code",
       forms: [

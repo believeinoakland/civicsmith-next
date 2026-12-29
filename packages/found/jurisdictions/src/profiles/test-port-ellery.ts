@@ -121,6 +121,18 @@ export const portEllery: Profile = {
         },
       ],
     },
+    contract: {
+      label: "contract number",
+      forms: [
+        {
+          form: "####-##",
+          pattern: { re: R`^(?:Port Ellery )?(?:Contract )?(?:No\.? ?)?(\d{4}-\d{2,4})$`, flags: "i" },
+          normal: [{ group: 1 }],
+          clean: { spaces: "collapse" },
+          basis: "TEST",
+        },
+      ],
+    },
     proceeding: {
       label: "court file number",
       forms: [

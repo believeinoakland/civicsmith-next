@@ -14,6 +14,7 @@ import type {
   AttestedBy,
   DatedFactId,
   Event,
+  EventDetails,
   EventId,
   EventKind,
   EventOffs,
@@ -730,6 +731,40 @@ export function concernsSeen(state: TimeState, ctx: CallContext, id: EventId): r
     .filter((row) => attestationSeen(state, ctx, row))
     .map((row) => text(row.target));
   return [...new Set(targets)];
+}
+
+/** What an event concerns and the larger events it is said to be within, each with the attestations that state it, as the
+ *  call may see them; the larger events in the order in which they are read, the first being the one `withinSeen` gives. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function detailsSeen(state: TimeState, ctx: CallContext, id: EventId): EventDetails {
+  const concerns = state
+    .rows(
+      sql`SELECT c.target AS what, a.id AS attestation, a.form, a.passage, f.document AS fact_document, a.made_at FROM ${CONCERN} c JOIN ${ATTESTATION} a ON a.id = c.attestation LEFT JOIN ${DATED_FACT} f ON f.id = a.dated_fact WHERE c.event = ${id} ORDER BY c.target, a.seq`,
+    )
+    .filter((row) => attestationSeen(state, ctx, row));
+  const saying = new Map(
+    state
+      .rows(
+        sql`SELECT a.seq, a.id FROM ${ATTESTATION} a WHERE a.id IN (SELECT attestation FROM ${WITHIN} WHERE event = ${id} UNION SELECT attestation FROM ${RELATION} WHERE from_event = ${id} AND kind = 'within')`,
+      )
+      .map((row) => [Number(row.seq), text(row.id) as AttestationId] as const),
+  );
+  const within = (upwardFrom(state, ctx, id, null).get(id) ?? []).flatMap(({ larger, by }) => {
+    const attestation = saying.get(by);
+    return attestation === undefined ? [] : [{ what: larger, attestation }];
+  });
+  const stated = concerns.map((row) => ({
+    what: text(row.what) as Id<string>,
+    attestation: text(row.attestation) as AttestationId,
+  }));
+  return { concerns: byWhat(stated), within: byWhat(within) };
+}
+/** Each thing once, in the order given, with every attestation that states it. */
+function byWhat<T extends string>(all: readonly { readonly what: T; readonly attestation: AttestationId }[]) {
+  const found = new Map<T, AttestationId[]>();
+  for (const { what, attestation } of all) found.set(what, [...(found.get(what) ?? []), attestation]);
+  return [...found].map(([what, by]) => ({ what, by }));
 }
 
 /** A statement of an event's status or where: its value, as JSON; the attestation stating it; and, for a status that

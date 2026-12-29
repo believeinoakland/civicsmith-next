@@ -1,8 +1,7 @@
 // The contract of `substrate/time`: the time and events dimension. It holds the dates documents state (dated facts)
 // apart from the happenings they attest (events), with their attestations, participants and cited relations; derives
 // sequence, a happening's "when" and timelines on read; and holds what the assistant proposes of them until a member
-// decides. What is due, expected or late is `substrate/calendar`'s, which reads events here. Day computations are
-// `found/civil-time`'s. It reads what higher packages and slices know only through the slots below. All it holds is
+// decides. What is due, expected or late is `substrate/calendar`'s, which reads events here. It reads what higher packages and slices know only through the slots below. All it holds is
 // team-wide, in the meaning scope.
 
 import type { DateTime } from "@civicsmith/found-civil-time";
@@ -110,6 +109,7 @@ import {
   EVENTS_CONCERNING_MAX as EVENTS_CONCERNING_MAXImpl,
   eventAttestedOnce as eventAttestedOnceImpl,
   eventDateHeld as eventDateHeldImpl,
+  eventDetails as eventDetailsImpl,
   eventDocuments as eventDocumentsImpl,
   eventGrade as eventGradeImpl,
   eventIdsConcerning as eventIdsConcerningImpl,
@@ -121,6 +121,7 @@ import {
   eventPutOffFrom as eventPutOffFromImpl,
   eventsConcerning as eventsConcerningImpl,
   eventsListed as eventsListedImpl,
+  eventsOfDays as eventsOfDaysImpl,
   eventsRemoved as eventsRemovedImpl,
   limitedTo as limitedToImpl,
   noHypothesisCited as noHypothesisCitedImpl,
@@ -872,15 +873,13 @@ export type CascadeLimit = "other_scope";
  *  every moved event and corrected participant is answered `other_scope`, and each cascade is kept in the record's feed
  *  of cascades (`kernel/record`'s `cascadesSetOff`), which the owners of what other scopes hold replay there.
  *
- *  An event's date moves where somebody read a day as its when and now reads another or none, and where what it gives to
- *  what is dated by it (`dateGiven`) is another than it was for whoever reads it: it is canceled or put off, or stands
- *  again, or is given a first day. It moves for all, or only for those who see the attestations that tell it. Whichever
- *  act moves it sets the cascade off once over the event, in the act's own transaction, and once over each event absorbed
- *  into it, whose id gives its date; one that moves it for nobody, as a status stated again, sets off none. An act's
- *  answer tells of a date only where it moved by what the caller may see: where an attestation hidden from them alone
- *  makes it one that moved, the cascade is set off all the same, and the answer holds nothing of it. Who could see a
- *  document that was purged is not known afterward, so a purge moves a date where it would for somebody who saw any of
- *  the documents purged, and not the others. */
+ *  An event's date moves where what somebody read as its when, or what it gives to what is dated by it (`dateGiven`), is
+ *  another now, or none: it is canceled or put off, or stands again, or is given a first day; for all, or only for those
+ *  who see the attestations that tell it. Whichever act moves it sets the cascade off in its own transaction, once over
+ *  the event and once over each absorbed into it, whose id gives its date; one that moves it for nobody sets off none. An
+ *  act's answer tells of a date only where it moved by what the caller may see: where an attestation hidden from them
+ *  alone moved it, the cascade is set off all the same, and the answer holds nothing of it. Who could see a document that
+ *  was purged is not known afterward, so a purge moves a date where it would for somebody who saw any of them. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
@@ -1051,31 +1050,30 @@ export type FollowsUnreadable = "follows_unreadable";
  *  publishes, each with the source's own identifier (`{ system, key, kind, date, status, where, within, participants
  *  }`: the identifier, the event's kind, the date the row states or `null`, its status, the words of where, the key of
  *  the row of the larger event, and each participant's entity, role and vote), and writes the events they state,
- *  attested by those rows, each concerning the body; a row dated outside the period is refused as not followed; a row
- *  already imported is matched by its identifier, and where the event's date moves (`CascadeReach`), by the day or the
- *  status the row states now, the cascade is set off over the event's direct dependents. A date the row writes
- *  plainly, with no zone of its own, has not moved where only the team's zone changed since it was last read plainly:
- *  the event is read in the new zone, and nothing is set off. Where the row now states another place, that one takes
- *  the place of the one it stated before and is the latest stated; one that states no place says nothing against the
- *  one held, and a place a member stated is never taken away. Where it now states another vote of somebody whose vote
- *  it stated before, or another mover or seconder than the one it stated, that participant is corrected forward:
- *  another takes its place, the one before is kept as replaced with when and why, and the cascade is set off as
- *  `correctParticipant` sets it off; whom a member resolved the participant to stays, but where the row names somebody
- *  else. Of two votes it once stated of one person, the one it no longer states gives way likewise to the other. A
- *  participant or a vote the row no longer states stays, since a row may be read in part. It answers the events
- *  written, those whose when is another day than it was or none, by what the call may see, those of whom a participant
- *  was corrected, and what the cascade reached and could not reach.
+ *  attested by those rows, each concerning the body; a row dated outside the period is refused as not followed. A row
+ *  already imported is matched by its identifier, and what it states now is taken over:
  *
- *  `mark` is an opaque text of the caller's own, of at most 200 characters, one for each handing on of one set of rows;
- *  left out or `null`, there is none. Each row given under a mark is kept with it, and what was done for it, in
- *  the same transaction. So a caller that was stopped before it kept the answer gives the same rows again under the same mark,
- *  and is answered also what was done for them under it before, each event once in each list, by the event that the row
- *  attests now, where events were merged or split since. A row given under the mark before, and that states the
- *  same, brings nothing in again, whatever another import did since: at most its event is set within the larger one it
- *  states, where that one was not held before; `cascade` tells of this call alone. What was done under another mark, or none, is not told. No read tells a mark.
+ *  - Where the day or the status it states moves the event's date (`CascadeReach`), the cascade is set off over the
+ *    event's direct dependents. A date written plainly, with no zone of its own, has not moved where only the team's zone
+ *    changed since: the event is read in the new zone, and nothing is set off.
+ *  - Another place takes the place of the one it stated and is the latest stated; a row that states none leaves
+ *    the one held, and a place a member stated is never taken away.
+ *  - Another vote of somebody, or another mover or seconder, corrects that participant forward, with the cascade, as
+ *    `correctParticipant` does; whom a member resolved the participant to stays, unless the row names somebody else. Of two
+ *    votes it once stated of one person, the one it no longer states gives way likewise. A participant or a vote the row
+ *    no longer states stays: a row may be read in part.
  *
- *  The only way the machine writes an event by itself. It carries no rung, on the ground
- *  of machinery. */
+ *  It answers the events written, those whose day is another or none by what the call may see, those of whom a
+ *  participant was corrected, and what the cascade reached and could not reach.
+ *
+ *  `mark` is an opaque text of the caller's own, of at most 200 characters, one for each handing on of one set of rows, or
+ *  `null`. What was done for each row given under a mark is kept with it in the same transaction. So a caller that was
+ *  stopped before it kept the answer gives the same rows again under it, and is answered also what was done for them
+ *  before, each event once in each list, by the event the row attests now. A row that then states the same brings
+ *  nothing in again: at most its event is set within the larger one it states, where that one was not held before;
+ *  `cascade` tells of this call alone. No answer or read tells of another mark.
+ *
+ *  The only way the machine writes an event by itself. No rung: machinery. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
@@ -1240,15 +1238,14 @@ export const timeline: Op<
  *  read there, so that it is never taken for one that names none. `dateGiven` takes it.
  *
  *  `putOffFrom` is each day it was put off from, once, the earliest first, by every status that such an attestation
- *  states and that puts it off (`postponed`, `rescheduled`), not by the latest alone: an event moved twice tells both old
- *  days, and one canceled after it was moved the old day still. The day it gives now (`dateGiven`) isn't among them where
- *  its dates settle that it is the same: that both lie on one local day of the team's zone, or of a zone that either is
- *  written in. For a reader that names the zones it counts days in (`teamTime`, `eventPutOffFrom`), an old day is another
- *  day, too, where it lies on one local day of a zone named and the date beside it isn't settled to lie on that one: so
- *  a meeting moved from the morning to the evening tells its old day where those are two days in such a zone. An event is moved by such a status alone, so an attestation that states another day tells none; and a day
- *  that only a limited document gives isn't told, nor that there is one. A `rescheduled` whose attestation neither
- *  states a day nor gave the one the event held leaves open whether it was moved from that day or to it, as where a member
- *  had the new day govern first: then the day that what was attested before gives is told beside that one. */
+ *  states and that puts it off (`postponed`, `rescheduled`), not by the latest alone: one moved twice, or canceled after
+ *  it was moved, tells each old day still. The day it gives now (`dateGiven`) isn't among them where its dates settle
+ *  that it is the same: that both lie on one local day of the team's zone, or of a zone that either is written in. For a
+ *  reader that names the zones it counts days in (`teamTime`, `eventPutOffFrom`), an old day is another day, too, where
+ *  the two aren't settled to lie on one local day of a zone named, as for a meeting moved from the morning to the evening.
+ *  An attestation that states another day without such a status tells none, nor is a day told that only a limited document
+ *  gives, nor that there is one. Where a `rescheduled` neither states a day nor gave the one held, it is open whether the
+ *  event was moved from that day or to it: then the day given before is told beside it. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:m3nb22 — A count is a disclosure
 export type TeamEvent = Pick<Event, "id" | "status" | "putOff" | "when" | "concerns"> & {
@@ -1367,14 +1364,12 @@ export type DocumentDated = { readonly document: DocumentId; readonly byMember: 
 /** Takes the handle, the call's context and the ids of the documents to be compared, and answers, whatever the call's
  *  class, how any two of them stand: whether the first is the earlier or the later by the dates they state of
  *  themselves, or `undetermined`, as is any pair with one that wasn't given. What counts is when a document was made or
- *  given out: the dates adopted, signed, entered, issued, published and edited, but for one marked stale. Like is
- *  compared with like: one is the later only where they state at least one such kind both, and in every kind they both
- *  state, each of its dates is wholly after each of the other's. Any other two are `undetermined`, one that the call may
- *  not see being as one that states no date. A member's date (`DocumentDated`) counts only while the document, as the
- *  call sees it, states none of those kinds unmarked; being of no kind, it is set beside each such date of the other, or
- *  beside the other's own member's date. When a document was captured never counts. The dates are read once, as they
- *  stand at this call, so what it answers with is asked in the same turn and never kept. Read by the packages that hold
- *  states of the same data. */
+ *  given out: the dates adopted, signed, entered, issued, published and edited, but for one marked stale; never when it
+ *  was captured. One is the later only where both state at least one such kind, and in every kind they both state each
+ *  of its dates is wholly after each of the other's; one that the call may not see is as one that states no date. A
+ *  member's date (`DocumentDated`) counts only while the document, as the call sees it, states none of those kinds
+ *  unmarked, and is set beside each such date of the other, or beside the other's own member's date. The dates are read
+ *  once, as they stand at this call, so what it answers with is asked in the same turn and never kept. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 // canon:25jh66 — Comparison is three-valued: before, after or undetermined
 // canon:rw0sg1 — Nothing in a dimension may slow members' everyday reads and acts
@@ -1415,6 +1410,24 @@ export const eventsListed: (
  *  see it, which are not told apart. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const eventListed: (time: Time, ctx: CallContext, id: Id<string>) => Event | null = eventListedImpl;
+
+/** What an event concerns, and the larger events it is said to be within (the first is `Event.within`), each once, with
+ *  the attestations that state it. */
+export type EventDetails = {
+  readonly concerns: readonly { readonly what: Id<string>; readonly by: readonly AttestationId[] }[];
+  readonly within: readonly { readonly what: EventId; readonly by: readonly AttestationId[] }[];
+};
+/** An event's details by the attestations the call may see; `null` where `eventListed` answers `null`. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export const eventDetails: (time: Time, ctx: CallContext, id: Id<string>) => EventDetails | null = eventDetailsImpl;
+/** As `eventsConcerning`, of every event of the kinds, whatever it is linked to. */
+export const eventsOfDays: (
+  time: Time,
+  ctx: CallContext,
+  kinds: readonly EventKind[],
+  window: { readonly from: string; readonly to: string },
+  limit: number,
+) => Outcome<EventsConcerning, ArgumentsMalformed | DateMalformed> = eventsOfDaysImpl;
 
 /** Who could see a thing when it was read: for each document it rests on that was limited, the projects that one was
  *  limited to; none where every member could see it. For a package that keeps it, and shown to nobody. */
