@@ -19,7 +19,7 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { lookForSource, lookForWhom, NOWHERE } from "./choosing.ts";
+import { lookForLaw, lookForSource, lookForWhom, NOWHERE } from "./choosing.ts";
 import { askPlaces } from "./from-places.ts";
 import { askOrigins, originSaid } from "./office-origins.ts";
 import { OPS } from "./ops.ts";
@@ -48,6 +48,7 @@ import { followOn } from "./person-follow.ts";
 import { askGraph, connectionsOn } from "./person-graph.ts";
 import { linesOn } from "./person-lines.ts";
 import { keepsKey, ORIGINS, officesIn, officesOn, whoKey } from "./person-offices.ts";
+import { askOutside, outsideOn } from "./person-outside.ts";
 import type {
   LinesRead,
   Memory,
@@ -62,6 +63,7 @@ import type {
 import { CANDIDATES, passagesOf, sameOn } from "./person-same.ts";
 import { heldKey, refsKey, saysOn } from "./person-says.ts";
 import { addStatement, kindsFor } from "./person-stating.ts";
+import { BODIES } from "./standard-page.ts";
 
 /** How many stand on a page of each list. Each document one names is asked for by itself, for its name. */
 const LINES = 50;
@@ -178,6 +180,7 @@ function askMore(
     graph: askGraph(id, memory, now),
     removedLines: look(OPS.linesRemovedOf, { entity: id, after: after(memory.turned.removedLines), limit: REMOVED }),
     ...((sort === "office" || sort === "organization") && { places: askPlaces() }),
+    ...(BODIES.includes(kind) && { outside: askOutside(id) }),
     ...(sort === "office" && { origins: askOrigins([id]) }),
     ...(who !== null && { who }),
     ...(sort === "person" && {
@@ -209,8 +212,8 @@ function askMore(
   };
 }
 
-const SOURCES: readonly SourceKey[] = ["state", "tie", "claim-a", "claim-b"];
-const WHOM: readonly WhomKey[] = ["state", "tie", "claim"];
+const SOURCES: readonly SourceKey[] = ["state", "tie", "claim-a", "claim-b", "outside"];
+const WHOM: readonly WhomKey[] = ["state", "tie", "claim", "outside"];
 
 /** Who they are today, and in how many documents they are named. */
 function underTheName({ entity, more }: Part): ViewPart {
@@ -264,8 +267,11 @@ export const person: Screen<Reads, Memory> = {
       removedLines: [],
       removedFacts: [],
     },
-    source: { state: NOWHERE, tie: NOWHERE, "claim-a": NOWHERE, "claim-b": NOWHERE },
-    whom: { state: NOWHERE, tie: NOWHERE, claim: NOWHERE },
+    source: { state: NOWHERE, tie: NOWHERE, "claim-a": NOWHERE, "claim-b": NOWHERE, outside: NOWHERE },
+    whom: { state: NOWHERE, tie: NOWHERE, claim: NOWHERE, outside: NOWHERE },
+    law: NOWHERE,
+    outsideOf: "",
+    outsideKinds: "",
     stating: "",
     statedBy: "",
     claimBasis: "",
@@ -273,7 +279,7 @@ export const person: Screen<Reads, Memory> = {
     removing: "",
     removed: "",
     stated: "",
-    made: { state: 0, tie: 0, claim: 0, alias: 0, body: 0, register: 0, remove: 0 },
+    made: { state: 0, tie: 0, claim: 0, alias: 0, body: 0, register: 0, remove: 0, outside: 0 },
     unmatched: [],
     elsewhere: [],
     comparing: false,
@@ -294,6 +300,7 @@ export const person: Screen<Reads, Memory> = {
           ({ entity }) => ({ entities: entity === null ? [] : [entity] }),
         ),
       }),
+    ...(memory.law.words !== "" && memory.law.chosen === null && { law: lookForLaw(memory.law.words) }),
     ...(memory.elsewhere.length > 0 && {
       elsewhere: look(OPS.labelsOf, { ids: [...new Set(memory.elsewhere.map(({ entity }) => entity))] }),
     }),
@@ -337,6 +344,7 @@ export const person: Screen<Reads, Memory> = {
       connectionsOn(part),
       waysOn(part),
       officesOn(part),
+      outsideOn(part),
       linesOn(part, together(factsOn(part), addStatement(part), followOn(part))),
       eventsOn(part),
       saysOn(part),

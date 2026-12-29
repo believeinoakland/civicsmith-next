@@ -19,7 +19,6 @@ import {
   link,
   look,
   machineWork,
-  moment,
   type Phrase,
   paragraph,
   press,
@@ -33,7 +32,6 @@ import {
   state,
   strong,
   subsection,
-  taken,
   together,
   undetermined,
   type View,
@@ -74,7 +72,6 @@ import {
   removedSaid,
   standardAt,
   type Turned,
-  timelineOf,
   wordFor,
   wordsSaid,
 } from "./parts.ts";
@@ -91,25 +88,35 @@ import {
   takingUp,
   takingUpOpen,
 } from "./standard-forms.ts";
+import { apartFrom } from "./standard-outside.ts";
 import {
+  askNorm,
+  asWithdrawal,
   BEGUN,
+  type Bundled,
   type Cited,
+  citations,
+  citedIn,
+  eventNamed,
   isKind,
   issuerSaid,
   KINDS,
   type LawKey,
   type Memory,
+  normIn,
+  provision,
   type Reads,
   type Relations,
+  recordedBy,
   type SourceKey,
   type StandardView,
   sent,
   type WhomKey,
 } from "./standard-page.ts";
-import { askEventsOf, eventSaid } from "./timeline-page.ts";
+import { askEventsOf } from "./timeline-page.ts";
 
-const SOURCES: readonly SourceKey[] = ["through", "adopt", "impose", "relate", "declare"];
-const WHOM: readonly WhomKey[] = ["adopt", "impose", "benchmark", "issuer", "proceeding"];
+const SOURCES: readonly SourceKey[] = ["through", "adopt", "impose", "relate", "declare", "rely", "outside"];
+const WHOM: readonly WhomKey[] = ["adopt", "impose", "benchmark", "issuer", "proceeding", "rely", "outside"];
 const LAW_KEYS: readonly LawKey[] = ["adopt", "impose", "relate", "supersedes"];
 const LISTED = 50;
 const RELATED = 100;
@@ -119,11 +126,10 @@ const REQUIRED = 12;
 
 // ---- what is asked ----
 
-const askNorm = (norm: string): Ask<NormRead> => look(OPS.readNorm, { norm });
 /** What a rule names, for their names. */
 const askNamed = (norm: string): Ask<Named<NormRead>> =>
   named(askNorm(norm), ({ norm: { issuer, held, period, copy, detail }, portions, forces, whom, knownThrough }) => {
-    const { adoptions, impositions, benchmarks, commitments } = whom;
+    const { adoptions, impositions, benchmarks, commitments, reliances, outside } = whom;
     const under = Array.isArray(commitments) ? commitments : [];
     const bounds = [period.start, period.end];
     const own = detailOf(detail);
@@ -131,7 +137,8 @@ const askNamed = (norm: string): Ask<Named<NormRead>> =>
       entities: [
         ...("entity" in issuer ? [issuer.entity] : []),
         ...(own.madeIn?.proceeding === undefined ? [] : [own.madeIn.proceeding]),
-        ...[...adoptions, ...impositions, ...benchmarks].map(({ body }) => body),
+        ...[...adoptions, ...impositions, ...benchmarks, ...reliances, ...outside].map(({ body }) => body),
+        ...outside.flatMap(({ of }) => ("allOf" in of ? [of.allOf] : [])),
         ...forces.flatMap(({ detail }) => holderOf(detail) ?? []),
         ...under.flatMap(({ contract, party }) => [contract, ...(party === null ? [] : [party])]),
       ],
@@ -141,6 +148,7 @@ const askNamed = (norm: string): Ask<Named<NormRead>> =>
           ...("event" in from ? [from.event] : []),
         ]),
         ...bounds.flatMap((bound) => ("event" in bound ? [bound.event] : [])),
+        ...reliances.map(({ decision }) => decision),
       ],
       documents: [
         ...knownThrough.map(({ source }) => source.document),
@@ -156,7 +164,9 @@ const askNamed = (norm: string): Ask<Named<NormRead>> =>
           ...[copy.currentThrough, own.editionDate ?? null].flatMap((one) => (one === null ? [] : [one.cites])),
           ...portions.flatMap(({ passage, requires }) => [passage, ...requires]),
         ].map(({ document }) => document),
-        ...[...forces, ...adoptions, ...impositions, ...under].map(({ cites }) => cites.document),
+        ...[...forces, ...adoptions, ...impositions, ...under, ...reliances, ...outside].map(
+          ({ cites }) => cites.document,
+        ),
       ],
     };
   });
@@ -169,8 +179,6 @@ const askCited = (norm: string): Ask<Cited> =>
       ...[supersedes, supersededBy].filter((one) => one !== null),
     ]),
   );
-const citations = (ids: readonly string[]): Readonly<Record<string, Ask<Norm>>> =>
-  Object.fromEntries([...new Set(ids)].map((id) => [id, taken(askNorm(id), ({ norm }) => norm)]));
 const otherEnd = ({ from, to }: Relation, norm: string): string => (from.norm === norm ? to.norm : from.norm);
 const askRelations = (norm: string, set: "temporal" | "referential", turned: Turned): Ask<Relations> =>
   bundled(
@@ -291,21 +299,6 @@ const naming = (names: Names, id: string, known: (name: string) => View, untold:
   const name = labelIn(names, id);
   return name === null ? together(said(untold), gapless, entityNamed(names, id)) : known(name);
 };
-const provision = (path: string | null): ViewPart =>
-  path === null ? null : said({ key: "screen.standard.provision", values: { path } });
-/** A rule named by this one as it was read; `null` where it wasn't. */
-const citedIn = (cited: Reading<Bundled> | undefined, id: string): Pick<Norm, "citation" | "corrects"> | null => {
-  const one = cited?.is === "read" ? cited.value.more[id] : cited;
-  return one?.is === "read" && typeof one.value === "object" && one.value !== null && "citation" in one.value
-    ? (one.value as Norm)
-    : null;
-};
-const normIn = (cited: Reading<Bundled> | undefined, id: string): View => {
-  const one = citedIn(cited, id);
-  return link(standardAt(id), one === null ? said("screen.standard.another") : called(one.citation));
-};
-type Bundled = { readonly more: Readonly<Record<string, Reading<unknown>>> };
-
 type Told = Named<NormRead>;
 /** What stands at the head of it: what each of its provisions asks, how its text may be read, and what copy it is. */
 // canon:qczjb6 — What members read of a norm
@@ -498,14 +491,6 @@ const boundSaid = (bound: Bound, names: Names, which: "start" | "end"): View => 
   if ("date" in bound) return dateShown(dateOf(bound.date as never) ?? bound.date.value);
   return eventNamed(names, bound.event);
 };
-const eventNamed = (names: Names, id: string): View => {
-  const event = names.event(id);
-  return link(
-    timelineOf([id]),
-    typeof event === "string" ? said("screen.explore.an-event") : eventSaid({ event, names }),
-  );
-};
-
 // ---- in force on a day ----
 
 /** Why it was in force, or wasn't, or can't be told. */
@@ -617,23 +602,12 @@ function onADay(view: StandardView, { given: { norm, portions, knownThrough } }:
   );
 }
 
-/** How the withdrawal of a fact recorded beside a rule is offered, by the act of the package that holds it. */
-const asWithdrawal = (fact: string) =>
-  ({
-    key: fact,
-    label: "screen.standard.withdraw",
-    tone: "quiet",
-    args: ({ reason }: { readonly reason: string }) => ({ fact, reason }),
-  }) as const;
 const withdrawing = (fact: string): View => act(OPS.withdrawNormFact, asWithdrawal(fact));
 
 // ---- whom it binds ----
 
 /** The kind of link by which a law takes a standard in. */
 const TAKES_IN = "law_incorporates";
-const recordedBy = (by: string, at: string): View =>
-  together(said({ key: "screen.standard.recorded-by", values: { member: by } }), gapless, moment(at));
-
 /** Whom it binds, by what, and for whom it is a benchmark alone; what contracts commit to it stands apart. */
 // canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
 // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
@@ -1211,6 +1185,7 @@ export const standard: Screen<Reads, Memory> = {
             }),
           }),
       ...(events !== null && { events: askEventsOf(events.id) }),
+      ...(whom.rely.chosen !== null && { decisions: askEventsOf(whom.rely.chosen.id) }),
       ...Object.fromEntries(
         SOURCES.flatMap((key) =>
           source[key].words === "" || source[key].chosen !== null
@@ -1269,6 +1244,7 @@ export const standard: Screen<Reads, Memory> = {
           layout("note", said("screen.standard.why"), gapless, written(whole.given.norm.reason)),
           onADay(view, whole),
           whomItBinds(view, whole),
+          apartFrom(view, whole),
           relationsOn(view, whole),
           actsBeside(view, whole.given.norm.id),
           layout("links", link(ELSEWHERE.standards, withIcon("standard", said("screen.standard.all")))),
