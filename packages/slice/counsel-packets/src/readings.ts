@@ -55,7 +55,7 @@ function isKnownOutside(state: State, packet: C.PacketId, within: readonly Id<st
 
 /** A packet pins the pieces it shows, and besides them norms, events, questions and determinations that may cite a
  *  document by themselves, whether or not a piece of it is shown. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const packetsResting: typeof C.packetsResting = (handle) => (documents, within) => {
   const state = State.of(handle);
   const { record, norms, time, whole } = state.given;
