@@ -63,14 +63,15 @@ function givesFrom({ from, worked }: Statement): readonly Id<string>[] {
   );
   return [...new Set(printed.flatMap((one) => documentsWithin(laid.get(one) ?? null)))].sort();
 }
-/** The passages that show the act and that were laid before the norm's questions, of those documents that the statement
- *  was worked out from, as pieces: the statement itself names them by where they stand in the text. */
+/** The passages that show the act, and those laid before the norm's questions that stand, of those documents that the
+ *  statement was worked out from, as pieces: the statement itself names them by where they stand in the text. One laid
+ *  anew, as to mend a slip, has given way and shows nothing. */
 function piecesOf(state: State, of: Of, documents: readonly Id<string>[]): readonly PieceNamed[] {
   const held = determinationWhole(state, of.determination);
   const norm = held?.norms.find((one) => one.norm === of.norm && one.portion === of.portion);
   const pieces = [
     ...(held?.act.shownBy ?? []),
-    ...(norm?.answers ?? []).flatMap(({ laid }) => laid.flatMap((one) => one.pieces)),
+    ...(norm?.answers ?? []).flatMap(({ laid }) => laid.flatMap((one) => (one.is === "stands" ? one.pieces : []))),
   ].filter(({ document }) => documents.includes(document));
   const named = pieces.map(({ document, address }) => ({ document, address }));
   return [...new Map(named.map((one) => [canonicalJson(asJson(one)), one] as const)).values()];
@@ -190,6 +191,14 @@ export function placedIn(state: State, of: VersionHeld): readonly PlacedHeld[] {
 /** Whether a version has the blank filled, with a statement or with none. */
 const isFilled = (state: State, of: VersionHeld): boolean =>
   fillsHeld(state, of).some(({ blank, value }) => blank === "statement" && value !== null);
+
+/** The pieces that the statements a version places were worked out from: as they are now, while each would be given in the
+ *  same words, since a passage may have been laid anew meanwhile; else as they were when it was placed. */
+export const piecesPlaced = (state: State, of: VersionHeld): readonly PieceNamed[] =>
+  placedIn(state, of).flatMap((one) => {
+    const now = statedNow(state, one);
+    return "says" in now && now.says === one.says ? now.pieces : one.pieces;
+  });
 
 type Standing = {
   readonly placed: PlacedHeld;
