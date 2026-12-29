@@ -1,0 +1,456 @@
+#### slice/operations
+-- packages/slice/operations/contract.ts:652
+
+/** The document is limited to projects, and the watch or request to be judged against it is for none of them, so that
+ *  its looks would name to others a document they may not see. Told only to a caller who sees the document. One limited
+ *  afterward has none that stands either (`actsResting`). */
+export type DocumentLimited = "document_limited";
+-- packages/slice/operations/contract.ts:659
+/** What is said of a watch that stands and that the caller may not see, since its looks are judged against a document
+ *  withheld from them: that the address they named is watched. It has no id here, since `readWatch` answers them
+ *  `act_unknown` for it; `against` names no document; and neither who is behind it nor anything done to it is told. */
+export type WatchUnseen = { readonly watch: null; readonly address: string; readonly against: null };
+-- packages/slice/operations/contract.ts:1238
+ *  projects (`registerRestingReader`): the watches and requests that stand, for the team at large or for a project not
+ *  named, whose looks are judged against one of them. So none is lost to its members without a word: whoever would
+ *  limit the document stops those they see first. A stopped one holds nothing back, and is no longer shown to who may
+ *  not see the document. */
+export const actsResting: (operating: Operating) => LimitReader = actsRestingImpl;
+-- packages/slice/operations/src/sight.ts:37
+  return held.ok && held.value.held === "bundle";
+}
+
+/** Whether a document is limited to projects of which the one given is none. */
+export function isLimitedFrom(state: OperationsState, document: string, project: string | null): boolean {
+-- packages/slice/operations/src/readers.ts:88
+export const watchSeen = (state: OperationsState) => seenOf(state, "watch");
+
+// ---- what rests on a document ----
+
+export const actsResting =
+-- packages/slice/operations/src/requesting.ts:147
+  if (act === null) return refuse("act_unknown");
+  if (stands(act)) return refuse("act_standing");
+  const closed = closedOf(state, request);
+  if (closed.length > 0) return addressesClosed(closed);
+  if (act.over !== null && isLimitedFrom(state, act.over, act.project)) return refuse("document_limited");
+-- packages/slice/operations/src/forget.ts:56
+  (open, document) => {
+    const tx = state.join(open);
+    const [facts = null] = documentFacts(state.given.capturing, [document]);
+    // To close the address of a limited document, or to stop another's act for it, would tell of the document.
+    const address = facts === null || facts.limitedTo !== null ? null : textOrNull(facts.address);
+#### slice/steps
+-- packages/slice/steps/contract.ts:1491
+/** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to some
+ *  projects (`registerRestingReader`): the steps seen by somebody outside those projects to which a member tied one of
+ *  the documents, or a piece of one, by hand, as what helped them, for as long as one such tie stands. A tie that an act
+ *  made says where the document came from, and rests on nothing. */
+export const restingReader: (steps: Steps) => RestingReader = restingReaderImpl;
+-- packages/slice/steps/src/handle.ts:105
+  const state = StepsState.of(steps);
+  return (ctx, act) => new Eyes(state, ctx).step(act) !== null;
+};
+
+export const restingReader = (steps: C.Steps): RestingReader => {
+#### slice/standing-acts
+-- packages/slice/standing-acts/contract.ts:290
+ *  in: by naming the address, or by a file they say is from there (`intake/capture`'s `broughtByMember`). A watch is
+ *  then of that document. The address is kept for this as a digest alone. Where the document removed was limited to
+ *  projects, only the acts judged against it are stopped and no address is closed, since either would tell of it. */
+export type AddressClosed = "address_closed";
+-- packages/slice/standing-acts/contract.ts:1258
+ *  a stopped request may be judged against one that some who see the act may not (`DocumentLimited` and `actsResting`
+ *  of `slice/operations`), which every read answers them as not held (`ActUnknown`). Stopping one and setting it going
+ *  are writes to it, so it is read again at each. */
+-- packages/slice/standing-acts/src/bundles.ts:178
+
+type TeamText = (typeof TeamTexts)[number];
+
+const wordsOf = (kind: "request" | "sweep", item: BundleView): ReturnType<TeamText["read"]> => {
+  if (kind === "request" && item.state === "stopped") return null;
+#### slice/litigation-holds
+-- packages/slice/litigation-holds/contract.ts:682
+
+/** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
+ *  some projects (`registerRestingReader`): the pressure recorded outside any action, and the holds by a notice
+ *  recorded as sent, seen by somebody outside those projects, that name one of the documents. */
+export const holdsResting: (holds: LitigationHolds) => RestingReader = holdsRestingImpl;
+-- packages/slice/litigation-holds/src/readings.ts:64
+};
+
+/** What is seen by somebody of none of those projects, and names one of the documents. A case may be published, which
+ *  the whole team then sees, so that a hold on one is always counted. */
+export const holdsResting: typeof C.holdsResting = (handle) => (documents, within) => {
+#### slice/import-keeping
+-- packages/slice/import-keeping/contract.ts:1292
+
+/** Takes the reading handle, and returns the reader `intake/withholding` asks what rests on documents about to be
+ *  limited to some projects (`registerRestingReader`): the imported editions that have one of them among what their
+ *  case rests on, which every member sees. */
+export const importsResting: (held: ImportsHeld) => RestingReader = importsRestingImpl;
+-- packages/slice/import-keeping/src/handles.ts:133
+  const state = readingOf(held);
+  return editionsFiled(state, document).map((edition) => inHand(state, edition));
+};
+export const documentInHand: typeof C.documentInHand = (held, _ctx, at) => documentRead(readingOf(held), at);
+export const importsResting: typeof C.importsResting = (held) => {
+#### slice/registers
+-- packages/slice/registers/contract.ts:1578
+/** Takes the handle, and returns what withholding asks before a document is limited to projects
+ *  (`registerRestingReader`): what rests on each document that is no edge of the record, which is the rows of the whole
+ *  team's taken from it, and those of a file being kept, from the first commit of `keepRows`. A reading or a count
+ *  under way that takes some is `slice/register-imports`' to say (`registerImportsResting`). */
+export const registersResting: (registers: Registers) => RestingReader = registersRestingImpl;
+-- packages/slice/registers/src/evidence.ts:356
+};
+
+/** What rests on a document that is to be limited to projects: the kept files with rows taken from it, which are the
+ *  whole team's, and what is being kept of it, named by the document it comes from. */
+export const registersResting: typeof C.registersResting = (registers) => {
+#### slice/register-list
+-- packages/slice/register-list/contract.ts:466
+  readonly readsStreets: boolean;
+};
+
+/** The document is limited to named projects. Rows are the whole team's, so none is taken from it. */
+export type DocumentLimited = "document_limited";
+-- packages/slice/register-list/src/asked.ts:428
+  if (!id.ok) return refuse("document_unknown");
+  const document: Id<string> = id.value;
+  const [held] = heldDocuments(state.given.reviewing, ctx, [document]);
+  if (held === null || held === undefined) return refuse("document_unknown");
+  if (held.limitedTo !== null) return refuse("document_limited");
+#### slice/register-imports
+-- packages/slice/register-imports/contract.ts:1429
+ *  (`registerRestingReader`): each import with a reading under way, and each plan with a count, that takes rows from
+ *  one of the documents and is seen by somebody who sees none of those projects, from the commit in which it began.
+ *  What rests on a document by rows held or being kept, which a cut does not stop, `slice/registers` says
+ *  (`registersResting`). */
+export const registerImportsResting: (importing: RegisterImports) => RestingReader = registerImportsRestingImpl;
+-- packages/slice/register-imports/src/resting.ts:37
+};
+
+/** An import is seen by whoever sees its project, or by everybody; a plan by its maker alone, who may see one of the
+ *  projects a document is limited to. */
+export const registerImportsResting: typeof C.registerImportsResting = (importing): RestingReader => {
+#### slice/renditions
+#### slice/contradiction
+-- packages/slice/contradiction/contract.ts:1554
+/** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
+ *  some projects (`registerRestingReader`): the conflicts seen by somebody outside those projects, a side of which is
+ *  of one of them or whose difference one shows, that a member raised or did anything on. What only a machine found
+ *  rests on nothing. */
+export const restingReader: (contradictions: Contradictions) => RestingReader = restingReaderImpl;
+-- packages/slice/contradiction/src/handle.ts:60
+  state.row(
+    sql`SELECT 1 AS held FROM ${ACT} WHERE candidate = ${id} UNION SELECT 1 FROM ${ASKING} WHERE candidate = ${id}`,
+  ) !== null;
+
+export const restingReader = (contradictions: C.Contradictions): RestingReader => {
+#### slice/content
+-- packages/slice/content/contract.ts:294
+
+/** A piece as it is asked for: the document or observation it is in, and its address. A reference to a piece keeps
+ *  both, since the same bytes held as two documents give one address in each. */
+export type PieceNamed = { readonly document: Id<string>; readonly address: ContentAddress };
+-- packages/slice/content/src/attesting.ts:92
+  return accept(shownPiece(viewer, piece, holder));
+}
+
+/** An attestation of the caller's own, of a document they may see. */
+export function ownAttestation(state: ContentState, ctx: CallContext, attestation: string): Attested | null {
+#### slice/docket
+-- packages/slice/docket/contract.ts:1524
+/** Returns the reader the composition root gives `intake/withholding` (`registerRestingReader`) of what rests here on
+ *  documents about to be limited to some projects: each filing on one, or that was on one before a redacted copy took
+ *  its place, that no member has taken back, since limiting its document would take it out of everybody else's sight,
+ *  the subject's own response too. What the published record carries is `slice/publication`'s to say. */
+export const restingReader: (docket: Docket) => RestingReader = restingReaderImpl;
+-- packages/slice/docket/src/feeds.ts:87
+  const document = saidOn(state, held);
+  const limits = document === null ? null : wholeRestriction(state.given.record, document);
+  return limits === null || !limits.every((project) => within.includes(project));
+}
+export const restingReader: typeof C.restingReader = (docket) => {
+#### slice/follow-readings
+-- packages/slice/follow-readings/contract.ts:941
+export type NotLater = "not_later";
+
+/** The document is limited to projects, and those who see the follow are others than those who see it. */
+export type DocumentLimited = "document_limited";
+-- packages/slice/follow-readings/contract.ts:1308
+/** Takes the handle, and returns the reader by which `intake/withholding` tells whether something here keeps a document
+ *  that is open to the team from being limited to some projects: each follow and each policy's watch that met it or
+ *  rests on it, and is seen by somebody who sees none of those projects. The composition root gives it to
+ *  `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
+export const followsResting: (readings: FollowReadings) => RestingReader = followsRestingImpl;
+-- packages/slice/follow-readings/src/forgetting.ts:25
+        must(expunge(own, table, { document }, ground, by, hold), "removing what a document gave");
+  };
+
+/** The slot is asked here with nothing caught: where it can't be told who sees something, nothing may be limited. */
+export const followsResting: typeof C.followsResting = (handle) => {
+#### slice/following
+-- packages/slice/following/contract.ts:682
+ *  only to whoever sees the policy. */
+export type PolicyWatch = {
+#### slice/public-docket
+-- packages/slice/public-docket/contract.ts:1085
+) => { readonly documents: readonly Id<string>[]; readonly files: readonly Sha256Hex[] } = sameDocumentsImpl;
+
+/** Takes the handle and documents, and returns every case with an entry that brings one of them, or another of the
+ *  same bytes, carried or not, and whose copy wasn't deleted. */
+export const casesBringing: (docket: PublicDocket, documents: readonly Id<string>[]) => readonly Id<"CASE">[] =
+-- packages/slice/public-docket/src/docket.ts:141
+  );
+  return row === null ? null : (textOrNull(row, "captured_document") as Id<string> | null);
+};
+
+export const casesBringing: typeof Contract.casesBringing = (docket, documents) => {
+#### slice/question-keeping
+-- packages/slice/question-keeping/contract.ts:499
+
+/** To whom something is limited: the projects whose members alone may see it; `null`, that every member may; or
+ *  `purged`, that a purge cleared it, so that no member may, whoever could before. */
+export type TargetLimit = readonly Id<string>[] | "purged" | null;
+#### slice/run-web
+-- packages/slice/run-web/src/shown.ts:106
+
+/** Whether visiting an address that only this document holds could tell its owner who has it. It is judged by every
+ *  project the document is limited to, whatever the call may see, and by what may be told to anybody at all of who gave
+ *  it, since the address's owner is no member. What can't be read counts as confidential. */
+function confidential(state: State, ctx: CallContext, document: Id<string>): boolean {
+#### slice/sweeps
+#### slice/understanding
+-- packages/slice/understanding/contract.ts:1353
+ *  hypothesis that stands and is seen by somebody outside those projects, where any form of it, or a judgment that
+ *  stands of how something bears on it, names one of the documents or a passage of it. What only the machine proposed
+ *  rests on nothing, and neither does what was decided of something noticed: once the document is limited, that isn't
+ *  shown to whoever may not see it (`NoticedDecided`). */
+export const restingReader: (understanding: Understanding) => RestingReader = restingReaderImpl;
+-- packages/slice/understanding/src/readings.ts:92
+export const isHypothesis: typeof C.isHypothesis = (id) => id.startsWith("HYP-");
+
+/** A hypothesis is seen by who sees its question, all it names, and, where it is held for a hidden project, that; so
+ *  what somebody outside sees of it is told by how each of these stands with them. */
+export const restingReader =
+#### substrate/calendar
+-- packages/substrate/calendar/contract.ts:778
+ *  document or an event seen by those documents alone; gave for skipping one; or stated a definition by. Each is told
+ *  by the entity its instance follows, or by the progression's key. The composition root gives it to
+ *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. What rests
+ *  there of events themselves is told by `substrate/time`'s `eventsResting`. */
+-- packages/substrate/calendar/src/resting.ts:24
+const LEFT_BEHIND: readonly StandsOutside[] = ["apart", "goes"];
+
+/** What a member did for the whole team by naming one of the documents, or an event seen by them alone, told by the
+ *  entity its instance follows, or the key of the progression. An excuse names a document, or a passage of one. */
+-- packages/substrate/calendar/src/resting.ts:50
+    .filter((id, at, ids) => ids.indexOf(id) === at)
+    .map((id) => ({ id, on: LEFT_BEHIND }));
+}
+
+export function stagesResting(calendar: Calendar): RestingReader {
+#### substrate/contracts
+-- packages/substrate/contracts/contract.ts:812
+ *  document is not, without what was read there. A subcontract's join is seen only with the document stating it, so it
+ *  goes with that and is not told. The context, which sees the whole record, only reads the files that name them. The
+ *  composition root gives the reader to `intake/withholding`'s `registerRestingReader`, and names this package among
+ *  `WithholdingStart.resting`. */
+-- packages/substrate/contracts/src/resting.ts:21
+  ...version.text.filter((one) => made !== null && state.stands(one, made)).map((one) => one.document),
+  ...(version.amendedBy === null ? [] : [version.amendedBy]),
+];
+
+export const contractsResting =
+#### substrate/datasets
+-- packages/substrate/datasets/contract.ts:1374
+ *  computed over any of these, which `analysesResting` of `substrate/analysis` tells of. It answers `null` where how
+ *  something it rests on stands can't be told. The composition root gives it `kernel/authority`'s `hiddenReader` and
+ *  `kernel/passages`' `standsOutside` over the packages whose rows a set or a table of uses may name, gives the reader
+ *  to `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
+-- packages/substrate/datasets/contract.ts:1382
+
+/** Answers, of what is counted, how each thing it is seen by stands with whoever sees none of the projects named once
+ *  the documents asked are limited to them, or `null` where that can't be told. It is seen by all of them together, so
+ *  it goes where one does; and where another stays, whatever is computed over it rested on that too. */
+export type CountedOutside = (asked: LimitAsked) => (counted: CountedRef) => readonly (StandsOutside | null)[];
+-- packages/substrate/datasets/contract.ts:1390
+ *  named, by the rules of `datasetsResting`. One not held answers one alone, as `goneOutside` of `kernel/passages` says
+ *  where no document is told. A set may hold calculations, which it asks of the reader given, as anything else it names.
+ *  For `substrate/analysis`, whose calculations rest on these.
+ *  Internal: it applies no sight. */
+export const datasetsOutside: (datasets: Datasets, hidden: HiddenReader, stands: OutsideReader) => CountedOutside =
+-- packages/substrate/datasets/src/resting.ts:190
+      .flatMap((one) => this.declaration(one));
+  }
+}
+
+export const datasetsOutside =
+-- packages/substrate/datasets/src/resting.ts:198
+    const outside = new Outside(DatasetsState.of(datasets), hidden, stands, asked);
+    return (counted) => outside.counted(counted);
+  };
+
+export const datasetsResting =
+#### substrate/entities
+-- packages/substrate/entities/contract.ts:1009
+ *  still once the document is not, without what shows it. A reference, its resolution, a member's testimony to it and a
+ *  report that it is wrong are of one document alone and are read only with it, so they go with it and are not told; and
+ *  what was withdrawn rests on nothing. It applies no sight. The composition root gives the reader to
+ *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
+-- packages/substrate/entities/src/resting.ts:9
+import type { Entities } from "../contract.ts";
+import { EntitiesState, text } from "./state.ts";
+import { IDENTIFIER, RELATION } from "./tables.ts";
+
+export const entitiesResting =
+#### substrate/judgments
+-- packages/substrate/judgments/contract.ts:737
+ *  facet is everybody's, so it is seen still once the document is not, without the caption that shows it, or the number and the description
+ *  read there. A judgment is a
+ *  norm, whose own reader tells of it and of all recorded of it. It applies no sight. The composition root gives the
+ *  reader to `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
+export const proceedingsResting: (judgments: Judgments) => (documents: readonly Id<string>[]) => readonly Id<string>[] =
+-- packages/substrate/judgments/src/proceedings.ts:385
+  const last = items.at(-1);
+  return accept({ items, next: rows.length > limit && last !== undefined ? last.proceeding : null });
+}
+
+export const proceedingsResting =
+#### substrate/money-sums
+-- packages/substrate/money-sums/contract.ts:238
+ *  parameter, by its contract, or by the check where it is for every contract; and a detector's current version, by the
+ *  detector. One that a later act replaced governs nothing and isn't told. What rests on the documents in money itself
+ *  is `factsResting`'s to tell. The composition root gives the reader to `intake/withholding`'s
+ *  `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
+export const parametersResting: (sums: MoneySums, whole: () => CallContext) => RestingReader = parametersRestingImpl;
+-- packages/substrate/money-sums/src/citations.ts:93
+
+/** What a parameter cites as the call sees it: nothing where it may not see the document, or could not, nor where the
+ *  file that the passage was read in gave way. That the source is gone is told from when the document is deleted,
+ *  whatever keeps the passage here a while. */
+-- packages/substrate/money-sums/src/resting.ts:35
+};
+
+/** Whoever sees none of the projects sees the check or the detector still, and no longer the passage. The context goes
+ *  unasked, since each passage names its document. */
+export function parametersResting(sums: MoneySums, _whole: () => CallContext): RestingReader {
+#### substrate/money
+-- packages/substrate/money/contract.ts:1189
+ *  check or a detector by such a passage is told by `substrate/money-sums`' `parametersResting`. It answers `null`
+ *  where one of these rests on a fact from a table whose binding names no document. The context, which sees the whole
+ *  record, only asks what document each table was read from. The composition root gives the reader to
+ *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
+-- packages/substrate/money/contract.ts:1205
+
+/** Takes the handle, that function and what is asked, and returns how a fact stands with whoever sees none of the
+ *  projects named once the documents are limited to them: `apart` for one not held, `null` where the document of its
+ *  table is not told. For the packages above, whose own records name facts. Internal: it applies no sight. */
+export const factsOutside: (
+-- packages/substrate/money/src/resting.ts:107
+    );
+  }
+}
+
+export function factsOutside(
+-- packages/substrate/money/src/resting.ts:134
+    )
+    .filter((row) => state.standing()(text(row.document), text(row.made_at) as Instant))
+    .map((row) => text(row.id));
+
+#### substrate/norm-binding
+-- packages/substrate/norm-binding/contract.ts:600
+ *  to some projects, by no edge of the record: each norm of which a standing adoption or imposition, seen outside those
+ *  projects with every norm it names, names a passage of one of them, or an event that goes with them. What was
+ *  withdrawn, and what was only proposed, rests on nothing. The composition root gives the reader to
+ *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
+export const bindingResting: (bindings: NormBindings) => RestingReader = bindingRestingImpl;
+-- packages/substrate/norm-binding/src/resting.ts:11
+import type { NormBindings } from "../contract.ts";
+import { standingFacts } from "./facts.ts";
+import { BindingState } from "./state.ts";
+
+export function bindingResting(bindings: NormBindings): RestingReader {
+#### substrate/organisations
+-- packages/substrate/organisations/contract.ts:1200
+ *  outside those projects, a line that goes. It answers `null` where such a money fact is from a table whose binding
+ *  names no document, for which alone the context is asked. A member's declared tie names no document, and is never
+ *  told. The composition root gives the reader to `intake/withholding`'s `registerRestingReader`, and names this package
+ *  among `WithholdingStart.resting`. */
+-- packages/substrate/organisations/contract.ts:1208
+/** Takes the handle, and returns the reader of how a line stands with whoever sees none of the projects named once
+ *  the documents asked are limited to them: a withdrawn one as a standing one, and one not held `apart`, as is a
+ *  member's declared tie, which names no document. For the packages above, whose own records name them. Internal: it
+ *  applies no sight. */
+export const linesOutside: (organisations: Organisations) => OutsideReader = linesOutsideImpl;
+-- packages/substrate/organisations/src/resting.ts:56
+    return [...documents.map(this.document), ...events.map(this.event)];
+  }
+}
+
+export function linesOutside(organisations: Organisations): OutsideReader {
+-- packages/substrate/organisations/src/resting.ts:68
+    };
+  };
+}
+
+#### substrate/people
+-- packages/substrate/people/contract.ts:688
+ *  with the documents. What counts is what is left behind: each standing claim that names one of them, or a line that
+ *  goes with them, beside something that does not, a line since expunged not being left behind; and what cites,
+ *  outside those projects, a claim or a person fact that goes. The composition root gives the reader to
+ *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
+-- packages/substrate/people/contract.ts:695
+
+/** Takes the handle, and returns the reader of how an identity claim or a person fact stands with whoever sees none
+ *  of the projects named once the documents asked are limited to them: a withdrawn one as a standing one, and one not
+ *  held `apart`. For the packages above, whose own records name them. Internal: it applies no sight. */
+export const peopleOutside: (people: People) => OutsideReader = peopleOutsideImpl;
+-- packages/substrate/people/src/resting.ts:90
+    return [factStands(row, this.#stands) ? this.#document(document as Id<string>) : this.#gone([document])];
+  }
+}
+
+export function peopleOutside(people: People): OutsideReader {
+-- packages/substrate/people/src/resting.ts:104
+    };
+  };
+}
+
+#### substrate/ties
+-- packages/substrate/ties/contract.ts:1120
+ *  hunch, a rejected membership, or what was withdrawn. A link a source made is an edge, which the record reads for
+ *  itself. It answers `null` where how an end of an asserted connection stands can't be told. The composition root gives
+ *  it `kernel/passages`' `standsOutside` over the packages whose rows an end may be, gives the reader to
+ *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
+-- packages/substrate/ties/src/resting.ts:26
+  state.rows(
+    sql`SELECT c.* FROM ${CONNECTION} c WHERE c.withdrawn_at IS NULL AND (c.kind IN ('asserted_referential', 'asserted_temporal', 'step_source') OR (c.kind = 'file_member
+  );
+
+export const connectionsResting =
+#### substrate/time
+-- packages/substrate/time/contract.ts:1588
+ *  attestation keeps it seen outside those projects; each event or relation resting on something else that names an
+ *  event seen by those documents alone; and what cites, outside those projects, an event or a participant that goes
+ *  with the documents. What a machine only proposed rests on nothing. The composition root gives it to
+ *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
+-- packages/substrate/time/contract.ts:1595
+
+/** Takes the handle and what is asked, and returns how an event, by any id it answers to, or a participant stands with
+ *  whoever sees none of the projects named once the documents are limited to them; one not held stands `apart`. For the
+ *  packages above, whose own facts name events. Internal: it applies no sight. */
+export const eventsOutside: (time: Time, asked: LimitAsked) => (event: Id<string>) => StandsOutside = eventsOutsideImpl;
+-- packages/substrate/time/src/resting.ts:92
+    )
+    .map((row) => text(row.id));
+}
+
+export function eventsOutside(time: Time, asked: LimitAsked): (event: Id<string>) => StandsOutside {
+-- packages/substrate/time/src/resting.ts:107
+    return event === null ? "apart" : outside.event(event);
+  };
+}
+
