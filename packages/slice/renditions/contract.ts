@@ -428,7 +428,7 @@ export type PhotoCopy = {
 
 /** Why no copy can be made, and signing must wait: `found/images`' code. Of a photo whose format cannot be covered, the
  *  way on is another file of the same photo, or not to rely on it. */
-// canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+// canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
 export type CopyUnmade = CoverCode | CleanCode | StripCode | PixelsRefusal["code"];
 
 /** The document is not a photo: no picture file. */
@@ -439,7 +439,7 @@ export type NotAPhoto = "not_a_photo";
 export type AreaMalformed = "area_malformed";
 
 /** Staff at work are to be covered, and no reason is given. */
-// canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+// canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
 export type StaffReasonMissing = "staff_reason_missing";
 
 /** Takes a photo, and answers its marks and its copy as they stand. The photo itself is shown as it was taken, to
@@ -892,6 +892,10 @@ export type CoveredCopy = {
   readonly leftOut: readonly LeftOutOfCopy[];
   readonly unsought: readonly ToCover[];
   readonly unread: readonly AsData<Extent>[];
+  /** Of a page of a PDF, the addresses covered right after which words stay on the line: the gap shows how wide the
+   *  address was, so whoever knows it for one of a few could measure which. Whoever checks the copy may cover those words
+   *  too. A telephone number isn't told so, since its figures are as wide whichever they are. */
+  readonly followed: readonly ToCover[];
 };
 
 /** Why no covered copy can be made: `found/redaction`'s refusal, with the place it concerns, and where what was to be

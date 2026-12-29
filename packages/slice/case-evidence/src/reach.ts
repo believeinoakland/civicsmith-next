@@ -14,13 +14,13 @@ import { type Chain, chainOf } from "@civicsmith/slice-question-reading";
 import type { EvidencePart } from "@civicsmith/slice-review-copies";
 import { gradeFactsOf } from "@civicsmith/substrate-analysis";
 import { normDocuments } from "@civicsmith/substrate-norms";
-import { occurrenceAt } from "@civicsmith/substrate-obligations";
+import { type OccurrenceRead, occurrenceAt } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import { connectionIn } from "./connections.ts";
 import { heldCredit, remember, wordId } from "./credit.ts";
 import { goneFor, isLimited } from "./gone.ts";
 import { isSession, type State } from "./state.ts";
-import { unique } from "./values.ts";
+import { json, unique } from "./values.ts";
 
 /** From the least a reader is told of a member to the most. */
 const LEVELS: readonly CreditLevel[] = ["team", "project", "cover", "name"];
@@ -65,8 +65,14 @@ function ofCalculation(state: State, who: CallContext, id: Id<"CALC">): Behind |
     unread: rests.every((one) => one.whole || one.why === "word_alone") ? null : "calculations",
   };
 }
+/** The days a case states of an occurrence: what set it running, when it was due, and whether what it rests on had ended
+ *  by then, on which day. */
+const daysOf = ({ occurrence: { derivation } }: OccurrenceRead): string =>
+  json([derivation.triggerDate, derivation.dueDate, derivation.sourceEnded ?? null]);
 /** The documents that hold an occurrence's rule and the date that set it running. One that its duty gives no more has
- *  none, and whoever states the leg says so. */
+ *  none, and whoever states the leg says so. One of which the record gives other days than the call sees is `null`, as
+ *  one it may not see is: the days it sees are wrong by what it may not see. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
 async function ofOccurrence(
   state: State,
   who: CallContext,
@@ -74,10 +80,9 @@ async function ofOccurrence(
 ): Promise<Behind | null> {
   const asOf = instantAt(state.given.clock.now(), "second");
   const read = await occurrenceAt(state.given.obligations, who, { obligation, occurrence, asOf });
-  if (!read.ok) {
-    const isGiven = await occurrenceAt(state.given.obligations, state.given.whole(), { obligation, occurrence, asOf });
-    return !isGiven.ok && isGiven.code === "occurrence_unknown" ? NOTHING : null;
-  }
+  const given = await occurrenceAt(state.given.obligations, state.given.whole(), { obligation, occurrence, asOf });
+  if (!read.ok) return !given.ok && given.code === "occurrence_unknown" ? NOTHING : null;
+  if (!given.ok || daysOf(given.value) !== daysOf(read.value)) return null;
   const passages = [...read.value.source.passages, ...(read.value.trigger?.passages ?? [])];
   return {
     documents: unique(passages.map(({ document }) => document as Id<string>)),

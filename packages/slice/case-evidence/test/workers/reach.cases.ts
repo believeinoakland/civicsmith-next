@@ -11,6 +11,7 @@ import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { acceptCalculation, createCalculation } from "@civicsmith/substrate-analysis";
 import { freezeSet } from "@civicsmith/substrate-datasets";
 import { createEntity, testify } from "@civicsmith/substrate-entities";
+import { declareNorm } from "@civicsmith/substrate-norms";
 import {
   declareObligation,
   matchOccurrence,
@@ -19,7 +20,7 @@ import {
   occurrencesOf,
 } from "@civicsmith/substrate-obligations";
 import { chooseMention, connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
-import { holdEvent, holdEventFound } from "@civicsmith/substrate-time";
+import { askForDate, attest, chooseGoverning, holdEvent, holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, bytesOf, DAY, MINE, SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { attestingOf } from "@civicsmith/world/intake-attestations";
@@ -187,6 +188,63 @@ export const Cases = casesObject({
       ]);
       const bo = await behind("bo");
       assert.equal(bo.ok ? "seen" : bo.code, "connection_unseen");
+    },
+
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a duty whose law ended before it was due, as only a document out of the call's sight says, is told as out of its sight":
+    async (state, env) => {
+      const w = world(state, env);
+      const day = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" });
+      const { entity: port } = await w.done("ann", createEntity, { kind: "office", label: "Port", aliases: [] });
+      const { id: event } = await w.done("ann", holdEvent, {
+        ...{ kind: "meeting", status: "scheduled", where: null, concerns: [], within: null },
+        attestation: { testimony: { basis: "The clerk said so.", date: day("2030-12-31") } },
+      } as never);
+      const { document: ordinance } = await bring(w, "Harbour Ordinance 9: every pier is inspected.");
+      const cites = { document: ordinance, extent: paragraph(0) };
+      const { id: norm } = await w.done("ann", declareNorm, {
+        ...{ citation: "Harbour Ordinance 9", kind: "ordinance", issuer: { entity: port } },
+        ...{ basis: { enactment: cites }, held: { state: "text", text: [cites] } },
+        copy: { declared: "official", saysOfItself: [], currentThrough: null },
+        period: { start: { stated: true, date: day("2020-01-01"), cites }, end: { stated: true, event } },
+        ...{ supersedes: null, reason: "It binds the port.", inquiry: null, restrictedTo: null, detail: null },
+      } as never);
+      const { obligation } = await w.done("ann", declareObligation, {
+        clause: "every pier",
+        fields: {
+          ...{ modality: "duty", obligor: port, obligee: null, actingFor: null },
+          performance: { act: "Inspect every pier", moneyFacts: [], reaches: [] },
+          source: { kind: "norm", norm, path: null },
+          ...{ commitsTo: null, trigger: { kind: "date", date: day("2026-05-20") } },
+          due: { basis: "window", date: day("2026-07-01") },
+          ...{ exceptions: [], enforcer: null, observers: [], matter: null, reported: [] },
+          ...{ delegation: null, reviews: null, focus: null },
+        },
+      } as never);
+      const asOf = `${new Date(w.clock.now()).toISOString().slice(0, 19)}Z`;
+      const { occurrences } = await w.done("ann", occurrencesOf, { obligation, asOf, from: null, to: null });
+      const question = await opened(w, "Were the piers inspected?");
+      const occurrence = occurrences[0]?.key ?? assert.fail("no occurrence");
+      await cited(w, question, { target: { kind: "occurrence", obligation, occurrence } } as never);
+      await accepted(w, question, "They were not");
+      await concludedFor(w, TIPS, question);
+      const draft = await draftOn(w, [{ question }]);
+      const seenBy = async (who: "ann" | "bo") => {
+        const { withheld, unread, materials } = await reachOf(w, draft, who);
+        return [withheld, unread, materials.map(({ material, seen }) => [material, seen])];
+      };
+      const whole = [false, [], [[ordinance, true]]];
+      assert.deepEqual([await seenBy("ann"), await seenBy("bo")], [whole, whole]);
+
+      const { document } = await bring(w, "The ordinance ended on June 30, 2026.", { limitedTo: [MINE] });
+      const passage = { document, extent: paragraph(0) };
+      const read = { passage, kind: "meeting", value: day("2026-06-30"), method: "typed" };
+      const { id: datedFact } = await w.done("ann", askForDate, read as never);
+      const { attestations } = await w.done("ann", attest, { event, attestation: { datedFact, passage } } as never);
+      const attestation = String(attestations.at(-1)?.id);
+      await w.done("ann", chooseGoverning, { event, attestation, reason: "It was written later." });
+      assert.deepEqual([await seenBy("ann"), await seenBy("bo")], [whole, [true, [], [[ordinance, false]]]]);
     },
 
   // canon:tnxf4b — The removal of cited material is never silent

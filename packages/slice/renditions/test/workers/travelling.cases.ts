@@ -97,7 +97,7 @@ export const Cases = casesObject({
     assert.deepEqual([clear.checked, madeOf(clear).covered], ["nothing_to_obscure", false]);
     assert.ok(!latin(await copyBytes(w, document, madeOf(clear).digest)).includes("Ada"));
   },
-  // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+  // canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
   // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
   "a mark is refused by name, and a photo no cover is made of keeps its mark and says why": async (state, env) => {
     const w = await world(state, env);
@@ -269,7 +269,7 @@ export const Cases = casesObject({
     w.clock.advance(16 * MINUTE);
     assert.equal(madeOf(await mark(w, "bo", document, [face([6, 6, 9, 9])])).covered, true);
   },
-  // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+  // canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
   // canon:fdjans — A published rendering that is an image is verified by its pixels
   "a phone's photo, larger than can be held and stored on its side, is covered where it was marked": async (
     state,

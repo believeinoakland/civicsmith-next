@@ -1341,7 +1341,7 @@ test("the black over words found is the same whichever they were, and ends at wh
   // The line beneath them, and the ground behind them, end where they do.
   const lined = (words: string, across: number) =>
     over(words, `100 698 ${across} 0.5 re f 1 1 0 rg 98 694 ${across + 4} 18 re f\n`);
-  assert.deepEqual(await lined(short, 40), await lined(long, 183));
+  assert.deepEqual(await lined(short, 38), await lined(long, 165));
   // An area that somebody drew is as they drew it.
   const drawn = pages([{ content: line(100, 700, short) }]);
   assert.deepEqual(blackOn(copied(await redactFile(drawn, [area(0, 90, 85, 200, 105)])).bytes), ["90 110"]);
@@ -1367,5 +1367,5 @@ test("words that a letter follows on their line are told of, and those of a colu
   assert.deepEqual(await told(above, line(100, 700, "Seen at 4 Elm St"), below), []);
   // Its column ends where the next begins, however near.
   const row = (y: number, words: string) => line(100, y, words) + line(147, y, "Black");
-  assert.deepEqual(await told(row(712, "9 Oak St"), row(700, "4 Elm St"), row(688, "8 Bay Rd")), []);
+  assert.deepEqual(await told(row(712, "9 Oak"), row(700, "4 Elm St"), row(688, "8 Bay Rd")), []);
 });

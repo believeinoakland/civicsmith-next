@@ -329,6 +329,8 @@ async function makeCover(
     leftOut,
     unsought: made.unsought.flatMap((at) => asked[at] ?? []),
     unread,
+    // The figures of a number are all as wide.
+    followed: made.followed.flatMap((at) => (asked[at]?.what === "home_address" ? [asked[at]] : [])),
   };
   if (toClean === null) return { ...copy, file: made.bytes };
   const cleaned = await cleanDocument(made.bytes, { openPdf, flavours: officeFlavours });
@@ -444,7 +446,7 @@ async function coverOnce(
     if (!nameFile(state, tx, digest)) return;
     runIn(
       tx,
-      sql`INSERT OR REPLACE INTO ${COVERED} (document, of, digest, bytes, format, cleaned, covered, left_out, unsought, unread, letters) VALUES (${document}, ${of}, ${digest}, ${bytes.length}, ${said.format}, ${bit(isCleaned)}, ${written(said.covered)}, ${written(said.leftOut)}, ${written(said.unsought)}, ${written(said.unread)}, ${written(letters.map((one) => ({ letters: one })))})`,
+      sql`INSERT OR REPLACE INTO ${COVERED} (document, of, digest, bytes, format, cleaned, covered, left_out, unsought, unread, followed, letters) VALUES (${document}, ${of}, ${digest}, ${bytes.length}, ${said.format}, ${bit(isCleaned)}, ${written(said.covered)}, ${written(said.leftOut)}, ${written(said.unsought)}, ${written(said.unread)}, ${written(said.followed)}, ${written(letters.map((one) => ({ letters: one })))})`,
     );
     keepText(tx, document, digest, text);
   });
