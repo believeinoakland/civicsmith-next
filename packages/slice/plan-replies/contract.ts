@@ -400,7 +400,7 @@ export const legalBeside: Op<
  *  that was one, `null` too where which it was is withheld; or a day ahead, a date under an action, of the other side or the team's own, a phase's start, a
  *  checkpoint, a review, or a stage that `slice/escalation` proposes to the call, whose day is the one since when it
  *  could be. An entry taken back is none, nor is a date taken back, waived or no longer owed, nor a day of a scenario
- *  set aside. `ahead` says that it is still to come or still waited for, its day passed or not. `when` is a day, of what
+ *  set aside, or of a phase that can't start any more as things stand. `ahead` says that it is still to come or still waited for, its day passed or not. `when` is a day, of what
  *  was recorded the team's own, and `null` where the day can't be told. */
 // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
 export type PlanMoment = {

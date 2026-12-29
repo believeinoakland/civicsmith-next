@@ -17,8 +17,10 @@ import {
   readActionPlan,
   startOption,
 } from "@civicsmith/slice-plans";
+import { declareNorm } from "@civicsmith/substrate-norms";
+import { declareObligation, occurrencesOf } from "@civicsmith/substrate-obligations";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { aiIn, DAY, MINE, TIPS, type Who, type World } from "@civicsmith/world";
+import { aiIn, at, DAY, MINE, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { cited, opened } from "@civicsmith/world/slice-inquiry";
@@ -723,6 +725,55 @@ export const Cases = casesObject({
     assert.deepEqual(await coming(), []);
     await judge(false, "It was the wrong lease.");
     assert.deepEqual(await coming(), ["court start", "press checkpoint"]);
+  },
+
+  // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+  "a phase that waits for what a duty owes no more, its law having ended, is not to come, nor what follows it": async (
+    state,
+    env,
+  ) => {
+    const { w } = world(state, env);
+    const { office, question } = await oneOfEach(w);
+    const on = await planOn(w, question);
+    const phase = { options: [], checkpoint: null, answersHostile: false };
+    const coming = async (until: string) => {
+      const { document } = await bring(w, `Harbour Ordinance 9 binds from 2020 until ${until}.`);
+      const cites = { document, extent: paragraph(0) };
+      const bound = (date: string) => ({ stated: true, date: day(date), cites });
+      const { id: norm } = await w.done("ann", declareNorm, {
+        ...{ citation: "Harbour Ordinance 9", kind: "ordinance", issuer: { entity: office } },
+        ...{ basis: { enactment: cites }, held: { state: "text", text: [cites] }, supersedes: null, inquiry: null },
+        copy: { declared: "official", saysOfItself: [], currentThrough: null },
+        period: { start: bound("2020-01-01"), end: bound(until) },
+        ...{ reason: "It binds the office.", restrictedTo: null, detail: null },
+      } as never);
+      const { obligation } = await w.done("ann", declareObligation, {
+        clause: "By the tenth.",
+        fields: {
+          ...{ obligee: null, actingFor: null, commitsTo: null, enforcer: null, matter: null, delegation: null },
+          ...{ reviews: null, focus: null, exceptions: [], observers: [], reported: [], modality: "duty" },
+          ...{ obligor: office, performance: { act: "answer us", moneyFacts: [], reaches: [] } },
+          ...{ source: { kind: "norm", norm, path: null }, trigger: { kind: "date", date: day("2026-05-20") } },
+          due: { basis: "window", date: day("2026-07-01") },
+        },
+      } as never);
+      const window = { obligation, asOf: at(w.clock.now()), from: null, to: null };
+      const [first] = (await w.done("ann", occurrencesOf, window)).occurrences;
+      assert.ok(first);
+      const starts = { on: "occurrence", obligation, occurrence: first.key, state: "undetermined" } as const;
+      const { scenario } = (
+        await w.done("ann", layOutScenario, {
+          ...{ plan: on.plan, seen: await seenOf(w, on.plan), scenario: null, name: wrote(`Until ${until}`) },
+          phases: [
+            { ...phase, key: "wait", name: wrote("Wait"), starts },
+            { ...phase, key: "then", name: wrote("Then"), starts: { on: "after", phase: "wait" } },
+          ],
+        })
+      ).scenario;
+      const line = await w.done("ann", planTimeline, { plan: on.plan, ahead: true, after: null, limit: 100 });
+      return line.items.flatMap(({ is }) => ("phase" in is && is.scenario === scenario ? [is.phase] : [])).sort();
+    };
+    assert.deepEqual([await coming("2026-07-01"), await coming("2026-06-30")], [["then", "wait"], []]);
   },
 
   // canon:mfsxfm — Action plan

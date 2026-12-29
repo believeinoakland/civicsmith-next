@@ -103,7 +103,7 @@ function actionMoves(state: State, action: ActionId, acts: readonly ActionAct[])
 }
 
 const SETTLED: readonly ClockShown["stands"][] = ["met", "met_late"];
-const GONE: readonly ClockShown["stands"][] = ["taken_back", "waived", "nothing_owed"];
+const GONE: readonly ClockShown["stands"][] = ["taken_back", "waived", "nothing_owed", "source_ended"];
 async function actionMoments(state: State, ctx: CallContext, action: ActionId) {
   const { ops, dates } = state.given;
   const course = courseOf(dates, ctx, action);
@@ -157,8 +157,11 @@ async function escalationMoments(state: State, ctx: CallContext, escalation: Esc
 
 type Phases = PlanShown["scenarios"][number]["phases"];
 /** Whether a phase that hasn't started can't any more, as things stand: it waits on one judgment of a checkpoint that was
- *  judged the other way, or comes after a phase that can't start. */
-function ruledOut(laid: Phases, { started, starts }: Phases[number]): boolean {
+ *  judged the other way, on an occurrence that its duty owes no more since the duty's source ended, or comes after a
+ *  phase that can't start. */
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+function ruledOut(laid: Phases, { started, starts, sourceEnded }: Phases[number]): boolean {
+  if (started !== true && sourceEnded !== null) return true;
   if (started === true || starts === null || (starts.on !== "judged" && starts.on !== "after")) return false;
   const before = laid.find(({ key }) => key === starts.phase);
   if (before === undefined) return false;
