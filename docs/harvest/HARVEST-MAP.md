@@ -2082,8 +2082,10 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1219** [What was asked for stands on the page where it was asked, and the assistant can be started again from the queue](rulings/1219.md). 29 December, a session, under Bob's delegation
 - **1220** [What the parts of a table are is a package of its own](rulings/1220.md). 29 December, a session, under Bob's delegation
 - **1222** [What decides whether tests run again after a change of code is the package, and nothing finer](rulings/1222.md). 29 December, Bob
+- **1223** [A case's owners choose on its page which rules it states, and alone see what they are warned of; every member of the project reads what the case says of each](rulings/1223.md). 29 December, a session, under Bob's delegation
 - **1225** [The pages of a rule, an office and a duty show and take what items 1212 and 1213 record](rulings/1225.md). 29 December, a session, under Bob's delegation
 - **1227** [What only the AI has suggested speaks against a claim is shown to the owners before they sign, and the case doesn't mention it](rulings/1227.md). 29 December, Bob
+- **1228** [A suggestion that was set aside stays visible in the project, marked and in a place of its own, and counts for nothing there](rulings/1228.md). 29 December, Bob
 
 ### Leaning, not yet firm
 

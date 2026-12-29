@@ -75,7 +75,8 @@ test("each part is run and kept by itself: what is mended or changed runs its ow
   const broken = join(root, TOP, "test/workers/two.cases.ts");
   write(root, `${TOP}/test/two.test.ts`, noting("two", `${named("workers/two.cases.ts")}process.exitCode = 1;`));
   assert.deepEqual(run(root, "check", "x/top"), { passed: false, ran: ["two"] });
-  assert.deepEqual(run(root, "check", "x/top"), { passed: false, ran: ["two"] });
+  assert.deepEqual(run(root, "check", "x/top"), { passed: false, ran: [] }, "it failed on this very code");
+  assert.deepEqual(run(root, "check", "x/top", "--again=luck"), { passed: false, ran: ["two"] });
   write(root, `${TOP}/test/two.test.ts`, noting("two", `${named("workers/two.cases.ts")}// mended\n`));
   assert.deepEqual(run(root, "check", "x/top"), { passed: true, ran: ["two"] });
   appendFileSync(broken, "// changed\n");
