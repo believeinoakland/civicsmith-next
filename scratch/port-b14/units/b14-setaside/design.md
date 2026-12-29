@@ -1,5 +1,7 @@
 # Item 1229, the design: what was decided, and what is owed
 
+**Read blind and mended on 29 December (read.md). The page governs; below, what the reader changed is marked (reader).** Contracts: set-aside-work.diff (kernel/work) and set-aside-beside.diff (ties, citing, assistant, review, operations).
+
 The page: docs/engineering/slices/port/owed/set-aside.md (claude/sm-b14-aside). The contract: docs/engineering/slices/contracts/set-aside-work.diff; the parser used to check it: S/p19/b14-setaside/envelopes.stub.ts.
 
 ## Decided (technical; for a pull request's description, worded as rulings)
@@ -18,15 +20,34 @@ The page: docs/engineering/slices/port/owed/set-aside.md (claude/sm-b14-aside). 
 12. **No row is converted.** The columns that keep both acts are written only as one is taken up.
 
 Could ride with pull request 1 if unit 3 is on main by then: nxx50srhd (substrate/money, 60 lines, work.md branch 1), since money's contract is shortened there anyway. The coordinator's choice.
+13. (reader) **One taken up since is still answered among those set aside, with both acts, uncounted.** *Reason:* 1236 asks that the members who may see it see both; so one place says it for every kind. Replaces the design's `HeldVersion.suggested.aside`: slice/citing keeps the row instead of dropping it. *Cost:* the list also has what was reconsidered.
+14. (reader) **The reads against a claim stand in slice/citing, given a reader of finds by the composition root.** *Reason:* the assistant is above citing, and this adds no dependency. Replaces point 10: slice/case-checks has something to judge since 1235. *Cost:* a reader bound late, as `ties`' origins are.
+15. (reader) **ties keeps a digest of the document's text at the setting aside, and bars the same place in the same text, whichever document holds it.** *Reason:* 1237 as Arch settled it. *Cost:* two unrelated documents of the very same text count as one; one set aside earlier has no digest and stays barred in its own document.
+16. (reader) **The ceremony's number links to the question's page, not to the project's list,** since the list holds held documents, which never appear during a signing (`sywts2`).
+17. (reader) **Pull request 2 in two:** the reads against a claim first (2a), the rest after (2b).
+18. (reader) **substrate/time and substrate/organisations keep the project of a run,** and tell what a hidden project's run proposed to that project alone, as the six others do. Without it they could answer no project's list. Older rows have none and stay the whole team's.
+
+Point 4 of the order (kernel/work with substrate/) stands. Nothing waits on Bob.
 
 ## For Arch
 
-- `y3drm9`: say that a package's read answers those set aside too, and that taking one up later is the accepting act. When built, `b386fv`, `q0306b`, `cg6zej`, `2jr8tk` lose their "not built" lines.
-- The project's list needs an entry of its own among the screens (what it shows, where it leads), with Bob's words from q0adhka2h.
-- `b386fv` says "every kind of proposal". These end by rules of their own, and I read them as outside it: a held document suggested for a question (`sywts2`: a dismissal ends it for everybody), a watch an owner declined (`n7m2m0`), a sentence pointed out in a filing. Say so, or tell me otherwise.
-- `q0306b`, "what only an AI has suggested points against a claim": is a find that exploring judged `cuts_against` one of these? The design takes suggested answers alone, as 1227 says ("from the versions that slice/citing keeps"). If finds too: ui/case asks `finds` of slice/assistant, which has all of it, but no number without paging; some 40 lines, nothing below changes.
-- Seen by reading, not mended: once a document is expunged, substrate/office-acts drops why a proposal was set aside, and substrate/money keeps it (src/expunged.ts), though it may quote what went. Nobody is shown it. The packages differ in this; one rule should hold.
+- `y3drm9`: a newer version is another document today, so a placement is proposed there again already, even where nothing differs. What is built: the text's digest decides. No theme's test can be changed by any act; if one is wanted, that is a new unit.
+- The page's reasons were written before anybody was told that they may be published (1235, reading 6). Is a reason given before that published too? The reads give its day, so the case can leave an older one out. My recommendation: name the suggestion without its reason.
+- A suggested answer that counts against a claim often holds legs for it too. The case names the leg against, and the reason, which may speak of the others; `names` tells Port which. Where one of them can't be published: "something was set aside", for the whole.
+- For the canon's screen entry, plain words:
+
+> **What was set aside** (a screen of the project, opened from its page)
+>
+> The project's notes of what members once set aside, to look back at and reconsider. Nothing here counts for the project.
+>
+> **It shows:** by kind (suggested answers, hunches, placements in a theme, readings of a document, figures, dates, duties, laws, drafts of the case's account, and the rest), what was suggested; whether an AI or a member suggested it; who set it aside, when, and the reason or that none was given; for one taken up since, who took it up and when, beside the first act. Also a held document that was suggested for one of the project's questions and turned down, and a watch on a source that an owner declined.
+>
+> **Acts:** open one where it stands, and take it up there, as any that is still open. Show more.
+>
+> **It must show:** an empty state that says that nothing was set aside; that a kind couldn't be read, never as if there were none; a number only where it is whole, without those taken up since.
+>
+> **It must never show or do:** anything resting on what the reader may not see, nor that something was left out for that; a suggestion as if it were part of the project; a held document to somebody who may not see it, or to a member who turned such suggestions off, or in a signing; a noticed pattern, a step or a question set aside, or a sentence of a filing, which keep their own places.
 
 ## For Bob
 
-Nothing beyond readings 3 to 6, which stand before him.
+Nothing.

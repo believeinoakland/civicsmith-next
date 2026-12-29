@@ -21,3 +21,9 @@ Tue Dec 29 21:25:01 UTC 2026
 - Arch answered on 1229 (asked.md): list yes; held documents + declined watches covered; finds that cut against count at signing; money drops the reason. Passed to the reader afdf7b9f2ac0e7702, who draws it in; the additions need another's eyes
 - Bob answered 3-6 (asked.md): 4 = the case NAMES each with reason; 6 = a theme placement proposed again only when test or document changed. ALL of 1229 free. Items 1232-1237; next free 1238
 - Port asks a second read for slice/case-checks (asked.md, end); both forms go to it before building
+- 69 notices verified and closed by verified-ids.txt; nnetba80e + nkfkzqmad go to sm-b14-reads (three reads of 9b, partOfHeld, both small mends), builder going
+- 8a BUILT b6709135a, 69f1dc2a6 (item 1230), blind reader a9bc611f2efb94074 going; act-named must be merged into it (left.md)
+- 1263 on main: items 1232-1237 + both clauses folded; (a),(b) in asked.md, passed on
+- 1229 design READ and widened 8ed22c5a0; next: a new worker reads the reader's parts, THEN builds pull request 1 (kernel/work + substrate) on claude/sm-b14-aside; lands after 1221. 2a = signing reads for Port, 2b slices, 3 screens
+- act-named = PR 1264 in ci; then Y (br-public); then our 1221. Port agrees to both reads (asked.md, one condition for 2a)
+- order for 1229: the notice at the reason field goes with part 3 or earlier, before Port's case names reasons; Port told
