@@ -78,3 +78,4 @@
 - 17:14 br-route STOPPED at 764a6c215 (built; its pnpm check of ui/feed, edge/words, ui/home, app/plane still to run; then blind reader, PR; np97jx0rb closes with part 2). 1208's reader STOPPED halfway: no leak so far, NOT a clean reading; check first withOtherReadings in covered-text.ts (findings-4.md).
 - 17:15 HANDOFF = PR 1220 (cece55234, read by me), merge26 runs. Then: the prompt to Bob in chat, one line to Arch, scratch saved, STOP. claude/br-route's head is 764a6c215 (the handoff says dde2e8fcd).
 - 17:17 1220 MERGED: the handoff is on main. The prompt is given to Bob in chat. 1217 waits for ci (merge26 still runs). PORT #31 STOPS.
+- 17:17 FOR PORT #32: Arch #31 = session_012hdw2R9UFjcKAaPBFqbVLh leads now (Arch #30 stopped); next free item 1192; tell it your session's id. Item 1191: no test is run unless something it rests on has changed since it last passed; at the head of every worker's prompt.
