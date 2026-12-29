@@ -145,7 +145,7 @@ export const Cases = casesObject({
       assert.deepEqual(read(w, policy, division).restsOn, [
         { partOf: { body: town, lines: ["L4"], by: { issued: true } } },
       ]);
-      await adopts(code, town, "2021-01-01");
+      const adopted = await adopts(code, town, "2021-01-01");
       const alone = await outside(port, { of: { norm: code.id } });
       assert.deepEqual([told(w, code, port)[0], told(w, law, port)[0]], ["benchmark", "binds"]);
       await adopts(code, port, "2021-01-01");
@@ -159,10 +159,12 @@ export const Cases = casesObject({
       const above = value(bodiesAbove(w.bindings, w.ctx.ann, { body: port, date: null })).above;
       const turns = (norm: Norm) =>
         value(bindingTurnsOn(w.bindings, w.ctx.ann, norm.id, (body) => body === port, above))[0];
-      const fact = (id: BindingFactId, is: string) => ({ fact: id, is, body: port, document: doc });
+      const fact = (id: BindingFactId, is: string, allOf: EntityId | null = null) => {
+        return { fact: id, is, body: port, allOf, document: doc };
+      };
       assert.deepEqual(turns(policy), {
         norm: policy.id,
-        facts: [fact(reliance.id, "reliance"), fact(record.id, "outside")],
+        facts: [fact(reliance.id, "reliance"), fact(record.id, "outside", town)],
         lines: ["L1"],
         laws: [],
         events: [decision.id],
@@ -174,6 +176,16 @@ export const Cases = casesObject({
         ["outside", port],
       ]);
       assert.equal(turns(code)?.facts.at(-1)?.fact, alone.id);
+      // That an office is outside all of the city bears on a code by the city's adoption alone, though no line leads there.
+      const board = await entity(w, "body", "Library Board");
+      const apart = await outside(board);
+      const [ofBoard] = value(bindingTurnsOn(w.bindings, w.ctx.ann, code.id, (body) => body === board, []));
+      assert.deepEqual(
+        ofBoard?.facts.map(({ fact }) => fact),
+        [adopted.id, apart.id],
+      );
+      assert.deepEqual(told(w, code, board), ["benchmark", "outside"]);
+      assert.deepEqual(told(w, code, board, DAY, [adopted.id]), ["not_recorded", "kindDefault"]);
       const all = value(bodiesBound(w.bindings, w.ctx.ann, policy.id));
       assert.deepEqual(
         [town, port, division].map((body) => all.find((one) => one.body === body)?.binds),

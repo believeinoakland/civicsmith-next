@@ -628,7 +628,7 @@ export const Cases = casesObject({
     const on = ({ id }: Norm, facts: readonly Fact[] = [], laws: Ids = [], events: Ids = []) => ({
       norm: id,
       facts: facts.map(({ id: fact, body, imposed: is }) => ({
-        ...{ fact, is: is === undefined ? "adoption" : "imposition", body, document: doc },
+        ...{ fact, is: is === undefined ? "adoption" : "imposition", body, allOf: null, document: doc },
       })),
       lines: [],
       laws,
@@ -704,7 +704,9 @@ export const Cases = casesObject({
       const byIssue = { ...ask, norm: issued.id };
       assert.equal(value(bindsWithout(w.bindings, w.ctx.ann, byIssue, new Set([former]))).answer, "undetermined");
       const turns = value(bindingTurnsOn(w.bindings, w.ctx.ann, imposed.id, (body) => body === office, []));
-      assert.deepEqual(turns[0]?.facts, [{ fact: its.id, is: "imposition", body: former, document: letter }]);
+      assert.deepEqual(turns[0]?.facts, [
+        { fact: its.id, is: "imposition", body: former, allOf: null, document: letter },
+      ]);
       const adoptions = (body: EntityId) =>
         value(adoptionsOf(w.bindings, w.ctx.ann, adopted.id, body)).map(({ adoption }) => adoption.body);
       assert.deepEqual(

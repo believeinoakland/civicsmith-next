@@ -793,17 +793,20 @@ export const adoptionsFor: (
   NormUnknown | EntityUnknown | DateMalformed
 > = adoptionsForImpl;
 
-/** A fact by which a norm may bind a body or not: what it is, the body it was recorded for, and the document it was read
- *  in, by which whoever counts by documents tells whether it counts. */
+/** A fact by which a norm may bind a body or not: what it is, the body it was recorded for, `allOf`, the body all of whose
+ *  norms, or of some kinds, that one is outside of, else `null`; and the document it was read in, by which whoever counts
+ *  by documents tells whether it counts. */
 export type BindingFact = {
   readonly fact: BindingFactId;
   readonly is: "adoption" | "imposition" | "reliance" | "outside";
   readonly body: EntityId;
+  readonly allOf: EntityId | null;
   readonly document: Id<string>;
 };
 /** What may move whether a norm binds a body by one of the norms that lead to that: `norm`, the one asked about or one
  *  that incorporates it; `facts`, the adoptions of it by the body and by each above it, its impositions on the body, the
- *  body's reliances on it, and what records the body, or one above it, as outside; `lines`, each on a way to a body above
+ *  body's reliances on it, what records the body, or one above it, as outside, and the adoptions by a body that one is
+ *  outside all of, since that record bears on the norm by these alone where the body didn't issue it; `lines`, each on a way to a body above
  *  that issued or adopted it, or to an office above that is outside it; `laws`, each that imposes it so, on whose own force that rests; and `events`, each at which
  *  such an adoption starts or by which it was made, or that is the decision of such a reliance. How a norm, a law, a line
  *  or an event stands is their owners' to tell, and nothing of it is said here. */

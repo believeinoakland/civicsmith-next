@@ -262,10 +262,10 @@ export const Cases = casesObject({
         return its.line;
       };
       /** Whether it is marked, for ann and for bo; and then ann looks. */
-      const marked = async () => {
+      const marked = async (of = id) => {
         await w.pass(SECOND);
-        const all = [await seenBy(w, id), await seenBy(w, id, "bo")].map(({ norms }) => norms[0]?.changed);
-        assert.equal((await looked(w, id)).ok, true);
+        const all = [await seenBy(w, of), await seenBy(w, of, "bo")].map(({ norms }) => norms[0]?.changed);
+        assert.equal((await looked(w, of)).ok, true);
         await w.pass(SECOND);
         return all;
       };
@@ -278,13 +278,23 @@ export const Cases = casesObject({
       assert.deepEqual(hidden, [true, false]);
       assert.equal((await looked(w, id)).ok, true);
       const charter = await bring(w, "The board is outside the city's rules.");
-      await w.done("ann", recordOutside, {
+      const outside = await w.done("ann", recordOutside, {
         ...{ of: { allOf: city, kinds: null }, body: office, from: null, to: null, reason: "It says so." },
         cites: { document: charter.document, extent: paragraph(0) },
       } as never);
       assert.deepEqual([await answer(), await marked()], ["benchmark", [true, true]]);
       await w.done("ann", withdrawLine, { line: open, reason: "It was read wrong." });
       assert.deepEqual(await marked(), [true, true]);
+      // That the city adopted another's policy is told by a paper that bo can't see, and by the record of the office neither.
+      const [league, by] = [await norm(w, "LP 404"), await norm(w, "Resolution 9", undefined, city, DUES)];
+      await w.done("ann", recordAdoption, {
+        ...{ norm: league.norm, body: null, act: { norm: by.norm }, from: { date: "2020-01-01" }, detail: null },
+        ...{ cites: { document: by.document, extent: paragraph(0) }, reason: "The city adopted it." },
+      } as never);
+      const other = await determined(w, { event: act, office, findings: [asked], norms: [{ ...league }] });
+      assert.deepEqual(await marked(other), [false, false]);
+      await w.done("ann", withdrawBinding, { fact: outside.id, reason: "It was read wrong." });
+      assert.deepEqual(await marked(other), [true, false]);
     },
 
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away

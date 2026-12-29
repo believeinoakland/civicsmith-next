@@ -620,7 +620,8 @@ export type NormRefused = NormUnknown | PortionUnknown | NormsMalformed | NormNo
  *  determination is spoken of: compliant for `followed`, noncompliant for `not_followed`, unclear for `undetermined`; and
  *  `null` for any other. `changed` tells whoever may see the change that something about whether the norm applies was
  *  changed since the last look, what the office is part of too, though undone, or moving no answer; never what. That a line was recorded and
- *  withdrawn again between two looks is told to nobody, since nothing says who may hear of it. `says` is the whole of what Civicsmith says of it (`civicsmithSays`
+ *  withdrawn again between two looks is told to nobody, since nothing says who may hear of it; nor is a record so made and
+ *  withdrawn that an office is outside all of a body, since nothing says any more which of its rules it was of. `says` is the whole of what Civicsmith says of it (`civicsmithSays`
  *  of `slice/case-facts`), as a letter or a case would have it inside the team, but that of the documents left out as about
  *  another act it counts those alone that the call may see; `null` where `shows` gives no outcome. It is there too while
  *  the determination is undetermined, and is then what the documents show, and placed nowhere. `outcome`, `determined` and `questions`

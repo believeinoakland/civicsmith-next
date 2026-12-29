@@ -54,7 +54,7 @@ The diffs are against `main`; each builder takes them over onto what `main` is t
 - *A line that leads to an office recorded as outside is one on which the answer turns,* as one that leads to a body which issued the norm is.
 - *The reason why it can't be told is that of the norm's own first ground, and then of a norm that incorporates it,* since the reason of that one would differ with the way it was reached by.
 - *An adoption by a body above whose letter gave way is told as gone at the office too.*
-- *That a line was recorded and withdrawn again between two looks at a determination is told to nobody,* since nothing says who may hear of it; the mark by which a prepared case ends does go by it. *Cost:* whoever looks at the determination isn't told of such a line.
+- *That a line was recorded and withdrawn again between two looks at a determination is told to nobody,* since nothing says who may hear of it; the mark by which a prepared case ends does go by it. The same goes for such a record that an office is outside all of a body, since nothing says any more which kinds of rule it was of. *Cost:* whoever looks at the determination isn't told of either.
 - *Where it isn't known whether a division is part of an office that is outside, it isn't known whether it is outside.* Never "not binding on".
 
 **Uneven use (9 and 10).**

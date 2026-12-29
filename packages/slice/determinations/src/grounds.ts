@@ -162,17 +162,31 @@ export function groundsOf(
           through: { body, line },
           bounds: lineSeenBy(organisations, line as never)?.events ?? [],
         }));
-    for (const { fact, is, body } of facts) {
+    const its = held(id);
+    const issuer = its !== null && "entity" in its.issuer ? officeNow(state, its.issuer.entity) : null;
+    // That an office is outside all of a body bears on what that body issued, and else by its adoptions alone: whoever
+    // may not hear of one isn't told by the record that there is one.
+    const madeBy = (allOf: string | null): readonly (readonly (typeof facts)[number]["fact"][])[] => {
+      const of = allOf === null ? null : officeNow(state, allOf);
+      if (of === null || of === issuer) return [[]];
+      return facts.flatMap(({ fact, is, body }) =>
+        is === "adoption" && officeNow(state, body) === of ? [[fact]] : [],
+      );
+    };
+    for (const { fact, is, body, allOf } of facts) {
       const by = further(way, [fact], []);
-      const events = dating(fact);
       if (is === "adoption" || is === "outside")
-        grounds.push(
-          ...(isOurs(body)
-            ? [on(by, { events })]
-            : throughs(officeNow(state, body)).map(({ through, bounds }) =>
-                on(by, { events: [...events, ...bounds], through }),
-              )),
-        );
+        for (const adopting of madeBy(allOf)) {
+          const both = further(by, adopting, []);
+          const events = [fact, ...adopting].flatMap(dating);
+          grounds.push(
+            ...(isOurs(body)
+              ? [on(both, { events })]
+              : throughs(officeNow(state, body)).map(({ through, bounds }) =>
+                  on(both, { events: [...events, ...bounds], through }),
+                )),
+          );
+        }
       if (is !== "imposition") continue;
       grounds.push(on(by, {}));
       for (const law of new Set(laws.within(imposing(fact)).map(({ thing }) => lastOf(thing) as NormId))) {
@@ -180,10 +194,8 @@ export function groundsOf(
         grounds.push(...bounding(byLaw, law, null), ...versions(byLaw, law, null, "nothing"));
       }
     }
-    const its = held(id);
-    if (its !== null && "entity" in its.issuer && !NOT_CARRIED.includes(its.kind))
-      for (const { through, bounds } of throughs(officeNow(state, its.issuer.entity)))
-        grounds.push(on(way, { events: bounds, through }));
+    if (its !== null && issuer !== null && !NOT_CARRIED.includes(its.kind))
+      for (const { through, bounds } of throughs(issuer)) grounds.push(on(way, { events: bounds, through }));
     for (const { id: fact, from } of incorporationsOf(state, id, ctx)) {
       steps.push({ fact, from: from.norm, to: id });
       leading.add(from.norm);

@@ -31,7 +31,7 @@ import type { Ground } from "./grounds.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { proposalRow } from "./proposal-sight.ts";
 import { bindingRemoved, held, listRemoved, oneEach, outsideHeldAt, outsideHeldOf } from "./removed.ts";
-import { calendarDate, json, text } from "./shapes.ts";
+import { calendarDate, json, text, textOrNull } from "./shapes.ts";
 import { adoptionEvents, adoptionStart, standing, startedBy } from "./standing.ts";
 import { BindingState, isDecision } from "./state.ts";
 import { CHANGE, TABLE_OF, WITHDRAWAL } from "./tables.ts";
@@ -375,9 +375,14 @@ export function bindingTurnsOn(
     const outside = outsideAt(state, ctx, its, fromOf(its, adopted)).filter(
       (row) => isIts(row) || isOf(eitherOf(row)).length > 0,
     );
+    // Whose adoption makes the norm one that an office is outside of, though no line leads to that body.
+    const ofAll = new Set(
+      outside.flatMap(({ all_of }) => (all_of === null ? [] : state.given.readAs(text(all_of) as EntityId))),
+    );
+    const isOfAll = (row: Row) => eitherOf(row).some((body) => ofAll.has(body));
     const fromParts = isDecision(its.kind)
       ? []
-      : adopted.filter((row) => !isIts(row) && isOf(eitherOf(row)).length > 0);
+      : adopted.filter((row) => !isIts(row) && (isOf(eitherOf(row)).length > 0 || isOfAll(row)));
     const adoptions = adopted.filter((row) => isIts(row) || fromParts.includes(row));
     const impositions = standing(state, ctx, "imposition", id, null).filter(isIts);
     const reliances = standing(state, ctx, "reliance", id, null).filter(isIts);
@@ -386,6 +391,7 @@ export function bindingTurnsOn(
         fact: text(row.id) as C.BindingFactId,
         is,
         body: text(row.body) as EntityId,
+        allOf: is === "outside" ? (textOrNull(row.all_of) as EntityId | null) : null,
         document: json<{ readonly document: Id<string> }>(row.cites).document,
       }));
     const issuer = "entity" in its.issuer && isCarried(its) ? its.issuer.entity : null;
