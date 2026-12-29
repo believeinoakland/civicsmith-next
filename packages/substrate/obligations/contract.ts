@@ -864,9 +864,21 @@ export type OccurrenceUnread = "occurrence_unread";
 // canon:nvqmnn — Each step of derivation can only weaken a grade
 export type OccurrenceGround = { readonly grade: Grade; readonly passages: readonly CitedPassage[] };
 
+/** One amount held of an occurrence's event, or a state of a limit (`isLimit`), by which the event was judged to lie within
+ *  its trigger's condition: the money fact, the grade of its reading, and the document it rests on in the end, a
+ *  table's too, or `null` where none is named. A limit held no more has neither letter nor document. */
+// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
+// canon:nvqmnn — Each step of derivation can only weaken a grade
+export type OccurrenceAmount = {
+  readonly fact: MoneyFactId;
+  readonly isLimit: boolean;
+  readonly grade: Grade;
+  readonly document: Id<string> | null;
+};
+
 /** One occurrence read by its key, for whatever cites it: the obligation and the version read; the instant; the
- *  occurrence; what its trigger's date rests on; what its obligation's source rests on; and what could not be read
- *  while it was derived.
+ *  occurrence; what its trigger's date rests on; what its obligation's source rests on; the amounts that its trigger's
+ *  condition was judged by, as the call sees them, none without one; and what could not be read while it was derived.
  *
  *  `trigger` is, for an event, the grade of the attestation that governs its day, with the passage of the dated fact it
  *  cites (none for a source's row or a member's testimony); for a registered source's item, the grade that source
@@ -884,6 +896,7 @@ export type OccurrenceRead = {
   readonly occurrence: Occurrence;
   readonly trigger: OccurrenceGround | null;
   readonly source: OccurrenceGround;
+  readonly amounts: readonly OccurrenceAmount[];
   readonly unread: readonly SourceUnread[];
 };
 
@@ -917,8 +930,8 @@ export const occurrenceAt: (
  *  those days and that occurrence's state, or why that event sets none running: the norms, documents and events that
  *  the answer, or that the source has ended, turned on; the event, with the documents its day and status come from;
  *  the documents of the amounts and the limits that its trigger's condition was judged by; the event or the payment
- *  matched to it, with what dates that; and the calculation that counted as its evidence. A money fact whose document
- *  isn't told, as a table's, and an item of a trigger source stand by their own ids. Not in it: what the obligation
+ *  matched to it, with what dates that; and the calculation that counted as its evidence. A money fact read from
+ *  a table, which it takes to see the fact, or whose document isn't told, and an item of a trigger source stand by their own ids. Not in it: what the obligation
  *  itself is seen by (`obligationRests`), nor that the event names the entity that the trigger does. With it goes the
  *  source's answer for those days (`sourceInForce`), as an occurrence has it. Of an obligation that the call may not
  *  see its own id is answered, and `null`. Read by `substrate/datasets`, whose tables are shown to others later. */

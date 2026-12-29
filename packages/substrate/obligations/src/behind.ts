@@ -5,7 +5,7 @@ import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmit
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { bundleHeld } from "@civicsmith/kernel-record";
 import { type ClauseRef, type ContractRead, clauseAt, readContract } from "@civicsmith/substrate-contracts";
-import { factOf } from "@civicsmith/substrate-money";
+import { documentUnder, factOf } from "@civicsmith/substrate-money";
 import { normOf, portionOf } from "@civicsmith/substrate-norms";
 import { moneyFactsIn, namedIn } from "@civicsmith/substrate-obligation-forms";
 import { type AttestationId, datedFactOf, eventOf, type LimitedTo } from "@civicsmith/substrate-time";
@@ -74,14 +74,20 @@ function normsIn(state: ObligationsState, ctx: CallContext, fields: ObligationFi
   );
 }
 
-/** The document a money fact was read from, or the fact it was taken from; none for one of a table, whose document only
- *  `substrate/datasets` knows. */
+/** The document a money fact rests on in the end, a table's among them; none where the call may not see the fact, or
+ *  nobody names the document its table was read from. */
 export function factIn(state: ObligationsState, ctx: CallContext, id: string): readonly string[] {
+  const document = documentUnder(state.money, ctx, id as Id<string>);
+  return document === null ? [] : [document];
+}
+
+/** Whether a money fact, or the one it rests on, was read from a table's row, which is seen by the table and not by its
+ *  document alone. */
+export function isOfTable(state: ObligationsState, ctx: CallContext, id: string): boolean {
   const read = factOf(state.money, ctx, id);
-  if (!read.ok) return [];
+  if (!read.ok) return false;
   const { source } = read.value;
-  if ("passage" in source) return [source.passage.document];
-  return "fact" in source ? factIn(state, ctx, source.fact) : [];
+  return "tableRow" in source || ("fact" in source && isOfTable(state, ctx, source.fact));
 }
 
 /** The documents behind a version's clause, with those of its contract's text (`contractTexts`), the norms it names and its

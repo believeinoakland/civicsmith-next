@@ -5,7 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import { eventOf } from "@civicsmith/substrate-time";
 import type { InForceRead, OccurrenceTrigger, standsOn } from "../contract.ts";
-import { attestedIn, daysFrom, factIn } from "./behind.ts";
+import { attestedIn, daysFrom, factIn, isOfTable } from "./behind.ts";
 import { liesOf } from "./condition-read.ts";
 import { type Days, forceBehind, forceReader } from "./force.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
@@ -41,10 +41,10 @@ export function standsOnRead(
   const takeDated = ({ event, governing, putOffBy }: DatedBy): void => {
     take([event, ...[governing, putOffBy].flatMap((by) => (by === null ? [] : attestedIn(state, ctx, event, by)))]);
   };
-  // One whose document isn't told, as a table's, stands for itself.
+  // One of a table stands for itself, by which the table is asked too, and so does one whose document isn't told.
   const takeFacts = (facts: readonly string[]): void => {
     for (const fact of facts) {
-      const documents = factIn(state, ctx, fact);
+      const documents = isOfTable(state, ctx, fact) ? [] : factIn(state, ctx, fact);
       take(documents.length === 0 ? [fact] : documents);
     }
   };

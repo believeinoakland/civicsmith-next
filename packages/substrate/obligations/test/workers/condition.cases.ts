@@ -1,7 +1,7 @@
 // A duty that states limits for an amount: which events set it running, what is recorded as one comes to lie outside or
 // within again, and what each reader is told by the amounts that they see.
 import assert from "node:assert/strict";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { factOf, recordFact, withdrawFact } from "@civicsmith/substrate-money";
 import { attest, datedFactOf, holdEvent, mergeEvents } from "@civicsmith/substrate-time";
@@ -254,6 +254,19 @@ export const Cases = casesObject({
       assert.equal((await against(w.ctx.bo)).flatMap((one) => one?.facts ?? []).includes(hidden as never), false);
       assert.equal((await against(w.ctx.bo)).flatMap((one) => one?.facts ?? []).includes(large as never), true);
 
+      // An amount read from a table is as limited as the document its table was read from.
+      const listed = await awards("2026-02-08");
+      const [table, binding] = [sha256("a ledger"), sha256("how it was read")];
+      w.fakes.tables.set(table, page(captured(w, true)));
+      const source = { tableRow: { table, row: "2", binding } };
+      await amount(w, "$85,000", [listed.id], true, { source, method: "table_binding" });
+      await both("2026-06-20T19:00:00Z");
+      const of = async (ctx: CallContext) =>
+        (await changes(w, id, ctx))
+          .filter(({ derivation }) => derivation.triggerDate?.value === "2026-02-08")
+          .map(({ state }) => state);
+      assert.deepEqual([await of(w.ctx.ann), await of(w.ctx.bo)], [[o], [u]]);
+
       // Without limits it is told to those alone who weren't told it before.
       const third = await awards("2026-02-07");
       await amount(w, "$65,000", [third.id], true);
@@ -301,8 +314,15 @@ export const Cases = casesObject({
       const dated = (datedFactOf(w.time, w.ctx.ann, letter) ?? assert.fail("Ann sees the letter")).passage.document;
       const all = [...answer, award.id, readFrom(figure), readFrom(limit), filed.id, dated];
       assert.deepEqual([met?.state, on(met ?? null)], [m, all.sort()]);
+      const against = async (ctx: CallContext) =>
+        value(await occurrenceAt(w.obligations, ctx, { obligation: id, occurrence, asOf: "2026-06-21T12:00:00Z" }))
+          .amounts.map(({ isLimit, grade, document }) => [isLimit, grade.letter, document])
+          .sort();
+      const least = [true, "C", readFrom(limit)];
+      assert.deepEqual(await against(w.ctx.ann), [[false, "C", readFrom(figure)], least]);
       // To Bo, who sees neither the amount nor when it was filed, it stands by less.
       const [his] = (await read(w, id, w.ctx.bo)).occurrences;
+      assert.deepEqual(await against(w.ctx.bo), [least]);
       assert.deepEqual(
         [his?.state, on(his ?? null, w.ctx.bo)],
         [u, [...answer, award.id, readFrom(limit), filed.id].sort()],

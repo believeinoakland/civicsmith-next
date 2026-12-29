@@ -3,10 +3,24 @@
 import type { Figure } from "@civicsmith/found-calc";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { AsJson } from "@civicsmith/substrate-entities";
-import { type FigureState, factOf, type MoneyFactId, standingFactsOn, statesOf } from "@civicsmith/substrate-money";
+import {
+  documentUnder,
+  type FigureState,
+  factOf,
+  type MoneyFactId,
+  standingFactsOn,
+  statesOf,
+} from "@civicsmith/substrate-money";
 import { conditionStands } from "@civicsmith/substrate-obligation-forms";
 import { type LimitedTo, limitedTo } from "@civicsmith/substrate-time";
-import type { ConditionLimit, Derivation, ObligationFields, OccurrenceTrigger, TriggerCondition } from "../contract.ts";
+import type {
+  ConditionLimit,
+  Derivation,
+  ObligationFields,
+  OccurrenceAmount,
+  OccurrenceTrigger,
+  TriggerCondition,
+} from "../contract.ts";
 import { factIn } from "./behind.ts";
 import type { EventRests } from "./occurrences.ts";
 import { canonical } from "./shapes.ts";
@@ -92,6 +106,32 @@ export function liesTo(
   return { ...lies, facts, by: [...new Set([...facts, ...limits])].sort() };
 }
 
+/** What the amounts and the limits by which an event was judged rest on, each by itself (`OccurrenceRead.amounts`). A
+ *  limit held no more is told with no letter. */
+// canon:3h8fv8 — Every fact carries its basis and a grade that says how it was established, never truth
+export function amountsRead(
+  state: ObligationsState,
+  ctx: CallContext,
+  fields: Pick<ObligationFields, "trigger">,
+  trigger: OccurrenceTrigger,
+  resting: EventRests | null,
+): readonly OccurrenceAmount[] {
+  const lies = liesOf(state, ctx, fields, trigger, resting);
+  const condition = conditionOf(fields);
+  if (lies === null || condition === null) return [];
+  const named = [condition.from, condition.upTo].flatMap((one) => (one === null ? [] : [one.limit]));
+  return [...new Set([...lies.by, ...named])].sort().map((fact) => {
+    const read = factOf(state.money, ctx, fact);
+    const isHeld = read.ok && read.value.withdrawn === null;
+    return {
+      fact,
+      isLimit: !lies.facts.includes(fact),
+      grade: isHeld ? read.value.grade.reading : { scale: "capture", letter: null },
+      document: isHeld ? documentUnder(state.money, ctx, fact) : null,
+    };
+  });
+}
+
 /** The same of what an obligation's trigger gave; `null` where it has no condition. */
 export function liesOf(
   state: ObligationsState,
@@ -106,7 +146,7 @@ export function liesOf(
     : liesTo(state, ctx, condition, idsOfEvent(trigger, resting));
 }
 
-/** The documents that money facts were read from, as far as `factIn` tells them. */
+/** The documents that money facts rest on, as far as `factIn` tells them. */
 export const documentsOfFacts = (
   state: ObligationsState,
   ctx: CallContext,
