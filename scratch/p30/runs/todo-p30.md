@@ -45,3 +45,4 @@
 - 09:11 1176's ci: one case of slice/counsel-packets needs a case in its world; its reader mends it, then merge26 again (ids in the line above's run).
 - 09:15 mended e9f730490 (read by me); merge26 of 1176 runs again.
 - 09:20 1176 MERGED (9b-2). 9b-3 waits for 6b-2.
+- 09:35 E WRITTEN (claude/br-6b2 15ce845b0; body.md, close.txt 85 ids). BLOCKER: checkCase 10-15 s, prepareCase 27 s with one rule: mender on claude/br-6b2-fast (/home/user/br-9b). READERS: A on claude/br-6b2 (/home/user/br-6b2), B on claude/br-6b2-read (/home/user/br-6b2-d). Then one joins, opens the PR, merge with close.txt.
