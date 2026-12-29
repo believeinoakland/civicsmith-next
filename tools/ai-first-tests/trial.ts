@@ -310,7 +310,8 @@ const inWords = (counts: ReadonlyMap<string, number>): string => [...counts].map
  *  before anything more goes out. */
 const ASLEEP = isReal ? 60_000 : 1_500;
 let awake = Date.now();
-setInterval(() => (awake = checking === null ? Date.now() : awake), ASLEEP / 6).unref();
+// As it wakes this may come first, and a gap that is too long is left for the next call to find.
+setInterval(() => (awake = checking === null && Date.now() - awake < ASLEEP ? Date.now() : awake), ASLEEP / 6).unref();
 let checking: Promise<void> | null = null;
 async function sleptOver(): Promise<void> {
   if (store === null || (checking === null && Date.now() - awake < ASLEEP)) return;
@@ -370,7 +371,10 @@ const coming = join(isReal ? join(here, "ledger") : scratch, `${run}.jsonl`);
 const through = new Map<string, Run[]>();
 /** Items that another model answered than the one asked. They are in no store. */
 const foreign: string[] = [];
+/** How many answers could be read, of the model that was asked. Status 200 alone says nothing of that. */
+let answered = 0;
 function keep(ran: Run): void {
+  answered += ran.replies.filter((reply) => reply.model === null || isAsked(reply.model)).length;
   const item = chosen.find(({ id }) => id === ran.item);
   if (item === undefined || ran.cut === "unreached") return;
   const runs = [...(through.get(item.id) ?? []), ran].sort((a, b) => a.time - b.time);
@@ -492,6 +496,7 @@ if (store?.isOpen() !== true) rmSync(scratch, { recursive: true, force: true });
 
 console.log(`${model}, ${isReal ? "asked" : "a stand-in"}; the most it may cost: ${inDollars(CEILING)}`);
 console.log(`calls: ${[...told].map(([kind, count]) => `${count} ${kind}`).join("; ")}`);
+console.log(`answers that could be read: ${answered}`);
 /** What the tester's own word for its end means, and what to do. */
 const MEANS: { readonly [code: string]: string } = {
   key_refused: "the provider refuses the key: look at its alias at the gateway, and at whether the key still holds",

@@ -1,6 +1,6 @@
 // `model.ts` and `rescore.ts` over a store on this machine, which is the real one's own code, with a stand-in for the model:
 // claiming, waiting, being broken off and going on, and scoring again. No model is asked, and nothing leaves this machine.
-//   node --no-warnings tools/ai-first-tests/model-checks.ts [--store=<path of canon.mjs>] [--part=<1-16>]
+//   node --no-warnings tools/ai-first-tests/model-checks.ts [--store=<path of canon.mjs>] [--part=<1-19>]
 // Without `--part` all of it is run, two parts at a time.
 import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
@@ -253,7 +253,7 @@ async function isKilled(): Promise<void> {
   assert.equal(claims(db).length, 1);
   howIs(db, {});
   const early = await model(db).over;
-  says(early, /9 missing: another session has it, or queued it/);
+  says(early, /9 missing: another session has it$/m);
   assert.equal(early.code, 4, early.out);
   assert.equal(answersIn(db).length, 1);
   lapse(db);
@@ -451,6 +451,22 @@ async function keepsPapersOnce(): Promise<void> {
   says(await begin("rescore.ts", db, ["--test=real_fact", "--keep"]).over, /1 answers are stored under their test's present version; 1 stood there already/);
   const kept = answersIn(db).filter(({ version }) => version === 3);
   assert.ok(kept.length === 1 && kept[0]?.run.startsWith(`${answersIn(db).find(({ version }) => version === 2)?.run}-again-3`));
+
+  // Also of two at one version, whatever their ids are: here the earlier one's is the last by the alphabet.
+  const same = storeWith([]);
+  store(same, "writer", "material", file("papers.json", held), "--for", "papers");
+  register(same, "real_fact", { material: sha256(held) });
+  for (const _ of [1, 2]) {
+    const asked = await trial(same, ["--forms=real_fact", `--papers=${folder}`]).over;
+    assert.equal(asked.code, 0, asked.out);
+  }
+  const [later, earlier] = answersIn(same).toSorted((a, b) => (a.id < b.id ? -1 : 1));
+  // The store never changes an answer, and here a time has to be changed.
+  inside(same, "DROP TRIGGER ai_answer_kept");
+  inside(same, `UPDATE ai_answer SET at = '2020-01-01T00:00:00.000Z' WHERE id = '${earlier?.id}'`);
+  register(same, "real_fact", { material: sha256(held), text: (text) => `${text}\nA new version.` });
+  says(await begin("rescore.ts", same, ["--test=real_fact", "--keep"]).over, /1 answers are stored under their test's present version; 1 stood there already/);
+  assert.ok(answersIn(same).find(({ version }) => version === 2)?.run.startsWith(`${later?.run}-again-2`), "the later one");
   console.log("of an item on papers that two runs asked, the latest answer alone is stored again");
 }
 
@@ -595,6 +611,23 @@ async function losesItsClaim(): Promise<void> {
   says(ended, /missing: .*(claim on the test is lost|another session has it by now|stopped by SIGTERM)/);
   assert.ok(answersIn(taken).length <= 5, "no more than was under way");
   assert.deepEqual(openHolds(taken), []);
+
+  // By itself, with nobody who renews the claim for it, it looks at that as it wakes.
+  const alone = storeWith(["page_clear"]);
+  const { id } = store(alone, "one", "task", "ask", "--test", "page_clear", "--model", MODEL);
+  store(alone, "one", "claim", id);
+  const naps = trial(alone, ["--forms=page_clear", "--each=10", `--task=${id}`], "slow:2000");
+  await until(() => answersIn(alone).length > 0, "the first are through");
+  // By then the next are all on their way, so that it is a timer that it wakes to.
+  await new Promise((done) => setTimeout(done, 500));
+  naps.child.kill("SIGSTOP");
+  inside(alone, "UPDATE ai_task SET claimed_by = 'two', claimed_until = '2100-01-01T00:00:00.000Z' WHERE kind = 'ask'");
+  await new Promise((done) => setTimeout(done, 3_000));
+  naps.child.kill("SIGCONT");
+  const woken = await naps.over;
+  assert.equal(woken.code, 4, woken.out);
+  says(woken, /why \(claim\): the claim on the test is lost/);
+  assert.ok(answersIn(alone).length <= 8, "no more than was under way");
 
   const lost = storeWith(["page_clear"]);
   howIs(lost, { claim: { nth: 1, loses: 1 } });
@@ -831,7 +864,95 @@ async function tellsOfChange(): Promise<void> {
   console.log("a test of another scoring is told also where it has its answers, with what to do, and what an earlier version has is told before it is paid for again");
 }
 
-const PARTS = [asksAndGoesOn, isKilled, waitsForOthers, areTwo, meetsRefusals, passesOver, scoresAgain, keepsPapersOnce, keepsToProtocol, losesItsClaim, settlesWhatIsLeft, meetsProviders, goesOnWithoutThem, isRefused, agrees, tellsOfChange];
+/** What says status 200 and is no answer, or is one that is of no use, ends the run as silence does. */
+async function stopsInTime(): Promise<void> {
+  const names = ["check_fair", "check_norm", "check_tier", "table_roles"];
+  const asks = async (standIn: string, tests = names): Promise<{ readonly db: string; readonly came: Came }> => {
+    const db = storeWith(tests);
+    return { db, came: await model(db, [], "one", standIn).over };
+  };
+  const all = await Promise.all(["unreadable:.", "error200:."].map((standIn) => asks(standIn)));
+  for (const { db, came } of all) {
+    assert.equal(came.code, 1, came.out);
+    says(came, /stopped: the provider answered nothing to several items in a row/, /check_tier@1 .*not reached/, /table_roles@1 .*not reached/);
+    areSettled(db);
+  }
+  // The first call of a test of several turns tells it already.
+  const { came: other } = await asks("other:gpt-4o-mini", ["ask_fact", "ask_long"]);
+  assert.equal(other.code, 1, other.out);
+  says(other, /stopped: another model answered than the one asked: gpt-4o-mini/, /ask_long@1 .*not reached/);
+  const { came: uncounted } = await asks("uncounted");
+  assert.equal(uncounted.code, 1, uncounted.out);
+  says(uncounted, /stopped: 2 tests in a row ended alike: 3 answers state no use/, /check_tier@1 .*not reached/);
+  console.log("status 200 with nothing in it, another model and costs that nobody can read end the run after two tests at the most");
+}
+
+/** A provider that is there, and refuses some tests or is overloaded for a while. */
+async function goesOnAfterThem(): Promise<void> {
+  const db = storeWith(["page_clear", "page_worn", "table_roles"]);
+  const refused = await model(db, [], "one", "form:^page_").over;
+  assert.equal(refused.code, 4, refused.out);
+  says(refused, /page_worn@1 .*10 missing: the provider refuses the form of the request/);
+  areWhole(db, ["table_roles"]);
+  // A form that every test is refused for is another matter.
+  const names = [...invented.keys()].filter((name) => /^check_/.test(name)).slice(0, 9);
+  const every = await model(storeWith(names), [], "one", "form:.").over;
+  assert.equal(every.code, 1, every.out);
+  says(every, /stopped: 8 tests in a row ended alike: the provider refuses the form/);
+
+  const busy = storeWith(["check_fair", "check_norm", "check_tier"]);
+  const overload = file("overload", "");
+  const waits = model(busy, [], "one", `busy:${overload}`);
+  let said = "";
+  waits.child.stdout?.on("data", (some) => {
+    said += some;
+    if (/waiting: .*status 503/.test(said)) rmSync(overload, { force: true });
+  });
+  const came = await waits.over;
+  assert.equal(came.code, 4, came.out);
+  assert.doesNotMatch(came.out, /^stopped/m);
+  assert.equal(answersIn(busy).length, 29, came.out);
+  file("overload", "");
+  const long = await model(storeWith(["check_fair", "check_norm", "check_tier"]), [], "one", `busy:${overload}`).over;
+  assert.equal(long.code, 1, long.out);
+  says(long, /stopped: the provider answered nothing to several items in a row/, /check_tier@1 .*not reached/);
+  assert.equal(long.out.match(/waiting: /g)?.length, 1, "it waits once");
+  console.log("a test whose form is refused doesn't keep the others from being asked, and an overload is waited for once before the run is given up");
+}
+
+/** A test that was queued before is claimed, however many others stand before it in the queue. */
+async function findsItsTask(): Promise<void> {
+  const names = ["check_fair", "check_norm", "check_tier"];
+  const db = storeWith(names);
+  for (const test of ["check_fair", "check_norm"]) store(db, "other", "task", "ask", "--test", test, "--model", "claude-haiku-5-5", "--priority", "1");
+  assert.equal((await model(db, [], "one", "gone:.").over).code, 1);
+  // Those that were tried in vain come last, so that two bad ones don't keep a run from the others.
+  const next = await model(db, [], "one", "gone:^check_(fair|norm)-").over;
+  assert.equal(next.code, 1, next.out);
+  areWhole(db, ["check_tier"]);
+  const all = await model(db).over;
+  assert.equal(all.code, 0, all.out);
+  areWhole(db, names);
+
+  // All are queued already, and the first two are bad: by how often each was claimed the third has its turn.
+  const queued = storeWith(names);
+  store(queued, "other", "missing", MODEL, "--all", "--queue");
+  const bad = () => model(queued, [], "one", "gone:^check_(fair|norm)-").over;
+  await bad();
+  await bad();
+  areWhole(queued, ["check_tier"]);
+
+  // A store that doesn't tell the id yet gives the task by its queue.
+  const old = storeWith(["check_tier"]);
+  store(old, "other", "task", "ask", "--test", "check_tier", "--model", MODEL);
+  howIs(old, { task: { nth: 1, fails: 99, says: "canon: the same task is open already (already_queued)" } });
+  const came = await model(old).over;
+  assert.equal(came.code, 0, came.out);
+  areWhole(old, ["check_tier"]);
+  console.log("a test that was queued before is asked, whatever else stands in the queue, and those that were tried least come first");
+}
+
+const PARTS = [asksAndGoesOn, isKilled, waitsForOthers, areTwo, meetsRefusals, passesOver, scoresAgain, keepsPapersOnce, keepsToProtocol, losesItsClaim, settlesWhatIsLeft, meetsProviders, goesOnWithoutThem, isRefused, agrees, tellsOfChange, stopsInTime, goesOnAfterThem, findsItsTask];
 const part = option("part");
 try {
   if (part !== undefined) await (PARTS[Number(part) - 1] ?? assert.fail(`there is no part ${part}`))();

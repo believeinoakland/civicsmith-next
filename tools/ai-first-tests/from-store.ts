@@ -17,6 +17,8 @@ export type Listed = {
   readonly failed: string;
   readonly cost: number | null;
   readonly ms: number;
+  /** When the store took it. */
+  readonly at: string;
 };
 
 /** What the store refused, by its own word for it. */

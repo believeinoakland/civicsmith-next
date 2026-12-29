@@ -1,5 +1,5 @@
 // Providers that behave badly, each by its name. None is an AI: each answers as OpenAI's Responses form has it.
-import { appendFileSync } from "node:fs";
+import { appendFileSync, existsSync } from "node:fs";
 import type { Call } from "./send.ts";
 
 type Asked = { readonly input: unknown; readonly text?: unknown; readonly max_output_tokens: number };
@@ -43,10 +43,12 @@ const REFUSALS: { readonly [kind: string]: readonly [number, string, string] } =
   credit: [429, "insufficient_quota", "insufficient_quota"],
   too_fast: [429, "requests", "rate_limit_exceeded"],
 };
+const OVERLOADED = { error: { type: "server_error", code: "overloaded", message: "overloaded" } };
 /** The provider of a trial where it does otherwise than well, as `STAND_IN` says: `slow:<ms>`; `silent:<n>` from the nth call
  *  on until it runs out of time, `silent_once:<n>`, `lost` on the first call of each item, `gone:<pattern>` on every call of
- *  these items; `uncounted` with no use stated; `other:<name>` as another model; one of `REFUSALS` on every call, or `filter_once:<n>`; or
- *  `writes:<file>`, which answers well and writes down what it was sent. `item` tells which item is asked. */
+ *  these items; `uncounted` with no use stated; `other:<name>` as another model; one of `REFUSALS` on every call, or `filter_once:<n>`;
+ *  with status 200 on every call of these items `unreadable:<pattern>`, or the provider's error by `error200:<pattern>`;
+ *  `form:<pattern>` refuses the form of these; `busy:<file>` for as long as the file is there; or `writes:<file>`, which answers well and writes down what it was sent. `item` tells which item is asked. */
 export function misbehaving(how: string | undefined, item: () => string, out: (call: Call, body: string) => Promise<Response>): (call: Call, body: string) => Promise<Response> {
   const [, kind = "", given = ""] = /^(\w+):?(.*)$/.exec(how ?? "") ?? [];
   const calls = new Map<string, number>();
@@ -58,6 +60,11 @@ export function misbehaving(how: string | undefined, item: () => string, out: (c
     if (kind === "slow") await new Promise((resolve) => setTimeout(resolve, Number(given)));
     if (kind === "writes") appendFileSync(given, `${body}\n`);
     const isLost = (kind === "silent" && nth >= Number(given)) || (kind === "silent_once" && nth === Number(given)) || (kind === "lost" && mine === 1) || (kind === "gone" && new RegExp(given).test(item()));
+    const isOfThese = (named: string): boolean => kind === named && new RegExp(given).test(item());
+    if (isOfThese("unreadable")) return new Response("<html>upstream</html>", { status: 200 });
+    if (isOfThese("error200")) return Response.json(OVERLOADED);
+    if (isOfThese("form")) return Response.json({ error: { type: "invalid_request_error", code: "unsupported_value", message: "as asked" } }, { status: 400 });
+    if (kind === "busy" && existsSync(given)) return Response.json(OVERLOADED, { status: 503 });
     if (isLost) throw new DOMException("it took too long", "TimeoutError");
     const refusal = REFUSALS[kind === "filter_once" && nth === Number(given) ? "filter" : kind];
     if (refusal !== undefined) return Response.json({ error: { type: refusal[1], code: refusal[2], message: "as asked" } }, { status: refusal[0] });
