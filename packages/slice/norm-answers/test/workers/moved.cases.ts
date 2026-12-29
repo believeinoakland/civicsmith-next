@@ -2,23 +2,29 @@
 // a paper that couldn't be read as it went, an office corrected, a calendar corrected, and a paper left out for what isn't
 // so any more.
 import assert from "node:assert/strict";
+import { holdPortion, withdrawFact } from "@civicsmith/substrate-norms";
 import { correctOffice, recordLine } from "@civicsmith/substrate-organisations";
-import { mergeEvents } from "@civicsmith/substrate-time";
+import { recordOverride } from "@civicsmith/substrate-policies";
+import { holdEvent, mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { TIPS } from "@civicsmith/world";
+import { DUES, TIPS } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { aboveOf } from "@civicsmith/world-stances";
 import { lay, leaveOut, normStatement, normsHeld } from "../../contract.ts";
 import { anew, checked, onPage, onScan, reader, scan } from "./scans.ts";
 import {
+  BYLAW,
   begun,
   COMPLAINTS,
   certified,
   contract,
+  declared,
   eventAlso,
   eventOn,
   expunge,
+  foundThere,
   laid,
   laying,
   leaving,
@@ -43,7 +49,13 @@ export const Cases = casesObject({
       await w.done("ann", leaveOut, leaving(of, "over_limit", { document: note }, "says_nothing"));
       const { document } = await bring(w, scan());
       const lays = await onScan(w, document);
-      assert.deepEqual(whyOf((await laid(w, of, "over_limit", lays)).norm, "over_limit"), ["text_unchecked"]);
+      const { norm: first, laid: scanned } = await laid(w, of, "over_limit", lays);
+      assert.deepEqual(whyOf(first, "over_limit"), ["text_unchecked"]);
+      // A refusal gives such words as a machine's.
+      const [, , told] = await foundThere(w, leaving(of, "over_limit", { laid: scanned }, "says_nothing"));
+      assert.deepEqual([told.words, told.read_by, told.page], ["The total price is £48,000.", "machine", 1]);
+      const [, , kind] = await foundThere(w, leaving(of, "over_limit", { laid: scanned }, "other_kind"));
+      assert.deepEqual([kind.reason, kind.read_by], ["holds_words_of_kind", "machine"]);
       for (const page of [0, 1]) await checked(w, await onPage(w, document, page));
       assert.deepEqual(whyOf(await read(w, of), "over_limit"), ["text_unchecked"], "the rest of it was not checked");
       await checked(w, await onPage(w, document, 2));
@@ -114,13 +126,16 @@ export const Cases = casesObject({
       const { of, contract: paper } = await begun(w, contract("£48,000"));
       await laid(w, of, "over_limit", await price(w, paper));
       await laid(w, of, "with_public_body", await laying(w, paper, "signed_contract", 2, [0]));
+      // One of another project, which attests the same act, is asked after by nobody: that would tell that there is one.
+      const { document: theirs } = await bring(w, "Signed on 3 March 2026, as we were told.", { limitedTo: [DUES] });
+      await eventAlso(w, of.event, theirs, "2026-03-03");
       const ann = await w.as("ann");
       const kept = async (sum: string) => {
         const { document } = await bring(w, `Signed anew.\n\nThe total price is ${sum}.`, { limitedTo: [TIPS] });
         await laid(w, of, "over_limit", await price(w, document));
         const asked = new Set<string>();
         const out = normStatement(answersOf(w), ann, of, (one) => asked.add(one).size > 0 && one !== document);
-        assert.equal(asked.has(document), true, "it is asked after");
+        assert.deepEqual([asked.has(document), asked.has(theirs)], [true, false], "it is asked after");
         if (!out.ok) return out.code;
         assert.equal(JSON.stringify(out.value.states).includes(document), false);
         return out.value.states.worked.states.is;
@@ -186,6 +201,75 @@ export const Cases = casesObject({
       const joined = await read(w, desk);
       assert.deepEqual([joined.reads, questionOf(joined, "over_limit")?.laid.length], ["undetermined", 2]);
     },
+
+  // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
+  "a portion overridden by a law that the list names is read by its exception, and by another gives no outcome": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const ofPortion = { text: BYLAW, citation: "P.E.B.L. §" };
+    const { of: whole, text, contract: paper } = await begun(w, undefined, undefined, null, ofPortion);
+    const portion = async (norm: string, path: string, document: string, at?: object) => {
+      const passage = at ?? { document, extent: paragraph(0) };
+      await w.done("ann", holdPortion, { norm, path, passage, requires: [] } as never);
+      return { norm, path };
+    };
+    const target = await portion(whole.norm, "21", text);
+    const of = { ...whole, portion: "21" as never };
+    await laid(w, of, "over_limit", await price(w, paper));
+    await laid(w, of, "with_public_body", await laying(w, paper, "signed_contract", 2, [0]));
+    const { noVote, noOrder } = await certified(w);
+    await laid(w, of, "approved_first", noVote);
+    const { norm } = await laid(w, of, "named_in_order", noOrder);
+    assert.equal(norm.reads, "not_followed");
+    const overrides = async (citation: string, words: string, until: object = { revision: true }, of?: Uint8Array) => {
+      const { document } = await bring(w, words);
+      const page = { kind: "pdf-page", ref: "page 1", page: 0 };
+      const at = of === undefined ? undefined : { document: (await bring(w, of)).document, extent: page };
+      const held = at === undefined ? {} : { text: at };
+      const law = await declared(w, document, "2010-01-01", undefined, citation, undefined, held);
+      const by = await portion(law, "1", document, at);
+      const cites = at ?? { document, extent: paragraph(0) };
+      return w.done("ann", recordOverride, { by, target, until, cites, reason: "It says so." } as never);
+    };
+    const told = async () => {
+      const { reads, shows } = await read(w, of);
+      return [reads, "none" in shows ? shows.none : null];
+    };
+    // One that was over by then overrides nothing, where a paper that counts here says so.
+    const until = async (words: string, limits: object) =>
+      eventOn(w, (await bring(w, words, limits)).document, "2026-02-01");
+    const over = await until("The quay is open from 1 February 2026.", {});
+    await overrides("Test Stat. § 6.1", "Until the quay is open a town may sign any contract.", { event: over });
+    assert.deepEqual(await told(), ["not_followed", null]);
+    const hidden = await until("The bridge is open from 1 February 2026.", { limitedTo: [DUES] });
+    const { id: fact } = await overrides("Test Stat. § 6.2", "Until the bridge is open a town may sign any contract.", {
+      event: hidden,
+    });
+    assert.deepEqual(await told(), [null, "overridden"]);
+    await w.done("ann", withdrawFact, { fact, reason: "It was read wrong." });
+    assert.deepEqual(await told(), ["not_followed", null]);
+    const named = "A contract between a town and another public body needs no approval by the town's board.";
+    await overrides("Test Stat. § 4.9", named);
+    // The list reads that law by the exception it makes, which frees no contract with a private company.
+    assert.deepEqual(await told(), ["not_followed", null]);
+    // Of one whose words nobody can read it isn't known whether the list names it, nor that an undated one still holds.
+    const unread = await overrides("Test Stat. § 5.1", "Chapter 5.", undefined, scan());
+    assert.deepEqual(await told(), ["undetermined", null]);
+    await w.done("ann", withdrawFact, { fact: unread.id, reason: "It was read wrong." });
+    assert.deepEqual(await told(), ["not_followed", null]);
+    const undated = await w.done("ann", holdEvent, {
+      ...{ kind: "award", status: "scheduled", where: null, concerns: [], within: null },
+      attestation: { testimony: { basis: "The clerk told me of it.", date: null } },
+    } as never);
+    const words = "Until the pier is sold a town may sign any contract.";
+    await overrides("Test Stat. § 6.3", words, { event: undated.id });
+    assert.deepEqual(await told(), ["undetermined", null]);
+    // One in force for certain that the list doesn't name overrides it all the same.
+    await overrides("Test Stat. § 5.2", "Section 21 asks nothing of a contract signed in 2026.");
+    assert.deepEqual(await told(), [null, "overridden"]);
+  },
 
   // canon:3j86ah — A team never changes a shipped layer: it corrects a calendar fact, reports a law or deadline, and adds its own rules beside
   "a limit counted over a day that the team corrected isn't known, and one counted over none is": async (

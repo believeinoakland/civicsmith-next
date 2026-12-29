@@ -105,7 +105,7 @@ export function mayBeShown(
 
 /** Whether everyone who may see a document may see an entry: all it was learned from is open, or limited to at least
  *  every project the document is. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 function seenByAllWhoSee(state: SourcesState, document: string, entry: string): boolean {
   const limitedTo = (one: string): readonly string[] | null => wholeRestriction(state.given.record, one as Id<string>);
   const readers = limitedTo(document);
@@ -201,7 +201,7 @@ export function restsOf(
 
 /** The sources a document stands on, those who gave its bytes untold among them; none where it stands on an arrival
  *  that no person gave. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 function sourcesBehind(state: SourcesState, document: string): readonly string[] {
   if (originOf(state, document).arrivals.some(({ gave }) => gave === "no_one")) return [];
   const { arrivals } = originOf(state, document, { untold: true });

@@ -217,15 +217,17 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.forgot.by-code": { en: "Use one of your recovery codes" },
   "screen.forgot.by-link": { en: "No codes to hand? Ask an administrator" },
   "screen.forgot.by-link-says": {
-    en: "In person or however your team talks. An administrator can make you a link that works once and lets you choose a new password. They never see the password, and you keep your handle and everything you did.",
+    en: "In person or however your team talks. An administrator can make you a link that works once and lets you choose a new password. They never see the password, and you keep your handle and everything you did. If you are an administrator yourself, the link opens only in a browser where you have signed in before.",
   },
   "screen.forgot.code": { en: "One of your recovery codes" },
   "screen.forgot.code-help": { en: "One of those you saved. Each works once." },
   "screen.forgot.no-email": {
     en: "Civicsmith sends no email, so getting back in goes through what you saved or through your team, not a mailbox.",
   },
-  "screen.forgot.nobody": { en: "If no administrator can get in" },
-  "screen.forgot.nobody-says": { en: "Whoever holds your team's hosting account can open the way for one of them." },
+  "screen.forgot.nobody": { en: "If neither works for an administrator" },
+  "screen.forgot.nobody-says": {
+    en: "Whoever holds your team's hosting account can make them a link that opens in any browser. Every administrator is told.",
+  },
   "screen.forgot.purpose": {
     en: "Two ways to get back in: a recovery code, or a link an administrator makes for you.",
   },
@@ -349,7 +351,10 @@ export const OUTSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.new-password.keeps": {
-    en: "Your handle and everything you did stay as they are. Nobody sees the password you choose. The link works once.",
+    en: "Your handle and everything you did stay as they are. Nobody sees the password you choose. The link works once. If you are an administrator, a link another administrator made opens only in a browser where you have signed in before.",
+  },
+  "screen.new-password.loses-codes": {
+    en: "Your recovery codes stop working too, unless you are an administrator and this link was made by one, not by whoever holds your team's hosting account. Once you have signed in, get new ones in your account.",
   },
   "screen.new-password.no-link": {
     en: "Open the link an administrator made for you. If you had it open here already, open it again: this page doesn't keep it.",
@@ -357,7 +362,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.new-password.purpose": { en: "Set a new password with the link an administrator made for you." },
   "screen.new-password.set": { en: "Your new password is set." },
   "screen.new-password.set-says": {
-    en: "The link is used up, and every other sign-in of yours has ended. Sign in with your new password.",
+    en: "The link is used up, and every other sign-in of yours has ended. Sign in with your new password, then see in your account whether you need new recovery codes.",
   },
   "screen.new-password.set-it": { en: "Set my new password" },
   "screen.new-password.signed-in": {
@@ -923,6 +928,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.published.custody": { en: "Whose hands it was in" },
   "screen.published.custody-untold": { en: "because the record doesn't say who" },
+  "screen.published.cut-from-served": {
+    en: "This was cut from an archive file that came from a web address. A public archive's copy is of that file, not of this one by itself.",
+  },
   "screen.published.definition": { en: "How it is measured" },
   "screen.published.deleted": { en: "This was deleted for cause." },
   "screen.published.deleted-why": { en: "Its docket says why" },
@@ -1234,6 +1242,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-words": { en: "Its words: {words}" },
   "screen.published.rule-words_not_given": { en: "Its words are not given here." },
   "screen.published.rule-states": { en: "Civicsmith states what the evidence shows: {says}" },
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  "screen.published.rule-part": { en: "It speaks of {speaks_of}. Not looked at: {not_looked_at}." },
+  "screen.published.rule-whole": { en: "It speaks of all that the rule asks." },
   "screen.published.rule-before-followed": { en: "In edition {edition} this read: followed." },
   "screen.published.rule-before-not_followed": { en: "In edition {edition} this read: not followed." },
   "screen.published.rule-before-asked_nothing": {
@@ -1256,7 +1267,24 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-none-overridden": {
     en: "Civicsmith states no outcome here: another rule took the place of this one that day ({by}), and the list doesn't speak of it.",
   },
-  "screen.published.rule-none-not_stated": { en: "Civicsmith states no outcome here." },
+  "screen.published.rule-none-words_unread": {
+    en: "Civicsmith states no outcome here: the rule's words couldn't be read.",
+  },
+  "screen.published.rule-none-unread": {
+    en: "Civicsmith states no outcome here: a document tied to the act hasn't been read yet.",
+  },
+  "screen.published.rule-none-removed": {
+    en: "Civicsmith states no outcome here: something was permanently removed.",
+  },
+  "screen.published.rule-none-held_back": {
+    en: "Civicsmith states no outcome here: the team holds something it can't publish.",
+  },
+  "screen.published.rule-left_out_against": {
+    en: "Left out of this case by its owners, though it points the other way: what Civicsmith states of this act by {cited_as}.",
+  },
+  "screen.published.rule-left_out_others": {
+    en: "Something that points the other way was left out of this case.",
+  },
   "screen.published.rule-requires": { en: "The rule says: {requires}" },
   "screen.published.rule-question": { en: "Asked: {asks}" },
   "screen.published.rule-quote": { en: "From the rule's words: {quoted}" },
@@ -1301,7 +1329,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   },
   "screen.published.rule-act_day": { en: "By the documents, the act was on {first}:" },
   "screen.published.rule-act_days": { en: "By the documents, the act was on a day from {first} to {last}:" },
-  "screen.published.rule-act_undated": { en: "No document gives the day of the act." },
+  "screen.published.rule-act_undated": {
+    en: "Civicsmith couldn't read the day of the act surely in any passage that dates it here.",
+  },
   "screen.published.rule-corrected_days": {
     en: "The team corrects the calendar for these days, so nothing is counted over them: {days}",
   },

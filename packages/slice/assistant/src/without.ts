@@ -1,0 +1,72 @@
+// What a member may still be told of a run of their own (rule: what its member may no longer see): whether it read
+// anything they may not see now, and what then stands of what its AI said. It is asked at every showing, of words that
+// are still held, and nothing of what it answers is kept.
+// canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { type RunResult, resultWithout, wordsWithout } from "@civicsmith/slice-answer-check";
+import type { AskedFor } from "@civicsmith/slice-run-kinds";
+import { type Counted, readingsOf, restsOf, seeing } from "./read.ts";
+import { answersOf, overSeen, type Run, runKept } from "./runs.ts";
+import type { State } from "./state.ts";
+import { allWordsOf, askedOf, typedIn } from "./words.ts";
+
+/** What was asked, without the turns of the assistant's that `keeps` does not let stand, each by its run. */
+export function withoutTurns(asked: AskedFor, keeps: (run: string) => boolean): AskedFor {
+  if (!("before" in asked)) return asked;
+  const before = asked.before.filter(({ by, run }) => by === "member" || keeps(run));
+  return before.length === asked.before.length ? asked : { ...asked, before };
+}
+/** Whether the call may see all that a run read which a turn was said in. One this copy doesn't hold tells nothing. */
+function turnsSeen(state: State, ctx: CallContext): (run: string) => boolean {
+  const known = new Map<string, boolean>();
+  const judge = (id: string): boolean => {
+    const said = runKept(state, id);
+    if (said === null) return true;
+    const sees = seeing(state, ctx, said);
+    return answersOf(state, said).every(({ answer }) =>
+      [...restsOf(state, said, answer, "read").values()].every((of) => !of.old && sees(of)),
+    );
+  };
+  return (id) => {
+    const seen = known.get(id) ?? judge(id);
+    known.set(id, seen);
+    return seen;
+  };
+}
+/** What was asked, as its member may read it now: a turn of the assistant's may quote what they no longer see. */
+export function askedTold(state: State, ctx: CallContext, run: Run): AskedFor | null {
+  const asked = askedOf(state, run, 1)?.asked ?? null;
+  return asked === null ? null : withoutTurns(asked, turnsSeen(state, ctx));
+}
+
+/** What stands of an answer for its member. */
+export type Told = {
+  readonly result: (result: RunResult) => RunResult;
+  readonly words: (words: string | null) => string | null;
+};
+const WHOLE: Told = { result: (result) => result, words: (words) => words };
+/** Judges what a member may still read of an answer. Where they see all it read, everything stands. */
+export function toldTo(state: State, ctx: CallContext, run: Run, answer: number, { unseen, old }: Counted): Told {
+  const words = askedOf(state, run, answer);
+  const asked = words?.asked ?? null;
+  const seesRest =
+    unseen.size === 0 &&
+    (asked === null || withoutTurns(asked, turnsSeen(state, ctx)) === asked) &&
+    // A package's request may tell of what it concerns.
+    ((words?.given ?? null) === null || overSeen(state, ctx, run.over) === "seen");
+  if (seesRest && old.size === 0) return WHOLE;
+  // What of a letter's old file was held goes before the step is begun anew, so with none held an answer rests on none.
+  const isAnew = seesRest && !allWordsOf(state, run, answer, "used").some(({ id }) => old.has(id));
+  const position = run.project === null ? null : state.given.position(ctx, run.project);
+  const left = run.project !== null && position !== "joined" && position !== "owner";
+  const readable = readingsOf(state, run, answer, (use) => !unseen.has(use) && !old.has(use));
+  const typed = typedIn(asked);
+  return {
+    // One that proposes keeps, over its passes, what an earlier one suggested.
+    result: (result) =>
+      isAnew && result.is !== "proposed"
+        ? result
+        : resultWithout(result, readable, typed, left ? "left_project" : "no_longer_seen"),
+    words: (said) => (said !== null && wordsWithout(said, readable, typed) ? said : null),
+  };
+}

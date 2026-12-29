@@ -9,14 +9,14 @@ import { TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
-import { lay, readNormAnswers } from "../../contract.ts";
+import { lay, leaveOut, readNormAnswers } from "../../contract.ts";
 
 const ZONE = "America/Halifax";
-export const day = (written: string) => ({
-  value: written,
-  precision: written.length === 10 ? "day" : "edtf",
-  zone: ZONE,
-});
+/** A day, a month or a year in the town's zone; or an instant, as it is written. */
+export const day = (written: string) =>
+  written.endsWith("Z")
+    ? written
+    : ({ value: written, precision: written.length === 10 ? "day" : "edtf", zone: ZONE } as const);
 /** The words of the bylaw on contracts, letter for letter. */
 export const BYLAW =
   "No officer shall sign a contract for more than £50,000 unless the Selectboard has first approved it by a vote at a public sitting. This section does not apply to a contract that an emergency order of the Selectboard named before it was signed. The Town Clerk shall keep a copy of every contract so approved.";
@@ -34,8 +34,8 @@ export async function eventOn(w: World, document: string, date: string): Promise
   } as never);
   return String(id);
 }
-/** Another paper whose first paragraph attests an event held, on the day it gives. */
-export async function eventAlso(w: World, event: string, document: string, date: string) {
+/** Another paper whose first paragraph attests an event held, on the day it gives; or that of a further paper does. */
+export async function eventAlso(w: World, event: string, document: string, date: string, by = document) {
   const its = { document, extent: paragraph(0) };
   const fact = await w.done("ann", askForDate, {
     passage: its,
@@ -43,7 +43,8 @@ export async function eventAlso(w: World, event: string, document: string, date:
     value: day(date),
     method: "read",
   } as never);
-  return w.done("ann", attest, { event, attestation: { datedFact: fact.id, passage: its } });
+  const passage_ = { document: by, extent: paragraph(0) };
+  return w.done("ann", attest, { event, attestation: { datedFact: fact.id, passage: passage_ } });
 }
 /** The bylaw as a document holds it, from a day on, until the day that another document says it ends, where one is
  *  named; and as of a day through which another says that the copy is current. `other` is what is declared otherwise. */
@@ -54,7 +55,12 @@ export async function declared(
   ends?: { readonly on: string; readonly by: string },
   citation = "P.E.B.L. § 21",
   through?: { readonly on: string; readonly by: string },
-  other: { readonly start?: object; readonly supersedes?: string; readonly kind?: string } = {},
+  other: {
+    readonly start?: object;
+    readonly supersedes?: string;
+    readonly kind?: string;
+    readonly text?: object;
+  } = {},
 ) {
   const cites = { document, extent: paragraph(0) };
   const bound = (date: string) => ({ stated: true, date: day(date), cites });
@@ -66,7 +72,7 @@ export async function declared(
     citation,
     kind: other.kind ?? "policy",
     issuer: { name: "The Selectboard" },
-    held: { state: "text", text: [cites] },
+    held: { state: "text", text: [other.text ?? cites] },
     copy: {
       ...{ declared: through === undefined ? "official" : "codifier", saysOfItself: [] },
       currentThrough:
@@ -97,7 +103,6 @@ export async function begun(
     text: BYLAW,
   },
 ) {
-  await rested();
   const office = await entity(w, "office", "City of Port Ellery");
   const { document: text } = await bring(w, rule.text);
   const { document: adoption } = await bring(w, "The city adopts the bylaw on contracts on 1 May 2019.");
@@ -114,7 +119,6 @@ export async function begun(
     detail: null,
     reason: "The minutes say so.",
   } as never);
-  await rested();
   const { document } = await bring(w, paper);
   const event = await eventOn(w, document, date);
   const of = { project: TIPS as string, event, office, norm: String(norm), portion: null };
@@ -139,17 +143,11 @@ export const laying = async (w: World, document: string, as: string, para: numbe
 });
 export type Lays = Awaited<ReturnType<typeof laying>>;
 export const laid = async (w: World, of: Of, question: string, lays: Lays, who: Who = "ann") => {
-  await rested();
   return w.done(who, lay, { ...of, question, lays, drafted: null });
 };
 export const read = async (w: World, of: Of, who: Who = "ann") => {
-  await rested();
   return (await w.done(who, readNormAnswers, of)).norm;
 };
-/** Lets the runtime write what was stored. Every wait in a case is met in memory, so it would otherwise be one event from
- *  its first act to its last, and the runtime, which writes between events, gives up a write that waits half a minute. A
- *  team's copy has no such case: each call is an event of its own, and a firing writes each norm in its own transaction. */
-export const rested = () => new Promise<void>((done) => setTimeout(done, 0));
 /** The reading of one question. */
 export const questionOf = (norm: Awaited<ReturnType<typeof read>>, question: string) =>
   norm.answers.find((one) => one.question === question);
@@ -157,6 +155,13 @@ export const questionOf = (norm: Awaited<ReturnType<typeof read>>, question: str
 export const says = (words: string) => ({ words, drafted: null });
 export const leaving = (of: Of, question: string, what: object, why: string, words = "It says so itself.") =>
   ({ ...of, question, what, why, says: says(words), shownBy: [] }) as never;
+/** What a refusal to leave something out tells: its code, the documents it names, and its facts by their names. */
+export async function foundThere(w: World, args: never) {
+  const answer = await w.ask("ann", leaveOut, args);
+  assert.ok(!answer.ok);
+  const facts = Object.fromEntries((answer.facts ?? []).map(({ name, value, code }) => [name, value ?? code ?? null]));
+  return [answer.code, (answer.items ?? []).map(String), facts] as const;
+}
 /** Why a question isn't known, `null` where it is or that is withheld. */
 export const whyOf = (norm: Awaited<ReturnType<typeof read>>, question: string) =>
   questionOf(norm, question)?.reads?.why ?? null;

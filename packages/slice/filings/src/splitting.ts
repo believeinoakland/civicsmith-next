@@ -47,14 +47,27 @@ function goesOn(before: string, mark: string, after: string, abbreviations: read
   return /^(?:\p{L}\.)*\p{Lu}$/u.test(word) || abbreviations.some((one) => one.test(word));
 }
 
-/** The sentences of words whose blanks are filled, each trimmed and once, in their order. Lines, dashes and the like that
- *  say nothing are none. */
-export function sentencesOf(state: State, words: string, language: string): readonly string[] {
+/** A sentence, trimmed, and where it stands in the words as they are spelled (`spelled`). */
+export type SentenceAt = { readonly words: string; readonly from: number; readonly to: number };
+/** The sentences of words, each trimmed, in their order, every place of one that stands twice. Lines, dashes and the like
+ *  that say nothing are none. */
+export function sentencesAt(state: State, words: string, language: string): readonly SentenceAt[] {
   const abbreviations = abbreviationsIn(state, language);
-  const all = spelled(words)
+  const text = spelled(words);
+  const all = text
     .split(BLOCKS)
     .flatMap((block) => sentencesIn(block, abbreviations))
     .map((one) => one.trim())
     .filter((one) => /[\p{L}\p{N}]/u.test(one));
+  let reached = 0;
+  return all.map((one) => {
+    const from = text.indexOf(one, reached);
+    reached = from + one.length;
+    return { words: one, from, to: reached };
+  });
+}
+/** The same, each once. */
+export function sentencesOf(state: State, words: string, language: string): readonly string[] {
+  const all = sentencesAt(state, words, language).map((one) => one.words);
   return [...new Map(all.map((one) => [sentenceKey(one), one] as const)).values()];
 }

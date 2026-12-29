@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { transact } from "@civicsmith/kernel-store";
 import { mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { project, TIPS } from "@civicsmith/world";
-import { bring } from "@civicsmith/world/intake-capture";
+import { MINE, project, TIPS } from "@civicsmith/world";
+import { bring, limit } from "@civicsmith/world/intake-capture";
 import {
   keepNorms,
   leaveOut,
@@ -15,6 +15,7 @@ import {
   normNamed,
   normStatement,
   normsHeld,
+  stoodFor,
 } from "../../contract.ts";
 import {
   begun,
@@ -78,6 +79,70 @@ export const Cases = casesObject({
     assert.deepEqual([ended.reads, ended.removedSince], ["asked_nothing", 3]);
   },
 
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  "a copy of what was left ends no hold, though what it was copied from counts here no more": async (state, env) => {
+    const w = world(state, env);
+    const { of, contract: paper } = await begun(w, contract("£48,000"));
+    await laid(w, of, "over_limit", await price(w, paper));
+    const { document: later } = await bring(w, "Signed anew.\n\nThe total price is £72,000.");
+    await laid(w, of, "over_limit", await price(w, later));
+    await expunge(w, later);
+    await limit(w, paper, [MINE]);
+    await w.pass(DAY);
+    const { document: copy } = await bring(w, `${contract("£48,000")} `.replace("Signed on 3", "Signed on  3"));
+    const { norm } = await laid(w, of, "over_limit", await price(w, copy));
+    assert.deepEqual(whyOf(norm, "over_limit"), ["evidence_removed"]);
+    // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+    // One was removed for good; the other was only limited, which gave the act's day and was laid before no other question.
+    const lacks = stoodFor(answersOf(w), of, null, null)?.lacks;
+    assert.deepEqual(lacks?.held, [
+      { question: "", gone: false },
+      { question: "over_limit", gone: true },
+      { question: "with_public_body", gone: false },
+    ]);
+    assert.equal(JSON.stringify(lacks).includes(String(paper)), false);
+  },
+
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  "a paper laid as several kinds went as the weightiest of them, and what ended its hold is judged again once it is left out":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, contract: paper } = await begun(w, contract("£48,000"));
+      await laid(w, of, "over_limit", await price(w, paper));
+      const { document: both } = await bring(
+        w,
+        "Officer's memorandum. Signed.\n\nThe contract price is £72,000.\n\nThe total price is £72,000.",
+      );
+      await laid(w, of, "over_limit", await laying(w, both, "officers_memorandum", 1, [0]));
+      await laid(w, of, "over_limit", await laying(w, both, "signed_contract", 2, [0]));
+      await expunge(w, both);
+      await w.pass(DAY);
+      assert.deepEqual(whyOf(await read(w, of), "over_limit"), ["evidence_removed"]);
+      // A scan of what was left is a contract too, which counts for more than a memorandum and for no more than what went.
+      const { document: scan } = await bring(
+        w,
+        "Signed on 3  March 2O26.\n\nThe total price is £48,000.\n\nThe Supplier is a private company.",
+      );
+      await laid(w, of, "over_limit", await price(w, scan));
+      assert.deepEqual(whyOf(await read(w, of), "over_limit"), ["evidence_removed"]);
+
+      const outcome = async () => (await read(w, of)).reads;
+      const fresh = async (first: string) => {
+        const { document } = await bring(w, `${first}\n\nThe total price is £48,000.`);
+        const { norm } = await laid(w, of, "over_limit", await price(w, document));
+        return questionOf(norm, "over_limit")?.laid.at(-1)?.laid;
+      };
+      const leaves = (its: string | undefined) =>
+        w.done("ann", leaveOut, leaving(of, "over_limit", { laid: its }, "another_act", "It is for the quay."));
+      const first = await fresh("Signed in the hall, as the clerk attests.");
+      assert.equal(await outcome(), "asked_nothing");
+      const second = await fresh("Signed on the quay, as the mayor attests.");
+      await leaves(first);
+      assert.equal(await outcome(), "asked_nothing", "the other ends it as well");
+      await leaves(second);
+      assert.deepEqual(whyOf(await read(w, of), "over_limit"), ["evidence_removed"]);
+    },
+
   // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
   "what told that a rule wasn't in force, or bound the office, can't go and leave an outcome behind": async (
     state,
@@ -104,7 +169,7 @@ export const Cases = casesObject({
     }
   },
 
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   "what was left out on a member's word alone stands in the way of a statement outside, more so once it is gone":
     async (state, env) => {
       const w = world(state, env);
@@ -167,12 +232,15 @@ export const Cases = casesObject({
     assert.equal(joined.reads, "undetermined");
     assert.equal(questionOf(joined, "over_limit")?.laid.length, 2);
     const [before] = normsHeld(answers, [twin], null);
+    assert.deepEqual(new Set(before?.noted.map((one) => one.reads)), new Set(["undetermined", "asked_nothing"]));
     await w.pass(DAY);
-    assert.deepEqual(
-      normsHeld(answers, [twin, of], null),
-      [before, before],
-      "the one mark, noted or not, by either name",
-    );
+    for (const held of normsHeld(answers, [twin, of], null)) {
+      assert.deepEqual([held?.reads, held?.mark], [before?.reads, before?.mark], "noted or not, by either name");
+      assert.deepEqual(
+        held?.noted.map((one) => one.reads),
+        ["undetermined"],
+      );
+    }
     assert.deepEqual(
       (await read(w, twin)).had.map(({ outcome }) => outcome),
       ["asked_nothing"],

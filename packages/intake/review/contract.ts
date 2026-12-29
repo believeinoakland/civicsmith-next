@@ -267,7 +267,7 @@ export type SetAside = { readonly by: Actor; readonly at: Instant; readonly reas
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:s4na5x — A file inside a captured archive is part of that archive, not derived from it
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:0qey3p — A document awaiting its safety check reads "held for its safety check", never "not yet extracted"
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type HeldDocument = {
@@ -494,7 +494,7 @@ export type DocumentDigests = {
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
 // canon:w32y90 — None of the volatile-region work is put to a member
 // canon:s4ekap — Byte-identical content is corroboration on the one entry, never a second review item
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:m3nb22 — A count is a disclosure
 export const digestsOf: (
   reviewing: Reviewing,
@@ -986,10 +986,14 @@ export type SuggestionDismissed = "suggestion_dismissed";
 
 /** Takes a held document, a question and a reason, and suggests that the one bears on the other. Nothing is linked and
  *  nobody is told. `connects` names what connects them, so that a pair once dismissed is suggested again only for
- *  something else; for a pair whose suggestion a member took up, and nothing else, that suggestion is answered.
+ *  something else; for a pair whose suggestion a member took up, and nothing else, that suggestion is answered, and
+ *  `takenUp` says so: a member had done it already, so this call suggested nothing. Of any other `takenUp` is `false`.
  *  Given again by one run for the same document and question while its suggestion stands, whatever then connects them,
  *  it answers the suggestion held and makes no second; another run's that stands, or another member's, is no answer,
- *  and one of this run's own is made beside it. Admitted to the assistant, for what its run may see. */
+ *  and one of this run's own is made beside it. One made in a run over a project is told, and answered, only by a call
+ *  that sees that project; to any other call it is as one never made. Admitted to the assistant, for what its run may
+ *  see. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
 // canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified
@@ -1000,15 +1004,15 @@ export const suggestHeldCapture: Op<
     readonly reason: string;
     readonly connects: readonly string[];
   },
-  HeldSuggestion,
+  HeldSuggestion & { readonly takenUp: boolean },
   ArgumentsMalformed | DocumentUnknown | NotCollected | PurposeUnknown | WordsMalformed | SuggestionDismissed,
   "propose"
 > = suggestHeldCaptureImpl;
 
-/** Takes a question, and answers the suggestions standing for it, none to a member who turned them off. Of several
- *  runs' for one document, one that names nothing an earlier one doesn't is left out. It is read only where the
- *  question is worked, never during a signing or a publication, which its reader sees to. Admitted to a member's
- *  session. */
+/** Takes a question, and answers the suggestions standing for it that the call may be told of, none to a member who
+ *  turned them off. Of several runs' for one document, one that names nothing an earlier one doesn't is left out. It
+ *  is read only where the question is worked, never during a signing or a publication, which its reader sees to.
+ *  Admitted to a member's session. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
 export const heldSuggestions: Op<
   { readonly question: string },
@@ -1021,7 +1025,8 @@ export const heldSuggestions: Op<
 export type SuggestionUnknown = "suggestion_unknown";
 
 /** Takes a suggestion and whether the member took it up or dismisses it, and ends it for everyone who works the
- *  question, with any other standing for that document and question that names nothing beyond what those ended name.
+ *  question, with any other that they may see for that document and question that names nothing beyond what those ended
+ *  name.
  *  Linking the document is the member's own act, elsewhere. How many were taken up and dismissed is kept, by no name.
  *  Admitted to a member's session. */
 // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
@@ -1345,14 +1350,15 @@ export const captureAccounts: Op<
 // ---- a document limited, opened, removed or cut back ----
 
 /** Takes the handle, the open transaction, which it joins, the context of the caller's own call, documents, and the
- *  projects they are about to be limited to, or `null` where they were just opened, and brings the record's links into
- *  step: about to be limited, each `links_to` edge that would name one to somebody who may not see it (`linkFrontier`)
- *  is withdrawn, so that a page's link, which is no citation, keeps nobody from limiting; opened, those that may then
- *  stand are written at the consumer's next run. Repeats are judged as the documents stand (`digestsOf`). Where the
+ *  projects they are about to be limited to, or are all limited to since they were just shared with more, or `null` where
+ *  they were just opened, and brings the record's links into step: limited, each `links_to` edge that would name one to
+ *  somebody who may not see it (`linkFrontier`) is withdrawn, so that a page's link, which is no citation, keeps nobody
+ *  from limiting; shared or opened, those that may then stand are written at the consumer's next run. Repeats are judged as the documents stand (`digestsOf`). Where the
  *  limiting is then refused (`limitDocuments` of `intake/capture`), the caller undoes the whole transaction, and no
- *  edge is gone. It is a part of `limitToProjects` and `openToTeam` of `intake/withholding`, which alone calls it. */
+ *  edge is gone. It is a part of `limitToProjects`, `shareWithProjects` and `openToTeam` of `intake/withholding`, which
+ *  alone calls it. Documents that were shared and are limited to other projects than each other are given apart. */
 // canon:vw1p27 — A link the source made is kept apart from a citation a member makes
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const fitLinks: (
   reviewing: Reviewing,
   tx: Transaction,

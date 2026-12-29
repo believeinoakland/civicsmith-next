@@ -47,7 +47,7 @@ export const startCapture: typeof C.startCapture = (start) => {
   const linking = declareMechanicalOperation(record, "link_document", ["references"]);
   if (!linking.ok) return refused(linking.code);
   const state = new State(start, filing.value, linking.value);
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   const isHolder = (caller: string, document: string): boolean => holderOf(state, document) === caller;
   const registered = [
     registerCheck(record, {

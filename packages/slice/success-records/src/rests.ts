@@ -1,29 +1,31 @@
 // What a determination, or an outcome of one, rests on, by which `slice/case-checks` judges whether a reader outside the
 // team may be told of it. It is read by the sight of the whole record, says nothing of who may see any of it, and is
 // `null` where not all of it can be told.
-import { bounds, localDay } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
+import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { DeterminationsForCases } from "@civicsmith/slice-case-checks";
-import {
-  type DeterminationHeld,
-  determinationOf,
-  type Evidence,
-  type NormShown,
-} from "@civicsmith/slice-determinations";
+import { type DeterminationHeld, type Evidence, type NormShown } from "@civicsmith/slice-determinations";
+import { daysGiven, type LaidShown } from "@civicsmith/slice-norm-answers";
 import { adoptionsOf, type BindingBasis, bindingTurnsOn } from "@civicsmith/substrate-norm-binding";
 import {
   type Norm,
   type NormId,
+  normDocuments,
   normOf,
   overridesAt,
   relationsAt,
   roleKinds,
   versionInForce,
 } from "@civicsmith/substrate-norms";
-import { eventDateHeld, eventDocuments } from "@civicsmith/substrate-time";
+import { dateGiven, eventDocuments } from "@civicsmith/substrate-time";
+import { attestedBy, eventIn } from "./act-told.ts";
+import { countsIn, isHeld } from "./held.ts";
+import { heldWhole } from "./once.ts";
 import { type Carried, evidenceOf } from "./outcomes.ts";
+import { stoodAll } from "./ruling.ts";
 import { isPiece } from "./said.ts";
+import { showedBy } from "./showed.ts";
 import type { State } from "./state.ts";
 import { zoneOf } from "./successes.ts";
 import { wordsGone, writtenIn } from "./words.ts";
@@ -60,18 +62,16 @@ function eventRests({ given }: State, event: string): readonly RestedOn[] | null
 
 // ---- a norm on the day of the act ----
 
-/** The days an act is judged at, both ends of what its event gives, each once; none where it gives none. */
+/** The days that a norm is read at, each once: those its outcome goes by, else both ends of what the event gives by what
+ *  counts in the project; none where neither gives any. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
-function daysOf(state: State, event: string): readonly string[] {
-  const when = eventDateHeld(state.given.time, event);
-  const span = when === null ? null : bounds(when);
-  if (when === null || span === null || !("latest" in span) || span.earliest === null || span.latest === null)
-    return [];
-  const zone = zoneOf(state) ?? when.zone;
-  // `latest` is the first instant after it, so the last day is that of the second before.
-  const last = `${new Date(Date.parse(span.latest) - 1000).toISOString().slice(0, 19)}Z`;
-  const days = [span.earliest, last].map((instant) => localDay(instant, zone));
-  return [...new Set(days.flatMap((day) => (typeof day === "string" ? [day] : [])))];
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function daysOf(state: State, { project, act }: DeterminationHeld, { dated }: NormShown): readonly string[] {
+  const event = act.event === null ? null : eventIn(state, project, act.event);
+  const when = event === null ? null : dateGiven(event);
+  const zone = dated?.zone ?? zoneOf(state) ?? when?.zone;
+  const days = dated?.days ?? (when === null || zone === undefined ? null : daysGiven(when, zone));
+  return days === null ? [] : [...new Set([days.first, days.last])];
 }
 const standard = (norm: NormId): RestedOn => ({ kind: "standard", norm, portion: null });
 
@@ -217,22 +217,65 @@ const findingRests = (on: DeterminationHeld["rests"][number]): readonly RestedOn
   return [{ kind: "published_case", case: on.at.case, edition: on.at.edition, finding: on.finding }];
 };
 
-/** What a determination rests on, as a case would state it: one of the project named, or, for `null`, of any. */
-export function determinationRests(state: State, project: Id<string> | null, id: string): readonly RestedOn[] | null {
-  const read = determinationOf(state.given.determinations, state.given.whole(), id);
-  if (!read.ok || (project !== null && read.value.project !== project)) return null;
-  const { curedBy: _, cures: __, ...own } = read.value;
-  const { act, rests, norms, cause, withheld } = own;
-  if (withheld || act.event === null) return null;
-  const days = daysOf(state, act.event);
+/** The documents that count for a rule in its project: what was laid before a question of its list, looked through, or
+ *  left out, with what shows why; and what says how the rule stood and of which bodies the office is part, whatever list
+ *  it has or lacks. Held back from a case or not, each is among them. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+function answersRests(state: State, { project, act }: DeterminationHeld, norm: NormShown): readonly RestedOn[] {
+  const laid = (one: LaidShown): readonly string[] =>
+    one.is === "stands" ? one.documents.flatMap(({ document }) => document ?? []) : [];
+  const answers = norm.answers.flatMap((one) => [
+    ...one.laid.flatMap(laid),
+    ...one.leftOut.flatMap(({ what, shownBy: by }) => [
+      ...("document" in what ? [what.document] : what.laid.documents.flatMap(({ document }) => document ?? [])),
+      ...by.map(({ document }) => document),
+    ]),
+  ]);
+  const of = { project, event: act.event ?? "", office: act.office, norm: norm.norm, portion: norm.portion };
+  const stood = stoodAll(state, of);
+  const all = new Set<string>([...answers, ...(stood?.rests ?? []), ...(stood?.partOf ?? [])]);
+  return [...all].filter((one) => countsIn(state, project, one)).map((one) => ({ document: one as Id<string> }));
+}
+/** Leaves out what is held and doesn't count in the project: another project's paper moves nothing here, and nothing says
+ *  so. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+const countingIn = (state: State, project: Id<string>, all: readonly RestedOn[] | null): readonly RestedOn[] | null =>
+  all?.filter((one) => {
+    if ("document" in one) return !isHeld(state, one.document) || countsIn(state, project, one.document);
+    if (!("kind" in one) || one.kind !== "standard") return true;
+    const read = normDocuments(state.given.norms, state.given.whole(), one.norm);
+    return !read.ok || read.value.every((document) => !isHeld(state, document) || countsIn(state, project, document));
+  }) ?? null;
+
+/** Which rules of a determination are asked about; `null` for all. */
+export type Among = ((of: RuleOf) => boolean) | null;
+/** What a determination rests on, as a case would state it: one of the project named, or, for `null`, of any. Of the rules
+ *  that `isAmong` leaves out nothing is told, neither a paper nor that words of theirs were removed. */
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+export function determinationRests(
+  state: State,
+  project: Id<string> | null,
+  id: string,
+  isAmong: Among,
+): readonly RestedOn[] | null {
+  const read = heldWhole(state, id);
+  if (read === null || (project !== null && read.project !== project)) return null;
+  const { curedBy: _, cures: __, ...whole } = read;
+  const its = whole.norms.filter(
+    ({ norm, portion }) => isAmong?.({ determination: id as Id<string>, norm, portion }) ?? true,
+  );
+  const own = { ...whole, norms: its };
+  const { act, rests, norms, cause } = own;
+  const inProject = (all: readonly RestedOn[] | null) => countingIn(state, own.project, all);
   return together([
     removedOf(own),
     papers(...act.shownBy),
-    eventRests(state, act.event),
+    attestedBy(state, own.project, act.event).map((document) => ({ document })),
     ...rests.map(findingRests),
     ...norms.flatMap((norm) => [
-      forceRests(state, norm, days),
-      bindingRests(state, act.office, norm, days),
+      answersRests(state, read, norm),
+      inProject(forceRests(state, norm, daysOf(state, read, norm))),
+      inProject(bindingRests(state, act.office, norm, daysOf(state, read, norm))),
       norm.questions.map((inquiry) => ({ kind: "inquiry", inquiry }) as const),
       norm.rows.flatMap(({ requires, did }): readonly RestedOn[] => [
         { document: requires.document },
@@ -248,9 +291,16 @@ export function determinationRests(state: State, project: Id<string> | null, id:
     shownBy(cause?.shownBy ?? []),
   ]);
 }
-/** What an outcome carried rests on: what shows it, and the determinations it is of. How large a harm was, and whom it
- *  reached, no case says, so that is not among it. */
-export function outcomeRests(state: State, project: Id<string>, one: Carried | null): readonly RestedOn[] | null {
+/** What an outcome carried rests on: what shows it, and the determinations it is of, or once their norms read otherwise
+ *  those that may have shown it (`showedBy`). How large a harm was, and whom it
+ *  reached, no case says, so that is not among it. A case has none but by the rule that it is of, so where the rules of a
+ *  copy are given it rests on that one alone, whichever determination of its line showed it. */
+export function outcomeRests(
+  state: State,
+  project: Id<string>,
+  one: Carried | null,
+  rules: readonly RuleOf[] | null,
+): readonly RestedOn[] | null {
   if (one === null || one.project !== project) return null;
   // One whose words were removed for good is stated by no case, and nothing that may repeat them is shown.
   if (writtenIn(state, one.carried)("says")?.gone === "expunged") return null;
@@ -259,6 +309,11 @@ export function outcomeRests(state: State, project: Id<string>, one: Carried | n
   // A sentence may repeat what the success itself said, which the outcome's own words leave standing.
   if (kind === "success")
     return together([wordsGone(state, id) ? [{ removed: true }] : [], shownBy(evidenceOf(state, id))]);
+  const showed = showedBy(state, one);
+  const isOf =
+    (named: { readonly norm: string | null; readonly portion: string | null }): Among =>
+    ({ norm, portion }) =>
+      rules === null || (norm === named.norm && portion === named.portion);
   if (kind === "addressed") {
     const part = consequenceOf(effects, whole(), id);
     const said = part.ok ? part.value.addressed.find(({ why }) => why.act === statement) : undefined;
@@ -266,16 +321,18 @@ export function outcomeRests(state: State, project: Id<string>, one: Carried | n
     return together([
       removedOf([part.value.affected, part.value.measure, part.value.extent, said]),
       shownBy(said.shownBy),
-      determinationRests(state, project, part.value.determination),
+      ...showed.breach.map((by) => determinationRests(state, project, by, isOf(part.value))),
     ]);
   }
   const cure = cureOf(effects, whole(), id);
   if (!cure.ok) return null;
-  // What cured a breach may have been found in another project. Where a later judgment finds otherwise the cure stands no
-  // more, and what shows the outcome is still what the last to find it showed.
+  const { by } = cure.value;
   return together([
     removedOf(cure.value),
-    determinationRests(state, project, cure.value.breach),
-    determinationRests(state, null, cure.value.by),
+    ...showed.breach.map((id) => determinationRests(state, project, id, isOf(cure.value))),
+    // What cured a breach may have been found in another project.
+    ...("undone" in by
+      ? [papers(by.undone)]
+      : showed.cured.map((id) => determinationRests(state, null, id, isOf(cure.value)))),
   ]);
 }

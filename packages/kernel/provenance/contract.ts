@@ -396,11 +396,12 @@ export type Received = Uploaded | PulledKnock | FetchedInOwnBrowser;
  *  homed at a document seen by no more callers than that one is (`ContainerRestricted`). A container may yet be limited
  *  to a project whose material is kept from a caller (`Sight.keptAway`) who sees the file: to that caller the file's
  *  receipt is absent, as it is where the container is no longer held. The digest of a container is told only to whoever
- *  may see that document of it (`SourceStated`). Opening the file's document to the team later
- *  opens those facts too, to every caller, which its owner weighs before the release. */
+ *  may see that document of it (`SourceStated`). Opening the file's document to the team later,
+ *  or sharing it with more projects, opens those facts too, to whoever sees it from then on, which its owner weighs
+ *  before. */
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 // canon:wtjztg — The evidence stays shared, with named exceptions
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type Unpacked = {
   readonly route: "unpacked";
   readonly container: Sha256Hex;
@@ -863,7 +864,7 @@ export type SameHome = { readonly registered: "revision" };
 /** The bytes are already registered under another document of the same sight: both open to the team, or both limited to
  *  the same projects and brought in by the same member. The detail names it only when the caller may see it. That a
  *  document of another sight holds the bytes is never told. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:ep3cxn — Registering held bytes under a second document is refused by name
 export type HomeHeld = "home_held";
 /** The parts given are not numbered 0, 1, 2 and so on without a gap, or one has no bytes. */
@@ -875,7 +876,8 @@ export type PartsMalformed = "parts_malformed";
  *  answers that it already is; or refuses. The same bytes have one home open to the team and, limited to projects, one
  *  for each set of projects and each member who brought them in, so that nobody's material tells of another's; a second
  *  of one sight is refused, also where the first holds the bytes no more, its file having given way. The sight is each document's as it stands at the registration, so one opened since counts
- *  as open and one limited since as limited; homes that were opened, or limited, to one sight stand side by side. To
+ *  as open and one limited since as limited; homes that came to one sight by being opened, limited or
+ *  shared with more projects stand side by side. To
  *  register a limited document in a call that is no member's own, naming no member, is a defect and throws.
  *
  *  The parts given at each registration by a home, when they differ from those that home last gave, are the parts read
@@ -887,7 +889,7 @@ export type PartsMalformed = "parts_malformed";
 // canon:p832q6 — No transaction spans two scopes
 // canon:aax7vk — Register
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:tm1shf — Registering the same document again is not refused, a purged home registers afresh, and only proven moves are repaired
 export const registerBytes: (
   provenance: Provenance,
@@ -914,7 +916,7 @@ export type Homed = {
 };
 /** The register holds no row for the bytes that the caller may know of. Bytes held only where the caller may not see
  *  answer so too: a home it may not see is not told of. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type Unregistered = { readonly home: "unregistered" };
 /** No home the caller may see could be resolved, and a row of the register for the bytes could not; the reason, the
  *  first such row's, is a code. Never answered as new or missing. */
@@ -929,7 +931,7 @@ export type RowUnreadable = "row_unreadable";
 /** Takes provenance's handle, the call's context and a capture's digest, and returns the bytes' homes as the context
  *  may see them. */
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const homesOf: (
   provenance: Provenance,
   ctx: CallContext,

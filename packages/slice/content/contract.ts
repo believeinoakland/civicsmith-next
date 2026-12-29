@@ -291,7 +291,7 @@ export type NotCitableNow = DocumentNotInUse | ReadingUnderWay | NothingCaptured
 /** A piece as it is asked for: the document or observation it is in, and its address. A reference to a piece keeps
  *  both, since the same bytes held as two documents give one address in each. */
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type PieceNamed = { readonly document: Id<string>; readonly address: ContentAddress };
 
 /** A piece named as an op is given it, unchecked. */

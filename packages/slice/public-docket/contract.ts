@@ -1082,7 +1082,7 @@ export const sameDocuments: (
 
 /** Takes the handle and documents, and returns every case with an entry that brings one of them, or another of the
  *  same bytes, carried or not, and whose copy wasn't deleted. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const casesBringing: (docket: PublicDocket, documents: readonly Id<string>[]) => readonly Id<"CASE">[] =
   casesBringingImpl;
 

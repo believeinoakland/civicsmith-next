@@ -4,8 +4,10 @@ import { plainly, wordsOf } from "../form.ts";
 import { around } from "./english-around.ts";
 import { ENGLISH_GRAMMAR } from "./english-grammar.ts";
 import { alike, apart, less } from "./english-less.ts";
+import { tasks } from "./english-tasks.ts";
+import { BODIES, ROLES } from "./english-whole.ts";
 import { isEnglish } from "./guide-words.ts";
-import type { WordLists } from "./lists.ts";
+import type { Grammar, WordLists } from "./lists.ts";
 
 const words = (text: string): string[] => text.split(/\s+/u).filter((word) => word !== "");
 
@@ -25,7 +27,7 @@ const JOINING = words(`
 /** Beside those that join: common words of plain and of civic English, by which a sentence is known for English. */
 const COMMON = words(`
   no not none never nothing nobody nowhere without because therefore thus so hence always often sometimes perhaps maybe
-  yes well much possible possibly possibility hypothesis hypotheses hypothetical suppose supposes supposed assume assumes assumed many few several enough almost nearly quite rather ever once twice against despite except through
+  must publish yes well much possible possibly possibility hypothesis hypotheses hypothetical suppose supposes supposed assume assumes assumed many few several enough almost nearly quite rather ever once twice against despite except through
   throughout together apart away back down forward ahead near next new old long short high low large small big little
   great full whole half part early late recent current former final total public private open closed common general
   special main major minor certain clear free own good bad best better right wrong left different similar
@@ -314,10 +316,50 @@ const endsSo: WordLists["endsSo"] = (stretch, source) => {
 const STANDS =
   "(?:he|she|it|they|we|you|i|that|this|these|those|all|both|others?|one|everyone|everybody|someone|somebody)";
 
+/** Words in the form of a verb that names have in them. */
+const OF_NAMES = new Set(
+  words(
+    "united unified consolidated associated incorporated limited combined integrated certified registered advanced plans costs signs ahmed mohammed muhammed hamed khaled majed alfred wilfred fred jared mildred",
+  ),
+);
+/** What stands before somebody's own name and is no part of it. */
+const TITLES = new Set([
+  ...words(ROLES),
+  ...words("mr mrs ms mx dr prof professor rev hon justice governor senator representative congressman congresswoman"),
+  ...words("councilman councilwoman alderman trustee sergeant lieutenant detective counsel"),
+]);
+const AFTER_COMMA = /^(?:\d|§|(?:inc|llc|l\.l\.c|llp|lp|ltd|co|corp|jr|sr|p\.c|pc|n\.a|na)\b)/iu;
+/** A comma is part of a name before a number, a company's ending, or in a list: "Parks, Recreation and Culture". */
+function nameTells(name: string, { isFinite, isAux, leading, by, turns, joints, denies, adds }: Grammar): boolean {
+  const all = wordsOf(plainly(name)).map(({ word }) => word);
+  const isTelling = all.some((word, n) => {
+    if (OF_NAMES.has(word) || word === "of" || word === "for" || word === "and") return false;
+    if (word.endsWith("eed") && !/^(?:agreed|disagreed|decreed|freed)$/u.test(word)) return false;
+    // "Will Smith" and "May Street", but not "Mayor Will Resign".
+    if (n === 0 && /^(?:will|may|drew|rose)$/u.test(word)) return false;
+    if (isAux(word)) return true;
+    // "Resolution No. 5"
+    if (denies.has(word)) return !/^\d/u.test(all[n + 1] ?? "");
+    return isFinite(word) || leading.has(word) || by.has(word) || turns.has(word) || joints.has(word) || adds.has(word);
+  });
+  const [, ...after] = name.split(/, /u);
+  const isList = / (?:and|&) /u.test(after.at(-1) ?? "");
+  return isTelling || (!isList && after.some((part) => !AFTER_COMMA.test(part)));
+}
+const BODY =
+  /\b(?:commission|committee|board|bureau|office|department|division|unit|agency|authority|court|code|act|ordinance|law|policy|program|fund|foundation|association)\b/u;
+/** A name without the words in it that say nothing of anybody there: "Best Street", and what a body or a paper deals with. */
+const namesBare = (low: string): string =>
+  (BODY.test(low)
+    ? low.replace(/\b(?:fraud|corruption|compliance|misconduct|crimes?|criminal|theft|abuse|waste)\b/gu, " ")
+    : low
+  ).replace(/\b(?:best|better|good)\b/gu, " ");
+
 export const ENGLISH: WordLists = {
   language: "en",
   grammar: ENGLISH_GRAMMAR,
   less,
+  tasks: tasks(KEPT),
   around,
   alike,
   apart,
@@ -417,6 +459,7 @@ export const ENGLISH: WordLists = {
     "now (?:holds?|has|have|contains?|includes?|shows?|lists?)",
     "(?:holds?|has|have|contains?|includes?|shows?|lists?) (?:this|it|that|these|them|those) now",
   ),
+  inNames: { titles: TITLES, bodies: new Set(words(BODIES)), tells: nameTells, bare: namesBare },
   verdict: any(
     "(?:in )?violat(?:e|es|ed|ing|ions?|ive)(?: of)?",
     "(?:il|un)lawful(?:ly|ness)?",
@@ -851,10 +894,23 @@ export const ENGLISH: WordLists = {
     "exempt(?:s|ed|ion|ions)?(?: from)?",
     "deadline (?:is|was|of)",
   ),
-  asks: /(?:^|[,:;-] *)(?:(?:and|or|but|so|to) )?(?:what|which|who|whose|whom|when|where|why|how|since when|for how|by when|do|does|did|is|are|was|were|has|have|had|can|could|would|will|should|shall|may|might)(?:n't)?\b[^?]*\?["')\]\uE000\uE001]*\s*$/u,
+  ruleAsked: any(
+    "must",
+    "shall",
+    "need",
+    "(?:(?:is|are|was|were|be) )?(?:legally )?(?:required|obliged|obligated|prohibited|forbidden|permitted|allowed|entitled|barred)(?: to| from)?",
+    "requires?",
+    "prohibits?",
+    "forbids?",
+    "mandates?",
+    "ha(?:s|ve) to",
+    "(?:law|statute|ordinance|charter|code|rule|regulation|constitution|policy) (?:says?|states?|provides?|gives?|sets?|allows?|lets?|bars?|bans?|limits?|calls?|applies)",
+  ),
+  asks: /(?:^|[,:;-] *)(?:(?:and|or|but|so|to) )?(?:what|which|who|whose|whom|when|where|why|how|since when|for how|by when|do|does|did|is|are|was|were|has|have|had|can|could|would|will|should|shall|must|may|might)(?:n't)?\b[^?]*\?["')\]\uE000\uE001]*\s*$/u,
   presumes: /^(?:and |but |so )?how could\b/u,
   asksOf:
     /^\W*(?:(?:and|but|so) )?(?:(?:why|how(?: come| much| long| often| far)?)(?= (?:do|does|did|is|are|was|were|has|have|had|the|an?|it|they)\b)|(?:when|where)(?= (?:did|was|were|had) (?!(?:you|it|this|that|they|these|those|i|we)\b)))/u,
+  leavesOpen: /\bwhether\b/giu,
   wonders: /^(?:what|why|how|whether|which|who|when|where)\b(?!.*\b(?:is|was|are|were)\b)/u,
   answers: any(
     "(?:yes|yeah|yep|indeed|exactly|correct|absolutely|certainly)",

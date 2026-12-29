@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type PackageDeclaration, type Transaction, transact } from "@civicsmith/kernel-store";
-import { layOutReply, sayNotQuotable } from "@civicsmith/slice-action";
+import { changeAction, layOutReply, type StatesAsked, sayNotQuotable } from "@civicsmith/slice-action";
 import type { OutwardAct } from "@civicsmith/slice-case-facts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { actor, DUES, id, MINE, packageName, project, TIPS, type World } from "@civicsmith/world";
@@ -36,9 +36,11 @@ import {
   moved,
   opened,
   replyTo,
+  rested,
   sent,
   shown,
   stated,
+  statementOn,
   takenBack,
   words,
   world,
@@ -69,11 +71,16 @@ export const Cases = casesObject({
   // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
   // canon:nnqd0j — A published record of actions shows "stopped pursuing" with its date, the reason staying inside
   // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
-  "a case's record of actions holds what the team did outwardly, and the risk of its claims": async (state, env) => {
+  "a case's record of actions holds what the team did outwardly, and the risk of what tells of a breach": async (
+    state,
+    env,
+  ) => {
     const w = world(state, env);
-    const { office, determination } = await oneOfEach(w);
+    const one = await oneOfEach(w);
+    const { office } = one;
     const { read, sees } = outwardActs(datesOf(w));
     const told = async () => {
+      await rested(state);
       const all = read(await w.as("ann"), TIPS, OF);
       return { is: all?.acts.map(({ act }) => act.is), what: all?.acts.map(({ act }) => act.what), risk: all?.risk };
     };
@@ -81,8 +88,7 @@ export const Cases = casesObject({
     const asks = await opened(w, office, { name: words(secret) });
     assert.deepEqual(await told(), { is: [], what: [], risk: "undetermined" });
     await sent(w, asks, "2026-12-14");
-    const rests = [{ on: { determination }, as: "rests_on" }] as const;
-    const claims = await opened(w, office, { kind: "bylaw_complaint", rests, claimsBreach: true });
+    const claims = await opened(w, office, { kind: "bylaw_complaint", states: [await statementOn(w, one)] });
     await sent(w, claims, "2026-12-15");
     const gone = await sent(w, claims, "2026-12-16");
     await takenBack(w, gone.entry);
@@ -106,7 +112,7 @@ export const Cases = casesObject({
       what: [
         ...two.what,
         "Our complaint under the bylaws to City of Port Ellery",
-        "Our records request to City of Port Ellery ended: it was complied with",
+        "Our records request to City of Port Ellery ended: we closed it as answered",
       ],
       risk: "file_with_caution",
     });
@@ -198,9 +204,8 @@ export const Cases = casesObject({
   // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
   "a prepared case that an action rests on may ask whether the acts moved": async (state, env) => {
     const w = world(state, env);
-    const { office, determination } = await oneOfEach(w);
-    const rests = [{ on: { determination }, as: "rests_on" }] as const;
-    const action = await opened(w, office, { kind: "bylaw_complaint", rests, claimsBreach: true });
+    const one = await oneOfEach(w);
+    const action = await opened(w, one.office, { kind: "bylaw_complaint", states: [await statementOn(w, one)] });
     await sent(w, action, "2026-12-15");
     const { movedAfter } = outwardActs(datesOf(w));
     const { next } = movedAfter(TIPS, OF, null) ?? assert.fail();
@@ -212,12 +217,49 @@ export const Cases = casesObject({
       return moved === null ? { is: "undetermined" as const } : { is: "held" as const };
     };
     preparedOf(w).held = { ...(held ?? assert.fail()), stands };
+    await rested(state);
     assert.deepEqual(movedAfter(TIPS, OF, next), { moved: false, expunged: false, next });
     assert.ok(within.length > 0 && within.every((one) => one === null));
     // Nothing held says whether two changes of the risk changed it and changed it back.
-    for (const tier of ["file_with_caution", "undetermined"] as const) await changed(w, action, { set: "tier", tier });
+    for (const tier of ["file_with_caution", "undetermined"] as const) {
+      await rested(state);
+      await changed(w, action, { set: "tier", tier });
+    }
+    await rested(state);
     assert.equal(movedAfter(TIPS, OF, next), null);
   },
+  // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+  "what only asked for evidence is an act once it carries that a rule was not followed, and by nothing a member claims":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await oneOfEach(w);
+      const of = await statementOn(w, one);
+      const { read, movedAfter } = outwardActs(datesOf(w));
+      const rests = [{ on: { determination: one.determination }, as: "rests_on" }] as const;
+      const action = await opened(w, one.office, { rests, claimsBreach: true });
+      await sent(w, action, "2026-12-15");
+      await changed(w, action, { set: "tier", tier: "file_with_caution" });
+      const told = async () => {
+        const all = read(await w.as("ann"), TIPS, OF);
+        return [all?.acts.map(({ act }) => act.is), all?.risk];
+      };
+      const carries = async (states: readonly StatesAsked[]) =>
+        w.done("ann", changeAction, { action, seen: (await shown(w, action)).seen, change: { set: "states", states } });
+      assert.deepEqual(await told(), [["evidence_seeking"], "undetermined"]);
+      const { next } = movedAfter(TIPS, OF, null) ?? assert.fail();
+      await carries([of]);
+      assert.deepEqual(await told(), [["act"], "file_with_caution"]);
+      const moved = movedAfter(TIPS, OF, next) ?? assert.fail();
+      assert.equal(moved.moved, true);
+      // Taken off and put back: that it was another between is not held, so nobody can say that nothing moved.
+      for (const states of [[], [of]]) await carries(states);
+      assert.equal(movedAfter(TIPS, OF, moved.next), null);
+      // What a purge took is told to nobody, and the action was sent with what it said all the same.
+      await w.purge(String(one.norm));
+      await rested(state);
+      assert.deepEqual(await told(), [["act"], "file_with_caution"]);
+    },
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "that a release changed what the profile says, and another changed it back, can't be taken as nothing": async (
     state,
@@ -267,7 +309,7 @@ export const Cases = casesObject({
   // canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
   // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
   // canon:yjtmcf — Watch mark
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "the packages beneath are told of an action and its dates what they ask": async (state, env) => {
     const w = world(state, env);
     const office = await entity(w, "office", "Harbour Master", "ann");

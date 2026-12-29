@@ -17,7 +17,7 @@ import type { EffectsOfBreach } from "@civicsmith/slice-determinations";
 import { actOn } from "./acts.ts";
 import { renewBundle } from "./bundles.ts";
 import { curesShown, tellCures } from "./cures.ts";
-import { consequenceSeen, cureSeen, determinationSeen, type Eyes, wholeEyes } from "./eyes.ts";
+import { consequenceSeen, cureSeen, determinationSeen, type Eyes, partsTold, wholeEyes } from "./eyes.ts";
 import { partReadUnder } from "./harm.ts";
 import { consequenceKept, keepStood } from "./kept.ts";
 import { harmReadUnder, type InLine, lineOf } from "./line.ts";
@@ -36,13 +36,15 @@ import {
 import { idOf, type State } from "./state.ts";
 import { CURE, HARMED, WORDS } from "./tables.ts";
 import { must } from "./values.ts";
+import { takeAddresses } from "./went.ts";
 import { type ActKept, actKept } from "./words.ts";
 
-/** A determination that a call sees, since it is on that one's page or acts on it, with the parts of its harm. */
+/** A determination that a call sees, since it is on that one's page or acts on it, with the parts of its harm that it may be told
+ *  of. */
 function harmOf(state: State, ctx: CallContext, determination: string) {
   const seen = determinationSeen(state, ctx, determination);
   if (seen === null) throw new TypeError("breach-effects: asked of a determination that the call doesn't see");
-  return { ...seen, parts: harmReadUnder(state, seen.kept) };
+  return { ...seen, parts: partsTold(seen.eyes, harmReadUnder(state, seen.kept)) };
 }
 const inLine = (state: State, determination: string): InLine | undefined =>
   lineOf(state, determination).find((one) => one.determination === determination);
@@ -159,11 +161,11 @@ export const effectsOf = (state: State): EffectsOfBreach => {
   const own = (tx: Transaction) => joinTransaction(tx, state.given.store);
   return {
     cures: (ctx, determination) => {
-      const { eyes, kept } = harmOf(state, ctx, determination);
+      const { eyes, kept } = harmOf(state.during(ctx), ctx, determination);
       return curesShown(eyes, kept);
     },
     stirred: (ctx, determination) => {
-      const { eyes, parts } = harmOf(state, ctx, determination);
+      const { eyes, parts } = harmOf(state.during(ctx), ctx, determination);
       return parts.flatMap(({ consequence }) => [
         ...(figuresMoved(eyes, consequence) ? (["figure_moved"] as const) : []),
         ...(flagsTold(eyes, consequence).length > 0 ? (["flagged"] as const) : []),
@@ -171,11 +173,11 @@ export const effectsOf = (state: State): EffectsOfBreach => {
     },
     moved: (ctx, determination) => {
       // A look asks this again after it waited: whoever sees the determination no more is refused by its transaction.
-      if (determinationSeen(state, ctx, determination) === null) return [];
-      const { eyes, parts } = harmOf(state, ctx, determination);
+      if (determinationSeen(state.during(ctx), ctx, determination) === null) return [];
+      const { eyes, parts } = harmOf(state.during(ctx), ctx, determination);
       return parts.flatMap((part) => partNow(eyes, part)).map((one) => canonicalJson(one as JsonValue));
     },
-    lookedAgain: (tx, ctx, determination, look) => lookedAgain(state, own(tx), ctx, determination, look),
+    lookedAgain: (tx, ctx, determination, look) => lookedAgain(state.during(ctx), own(tx), ctx, determination, look),
     lineMoved: (tx, determination) => tellCures(state, own(tx), determination),
     compared: async (determination, began, most) => {
       const kept = inLine(state, determination);
@@ -189,10 +191,11 @@ export const effectsOf = (state: State): EffectsOfBreach => {
       for (const { consequence } of kept === undefined ? [] : harmReadUnder(state, kept))
         clearSpent(whole, own(tx), consequence);
     },
+    takeAddresses: (tx, determination) => takeAddresses(state, own(tx), determination),
     wrote: (ctx, act) => {
-      const one = wrote(state, ctx, act);
+      const one = wrote(state.during(ctx), ctx, act);
       return one === null ? null : { over: one.over, told: one.told, stands: one.rows.length > 0 };
     },
-    remove: (tx, ctx, acts, on) => remove(state, own(tx), ctx, acts, on),
+    remove: (tx, ctx, acts, on) => remove(state.during(ctx), own(tx), ctx, acts, on),
   };
 };

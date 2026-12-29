@@ -14,7 +14,8 @@
 // stepping down ask for the password too, and are told by no item: an addition is endorsed by every administrator.
 //
 // Rule: words about a member. The reason written with a change of a member's status, or with a vote to remove them as an
-// administrator, is kept with it. `expungeMemberWords` removes it for good and leaves the act, who did it and when.
+// administrator, is kept with it. `expungeMemberWords` removes it for good and leaves the act, who did it and when,
+// but not while the vote it was given in is open.
 //
 // Rule: what waits. A reader of what waits answers for the caller of a call, synchronously, from the record as it stands
 // at every call, and its answer is never kept. Only a member's own signed-in session is answered: any other caller (an
@@ -248,12 +249,16 @@ export const startMembers: (
 ) => Outcome<MembersStarted, OpNotOwned | OpNameTaken | DryRunMismatch> = startMembersImpl;
 
 /** The members table, exposed read-only to the head-scope packages that depend on this one: each member's handle,
- *  whether they are active, and the instant of their latest deactivation (`deactivated_at`; `null` for a member never
- *  deactivated, and kept through a reactivation), and nothing else. It lets `kernel/credentials` check, inside its own
- *  ops and whatever the caller's class, that a member exists and is active, without a call that would tell the caller
- *  so, and refuse whatever it issued them before their latest deactivation. */
+ *  whether they are active, whether they administer the team (`administrator`, 0 for whoever was deactivated), and the
+ *  instant of their latest deactivation (`deactivated_at`; `null` for a member never deactivated, and kept through a
+ *  reactivation), and nothing else. It lets `kernel/credentials` check, inside its own ops and whatever the caller's
+ *  class, that a member exists and is active, without a call that would tell the caller so, hold an administrator's
+ *  reset link to a browser they signed in from, and refuse whatever it issued them before their latest deactivation. */
 // canon:szpcqh — A member is never deleted
-export const MEMBERS_EXPOSURE: Exposure<"member" | "active" | "deactivated_at"> = MEMBERS_EXPOSUREImpl;
+// canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+// canon:dn5rkf — A reset link that an administrator makes for another administrator works only for the one who lost their password
+export const MEMBERS_EXPOSURE: Exposure<"member" | "active" | "administrator" | "deactivated_at"> =
+  MEMBERS_EXPOSUREImpl;
 
 /** Answers whether the call's caller holds the contribute capability: `true` exactly when the call is an active
  *  member's own signed-in session and the member holds it (an administrator holds it always); `false` for every other
@@ -447,7 +452,7 @@ export const registerPauseReader: (
 ) => Outcome<true, PauseReaderRegistered> = registerPauseReaderImpl;
 
 /** Takes a member, and answers how many pieces of confidential material that member holds now, those that they alone
- *  can open to the team, or `null` when it cannot be read; a rejection reads as `null`. It says nothing of what they
+ *  can share with more projects or open to the team, or `null` when it cannot be read; a rejection reads as `null`. It says nothing of what they
  *  are. */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export type ConfidentialReader = (member: Actor) => Promise<number | null>;
@@ -479,7 +484,7 @@ export type WillPause = {
 
 /** What a member's deactivation pauses, as the caller may see it: each watch and sweep for no project, or for one in
  *  the caller's sight; whether any is withheld, being for a project outside it, with no count and no project named; the
- *  kinds that could not be read; how many pieces of confidential material the member holds, which nobody can open once
+ *  kinds that could not be read; how many pieces of confidential material the member holds, which nobody can share or open once
  *  they have left unless they hand them on first, as a count alone whichever projects they are limited to, `null` when
  *  it could not be read; and the value to give back. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
@@ -1020,6 +1025,11 @@ export type NotAdministrator = "not_administrator";
 /** The caller already voted on this removal, and it hasn't the votes it needs yet. */
 export type AlreadyVoted = "already_voted";
 
+/** The one named founded the team, and no vote removes the founder as an administrator. They may step down themself; what
+ *  else is to be done about them is for whoever holds the team's hosting account. */
+// canon:6gpj97 — Removing an administrator takes a majority of all administrators
+export type FounderNotRemovable = "founder_not_removable";
+
 /** A removal's standing: the votes cast; how many it needs, which is more than half of all administrators, the one
  *  concerned counted, a tie not removing; and whether they were removed. */
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
@@ -1033,10 +1043,13 @@ export type RemovalStanding = {
 /** Takes the administrator to remove and a reason, and records the caller's vote; the removal takes effect once more than
  *  half of all administrators have voted for it, the one concerned counted and voting like any other, a tie not
  *  removing; so of two administrators both must. Only the votes of administrators as they stand count. The team's last
- *  administrator can't be removed. The person stays a member, and the deciders and the reason are recorded. One who
- *  voted already carries a removal that has its majority by voting again; the reason given then is recorded only where
- *  no voter's earlier one is still held. While the vote is open every administrator is told of it, with the reason of
- *  the first vote that counts (`AdministratorRemoval`). Admitted to an administrator's session, whose password it asks
+ *  administrator can't be removed, and a vote they once cast on themself is not open while they are the last: it is told
+ *  to nobody, and counts again once there is another. Its founder can never be removed, but counts and votes on others
+ *  like any other: a vote on them that was once open is over, so it is told to nobody and never carries. The person
+ *  stays a member, and the deciders and the reason are recorded. One who voted already carries a removal that has its
+ *  majority by voting again; the reason given then is recorded only where no voter's earlier one is still held. While
+ *  the vote is open every administrator is told of it, with the reason of the first vote that counts
+ *  (`AdministratorRemoval`). Admitted to an administrator's session, whose password it asks
  *  for; the operator's class is refused, by name. */
 // canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
@@ -1053,6 +1066,7 @@ export const voteAdministratorRemoval: Op<
   | NotAnAdministrator
   | MemberAbsent
   | NotAdministrator
+  | FounderNotRemovable
   | LastAdministrator
   | AlreadyVoted,
   "authored"
@@ -1378,10 +1392,10 @@ export type NothingToExpunge = "nothing_to_expunge";
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type DemandKindUnlisted = "demand_kind_unlisted";
 
-/** The caller is the one whose removal, as an administrator here or as a project's owner in `kernel/authority`, is being
- *  voted on, and a reason given in that vote is still held: until the vote is decided or gone, another must do it. */
+/** The words are the reasons given in a vote to remove a member, as an administrator here or as a project's owner in
+ *  `kernel/authority`, and that vote is open: until it is decided or gone nobody may remove them, on any ground. */
 // canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
-export type OwnRemovalVoteOpen = "own_removal_vote_open";
+export type RemovalVoteOpen = "removal_vote_open";
 
 /** A position in the feed of the acts that expunged words about a member under a litigation hold, and in no other
  *  feed: `kernel/authority`'s has a type of its own. Positions only increase, and follow the clock, so that none tells
@@ -1394,8 +1408,12 @@ export type MemberWordsExpungedPosition = Branded<number, "MemberWordsExpungedPo
  *  stood beside (rule: words about a member). A vote whose reason went still counts, and which capabilities were set
  *  stays, being no words of anybody's.
  *
- *  While a vote to remove the caller as an administrator is open and holds a reason, the caller's own act about
- *  themself is refused whole, their other words with it, since they go together; any other administrator's goes on.
+ *  While a vote to remove the member as an administrator is open, the reasons given in it stay, whoever asks and on
+ *  whatever ground. The member's other words go, and `waiting` then says that those reasons stayed, to be asked for again
+ *  once the vote is over; where nothing but them is held, the act is refused. The reason of a voter who administers no
+ *  more stays with them, though their vote counts no more and its reason is told to nobody. The vote is over once
+ *  nobody's vote counts, or the one it is on administers no more. A vote on the founder, or on whoever is the last
+ *  administrator, is not open (`voteAdministratorRemoval`).
  *
  *  Admitted to the session of an administrator, who holds contribute always. It asks for the member's password. While
  *  any litigation hold stands in the team, or it can't be told whether one does, the confidential ground is refused
@@ -1410,13 +1428,13 @@ export type MemberWordsExpungedPosition = Branded<number, "MemberWordsExpungedPo
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const expungeMemberWords: Op<
   { readonly member: Actor; readonly ground: ExpungeGround },
-  { readonly expunged: true },
+  { readonly expunged: true; readonly waiting: boolean },
   | ArgumentsMalformed
   | NotASession
   | CapabilityMissing
   | NotAnAdministrator
   | MemberAbsent
-  | OwnRemovalVoteOpen
+  | RemovalVoteOpen
   | NothingToExpunge
   | GroundIncomplete
   | DemandKindUnlisted

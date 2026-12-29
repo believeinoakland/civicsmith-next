@@ -89,7 +89,7 @@ const RULE: CaseRule = (() => {
     ACT,
     (sha) => sha as Sha256Hex,
   );
-  assert.ok(!("none" in made), JSON.stringify(made));
+  assert.ok(made !== null);
   return { ...made, rows: [] };
 })();
 type WithOutcome = Exclude<CaseRule, { readonly none: unknown }>;
@@ -171,7 +171,7 @@ export const Cases = casesObject({
     },
 
   // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
-  // canon:c02xkd — A member's own words never say that an office or an official broke a rule
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
   "an outcome that isn't what the list gives, a list read by another place, and a member's words that accuse refuse it":
     async (state, env) => {
       const w = await world(state, env);

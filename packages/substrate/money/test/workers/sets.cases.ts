@@ -1,5 +1,7 @@
 // Trails and attributions, a fund's type, and what the assistant proposes.
+
 import assert from "node:assert/strict";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptMoneyProposal,
@@ -34,6 +36,31 @@ import {
 } from "./support.ts";
 
 export const Cases = casesObject({
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "what the assistant proposes in a run over a project is told to those who see that project alone": async (s) => {
+    const w = await world(s);
+    const a = await fact(w, document(w));
+    const trail = { purpose: "trail", label: "Paving", concerns: null, focus: null, reason: "To follow it." };
+    const { set } = await wrote(w, createSet, trail);
+    const sent = { request: null, proposal: { inclusion: { set, fact: a, reason: "What we look into names it." } } };
+    const { proposal } = await looked(w, proposeToMoney, sent, w.ctx.inRun);
+    const told = async (ctx: CallContext) => [
+      (await looked(w, readSet, { set, at: null }, ctx)).proposed.length,
+      (await looked(w, openMoneyProposals, { request: null, after: null, limit: 9 }, ctx)).items.length,
+    ];
+    assert.deepEqual(
+      [await told(w.ctx.ann), await told(w.ctx.bo)],
+      [
+        [1, 1],
+        [0, 0],
+      ],
+    );
+    const taken = { proposal, taken: { uptake: "as_proposed" }, reason: "It names the same work." };
+    refusedWith(await act(w, acceptMoneyProposal, taken, w.ctx.bo), "proposal_unknown");
+    refusedWith(await act(w, setAsideMoneyProposal, { proposal, reason: null }, w.ctx.bo), "proposal_unknown");
+    value(await act(w, acceptMoneyProposal, taken));
+  },
+
   // canon:frem8t — A money trail is declared by a member, each inclusion and exclusion with a reason
   // canon:te25x3 — An attribution concerns exactly one contract
   // canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
@@ -290,7 +317,7 @@ export const Cases = casesObject({
 
   // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
   // canon:g27nkw — The machine may propose trail inclusions, labeled
-  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
   "the assistant's proposals are held apart, labeled, and a member's acceptance makes the fact or the inclusion":
     async (s) => {
       const w = await world(s);

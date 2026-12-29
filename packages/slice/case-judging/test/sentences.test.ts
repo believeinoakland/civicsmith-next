@@ -280,7 +280,7 @@ test("a quotation is held to its words whatever marks or spaces it is written wi
   assert.equal(missing("The board's vote and the clerks' notes agree."), null);
 });
 
-// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+// canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
 test("a claim said not to be so is contradicted, in any tense and however the denial stands, and the claim as held is not", () => {
   const on = (claim: string, text: string) =>
     checkSentences([said(text, { cites: [at("f")] })], {
@@ -329,7 +329,7 @@ test("a claim said not to be so is contradicted, in any tense and however the de
   for (const [claim, text] of kept) assert.deepEqual(on(claim, text), [], text);
 });
 
-// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+// canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
 test("a finding's claim is no more denied by citing a leg that rests on the finding than by citing the finding", () => {
   const evidence = caseEvidence(everyForm());
   for (const cite of [
@@ -353,8 +353,8 @@ test("a sentence may give the day an unnamed source's document came in, as its r
   assert.deepEqual(on("The project held the memo on April 13, 2024."), []);
 });
 
-// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
-// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+// canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 test("a sentence that says a determination found what it did not is contradicted, and one that says it as open or of another is not", () => {
   const doc = caseOf({ determinations: [determination(), complied()], outcomes: [cure()] });
   const [breach, kept]: readonly Cite[] = [
@@ -399,7 +399,7 @@ test("a sentence that says a determination found what it did not is contradicted
     assert.deepEqual(on(text, breach), [], text);
 });
 
-// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+// canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
 test("a claim not adopted and stated as established is contradicted, and one said to be open is not", () => {
   assert.deepEqual(codes("This established that the lease was a favor.", { cites: [at("f2")] }), [
     "sentence_contradicted",
@@ -408,7 +408,7 @@ test("a claim not adopted and stated as established is contradicted, and one sai
   assert.deepEqual(codes("Whether the lease was a favor is open.", { cites: [at("f2")] }), []);
 });
 
-// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+// canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
 test("a leg that cuts against a finding read as supporting it is contradicted, and one read as cutting is not", () => {
   assert.deepEqual(codes("The memo supports it.", { cites: [leg(1)] }), ["sentence_contradicted"]);
   assert.deepEqual(codes("The memo shows the board met.", { cites: [leg(1)] }), ["sentence_contradicted"]);

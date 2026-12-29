@@ -18,8 +18,8 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: "action",
-      migrations: [{ step: 1, statements: create }],
       ...more,
+      migrations: [{ step: 1, statements: create }, ...(more.migrations ?? [])],
     }),
     `the table ${name}`,
   );
@@ -46,7 +46,8 @@ export const CLOCK = table(
 /** What was done to a date, in the order done: that it was stated; that it was settled (`as_what`: `met`, with its day,
  *  `waived` or `open`), of which the last says how it is kept; that its passing was told, by nobody, with the latest day
  *  it had then; that words of it were expunged, or of a proposal, which is on no date. `wrote` is the slot of the
- *  words the history shows for it. */
+ *  words the history shows for it. `project` is the one that alone is told of the act, where it removed what a run over
+ *  that project proposed; `NULL` for every other act. */
 export const DEED = table(
   "deed",
   (t) => [
@@ -54,7 +55,7 @@ export const DEED = table(
     sql`CREATE INDEX ${t}_by_action ON ${t} (action)`,
     sql`CREATE INDEX ${t}_by_clock ON ${t} (clock)`,
   ],
-  { key: ["act"] },
+  { key: ["act"], migrations: [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN project TEXT`] }] },
 );
 /** Everything a member wrote, by the act and its slot. A row that is gone was expunged, and reads so wherever its slot
  *  is named. */
@@ -101,10 +102,15 @@ export const REMINDER = kept("reminder", (t) => [
 ]);
 /** A proposal held apart: who sent it, for which request, whether the machine did, and how it stands: `held`, `taken` or
  *  `aside`, the last two for good. */
-export const PROPOSAL = kept("proposal", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, action TEXT NOT NULL, machine INTEGER NOT NULL, request TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL)`,
-  sql`CREATE INDEX ${t}_by_state ON ${t} (state, n)`,
-]);
+export const PROPOSAL = kept(
+  "proposal",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, action TEXT NOT NULL, machine INTEGER NOT NULL, request TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL, state TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_state ON ${t} (state, n)`,
+  ],
+  // The project that the assistant's run was over, which alone is told of the proposal; `NULL` for any other.
+  { migrations: [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN project TEXT`] }] },
+);
 /** What it proposes, as JSON in the contract's shape, and why it was set aside. A row that is gone was expunged, or its
  *  proposal was taken up, whose words are then the member's; it is open to nobody. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content

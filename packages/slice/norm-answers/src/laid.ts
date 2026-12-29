@@ -20,8 +20,7 @@ import {
   type WordsRead,
   wholeSentences,
 } from "@civicsmith/found-rule-questions";
-import { documentFacts, gradeOf, transportOf } from "@civicsmith/intake-capture";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { contentNamed, type PieceAsked, type PieceNamed } from "@civicsmith/slice-content";
 import type * as C from "../contract.ts";
@@ -39,6 +38,8 @@ import {
   wordsIn,
 } from "./found.ts";
 import type { ListHeld } from "./list.ts";
+import { onceIn } from "./once.ts";
+import { enteredHeld, gradeHeld, transportHeld } from "./recorded.ts";
 import { idOf, type State } from "./state.ts";
 import { LAID_DOCUMENT, LAID_PIECE } from "./tables.ts";
 import { dayOfInstant, orNullText } from "./values.ts";
@@ -88,6 +89,47 @@ export function slotsOf(lays: C.LaidAsked): readonly Slot[] {
         ];
   return [slotOf("of", lays.of, null, [["shows", lays.shows], ["day", lays.day], ...counts])];
 }
+const numberOf = (name: string): number => Number(name.slice(name.indexOf(":") + 1));
+const ordered = <T>(each: readonly (readonly [string, T])[], of: string): readonly T[] =>
+  each
+    .filter(([name]) => name.startsWith(`${of}:`))
+    .sort(([one], [other]) => numberOf(one) - numberOf(other))
+    .map(([, value]) => value);
+/** The same the other way: what `lay` was given, less the papers and the terms of a look that are gone; `null` where the
+ *  passage is, or every paper of the look. */
+export function asLaid(lays: C.LaidAsked["lays"], all: readonly Slot[]): C.LaidAsked | null {
+  const slots = all.filter(({ gone }) => gone === null);
+  const ofSlot = ({ document, as, pieces }: Slot): C.DocumentAsLaid => ({
+    document,
+    as,
+    marks: ordered([...pieces], "mark"),
+    dated: pieces.get("dated") ?? null,
+  });
+  if (lays === "look") {
+    const named = slots.map((one) => [one.slot, one] as const);
+    const listed = ordered(named, "listed").map(ofSlot);
+    const terms = slots.flatMap(({ slot, pieces }) => {
+      const piece = slot.startsWith("term:") ? pieces.get("term") : undefined;
+      return piece === undefined ? [] : [{ term: slot.slice("term:".length), piece }];
+    });
+    const held = ordered(named, "held").map((one) => ({ day: one.day ?? "", of: ofSlot(one) }));
+    return listed.length + held.length === 0 ? null : { lays, listed, held, terms };
+  }
+  const [slot] = slots;
+  const shows = slot?.pieces.get("shows");
+  if (slot === undefined || shows === undefined) return null;
+  const [inFavor, against] = [slot.pieces.get("inFavor"), slot.pieces.get("against")];
+  return {
+    lays,
+    of: ofSlot(slot),
+    shows,
+    day: slot.pieces.get("day") ?? null,
+    votes:
+      inFavor === undefined || against === undefined
+        ? null
+        : { inFavor, against, present: slot.pieces.get("present") ?? null },
+  };
+}
 /** What was laid, by slots, as it is kept: the pieces of a document that went are gone with it. */
 export function slotsHeld(state: State, laid: string): readonly Slot[] {
   const pieces = state.rows(sql`SELECT * FROM ${LAID_PIECE} WHERE laid = ${laid} ORDER BY slot, part`);
@@ -111,6 +153,11 @@ export function slotsHeld(state: State, laid: string): readonly Slot[] {
  *  checked against the page. */
 export function pieceRead(state: State, piece: PieceAsked | undefined): Read | null {
   if (piece === undefined) return null;
+  return onceIn(state, null, `held piece ${canonicalJson([piece.document, piece.address])}`, () =>
+    pieceNow(state, piece),
+  );
+}
+function pieceNow(state: State, piece: PieceAsked): Read | null {
   const { contents, whole } = state.given;
   const [held = null] = contentNamed(contents, whole(), [piece as unknown as PieceNamed]);
   if (held === null || held.withdrawn || held.text.words === null || !held.text.whole) return null;
@@ -149,8 +196,8 @@ function oneDay({ place }: ListHeld, words: string | undefined): string | null {
 }
 /** The day on which a copy was had, in the zone of the list's place. */
 function hadOn(state: State, { zone }: ListHeld, document: string): string | null {
-  const [facts = null] = documentFacts(state.given.capturing, [idOf(document)]);
-  return facts === null ? null : dayOfInstant(facts.entered, zone);
+  const entered = enteredHeld(state, idOf(document));
+  return entered === null ? null : dayOfInstant(entered, zone);
 }
 type System = {
   readonly hosts?: readonly string[];
@@ -162,7 +209,7 @@ const ADDRESS = /^https?:\/\/([^/:?#@]+)(?::\d+)?([/?][^#]*)?(?:#|$)/i;
 /** Whether a copy was fetched from a system that the profile of the list's place says is one of the list's bodies' own,
  *  by the address that served it. One that somebody brought wasn't, and of a system that names no body it isn't told. */
 function hadFrom(state: State, { list, place }: ListHeld, document: string): DocumentLaid["had"] {
-  const fetched = transportOf(state.given.capturing, state.given.whole(), idOf(document));
+  const fetched = transportHeld(state, idOf(document));
   const systems = (place.view.systems ?? []) as unknown as readonly System[];
   const lists = (place.view.rule_lists ?? []) as unknown as readonly { list: string; whose: readonly string[] }[];
   const theirs = new Set(lists.filter((one) => one.list === list.list).flatMap(({ whose }) => whose));
@@ -183,7 +230,7 @@ function hadFrom(state: State, { list, place }: ListHeld, document: string): Doc
 }
 /** What a copy of a document is worth as evidence, by its letter; `null` for one without, as a member's own account. */
 export const letterOf = (state: State, document: string): DocumentLaid["copy"] => {
-  const grade = gradeOf(state.given.capturing, state.given.whole(), idOf(document));
+  const grade = gradeHeld(state, idOf(document));
   return grade.ok ? grade.value.letter : null;
 };
 /** The words by which a document gives its own day, `null` where none were given or they don't give one day, where a

@@ -340,11 +340,6 @@ function outsideOf(shown: C.PacketShown, holds: Holds): object {
       matters: said.matters.map((one) => ("rests" in one ? { ...one, rests: one.rests.map(restsOutside) } : one)),
       challenged: said.challenged.map((one) => ({ ...one, findings: one.findings.map(restsOutside) })),
       theories: said.theories.map(({ by: _wrote, proposal: _from, ...theory }) => theory),
-      discloses: said.discloses.map((one) => {
-        if (one.discloses !== "override") return one;
-        const { by: _claimed, ...ground } = one;
-        return ground;
-      }),
       brief:
         brief !== null && "blanks" in brief
           ? {

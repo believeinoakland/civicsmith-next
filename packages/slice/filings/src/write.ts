@@ -5,7 +5,7 @@ import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
-import type { ActionActId, ActionId, EntryId, Wording } from "@civicsmith/slice-action";
+import type { ActionActId, ActionId, EntryId, Reason, Wording } from "@civicsmith/slice-action";
 import type { ClockId } from "@civicsmith/slice-action-dates";
 import type { TemplateNamed } from "@civicsmith/slice-filing-templates";
 import type { InBandStamp } from "@civicsmith/slice-public-read";
@@ -28,6 +28,7 @@ import {
   whySlot,
 } from "./held.ts";
 import { add, runIn, type State } from "./state.ts";
+import type { PlacedHeld } from "./statement.ts";
 import {
   APPROVAL,
   CITE,
@@ -35,6 +36,7 @@ import {
   FILL,
   MARK,
   OUTGOING,
+  OUTGOING_STATEMENT,
   OUTGOING_VERSION,
   PASSAGE,
   PROPOSAL,
@@ -63,6 +65,8 @@ export type BlankKept = {
   /** The passages of documents it holds, in their order, by the documents whose words each is; left out, a value that
    *  names documents is one passage of them all. */
   readonly passages?: readonly PassageKept[];
+  /** The statements that `statement` holds, in the order of its passages. */
+  readonly states?: readonly Omit<PlacedHeld, "says">[];
 };
 export type PassageKept = { readonly of: readonly Id<string>[]; readonly bare: string };
 /** A mark as a version keeps it, its sentence by its key; why it stands, and the reasons that stood, with it. */
@@ -70,8 +74,8 @@ export type MarkKept = {
   readonly sentence: string;
   readonly as: C.StatedAs;
   readonly cites: readonly { readonly on: CiteHeld; readonly thing: Id<string> }[];
-  readonly resolved: { readonly stands: Wording } | { readonly claimsBreach: true } | null;
-  readonly covered: readonly (Omit<ReasonHeld, "phrase"> & { readonly phrase: string })[];
+  readonly resolved: { readonly stands: Reason } | null;
+  readonly covered: readonly ReasonHeld[];
 };
 /** A version as it is kept. Its words are spelled already (`wordsOf`), the blanks standing in them. */
 export type VersionKept = Pick<VersionHeld, "language" | "namesBallot" | "starterBorn" | "basis"> & {
@@ -115,7 +119,7 @@ export function keepVersion(
     starter_born: kept.starterBorn ? 1 : 0,
     basis: kept.basis,
   });
-  for (const { name, value, from, acts, through, passages } of kept.fills) {
+  for (const { name, value, from, acts, through, passages, states = [] } of kept.fills) {
     act.gives(fillSlot(name), value);
     add(tx, FILL, {
       ...{ outgoing: text, version, blank: name },
@@ -124,12 +128,17 @@ export function keepVersion(
     const documents = documentsIn({ from });
     const whole = documents.length === 0 ? [] : [{ of: documents, bare: bared(value).bare }];
     keepPassages(state, tx, { text, version, blank: name }, passages ?? whole);
+    for (const [place, { documents: from, pieces, ...of }] of states.entries())
+      add(tx, OUTGOING_STATEMENT, {
+        ...{ outgoing: text, version, place, ...of },
+        ...{ documents: JSON.stringify(from), pieces: JSON.stringify(pieces) },
+      });
   }
   for (const [mark, one] of kept.marks.entries()) keepMark(tx, act, { text, version, mark }, one);
   followText(state, tx, ctx, text);
   return version;
 }
-/** Keeps the passages of a blank in the place of any it had. */
+/** Keeps the passages of a blank in the place of any it had. One of no document keeps its place as the text's own. */
 export function keepPassages(
   state: State,
   tx: Transaction,
@@ -140,7 +149,7 @@ export function keepPassages(
   if (passages.length === 0) return;
   const [key, secret] = markKey(state, tx);
   for (const [place, { of, bare }] of passages.entries())
-    for (const source of new Set(of))
+    for (const source of of.length === 0 ? [text] : new Set(of))
       runIn(
         tx,
         sql`INSERT INTO ${PASSAGE} (outgoing, version, blank, place, source, length, digest, key) VALUES (${text}, ${version}, ${blank}, ${place}, ${source}, ${bare.length}, ${passageMark(bare, secret)}, ${key})`,
@@ -149,17 +158,16 @@ export function keepPassages(
 type MarkAt = { readonly text: C.TextId; readonly version: number; readonly mark: number };
 function keepMark(tx: Transaction, act: Writing, { text, version, mark }: MarkAt, one: MarkKept): void {
   const { resolved } = one;
-  const how: MarkHeld["resolved"] = resolved === null ? null : "stands" in resolved ? "stands" : "claims_breach";
+  const how: MarkHeld["resolved"] = resolved === null ? null : "stands";
   add(tx, MARK, { outgoing: text, version, mark, sentence: one.sentence, stated: one.as, resolved: how });
-  if (resolved !== null && "stands" in resolved)
-    act.gives(whySlot(mark), resolved.stands.words, resolved.stands.drafted);
+  if (resolved !== null) act.gives(whySlot(mark), resolved.stands.words);
   for (const [cite, { on, thing }] of one.cites.entries())
     for (const [form, named] of Object.entries(on))
       add(tx, CITE, { outgoing: text, version, mark, cite, form, named: String(named), thing });
   for (const [reason, { for: pointed, by, phrase }] of one.covered.entries()) {
     const [came, proposal] = typeof by === "string" ? [by, null] : ["proposal", by.proposal as string];
     add(tx, COVERED, { outgoing: text, version, mark, reason, pointed_for: pointed, pointed_by: came, proposal });
-    act.gives(reasonSlot(mark, reason), phrase);
+    if (phrase !== null) act.gives(reasonSlot(mark, reason), phrase);
   }
 }
 
@@ -270,6 +278,7 @@ export function keepProposal(
     version,
     request: of.request,
     machine: ctx.class === "assistant" ? 1 : 0,
+    project: ctx.class === "assistant" && ctx.run?.context.kind === "project" ? ctx.run.context.item : null,
     by_actor: ctx.caller,
     at: state.instant(),
   });

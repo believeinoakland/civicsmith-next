@@ -37,6 +37,19 @@ async function proposed(w: World, who: Who, question: string, says: string, over
 }
 
 export const Cases = casesObject({
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "a theory the assistant proposes in a run over a project is that project's, though it says otherwise": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const question = await opened(w, "Was the lease published?");
+    const id = await proposed(w, AI, question, "A writ.", { project: null });
+    const told = async (who: Who) =>
+      (await w.done(who, openTheories, EVERY)).map(({ id, proposal }) => [id, proposal.project]);
+    assert.deepEqual([await told("bo"), await told("cy")], [[[id, TIPS]], []]);
+  },
+
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
   // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
@@ -45,7 +58,8 @@ export const Cases = casesObject({
     const question = await opened(w, "Was the lease published?");
     const about = [{ question }];
     const { request } = await w.done("ann", askForTheories, { project: TIPS, about });
-    assert.equal(w.requests.at(-1)?.id, request);
+    // The run that takes it on is over the project, or it could read nothing of that.
+    assert.deepEqual([w.requests.at(-1)?.id, w.requests.at(-1)?.subject], [request, TIPS]);
     const listed = async (who: Who) => (await w.done(who, openTheories, EVERY)).map(({ id }) => id);
     const [one, two, third] = [
       await proposed(w, AI, question, "A writ."),
@@ -193,8 +207,10 @@ export const Cases = casesObject({
     await w.done("ann", expungeFromPackets, { what: [{ act: other.why.act }], ground, reason: "It may not be held." });
     const before = packetsExpungedUnderHold(packetsOf(w), null, 10);
     const taken = takeCopy(store as never, state, w.store, "ann");
+    await state.storage.sync();
     await state.storage.deleteAll();
     w = world(state, env);
+    await state.storage.sync();
     putBack(store as never, w.store, "ann", taken);
     w.here.hold = true;
     assert.equal(rebuilt(counselPacketsRebuild(packetsOf(w))), 1);
@@ -300,12 +316,13 @@ export const Cases = casesObject({
     w.here.hold = false;
     const told = "what_leaves_cannot_be_revoked";
     const done: string[] = [];
+    await state.storage.sync();
     const [{ text }] = await Promise.all([
       w
-        .done("bo", exportPacket, { packet, version: 1, credit: { level: "team" }, told })
+        .atOnce("bo", exportPacket, { packet, version: 1, credit: { level: "team" }, told })
         .finally(() => done.push("the file")),
       w
-        .done("ann", expungeFromPackets, {
+        .atOnce("ann", expungeFromPackets, {
           ...{ what: [{ act: why.act }], ground: { ground: "confidential" }, reason: "It names somebody." },
         })
         .finally(() => done.push("the expunging")),

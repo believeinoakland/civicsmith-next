@@ -328,7 +328,9 @@ export type MachineDraft = DraftMark | { readonly proposal: WorkProposalId; read
  *  - `citations` are the passages it rests on; one the record could not tell, when it was first cited, to lie inside its
  *    document says so (`Unchecked`).
  *  - `measure` is its measurable form, or `null`; none is ever required.
- *  - `drafted` says which of its two texts began as a machine's draft.
+ *  - `drafted` says whether its text began as a machine's draft. No machine drafts a justification, which is the
+ *    member's reason, so its mark is `null`, but on a statement held since before such a mark was refused: that one is
+ *    kept through every revision, since who began the words doesn't change.
  *  Every caller who may see the set sees the whole statement: a set cites nothing seen more narrowly than itself. */
 // canon:ye72t6 — Statement
 // canon:1rexzr — Every statement carries an id, its kind, its subject and a justification
@@ -338,6 +340,7 @@ export type MachineDraft = DraftMark | { readonly proposal: WorkProposalId; read
 // canon:yekv4e — A project may add statements and override the team's, naming what it overrides
 // canon:t6h33n — A statement may carry a measurable form, and none is forced to
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
 export type Statement = {
   readonly id: StatementId;
   readonly kind: StatementKind;
@@ -383,8 +386,10 @@ export type SetContent = {
 /** The content of a set as a member gives it: `SetContent` as JSON, each statement's `id` that of the statement it
  *  revises or `null` for a new one, and its `effect`, `overrides`, `measure` and draft marks stated, `null` for none. A
  *  mark is given as `kernel/work`'s `DraftMark`; one that names a proposal is bias' own to write, and is taken only
- *  where the text revised carries it already. A read's content may be given back as it was answered. The content enters
- *  as given, and what is wrong with it is told by `checkBiasSet`. */
+ *  where the text revised carries it already. So is any mark on a justification, since none is ever drafted. A read's
+ *  content may be given back as it was answered. The content enters as given, and what is wrong with it is told by
+ *  `checkBiasSet`. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
 export type SetContentGiven = unknown;
 
 /** The most statements one set holds. */
@@ -407,7 +412,8 @@ export const SOURCE_MAX: 2000 = SOURCE_MAXImpl;
 /** What a set's structure is refused for, whoever wrote it. Those that hold only from a state on say so; every other
  *  holds in every state, `draft` included. */
 export type SetFindingCode =
-  /** The content, or a statement in it, is not of its shape, or a text in it holds half of a surrogate pair. */
+  /** The content, or a statement in it, is not of its shape, or a text in it holds half of a surrogate pair, or a mark
+   *  of a machine's draft stands where none is taken (`SetContentGiven`). */
   | "content_malformed"
   /** A title, a text, a justification, an opening, a section or a list is longer than its limit. */
   | "content_over"
@@ -1631,7 +1637,9 @@ export type StatementsProposed = {
 export type StatementsRefused = "statements_refused";
 
 /** Receives a proposal of statements from a policy, and holds it apart under its own new id, labeled, until a member
- *  takes it up; the same sent twice is held twice. */
+ *  takes it up; the same sent twice is held twice. The assistant's is for the project its run is over, or for none,
+ *  whatever it says. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:tm2t8x — The assistant works under the lens in force and adopts, resolves and writes nothing
 export const proposeStatements: Op<
   Proposed<StatementsProposed>,

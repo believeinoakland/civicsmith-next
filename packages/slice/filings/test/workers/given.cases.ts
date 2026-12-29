@@ -26,6 +26,7 @@ import { basisMoved, basisNow, basisSeen } from "../../src/basis.ts";
 import { blanksGiven } from "../../src/blanks.ts";
 import type { RestsUpon } from "../../src/given.ts";
 import { Eyes } from "../../src/sight.ts";
+import { carrying } from "./cited.ts";
 import { stateOf } from "./kept.ts";
 import { OWN, prepare, readAs } from "./saying.ts";
 import { actionsOf, filingsOf, givenOf, opened, words, world, wrote } from "./world.ts";
@@ -112,7 +113,7 @@ export const Cases = casesObject({
       const office =
         created.find(({ rule }) => rule.entry.startsWith(`counterparties/${role}/`))?.office ??
         assert.fail(`no ${role}`);
-      const action = await opened(w, office, { claimsBreach: true, override: OVERRIDE });
+      const action = await opened(w, office);
       const { blanks, refusedFor } = await before(w, action, "ann", OWN);
       const venue = blanks.filter((one) => one.name === "venue").map(({ value: name, ...one }) => [name, one]);
       await changed(w, action, "tier", { tier: "file_with_caution" });
@@ -121,30 +122,25 @@ export const Cases = casesObject({
     };
     assert.deepEqual(await ask("Town Clerk"), [
       [["the Town Clerk's office", { name: "venue", from: "profile" }]],
-      ["risk_unstated"],
+      [],
       "filing",
-      ["advice", "discloses"],
+      ["advice"],
     ]);
     assert.deepEqual(await ask("Examiner of Accounts"), [
       [[null, { name: "venue", why: "not_recorded" }]],
       [],
       "communication",
-      ["discloses"],
+      [],
     ]);
   },
   // canon:8ghvb1 — Undetermined is a first-class answer
   "a request to a federal office goes to a venue that no profile can name, and none is printed": async (state, env) => {
     const w = world(state, env, { jurisdiction: "oakland-alameda" });
     const office = await entity(w, "office", "Records Officer");
-    const action = await opened(
-      w,
-      office,
-      { claimsBreach: true, override: OVERRIDE },
-      { kind: "federal_records_request" },
-    );
+    const action = await opened(w, office, {}, { kind: "federal_records_request" });
     const { blanks, refusedFor } = await before(w, action, "ann", OWN);
     const { venue, venue_how } = read(blanks);
-    assert.deepEqual([venue, venue_how, refusedFor], ["(undetermined)", "(undetermined)", ["risk_unstated"]]);
+    assert.deepEqual([venue, venue_how, refusedFor], ["(undetermined)", "(undetermined)", []]);
   },
   // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
   // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -214,7 +210,7 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const mine = await oneOfEach(w);
-      const claims = { ...resting(mine.determination), claimsBreach: true };
+      const claims = { ...carrying(mine, "not_followed"), tier: "undetermined" as const };
       const action = await opened(w, mine.office, claims);
       const first = await before(w, action);
       assert.deepEqual(
@@ -226,6 +222,7 @@ export const Cases = casesObject({
             "P.E.B.L. § 21: No officer shall sign a contract for more than £50,000 unless the Selectboard has first approved it by a vote at a public sitting. This section does not apply to a contract that an emergency order of the Selectboard named before it was signed. The Town Clerk shall keep a copy of every contract so approved.",
             "B",
           ],
+          // The evidence shows that the rule wasn't followed, so what was done beside it is no open point.
           ["finding", "No lease was published in May.", "B"],
           ["finding", "It was not.", null],
         ],
@@ -298,7 +295,6 @@ export const Cases = casesObject({
   },
 
   // canon:tytt9b — Everything prepared from an action resting on held findings says so
-  // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
   "all that an action and the findings cited rest on is disclosed once, and no list is told as whole that isn't":
     async (state, env) => {
       const w = world(state, env);
@@ -318,15 +314,12 @@ export const Cases = casesObject({
       const ann = await asked("ann");
       assert.deepEqual(
         [ann.discloses.map((one) => one.discloses).sort(), ann.withheld],
-        [["another_team", "checked_not_published", "override"], false],
+        [["another_team", "checked_not_published"], false],
       );
       // Of an edition that isn't held any more whose it was can't be told, and it is said to be another team's.
       assert.deepEqual(ann.discloses.at(-1), { discloses: "another_team", finding: imported, work: null });
       const dee = await asked("dee", action, [other]);
-      assert.deepEqual(
-        [dee.discloses.map((one) => one.discloses).sort(), dee.withheld],
-        [["another_team", "override"], true],
-      );
+      assert.deepEqual([dee.discloses.map((one) => one.discloses).sort(), dee.withheld], [["another_team"], true]);
       assert.equal((await asked("ann", null)).discloses.length, 2);
       const hidden = await opened(w, theirs.office, {}, { project: DUES });
       assert.deepEqual(await asked("dee", hidden), { discloses: [], withheld: true });
@@ -354,7 +347,7 @@ export const Cases = casesObject({
     assert.deepEqual(codes, ["stake_unread", "credit_not_yours", "credit_not_yours"]);
   },
 
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   "what a text rests on is told to have moved, and of what a member may not see only that something is withheld":
     async (state, env) => {
       const w = world(state, env);

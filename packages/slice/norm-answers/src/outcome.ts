@@ -5,6 +5,7 @@ import type { Jurisdiction, OfficeLevel } from "@civicsmith/found-civil-time";
 import {
   type AnswerGiven,
   type Asked,
+  type ListPart,
   type OutcomeKind,
   type QuestionRead,
   type RuleQuestion,
@@ -17,11 +18,12 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { seededOffice } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import { type ActHeld, actHeld } from "./act.ts";
-import { countsHere } from "./counts.ts";
+import { countsHere, isElsewhere } from "./counts.ts";
 import { searchedIn } from "./found.ts";
 import { isListUntold, lookLaid, passageLaid, pieceRead, shownIn } from "./laid.ts";
 import { type ListHeld, listOf, ruleDocuments, standsThen } from "./list.ts";
 import { notedOf } from "./noted-row.ts";
+import { callOf } from "./once.ts";
 import { type Hold, holdOf, type Lost, lostOf } from "./removed.ts";
 import type { Pair } from "./spelling.ts";
 import { documentsLaid, isTerm, type LaidRow, laidStill, type Rows, rowsOf } from "./standing.ts";
@@ -65,6 +67,10 @@ export type Working = WorkedOut | Unlisted;
 
 export const outcomeOf = (working: Working): OutcomeKind | null =>
   "none" in working ? null : (working.worked?.states.is ?? null);
+/** The part of the norm that the outcome speaks of; none where it speaks of all of it, or none is stated. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export const partOf = (working: Working): ListPart | null =>
+  "none" in working || working.worked === null ? null : working.list.list.part;
 
 /** The level of the office's body, by the profile's entry it was made from; its name alone tells nothing. */
 function levelOf(state: State, office: Pair["office"], place: Jurisdiction): OfficeLevel | "unknown" {
@@ -200,16 +206,26 @@ const working = (asked: Asked<Id<string>>): Worked | null => {
 
 /** What a thing proposed would add, for a trial that writes nothing. */
 export type Trial = (rows: Rows) => Rows;
-/** What the evidence shows now, by what counts in the project. */
+/** What the evidence shows now, by what counts in the project. It turns on nobody's sight, so it is found again whoever
+ *  asks (`Found`); by what may go, or with what is only tried, it is another. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 export function workingOf(state: State, within: CallContext | null, pair: Pair, trial?: Trial): Working {
-  return workedNow(state, within, pair, trial ?? ((rows) => rows));
+  const call = callOf(state, within);
+  const alone = state.apart();
+  const own = call === null || call === state.given.whole() ? alone : state;
+  if (trial !== undefined || state.mayGo !== null) return workedNow(own, within, pair, trial ?? ((rows) => rows));
+  // It holds more than plain data, so `onceIn` can't take it.
+  const key = `held working ${canonicalJson(pair as unknown as JsonValue)}`;
+  const held = (alone.found?.get(key) as Working | undefined) ?? workedNow(own, within, pair, (rows) => rows);
+  alone.found?.set(key, held);
+  return held;
 }
 function workedNow(state: State, within: CallContext | null, pair: Pair, trial: Trial): Working {
   const rows = trial(rowsOf(state, pair));
   const list = listOf(state, within, pair);
   if ("none" in list) return { pair, none: list.none, rows };
-  const act = actHeld(state, within, pair, list.zone);
+  const dated = actHeld(state, within, pair, list.zone);
+  const act: ActHeld = state.isUndated ? { ...dated, days: null, shownBy: [] } : dated;
   const tied = tiedTo(state, pair, list, act);
   const { questions } = list.list;
   // What is left is worked out first as though nothing held it, since that is what is compared with what was noted.
@@ -234,7 +250,8 @@ function workedNow(state: State, within: CallContext | null, pair: Pair, trial: 
   ): Part => {
     const digest = state.sealed(key, canonicalJson(asks), canonicalJson(way));
     const counted = all.filter(counts).sort();
-    const given = { key, digest, all, tells, says, noted, rows, counts, list };
+    const elsewhere = (document: string) => isElsewhere(state, pair.project, document);
+    const given = { key, digest, all, tells, says, noted, rows, counts, isElsewhere: elsewhere, list };
     // What a removal holds is judged by all that counts, and never of what may merely not leave the team.
     const lost = state.mayGo === null ? lostOf(given) : [];
     return {

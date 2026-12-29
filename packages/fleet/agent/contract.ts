@@ -326,7 +326,9 @@ export type AiAsked = {
 };
 
 /** One call as it is told of: its own id, by which a later telling is known for the same; the connecting it presented;
- *  when, as an ISO 8601 instant in UTC; what was metered; the cost its provider or gateway stated; the name that
+ *  when, as an ISO 8601 instant in UTC; what was metered, each `null` where it isn't known what it took, and zero where
+ *  the call never went out, or the provider's status says that it refused it before any work and states no use; the
+ *  cost its provider or gateway stated; the name that
  *  answered; how it ended; who was charged; what came of the statement, where the call carried it; the searches the AI
  *  made of its own, with none of their results, which are told whatever became of the call; and why it brought no
  *  answer, or `null`. A call through the gateway is told of again (`Desk.toldLater`) once the gateway's own record says

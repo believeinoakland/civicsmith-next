@@ -43,7 +43,7 @@ export const arrivalsOf: typeof C.arrivalsOf = (capturing, document) => {
 
 /** From which documents a document's bytes came though no arrival says so: those that brought it in itself, and those
  *  that so brought in an archive it was cut from, or one of the documents found here. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const arrivalsUntold: typeof C.arrivalsUntold = (capturing, document) =>
   State.of(capturing)
     .rows(sql`SELECT above FROM ${ABOVE} WHERE document = ${document} AND untold = 1`)

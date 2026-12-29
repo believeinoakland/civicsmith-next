@@ -2,7 +2,7 @@
 // type-check, and so does one that must compile and stops to.
 
 import type { Op } from "@civicsmith/kernel-ops";
-import type { UnderstandingPage, Wording } from "@civicsmith/slice-understanding";
+import type { Reason, UnderstandingPage, Wording } from "@civicsmith/slice-understanding";
 import type {
   AspirationWordsKept,
   aspirationWords,
@@ -36,13 +36,16 @@ export type Kept = [
 
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export type Drafted = [
-  Yes<Same<Asked<typeof reviseAspiration>["statement" | "reason"], Wording>>,
+  Yes<Same<Asked<typeof reviseAspiration>["statement"], Wording>>,
   Yes<Same<Asked<typeof retireAspiration>["taught"], Wording>>,
-  Yes<Same<Asked<typeof departFromAspiration>["reason"], Wording>>,
-  Yes<Same<Asked<typeof judgeContact>["why"], Wording | null>>,
   Yes<Same<Asked<typeof declareGoal>["statement" | "bounds"], Wording>>,
-  Yes<Same<Asked<typeof reviseGoal>["statement" | "bounds" | "reason"], Wording>>,
-  Yes<Same<Asked<typeof linkObjective>["why"], Wording | null>>,
-  Yes<Same<Asked<typeof closeGoal>["reason"], Wording>>,
+  Yes<Same<Asked<typeof reviseGoal>["statement" | "bounds"], Wording>>,
   Yes<Same<Asked<typeof recordDeadEnd>["note"], Wording>>,
+];
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export type Reasons = [
+  Yes<Same<Asked<typeof reviseAspiration | typeof departFromAspiration>["reason"], Reason>>,
+  Yes<Same<Asked<typeof judgeContact>["why"], Reason | null>>,
+  Yes<Same<Asked<typeof reviseGoal | typeof closeGoal>["reason"], Reason>>,
+  Yes<Same<Asked<typeof linkObjective>["why"], Reason | null>>,
 ];

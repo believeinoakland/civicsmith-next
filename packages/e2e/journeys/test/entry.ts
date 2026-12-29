@@ -20,7 +20,7 @@ const release: Release = {
   feedWords: null,
 };
 
-const { Store, worker } = mainProgram(release);
+const { Store, worker, AssistantDesk } = mainProgram(release);
 
-export { Store };
+export { AssistantDesk, Store };
 export default worker;

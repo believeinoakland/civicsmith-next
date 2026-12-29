@@ -2,13 +2,14 @@
 // just while carrying it anew would not be refused for what it is.
 import assert from "node:assert/strict";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
-import { endCure, reviseConsequence } from "@civicsmith/slice-breach-effects";
+import { endCure, linkCure, reviseConsequence } from "@civicsmith/slice-breach-effects";
 import { recordKnownThrough } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
+import { canceled } from "@civicsmith/world-determinations/cases";
 import { aboveOf } from "@civicsmith/world-stances";
 import {
   carryOutcome,
@@ -66,7 +67,7 @@ export const Cases = casesObject({
       const read = async () => {
         const named = [{ determination: its.id as Id<string> }, { carried: id }];
         const [one] = await waiting(w, its);
-        return [one?.holds, one?.removed, ...given.slot.removed(await w.as("ann"), TIPS, named)];
+        return [one?.holds, one?.removed, ...given.slot.removed(await w.as("ann"), TIPS, named, given.of.rules)];
       };
       const before = await given.read();
       assert.deepEqual([before?.determinations.length, before?.outcomes.length], [1, 1]);
@@ -75,6 +76,9 @@ export const Cases = casesObject({
       const note = [await passageGone(w, letter)];
       assert.deepEqual(await read(), [true, note, note, note]);
       assert.deepEqual(await given.read(), before);
+      // Of a rule that the case doesn't state its owner is told nothing.
+      const [one] = given.slot.removed(await w.as("ann"), TIPS, [{ determination: its.id as Id<string> }], []);
+      assert.deepEqual(one, []);
     },
 
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
@@ -112,7 +116,7 @@ export const Cases = casesObject({
     },
 
   // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
-  // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   "a harm put right holds on the statement it was carried on, and with a cure only while the breach is found": async (
     state,
     env,
@@ -196,6 +200,19 @@ export const Cases = casesObject({
     assert.deepEqual(await holds(w, its), [false, true]);
   },
 
+  // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+  "a cure by which the office undid the act is carried into no case, since a case has no words for it": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const its = await breach(w);
+    const { piece: undone } = await canceled(w, { on: "2024-08-04", by: its.office });
+    const linking = { breach: its.id, norm: its.norm, portion: null, cure: { undone }, why: null };
+    const { cure } = await w.done("ann", linkCure, linking);
+    assert.deepEqual([cure.stands, await why(w, its, { cure: cure.cure })], [true, "nothing_to_carry"]);
+  },
+
   // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
   "a success shown by nothing but the team's own acts is carried by nobody, and holds no more once it is": async (
     state,
@@ -221,7 +238,7 @@ export const Cases = casesObject({
     assert.deepEqual([await holds(w, its), await why(w, its, { success })], [[false], "own_acts_unreadable"]);
     acts.own = new Set();
     assert.deepEqual(await holds(w, its), [true]);
-    const replaces = { success, why: says("Anew.") };
+    const replaces = { success, why: "Anew." };
     await w.done("ann", recordSuccess, { ...asked, replaces });
     assert.deepEqual([await holds(w, its), await why(w, its, { success })], [[false], "nothing_to_carry"]);
   },

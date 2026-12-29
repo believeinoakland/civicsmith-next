@@ -5,6 +5,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { BREACH_EFFECTS_PACKAGE, BREACH_EFFECTS_TYPES, startBreachEffects } from "@civicsmith/slice-breach-effects";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value } from "@civicsmith/world";
+import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { reviewingOf } from "@civicsmith/world/intake-capture";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
@@ -14,7 +15,7 @@ import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
 import { bindingsOf, normsOf } from "@civicsmith/world/substrate-policies";
 import { timeOf } from "@civicsmith/world/substrate-time";
-import { determinationsOf } from "@civicsmith/world-determinations";
+import { answersOf, determinationsOf } from "@civicsmith/world-determinations";
 import { stancesOf } from "@civicsmith/world-stances";
 import { importingOf } from "@civicsmith/world-stances/reevaluating";
 import {
@@ -66,6 +67,7 @@ export const unfilledOf = starter("slice-success-records", (w) => {
       ops: own.ops,
       record: own.record(SUCCESS_RECORDS_TYPES),
       determinations: determinationsOf(w),
+      answers: answersOf(w),
       effects: breachEffectsOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),
@@ -74,6 +76,7 @@ export const unfilledOf = starter("slice-success-records", (w) => {
       editionAddress: (at) => editionAddress(at),
       importing: importingOf(w),
       contents: contentsOf(w),
+      text: textKeepingOf(w),
       norms: normsOf(w),
       bindings: bindingsOf(w),
       time: timeOf(w),
@@ -95,6 +98,14 @@ export const successesOf = starter("slice-success-records, its slot filled", (w)
   return successes;
 });
 
+/** A call that first has what was written before it stored. The platform allows one storage operation thirty seconds, and
+ *  the calls of a case would otherwise be one, where in production each request is apart. */
+const apart = <Call extends (...given: never[]) => Promise<unknown>>(state: DurableObjectState, call: Call): Call =>
+  (async (...given: Parameters<Call>) => {
+    await state.storage.sync();
+    return call(...given);
+  }) as unknown as Call;
+
 export function world(
   state: DurableObjectState,
   env: CasesEnv,
@@ -103,5 +114,6 @@ export function world(
 ) {
   const w = begin(state, env, given);
   starts(w);
-  return w;
+  const [ask, done, refused] = [apart(state, w.ask), apart(state, w.done), apart(state, w.refused)];
+  return Object.assign(w, { ask, done, refused, settle: apart(state, w.settle), pass: apart(state, w.pass) });
 }

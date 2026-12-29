@@ -19,7 +19,7 @@ import type {
 } from "@civicsmith/found-calc";
 import type { DateTime, Weekday } from "@civicsmith/found-civil-time";
 import type { EnvelopeItem, Extent } from "@civicsmith/found-passages";
-import type { OutcomeKind, QuestionRead, ReadThrough } from "@civicsmith/found-rule-questions";
+import type { ListPart, OutcomeKind, QuestionRead, ReadThrough } from "@civicsmith/found-rule-questions";
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Id, JsonValue, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import type {
@@ -175,7 +175,7 @@ export type Cite =
  *  question, or as the team's own reason, such as why it chose the subject. A reason is the team's to give and has
  *  no evidence but its word; it stands only among the case's statements about itself. All but a fact are shown to
  *  the reader as what they are. */
-// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+// canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
 export type Sentence = {
   readonly text: string;
   readonly cites: readonly Cite[];
@@ -193,7 +193,7 @@ export type Evidence = {
   readonly texts: readonly string[];
   readonly claim: { readonly text: string; readonly adopted: boolean } | null;
   readonly role: LegRole | null;
-  // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+  // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
   readonly determined?: readonly NormJudged["outcome"][];
 };
 
@@ -244,19 +244,35 @@ export type SaidAndShown = { readonly says: string; readonly shownBy: readonly S
  *  rule's own words; and what was done, `null` where the record doesn't show it. It says nothing of how the two sit. */
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 export type RuleRow = { readonly requires: string; readonly did: SaidAndShown | null };
-/** What the newest earlier edition of this case that stated an outcome of the same rule and act gave: which edition; the
- *  rule by its place there; and the outcome it stated. */
+/** What the newest earlier edition of this case that stated an outcome of the same rule and act, on the same part of the
+ *  rule, gave: which edition; the rule by its place there; and the outcome it stated. */
 // canon:kjhgd2 — Every edition after the first states what changed in it, and why
 export type ReadBefore = { readonly edition: number; readonly at: JudgedRef; readonly reads: OutcomeKind };
-/** What a determination states of one rule. `rows` is empty for a rule with an outcome, and for one that is
- *  `not_stated`, since what was laid before a list's questions isn't shown where nothing is stated by it: the act's own
- *  words stand beside the rule's. A document with rows in either is `case_malformed`, so none can tell what stood in
- *  the way. `before` is there only where this rule has an outcome and an earlier edition gave another, which the page
+/** What a determination states of one rule. `rows` is empty for a rule with an outcome; for one whose list gives none
+ *  here (`WhyUntold`), since what was laid before a list's questions isn't shown where nothing is stated by it: the act's
+ *  own words stand beside the rule's; and where the rule's words aren't given. A document with rows in any of these is
+ *  `case_malformed`, so none can tell what stood in the way, and so is one that says `words_unread` and
+ *  gives the words, or a passage that holds them. `before` is there only where this rule has an outcome and an earlier edition gave another, which the page
  *  then says; else it is left out, and nothing is said. A document with it beside a rule without an outcome is
  *  `case_malformed`, so that a rule of which nothing is stated never tells that something was; so is one where it gives
  *  the same outcome, or names an edition that isn't before the document's own. */
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 export type CaseRule = RuleStated & { readonly rows: readonly RuleRow[]; readonly before?: ReadBefore };
+/** What Civicsmith states of an act of a case, that the case's owners left out though it points the other way than what is
+ *  stated here. `named`: each rule, once for an act; `at`, the first determination here that states of the same act that a
+ *  rule was followed where this one was not, or that one was not where this one was; and `part`, the part of the rule that
+ *  the outcome left out speaks of, `null` for all of it; in the order of `at`, and of the citations within it. `others`: that something was left out so which can't be told of, and no more is said than that. It
+ *  is Civicsmith's, and stays while the rule is left out. A document with neither is `case_malformed`. */
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export type RulesLeftOut = {
+  readonly named: readonly (Pick<RuleNamed, "norm" | "title" | "citedAs" | "portion"> & {
+    readonly at: number;
+    readonly part: ListPart | null;
+  })[];
+  readonly others: boolean;
+};
 /** Takes the rules of a determination and returns whether any was not followed. Where none was there is no cause and no
  *  effect to state. */
 // canon:nh6ewp — The published form of an obligation-against-act finding
@@ -264,11 +280,13 @@ export const statesNotFollowed: (rules: readonly CaseRule[]) => boolean = states
 /** Takes a case document and a reader of the earlier editions of the case as they were signed, `null` for one not at hand,
  *  and returns, by its place, each rule whose `before` isn't what those editions give, and whether one it needed wasn't
  *  at hand. A rule is the same where its portion is and, besides, its id in the record, its citation or its words:
- *  one record may have taken another's place since, and a reader can hold no other to the texts. `before` is wrong where
- *  the place it names holds another rule, or another outcome than it says; where that edition or a later one states an
- *  outcome of the rule, by its id, under this determination's own id, and `before` names another place; and where it is
- *  left out though the newest of them that states an outcome so states another. That a determination of another id is of
- *  the same act no text tells: whoever prepares the case fills it from the record. Never throws. */
+ *  one record may have taken another's place since, and a reader can hold no other to the texts. Only outcomes on one
+ *  part of the rule are compared (`samePart` of `found/rule-questions`): one on another part is passed over, and is no
+ *  `before`. `before` is wrong where the place it names holds another rule, another part, or another outcome than it
+ *  says; where that edition or a later one states an outcome of the rule, by its id, under this determination's own id,
+ *  and `before` names another place; and where it is left out though the newest of them that states an outcome so states
+ *  another, and no newer one gives today's under another determination. That a determination of another id is of the same
+ *  act no text tells: whoever prepares the case fills it from the record. Never throws. */
 // canon:kjhgd2 — Every edition after the first states what changed in it, and why
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
 export const readBefore: (
@@ -283,7 +301,7 @@ export const readBefore: (
  *  questions an unclear outcome leaves open, by their words. A norm not in force is judged by nobody, so it has no word
  *  here. No outcome is ever made of several. It is the earlier form, which goes with its last user; a determination
  *  has `norms` or `rules`, never both. */
-// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 // canon:yh2xs7 — An unclear determination names its open questions and sends each back to an inquiry
 // canon:nh6ewp — The published form of an obligation-against-act finding
@@ -391,9 +409,11 @@ export type AgainstOfficeStated = {
   readonly effect: SaidAndShown | null;
 };
 /** Takes the determinations of a case, or of a draft, and a finding's key, and returns everything stated against an
- *  office in it: of each determination that rests on that finding of this case, each rule that was not followed, and
- *  each that is a benchmark for the office and that the act was not as it asks (`compares`). None where the finding is
- *  against nobody. A rule of which it isn't known whether it binds the office gives none. */
+ *  office in it: of each determination that rests on that finding of this case, each rule that was not followed. None
+ *  where the finding is against nobody. A rule of which it isn't known whether it binds the office gives none. A
+ *  benchmark gives none: a comparison names a standard that others have taken on, and no case can show yet who has. What
+ *  the act was beside it stands in what Civicsmith says of the rule, against nobody. */
+// canon:wbsmnh — A finding against an office names what the office is measured against
 // canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
 export const againstOfficeStated: (
   document: Pick<CaseDocument, "determinations">,
@@ -423,9 +443,9 @@ export const againstOfficePlaces: (
  *  - `success`: something changed for the better, by the record's id for it;
  *  - `harm_addressed`: one part of what a breach did was addressed, by the record's id for it, and how, in one of the
  *    offered words or `null`; never by how much of it;
- *  - `cure`: a later act by which the same rule reads followed, where it had read not followed, each by the
- *    determination that states it. Where
- *    the dates stated do not show which came first, the page says that it is the team's word. */
+ *  - `cure`: a later act by which the same rule reads followed, on the part that had read not followed or on all of it,
+ *    each by the determination that states it. Where the dates stated do not show which came first, the page says that
+ *    it is the team's word. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 // canon:fnwdmj — Success record
 // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
@@ -633,8 +653,11 @@ export type MachineDraft = { readonly part: DraftablePart; readonly then: "revis
 /** One thing opened from the project's own thinking by the publisher's choice, labeled as thinking and never relied on:
  *  a question it drew on; what it ruled out, a hunch it cleared, what it concluded or took back, with why, `null` where
  *  no reason was given, by whom, credited as they chose, and when; or, in place of any of these, that it is withheld,
- *  for a source's sake or because its material is limited to some projects. A shared note, a status report, an
- *  interview and what a member recalled have no form here. */
+ *  for a source's sake or because its material is limited to some projects. Where the reason, or the claim concluded,
+ *  says in a member's own words whether a rule was followed, `why` says that it is left out; and where the claim does,
+ *  `text` is then the question's words. A shared note, a status report, an interview and what a member recalled have no
+ *  form here. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 // canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
 export type OpenedThinking =
@@ -642,7 +665,7 @@ export type OpenedThinking =
   | {
       readonly is: "ruled_out" | "hunch_cleared" | "concluded" | "taken_back";
       readonly text: string;
-      readonly why: string | null;
+      readonly why: string | { readonly leftOut: "says_of_a_rule" } | null;
       readonly by: Credit;
       readonly at: CaseMoment;
     }
@@ -733,6 +756,8 @@ export type CaseDocument = {
   /** What the evidence shows of the acts set beside a rule on the findings of this case, and what the outcomes below
    *  name. */
   readonly determinations: readonly CaseDetermination[];
+  /** What points the other way than these and was left out; left out itself where nothing was. */
+  readonly rulesLeftOut?: RulesLeftOut;
   /** What members carried into this edition of what came of it. */
   readonly outcomes: readonly CaseOutcome[];
   readonly lens: BiasManifest;
@@ -744,7 +769,7 @@ export type CaseDocument = {
   readonly people: readonly NamedPerson[];
   readonly ties: readonly TieAttestation[];
   /** Reviewers' comments the publisher chose to include. */
-  // canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+  // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
   readonly comments: readonly { readonly by: Credit | Recipient; readonly at: CaseMoment; readonly text: string }[];
   /** What is opened of the project's own thinking; empty unless the publisher opened it to the public. */
   readonly thinking: readonly OpenedThinking[];
@@ -821,7 +846,8 @@ export type CaseTooLarge = "case_too_large";
  *  where they are no facts at all. A field no such document has is one, and so is a key given to a second finding,
  *  material, calculation or bias statement of one list, and the edition of another team's work where the leg that rests
  *  on it names another. So is a determination with both `norms` and `rules`, or with `rules` and no `effect`, and
- *  `rows` beside an outcome or `not_stated`, and `before` beside a rule without an outcome, with the outcome that the
+ *  `rows` beside an outcome, a reason of `WhyUntold` or words not given, `words_unread` beside words or a passage
+ *  that holds them, `rulesLeftOut` that names nothing and says of nothing else, and `before` beside a rule without an outcome, with the outcome that the
  *  rule has now, or of an edition that isn't before this one. The path is the names from the document down, joined by periods, a place
  *  in a list in brackets, from zero, as in `findings[0].claim`. */
 export type CaseMalformed = "case_malformed";
@@ -913,7 +939,8 @@ export const chainFacts: (document: CaseDocument) => ChainFacts = chainFactsImpl
  *  - a timeline item, an outward act, a determination, an outcome, a level's answer, a search, an exclusion, a bias
  *    statement, a contradiction or the edition before: all the document states of it; of a rule its words, Civicsmith's
  *    sentences, what an earlier edition is said to have read, what each question asks and quotes, and the words of every passage laid, those of a look and of a
- *    keeper among them, but none that a machine read and nobody checked, which count for nothing in an outcome. */
+ *    keeper among them, but none that a machine read and nobody checked, which count for nothing in an outcome; and what
+ *    was left out of the case though it points the other way (`RulesLeftOut`). */
 // canon:brt1ka — Before publication every sentence of the account is checked against the evidence it cites
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
@@ -1009,6 +1036,7 @@ export type FixedLabel =
   | `place_${EnvelopeItem}`
   | `thinking_${Exclude<OpenedThinking["is"], "withheld">}`
   | "thinking_why"
+  | "thinking_why_left_out"
   | `thinking_withheld_${Extract<OpenedThinking, { readonly is: "withheld" }>["for"]}`
   | "accepted_by"
   | "acknowledged"
@@ -1388,7 +1416,13 @@ export type FixedWordKey =
   | "against.condition"
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   | `rule.before.${OutcomeKind}`
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  | "rule.part"
+  | "rule.whole"
   | `rule.none.${WhyNoneStated}`
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  | "rule.left_out_against"
+  | "rule.left_out_others"
   | `rule.reads.${QuestionRead["reads"]}`
   | `rule.through.${Exclude<ReadThrough, "whole">}`
   | `rule.left_out.${LeftOutTold["why"]}`
@@ -1418,7 +1452,7 @@ export type FixedWordKey =
   | `origin.${OriginKind | "not_stated"}`
   | "grounds.asserted_enough"
   | "leg.needed"
-  // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+  // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
   | `sentence.${Exclude<Sentence["as"], "fact">}`
   // canon:6y14ap — It publishes never looked, undetermined and no subjects as first-class answers
   | `level.${SearchLevel}`
@@ -1476,6 +1510,8 @@ export type FixedWordKey =
   // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
   // canon:jnt858 — A co-attested Grade B is sufficient to publish
   | "capture.grade"
+  // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
+  | "capture.cut_from_served"
   | "capture.co_attested_timestamp"
   | "capture.co_attested_archive"
   | "capture.self_attested_no_timestamp"

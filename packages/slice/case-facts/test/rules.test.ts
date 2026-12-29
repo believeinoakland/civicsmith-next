@@ -9,7 +9,7 @@ import {
   civicsmithSays,
   type OutcomeTold,
   type RuleGiven,
-  type RuleStated,
+  type RuleNamed,
   stateRule,
 } from "../contract.ts";
 import {
@@ -29,19 +29,36 @@ import {
   rule,
 } from "./rules-support.ts";
 
-const state = (one: RuleGiven, ...without: readonly string[]): RuleStated =>
-  stateRule(rule, one, ACT, listing(...without));
-function told(stated: RuleStated): OutcomeTold {
-  assert.ok(!("none" in stated), "an outcome is stated");
+type Stated = (RuleNamed & OutcomeTold) | null;
+const state = (one: RuleGiven, ...without: readonly string[]): Stated => stateRule(rule, one, ACT, listing(...without));
+function told(stated: Stated): OutcomeTold {
+  assert.ok(stated !== null, "an outcome is stated");
   return stated;
 }
 const silent = answer("vote", { looks: [look("b")] });
-const NOT_STATED = { ...rule, none: "not_stated" };
 
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
-test("each outcome has its sentences, with what they rest on and what is missing", () => {
-  const says = (one: RuleGiven) => told(state(one)).says;
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+test("each outcome has its sentences, with what they rest on, what is missing, and the part of the rule it speaks of", () => {
+  const WHOLE = " This speaks of all that the rule asks.";
+  const part = { key: "vote", speaksOf: "the vote", notLookedAt: ["who signed the contract", "whether it was filed"] };
+  /** What is said by a list that asks about all of its rule, without the sentence that says so. By one that asks about a
+   *  part, the same is said, on the part, and what wasn't looked at stands beside it. */
+  const says = (one: RuleGiven) => {
+    const { says: whole, part: none } = told(state(one));
+    assert.equal(none, null);
+    assert.ok(whole.endsWith(WHOLE), whole);
+    const ofPart = told(state({ ...one, asked: { ...one.asked, list: { ...one.asked.list, part } } }));
+    assert.deepEqual(ofPart.part, part);
+    const said = whole.slice(0, -WHOLE.length);
+    const outcome = said.lastIndexOf(". ") + 2;
+    assert.equal(
+      ofPart.says,
+      `${said.slice(0, outcome)}On the vote: ${said.charAt(outcome).toLowerCase()}${said.slice(outcome + 1)} Not looked at: who signed the contract; whether it was filed.`,
+    );
+    return said;
+  };
   const act =
     "The act, in the team's words: “the signing of contract 24-118”. The office, in the team's words: “the city manager”.";
   const price72 = "The contract is for $72,000, over $50,000.";
@@ -90,6 +107,10 @@ test("of a rule not known to bind the office a difference is told as a compariso
     /Whether the rule binds the office isn't known\. Compared with .* was not as it asks\. That is a comparison/,
   );
   assert.ok(!says.includes("The rule was not followed"));
+  const part = { key: "vote", speaksOf: "the vote", notLookedAt: ["who signed the contract"] };
+  const list = { ...contracts, part };
+  const ofPart = told(state(given("undetermined", [LARGE, silent], { stands, list })));
+  assert.match(ofPart.says, / On the vote: compared with what the rule asks, the act was not as it asks\./);
 });
 
 // canon:xkhh58 — Neutral on policy: Civicsmith's words take no position and never characterize a person or office
@@ -205,7 +226,7 @@ test("whatever stands in the way, the case says the same and no more", () => {
   const out = { question: "vote", document: "memo", says: "it is on another lease", checked: false } as const;
   const other = given("not_followed", whole, { leftOut: [{ ...out, why: "another_act" }] });
   const kind = given("not_followed", whole, { leftOut: [{ ...out, why: "other_kind" }] });
-  const cases: readonly (readonly [string, RuleStated])[] = [
+  const cases: readonly (readonly [string, Stated])[] = [
     ["a document laid can't be listed", state(given("not_followed", whole), "contract")],
     ["nor one looked through", state(given("not_followed", whole), "minutes 2026-02-10")],
     [
@@ -219,7 +240,7 @@ test("whatever stands in the way, the case says the same and no more", () => {
     ["what is covered makes it read otherwise", state(given("asked_nothing", whole))],
     ["a question is answered twice", state(given("not_followed", [...whole, silent]))],
   ];
-  for (const [why, one] of cases) assert.deepEqual(one, NOT_STATED, why);
+  for (const [why, one] of cases) assert.equal(one, null, why);
   const why = (code: string) => {
     const untold = { reads: "not_known", why: code } as const;
     const stands = { inForce: { reads: "yes" }, binds: untold, overriding: [], laws: { charter: untold } } as const;
@@ -227,10 +248,7 @@ test("whatever stands in the way, the case says the same and no more", () => {
   };
   assert.deepEqual(told(why("adoption_removed")).stands, told(why("not_recorded")).stands);
   assert.deepEqual(told(why("adoption_removed")).stands.laws, {});
-  assert.deepEqual(stateRule({ ...rule, words: null }, given("not_followed", whole), ACT, listing()), {
-    ...NOT_STATED,
-    words: null,
-  });
+  assert.equal(stateRule({ ...rule, words: null }, given("not_followed", whole), ACT, listing()), null);
 });
 
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
@@ -277,8 +295,8 @@ test("the same evidence gives the same bytes in whatever order, by whomever and 
     }),
   ]);
   const stated = told(state(one));
-  const bytes = (of: RuleStated) => canonicalJson(of as unknown as JsonValue);
-  assert.equal(bytes(state(other)), bytes(stated as RuleStated));
+  const bytes = (of: Stated) => canonicalJson(of as unknown as JsonValue);
+  assert.equal(bytes(state(other)), bytes(stated as Stated));
   assert.deepEqual(
     stated.answers.map((a) => [...a.laid.map((l) => l.laid), ...a.looks.map((l) => l.looked)]),
     [
@@ -286,7 +304,7 @@ test("the same evidence gives the same bytes in whatever order, by whomever and 
       ["looked-1", "looked-2"],
     ],
   );
-  const again = workOut(askedAgain(JSON.parse(bytes(stated as RuleStated)), contracts, place));
+  const again = workOut(askedAgain(JSON.parse(bytes(stated as Stated)), contracts, place));
   assert.ok(again.ok);
   assert.deepEqual(again.worked, stated.worked);
 });

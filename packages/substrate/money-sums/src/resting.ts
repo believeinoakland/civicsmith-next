@@ -32,7 +32,7 @@ const statedBy = (state: SumsState, limited: string): readonly string[] => {
 
 /** Whoever sees none of the projects sees the check or the detector still, and no longer the passage. The context goes
  *  unasked, since each passage names its document. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function parametersResting(sums: MoneySums, _whole: () => CallContext): RestingReader {
   const state = SumsState.of(sums);
   return (documents, within, projects) => {

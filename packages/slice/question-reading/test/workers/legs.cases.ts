@@ -6,11 +6,11 @@ import { recordObservation, withdrawObservation } from "@civicsmith/slice-conten
 import { drawCaseId, editionsOf } from "@civicsmith/slice-publication";
 import type { HeldLeg } from "@civicsmith/slice-question-keeping";
 import { createEntity, testify } from "@civicsmith/substrate-entities";
-import { declareNorm } from "@civicsmith/substrate-norms";
+import { declareNorm, holdPortion } from "@civicsmith/substrate-norms";
 import { declareObligation, occurrencesOf, withdrawObligation } from "@civicsmith/substrate-obligations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { paperOf, publishCase, soundCase } from "@civicsmith/world-published/publishers";
-import { hunchesToClear, lettersJudged, strengthOf } from "../../contract.ts";
+import { hunchesToClear, lettersJudged, strengthOf, wordsCited } from "../../contract.ts";
 import { State } from "../../src/state.ts";
 import { actor, bytesOf, DUES, TIPS, value } from "./callers.ts";
 import { para, using } from "./support.ts";
@@ -62,6 +62,47 @@ export const Cases = casesObject({
     const other = await t.read("A letter that names nobody.\n");
     const none = await t.shown(id, await t.cited(id, t.cites({ document: other, place: null })));
     assert.equal(none.through[0]?.why, "none_held");
+  },
+
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+  "the words of others that legs give are those of a passage or a rule's portion, as the call may read them": async (
+    state,
+    env,
+  ) => {
+    const t = await begin(state, env);
+    const { id } = await t.asked("Was the lease voted on?");
+    const rule = "A lease is put to a vote.";
+    const document = await t.read(`${rule}\n\nThe Board violated the rule, says the court.\n`);
+    const norm = await t.done("ann", declareNorm, {
+      ...{ citation: "Port Code 12", kind: "ordinance", issuer: { name: "City of Oakland" }, basis: null },
+      held: { state: "text", text: [{ document, extent: para(0) as never }] },
+      copy: { declared: "official", saysOfItself: [], currentThrough: null },
+      period: { start: { stated: false }, end: { stated: false } },
+      ...{ supersedes: null, reason: "It binds the port.", inquiry: null, restrictedTo: null, detail: null },
+    });
+    const passage = { document, extent: para(0) as never };
+    await t.done("ann", holdPortion, { norm: norm.id, path: "12" as never, passage, requires: [] });
+    const secret = await t.read("They broke the law, I was told.\n");
+    await t.limit(secret, [TIPS]);
+    const { observation } = await t.done("ann", recordObservation, {
+      ...{ words: "They violated the rule.", observedAt: "2026-12-01", where: null, basis: "I was there." },
+      ...{ relays: null, draft: null, project: null },
+    } as never);
+    const targets = [
+      await t.cited(id, t.cites({ document, place: para(1) })),
+      await t.cited(id, t.cites({ document, place: null })),
+      await t.cited(id, t.cites({ document: secret, place: para(0) }), {}, true),
+      await t.cited(id, t.cites({ document: observation, place: null })),
+      await t.cited(id, t.cites({ kind: "standard", norm: norm.id, portion: "12" as never })),
+      await t.cited(id, t.cites({ kind: "standard", norm: norm.id, portion: null })),
+    ].map(({ target }) => target);
+    const ruled = "The Board violated the rule, says the court.";
+    assert.deepEqual(wordsCited(t.w.reading, await t.w.as("ann"), targets), [
+      ruled,
+      "They broke the law, I was told.",
+      rule,
+    ]);
+    assert.deepEqual(wordsCited(t.w.reading, await t.w.as("dee"), targets), [ruled, rule]);
   },
 
   // canon:sxt8qr — What a leg may rest on, and nothing else

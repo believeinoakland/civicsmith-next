@@ -221,7 +221,7 @@ export function stated(
     list,
     inForce: inForce(stands.inForce, list.rule.stood, by.act, "rule_untold"),
     binds: !by.act ? unknown("act_undated") : binds.reads === "not_known" ? unknown("rule_untold") : known(binds.reads),
-    overridden: overriding ? known("no") : unknown("rule_untold"),
+    overridden: overriding ? known("no") : unknown(by.act ? "rule_untold" : "act_undated"),
     laws: new Map(
       list.laws.map((l) => {
         const said = Object.hasOwn(stands.laws, l.law) ? stands.laws[l.law] : undefined;

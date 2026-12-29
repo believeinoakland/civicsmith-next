@@ -53,7 +53,7 @@ import type { Facts } from "./facts.ts";
 import { type AgainstOf, beneathOf, layersOf } from "./findings.ts";
 import { OPS } from "./ops.ts";
 import { asked, joined, line, named } from "./parts.ts";
-import { actsOf, againstIn, type Shown as RuleShown, restingOn, type Stated } from "./rules.ts";
+import { actsOf, againstIn, type Shown as RuleShown, restingOn, rulesLeftOutOf, type Stated } from "./rules.ts";
 
 type Reads = { readonly copy?: CopyForReader };
 type Part = CopyForReader["copy"]["removed"][number];
@@ -110,17 +110,21 @@ function leftOut(
   return section(
     "screen.review-outside.left-out",
     statement === null
-      ? layout(
-          "note",
-          said(
-            copy.removed.includes("left_out")
-              ? "screen.review-outside.left-out-removed"
-              : "screen.review-outside.left-out-none",
+      ? together(
+          layout(
+            "note",
+            said(
+              copy.removed.includes("left_out")
+                ? "screen.review-outside.left-out-removed"
+                : "screen.review-outside.left-out-none",
+            ),
           ),
+          rulesLeftOutOf(facts),
         )
       : together(
           paragraph(account(facts, statement.sentences as never)),
           exclusionsOf(statement.exclusions as never),
+          rulesLeftOutOf(facts),
           acknowledged
             ? layout("sheet", row({ mark: withIcon("accepted"), words: said("screen.review-outside.acknowledged") }))
             : memory.acknowledged !== null
@@ -387,7 +391,7 @@ function shown(view: Shown, copy: CopyForReader): View {
         ? said("screen.review-outside.until-ended")
         : together(said("screen.review-outside.until"), called(" "), day(copy.lastDay)),
     ),
-    // canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+    // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
     layout("note", said("screen.review-outside.comments-go"), called(" "), said(codeWord("review-copies", copy.told))),
     leftOut(view, copy, facts),
     missingFrom(copy.copy),

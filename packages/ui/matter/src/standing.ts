@@ -1,0 +1,306 @@
+// How a determination stands: the act, each rule with its outcome in a word or two, who set them beside each other, what
+// moved under it, what it rests on, and what came before.
+
+import { codeWord } from "@civicsmith/edge-words";
+import {
+  called,
+  changed,
+  day,
+  expunged,
+  facts,
+  gap,
+  layout,
+  link,
+  list,
+  moment,
+  origin,
+  row,
+  said,
+  section,
+  strong,
+  together,
+  undetermined,
+  type View,
+  withIcon,
+  written,
+} from "@civicsmith/ui-shell";
+import { type Judged, type Known, type MatterView, questionOf } from "./matter-seen.ts";
+import { asText, byWhom, joined, line, matterAt, sentences, small, space, wentFrom, wordsOf } from "./parts.ts";
+import { isWithheld, type Rule } from "./rule-seen.ts";
+import { entityNamed, eventNamed, normNamed, pieceShown, questionNamed, type Things, whenIt } from "./things.ts";
+
+/** A rule by its citation, and the part of it that is meant. */
+export const ruleOf = (things: Things, { norm, portion }: Pick<Rule, "norm" | "portion">): View =>
+  joined([
+    normNamed(things, String(norm)),
+    portion === null ? null : said({ key: "screen.standard.provision", values: { path: String(portion) } }),
+  ]);
+
+// ---- the heading ----
+
+/** The act: what kind of event it was, whose act, and when. */
+export const actNamed = ({ judged: { act }, things }: Known): View => {
+  const event = act.event === null ? null : things.read("event", String(act.event));
+  return line(
+    act.event === null ? gap("withheld") : eventNamed(things, String(act.event)),
+    entityNamed(things, String(act.office)),
+    event?.is === "read" ? whenIt(event.value) : null,
+  );
+};
+
+/** The part of a rule that an outcome speaks of, none for all of it. */
+export type Part = Extract<Rule["shows"], { readonly by: unknown }>["part"];
+export const partOf = ({ shows }: Pick<Rule, "shows">): Part => ("by" in shows ? shows.part : null);
+/** What an outcome speaks of, and what wasn't looked at. */
+const speaksOf = (part: Part): View =>
+  part === null
+    ? said("screen.matter.speaks-of-all")
+    : said({
+        key: "screen.matter.speaks-of",
+        values: { part: part.speaksOf, rest: part.notLookedAt.join("; ") },
+      });
+/** An outcome in a word or two, with the part of the rule it speaks of and what wasn't looked at. Whichever it is, it is
+ *  drawn in one manner; only "undetermined" says why with it. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+// canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
+// canon:k5yf9r — "Undetermined" never appears without its reason, a mandatory "because…" line
+export const outcomeWord = (reads: NonNullable<Rule["reads"]>, part: Part, isPast = false): View =>
+  together(
+    reads === "undetermined"
+      ? undetermined(said(isPast ? "screen.matter.because-missing-then" : "screen.matter.because-missing"))
+      : strong(said(codeWord("rule-questions", reads))),
+    space,
+    speaksOf(part),
+  );
+/** A rule's outcome in a word or two, or why there is none. It is worded in one place alone, the statement
+ *  beneath, so where that can't be read no outcome is given here either. */
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+export const outcomeOf = (judged: Pick<Judged, "standing">, one: Rule): View =>
+  whereStated(judged, one, (reads) => outcomeWord(reads, partOf(one)));
+/** What `told` says of how a rule reads; or, where no outcome can be given here, why. */
+function whereStated(
+  { standing }: Pick<Judged, "standing">,
+  one: Rule,
+  told: (reads: NonNullable<Rule["reads"]>) => View,
+): View {
+  if (isWithheld(one)) return gap("withheld");
+  if (standing.is === "undetermined") return undetermined(said("screen.matter.since-fell"));
+  if (one.reads === null) return strong(said("screen.matter.none-stated"));
+  if (one.says === null) return strong(said("screen.matter.says-unread"));
+  return told(one.reads);
+}
+/** Each rule, and whether an outcome of it is stated, never one for all. A line has no room for the part that an outcome
+ *  speaks of and for what wasn't looked at, so it says only that there is one, alike for each of the five. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
+export const outcomesInLine = ({ judged, things }: Known): View =>
+  joined(
+    judged.norms.map((one) =>
+      together(
+        whereStated(judged, one, () => strong(said("screen.matter.an-outcome"))),
+        called(" – "),
+        ruleOf(things, one),
+      ),
+    ),
+    "; ",
+  );
+
+/** Who set the act beside these rules and when; and that nobody chose an outcome. */
+// canon:cyhzyr — Matter
+export const whoSet = ({ judged: { by, at, comparison } }: Known): View =>
+  layout(
+    "stack",
+    small(
+      line(
+        together(said("screen.matter.set-by"), space, byWhom(String(by), at)),
+        comparison?.machine === true ? said("screen.matter.machine-compared") : null,
+      ),
+    ),
+    small(said("screen.matter.nobody-chose"), said("screen.matter.no-significance")),
+  );
+
+// ---- how it stands ----
+
+/** What left it undetermined, or what moved and leaves it as it stands; or that a later one took its place. */
+// canon:cyhzyr — Matter
+export function howItStands({ judged: { standing, stirred } }: Known): View | null {
+  if (standing.is === "superseded")
+    return layout(
+      "note",
+      sentences(said("screen.matter.superseded"), link(matterAt(String(standing.by)), said("screen.matter.see-later"))),
+    );
+  if (standing.is === "live" && stirred.length === 0) return null;
+  return section(
+    "screen.matter.what-moved",
+    layout(
+      "stack",
+      ...(standing.is !== "undetermined"
+        ? []
+        : [
+            layout("note", said("screen.matter.finding-fell")),
+            standing.because.length === 0
+              ? small(said("screen.matter.cause-withheld"))
+              : list(standing.because.map((code) => said(codeWord("determinations", code)))),
+          ]),
+      ...(stirred.length === 0
+        ? []
+        : [
+            layout("note", said("screen.matter.stirred-says")),
+            list(stirred.map((code) => changed(codeWord("determinations", code)))),
+          ]),
+    ),
+  );
+}
+
+// ---- the act, and what it rests on ----
+
+/** The act: whose duty, who took part in it as the record names them, and the pieces that show it; and what went of when
+ *  it was and who took part. */
+// canon:tnxf4b — The removal of cited material is never silent
+export function theActShown(view: Pick<MatterView, "liking">, { judged: { act, norms }, things }: Known): View {
+  const { office, event, actors, shownBy: pieces, removed } = act;
+  const read = event === null ? null : things.read("event", String(event));
+  // An attestation that the reader may not see is no entry here, so nothing is said where anything of a rule is withheld,
+  // or every rule is.
+  const isUndated =
+    read?.is === "read" &&
+    !read.value.attestations.some(({ by }) => "datedFact" in by) &&
+    norms.length > 0 &&
+    !norms.some(({ withheld }) => withheld);
+  return section(
+    "screen.matter.the-act",
+    layout(
+      "stack",
+      facts([
+        ["screen.matter.whose-duty", entityNamed(things, String(office))],
+        [
+          "screen.matter.which-event",
+          event === null
+            ? gap("withheld")
+            : line(eventNamed(things, String(event)), read?.is === "read" ? whenIt(read.value) : null),
+        ],
+        ...(actors.length === 0
+          ? []
+          : [
+              [
+                "screen.matter.who-took-part",
+                joined(
+                  actors.map(({ entity, role }) =>
+                    together(entityNamed(things, String(entity)), called(" – "), said(codeWord("time.role", role))),
+                  ),
+                ),
+              ] as const,
+            ]),
+      ]),
+      isUndated && event !== null ? small(said("screen.matter.act-undated"), eventNamed(things, String(event))) : null,
+      wentFrom(view, removed),
+      strong(said("screen.matter.act-shown-by")),
+      pieces.length === 0
+        ? small(gap("withheld"))
+        : layout(
+            "stack",
+            ...pieces.map(({ document, address }) =>
+              pieceShown(things, { document: String(document), address: String(address) }),
+            ),
+          ),
+    ),
+  );
+}
+
+/** Each finding as it stood when a member last looked: of a published edition, checked and not yet published, or another
+ *  team's with whose it is, who accepted it and what it lacks. */
+// canon:pqeqn9 — A determination may rest on findings of a held case, and says so
+export function restsShown({ judged: { rests }, things }: Known): View {
+  return section(
+    "screen.matter.rests-on",
+    rests.length === 0
+      ? small(gap("withheld"))
+      : layout(
+          "sheet",
+          ...rests.map((one, at) => {
+            const question = questionOf(one);
+            return row({
+              key: String(at),
+              mark: withIcon("finding"),
+              words:
+                question === null
+                  ? together(origin({ by: "accepted" }), space, said("screen.matter.of-another-team"))
+                  : questionNamed(things, question),
+              beneath:
+                one.from === "published"
+                  ? line(
+                      said({ key: "screen.matter.of-edition", values: { edition: one.at.edition } }),
+                      one.checkedAt === null
+                        ? null
+                        : together(said("screen.matter.checked-first"), space, day(one.checkedAt.slice(0, 10))),
+                    )
+                  : one.from === "held"
+                    ? line(
+                        said("screen.matter.checked-unpublished"),
+                        together(said("screen.matter.checked-on"), space, day(one.checkedAt.slice(0, 10))),
+                      )
+                    : acceptedSaid(one.work),
+            });
+          }),
+        ),
+  );
+}
+type Accepted = Extract<Judged["rests"][number], { readonly from: "accepted" }>["work"];
+/** What is said of another team's work wherever something rests on it. */
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+function acceptedSaid(work: Accepted): View {
+  if (work === null) return undetermined(said("screen.money.unread"));
+  const { accepted, missing, caveats, openIssues } = work;
+  return layout(
+    "stack",
+    line(
+      said("screen.matter.accepted-by"),
+      byWhom(asText(accepted.by), asText(accepted.at)),
+      typeof accepted.reason === "string" ? written(accepted.reason) : expunged,
+    ),
+    missing.length + caveats.length === 0 ? null : small(said("screen.matter.accepted-lacks")),
+    openIssues.length === 0 ? null : small(said("screen.matter.accepted-flagged")),
+  );
+}
+
+// ---- what came before ----
+
+/** The determination it took the place of, with why; each time it read undetermined, by what; and each time a member
+ *  looked at it again. */
+export function before({ judged: { supersedes, lookedAgain, fell } }: Known): View | null {
+  if (supersedes === null && lookedAgain.length + fell.length === 0) return null;
+  return section(
+    "screen.matter.before",
+    layout(
+      "sheet",
+      supersedes === null
+        ? null
+        : row({
+            key: "supersedes",
+            words: link(matterAt(String(supersedes.determination)), said("screen.matter.see-earlier")),
+            beneath: together(said("screen.matter.replaced-because"), space, wordsOf(supersedes.why)),
+          }),
+      ...fell.map(({ from, until, because }, nth) =>
+        row({
+          key: `fell-${nth}`,
+          words: joined([
+            together(said("screen.matter.fell-from"), space, moment(from)),
+            until === null ? null : together(said("screen.matter.fell-until"), space, moment(until)),
+          ]),
+          beneath:
+            because.length === 0
+              ? said("screen.matter.cause-withheld")
+              : sentences(...because.map((code) => said(codeWord("determinations", code)))),
+        }),
+      ),
+      ...lookedAgain.map(({ by, at, why }, nth) =>
+        row({
+          key: `again-${nth}`,
+          words: together(said("screen.matter.looked-again"), space, byWhom(String(by), at)),
+          beneath: wordsOf(why),
+        }),
+      ),
+    ),
+  );
+}

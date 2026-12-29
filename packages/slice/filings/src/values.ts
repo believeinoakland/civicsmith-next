@@ -55,6 +55,9 @@ export const among = (...codes: readonly string[]): Check => either(...codes.map
 export const flag: Check = (value) => typeof value === "boolean";
 /** A member's wording: its words, and the mark of the draft it began as, which is stated also where there is none. */
 export const wording: Check = fields({ words: text, drafted: (value) => parseDraftMark(value).ok });
+/** A member's reason, which no machine's draft may be. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export const reason: Check = fields({ words: text, drafted: (value) => value === null });
 /** A parser of arguments that hold exactly the fields named. It checks what each is; the act judges what it holds. */
 export const parser = <A>(checks: Readonly<Record<string, Check>>) => {
   const holds = fields(checks);
@@ -101,8 +104,60 @@ export const blanksIn = (words: string): readonly string[] => [
 ];
 /** Words with the blanks that have a value filled, in one pass, so that a blank within a value stays as it is. */
 // canon:0c0fxw — Preparing and sending: choose the act, fill from the record, check, approve, send, record
-export const filled = (words: string, values: ReadonlyMap<string, string | null>): string =>
-  words.replace(BLANK, (blank, name: string) => values.get(name) ?? blank);
+export const filled = (words: string, values: ReadonlyMap<string, string | null>): string => {
+  let [said, from] = ["", 0];
+  for (const { blank, value, at, to } of blanksAt(words, values)) {
+    said += words.slice(from, at) + (value ?? blank);
+    from = to;
+  }
+  return said + words.slice(from);
+};
+type BlankAt = { readonly name: string; readonly blank: string; readonly at: number; readonly to: number };
+/** Each blank as it stands in words, with its value, `undefined` for one that nothing is said of. The one that no
+ *  statement fills takes the lines after it along, since it stands as a paragraph and reads as nothing. */
+const blanksAt = (
+  words: string,
+  values: ReadonlyMap<string, string | null>,
+): readonly (BlankAt & { readonly value: string | null | undefined })[] =>
+  [...words.matchAll(BLANK)].map((found) => {
+    const [blank, name = ""] = found;
+    const value = values.get(name);
+    const end = found.index + blank.length;
+    const lines = name === STATEMENT && value === "" ? (/^\n*/.exec(words.slice(end))?.[0].length ?? 0) : 0;
+    return { name, blank, value, at: found.index, to: end + lines };
+  });
+/** The blank that Civicsmith's own statement stands in, and no word of a member's. */
+export const STATEMENT = "statement";
+/** Words with that blank set apart as a paragraph of its own, wherever a member put it. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+export function statementApart(words: string): string {
+  const blank = `{{${STATEMENT}}}`;
+  const parts = words.split(blank);
+  if (parts.length === 1) return words;
+  const trimmed = parts.map((one, at) => {
+    const from = at === 0 ? one : one.trimStart();
+    return at === parts.length - 1 ? from : from.trimEnd();
+  });
+  return trimmed.join(`\n\n${blank}\n\n`).trim();
+}
+
+/** The same, with where the value of each filled blank stands in it; and `at`, where a place of the words, outside their
+ *  blanks, came to stand. */
+export function filledAt(words: string, values: ReadonlyMap<string, string | null>) {
+  const spans: { readonly blank: string; readonly from: number; readonly to: number; readonly after: number }[] = [];
+  let grown = 0;
+  for (const { name, value = null, at, to } of blanksAt(words, values)) {
+    if (value === null) continue;
+    const from = at + grown;
+    spans.push({ blank: name, from, to: from + value.length, after: to });
+    grown += value.length - (to - at);
+  }
+  const at = (place: number): number => {
+    const last = spans.findLast(({ after }) => after <= place);
+    return last === undefined ? place : last.to + place - last.after;
+  };
+  return { words: filled(words, values), spans, at } as const;
+}
 
 /** The same in their order, with a place where a blank that was filled has no value any more. */
 export function partsFilled(
@@ -112,11 +167,9 @@ export function partsFilled(
   const parts: (string | { readonly blank: string })[] = [];
   let from = 0;
   let before = "";
-  for (const found of words.matchAll(BLANK)) {
-    const [blank, name = ""] = found;
-    const value = values.get(name);
-    before += words.slice(from, found.index);
-    from = found.index + blank.length;
+  for (const { name, blank, value, at, to } of blanksAt(words, values)) {
+    before += words.slice(from, at);
+    from = to;
     if (value !== null) before += value ?? blank;
     else {
       if (before !== "") parts.push(before);

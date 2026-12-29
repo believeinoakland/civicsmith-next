@@ -1,5 +1,6 @@
 // What reaches outside the program, made of what the installation bound: the fleet's clients, the team's own hosts and
 // the network that asks them, the redactor, the spreadsheet engine, and the report on each part.
+import { agent } from "@civicsmith/fleet-agent";
 import { aiTester } from "@civicsmith/fleet-ai-tester";
 import { archiveWorker } from "@civicsmith/fleet-archive-worker";
 import { browser } from "@civicsmith/fleet-browser";
@@ -23,8 +24,8 @@ import type { Installed, Release } from "../contract.ts";
 
 export type Fleet = ReturnType<typeof fleetOf>;
 
-/** The fleet's clients: the browser's and the scanner's answer for themselves that a copy has none of them; each other
- *  is `null` then. */
+/** The fleet's clients: the browser's, the scanner's and the assistant's worker's answer for themselves that a copy has
+ *  none of them; each other is `null` then. */
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 export function fleetOf(env: Installed) {
   const over = <B, C>(binding: B | undefined, client: (binding: B) => C): C | null =>
@@ -39,6 +40,7 @@ export function fleetOf(env: Installed) {
     sheets: over(env.SHEET_WORKER, sheetWorkerClient),
     keyholder: holder,
     programs: over(env.KEYHOLDER, providerPrograms),
+    agent: agent(env.AGENT),
     tester: over(env.AI_TESTER, (binding) => aiTester(binding, holder)),
   };
 }
@@ -202,6 +204,7 @@ export function partsProbe(env: Installed, release: Release, fleet: Fleet): Part
         ["sheet-worker", env.SHEET_WORKER, async () => fleet.sheets?.version()],
         ["keyholder", env.KEYHOLDER, async () => fleet.keyholder?.version()],
         ["ai-tester", env.AI_TESTER, async () => fleet.tester?.version()],
+        ["agent", env.AGENT, () => fleet.agent.version()],
       ] as const
     ).map(([name, binding, version]) => {
       const part: PartReport = { part: "fleet_member", name, build: null, binding: "unknown" };

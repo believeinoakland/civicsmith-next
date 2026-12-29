@@ -640,7 +640,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         .map(({ determination }) => determination),
     );
     for (const { material } of reading.documentsOf(
-      (one, place) => outcomes.has(place) || ownFindings(one).some((key) => keys.has(key)),
+      (one, place) => outcomes.has(place) || ownFindings(doc, one).some((key) => keys.has(key)),
     )) {
       const named = lists.materials.get(material);
       if (named !== undefined) materials.add(named);
@@ -1006,7 +1006,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
     const ofRules = reading
       .documentsOf(
-        (one) => !ownFindings(one).some((key) => [...reached].some((finding) => finding.key === key)),
+        (one) => !ownFindings(doc, one).some((key) => [...reached].some((finding) => finding.key === key)),
         ({ words, heldIn }) => new Set(blank(words ?? "") ? [] : heldIn.map(({ document }) => document)),
       )
       .filter(({ material }) => paid.has(material));
@@ -1060,7 +1060,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         // What the office had to do is never taken from what doesn't bind it: such a rule is compared with, not owed. One
         // of which it is undetermined whether it binds the office may be.
         // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-        // canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
+        // canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
         const isUnowed = criteria.legs.some((at) => {
           const leg = legs[at];
           return leg !== undefined && "standard" in leg && leg.standard.binding.answer === "benchmark";
@@ -1100,7 +1100,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     const relied = new Set([
       ...eachOnce(reliedOn).flatMap(({ leg }) => materialsOf(lists, leg)),
       ...reading
-        .documentsOf((one) => ownFindings(one).some((key) => keys.has(key)))
+        .documentsOf((one) => ownFindings(doc, one).some((key) => keys.has(key)))
         .map(({ material }) => lists.materials.get(material)),
     ]);
     return doc.materials
@@ -1235,7 +1235,11 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       ...doc.thinking.flatMap((one) => {
         if (one.is === "withheld") return [];
         if (one.is === "question") return [one.text];
-        return [one.text, ...(one.why === null ? [] : [one.why]), ...("name" in one.by ? [one.by.name] : [])];
+        return [
+          one.text,
+          ...(typeof one.why === "string" ? [one.why] : []),
+          ...("name" in one.by ? [one.by.name] : []),
+        ];
       }),
     ].some(blank)
       ? [{}]

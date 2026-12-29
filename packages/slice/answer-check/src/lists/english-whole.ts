@@ -29,7 +29,7 @@ export const ROLES = `
   landlord tenant engineer inspector architect consultant accountant administrator commissioner councilmember supervisor
   superintendent officer chief captain judge sheriff aide deputy assistant spokesman spokeswoman spokesperson member
   president founder developer plaintiff defendant brother sister son daughter father mother husband wife partner neighbor`;
-const BODIES = `
+export const BODIES = `
   council board committee commission city county state agency department office court jury district authority legislature
   company union staff police body`;
 const PLACES = `

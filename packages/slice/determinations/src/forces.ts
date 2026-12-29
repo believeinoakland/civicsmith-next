@@ -1,19 +1,17 @@
-// What it turns on whether a norm was in force on the day of an act, and what of that was changed since a look: told so
-// closely that nothing counts by which the answer can't have been another for a while. A look pins what stood then,
+// What bounds the norms by which another binds an office on the day of an act, and what of that was changed since a look:
+// told so closely that nothing counts by which the answer can't have been another for a while. A look pins what stood then,
 // since what was withdrawn or ended since is told of by no read; what stands now is read anew beside it.
-import type { PortionPath } from "@civicsmith/found-passages";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   knownThroughOf,
   type NormId,
   normOf,
-  overridesAt,
   type Relation,
   relationsAt,
   versionInForce,
 } from "@civicsmith/substrate-norms";
 import type { ActDay } from "./forms.ts";
-import { declared, known, lastOf, type Mark, since, undone } from "./moves.ts";
+import { declared, known, lastOf, type Mark, since } from "./moves.ts";
 import { normKey } from "./spelling.ts";
 import type { State } from "./state.ts";
 
@@ -32,16 +30,8 @@ export type Own = {
   readonly known: readonly (readonly string[])[];
 };
 type Later = { readonly norm: NormId; readonly events: readonly string[] };
-/** What an override turns on: what bounds the overriding portion, and whether that excludes the day; and each thing that
- *  ends the override, a later revision (`norm`) or an event, with whether it has ended it by the day. */
-type Overriding = Own & { readonly id: string; readonly isOut: boolean; readonly ends: readonly End[] };
-type End = { readonly norm: NormId | null; readonly events: readonly string[]; readonly hasEnded: boolean };
-/** All that it turns on whether a version was in force: what bounds it, and what overrides the portion of it. */
-export type Force = Own & { readonly overrides: readonly Overriding[] };
-
 /** The dates an act is judged at: both ends of its day, each once. */
 const datesOf = (day: ActDay): readonly string[] => (day === "undated" ? [] : [...new Set([day.first, day.last])]);
-const isGiven = <T>(one: T | undefined): one is T => one !== undefined;
 /** The events by which a norm's own period begins and ends. */
 function periodEvents(state: State, norm: NormId, ctx: CallContext): readonly string[] {
   const held = normOf(state.given.norms, ctx, norm);
@@ -80,48 +70,14 @@ export function ownOf(state: State, norm: NormId, path: Portion, day: ActDay): O
     known: datesOf(day).map((date) => standing.filter(({ through }) => through >= date).map(({ id }) => id)),
   };
 }
-export function forceOf(state: State, norm: NormId, path: Portion, day: ActDay): Force {
-  const { norms, whole } = state.given;
-  const ctx = whole();
-  const overrides = new Map<string, Overriding>();
-  for (const date of path === null ? [] : datesOf(day)) {
-    const held = overridesAt(norms, ctx, { norm, path: path as PortionPath, date });
-    for (const { override, own, ends } of held.ok ? held.value : []) {
-      const { id, by } = override;
-      const before = overrides.get(id);
-      const isOut = own === "not_in_force" && (before?.isOut ?? true);
-      const ended = ends.map(({ by: end, ended: has }): End => {
-        const hasEnded = has === "yes" && (before?.ends.every((one) => !isEnd(one, end) || one.hasEnded) ?? true);
-        return "event" in override.until
-          ? { norm: null, events: [end], hasEnded }
-          : { norm: end as NormId, events: periodEvents(state, end as NormId, ctx), hasEnded };
-      });
-      overrides.set(id, { ...ownOf(state, by.norm, by.path, day), id, isOut, ends: ended });
-    }
-  }
-  return { ...ownOf(state, norm, path, day), overrides: [...overrides.values()] };
-}
-const isEnd = (one: End, end: string): boolean => one.norm === end || (one.norm === null && one.events.includes(end));
-
 /** What was changed since a look, each change by its place in the feed that tells it. */
 type Places = readonly string[];
-/** What was changed since a look of what bounds a version: `stood` as the look pinned it, where it did; and whether it
- *  counts too that the version was known to be in force, which by itself never says that one was not. */
-type OwnMoved = (stood: Own | undefined, now: Own, isKnownAsked: boolean) => Places;
-/** The same of a version with what overrides it; and `mayFail`, whether it may have been out of force, or overridden,
- *  for a while since. */
-type ForceMoved = (stood: Force | undefined, now: Force, isKnownAsked: boolean) => ForceChanged;
-type ForceChanged = { readonly places: Places; readonly mayFail: boolean };
-
+/** What was changed since a look of what bounds a version: `stood` as the look pinned it, where it did. */
+type OwnMoved = (stood: Own | undefined, now: Own) => Places;
 /** Reads what was changed since a look, by the day the act has now, and, where it was moved since, by what was pinned of
  *  the day it had then. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
-export function changesSince(
-  state: State,
-  mark: Mark,
-  day: ActDay,
-  isActMoved: boolean,
-): { readonly own: OwnMoved; readonly force: ForceMoved } {
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+export function changesSince(state: State, mark: Mark, day: ActDay, isActMoved: boolean): OwnMoved {
   const { norms, whole } = state.given;
   const [told, dated] = [since(state, "norms", mark), since(state, "dates", mark)];
   const inNorms = (things: readonly string[]): Places => told.of(new Set(things)).map((at) => `norms ${at}`);
@@ -184,49 +140,13 @@ export function changesSince(
     const each = [...stood, ...now].map(({ norm, events }) => [...inNorms([declared(norm)]), ...inDates(events)]);
     return each.some((places) => places.length === 0) ? [] : each.flat();
   };
-  const own: OwnMoved = (stood, now, isKnownAsked) => {
+  return (stood, now) => {
     const { norm, path } = now;
     return [
       ...inNorms([normKey(norm, null), normKey(norm, path)]),
       ...inDates([...(stood?.events ?? []), ...now.events]),
-      ...(isKnownAsked ? [...knownMoved(stood, norm), ...laterMoved(stood?.later ?? [], now.later)] : []),
+      ...knownMoved(stood, norm),
+      ...laterMoved(stood?.later ?? [], now.later),
     ];
   };
-
-  /** Whether something kept an override from displacing the portion all the while: it was over at the look, or what it
-   *  is by was out of force, and nothing was changed since that could undo that. Where the act was on another day at the
-   *  look, or the override is newer, that is told only by what was changed in no way at all. */
-  const isIdle = (stood: Overriding | undefined, now: Overriding | undefined): boolean => {
-    const isAsPinned = stood !== undefined && !isActMoved;
-    const one = isAsPinned ? stood : (now ?? stood);
-    if (one === undefined) return true;
-    if (inDates(one.events).length > 0) return one.ends.some((end) => end.norm === null && isOverStill(end));
-    const keys = [normKey(one.norm, null), normKey(one.norm, one.path)];
-    const isOutStill = one.isOut && inNorms(isAsPinned ? keys.map(undone) : keys).length === 0;
-    return isOutStill || one.ends.some(isOverStill);
-  };
-  const isOverStill = (end: End): boolean => end.hasEnded && endMoved(end).length === 0;
-  const endMoved = ({ norm, events }: End): Places => [
-    ...(norm === null ? [] : inNorms([declared(norm)])),
-    ...inDates(events),
-  ];
-  const force: ForceMoved = (stood, now, isKnownAsked) => {
-    const ids = new Set([...(stood?.overrides ?? []), ...now.overrides].map(({ id }) => id));
-    const displacing = [...ids]
-      .map((id) => [stood, now].map((at) => at?.overrides.find((one) => one.id === id)))
-      .filter(([before, after]) => !isIdle(before, after));
-    const bounds = own(stood, now, isKnownAsked);
-    return {
-      places: [
-        ...bounds,
-        ...displacing.flatMap(([before, after]) => {
-          const read = after ?? before;
-          const ends = [before, after].filter(isGiven).flatMap((one) => one.ends);
-          return read === undefined ? [] : [...own(before, read, true), ...ends.flatMap(endMoved)];
-        }),
-      ],
-      mayFail: bounds.length > 0 || displacing.length > 0,
-    };
-  };
-  return { own, force };
 }

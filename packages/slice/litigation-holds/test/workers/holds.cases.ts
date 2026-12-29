@@ -1,5 +1,6 @@
 // Placing a hold and releasing it: who may, what each reads of it, and what then goes.
 import assert from "node:assert/strict";
+import { newDraftId } from "@civicsmith/kernel-work";
 import { CASE_DRAFTS_PACKAGE, readDraft, startDraft, writeDraft } from "@civicsmith/slice-case-drafts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, DUES, MINE, member, passwordOf, TIPS, type Who, type World } from "@civicsmith/world";
@@ -245,5 +246,21 @@ export const Cases = casesObject({
     storage.fails = false;
     await w.settle();
     assert.equal(isKept("The second lease"), false);
+  },
+
+  // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+  "a reason that carries the mark of a machine's draft is refused, by every act that takes one": async (state, env) => {
+    const w = world(state, env);
+    const answers = (drafted: unknown) => {
+      const drawn = { words: "It was drafted.", drafted } as never;
+      return Promise.all([
+        w.refused("ann", placeHold, { on: { action: "none" }, why: drawn, from: null }),
+        w.refused("ann", releaseLitigationHold, { hold: "none", why: drawn }),
+        w.refused("ann", sayNoHoldNeeded, { from: { pressure: "none" }, why: drawn }),
+      ]);
+    };
+    assert.ok((await answers(null)).every((code) => code !== "arguments_malformed"));
+    const marked = await answers({ draft: newDraftId(w.randomness), edited: true });
+    assert.ok(marked.every((code) => code === "arguments_malformed"));
   },
 });

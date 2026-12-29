@@ -20,7 +20,7 @@ export class Paragraph {
   /** Whether a picture stands in it. */
   picture = false;
   readonly standing: Standing;
-  /** What its visible words rest on, as `hidden.ts` keeps it; null for none. */
+  /** What its visible words rest on, as `hidden.ts` keeps it; null where none of its words shows. */
   rests: Set<Stretch> | null = null;
   /** Whether the file writes a number into it. */
   numbered = false;
@@ -85,10 +85,19 @@ export class Holder {
     this.inCells ??= new Map();
     this.inCells.set(line, cell);
   }
+  // Those, once they are a set of its own.
+  private ownRests: Set<Stretch> | null = null;
   /** Its words rest on these too. Most holders' rest on one alone, whose set is theirs together. */
   restsOn(stretches: ReadonlySet<Stretch>, alone: (stretches: ReadonlySet<Stretch>) => Rests): void {
-    if (this.rests.size === 0) this.rests = alone(stretches);
-    else if ([...stretches].some((one) => !this.rests.has(one))) this.rests = new Set([...this.rests, ...stretches]);
+    if (this.rests.size === 0) {
+      this.rests = alone(stretches);
+      return;
+    }
+    for (const one of stretches) {
+      if (this.rests.has(one)) continue;
+      this.ownRests ??= new Set(this.rests);
+      this.rests = this.ownRests.add(one);
+    }
   }
   numbered(line: number, number: string): void {
     this.counted ??= new Map();
@@ -448,7 +457,8 @@ export abstract class Walk implements TreeReader {
         if (paragraph.rests !== null && holder instanceof Piece)
           holder.restsOn(paragraph.rests, (rests) => this.styles.rests(rests));
         const deleted = holder instanceof Piece && holder.kind === "tracked-deletion";
-        if (!paragraph.numbered && !deleted && isVisible(paragraph.text)) {
+        // The text is not asked: a paragraph may hold others, and to look at each one's is to copy all in it.
+        if (!paragraph.numbered && !deleted && paragraph.rests !== null) {
           if (number === null) this.lists.untold++;
           else paragraph.number = number ?? "";
         }

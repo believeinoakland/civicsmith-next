@@ -21,31 +21,54 @@ const OOXML: readonly (readonly [RegExp, LeftOut])[] = [
   [/^(?:word|ppt)\/fonts\//i, "fonts"],
 ];
 const ODF: readonly (readonly [RegExp, LeftOut])[] = [
-  [/^Thumbnails\//i, "thumbnails"],
+  [/(?:^|\/)Thumbnails\//i, "thumbnails"],
   [/^META-INF\/.*signatures?.*\.xml$/i, "signatures"],
   [/^Versions\/|^VersionList\.xml$/i, "earlier_versions"],
-  [/^ObjectReplacements\//i, "thumbnails"],
+  [/(?:^|\/)ObjectReplacements\//i, "thumbnails"],
   [/^(?:Basic|Scripts|Dialogs)\//i, "active_content"],
   [/^Fonts\//i, "fonts"],
   [/^layout-cache$/i, "program_data"],
 ];
 
-/** A part that is a picture, by its name. */
-export const PICTURE = /\.(?:png|jpe?g|jfif|gif|emf|wmf|tiff?|bmp|webp|ico|wdp|heic)$/i;
+/** Whether a copy never carries a part, by where it stands. */
+export const isLeftOut = (format: OfficeFormat, name: string): boolean =>
+  (format.startsWith("od") ? ODF : OOXML).some(([where]) => where.test(name));
 
-/** Takes out of the package every part a copy never carries, with its listing, the relationships to it and what names
- *  those. A part whose content cannot be judged refuses the copy. */
-export async function dropParts(format: OfficeFormat, parts: Parts, leftOut: LeftOuts): Promise<void> {
+/** The same by what a relationship says its part is, wherever that stands. */
+const BY_TYPE: readonly (readonly [RegExp, LeftOut])[] = [
+  [/\/metadata\/thumbnail$/i, "thumbnails"],
+  [/\/customXml$/i, "program_data"],
+];
+
+/** A part that is a picture, by its name. */
+export const PICTURE = /\.(?:png|jpe?g|jpe|jfif|gif|emf|wmf|tiff?|bmp|webp|ico|wdp|heic)$/i;
+
+/** Takes out of the package every part a copy never carries, and `strays`, with its listing, the relationships to it and
+ *  what names those. A part whose content cannot be judged refuses the copy. */
+export async function dropParts(
+  format: OfficeFormat,
+  parts: Parts,
+  strays: ReadonlySet<string>,
+  leftOut: LeftOuts,
+): Promise<void> {
   const odf = format.startsWith("od");
   const gone = new Set<string>();
   const drop = (name: string, as: LeftOut): void => {
     gone.add(name);
     leftOut.add(as);
   };
+  if (!odf)
+    for await (const r of relationships(parts)) {
+      const rule = r.external ? undefined : BY_TYPE.find(([type]) => type.test(r.type ?? ""));
+      const name = targetOf(r.source, r.target);
+      if (rule) for (const one of namesOf(name)) if (parts.has(one)) drop(one, rule[1]);
+    }
+  for (const name of strays) drop(name, "program_data");
   const charts = new Set(odf ? [] : await embeddedByCharts(parts));
   for (const name of parts.names()) {
     const rule = (odf ? ODF : OOXML).find(([where]) => where.test(name));
     if (rule) drop(name, rule[1]);
+    else if (gone.has(name)) continue;
     else if (charts.has(name)) drop(name, "attached_files");
     else if (!parts.isMarkup(name) && parts.size(name) > 0 && name !== "mimetype" && !PICTURE.test(name))
       throw unproven("part_unread");
@@ -103,6 +126,8 @@ export function decoded(target: string): string {
   }
 }
 
+const namesOf = (target: string): readonly string[] => [target, decoded(target)];
+
 /** What a relationship weighs in memory as it is read, in bytes about. */
 const RELATIONSHIP_WEIGHT = 300;
 
@@ -123,11 +148,31 @@ export async function* relationships(parts: Parts) {
   }
 }
 
+/** Takes out the package of its own that an older drawing may keep in an attribute, with its words and pictures; and
+ *  refuses a file with a picture written in its markup, which no place names and nobody is told of. */
+export async function dropWritten(parts: Parts, leftOut: LeftOuts): Promise<void> {
+  for (const name of parts.names())
+    await parts.read(name, async (m) => {
+      if (m.names.some((one) => /(?:^|:)bin(?:Data|ary-data)$/.test(one)))
+        for (const t of m.texts)
+          if (/^bin(?:Data|ary-data)$/.test(t.in?.local ?? "") && m.source.slice(t.from, t.to).trim() !== "")
+            throw unproven("part_unread");
+      if (!m.names.some((one) => /(?:^|:)gfxdata$/.test(one))) return;
+      const e = parts.edits();
+      m.eachAttribute((_, one, from, to) => {
+        if (/(?:^|:)gfxdata$/.test(one)) e.put(from, to, "");
+      });
+      if (!e.any) return;
+      leftOut.add("program_data");
+      await parts.write(name, m, e);
+    });
+}
+
 async function embeddedByCharts(parts: Parts): Promise<string[]> {
   const out: string[] = [];
   for await (const r of relationships(parts))
     if (!r.external && /(?:^|\/)charts?\//.test(r.source) && /(?:^|\/)embeddings\//.test(r.target))
-      out.push(targetOf(r.source, r.target));
+      out.push(...namesOf(targetOf(r.source, r.target)));
   return out;
 }
 
@@ -192,7 +237,7 @@ async function unrelate(parts: Parts, gone: ReadonlySet<string>): Promise<void> 
   for await (const r of relationships(parts)) {
     if (r.id === null) continue;
     if (r.external) add(outward, r.rels, r.id);
-    else if (gone.has(targetOf(r.source, r.target))) add(lost, r.rels, r.id);
+    else if (namesOf(targetOf(r.source, r.target)).some((name) => gone.has(name))) add(lost, r.rels, r.id);
   }
   for (const [rels, ids] of outward)
     await parts.read(sourceOf(rels), (m) => {

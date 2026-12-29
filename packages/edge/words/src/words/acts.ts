@@ -36,6 +36,29 @@ export const ACTS = {
   ],
   comment_on_plan: ["Comment", "Whoever sees the plan reads it. It is never published."],
   save_report: ["Keep this report", "It is kept with the plan, and never published."],
+  start_run: [
+    "Start",
+    "The assistant begins, within the limits you were shown. What it proposes is held apart until a member takes it up. You can stop it at any time.",
+  ],
+  answer_run_wait: ["Go on", "The work goes on from where it stands, with what you answered."],
+  attend_run: ["Watch this work", "While you watch, the assistant may work where its provider wants somebody there."],
+  answer_taken: [
+    "Keep the answer on this device",
+    "Your device keeps it, and your team's Civicsmith deletes its own copy.",
+  ],
+  direct_run_login: [
+    "Let it use this sign-in",
+    "This work alone may read there as you are signed in, while you stay signed in here. You can take that back at any time.",
+  ],
+  open_run_login: ["Open the sign-in", "The place opens for this work for a few minutes."],
+  judge_answer: [
+    "Say whether it was right",
+    "Your verdict is counted for this AI and this kind of work. Neither the question nor the answer is kept with it, and nobody is told that it was yours.",
+  ],
+  test_connection: [
+    "Test the connection",
+    "The account's AI is asked one harmless thing, with none of your team's material in it.",
+  ],
   record_pressure: ["Record pressure", "What came is kept as evidence. Nothing is started against whoever sent it."],
   mark_recorded_pressure: [
     "Say what this is",
@@ -92,7 +115,10 @@ export const ACTS = {
   finish_upload: ["Finish", "The file becomes a document in your team's record."],
   flag_for_redaction: ["Mark for covering", "A member looks at these places. Nothing is covered yet."],
   hand_over_material: ["Hand over to another member", "From now on that member alone decides who may see this."],
-  limit_to_projects: ["Limit to projects", "Only members of these projects see it from now on."],
+  limit_to_projects: [
+    "Limit to projects",
+    "From now on only members of these projects see it, and the administrators and the founder, unless all of them are hidden.",
+  ],
   pass_over_candidates: ["Pass over", "These places are not suggested again."],
   put_upload_part: ["Send the next piece", "The next piece of your file is sent."],
   record_uncaptured: [
@@ -719,17 +745,18 @@ export const ACTS = {
   ],
   propose_for_action: ["Propose this", "It is held apart, and changes nothing until a member takes it up."],
   accept_for_action: ["Take this up", "It becomes yours, and the record keeps that it was proposed."],
-  determine: [
-    "Record a determination",
-    "It says, in your name, whether the act kept each rule. It stays in the record, and a later one can take its place.",
+  begin_determination: [
+    "Set the act beside the rules",
+    "Civicsmith states of each rule what the evidence shows, which at first is mostly what is missing. Your act stays in the history.",
   ],
+  state_cause: ["Say why it happened", "What was said before stays in the history."],
   supersede_determination: [
-    "Judge this anew",
+    "Set it out anew",
     "The new determination takes this one's place. The earlier one stays readable, with your reason.",
   ],
   reevaluate_determination: [
-    "Say that it still stands",
-    "Every outcome stays as it was found. What you were shown counts as looked at until it changes again.",
+    "Say that you looked again",
+    "What you were shown counts as looked at until it changes again. What the evidence shows of each rule stays as it is.",
   ],
   open_escalation: [
     "Escalate this breach",
@@ -785,7 +812,7 @@ export const ACTS = {
     "It counts no more here. It stays readable, with your reason, and a published case shows that it was left out.",
   ],
   say_of_sums: [
-    "Say what this other sum of money is",
+    "Say what other sums of money are",
     "The document names other sums than the one brought to the question. What you say of them is shown as your own word, in a published case too.",
   ],
   ask_for_missing: [
@@ -967,7 +994,7 @@ export const ACTS = {
   give_copy_part: ["Give a part of the list of contents", "It is taken in and compared with the fingerprint you gave."],
   judge_copy: ["Check the whole copy", "You are told whether anything is missing or was changed."],
   let_first_in: [
-    "Let the first administrator in",
+    "Let an administrator in",
     "A link is made with which this administrator sets a password. It is shown once.",
   ],
   write_copy_page: ["Put back a page", "Its rows are written as they were."],
@@ -1426,6 +1453,15 @@ export const ACTS = {
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
 // canon:a7gkpc — What an act does is protected where the act is signed, terminal, irreversible or outward, since it is the warning before the act
 export const WARNED_ACTS = {
+  stop_run: [
+    "Stop this work",
+    "It ends at once, and can't be taken up again. What it proposed stays where it is held. What its AI was asked already may still be charged.",
+  ],
+  set_find_aside: ["Set this find aside", "It is kept, and offered to nobody again. What was found stays as it is."],
+  expunge_from_assistant: [
+    "Remove these words for good",
+    "What was asked, searched for, found and answered is destroyed here, and work still going on ends. A copy on somebody's own device is not reached. That it was removed, by whom and on what ground, stays. What it proposed is removed where that is held. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+  ],
   sign_case: [
     "Sign and publish",
     "Your signature stands on this edition, its findings and its evidence for good, and everybody can read it from now on. It can never be taken back: a correction is a new edition.",
@@ -1504,6 +1540,10 @@ export const WARNED_ACTS = {
     "You sign that each document appears to be what it claims to be, never that it is accurate. It can then be cited.",
   ],
   retire_document: ["Retire", "Nothing new can cite this document. It stays readable, with its history."],
+  share_with_projects: [
+    "Share with more projects",
+    "Members of the projects you pick will see it too, with who gave it and what was noted about it. So will the administrators and the founder, unless all of these projects are hidden. This can never be undone.",
+  ],
   retry_capture_request: ["Try again", "The site is asked again."],
   take_over_capture_request: [
     "Take over",
@@ -1555,7 +1595,7 @@ export const WARNED_ACTS = {
   ],
   expunge_member_words: [
     "Remove what was written about this member for good",
-    "The reasons given each time they were deactivated or removed as an administrator, and with each vote to remove them, are destroyed. What was done, by whom and when, stays. This can never be undone.",
+    "The reasons given each time they were deactivated or removed as an administrator, and with each vote to remove them, are destroyed. The reasons given in a vote that is still open stay until it is over. What was done, by whom and when, stays. This can never be undone.",
   ],
   expunge_words: [
     "Remove these words for good",

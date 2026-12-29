@@ -19,18 +19,18 @@ import type {
   StandardBinding,
 } from "@civicsmith/slice-case-facts";
 import { questionOf } from "@civicsmith/slice-inquiry";
+import { daysGiven } from "@civicsmith/slice-norm-answers";
 import { entityOf } from "@civicsmith/substrate-entities";
-import { type Binding, type BindingBasis, binds, bodiesBound } from "@civicsmith/substrate-norm-binding";
+import { type BindingBasis, binds, bodiesBound } from "@civicsmith/substrate-norm-binding";
 import { NORM_ID, type Norm, type NormId, normDocuments, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { type Obligation, obligationOf, obligationRests, occurrenceAt } from "@civicsmith/substrate-obligations";
 import { dateGiven, eventListed } from "@civicsmith/substrate-time";
+import { boundAs } from "./bound.ts";
 import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
 import { asCarried } from "./quoted.ts";
 import {
-  BINDING_ANOTHER_DAY,
   BINDING_NOW,
-  BINDING_UNTOLD,
   BODIES_SEVERAL,
   BODY_UNTOLD,
   DUTY_OF,
@@ -44,6 +44,7 @@ import {
   PUT_OFF,
   UNDATED,
   UNDOCUMENTED,
+  UNTOLD_HERE,
   WITHDRAWN,
 } from "./said.ts";
 import type { State } from "./state.ts";
@@ -52,11 +53,16 @@ import { asJson } from "./values.ts";
 
 type Of<K extends LegTarget["kind"]> = Extract<LegTarget, { readonly kind: K }>;
 
+/** The zone of the team's own calendar, `null` where its place states none. */
+function zoneOf({ state: { given } }: Making): string | null {
+  const zone = given.jurisdiction().view.time_zone as { readonly value?: unknown } | null | undefined;
+  return typeof zone?.value === "string" ? zone.value : null;
+}
 /** The day a case is prepared on, by the team's own calendar. */
 function dayOf(making: Making): string {
   const { at } = making.asked;
-  const zone = making.state.given.jurisdiction().view.time_zone as { readonly value?: unknown } | null | undefined;
-  const day = typeof zone?.value === "string" ? localDay(at, zone.value) : null;
+  const zone = zoneOf(making);
+  const day = zone === null ? null : localDay(at, zone);
   return typeof day === "string" ? day : at.slice(0, 10);
 }
 /** Documents by the fingerprints the case states, each once, or `null` where one isn't stated. */
@@ -164,7 +170,9 @@ const passageOf = ({ stated }: Stated, extent: Extent, quoted: string): CitedPas
 /** Whether a standard binds the body measured against it, on the day the case is prepared. The body is the office whose
  *  act the case's determinations on this finding are of (`offices`, each as it is read), where they name one alone; the
  *  one of them that the question is about, where they name several; and where there is none, the one the question is
- *  about, if that is one alone. Nothing else in the record says which one a leg measures. */
+ *  about, if that is one alone. Nothing else in the record says which one a leg measures. It is told by what counts in the
+ *  project and may go alone, so that a leg tells nothing that a rule doesn't (rule: the rules of a case). */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function bindingStated(
@@ -190,40 +198,29 @@ export function bindingStated(
   const date = dayOf(making);
   const bound = binds(given.bindings, making.ctx, { norm, body: body.id, date });
   const named = bodiesBound(given.bindings, making.ctx, norm);
-  if (!bound.ok || !named.ok) return null;
+  const told = boundAs(making, { norm, body: body.id, date });
+  if (!bound.ok || !named.ok || told === null) return null;
   // They are kept, so that a correction by which the norm may bind otherwise is found.
   making.rests.measured.push({ body: body.id, by: named.value.map((one) => one.body) });
-  const read = bound.value;
-  legLeft(making, at, read.removed);
-  const { restsOn } = read;
-  // It is cited of an act whose day isn't told, so what binds the body on another day is no benchmark.
-  const isUnsure = (read.answer === "benchmark" || isUnrecorded(read)) && restsOn.some(isAnotherDays);
-  const answer = isUnsure ? "undetermined" : read.answer;
-  const because = [...(isUnsure ? [BINDING_ANOTHER_DAY] : []), becauseOf(making, read)].join("; ");
+  // What went is told to the owner as their own sight has it, and is no part of the case.
+  legLeft(making, at, bound.value.removed);
+  const { answer, restsOn } = told;
+  if (answer === "undetermined")
+    return { answer: "undetermined", body: body.label, because: `as of ${date}, ${UNTOLD_HERE}` };
   for (const basis of restsOn) if ("incorporatedBy" in basis) making.rests.norms.push(basis.incorporatedBy.norm);
+  const because = [...new Set(restsOn.flatMap((basis) => basisWords(making, basis)))].join("; ");
   return { answer, body: body.label, because: `as of ${date}, ${because}` };
 }
-/** Whether nothing recorded puts a norm in force for the body on the day asked about, which its basis then says. */
-const isUnrecorded = (one: Binding): boolean => one.answer === "undetermined" && one.why === "not_recorded";
-/** Whether something in the record puts a norm in force for the body, if not on the day asked about: as of a policy it
- *  issued that has ended since. `mayBind` of `app/plane` goes by the same. */
-const isAnotherDays = (basis: BindingBasis): boolean =>
-  "incorporatedBy" in basis
-    ? basis.incorporatedBy.restsOn?.some(isAnotherDays) === true
-    : !("benchmark" in basis || "kindDefault" in basis);
 const BODIES: ReadonlySet<string> = new Set(["institution", "office", "body"]);
-function becauseOf(making: Making, binding: Binding): string {
-  const rests = binding.restsOn.map((basis) => basisWords(making, basis));
-  const why = binding.answer === "undetermined" && binding.why !== "not_recorded" ? [BINDING_UNTOLD[binding.why]] : [];
-  return [...new Set([...why, ...rests])].join("; ");
-}
-function basisWords(making: Making, basis: BindingBasis): string {
+/** A ground in words; none for what is no ground. */
+function basisWords(making: Making, basis: BindingBasis): readonly string[] {
   if ("incorporatedBy" in basis) {
-    const by = normOf(making.state.given.norms, making.ctx, basis.incorporatedBy.norm);
-    return `${BINDING_NOW.incorporatedBy}${by.ok ? ` (${by.value.citation})` : ""}`;
+    const { norms, whole } = making.state.given;
+    const by = normOf(norms, whole(), basis.incorporatedBy.norm);
+    return [`${BINDING_NOW.incorporatedBy}${by.ok ? ` (${by.value.citation})` : ""}`];
   }
-  const [is] = Object.keys(basis) as [Exclude<keyof typeof BINDING_NOW, "incorporatedBy">];
-  return BINDING_NOW[is];
+  const [is] = Object.keys(basis);
+  return is !== undefined && is in BINDING_NOW ? [BINDING_NOW[is as keyof typeof BINDING_NOW]] : [];
 }
 
 // ---- a duty or a power ----
@@ -349,14 +346,23 @@ async function dutySaid(
     },
   };
 }
+type When = NonNullable<ReturnType<typeof dateGiven>>;
+export const isTime = ({ precision, value }: When): boolean => precision !== "edtf" && value.includes("T");
+/** The day of an event as it is given, however exact that is, and a time by its day in the team's zone: an hour of the
+ *  evening is held as one of the next day elsewhere. `null` where that day can't be told. */
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+export function daySaid(making: Making, when: When): string | null {
+  return isTime(when) ? (daysGiven(when, zoneOf(making) ?? when.zone)?.first ?? null) : when.value;
+}
 /** An event by its kind, its day and the bodies it concerns, and never by a person, as the timeline tells one, and
  *  whether it was canceled or put off; `null` for one whose standing isn't known. */
 function eventSaid(making: Making, id: string, at: At): { readonly words: string; readonly isUnheld: boolean } | null {
   const event = eventListed(making.state.given.time, making.ctx, id as Id<string>);
   legLeft(making, at, event?.removed);
   if (event === null || event.status === null) return null;
-  const when = dateGiven(event) as { readonly value: string; readonly precision: string } | null;
-  const day = when === null ? UNDATED : ` of ${when.precision === "edtf" ? when.value : when.value.slice(0, 10)}`;
+  const when = dateGiven(event);
+  const on = when === null ? null : daySaid(making, when);
+  const day = on === null ? UNDATED : ` of ${on}`;
   const bodies = event.concerns.flatMap((one) => {
     const read = entityOf(making.state.given.entities, making.ctx, making.readAs(one));
     return read.ok && BODIES.has(read.value.kind) ? [read.value.label] : [];

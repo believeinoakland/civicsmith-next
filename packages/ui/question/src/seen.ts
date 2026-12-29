@@ -51,10 +51,7 @@ export type StoodOn =
   | { readonly of: "version"; readonly version: Naming<Version> }
   | { readonly of: "strength"; readonly strength: Strength }
   | { readonly of: "bearing"; readonly bearing: Bearing }
-  | { readonly of: "leaning"; readonly leaning: Leaning }
-  | { readonly of: "office"; readonly labels: Answer<"labelsOf"> }
-  /** A version that the project concluded on before, whose answer on an office names its legs. */
-  | { readonly of: "before"; readonly version: Naming<Version> };
+  | { readonly of: "leaning"; readonly leaning: Leaning };
 /** What is in force that bears on what each leg of a reading rests on; `null` where no lens is in force. */
 export type Bearing = Answer<"statementsBearing">;
 /** The hunches a reading leans on, those of the questions beneath it among them. */
@@ -115,13 +112,9 @@ export type Reads = {
   readonly project: Answer<"projectStanding">;
   readonly bar: Answer<"projectBar">;
   readonly stance: { readonly given: Stance; readonly each: readonly Reading<StoodOn>[] };
-  /** The version the member is about to conclude on; what they are asked of an office over it, with what the record calls
-   *  the offices and the documents named there; and the offices found by a name they looked for. */
+  /** The version the member is about to conclude on, and its strength. */
   readonly concludingOn: Naming<Version>;
-  readonly office: Naming<Answer<"againstOffice">>;
-  readonly bodies: Answer<"subjectsNamed">;
-  /** The version that the question's own conclusion stands on, read where its answer on an office names its legs. */
-  readonly ownConclusion: { readonly given: Question; readonly each: readonly Reading<Naming<Version>>[] };
+  readonly concludingStrength: Strength;
   /** What was done to it lately, by which it is told who reopened or divided it; and a page further back. */
   readonly history: Answer<"questionHistory">;
   readonly earlier: Answer<"questionHistory">;
@@ -229,18 +222,10 @@ export type Memory = {
   readonly besideTurned: Turned;
   /** The words being written that may name somebody in no public role, by their field; and whom an act was refused for. */
   readonly persons: { readonly field: string; readonly words: string; readonly also: readonly string[] } | null;
-  /** What the member is about to conclude on, and what they answered when asked of an office; the legs that
-   *  they named as what the office had to do and that the act was refused for, which are to be taken out there. */
-  readonly concluding: {
-    readonly version: string | null;
-    readonly against: "yes" | "no" | null;
-    readonly duty: readonly string[] | null;
-  };
-  /** An office looked for by its name, and the one chosen. */
-  readonly bodies: {
-    readonly words: string;
-    readonly chosen: { readonly id: string; readonly name: string } | null;
-  } | null;
+  /** The version the member is about to conclude on. */
+  readonly concluding: { readonly version: string | null };
+  /** The version that another is being written from in other words, since nobody can conclude on it as it is worded. */
+  readonly rewording: string | null;
   /** How many questions this one is to be divided into. */
   readonly parts: number;
   /** The suggestions, and the question itself (`THIS`), that were refused because taking them up shows them to the whole
@@ -279,8 +264,8 @@ export const BEGINS: Memory = {
   beside: null,
   besideTurned: [],
   persons: null,
-  concluding: { version: null, against: null, duty: null },
-  bodies: null,
+  concluding: { version: null },
+  rewording: null,
   parts: 2,
   toOpen: [],
   themes: false,
@@ -329,12 +314,6 @@ export const questionsNamedIn = ({ origin, dividedInto }: Question): readonly st
 export const entitiesOf = ({ about }: Question): readonly string[] =>
   about.flatMap((one) => ("entity" in one ? [one.entity] : []));
 
-/** The office that a conclusion finds against, as its member answered; none where they said no, weren't asked, or where
- *  the answer is withheld. */
-export const officeKeptIn = (
-  kept: { readonly against: boolean } | { readonly against: true; readonly office: string } | string | null | undefined,
-): readonly string[] => (typeof kept === "object" && kept !== null && "office" in kept ? [String(kept.office)] : []);
-
 /** What is asked for a question as it is read: what its live basis rests on, and what its head names. */
 export const claimsWith = (question: Question, project: string | null): readonly Side[] =>
   claimsOf(question.question, question.conclusion?.version ?? null, project);
@@ -345,7 +324,6 @@ function wantedBy(question: Question, every: boolean, project: string | null): r
     ...questionsNamedIn(question).map(questionAsk),
     ...(entities.length === 0 ? [] : [labelsAsk(entities)]),
     ...question.about.flatMap((one) => ("document" in one ? [documentAsk(one.document)] : [])),
-    ...officeKeptIn(question.conclusion?.againstOffice).map((office) => labelsAsk([office])),
     ...(question.publishedIn.length === 0 ? [] : [publishedAsk(question.question)]),
     ...question.documentsAside.map(({ document }) => documentAsk(document)),
     ...[question.askedIn, ...question.waits.map(({ setIn }) => setIn)].flatMap((one) =>
@@ -419,17 +397,6 @@ export const restingHere = ({ items }: Answer<"restingOn">): ReadonlyMap<string,
 const namedInResting = (all: Answer<"restingOn">) => [...restingHere(all).keys()].map(questionAsk);
 const namedInOthers = ({ items }: Answer<"reevaluations">) => items.map(({ question }) => questionAsk(question));
 
-/** The offices found, and the documents that the words of a rule and an act stand in. */
-const namedInOffice = ({ offices, legs }: Answer<"againstOffice">): readonly Wanted[] => {
-  const documents = legs.flatMap(({ rule, act, bears }) =>
-    [...rule, ...act, ...bears].flatMap(({ passage }) => (passage === null ? [] : [String(passage.document)])),
-  );
-  return [
-    ...(offices.length === 0 ? [] : [labelsAsk(offices)]),
-    ...[...new Set(documents)].filter((one) => one.startsWith("INFO-")).map(documentAsk),
-  ];
-};
-
 /** The steps that this question is suggested to refer to. */
 export const stepsNamedIn = (all: Answer<"openStepProposals">): readonly string[] => [
   ...new Set(all.flatMap(({ proposal }) => (proposal.propose === "refer" ? [proposal.step] : []))),
@@ -447,7 +414,6 @@ const NAMES = {
   steps: namedInSteps,
   resting: namedInResting,
   movedElsewhere: namedInOthers,
-  office: namedInOffice,
 } as const;
 type Namer = keyof typeof NAMES;
 type GivenTo<Name extends Namer> = Parameters<(typeof NAMES)[Name]>[0];
@@ -558,19 +524,6 @@ export const takenBack = ({ items }: Answer<"questionHistory">): readonly Leg[] 
 export const removedKnown = ({ given, each: read }: Naming<Answer<"questionHistory">>): Known =>
   knownOf(wantedFor(takenBack(given), []), read);
 
-/** The kinds that an office or a public body is held as. */
-const OFFICE_KINDS: readonly string[] = ["office", "body", "institution"];
-/** What is asked while the member concludes: the version they chose, what they are asked of an office over it, and the
- *  offices of the name they look for. */
-const toConclude = (question: string, { concluding, bodies }: Memory): Asked => ({
-  ...(concluding.version !== null && {
-    office: withNames("office", look(OPS.againstOffice, { question, version: concluding.version })),
-  }),
-  ...(bodies !== null && {
-    bodies: look(OPS.subjectsNamed, { words: bodies.words, kinds: OFFICE_KINDS, after: null, limit: FOUND }),
-  }),
-});
-
 const FEW = 50;
 /** What is asked of the thinking around a question: its hunches, what relies on it, what moved under it and the work
  *  toward it. */
@@ -644,25 +597,6 @@ const versionAsk = (question: string, name: string, every: boolean, project: str
     wantedIn(basis, every, claimsOf(question, name, project)).map(({ ask }) => ask),
   );
 
-/** The most earlier conclusions whose version is read for the names of what their answers on an office cite. */
-const BEFORE = 5;
-/** What is read of an answer on an office that a project's record keeps: what the offices are called, and the versions
- *  whose legs an earlier one names. */
-function officesIn({ stance, record }: Stance): {
-  readonly offices: readonly string[];
-  readonly versions: readonly string[];
-} {
-  const made = record.items.flatMap((entry) => (entry.did === "concluded" ? [entry] : []));
-  const kept = [...(stance.conclusion === null ? [] : [stance.conclusion]), ...made].flatMap(
-    ({ againstOffice, version }) => officeKeptIn(againstOffice).map((office) => ({ office, version })),
-  );
-  const stands = stance.stands?.version ?? null;
-  return {
-    offices: [...new Set(kept.map(({ office }) => office))],
-    versions: [...new Set(kept.map(({ version }) => version))].filter((one) => one !== stands).slice(0, BEFORE),
-  };
-}
-
 export function asks(address: Address, memory: Memory): Asked {
   const question = address.subject ?? "";
   const project = address.within;
@@ -678,12 +612,9 @@ export function asks(address: Address, memory: Memory): Asked {
     ...toCite(memory),
     ...into(question, memory),
     ...around(question, project, memory),
-    ...toConclude(question, memory),
-    ...(memory.concluding.version !== null && { concludingOn: version(memory.concluding.version) }),
-    ...(project === null && {
-      ownConclusion: each(look(OPS.readQuestion, { question }), ({ conclusion }) =>
-        officeKeptIn(conclusion?.againstOffice).map(() => version(conclusion?.version ?? "")),
-      ),
+    ...(memory.concluding.version !== null && {
+      concludingOn: version(memory.concluding.version),
+      concludingStrength: strength(memory.concluding.version),
     }),
     bearing: bearing(chosen),
     leaning: leaning(chosen),
@@ -717,7 +648,6 @@ export function asks(address: Address, memory: Memory): Asked {
         look(OPS.readStance, { project, question, after: null, limit: MANY }),
         (given): readonly Ask<StoodOn>[] => {
           const { stands } = given.stance;
-          const kept = officesIn(given);
           return [
             ...(stands === null
               ? []
@@ -727,10 +657,6 @@ export function asks(address: Address, memory: Memory): Asked {
                   taken(bearing(stands.version), (read) => ({ of: "bearing" as const, bearing: read })),
                   taken(leaning(stands.version), (read) => ({ of: "leaning" as const, leaning: read })),
                 ]),
-            ...(kept.offices.length === 0
-              ? []
-              : [taken(look(OPS.labelsOf, { ids: kept.offices }), (labels) => ({ of: "office" as const, labels }))]),
-            ...kept.versions.map((name) => taken(version(name), (read) => ({ of: "before" as const, version: read }))),
           ];
         },
       ),

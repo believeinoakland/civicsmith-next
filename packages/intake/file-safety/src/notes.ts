@@ -192,7 +192,7 @@ type Carry = { readonly to: FileRow; readonly from: Hold; readonly findings: rea
 
 /** The findings and warnings now owed to another document of the same bytes, every reader of which may see the one
  *  they were made for. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:m3nb22 — A count is a disclosure
 export function owedCarries(state: SafetyState): readonly Carry[] {
   const pairs = state.rows(

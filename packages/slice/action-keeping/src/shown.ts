@@ -2,14 +2,15 @@
 // that both say the same of one action, that something is withheld among it.
 
 import { sql } from "@civicsmith/kernel-store";
-import { type DeterminationHeld, determinationOf } from "@civicsmith/slice-determinations";
+import type { DeterminationHeld } from "@civicsmith/slice-determinations";
 import { successOf } from "@civicsmith/slice-success-records";
 import type * as C from "../contract.ts";
+import { breachShown, removedOf } from "./basis.ts";
 import { outcomeOf } from "./bundle.ts";
 import type { Eyes } from "./eyes.ts";
 import { ended } from "./fold.ts";
-import { type HeldAction, standingOf } from "./held.ts";
-import { breachOf, restedOn } from "./judged.ts";
+import { type HeldAction, restsHeld, standingOf } from "./held.ts";
+import { normStated, restedOn, standsBy } from "./judged.ts";
 import { kindNow, tierShown } from "./kinds.ts";
 import type { ActionParts } from "./parts.ts";
 import { ACTION } from "./tables.ts";
@@ -32,33 +33,59 @@ const seenOf = <T, S>(of: readonly T[], see: (one: T) => S | null): readonly S[]
 /** One thing an action rests on or advances, as the call may see it. */
 function basisShown(eyes: Eyes, { on, as }: C.BasisKept): C.BasisShown | null {
   if ("determination" in on) {
-    const determination = eyes.determination(on.determination);
-    const breach = determination === null ? null : breachOf(eyes.state, determination);
-    if (breach === null) return null;
-    const seen =
-      breach.is === "live"
-        ? { ...breach, norms: breach.norms.filter(({ norm }) => eyes.thing(norm) !== null) }
-        : breach;
-    return { on: { determination: on.determination, breach: seen }, as };
+    const judged = eyes.determination(on.determination);
+    if (judged === null) return null;
+    const { determination } = judged;
+    const breach = breachShown(
+      judged,
+      (one) => eyes.isTold(one),
+      () => eyes.isToldWhole(judged),
+    );
+    const removed = removedOf(judged, (document) => eyes.tells(document));
+    return { on: { determination, breach, removed }, as };
   }
   if ("success" in on) return eyes.success(on.success) === null ? null : { on, as };
   return eyes.thing("question" in on ? on.question : on.document) === null ? null : { on, as };
 }
 
-/** The determinations an action rests on that the call may see, each as it is held. */
-function determinationsSeen(eyes: Eyes, rests: readonly C.BasisShown[]): readonly DeterminationHeld[] {
-  return rests.flatMap(({ on, as }) => {
-    if (as !== "rests_on" || !("determination" in on)) return [];
-    const held = determinationOf(eyes.state.given.determinations, eyes.ctx, on.determination);
-    return held.ok ? [held.value] : [];
-  });
+/** One of Civicsmith's statements that an action carries, as the call may see it: left out whole where its determination or
+ *  its norm is withheld, and with neither the outcome nor how it stands where that norm's answers are. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+function statementShown(eyes: Eyes, one: C.StatementKept): C.StatementShown | null {
+  const { determination, norm, portion } = one;
+  const judged = eyes.determination(determination);
+  if (judged === null || eyes.thing(norm) === null) return null;
+  const read = normStated(judged, one);
+  // Of a norm that its determination leaves out, that is what is withheld.
+  if (read === null) return eyes.isToldWhole(judged) ? { ...one, stands: "gone" } : null;
+  const isTold = eyes.isTold(read);
+  return {
+    ...{ determination, norm, portion },
+    ...(isTold
+      ? { gave: one.gave, part: one.part, stands: standsBy(one, judged, read) }
+      : { gave: null, part: null, stands: null }),
+  };
 }
+
+/** The determinations an action rests on that the call may see, each as it is held. */
+const determinationsRested = (eyes: Eyes, rests: readonly C.BasisShown[]): readonly DeterminationHeld[] =>
+  rests.flatMap(({ on, as }) =>
+    as === "rests_on" && "determination" in on ? (eyes.determination(on.determination) ?? []) : [],
+  );
 /** Whether something it rests on, that the call may see, no longer bears it. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
-const basisMoved = (eyes: Eyes, rests: readonly C.BasisShown[], claims: boolean): boolean =>
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+const basisMoved = (
+  eyes: Eyes,
+  rests: readonly C.BasisShown[],
+  states: readonly C.StatementShown[],
+  claims: boolean,
+): boolean =>
+  states.some(({ stands }) => stands === "moved" || stands === "gone") ||
   rests.some(({ on, as }) => {
     if (as !== "rests_on") return false;
-    if ("determination" in on) return on.breach.is === "no_breach" ? claims : on.breach.is !== "live";
+    // Where it is withheld whether there is a breach, that something is withheld says all that the call is told.
+    if ("determination" in on)
+      return on.breach?.is === "no_breach" ? claims : on.breach !== null && on.breach.is !== "live";
     if (!("success" in on)) return false;
     const success = successOf(eyes.state.given.successes, eyes.ctx, on.success);
     return success.ok && success.value.replacedBy !== null;
@@ -84,21 +111,31 @@ function disclosed(
   ];
 }
 
-/** For a kind that thanks, what for: a determination that found the act compliant with a norm and broken none, a
- *  success, or only what was promised; `null` too where that turns on what is withheld from the call. */
-// canon:kcwkwe — Recognition is an action, resting on a compliant determination or a success record
+/** For a kind that thanks, what for, the first that fits: that a determination stands by which a norm was followed and none
+ *  wasn't, or a cure of a breach by a later act; a cure by which the office undid the act, which is never told as a norm
+ *  followed; a success; or only what was promised. `null` too where that turns on what is withheld from the call: a
+ *  determination or a success that it may not see, or a norm whose answers it may not, since any of these may be what fits
+ *  first, or what keeps an act from being thanked for. */
+// canon:kcwkwe — Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act
 function thanksFor(
-  { state, held }: Eyes,
+  eyes: Eyes,
   rests: readonly C.BasisShown[],
   determinations: readonly DeterminationHeld[],
 ): C.ActionHeld["thanksFor"] {
-  // A norm it found broken counts where the call may not see it too, so none is thanked for as if there were none.
-  const complies = ({ determination, norms }: DeterminationHeld) =>
-    norms.some((one) => one.outcome === "compliant") && breachOf(state, determination)?.is === "no_breach";
-  if (determinations.some(complies)) return "compliant";
-  if (rests.some(({ on, as }) => as === "rests_on" && "success" in on)) return "success";
+  const told = determinations.map((judged) => ({ ...judged, isTold: eyes.isToldWhole(judged) }));
+  const cures = told.flatMap(({ curedBy }) => curedBy.filter(({ stands }) => stands));
+  const complies = told.some(
+    ({ norms, standing, isTold }) =>
+      isTold &&
+      standing.is === "live" &&
+      norms.some(({ reads }) => reads === "followed") &&
+      !norms.some(({ reads }) => reads === "not_followed"),
+  );
+  if (complies || cures.some(({ by }) => "followed" in by)) return "compliant";
   const shown = rests.filter(({ as }) => as === "rests_on").length;
-  return shown < restedOn(held).length ? null : "promise_only";
+  if (shown < restedOn(eyes.held).length || told.some(({ isTold, withheld }) => !isTold || withheld)) return null;
+  if (cures.some(({ by }) => "undone" in by)) return "undone";
+  return rests.some(({ on, as }) => as === "rests_on" && "success" in on) ? "success" : "promise_only";
 }
 
 /** The actions that follow one, of those the call may be told of: of any other nothing is said, since this one doesn't
@@ -122,8 +159,9 @@ export function actionShown(eyes: Eyes): C.ActionHeld {
   const last = held.deeds.filter((one) => one.did === "moved").at(-1);
   const outcome = outcomeOf(held, stands.state);
 
-  const rests = seenOf(said("rests") ?? [], (one) => basisShown(eyes, one));
-  const determinations = determinationsSeen(eyes, rests);
+  const rests = seenOf(restsHeld(held), (one) => basisShown(eyes, one));
+  const states = seenOf(said("states") ?? [], (one) => statementShown(eyes, one));
+  const determinations = determinationsRested(eyes, rests);
   const claim = held.part("claims_breach");
   const claimsBreach = claim?.value.claims ?? false;
   const given = held.statedFirst("claims_breach", ({ override }: ActionParts["claims_breach"]) => override);
@@ -136,7 +174,7 @@ export function actionShown(eyes: Eyes): C.ActionHeld {
           // Whoever gave the ground, though another stated the claim again since.
           ...{ by: given.by, at: given.at },
           carriedSince: rests.some(
-            ({ on, as }) => as === "rests_on" && "determination" in on && on.breach.is === "live",
+            ({ on, as }) => as === "rests_on" && "determination" in on && on.breach?.is === "live",
           ),
         };
   const { follows, from } = held;
@@ -156,7 +194,7 @@ export function actionShown(eyes: Eyes): C.ActionHeld {
     resolution: ended(stands.state) ? (last?.resolution ?? null) : null,
     tier: tierShown(kind?.tier ?? "undetermined", said("tier") ?? "undetermined"),
     confidential: said("confidential") ?? false,
-    basisMoved: basisMoved(eyes, rests, claimsBreach),
+    basisMoved: basisMoved(eyes, rests, states, claimsBreach),
     by: held.by,
     at: held.at,
     asks: words(said("asks")),
@@ -171,6 +209,7 @@ export function actionShown(eyes: Eyes): C.ActionHeld {
       norm: norm === null ? null : eyes.thing(norm),
     })),
     rests,
+    states,
     claimsBreach,
     override,
     discloses: disclosed(override, determinations),

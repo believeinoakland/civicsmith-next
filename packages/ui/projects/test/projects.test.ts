@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
 import * as review from "@civicsmith/intake-review";
+import * as withholding from "@civicsmith/intake-withholding";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
 import * as members from "@civicsmith/kernel-members";
@@ -43,6 +44,7 @@ test("each op is asked for by its own name", () => {
     ...{ newerCopiesNoticed: citing.newerCopiesNoticed, readContent: content.readContent },
     ...{ askOfNoticed: understanding.askOfNoticed, decideNoticed: understanding.decideNoticed },
     ...{ noticedFindings: understanding.noticedFindings },
+    limitedDocuments: withholding.limitedDocuments,
     ...{ memberFacts: members.memberFacts, membersByHandle: members.membersByHandle, notes: understanding.notes },
     ...{ pairFinding: importLens.pairFinding, readRerun: importLens.readRerun, reruns: importLens.reruns },
     // Two packages have a `declareStake`: the project's is `kernel/authority`'s.

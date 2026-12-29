@@ -809,6 +809,6 @@ export const debtService: Op<
  *  goes with that and is not told. The context, which sees the whole record, only reads the files that name them. The
  *  composition root gives the reader to `intake/withholding`'s `registerRestingReader`, and names this package among
  *  `WithholdingStart.resting`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const contractsResting: (contracts: Contracts, whole: () => CallContext) => RestingReader = contractsRestingImpl;

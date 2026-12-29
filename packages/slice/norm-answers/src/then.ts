@@ -1,7 +1,6 @@
 // What a norm said on the day of an act, as it is shown to a call: the norm's own answers on the day the event gives.
-import { bounds, localDay } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
-import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { type BindingRead, binds } from "@civicsmith/substrate-norm-binding";
@@ -18,7 +17,9 @@ import {
 } from "@civicsmith/substrate-norms";
 import { dateGiven, type EventId, eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { daysGiven } from "./act.ts";
 import { isSeen } from "./counts.ts";
+import { onceHeld } from "./once.ts";
 import { eventNow, officeNow } from "./spelling.ts";
 import type { State } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -43,18 +44,8 @@ type Dated = ReturnType<typeof eventDateHeld>;
  *  day can't be judged at both ends, and so is as undated. */
 export function dayOf(state: State, when: Dated): ActDay {
   if (when === null) return "undated";
-  const { earliest, latest } = { earliest: null, latest: null, ...bounds(when) };
-  if (earliest === null || latest === null) return "undated";
-  const zone = zoneOf(state) ?? when.zone;
-  // `latest` is the first instant after it, so the last day is that of the second before.
-  const before = `${new Date(Date.parse(latest) - 1000).toISOString().slice(0, 19)}Z`;
-  return {
-    first: must(outcomeOf(localDay(earliest, zone)), "a day"),
-    last: must(outcomeOf(localDay(before, zone)), "a day"),
-  };
+  return daysGiven(when, zoneOf(state) ?? when.zone) ?? "undated";
 }
-const outcomeOf = (day: string | object) =>
-  typeof day === "string" ? accept(day) : refuse(canonicalJson(day as JsonValue));
 
 export const actDay = (state: State, event: string): ActDay => dayOf(state, eventDateHeld(state.given.time, event));
 /** The day as a call reads it, which may not see what dates the event; and `null` where it doesn't see the event. */
@@ -237,8 +228,13 @@ function restsOnKept(
 // canon:m3nb22 — A count is a disclosure
 export function normTold(state: State, ctx: CallContext, one: NormAt, act: ActAt): Told {
   const day = actDaySeen(state, ctx, act.event) ?? "undated";
-  const read = answered(state, ctx, one, act, day);
-  const held = answered(state, state.given.whole(), one, act, actDay(state, act.event));
+  const whole = state.given.whole();
+  const heldOn = (on: ActDay) =>
+    onceHeld(state, `told ${canonicalJson([one.norm, one.portion, act.event, act.office, on])}`, () =>
+      answered(state, whole, one, act, on),
+    );
+  const read = ctx === whole ? heldOn(day) : answered(state, ctx, one, act, day);
+  const held = heldOn(actDay(state, act.event));
   const isKept = restsOnKept(state, ctx, one, act, day, read, held);
   // The norm is read once more only where one of its answers is lacking, which is seldom.
   const none = read.inForce === null || read.binds === null ? untold(state, ctx, one.norm as NormId) : null;

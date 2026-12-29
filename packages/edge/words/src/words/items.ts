@@ -11,6 +11,46 @@ import { reevaluation } from "./codes/slice-reevaluation.ts";
 const { not_said: _, ...AGAIN } = reevaluation.words;
 
 export const ITEMS = {
+  run_waits: {
+    name: "The assistant waits for you",
+    says: {
+      estimate: "Before it begins, look at what this work would take, and accept it or leave it.",
+      payer: "Somebody else's account would pay from here on. Agree, choose another account, or stop the work.",
+      recipient: "What is sent would go to somebody you have not been told of. Read who that is, then let it go on.",
+      provider_down: "The provider isn't answering, or very slowly. Wait, choose another account, or stop the work.",
+      member: "The provider doesn't allow this work while nobody is there. Open it to let it go on.",
+      login: "A site asks for a sign-in. Let the work use one of yours, or let it go on without that page.",
+    },
+  },
+  run_ended: {
+    name: "The assistant's work ended",
+    says: {
+      finished: "It did what you asked. Open it to read what it came to.",
+      nothing_new: "It ended, since looking further would have added nothing. Open it to read what it came to.",
+      stopped: "It was stopped. What it had come to by then is there to read.",
+      unreadable: "It ended, because its AI's answers couldn't be read. Try again, or choose another AI.",
+      too_long:
+        "It ended, because there was more to send than its AI takes. Ask about less at once, or choose another AI.",
+      form_refused: "It ended, because its provider didn't take what was sent. Try again with another account.",
+      no_sign_of_life:
+        "It ended, because it gave no sign of life any more. What it had come to by then is there to read.",
+      credential_ended: "It ended, because its time was over. Start it again if you still need it.",
+      bound: "It ended at a limit it was given. Open it to see which, and what it had come to by then.",
+      refused:
+        "It ended, because no account could serve it or something it rests on was withdrawn. Open it to see why.",
+    },
+  },
+  find_offered: {
+    name: "The assistant found something for a question",
+    says: {
+      supports:
+        "The assistant judges that this supports the question's claim. That is a hint, and no finding. False alarms its AI was measured to raise: {false_alarms} of {false_alarms_of}.",
+      cuts_against:
+        "The assistant judges that this cuts against the question's claim. That is a hint, and no finding. False alarms its AI was measured to raise: {false_alarms} of {false_alarms_of}.",
+      unclear:
+        "The assistant judges that this bears on the question, and can't tell which way. That is a hint, and no finding. False alarms its AI was measured to raise: {false_alarms} of {false_alarms_of}.",
+    },
+  },
   case_not_published: {
     name: "A signed case was not published",
     says: {
@@ -356,6 +396,19 @@ export const ITEMS = {
         "Everything promised in the plan that needed this watch was done. Keep the watch until a day, or stop it.",
     },
   },
+  limited_bears: {
+    name: "What you hold in confidence may be of use to another project",
+    says: {
+      bears_on:
+        "What you hold in confidence may bear on this question: “{question}” These projects draw on it, and you haven't shared all of that with them: {projects}. Only you are told.",
+      bears_on_first:
+        "What you hold in confidence may bear on this question: “{question}” These projects draw on it, and you haven't shared all of that with them: {projects}. Only you are told. There are {count} pieces, and the first {bound} are listed here. As you share those, others take their place.",
+      named_there: "It names what the question is about: {names}.",
+      cited_there:
+        "The question already rests on it, and it isn't shared with every project that draws on the question.",
+      both_there: "The question already rests on some of it. Some names what the question is about: {names}.",
+    },
+  },
   copy_due: {
     name: "A new copy is due",
     says: {
@@ -515,7 +568,9 @@ export const ITEMS = {
       basis_undetermined:
         "An action rests on a determination that reads undetermined now. Look at it before anything more is sent.",
       basis_superseded: "An action rests on a determination, and a later one has taken its place since.",
-      breach_not_found: "An action says that a rule was broken, and a determination it rests on no longer finds that.",
+      breach_not_found: "An action says that a rule wasn't followed, and the evidence no longer shows that.",
+      statement_moved:
+        "An action carries a statement of Civicsmith's, and what the evidence shows has changed since. Take the statement as it is now, or take it off.",
     },
   },
   escalation_stage_proposed: {
@@ -563,10 +618,14 @@ export const ITEMS = {
         "A determination rests on another team's finding whose acceptance can't be read right now. It reads undetermined while that is so.",
       edition_withdrawn:
         "A determination rests on a published finding that was withdrawn. It reads undetermined until a member looks again.",
-      norm_moved:
-        "A rule that a determination names was found not to apply to the act, or was changed more than once since. It reads undetermined until a member looks again.",
       cause_withheld:
         "A determination reads undetermined, and what leaves it so is withheld from you. Somebody who can see it has to look again.",
+    },
+  },
+  determination_outcome_moved: {
+    name: "What the evidence shows of a rule changed",
+    says: {
+      outcome_moved: "What the evidence shows of a rule has changed. Look at the determination again.",
     },
   },
   milestone_overdue: {
@@ -835,12 +894,12 @@ export const ITEMS = {
     },
   },
   first_in_named: {
-    name: "Who gets in first after your team's record was put back",
+    name: "An administrator let in by whoever holds your team's hosting account",
     says: {
       named:
-        "Your team's record was put back, and {member} was named to get in first, by whoever installed your team's Civicsmith.",
+        "Whoever holds your team's hosting account made a link for {member}, an administrator, to choose a new password. It opens in any browser.",
       entered:
-        "Your team's record was put back, and {member} got in first, named by whoever installed your team's Civicsmith.",
+        "{member}, an administrator, chose a new password by a link that whoever holds your team's hosting account made.",
       reason_given: "The reason given: {reason}",
     },
   },

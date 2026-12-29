@@ -14,6 +14,7 @@
 // leg on what the caller may not see nothing is told but that something is withheld, and of a project they may not
 // learn of nothing at all, not even in a refusal.
 
+import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
 import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
@@ -83,9 +84,6 @@ import type {
   FalsifierUnaccounted,
   LegRole,
   LegTarget,
-  OfficeAnswer,
-  OfficeAnswerMalformed,
-  OfficeAnswerMissing,
   VersionDifference,
   VersionNameRefused,
 } from "@civicsmith/slice-basis";
@@ -149,13 +147,13 @@ import type {
   TargetLimited,
   TargetRefused,
 } from "@civicsmith/slice-question-reading";
-import type { CitedPassage, Entities, EntityId } from "@civicsmith/substrate-entities";
+import type { Entities } from "@civicsmith/substrate-entities";
 import { acceptOwnVersion as acceptOwnVersionImpl } from "./src/accounts.ts";
+import { judgeConclusionWords as judgeConclusionWordsImpl } from "./src/concluding.ts";
 import {
   acceptSuggestedForTeam as acceptSuggestedForTeamImpl,
   acceptSuggestedVersion as acceptSuggestedVersionImpl,
   adoptNewerCopy as adoptNewerCopyImpl,
-  againstOffice as againstOfficeImpl,
   applyStatement as applyStatementImpl,
   askForVersions as askForVersionsImpl,
   CITING_PACKAGE as CITING_PACKAGEImpl,
@@ -188,11 +186,6 @@ import {
 } from "./src/declare.ts";
 import { questionsExpungedUnderHold as questionsExpungedUnderHoldImpl } from "./src/expunging.ts";
 import { CITING_ITEMS as CITING_ITEMSImpl } from "./src/items.ts";
-import {
-  judgeOfficeAnswer as judgeOfficeAnswerImpl,
-  officeAsked as officeAskedImpl,
-  registerOfficeFinder as registerOfficeFinderImpl,
-} from "./src/offices.ts";
 import {
   bindQuestionOpener as bindQuestionOpenerImpl,
   concludeFor as concludeForImpl,
@@ -230,7 +223,8 @@ export type Citing = Branded<object, "Citing">;
  *  and items, bound with `CITING_ITEMS`; the two handles of `slice/question-keeping`, and those of `slice/inquiry`
  *  and `slice/question-reading`; the handles by which a passage, a newer copy, a reading and a lens are read, and by
  *  which what is cited is interpreted; authority's readers, with whether a project is hidden; the kinds of lawful
- *  demand; the clock and the randomness; and the scheduler's own context, admitted by the composition root once the
+ *  demand; the place by whose language a member's words are read (`accusingUnlessGiven` of `found/rule-questions`); the
+ *  clock and the randomness; and the scheduler's own context, admitted by the composition root once the
  *  whole Durable Object is started, under which nothing is written in a member's name and nothing read is shown to
  *  whoever may not see it. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -257,6 +251,7 @@ export type CitingStart = {
   readonly hidden: HiddenReader;
   readonly activeMember: ActiveMemberReader;
   readonly demandKinds: DemandKindReader;
+  readonly jurisdiction: () => Jurisdiction;
   readonly clock: Clock;
   readonly randomness: Randomness;
   readonly whole: () => CallContext;
@@ -579,8 +574,9 @@ export const VERSIONS_MAX: 200 = VERSIONS_MAXImpl;
  *  by whom, when and why; the mark of a machine's draft; for one that was suggested, its proposal, the run that
  *  made it, `null` where there is none or the caller may not learn of its project, and how a member took it up,
  *  `null` while none has; whether a leg was left behind, here or in a version it comes from, because its author
- *  might not see it, which is said to everybody alike, since the account may read stronger for it; and the digest by
- *  which a project pins it. */
+ *  might not see it, which is said to everybody alike, since the account may read stronger for it; the digest by
+ *  which a project pins it; and the words of its claim and its sets of reasons for which nobody can conclude on it as
+ *  the call reads it, none where nothing that it is shown stands in the way (rule: words that accuse). */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:7t05mf — Every leg is needed by default; independent sufficiency is claimed set by set
@@ -607,6 +603,7 @@ export type VersionListed = {
   } | null;
   readonly legLeftBehind: boolean;
   readonly digest: Sha256Hex;
+  readonly accuses: readonly { readonly in: "claim" | "reasons"; readonly words: string }[];
 };
 
 /** Takes a question, a position (or `null`) and a limit, and answers its versions, newest first, hidden and rejected
@@ -655,7 +652,8 @@ export type VersionLegless = "version_legless";
  *  what this account is and why it differs, its claim or `null`, the legs it takes from there, their sets of
  *  reasons, why they are grouped otherwise than there, or `null` where they are not, the mark of a machine's draft,
  *  and whether something limited is cited knowingly, not said where it is left out; and writes the version, at
- *  `considering`. It is frozen from then on, and a member who would change it writes another. Each leg comes as it
+ *  `considering`. It is frozen from then on, and a member who would change it writes another. Words that say whether a
+ *  rule was followed are told (`accuses`) and not refused. Each leg comes as it
  *  stands there, a hunch as a hunch, and is judged again as cited now. One on what the question holds as a hunch, or
  *  withdrew as one never cleared, is written as a hunch, a letter stated on it coming off. One taken from the
  *  machine's version becomes this member's, its role with it. What it takes word for word of what a machine drafted
@@ -1113,142 +1111,80 @@ export const statementsBearing: Op<
 /** The lens cannot be read now. */
 export type LensUntold = "lens_untold";
 
-// ---- whether a conclusion is a finding against an office ----
+// ---- what a conclusion's words never say ----
 
-// It is asked of a member who concludes, a question by `concludeQuestion` here or for a project by `conclude` of
-// `slice/project-stances`, wherever a leg of the version bears on what an office had to do or did. The first line that
-// fits any leg answers for the version.
+// A conclusion says what happened and what shows it. No member is asked, as they conclude or at any other time, whether
+// it is a finding against an office, whether a rule applied or whether it was broken. The evidence decides whether a
+// rule was followed, and Civicsmith states what the evidence shows, in a determination (`slice/determinations`); this
+// package holds nothing of it, and says nothing of it. Why something came about, and what came of it, are questions of
+// their own, each with its evidence; what should be done is an action.
 //
-//   a leg, of either role                                    it is asked
-//   on a law, policy or standard, or on an occurrence        yes
-//   on a passage from which the record holds a rule's own    yes
-//     words, a duty or an act of an office
-//     (`OfficeFinder.bearsThere`)
-//   on a question with a conclusion of its own               as the legs that it stands on answer, by this table
-//   on a passage or a question of which it can't be told; on it can't be told: an answer is asked for all the same,
-//     a calculation, a connection, or a published or           and what stands in the way is told as `whole` alone
-//     imported finding, whose grounds aren't read here; one
-//     withheld from the caller
-//   on any other passage                                     no
+// Rule: words that accuse. A conclusion is refused while words that a member adopts or writes in it say that somebody
+// violated, broke or failed to follow a rule, or that they followed one (`accusingUnlessGiven` of
+// `found/rule-questions`), by the words of the team's language; where none are held for it nothing is found. It is so
+// whoever drafted them, and whether they are put as a fact, a denial or a question.
+//
+//   words                                                    judged
+//   the claim of the version concluded on, and the name and  yes
+//     the statement of each of its sets of reasons
+//   what would overturn it                                   yes
+//   what is said beside it in the same act: a project's      yes: nobody can change them afterwards, and a case may
+//     comment, and how the two sides of a conflict differ or   print them
+//     why one is wrong
+//   the question itself, which asks and says nothing         no
+//   a version's description, a note on a leg, a hunch, and   no: they are thinking, and no part of a conclusion
+//     the reason for any other act
+//
+// So whatever of a conclusion a case states is judged here as the case judges it (`words_accuse` of
+// `slice/case-judging`), but that the case is asked once more, over what it quotes itself.
+//
+// Rule: what a conclusion quotes. Words in quotation marks aren't held against the member where they stand in what a leg
+// of the version cites, of either role, as the call reads it: a passage of a document, or a portion of a law, a policy
+// or a standard (`wordsCited` of `slice/question-reading`). A member's own account gives none, since "I saw them break
+// the rule" is a member's word wherever it stands; nor does anything whose words can't be read, or that is withheld from
+// the caller, of which the refusal tells nothing. It is never let pass in doubt: the case would refuse the same words
+// later. Whoever quotes truly cites the passage itself, or leaves the conclusion to somebody who sees it.
+//
+// Rule: nobody is left with a version that can't be concluded on. A version is frozen once written, and writing one is
+// thinking, so it is never refused for its words. But each version tells whoever reads it which of them stand in the way
+// (`VersionListed.accuses`), in the answer of the very act that writes it. Another is then written from it
+// (`writeVersion`, `derivedFrom`) with its legs and other words, by any member who may write one, and concluded on.
 
-/** Words that a leg brings to it, as their source prints them, with the passage they stand in: no passage where they stand
- *  in a table's row or are a member's own; no words where they can't be read, were read by a machine, are kept from the
- *  call, or are too long to stand beside others, so that the passage itself is opened. */
-export type OfficeWords =
-  | { readonly passage: CitedPassage; readonly words: string | null }
-  | { readonly passage: null; readonly words: string };
-/** What the record holds of one leg that bears on an office, for a question what it holds of the legs beneath: the offices
- *  it finds, none twice, among them public bodies, which owe duties as offices do, and bodies of which nobody has said
- *  whether they are public, by which not all is told; what says what one had to do; what says what one did; what bears
- *  on whether the rule applied, such as an amount and its limit; and whether all of it could be told. It says nothing
- *  of what the call may not see. */
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-// canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
-export type OfficeFound = {
-  readonly offices: readonly EntityId[];
-  readonly rule: readonly OfficeWords[];
-  readonly act: readonly OfficeWords[];
-  readonly bears: readonly OfficeWords[];
-  readonly whole: boolean;
-};
-/** What reads the dimensions for it, which this package doesn't depend on. `isOffice` answers whether an
- *  entity may be the office of a finding: an office, or a body that nobody has said is outside government. `bearsThere`
- *  answers at once whether the record holds, from the passage a leg names, a rule's words, a duty or an act of an office
- *  that the call may see, and `null` where that can't be told; `found`, what is held of a leg's target, asked only of one
- *  that is, or may be, such a leg, and never of a question; and `mayBind`, at once and never of a question, whether
- *  what a leg rests on may be what the office named had to do: a rule that binds it on the day of the call, or of
- *  which that is undetermined, or that the record puts in force for it on another day, since the day of the act isn't
- *  told; or an occurrence of a duty that it owes, itself or by who acts for it. It is `false` only where the record
- *  shows otherwise: of a benchmark, of another's duty, of a passage of which it holds such rules and duties alone, and
- *  of a calculation or a connection, which are neither; and never where that can't be told. */
-// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-// canon:hq9mq7 — The obligor is an office or a body: a public body, or a body acting for one
-export type OfficeFinder = {
-  readonly isOffice: (ctx: CallContext, entity: EntityId) => boolean;
-  readonly bearsThere: (ctx: CallContext, target: Extract<LegTarget, { readonly kind: "content" }>) => boolean | null;
-  readonly found: (ctx: CallContext, target: LegTarget) => Promise<OfficeFound>;
-  readonly mayBind: (ctx: CallContext, target: LegTarget, office: EntityId) => boolean;
-};
-/** A finder of offices is already registered. */
-export type OfficeFinderRegistered = "office_finder_registered";
-/** Takes the handle and the finder that the composition root makes, and registers it; there is one. Until it is, of a
- *  leg on a passage nobody can tell whether it is asked, and nothing is found. */
-export const registerOfficeFinder: (citing: Citing, finder: OfficeFinder) => Outcome<true, OfficeFinderRegistered> =
-  registerOfficeFinderImpl;
-
-/** What a member is shown as they are asked: whether it is asked, `null` where that can't be told and an answer is
- *  asked for all the same; the offices found, none twice and in no order of likelihood; each leg that bears on it, in
- *  the version's order, with what was found of it (`OfficeFound`); and whether all of it could be told, `false` where a
- *  leg of the version is withheld from the caller. Civicsmith never says which answer is right. */
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-// canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
+/** Which words of a conclusion accuse: the claim; the name or the statement of a set of reasons; what would overturn it;
+ *  or what is said beside it. */
+export type AccusingIn = "claim" | "reasons" | "falsifier" | "beside";
+/** Words of the conclusion say that somebody broke a rule or followed it (rule: words that accuse). For each such
+ *  stretch, in the order of `AccusingIn`, two facts tell it: `in`, which words they are in, and `words`, themselves. The
+ *  member says what happened instead, or quotes a cited document that says it; whether the rule was followed is
+ *  Civicsmith's own statement, in a determination. A claim is changed by writing another version. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:kg2pxq — That a rule was broken is stated only in a determination, which belongs to Action
+export type WordsAccuse = "words_accuse";
+/** A set of reasons whose legs are all withheld from the caller stands in the way: it is judged too, since a case
+ *  would state it, by those of the version's legs that are withheld, so that a quotation the caller can't check
+ *  doesn't stop them, and nothing they do with a leg they see changes the answer. They are told that something they
+ *  can't see keeps this version from being concluded on, and neither what it is nor why; and only where nothing they
+ *  can see stands in the way. A version they write from this one is without that set, and can be concluded on; or
+ *  somebody who sees all of it writes the other. */
 // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
-export type AgainstOffice = {
-  readonly asked: boolean | null;
-  readonly offices: readonly EntityId[];
-  readonly legs: readonly ({ readonly leg: LegKey } & Omit<OfficeFound, "whole">)[];
-  readonly whole: boolean;
-};
-/** Takes a question and a version of it that is about to be concluded on, for the question itself or for a project, and
- *  answers what the member is asked of an office. It writes nothing. */
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-export const againstOffice: Op<
-  { readonly question: string; readonly version: string },
-  AgainstOffice,
-  ArgumentsMalformed | QuestionUnknown | VersionUnknown,
-  "look"
-> = againstOfficeImpl;
-
-/** What is named as the office is neither an office nor a body that may be a public one (`OfficeFinder.isOffice`); until
- *  there is a finder, an office alone is one. */
-export type NotAnOffice = "not_an_office";
-/** A yes names no leg for what the office had to do, or the member says that what they named didn't apply to what the
- *  office did: nothing says then what the office is measured against. The member names a rule or a duty that did apply,
- *  or concludes what happened, as a fact against no office, and answers no, which is always taken. */
-// canon:wbsmnh — A finding against an office names what the office is measured against
-// canon:9bf6xc — A finding against an office never rests on a rule that didn't apply to what the office did
-export type OfficeDutyUnnamed = "office_duty_unnamed";
-/** A yes names, for what the office had to do, a leg, which a fact tells, on what doesn't bind that office by what the
- *  record holds (`OfficeFinder.mayBind`), such as a policy or a standard that is a benchmark for it, or on a question
- *  with a conclusion of its own whose accepted versions all rest on such things alone. The member takes it out and names what does, answers no, or first records what makes
- *  it bind, as that the office adopted it. */
-// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-// canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
-export type OfficeDutyBenchmark = "office_duty_benchmark";
-/** Why an answer on an office is not taken: none is given where one is asked for; it isn't of its form, facts telling
- *  the `part` at fault, with the `size` and `bound` of a text too long; a leg named, which a fact tells, is none of the
- *  version's that the caller sees; the office is none; no rule or duty that applied is named; or
- *  one named doesn't bind the office. A no is taken whatever the version cites. A member may answer where nothing is
- *  asked, and may name an office that wasn't found. */
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-export type OfficeAnswerRefused =
-  OfficeAnswerMissing | OfficeAnswerMalformed | LegUnknown | NotAnOffice | OfficeDutyUnnamed | OfficeDutyBenchmark;
-/** Takes the handle, the call's context, a question, a version of it and what the member answered, `null` for nothing,
- *  and returns the answer as it is to be kept, with what each leg it names rests on; or refuses. It waits for nothing.
- *  It is for `slice/project-stances`, which keeps the answer with a project's conclusion, and for `slice/case-checks`,
- *  which asks again as a case is composed whether an answer kept would be taken as the record stands then. */
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-export const judgeOfficeAnswer: (
+export type ReasonsWithheld = "reasons_withheld";
+/** What a package that concludes a version by its own act has a member say with it: what would overturn it, `null` where
+ *  nothing is stated; and every other text of the same act. */
+export type ConclusionWords = { readonly falsifier: string | null; readonly beside: readonly string[] };
+/** Takes the handle, the call's context, a question, a version of it that is about to be concluded on, and what the
+ *  member says with it; and returns whether these words, and the version's, may stand in a conclusion, or refuses. It
+ *  waits for nothing and writes nothing. It is for `slice/project-stances`, which keeps a project's conclusion; what
+ *  concludes here, `concludeFor` among it, asks it by itself. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+export const judgeConclusionWords: (
   citing: Citing,
   ctx: CallContext,
   question: Id<string>,
   version: string,
-  given: unknown,
-) => Outcome<
-  { readonly answer: OfficeAnswer | null; readonly restsOn: readonly LegTarget[] },
-  QuestionUnknown | VersionUnknown | OfficeAnswerRefused,
-  OffendingItems
-> = judgeOfficeAnswerImpl;
-/** Takes the handle, the call's context, a question and a version of it, and returns whether it is asked, as
- *  `AgainstOffice.asked` tells it: for a package that states a conclusion made before anybody was asked (`not_asked` of
- *  `slice/basis`). It waits for nothing. */
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-export const officeAsked: (
-  citing: Citing,
-  ctx: CallContext,
-  question: Id<string>,
-  version: string,
-) => Outcome<boolean | null, QuestionUnknown | VersionUnknown> = officeAskedImpl;
+  said: ConclusionWords,
+) => Outcome<true, QuestionUnknown | VersionUnknown | WordsAccuse | ReasonsWithheld, OffendingItems> =
+  judgeConclusionWordsImpl;
 
 // ---- concluding outside any project ----
 
@@ -1264,16 +1200,17 @@ export type ClaimMissing = "claim_missing";
 export type ConcludedElsewhere = "concluded_elsewhere";
 
 /** Takes a question, how the member saw it, the version concluded on, what would overturn it, stated or said to be
- *  absent, the mark of a machine's draft of that, whether it is a finding against an office, in the member's own words,
- *  or `null` where that isn't asked (`againstOffice`), the persons they mean to name, and whether something limited is
+ *  absent, the mark of a machine's draft of that, the persons they mean to name, and whether something limited is
  *  cited knowingly, neither of these two said where it is left out; and concludes the question outside any project, adopting that
  *  version's claim word for word. A version the member wrote themselves is accepted by the same act, its legs judged
  *  again as cited now. No strength, bar, hunch or project stands in the way: what is enough depends on what is to be
  *  done with it. Only a version that has as evidence what the question holds as a hunch is refused
- *  (`hunch_uncleared`), accepted before or not. It moves no project's stance, and no project's conclusion moves it.
- *  It never reverts by itself. A question nobody had asked is asked by the member who concludes it, who is warned of
- *  the persons it names as `takeUpQuestion` of `slice/inquiry` does; of any other question it warns of nobody. Rung:
- *  reasoned; no machine concludes. */
+ *  (`hunch_uncleared`), accepted before or not, and one with words that accuse (`words_accuse`, `reasons_withheld`). The
+ *  conclusion is answered with whether anything for it counts (`OwnConclusion.support`), since a finding with nothing
+ *  that does can't stand in a case. It moves no project's stance, and no project's conclusion moves it. It never reverts by itself. A question nobody had asked is asked by the member who concludes it, who is warned of
+ *  the persons it names as `takeUpQuestion` of `slice/inquiry` does; of any other question it warns of nobody.
+ *  `againstOffice` is asked of nobody, read by nobody and kept nowhere: it may be left out, and goes once nothing sends
+ *  it. Rung: reasoned; no machine concludes. */
 // canon:pz65rc — Concluding
 // canon:sda1e6 — A project's conclusion is written on the project; a question outside any project carries its own
 // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
@@ -1281,7 +1218,9 @@ export type ConcludedElsewhere = "concluded_elsewhere";
 // canon:dj84ef — A conclusion's falsifier is accounted for: stated, or its absence stated
 // canon:5b31a1 — Concluding with no falsifier is refused unless the member explicitly says there is none
 // canon:zfq540 — Claim and conclusion are never distinguished by how much evidence there is
-// canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
+// canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+// canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
 // canon:frcdtw — A conclusion never reverts by itself; reopening is a member's act with a name and a date
 // canon:30aymh — The bar is never a gate on strength, a leg or concluding; it refuses mechanically at publication and an outward act
 export const concludeQuestion: Op<
@@ -1291,7 +1230,7 @@ export const concludeQuestion: Op<
     readonly version: string;
     readonly falsifier: { readonly stated: string } | { readonly none: true };
     readonly drafted: DraftMark | null;
-    readonly againstOffice: OfficeAnswer | null;
+    readonly againstOffice?: unknown;
     readonly acknowledged?: readonly string[];
     readonly limited?: boolean;
   },
@@ -1311,7 +1250,8 @@ export const concludeQuestion: Op<
   | PersonUnacknowledged
   | FalsifierUnaccounted
   | FalsifierMalformed
-  | OfficeAnswerRefused
+  | WordsAccuse
+  | ReasonsWithheld
   | TextMalformed,
   "authored"
 > = concludeQuestionImpl;
@@ -1634,9 +1574,10 @@ export const openFor: (
   OffendingItems
 > = openForImpl;
 /** Takes a package's hold, its open transaction, the context of a member's own act, a question it opened to conclude
- *  itself, and what `concludeQuestion` is given; and concludes it as that act does, so that what the package records of
- *  the conclusion lands with it, answering the conclusion and how the question now stands. What the member answered of an
- *  office is as due here as there: the package asks them (`againstOffice`). */
+ *  itself, what `concludeQuestion` is given, and `beside`, every text the member says of the conclusion that the package
+ *  keeps itself; and concludes it as that act does, so that what the package records of the conclusion lands with it,
+ *  answering the conclusion and how the question now stands. Those texts are judged as the conclusion's own
+ *  (`words_accuse`), and kept nowhere here. */
 // canon:vg3drg — A contradiction inquiry is resolved by the question's own conclusion, never by one project's stance
 // canon:qwvnyq — Resolving is a member's attributed act, never silent, and never deletes or edits either side
 export const concludeFor: (
@@ -1649,7 +1590,7 @@ export const concludeFor: (
     readonly version: string;
     readonly falsifier: { readonly stated: string } | { readonly none: true };
     readonly drafted: DraftMark | null;
-    readonly againstOffice: OfficeAnswer | null;
+    readonly beside: readonly string[];
     readonly acknowledged?: readonly string[];
     readonly limited?: boolean;
   },
@@ -1670,7 +1611,8 @@ export const concludeFor: (
   | PersonUnacknowledged
   | FalsifierUnaccounted
   | FalsifierMalformed
-  | OfficeAnswerRefused
+  | WordsAccuse
+  | ReasonsWithheld
   | QuestionOver
   | TextMalformed
   | NotASession

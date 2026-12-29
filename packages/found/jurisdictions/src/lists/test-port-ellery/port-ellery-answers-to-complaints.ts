@@ -26,6 +26,7 @@ export const answersToComplaints: ListData = {
     stood: { from: "2019-05-01", to: "2027-12-31" },
     basis: "TEST",
   },
+  part: null,
   laws: [],
   questions: [
     {

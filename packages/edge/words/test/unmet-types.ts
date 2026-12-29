@@ -1034,6 +1034,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ResponseMissing",
       "Restricted",
       "RestrictionCited",
+      "RestrictionCovers",
       "RestrictionHeld",
       "RestrictionNotAllowed",
       "RowsExpunged",
@@ -1041,6 +1042,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "TransitionUnauthored",
       "VersionLive",
       "VersionUnknown",
+      "Widened",
     ],
   },
   "kernel/scheduler": {
@@ -1165,6 +1167,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/ai-use": {
     between_packages: ["CallMade", "HoldAbsent", "NotAnswered", "NotThisAccounts", "ProviderTrouble", "QuestionHidden"],
   },
+  "slice/assistant": {
+    starting: ["ProposalsCitedRegistered", "RegistrationRefused"],
+    // An AI is told it in place of its tool's answer.
+    between_programs: ["GateCode"],
+    names: ["AssistantConsumer"],
+  },
   "slice/answer-check": {
     between_packages: ["AnswerUnreadable"],
     shape: ["AnswerSentence", "RunResult", "SentenceRests"],
@@ -1190,6 +1198,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "RegroupUnattributed",
       "RowMalformed",
       "RowOrphaned",
+      "Support",
       "VersionOriginRefused",
       "VersionUndescribed",
     ],
@@ -1214,7 +1223,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-checks": {
     starting: ["DeterminationsRegistered", "OutwardActsRegistered", "RegistrationRefused"],
-    between_packages: ["FindingStatedAs"],
+    between_packages: ["CarriedInCase", "DeterminationsForCases", "FindingStatedAs", "StatedInCase"],
   },
   "slice/case-document": {
     between_packages: ["CaseFormatUnknown", "CaseMalformed", "CaseMethodUnknown", "CasePageDiffers", "CaseTooLarge"],
@@ -1263,7 +1272,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused", "SlotFilled"],
   },
   "slice/citing": {
-    starting: ["OfficeFinderRegistered", "OpenerBound", "RegistrationRefused"],
+    starting: ["OpenerBound", "RegistrationRefused"],
   },
   "slice/content": {
     starting: [
@@ -1474,11 +1483,13 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused"],
     names: ["NormAnswersConsumer"],
     between_packages: ["NoNormStatement", "NormAnswersChanged", "NormNotInForce"],
+    // What a question takes: the form is drawn by it, in the words of whoever draws it.
+    shape: ["QuestionForm"],
   },
   "slice/determinations": {
     starting: ["EffectsRegistered", "RegistrationRefused"],
     names: ["DeterminationsConsumer"],
-    between_packages: ["BreachStands", "DeterminationsChanged", "EffectsOfBreach"],
+    between_packages: ["BreachStands", "DeterminationsChanged", "EffectsOfBreach", "NoStatement"],
   },
   "slice/success-records": {
     starting: ["RegistrationRefused", "SlotFilled"],
@@ -1609,6 +1620,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["CalculationStale", "EngineCell", "EvaluationSettings", "InputDocuments"],
     starting: ["RegistrationRefused"],
   },
+  "substrate/analysis-proposals": {
+    starting: ["RegistrationRefused"],
+  },
   "substrate/calendar": {
     starting: ["RegistrationRefused", "SlotClosed"],
     between_packages: ["DueAsk", "InForce", "LateStageCase", "MeetingSight", "StageChanged"],
@@ -1663,11 +1677,14 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
     between_packages: ["ObligationChanged", "SightNotWhole"],
   },
-  "substrate/organisations": {
-    starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
+  "substrate/organisation-forms": {
     between_packages: ["ExpungedDespiteHold", "LineExpunged", "SignatoriesUnread"],
     names: ["CandidateNamed"],
-    shape: ["BoundAsked", "proceedingLinks"],
+    shape: ["BoundAsked"],
+  },
+  "substrate/organisations": {
+    starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
+    shape: ["proceedingLinks"],
   },
   "substrate/patterns": {
     starting: ["RegistrationRefused"],

@@ -101,6 +101,7 @@ import type {
   DraftPublished,
   DraftUnknown,
   EntryKey,
+  RuleChosen,
 } from "@civicsmith/slice-case-drafts";
 import type {
   Attestation,
@@ -336,26 +337,34 @@ export type RuleEvidence = {
   readonly findings: readonly QuestionId[];
   readonly rows: readonly PieceNamed[];
 };
-/** Answers at once, in the sight of the context given, of a project, a case and the findings its draft names, every
- *  document that an outcome could be worked out from in it, before anything is asked of whether it may go, each document
- *  once: of each live determination that rests on one of those findings, or that an outcome carried to the case names as
- *  the breach or as what cured it. For each rule that has a list these are what was laid or looked through and counts,
+/** Answers at once, in the sight of the context given, of a project, a case, the findings its draft names and the rules
+ *  that its owners put into it, every document that an outcome could be worked out from in it, before anything is asked
+ *  of whether it may go, each document once: of those rules alone whose determination is live and rests on one of those
+ *  findings, or is named by an outcome carried to the case as the breach or as what cured it. For each that has a list
+ *  these are what was laid or looked through and counts,
  *  what was left out on a member's word alone, what gives a day of the act or of a document, and what holds the rule's
  *  words; for a rule without a list, none. What that context may not see it leaves out and doesn't say; `null` is where
  *  something can't be told.
  *
  *  `reachOf` asks it twice, as it reads every leg twice: with the call's own context, and with the record's
- *  (`whole` of `CaseEvidenceStart`), which must be answered as one that may see everything. */
+ *  (`whole` of `CaseEvidenceStart`), which must be answered as one that may see everything. `within` is then the context of
+ *  the call that asks, by which alone what that call worked out is found again: it narrows and tells nothing. */
 export type RuleEvidenceReader = (
   ctx: CallContext,
   project: Id<string>,
-  of: { readonly case: Id<"CASE"> | null; readonly findings: readonly QuestionId[] },
+  of: {
+    readonly case: Id<"CASE"> | null;
+    readonly findings: readonly QuestionId[];
+    readonly rules: readonly RuleChosen[];
+  },
+  within?: CallContext,
 ) => readonly RuleEvidence[] | null;
 /** A reader is already registered. */
 export type RuleEvidenceRegistered = "rule_evidence_registered";
 /** Takes the handle and the reader, and registers it; there is one. `slice/case-checks` hands on what
  *  `slice/success-records` gives it (`registerDeterminations`). While none is registered, determinations bring nothing in
- *  and nothing is said to be unread, since no case states an outcome yet. Where the reader answers `null`, the part
+ *  and nothing is said to be unread, and no case is composed (`registerDeterminations` of `slice/case-checks`, which fills
+ *  both). Where the reader answers `null`, the part
  *  `determinations` of what a case reaches is unread. A document that it gives for the record and not for the call makes
  *  `CaseReach.withheld` so, but for one left out of what is reached (`ReachAsked.rules`). */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -366,7 +375,9 @@ export const registerRuleEvidence: (
 
 /** What a case is reached from: the draft, and its findings, each with its entry in the draft, its role and its
  *  version: `null` for the one the project stands on, as a draft's own are asked, or the one a prepared case pins,
- *  whatever the draft says by now. `rules`, what its determinations bring: `these`, as whoever composes the case found it;
+ *  whatever the draft says by now. `chosen`, the rules that the owners put into the case, as the draft or a prepared case
+ *  has them, by which `RuleEvidenceReader` is asked: nobody is asked to look through a paper of any other. `rules`, what
+ *  its determinations bring: `these`, as whoever composes the case found it;
  *  or all that they could bring, read here, `allBut` the documents held back from every rule. A document held back that
  *  nothing else brings is then in no part of the answer, `withheld` included, and no day is kept for it.
  *
@@ -374,9 +385,10 @@ export const registerRuleEvidence: (
  *  but these, as every act of this package does: so nobody is asked, told or shown anything of one, not even that
  *  something is out of their sight. `allBut` reads them too, since whoever composes must hold each back, and with it the
  *  outcome that needs it, or would read otherwise without it (`cannotCarry`). */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 // canon:cva6z9 — Publishing pins versions; a finding changed after publication becomes a new version
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
 export type ReachAsked = DraftHere & {
   readonly findings: readonly {
     readonly question: QuestionId;
@@ -384,6 +396,7 @@ export type ReachAsked = DraftHere & {
     readonly role: FindingRole;
     readonly version: string | null;
   }[];
+  readonly chosen: readonly RuleChosen[];
   readonly rules?: { readonly these: readonly RuleEvidence[] } | { readonly allBut: readonly Id<string>[] };
 };
 
@@ -455,7 +468,7 @@ export type CaseReach = {
  *  that; of one removed since, nothing. It waits for the project's stances and each chain, and for no outside service.
  *  A finding that the project concludes no longer is in it, without a version. A leg on a connection, or an occurrence,
  *  that the record gives no more brings no document in, and isn't unread: whoever states the leg says so. What
- *  determinations bring is asked of the findings that still have a version, and of the case. */
+ *  determinations bring is asked of the findings that still have a version, of the chosen rules, and of the case. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:enk06k — Only a concluded finding may be a member of a case
@@ -522,11 +535,13 @@ export const connectionBehind: (
 // What a case says of a document is worked out here alone, and stated above as given.
 
 /** What a case could not show of a document's capture: a timestamp, or an archive's copy, the second only of a document
- *  that came from an address. Either one lacking is enough for the case to mark the document "self-attested only". It
+ *  that came from an address, or was cut from an archive file that did, whose copy is then the one asked for
+ *  (`cutFromServed`). Either one lacking is enough for the case to mark the document "self-attested only". It
  *  is one of which none is held, or none that this case could show, and which of the two is never said: that a
  *  timestamp may not be shown would tell that somebody gave the document. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 export type Lacking = "timestamp" | "archive_save";
 
 /** What an owner may leave out of a case with an unnamed source, of one document: its timestamps dated on a day such
@@ -567,9 +582,13 @@ export type SourceHere = Omit<Attribution, "sources"> & {
  *  states; each signed account of the capture, whose, and whether the case shows it; what is lacking; what a case says
  *  of an earlier timestamp than it shows where the source is withheld, else `null`; whether a timestamp waits for a day
  *  to end, and when it is due, `null` for none owed; whether an archive's copy is lacking that nobody had asked for,
- *  which `readyEvidence` doesn't ask for; and when it was last asked for again for this draft, `null` for never. */
+ *  which `readyEvidence` doesn't ask for; when it was last asked for again for this draft, `null` for never; and whether
+ *  the document, which came from no address itself, was cut from an archive file that did (`cutFromServed`): an archive's
+ *  copy is then that file's, shown and lacking for the document as it is for the file. A timestamp is always over the
+ *  fingerprint the case states of the document, and one held over the file it was cut from alone isn't shown. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 export type ConfirmedHere = {
   readonly shown: readonly (Attestation | AttestationByDay)[];
   readonly accounts: readonly {
@@ -585,10 +604,11 @@ export type ConfirmedHere = {
   readonly due: Instant | null;
   readonly archiveUnasked: boolean;
   readonly askedAgain: Instant | null;
+  readonly cutFromServed: boolean;
 };
 
 /** What is covered in a document for this case: who last looked through it as it stands, `null` for nobody;
- *  whether its own address, or an archive's copy of it, still shows the whole
+ *  whether its own address, that of an archive file it was cut from, or an archive's copy of either, still shows the whole
  *  to anyone; and whether an edition already published states its own fingerprint unsealed. The copy itself is in how
  *  it travels. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
@@ -695,10 +715,11 @@ export const materialOf: (
  *  made of it (`no_copy`); its source is withheld and nothing shows it genuine (`source_unconfirmed`); or it is gone, or
  *  out of the call's sight (`not_told`).
  *
- *  A case that states no outcome never says why, and neither does anything a member is shown who may not see the
- *  document: they are told that none is stated, and no more. So `not_told` is told to nobody. Each other is told to the
- *  members who may see it, as every call is that gets one of them here. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+ *  A case that states no outcome tells of these no more than the kind of reason, that the team holds something it can't
+ *  publish, and neither does anything a member is shown who may not see the document. So `not_told` is told to nobody.
+ *  Each other is told to the members who may see it, as every call is that gets one of them here. */
+// canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type CannotCarry = "limited_to_projects" | "not_in_use" | "no_copy" | "source_unconfirmed" | "not_told";
 /** Takes a document as a case may tell it and returns why an outcome can't be stated by it, or `null` where it can, or
  *  could once what is wanted of it is done, or what is passing has passed: one whose copy is being made, that nobody
@@ -991,6 +1012,11 @@ export const READY_AT_ONCE: 10 = READY_AT_ONCEImpl;
  *  shown, and is lacking here like one never asked for. It is later than that one, and shows that the team had the file
  *  by then. A member's signed account is shown of such a document only where it is over that fingerprint too.
  *
+ *  For a file cut from an archive it asks, beside the file's own, for what each archive it was cut from still lacks of
+ *  its own and the caller may see: a timestamp, and a public archive's copy where that had been asked for
+ *  (`retryAttestations` of `intake/attestations`). Of what came of that, `lacking` tells the archive's copy alone; and
+ *  none is asked on a day whose hours the case may not tell, nor where the file's source is withheld.
+ *
  *  A service that fails refuses nothing: a document that stays without is acknowledged (`acknowledgeForCase` of
  *  `slice/case-checks`). Admitted to a session of a member who has joined the project and holds contribute. Rung:
  *  reversible; its effect is outside the team. */
@@ -999,6 +1025,7 @@ export const READY_AT_ONCE: 10 = READY_AT_ONCEImpl;
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
+// canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export const readyEvidence: Op<
   DraftNamed & { readonly after: string | null },

@@ -4,8 +4,9 @@
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
-import { type DeterminationHeld, determinationOf } from "@civicsmith/slice-determinations";
+import { heldSeen } from "./once.ts";
 import type { Carried } from "./outcomes.ts";
+import { showedBy } from "./showed.ts";
 import type { State } from "./state.ts";
 
 /** One note for each letter, by its id, with the last day. */
@@ -17,20 +18,20 @@ function oneEach(notes: readonly RemovedNote[]): readonly RemovedNote[] {
   }
   return [...last.values()].sort((one, other) => (one.document < other.document ? -1 : 1));
 }
-type Judged = { readonly [K in "norm" | "portion"]: DeterminationHeld["norms"][number][K] | null };
-/** What the call is told went of when the act of a determination was and of what its norms rest on; of the one norm
- *  named, where one is. */
+type Judged = { readonly norm: string | null; readonly portion: string | null };
+/** What the call is told went of when the act of a determination was and of what those of its norms rest on that are
+ *  named. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function removedUnder(
-  { given: { determinations } }: State,
+  state: State,
   ctx: CallContext,
   id: string,
-  of: Judged | null = null,
+  of: readonly Judged[],
 ): readonly RemovedNote[] {
-  const held = determinationOf(determinations, ctx, id);
-  if (!held.ok) return [];
-  const { act, norms } = held.value;
-  const asked = norms.filter(({ norm, portion }) => of === null || (norm === of.norm && portion === of.portion));
+  const held = heldSeen(state, ctx, id);
+  if (held === null) return [];
+  const { act, norms } = held;
+  const asked = norms.filter(({ norm, portion }) => of.some((one) => norm === one.norm && portion === one.portion));
   return oneEach([
     ...act.removed,
     ...asked.flatMap(({ inForce, binds, rows }) => [
@@ -43,15 +44,12 @@ export function removedUnder(
 /** The same of an outcome: of the breach whose harm was put right, or that was cured, and of what cured it. A success
  *  rests on what shows it, and on no norm. */
 // canon:tnxf4b — The removal of cited material is never silent
-export function removedBeneath(state: State, ctx: CallContext, { of }: Carried): readonly RemovedNote[] {
+export function removedBeneath(state: State, ctx: CallContext, one: Carried): readonly RemovedNote[] {
   const { effects } = state.given;
-  if (of.kind === "success") return [];
-  if (of.kind === "addressed") {
-    const part = consequenceOf(effects, ctx, of.id);
-    return part.ok ? removedUnder(state, ctx, part.value.determination, part.value) : [];
-  }
-  const cure = cureOf(effects, ctx, of.id);
-  if (!cure.ok) return [];
-  const { breach, by } = cure.value;
-  return oneEach([breach, by].flatMap((id) => removedUnder(state, ctx, id, cure.value)));
+  const { kind, id } = one.of;
+  if (kind === "success") return [];
+  const its = kind === "addressed" ? consequenceOf(effects, ctx, id) : cureOf(effects, ctx, id);
+  if (!its.ok) return [];
+  const { breach, cured } = showedBy(state, one);
+  return oneEach([...breach, ...cured].flatMap((by) => removedUnder(state, ctx, by, [its.value])));
 }

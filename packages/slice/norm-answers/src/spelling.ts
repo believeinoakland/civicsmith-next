@@ -7,6 +7,7 @@ import type { NormId } from "@civicsmith/substrate-norms";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
 import { type EventId, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { onceHeld } from "./once.ts";
 import type { State } from "./state.ts";
 import { PAIR } from "./tables.ts";
 import { orNullText } from "./values.ts";
@@ -14,8 +15,10 @@ import { orNullText } from "./values.ts";
 /** An event is the one its owner reads for the id today, since events are merged; an id it doesn't read is itself. It is
  *  asked for what is so, never for what a call may see. */
 export function eventNow(state: State, event: string): EventId {
-  const read = eventOf(state.given.time, state.given.whole(), event);
-  return read.ok ? read.value.id : (event as EventId);
+  return onceHeld(state, `event ${event}`, () => {
+    const read = eventOf(state.given.time, state.given.whole(), event);
+    return read.ok ? read.value.id : (event as EventId);
+  });
 }
 /** An office is the one the record reads in a corrected one's place. */
 export const officeNow = (state: State, office: string): EntityId =>
@@ -50,7 +53,9 @@ export const pairsOfAct = (state: State, project: string, event: string): readon
     .filter((one) => eventNow(state, one.event) === event);
 /** The spellings under which something is held for a pair: its own, and those of events and offices read as its own
  *  since. What was laid for either counts for the one. */
-export const spellingsOf = (state: State, { pair, project, event, office, norm, portion }: Pair): readonly string[] => [
+export const spellingsOf = (state: State, of: Pair): readonly string[] =>
+  onceHeld(state, `spellings ${of.pair}`, () => spelled(state, of));
+const spelled = (state: State, { pair, project, event, office, norm, portion }: Pair): readonly string[] => [
   ...new Set([
     pair,
     ...state

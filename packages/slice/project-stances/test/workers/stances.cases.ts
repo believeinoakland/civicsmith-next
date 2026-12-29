@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
-import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
 import { transact } from "@civicsmith/kernel-store";
-import { armCiting, handBack, moveVersion, openFor, writeVersion } from "@civicsmith/slice-citing";
-import { readQuestion } from "@civicsmith/slice-question-reading";
+import { armCiting, handBack, moveVersion, openFor, readVersion, writeVersion } from "@civicsmith/slice-citing";
+import { readQuestion, strengthOf } from "@civicsmith/slice-question-reading";
 import { REEVALUATION_PACKAGE } from "@civicsmith/slice-reevaluation";
 import { testify } from "@civicsmith/substrate-entities";
 import { deriveThrough } from "@civicsmith/substrate-ties";
@@ -19,7 +18,6 @@ import {
   conclude,
   declareBar,
   drawOn,
-  expungeStanceWords,
   importReader,
   lookedAgain,
   readingOf,
@@ -45,7 +43,7 @@ import {
   restingOnLimited,
   wrote,
 } from "./support.ts";
-import { aboveOf, joiningOf, stancesOf, world } from "./world.ts";
+import { aboveOf, stancesOf, world } from "./world.ts";
 
 const reason = "We go on with the lease first.";
 
@@ -278,6 +276,15 @@ export const Cases = casesObject({
     const { axes } = await w.done("bo", readStance, { ...on(its), ...PAGE });
     const [why] = axes?.connection.legs ?? [];
     assert.deepEqual([axes?.connection.setBy, why?.leg, why?.state], [null, leg, "inert"]);
+    // canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+    // It is told as the project concludes, which it still may, and at each reading after.
+    const anew = await w.done("ann", conclude, concluding(its, await last(w, its)));
+    assert.deepEqual(anew.support, { state: "none_counts", legs: [leg] });
+    assert.deepEqual((await w.done("bo", readStance, { ...on(its), ...PAGE })).reading.support, anew.support);
+    assert.equal(
+      (await w.done("ann", strengthOf, { question: its, version: "first", asPublished: false })).support.state,
+      "counts",
+    );
 
     // A version without the leg leaves it counting for nothing, and ends what was applied to the claim of the other.
     const { document } = await bring(w, "Another paper altogether.");
@@ -293,54 +300,31 @@ export const Cases = casesObject({
     assert.equal(await code({ effect: null }), "accepted");
   },
 
-  // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
-  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  // canon:ghfdbc — Whether a conclusion is a finding against an office is asked as it is written
-  // canon:d5kpaf — An expunging leaves a tombstone, never the content
-  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
-  "whether a conclusion is against an office is answered with it, told to who sees its legs, and never lost to a no":
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+  // canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked
+  "a project's conclusion never says whether a rule was followed, and its member's version isn't accepted by one that does":
     async (state, env) => {
       const w = world(state, env);
-      const { question: its, leg: open } = await question(w);
-      const { document, leg } = await restingOnLimited(w, its);
-      const office = await entity(w, "office", "The Port Board");
+      const { question: its } = await question(w);
+      const { seen, basis } = await w.done("ann", readQuestion, { question: its });
+      await w.done("ann", writeVersion, {
+        ...{ question: its, seen, derivedFrom: null, name: "mine", description: "as I read it", claim: CLAIM },
+        ...{ legs: basis.legs.map(({ leg }) => leg), grounds: [], regroupedWhy: null, drafted: null },
+      });
       const { stance } = await w.done("ann", drawOn, on(its));
-      const ask = async (againstOffice: unknown, was: string) =>
-        w.refused("ann", conclude, concluding(its, was, { againstOffice: againstOffice as never }));
-      assert.equal(await ask(null, stance.act), "office_answer_missing");
-      const yes = {
-        ...{ against: true, office, duty: [open], applied: true, did: [open], action: "Put the lease to a vote." },
-        ...{ cause: { says: "Mrs Vole signed for them all.", legs: [] }, effect: null },
-      } as const;
-      assert.match(await ask({ ...yes, did: [leg] }, stance.act), /^leg_unknown/, "it is no leg of this version");
-      const first = await w.done("ann", conclude, concluding(its, stance.act, { againstOffice: yes as never }));
-      const { act } = first.stance;
-      const said = (words: string) => ({ act, drafted: null, words, gone: null });
-      const cause = { says: said(yes.cause.says), legs: [] };
-      const kept = { ...yes, cause, action: said(yes.action) };
-      assert.deepEqual(first.stance.conclusion?.againstOffice, kept);
-      const read = async (who: string) => (await w.done(who, readStance, { ...on(its), ...PAGE })).stance.conclusion;
-      assert.deepEqual((await read("bo"))?.againstOffice, kept);
-
-      const joining = joiningOf(w);
-      const ann = await w.as("ann");
-      value(await expungeStanceWords(joining, ann, TIPS, [act], { ground: "confidential" }, "She asked us."));
-      const gone = { act, drafted: null, words: null, gone: "expunged" };
-      const without = { ...yes, cause: { ...cause, says: gone }, action: gone };
-      assert.deepEqual((await read("ann"))?.againstOffice, without, "it is a yes still, whose words are gone");
-      assert.deepEqual(w.keeps(RECORD_PACKAGE as never, "Mrs Vole"), []);
-
-      const named = { ...yes, did: [leg], cause: null } as never;
-      const second = { version: "second", limited: true, againstOffice: named };
-      await w.done("ann", conclude, concluding(its, act, second));
-      const answers = [(await read("ann"))?.againstOffice, (await read("bo"))?.againstOffice];
-      assert.deepEqual([typeof answers[0], answers[1]], ["object", "withheld"]);
-      aboveOf(w).opened.set(TIPS, "public");
-      const { items } = thinkingOf(stancesOf(w), TIPS, [], null, 50);
-      const opened = items.flatMap((one) => ("did" in one && one.did === "concluded" ? [one.againstOffice] : []));
-      assert.deepEqual(opened, [without, "withheld"]);
-      assert.equal(JSON.stringify(items).includes(document), false);
+      const { againstOffice: _, ...asked } = concluding(its, stance.act, { version: "mine" });
+      const refused = (more: object) => w.refused("ann", conclude, { ...asked, ...more });
+      const words = "The Board broke the law.";
+      assert.equal(await refused({ comment: { words, drafted: null } }), "words_accuse");
+      assert.equal(await refused({ falsifier: { stated: words } }), "words_accuse");
+      const { state: stands } = await w.done("ann", readVersion, { question: its, version: "mine" });
+      assert.equal(stands, "considering");
+      // An answer on an office, which nobody is asked for any more, is taken and kept nowhere.
+      const { stance: made } = await w.done("ann", conclude, asked);
+      const again = { ...asked, was: made.act, againstOffice: { against: true, office: "ENT-1" } };
+      const { stance: anew } = await w.done("ann", conclude, again);
+      const kept = ({ conclusion }: typeof made) => ({ ...conclusion, act: null, at: null });
+      assert.deepEqual(kept(anew), kept(made));
     },
 
   "a statement applied to a leg that a colleague may not see is told of nowhere, but that something is withheld":

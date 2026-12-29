@@ -1014,7 +1014,7 @@ export const editionsNaming: (
  *  `heldDocuments` of `intake/review`, gives what this returns to `registerRestingReader` of `intake/withholding`, and
  *  names this package among that one's `WithholdingStart.resting`. Internal: of which document an entry's fingerprint
  *  is, no reader is told. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const casesResting: (publication: Publication, captures: CaptureReader) => RestingReader = casesRestingImpl;
 
 /** A document or observation that a finding rests on in the newest edition of a case, or that an outcome stated on it was

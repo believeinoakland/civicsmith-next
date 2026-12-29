@@ -7,6 +7,7 @@ import type { ActionId } from "@civicsmith/slice-action";
 import type * as C from "../contract.ts";
 import { type ArgsOf, ESCALATION_PAGE_MAX, look, type RunOf } from "./declare.ts";
 import { type Did, STAGES } from "./effects.ts";
+import { endingTold } from "./exit.ts";
 import { actionSeen, escalationSeen, readerOf, type Seen, seenIn, whyOf } from "./eyes.ts";
 import { type FactKept, factsSeen } from "./facts.ts";
 import { breachSeen } from "./opening.ts";
@@ -31,7 +32,7 @@ export const PARSE = {
 // canon:3vfby0 — The proposal is computed from the record at the time of reading
 export const readEscalation: typeof C.readEscalation = look("read_escalation", PARSE.read, {
   purpose:
-    "Reads one escalation whole: the stage it stands at and the stages it may go to next, the actions attached with their dates, how the office's responses were judged, and what ending it asks. `removed` names a document from which something was removed that bore on the act's day, on whether a broken rule was in force or binds the office, or on what was done, and the day: say so, and that the answer is what is left. An edge's own `removed` names one that was read of the event a date goes by: say so too.",
+    "Reads one escalation whole: the stage it stands at and the stages it may go to next, the actions attached with their dates, how the office's responses were judged, and what ending it asks. `pursues` names the rules it is about, and `exit` says of each how it reads now and what settles it: a cure, whose `by` tells a later act that followed the rule from the act itself undone, so never tell the one as the other; or that the evidence now shows no breach, which is never something put right. An outcome speaks of the `part` of the rule that is named beside it, or of all of it where that is null: never tell one without its part and what wasn't looked at. `breach` as `none_shown` says that no rule reads as not followed now, and not that there was no breach. Say of nothing withheld what it may be. `removed` names a document from which something was removed that bore on the act's day, on whether such a rule was in force or binds the office, or on what was done, and the day: say so, and that the answer is what is left. An edge's own `removed` names one that was read of the event a date goes by: say so too.",
   args: shapes.record("Which escalation.", { escalation: shapes.text("The escalation's id.") }),
 });
 export const runRead: RunOf<typeof C.readEscalation> = async (state, ctx, { escalation }) => {
@@ -48,7 +49,7 @@ const place = {
 
 export const escalations: typeof C.escalations = look("escalations", PARSE.list, {
   purpose:
-    "Lists the escalations, newest first: each presses an office, stage by stage, over a rule that a determination found it broke.",
+    "Lists the escalations, newest first: each presses an office, stage by stage, over a rule that the evidence showed it did not follow. `breach` as `none_shown` says that no rule reads as not followed now, and not that there was no breach. `ended` as `no_breach` names no part of a rule: read the escalation before you say what the evidence shows, and never tell that without the part it speaks of and what wasn't looked at.",
   args: shapes.record("What to list by, each null for any, and which page.", {
     project: shapes.orNull(shapes.text("A project's id.")),
     determination: shapes.orNull(shapes.text("A determination's id; every escalation of the same breach is listed.")),
@@ -98,7 +99,7 @@ export const runEscalations: RunOf<typeof C.escalations> = async (state, ctx, { 
 /** The escalations of a line, for the packages above. */
 // canon:e7erc9 — The plan never moves an escalation
 export const escalationsOf: typeof C.escalationsOf = (handle, ctx, determination) => {
-  const state = State.of(handle);
+  const state = State.of(handle).during(ctx);
   const breach = breachSeen(state, ctx, determination);
   const all = Number.MAX_SAFE_INTEGER;
   const rows = breach === null ? [] : escalationRows(state, { line: breach.first, project: null }, all, all);
@@ -147,13 +148,15 @@ export const escalationHistory: typeof C.escalationHistory = look("escalation_hi
 /** One act as the call may see it; `null` for the attaching of an action it may not see, which the page alone tells. */
 // canon:maxbp9 — Nothing the machine writes moves an escalation, and every escalation act is kept with who, when and why, never edited
 // canon:bhb6we — Every read of an escalation honors the reader's sight, withholding an unseen attached action whole
-function actShown(state: State, { reader }: Seen, row: Row): C.EscalationAct | null {
+function actShown(state: State, one: Seen, row: Row): C.EscalationAct | null {
+  const { reader } = one;
   const action = textOrNull(row.action) as C.EscalationAct["action"];
   if (action !== null && !actionSeen(state, reader, action)) return null;
   const act = String(row.act) as C.EscalationActId;
   const kept = row.facts === null ? [] : parsed<readonly FactKept[]>(row.facts);
   const metBy = factsSeen(state, reader, kept);
   const did = String(row.did) as Did as C.EscalationAct["did"];
+  const ending = row.ending === null ? null : endingTold(state, one);
   return {
     act,
     did,
@@ -161,11 +164,11 @@ function actShown(state: State, { reader }: Seen, row: Row): C.EscalationAct | n
       row.from_stage === null ? null : { from: String(row.from_stage) as C.Stage, to: String(row.to_stage) as C.Stage },
     action,
     metBy: did === "advanced" ? metBy : [],
-    ending: textOrNull(row.ending) as C.EscalationEnding | null,
+    ending,
     by: String(row.by_actor) as Actor,
     at: String(row.at) as C.EscalationAct["at"],
     why: whyOf(state, reader, act),
-    withheld: metBy.length < kept.length,
+    withheld: metBy.length < kept.length || (row.ending !== null && ending === null),
   };
 }
 export const runHistory: RunOf<typeof C.escalationHistory> = async (state, ctx, { escalation, after, limit }) => {

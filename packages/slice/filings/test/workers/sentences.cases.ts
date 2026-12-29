@@ -17,6 +17,7 @@ import { aboveOf, preparedOf } from "@civicsmith/world-actions";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
   askForFilings,
+  beforeApproving,
   expungeFromFilings,
   FILINGS_PACKAGE,
   openFilingsProposals,
@@ -50,7 +51,6 @@ const byOf = (one: { readonly by: unknown }) => (typeof one.by === "string" ? on
 
 export const Cases = casesObject({
   // canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence
-  // canon:7tkt9r — A sentence asserting a breach as the team's finding needs a live noncompliant determination
   "a sentence is held to the finding, the determination and the letter it cites, as each stands": async (
     state,
     env,
@@ -283,7 +283,6 @@ export const Cases = casesObject({
       });
       const action = await opened(w, its.office, resting(its.determination));
       const said = [
-        ["You VIOLATED\nthe ordinance.", "asserts_breach", "violated", "list"],
         ["The town ought to buy it.", "states_position", "the town ought to", "list"],
         ["Please pay us.", "asks_own_benefit", "pay us", "list"],
         ["Ask jane doe about it.", "names_staff", "Jane Doe", "record"],
@@ -301,26 +300,25 @@ export const Cases = casesObject({
       assert.deepEqual([phrasingsHeld("es"), phrasingsHeld("EN-us")], [false, true]);
     },
 
-  // canon:v0sc9r — The member resolves each sentence pointed out, and nothing is refused for wording alone
+  // canon:v0sc9r — The member resolves each sentence pointed out, and only one that says in their own words that a rule was broken is refused for its wording
   "a resolution covers the reasons that stood, and a sentence keeps it letter for letter, filled or as stated": async (
     state,
     env,
   ) => {
     const w = world(state, env);
     const action = await opened(w, await entity(w, "office", "Harbour Master"));
-    const stated = "The {{account}} was illegal.";
+    const stated = "Vote for the {{account}}.";
     const fills = [
       { name: "account" as const, value: "sale of {{act}}", from: "member" as const, acts: [], through: [] },
     ];
-    const filled = "The sale of {{act}} was illegal.";
+    const filled = "Vote for the sale of {{act}}.";
     const resolved = stands("We only ask.");
     // As the template has it, or as filled; the two are one.
     const of = await stating(w, action, stated, { fills, marks: [mark(stated, { as: "question", resolved })] });
     const read = async () => (await readBy(w, of)).sentences.find((one) => one.words === filled);
     const now = await read();
     assert.deepEqual([now?.as, now?.resolved?.covers, now?.pointed.length], ["question", true, 1]);
-    assert.ok(now?.resolved !== null && now?.resolved !== undefined && "stands" in now.resolved);
-    assert.equal(now.resolved.stands.words, "We only ask.");
+    assert.equal(now?.resolved?.stands.words, "We only ask.");
     const twice = await judged(w, action, stated, { fills, marks: [mark(stated), mark(filled)] });
     assert.equal(twice.ok ? "accepted" : twice.code, "sentence_unknown");
 
@@ -330,11 +328,74 @@ export const Cases = casesObject({
     assert.deepEqual([later?.resolved?.covers, later?.pointed.map(byOf)], [false, ["list", "proposal"]]);
     const by = later?.pointed[1]?.by;
     assert.ok(typeof by === "object" && by.machine);
-    await stating(w, action, stated, { of, fills, marks: [mark(filled, { resolved: { claimsBreach: true } })] });
-    assert.deepEqual((await read())?.resolved, { claimsBreach: true, covers: true });
+    await stating(w, action, stated, {
+      of,
+      fills,
+      marks: [mark(filled, { resolved: stands("It is what the notice asks.") })],
+    });
+    assert.equal((await read())?.resolved?.covers, true);
     // Rewritten, it is another sentence, and the mark is given again or gone.
-    const rewritten = await judged(w, action, "The sale was unlawful.", { of, marks: [mark(filled)] });
+    const rewritten = await judged(w, action, "Vote for the lease.", { of, marks: [mark(filled)] });
     assert.equal(rewritten.ok ? "accepted" : rewritten.code, "sentence_unknown");
+  },
+
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "what the assistant proposes in a run over a project is told to those who see that project alone": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const action = await opened(w, await entity(w, "office", "Harbour Master"), {}, { project: null });
+    const stated = "You took it. You kept it.";
+    const text = await stating(w, action, stated);
+    const sent = proposing(text, 1, "You took it.");
+    const why = "What we look into says zanzibar.";
+    const said = { ...sent.proposal, sentences: sent.proposal.sentences.map((one) => ({ ...one, why })) };
+    const proposal =
+      (await w.done(aiIn(TIPS), proposeForFilings, { request: null, proposal: said })).proposal ?? assert.fail();
+    const own = (await w.done("cy", proposeForFilings, proposing(text, 1, "You kept it."))).proposal ?? assert.fail();
+    const told = async (who: Who, after: typeof proposal | null = null) =>
+      (await w.done(who, openFilingsProposals, { request: null, after, limit: 9 })).map(({ id }) => id);
+    assert.deepEqual([await told("bo"), await told("cy")], [[proposal, own], [own]]);
+    assert.deepEqual([await told("bo", proposal), await told("cy", proposal)], [[own], []]);
+    const reads = async (who: Who) => {
+      const { sentences, withheld } = await readBy(w, text, who);
+      const [one] = sentences;
+      return [one?.pointed.map(({ phrase }) => phrase), one?.resolved?.covers ?? null, withheld];
+    };
+    assert.deepEqual(
+      [await reads("bo"), await reads("cy")],
+      [
+        [[why], null, false],
+        [[], null, false],
+      ],
+    );
+    const waits = async (who: Who) =>
+      (await w.done(who, beforeApproving, { text })).refusedFor
+        .filter(({ code }) => code === "sentence_unresolved")
+        .flatMap(({ sentences }) => sentences);
+    assert.deepEqual([await waits("bo"), await waits("cy")], [["You took it.", "You kept it."], ["You kept it."]]);
+    const gone = {
+      what: [{ proposal }],
+      ground: { ground: "unlawful_to_hold" },
+      reason: "It may not be held.",
+    } as const;
+    assert.equal(await w.refused("cy", expungeFromFilings, gone), "nothing_there");
+
+    // Resolved by one who is told of it, it stays so as another gives the mark back; and its words go into no version.
+    const marks = [mark("You took it.", { resolved: stands("They did.") })];
+    await stating(w, action, stated, { of: text, marks }, "bo");
+    assert.deepEqual(
+      [await reads("bo"), await reads("cy")],
+      [
+        [[why], true, false],
+        [[], true, false],
+      ],
+    );
+    await stating(w, action, stated, { of: text, marks }, "cy");
+    assert.deepEqual([await reads("bo"), await told("bo")], [[[why], true, false], [own]]);
+    await w.done("bo", expungeFromFilings, gone);
+    assert.deepEqual(w.keeps(FILINGS_PACKAGE, "zanzibar"), []);
   },
 
   // canon:3c03sk — Proposal
