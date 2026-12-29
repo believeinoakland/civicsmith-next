@@ -20,7 +20,7 @@ import { type MarkHeld, type Named, type OptionHeld, phaseNamed } from "./rows.t
 import { type Door, doorOf, marksStanding, seesMark, type Withheld, wholeEyes } from "./sight.ts";
 import { orderAfter, positionAt, runIn, State } from "./state.ts";
 import { ACT, MARK, PLAN } from "./tables.ts";
-import { isObject, limitOf, PLANS_PAGE_MAX } from "./values.ts";
+import { isObject, limitOf, matterKey, PLANS_PAGE_MAX } from "./values.ts";
 import { beginAct } from "./words.ts";
 
 // ---- found after a reply ----
@@ -53,7 +53,13 @@ function optionFound(tx: Transaction, door: Door, option: OptionHeld, ready: Rea
       const about = door.rows.matter(id)?.about;
       return about === undefined || "question" in about ? [] : [{ kind: "findings", id: about.determination }];
     });
-  const premise = [...new Set([...matters, ...support])].map((id): Named => ({ kind: "matter", id }));
+  // A mark that a matter changed would tell that its norm came to read otherwise.
+  // canon:m3nb22 — A count is a disclosure
+  const premise = [...new Set([...matters, ...support])].flatMap((id): readonly Named[] => {
+    const about = door.rows.matter(id)?.about;
+    const its = { kind: "matter", id } as const;
+    return about === undefined || "question" in about ? [its] : [its, { kind: "answers", id: matterKey(about) }];
+  });
   return [
     ...(dates.length === 0 ? [] : [{ ...its, marks: "date_changed", turnedOn: byDates } as const]),
     ...(premise.length === 0

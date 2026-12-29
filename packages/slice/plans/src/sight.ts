@@ -5,15 +5,22 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { type ActionHeld, actionOf, type EntryShown, entryOf } from "@civicsmith/slice-action";
-import { type DeterminationHeld, determinationOf, type NormShown } from "@civicsmith/slice-determinations";
-import { escalationsOf } from "@civicsmith/slice-escalation";
+import { cureOf } from "@civicsmith/slice-breach-effects";
+import {
+  type CureShown,
+  type DeterminationHeld,
+  determinationOf,
+  determinationSight,
+  type NormShown,
+} from "@civicsmith/slice-determinations";
+import { type EscalationListed, escalationsOf } from "@civicsmith/slice-escalation";
 import { type Question, questionOf } from "@civicsmith/slice-inquiry";
 import { gate, tellsOfSource } from "@civicsmith/slice-project-stances";
 import { changeSeen, type Transition } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import { type ActHeld, type MarkHeld, type MatterHeld, type Named, type PlanRows, rowsOf } from "./rows.ts";
 import { State } from "./state.ts";
-import { type AboutHeld, accept, naming, refuse } from "./values.ts";
+import { type AboutHeld, accept, matterKey, naming, type OfNorm, refuse, sameNorm } from "./values.ts";
 
 /** Why a call may not act, whatever the plan: an act is a member's own, in their session, and asks contribute. */
 export function callRefused(state: State, ctx: CallContext): NotASession | CapabilityMissing | null {
@@ -93,7 +100,7 @@ export class Eyes {
     this.#opened = opened;
     this.#cures = withoutCures;
   }
-  /** The same eyes, but for some cures more, by their determinations: what whoever may not see those is told. */
+  /** The same eyes, but for some cures more: what whoever may not see those is told. */
   without(cures: readonly string[]): Eyes {
     return new Eyes(this.state, this.ctx, this.#opened, new Set([...this.#cures, ...cures]));
   }
@@ -140,6 +147,7 @@ export class Eyes {
     if (kind === "question") return this.question(id) !== null;
     if (kind === "determination") return this.determination(id) !== null;
     if (kind === "cure") return this.seesCure(id);
+    if (kind === "answers") return this.#seesAnswers(id);
     if (kind === "findings") return this.determination(id)?.withheld === false;
     if (kind === "reply") return this.entry(id) !== null;
     if (kind === "action") return this.action(id) !== null;
@@ -149,19 +157,50 @@ export class Eyes {
   }
   /** Whether the call sees an escalation of a matter of the plan's, one taken off since too. */
   #seesEscalation(id: string, { everyMatter }: PlanRows): boolean {
-    if (this.tellsOfSource(id)) return false;
-    const { escalations } = this.state.given;
     return everyMatter.some(
-      ({ about }) =>
-        "determination" in about &&
-        this.once(`escalations ${about.determination}`, () =>
-          escalationsOf(escalations, this.ctx, about.determination as Id<string>),
-        ).some(({ escalation }) => escalation === id),
+      ({ about }) => "determination" in about && this.escalations(about).some(({ escalation }) => escalation === id),
     );
   }
-  /** Whether the call sees a cure, by the determination that shows it. */
+  /** The escalations of a determination's line that the call sees, the newest first, though one would tell of a source. */
+  escalationsOver({ determination }: Pick<OfNorm, "determination">): readonly EscalationListed[] {
+    return this.once(`escalations ${determination}`, () =>
+      escalationsOf(this.state.given.escalations, this.ctx, determination as Id<string>),
+    );
+  }
+  /** Those of them that pursue the norm a matter is about, as `slice/escalation` tells it: none of a norm of which how it
+   *  reads is withheld. */
+  // canon:s0wwq3 — An escalation pursues one noncompliant determination, and each determined breach keeps its own
+  escalations(about: OfNorm): readonly EscalationListed[] {
+    return this.escalationsOver(about).filter(
+      ({ escalation, pursues }) => !this.tellsOfSource(escalation) && pursues.some((norm) => sameNorm(norm, about)),
+    );
+  }
+  /** Whether the call may be told that a norm wasn't followed, or once read so, wherever that is told by something's being
+   *  there or not: it is told that it reads so now, or nothing of how it reads, or once read, is withheld from it. */
+  // canon:m3nb22 — A count is a disclosure
+  tellsOfBreach(about: OfNorm): boolean {
+    return this.once(`breach ${matterKey(about)}`, () => {
+      const { norm, portion, determination } = about;
+      const sight = determinationSight(this.state.given.determinations, this.ctx, determination);
+      return sight?.mayTell({ norm, portion }, "not_followed") === true;
+    });
+  }
+  /** Whether the call is told how the norm of a matter that it sees reads. */
+  tellsReading(about: OfNorm): boolean {
+    const { shows } = this.outcome(about) ?? { shows: { none: "withheld" } };
+    return !("none" in shows && shows.none === "withheld");
+  }
+  #seesAnswers(id: string): boolean {
+    const [determination = "", norm = "", portion = null] = JSON.parse(id);
+    return this.outcome({ determination, norm, portion })?.withheld === false;
+  }
+  /** A cure, one that was ended too. */
+  cure(id: string): CureShown | null {
+    return this.#cures.has(id) ? null : this.#seen("cure", id, () => cureOf(this.state.given.effects, this.ctx, id));
+  }
+  /** Whether the call sees a cure, with what shows it. */
   seesCure(id: string): boolean {
-    return !this.#cures.has(id) && this.determination(id) !== null;
+    return this.cure(id) !== null;
   }
   /** Whether something turned on a cure that the call may not see: to it that never was, and nothing tells of it. */
   // canon:m3nb22 — A count is a disclosure
@@ -182,7 +221,7 @@ export class Eyes {
   }
   /** What a determination says of the norm a matter is about, or `null` where the call may not see either: a norm
    *  withheld is left out of its determination, and so is the matter. */
-  outcome({ determination, norm, portion }: Extract<AboutHeld, { readonly norm: string }>): NormShown | null {
+  outcome({ determination, norm, portion }: OfNorm): NormShown | null {
     const { norms = [] } = this.determination(determination) ?? {};
     return norms.find((one) => one.norm === norm && one.portion === portion) ?? null;
   }

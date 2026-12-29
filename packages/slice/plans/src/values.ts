@@ -68,12 +68,13 @@ export const listOf =
     Array.isArray(value) && value.length >= least && value.every(check);
 export const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-/** An object that holds exactly the fields named, each as its check says. */
+/** An object that holds the fields named, each as its check says, and no other; one of `may` it may leave out. */
 export const shaped =
-  (fields: Readonly<Record<string, Check>>): Check =>
+  (fields: Readonly<Record<string, Check>>, may: Readonly<Record<string, Check>> = {}): Check =>
   (value) =>
     isObject(value) &&
-    Object.keys(value).every((key) => Object.hasOwn(fields, key)) &&
+    Object.keys(value).every((key) => Object.hasOwn(fields, key) || Object.hasOwn(may, key)) &&
+    Object.entries(may).every(([key, check]) => !Object.hasOwn(value, key) || check(value[key])) &&
     Object.entries(fields).every(([key, check]) => Object.hasOwn(value, key) && check(value[key]));
 /** A parser of arguments of that shape. It checks what each is; the act judges what it holds. */
 export const parserOf =
@@ -84,6 +85,9 @@ export const parser = <A>(fields: Readonly<Record<string, Check>>) => parserOf<A
 
 /** What a member writes, with the mark of the draft it began as. A mark left out is refused, never read as none. */
 export const wording: Check = shaped({ words: text, drafted: (value) => parseDraftMark(value).ok });
+/** Why a member does something: no machine drafts that, so a draft's mark on it is refused. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+export const reason: Check = shaped({ words: text, drafted: oneOf(null) });
 export const ground: Check = either(
   shaped({ ground: oneOf("unlawful_to_hold", "confidential") }),
   shaped({ ground: oneOf("court_order"), order: text }),
@@ -152,6 +156,13 @@ export const conditionSpelled = (words: string): string => words.normalize("NFC"
 export type AboutHeld =
   | { readonly question: string }
   | { readonly determination: string; readonly norm: string; readonly portion: PortionPath | null };
+/** One norm of a determination, as a matter is about it. */
+export type OfNorm = Extract<AboutHeld, { readonly norm: string }>;
+/** Whether two name one norm: a whole norm and a portion of it are two. */
+export const sameNorm = (
+  one: { readonly norm: string | null; readonly portion: PortionPath | null },
+  other: { readonly norm: string | null; readonly portion: PortionPath | null },
+): boolean => one.norm === other.norm && one.portion === other.portion;
 /** A matter's key (the contract's rule "one matter"): a whole norm and a portion of it are two. */
 export const matterKey = (about: AboutHeld): string =>
   JSON.stringify(

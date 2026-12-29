@@ -1,18 +1,24 @@
 // A matter: which it is and whether it is one to plan for (the contract's rule "one matter"), how well it is borne out,
 // what the plan offers for it, and how it is read. What was done about it is `done.ts`.
 import { parsePortionPath } from "@civicsmith/found-passages";
+import { coversPart, type ListPart } from "@civicsmith/found-rule-questions";
 import { compareInstants, type Outcome } from "@civicsmith/kernel-grammar";
 import { call, type OffendingItems } from "@civicsmith/kernel-ops";
-import { type DeterminationId, determinations, type RestsOnHeld } from "@civicsmith/slice-determinations";
+import {
+  type DeterminationId,
+  determinations,
+  type NormShown,
+  type RestsOnHeld,
+} from "@civicsmith/slice-determinations";
 import type { Stage } from "@civicsmith/slice-escalation";
 import type { QuestionState } from "@civicsmith/slice-inquiry";
 import { barOf, stanceOf } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import type { DoneAbout, GroundOf, LiveOf } from "./answers.ts";
-import { doneFor, standsOf } from "./done.ts";
+import { doneFor, isUntold, standsOf } from "./done.ts";
 import type { MatterHeld } from "./rows.ts";
 import type { Door, Eyes, Withheld } from "./sight.ts";
-import { type AboutHeld, accept, everyItem, naming, PLANS_PAGE_MAX, refuse } from "./values.ts";
+import { type AboutHeld, accept, everyItem, naming, type OfNorm, PLANS_PAGE_MAX, refuse } from "./values.ts";
 import { writtenOrNone } from "./words.ts";
 
 // ---- which it is, and is it one to plan for ----
@@ -72,24 +78,44 @@ async function isShort(
   const each = await Promise.all(rests.map((finding) => short(eyes.ctx, project, finding)));
   return each.includes(true) || (withheld || each.includes(null) ? null : false);
 }
-/** Whether a matter that the door sees may be an infraction: of a suspected one, what a member said; of a determined one,
- *  what the member found, though it reads undetermined now. */
-export function infractionOf({ eyes }: Door, { about, infraction }: MatterHeld): boolean {
-  if ("question" in about) return infraction;
-  const outcome = eyes.outcome(about);
-  if (outcome === null) throw new TypeError("plans: a matter was read that the call may not see");
-  return outcome.determined !== "compliant";
+/** The norm of a matter that the door sees, as it reads to the call. */
+function readOf(eyes: Eyes, about: OfNorm): NormShown {
+  const read = eyes.outcome(about);
+  if (read === null) throw new TypeError("plans: a matter was read that the call may not see");
+  return read;
 }
+/** Whether the evidence shows that the act broke nothing of the norm: it reads so, on every part on which it once read
+ *  as not followed and wasn't shown followed since. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+function isKept({ reads, shows, had }: NormShown): boolean {
+  if ((reads !== "followed" && reads !== "asked_nothing") || !("part" in shows)) return false;
+  const kept: (ListPart | null)[] = [shows.part];
+  // The newest first.
+  for (const { outcome, part } of had)
+    if (outcome === "followed") kept.push(part);
+    else if (outcome === "not_followed" && !kept.some((one) => coversPart(one, part))) return false;
+  return true;
+}
+/** Whether a matter that the door sees may be an infraction: of a suspected one, what a member said; of a determined one,
+ *  unless the evidence shows that it is none. */
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+export const infractionOf = ({ eyes }: Door, { about, infraction }: MatterHeld): boolean =>
+  "question" in about ? infraction : !isKept(readOf(eyes, about));
+/** The outcomes by which the evidence shows how a norm came out. */
+const SHOWN: ReadonlySet<NormShown["reads"]> = new Set<NormShown["reads"]>([
+  "followed",
+  "not_followed",
+  "asked_nothing",
+]);
 // canon:mfsxfm — Action plan
 export const groundOf: GroundOf = (door, matter) =>
   door.eyes.once(`ground ${matter.matter}`, async (): ReturnType<GroundOf> => {
     const { about } = matter;
     if ("question" in about) return { support: "hypothetical", infraction: infractionOf(door, matter) };
     const held = door.eyes.determination(about.determination);
-    const outcome = door.eyes.outcome(about);
-    if (held === null || outcome === null) throw new TypeError("plans: a matter was read that the call may not see");
+    if (held === null) throw new TypeError("plans: a matter was read that the call may not see");
     const infraction = infractionOf(door, matter);
-    if (outcome.outcome === "undetermined") return { support: "undetermined", infraction };
+    if (!SHOWN.has(readOf(door.eyes, about).reads)) return { support: "undetermined", infraction };
     const short = await isShort(door, held.rests, held.withheld);
     return { support: short === null ? "undetermined" : short ? "short" : "established", infraction };
   });
@@ -116,15 +142,16 @@ function lastStep({ done, moves }: DoneAbout) {
 // canon:0a4ywc — Every plan for an infraction offers the violating party the chance to fix and remediate
 // canon:38x8md — The chance to fix is offered before any other step and after each later one, and never withdrawn
 // canon:bgzrrs — When the violating party fixes the act, recognition is offered
+// canon:kcwkwe — Recognition is an action, resting on a compliant determination, a success record, or a cure by which the office undid the act
 export function offersOf(infraction: boolean, about: DoneAbout): readonly C.StandingOffer[] {
   if (!infraction) return [];
-  const { escalation, alone, done } = about;
-  const restored = escalation?.ended === "restored" && alone;
-  const recognized = escalation?.ended !== "no_breach" && (restored || done.some(({ did }) => did === "cured"));
+  const [cure] = about.cures;
   return [
     { offer: "document" },
     { offer: "chance_to_fix", after: lastStep(about) },
-    ...(recognized ? ([{ offer: "recognition" }] as const) : []),
+    ...(cure === undefined
+      ? []
+      : ([{ offer: "recognition", cured: "followed" in cure.by ? "followed" : "undone", part: cure.part }] as const)),
   ];
 }
 
@@ -167,13 +194,14 @@ async function aboutShown(door: Door, matter: MatterHeld, withheld: Withheld): P
     return { question: id, state, concluded, determinedSince: seen };
   }
   const held = eyes.determination(about.determination);
-  const outcome = eyes.outcome(about);
-  if (held === null || outcome === null) throw new TypeError("plans: a matter was read that the call may not see");
+  if (held === null) throw new TypeError("plans: a matter was read that the call may not see");
+  const { norm, portion, reads, shows, withheld: isWithheld } = readOf(eyes, about);
+  if (isWithheld) withheld.note();
   return {
     determination: held.determination,
-    norm: outcome.norm,
-    portion: outcome.portion,
-    outcome: outcome.outcome,
+    ...{ norm, portion, reads },
+    part: reads !== null && "part" in shows ? shows.part : null,
+    withheld: isWithheld,
     standing: held.standing,
     was: was === null ? null : (withheld.of(eyes.question(was))?.id ?? null),
   };
@@ -185,7 +213,7 @@ export async function matterShown(door: Door, matter: MatterHeld, withheld: With
   const { rows, eyes } = door;
   const [about, ground] = await Promise.all([aboutShown(door, matter, withheld), groundOf(door, matter)]);
   const done = doneFor(door, matter);
-  if (done.untold.action || done.untold.escalation) withheld.note();
+  if (isUntold(done.untold)) withheld.note();
   const { escalation } = done;
   const added = rows.act(matter.act);
   return {

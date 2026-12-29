@@ -202,6 +202,9 @@ importers:
       '@civicsmith/slice-assistant':
         specifier: workspace:*
         version: link:../../slice/assistant
+      '@civicsmith/slice-basis':
+        specifier: workspace:*
+        version: link:../../slice/basis
       '@civicsmith/slice-bias':
         specifier: workspace:*
         version: link:../../slice/bias
@@ -10894,6 +10897,9 @@ importers:
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
+      '@civicsmith/found-rule-questions':
+        specifier: workspace:*
+        version: link:../../found/rule-questions
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety

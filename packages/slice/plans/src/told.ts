@@ -32,7 +32,17 @@ function limitsOn(rows: PlanRows, eyes: Eyes, { kind, id }: Named): readonly (Pr
     const question = eyes.question(id);
     return question === null ? NOWHERE : [question.limitedTo];
   }
-  if (kind === "determination" || kind === "findings" || kind === "cure") {
+  // What counts for how a norm reads is seen by every member who joined the determination's project.
+  if (kind === "answers") return limitsOn(rows, eyes, { kind: "determination", id: String(JSON.parse(id)[0]) });
+  if (kind === "cure") {
+    const cure = eyes.cure(id);
+    if (cure === null) return NOWHERE;
+    const { by, breach } = cure;
+    const shownBy: Named =
+      "followed" in by ? { kind: "determination", id: by.followed } : { kind: "document", id: by.undone.document };
+    return [{ kind: "determination", id: breach } as const, shownBy].flatMap((one) => limitsOn(rows, eyes, one));
+  }
+  if (kind === "determination" || kind === "findings") {
     const held = eyes.determination(id);
     return held === null ? NOWHERE : [[held.project]];
   }
