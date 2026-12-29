@@ -956,7 +956,8 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
         expect.facts.every((fact) => facts.some((given) => isOne(given, fact))) &&
           facts.every((given) => expect.facts.some((fact) => isOne(given, fact))) &&
           (expect.once !== true ||
-            new Set(facts.map((f) => `${f.kind} ${f.passage} ${line(f.value)}`)).size === facts.length),
+            new Set(facts.map((given) => `${given.passage} ${expect.facts.findIndex((fact) => isOne(given, fact))}`))
+              .size === facts.length),
       );
     }
     case "request": {
