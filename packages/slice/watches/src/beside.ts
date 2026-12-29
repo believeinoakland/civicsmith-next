@@ -127,8 +127,15 @@ export class ReadNow {
   }
 }
 
+/** Whether a member is in any of the projects that a document is limited to. Whoever left them all holds it still and
+ *  sees it no more, till they join one again. */
+// canon:86wenk — An AI credential sees no more than the one it acts for
+export const isWithin = ({ given }: State, member: Actor, limitedTo: readonly Id<string>[]): boolean =>
+  limitedTo.some((project) => given.joined(project, member));
+
 /** What was judged of a document that a member holds, or `null` where nothing was or it stands no longer: its text reads
- *  otherwise now, one of its projects or the team keeps it from AI, or its holder wants no AI to look. Why is told to
+ *  otherwise now, one of its projects or the team keeps it from AI, or its holder wants no AI to look or is in none of
+ *  its projects. Why is told to
  *  nobody. It is judged at every reading. */
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 // canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
@@ -141,6 +148,7 @@ export function readNow(
   const { looker } = state;
   const reading = looker === null ? null : readingOf(state, document);
   if (looker === null || reading === null || looksOf(state, holder) !== "on") return null;
+  if (!isWithin(state, holder, limitedTo)) return null;
   if (looker.mayRead(limitedTo) !== "yes" || looker.stands(document) !== reading.stands) return null;
   const rows = judgedRows(state, document);
   return rows.length === 0 ? null : new ReadNow(state, reading, rows);

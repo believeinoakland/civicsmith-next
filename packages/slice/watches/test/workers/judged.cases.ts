@@ -181,6 +181,14 @@ export const Cases = casesObject({
       assert.deepEqual([await told(w, "bo"), await listed(w, document)], [byAi, read]);
       w.ai.noAi.delete(DUES);
 
+      // The holder leaves all of its projects: they are told nothing of what they see no more, and are told it again once
+      // they join one.
+      w.here.projects.set(TIPS, project(["ann"], []));
+      assert.deepEqual([await told(w, "bo"), await listed(w, document)], [[], undefined]);
+      await nextDay(w);
+      w.here.projects.set(TIPS, project(["ann"], ["bo"]));
+      assert.deepEqual([await told(w, "bo"), await listed(w, document)], [byAi, read]);
+
       // The holder's own switch, which anybody may set and nobody else hears of.
       assert.deepEqual(await w.done("bo", setLimitedLooks, { on: false }), { looks: "off" });
       assert.deepEqual([await told(w, "bo"), await listed(w, document)], [NAMES_DECIDE, "off"]);
@@ -241,7 +249,12 @@ export const Cases = casesObject({
     w.ai.tested = false;
     await nextDay(w);
     assert.deepEqual([w.ai.askings, w.keeps(WATCHES_PACKAGE, BORNE)], [[], []]);
+    // Nor for a holder who is in none of the document's projects.
     w.ai.tested = true;
+    w.here.projects.set(TIPS, project(["ann"], []));
+    await nextDay(w);
+    assert.deepEqual(w.ai.askings, []);
+    w.here.projects.set(TIPS, project(["ann"], ["bo"]));
 
     // Stopped after the first asking was kept, it asks the second alone, an hour later.
     says(w, { [BORNE]: "yes" });
@@ -306,7 +319,8 @@ export const Cases = casesObject({
     await old.done("dee", setLimitedLooks, { on: false });
     const now = old.clock.now();
     const copy = takeCopy(kernelStore, state, old.store, WATCHES_PACKAGE.name);
-    for (const word of [WHY, '"dee"', BORNE]) assert.ok(!JSON.stringify([copy.rows, copy.markers]).includes(word), word);
+    for (const word of [WHY, '"dee"', BORNE])
+      assert.ok(!JSON.stringify([copy.rows, copy.markers]).includes(word), word);
     await state.storage.deleteAll();
     const w = world(state, env);
     w.clock.advance(now - w.clock.now());

@@ -10,7 +10,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Actor, type Statement, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { judgedRows, looksOf, markOf, type Reading, readingFrom, readingOf, type ToAsk } from "./beside.ts";
+import { isWithin, judgedRows, looksOf, markOf, type Reading, readingFrom, readingOf, type ToAsk } from "./beside.ts";
 import { runIn, type State, textOrNull } from "./state.ts";
 import { BESIDE, KEPT, READING } from "./tables.ts";
 import { accept, must } from "./values.ts";
@@ -26,6 +26,8 @@ const QUESTIONS_MOST = 300;
 const BEGUN_A_DAY = 200;
 /** New questions wait until the document was last read so many days ago, and then go together. */
 const DAYS_BETWEEN = 7;
+/** Among how many documents, the first in order, the holders take turns. */
+const TURNS_MOST = 500;
 const DOCUMENTS_AT_ONCE = 20;
 const ASKINGS_AT_ONCE = 3;
 const CHANGES_AT_ONCE = 500;
@@ -173,8 +175,9 @@ function goesRound(state: State, looker: C.LimitedLooker, ctx: CallContext): voi
     }
     const seen = sql`UPDATE ${READING} SET seen = ${day} WHERE document = ${document}`;
     statements.push(seen);
-    // Whether an AI may have it can't be told just now, so what there is waits.
-    if (may === "untold") continue;
+    // Whether an AI may have it can't be told just now, or its holder is in none of its projects for now, so what there
+    // is waits.
+    if (may === "untold" || !isWithin(state, holder, limitedTo)) continue;
     const held = readingOf(state, document);
     const reading = held?.stands === stands ? held : null;
     if (held !== null && reading === null) statements.push(...forgets(document));
@@ -253,7 +256,7 @@ function nextOf(state: State, looker: C.LimitedLooker, now: Instant): Reading | 
   for (const document of today) had.set(holderOf(document), (had.get(holderOf(document)) ?? 0) + 1);
   let next: { readonly row: InformationId; readonly turns: number } | null = null;
   for (const row of state.rows(
-    sql`SELECT document FROM ${READING} WHERE asks IS NOT NULL AND begun = 0 AND goes_on <= ${now} ORDER BY last IS NOT NULL, last, document`,
+    sql`SELECT document FROM ${READING} WHERE asks IS NOT NULL AND begun = 0 AND goes_on <= ${now} ORDER BY last IS NOT NULL, last, document LIMIT ${TURNS_MOST}`,
   )) {
     const document = String(row.document) as InformationId;
     const turns = had.get(holderOf(document)) ?? 0;
@@ -276,6 +279,7 @@ function mayLook(
     looker.isTested() &&
     limitedTo.length > 0 &&
     holder !== null &&
+    isWithin(state, holder, limitedTo) &&
     looksOf(state, holder) === "on" &&
     looker.mayRead(limitedTo) === "yes" &&
     looker.stands(document) === stands;
