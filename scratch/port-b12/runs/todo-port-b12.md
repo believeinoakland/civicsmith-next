@@ -8,3 +8,5 @@
 - Port #32: go on all 4 pieces of 1199; it waits with ai-catalog/ai-use/ai-accounts (its unit 22) until piece 1, ui/document until piece 4: TELL IT when each lands. Leave ui/feed+ui/home until 1200 is in. Arch: 2 conditions (account limits bind; month's running sum), readings with tradeoffs in PRs, words of the job a draft. Next free item 1203
 - 1231 PUSHED with main+row+mends, bg.sh runs. plans-ends BUILT a429c77cd (joined with third 59b3fdcdf), reader going; then b11-third + plans-ends = 1 PR
 - ai-capable READ, a288b5554 read by coordinator: sound. Open its PR ONLY after 1231 merged (merge main, push, open12.sh ai-capable, bg.sh <n> ids.txt). Then third+plans-ends PR
+- plans-ends READ sound (9d9aeb056 comment, read). JOINED in claude/sm-b12-plans-ends: third+unbound+plans-ends+ai-capable+replies; pr.md joint, ids.txt joint. After 1231 merged: merge main, push, open12.sh plans-ends, bg.sh
+- look-paid BUILT 408ba5369, blind reader going; look-asked (piece 2) worker started on look-paid + joint branch
