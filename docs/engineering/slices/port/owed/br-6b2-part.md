@@ -13,9 +13,10 @@
 - `slice/case-document` `readBefore`, `ReadBefore` -> `slice/success-records`: when it fills `before`, compare outcomes of one part only (`samePart` of `found/rule-questions`), and carry a later act as a cure only by `coversPart`.
 - `slice/case-document` * -> none: a cure and a harm are told with the part of their rule by the form itself.
 - `slice/case-judging` * -> none: the checks are the same, and hold the part too.
-- `slice/norm-answers` `NormHeld` -> `slice/escalation`: `breachEnded` settles a rule as "no breach" only where it reads so on every part that was broken (`broken`); say "no breach" with the part it speaks of and what wasn't looked at.
+- `slice/norm-answers` `NormHeld` -> none: `part`, `broken` and the part in `noted` are read by `slice/determinations`, `slice/breach-effects` and `slice/escalation`, brought into step here; `wasBroken` is gone.
 - `slice/norm-answers` `Shows` -> `slice/action-keeping`: a statement that an action carries stands while the outcome and its part are the same, and is told with its part.
 - `slice/norm-answers` * -> none: the rest is taken as it comes.
-- `slice/determinations` `CureShown` -> `slice/escalation`: tell a cure with its `part`, and with what wasn't looked at.
 - `slice/determinations` * -> none: `ui/ai` gives an outcome's word with the whole of what Civicsmith says beneath it, which has the part; `ui/case` shows none.
-- `slice/breach-effects` * -> none: `slice/filings` and `slice/escalation` ask of a part of the harm only whether the breach stands.
+- `slice/breach-effects` * -> none: `slice/filings` and `slice/escalation` ask of a part of the harm only whether the breach stands. A cure must have followed every part that was ever broken.
+- `slice/escalation` `EscalationListed`, `ExitShown`, `ShownNoBreach` -> `slice/plans`, `slice/plan-replies`: tell how a rule reads, or read as one ended, with its `part` and what wasn't looked at; `breach` says `none_shown` in place of `no_breach`, and it is no word that there was none.
+- `slice/escalation` `OpeningFacts`, `BreachNotCleared` -> none: a cure has its `part`; the refusal tells no outcome.

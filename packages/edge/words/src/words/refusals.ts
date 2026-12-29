@@ -1717,7 +1717,7 @@ export const REFUSALS = {
   norms_malformed: ["No rule is named, or the same one twice.", "Name each rule once."],
   not_a_breach: [
     "The evidence doesn't show here that this act broke that rule, so nothing is recorded as done by it.",
-    "Choose a rule that wasn't followed. If harm was recorded before, and the evidence now shows that the rule was followed or asked nothing here, say of that part that it measured zero.",
+    "Choose a rule that wasn't followed. If harm was recorded before, and the evidence now shows that the rule was followed or asked nothing here, on all of it that had not been followed, say of that harm that it measured zero.",
   ],
   not_a_cure: [
     "What you chose doesn't show that this breach was put right.",
