@@ -93,6 +93,50 @@ export async function suggestionsRun(state: State, ctx: CallContext, args: { rea
   return accept(standing.filter((one, at) => facts[at]?.state === "collected" && isSeen(state, ctx, one.document)));
 }
 
+/** What members dismissed for some questions, one taken up since too, told as those standing are. */
+// canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+export async function dismissedRun(state: State, ctx: CallContext, args: { readonly questions: readonly string[] }) {
+  if (!isSession(ctx)) return refuse("not_a_session");
+  const [unwanted] = state.rows(sql`SELECT member FROM ${UNWANTED} WHERE member = ${ctx.caller}`);
+  if (unwanted !== undefined) return accept([]);
+  const questions = [...new Set(args.questions)].filter((one) => isQuestionSeen(state, ctx, one));
+  // One taken up as it stood, or dismissed before who did it was kept and taken up since, was in no such list.
+  const rows = state
+    .rows(
+      sql`SELECT * FROM ${SUGGESTION} WHERE question IN (SELECT value FROM json_each(${JSON.stringify(questions)})) AND (state = 'dismissed' OR (state = 'taken' AND taken_at IS NOT NULL)) ORDER BY n`,
+    )
+    .filter((row) => isToldOf(ctx, row));
+  const ended = rows.filter(
+    (row, at) =>
+      !rows
+        .slice(0, at)
+        .some(
+          (one) =>
+            one.document === row.document &&
+            one.question === row.question &&
+            one.state === row.state &&
+            isNamed(namedBy(row), [one]),
+        ),
+  );
+  const facts = factsOf(
+    state,
+    ended.map((row) => String(row.document)),
+  );
+  return accept(
+    ended.flatMap((row, at): C.DismissedSuggestion[] => {
+      if (facts[at]?.state !== "collected" || !isSeen(state, ctx, String(row.document))) return [];
+      const dismissed = actOf(row.dismissed_by, row.dismissed_at);
+      const taken = actOf(row.taken_by, row.taken_at);
+      return [{ ...suggestionOf(row), dismissed, ...(taken === null ? {} : { taken }) }];
+    }),
+  );
+}
+const actOf = (by: Row[string] | undefined, at: Row[string] | undefined): C.DismissedSuggestion["dismissed"] =>
+  by == null || at == null
+    ? null
+    : ({ by: String(by), at: String(at) } as unknown as NonNullable<C.DismissedSuggestion["dismissed"]>);
+
 export async function answerRun(
   state: State,
   ctx: CallContext,
@@ -102,38 +146,52 @@ export async function answerRun(
     if (!isSession(ctx)) return refuse("not_a_session");
     const [row] = runIn(
       tx,
-      sql`SELECT * FROM ${SUGGESTION} WHERE suggestion = ${args.suggestion} AND state = 'standing'`,
+      sql`SELECT * FROM ${SUGGESTION} WHERE suggestion = ${args.suggestion} AND (state = 'standing' OR (state = 'dismissed' AND ${args.taken ? 1 : 0}))`,
     );
     if (
       row === undefined ||
       !isToldOf(ctx, row) ||
       !isSeen(state, ctx, String(row.document)) ||
-      !isQuestionSeen(state, ctx, String(row.question))
+      !isQuestionSeen(state, ctx, String(row.question)) ||
+      // One dismissed is told, and so taken up later, only while its document is held.
+      (row.state === "dismissed" && factsOf(state, [String(row.document)])[0]?.state !== "collected")
     )
       return refuse("suggestion_unknown");
+    const isLater = row.state === "dismissed";
     const how = args.taken ? "taken" : "dismissed";
     // Another run's that names nothing beyond what members have answered is nothing new to them, and ends with this
     // one: before it, so that this is the latest that ended.
     const pair = ofPair(tx, ctx, String(row.question), String(row.document));
-    const others = pair.filter((one) => one.state === "standing" && one.suggestion !== row.suggestion);
-    const answered = [row, ...pair.filter((one) => one.state !== "standing")];
+    const others = pair.filter(
+      (one) =>
+        (one.state === "standing" || (isLater && one.state === "dismissed")) && one.suggestion !== row.suggestion,
+    );
+    // Taking up one dismissed takes up with it those that name nothing beyond it, and not all that were ever dismissed.
+    const answered = isLater ? [row] : [row, ...pair.filter((one) => one.state !== "standing")];
     // Its place is after every one of the pair that ended, those the call isn't told of among them.
     const [last] = runIn(
       tx,
       sql`SELECT max(ended) AS ended FROM ${SUGGESTION} WHERE question = ${row.question ?? null} AND document = ${row.document ?? null}`,
     );
     let ended = Number(last?.ended ?? 0);
+    const at = state.instant();
     for (const one of [...others.filter((other) => isNamed(namedBy(other), answered)), row]) {
       ended += 1;
       runIn(
         tx,
-        sql`UPDATE ${SUGGESTION} SET state = ${how}, ended = ${ended} WHERE suggestion = ${one.suggestion ?? null}`,
+        args.taken
+          ? one.state === "dismissed"
+            ? sql`UPDATE ${SUGGESTION} SET state = 'taken', ended = ${ended}, taken_by = ${ctx.caller}, taken_at = ${at} WHERE suggestion = ${one.suggestion ?? null}`
+            : sql`UPDATE ${SUGGESTION} SET state = 'taken', ended = ${ended} WHERE suggestion = ${one.suggestion ?? null}`
+          : sql`UPDATE ${SUGGESTION} SET state = 'dismissed', ended = ${ended}, dismissed_by = ${ctx.caller}, dismissed_at = ${at} WHERE suggestion = ${one.suggestion ?? null}`,
       );
     }
     runIn(
       tx,
       sql`INSERT INTO ${ANSWERED} (how, many) VALUES (${how}, 1) ON CONFLICT (how) DO UPDATE SET many = many + 1`,
     );
+    // It was counted as dismissed, and is taken up now.
+    if (isLater) runIn(tx, sql`UPDATE ${ANSWERED} SET many = max(many - 1, 0) WHERE how = 'dismissed'`);
     return accept({ ended: true as const });
   });
 }

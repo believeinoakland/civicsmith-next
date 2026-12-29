@@ -17,6 +17,7 @@ import {
   corroborateCopy,
   corroborationOf,
   declareOrigin,
+  dismissedSuggestions,
   giveReasonBroughtIn,
   type HeldSuggestion,
   heldAt,
@@ -91,7 +92,7 @@ export const Cases = casesObject({
     await w.done("bo", wantSuggestions, { wanted: true });
 
     assert.deepEqual(await w.done("bo", answerSuggestion, { suggestion, taken: false }), { ended: true });
-    assert.equal(await w.refused("cy", answerSuggestion, { suggestion, taken: true }), "suggestion_unknown");
+    assert.equal(await w.refused("cy", answerSuggestion, { suggestion, taken: false }), "suggestion_unknown");
     assert.equal(await w.refused("assistant", suggestHeldCapture, suggested), "suggestion_dismissed");
     assert.equal(
       await w.refused("assistant", suggestHeldCapture, { ...suggested, connects: [] }),
@@ -103,6 +104,21 @@ export const Cases = casesObject({
     assert.deepEqual(await w.done("assistant", suggestHeldCapture, suggested), { ...second, takenUp: true });
     assert.deepEqual(await w.done("ann", heldSuggestions, { question }), []);
     assert.deepEqual(suggestionsAnswered(w.reviewing), { taken: 1, dismissed: 1 });
+
+    // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+    const dismissed = async (who: Who) =>
+      (await w.done(who, dismissedSuggestions, { questions: [question] })).map((one) => [
+        one.suggestion,
+        one.dismissed?.by,
+        one.taken?.by,
+      ]);
+    assert.deepEqual(await dismissed("cy"), [[suggestion, "bo", undefined]]);
+    await w.done("cy", wantSuggestions, { wanted: false });
+    assert.deepEqual(await dismissed("cy"), []);
+    await w.done("cy", answerSuggestion, { suggestion, taken: true });
+    assert.deepEqual(await dismissed("ann"), [[suggestion, "bo", "cy"]]);
+    assert.equal(await w.refused("ann", answerSuggestion, { suggestion, taken: true }), "suggestion_unknown");
+    assert.deepEqual(suggestionsAnswered(w.reviewing), { taken: 2, dismissed: 0 });
   },
 
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
