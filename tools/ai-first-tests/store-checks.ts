@@ -179,6 +179,13 @@ try {
   settled(cut);
   console.log("a signal, before the first call or midway, the end of the program that began it, and a failure of the program's own settle the hold once");
 
+  // The claim is lost once the money is held, and the program that began it stops it for that too.
+  const ending = await trial({ broken: "renew", signal: "settle" }, ["--task=k1234567"]);
+  assert.equal(ending.code, 1, ending.out);
+  assert.doesNotMatch(ending.out, /IS NOT SETTLED/);
+  assert.equal(settled(ending), 0);
+  console.log("a first signal while a failure is being settled waits for that");
+
   const practice = await trial({}, ["--draw=one"]);
   assert.equal(practice.code, 0, practice.out);
   assert.match(of(practice, "hold")[0] ?? "", /--for practice-/);

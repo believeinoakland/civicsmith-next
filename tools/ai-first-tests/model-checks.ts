@@ -4,7 +4,7 @@
 // Without `--part` all of it is run, two parts at a time.
 import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -131,7 +131,8 @@ function areWhole(db: string, names: readonly string[]): void {
   for (const name of names) assert.deepEqual(all.filter(({ test }) => test === name).map(({ item }) => item).sort(), Array.from({ length: 10 }, (_, n) => `${name}-${n}`).sort(), name);
 }
 const openHolds = (db: string) => inside<{ id: string }>(db, "SELECT id FROM ai_money h WHERE kind = 'hold' AND NOT EXISTS (SELECT 1 FROM ai_money s WHERE s.hold = h.id)");
-const claims = (db: string) => inside(db, "SELECT id FROM ai_task WHERE state = 'open' AND claimed_until IS NOT NULL");
+/** The claims that hold. One that ran out is anybody's, and stands there still where its test had nothing left to ask. */
+const claims = (db: string) => inside(db, `SELECT id FROM ai_task WHERE state = 'open' AND claimed_until > '${new Date().toISOString()}'`);
 const areSettled = (db: string): void => {
   assert.deepEqual(openHolds(db), []);
   assert.deepEqual(claims(db), []);
@@ -172,6 +173,12 @@ const howIs = (db: string, how: How): void => {
 };
 const until = async (is: () => boolean, what: string): Promise<void> => {
   for (const end = Date.now() + 60_000; !is(); await new Promise((done) => setTimeout(done, 10))) if (Date.now() > end) throw new Error(`waited in vain until ${what}`);
+};
+/** Comes once a program that goes on has said this. */
+const comesToSay = async (child: ChildProcess, pattern: RegExp): Promise<void> => {
+  let said = "";
+  child.stdout?.on("data", (some) => (said += some));
+  await until(() => pattern.test(said), `it says ${pattern}`);
 };
 const comesTo = (db: string, cmd = "answer") => until(() => existsSync(`${db}.at-${cmd}`), `${cmd} is called, and waits`);
 const keptIn = (db: string, by = "one"): readonly string[] => {
@@ -278,8 +285,7 @@ async function isKilled(): Promise<void> {
   assert.equal(openHolds(all).length, 1);
   howIs(all, {});
   lapse(all);
-  // At once, while the kept answers are too new to be taken for left behind.
-  for (const name of keptIn(all)) utimesSync(join(`${all}.tmp-one`, "ai-trial-to-store", name), new Date(), new Date());
+  // At once, while the kept answers are too new to be taken for left behind; on a slow machine they are sent first.
   const next = await model(all).over;
   areWhole(all, ["page_worn"]);
   assert.deepEqual(keptIn(all), []);
@@ -296,8 +302,7 @@ async function waitsForOthers(): Promise<void> {
   const other = store(db, "other", "task", "ask", "--test", "check_tier", "--model", "gpt-6-luna");
   store(db, "other", "claim", other.id);
   const waits = model(db, ["--only=page_clear"]);
-  await until(() => existsSync(`${db}.calls`) && /"claim"/.test(readFileSync(`${db}.calls`, "utf8")), "it wants to claim");
-  await new Promise((done) => setTimeout(done, 700));
+  await comesToSay(waits.child, /waiting: as many ask openai already/);
   assert.equal(answersIn(db).length, 0);
   store(db, "other", "release", other.id);
   const came = await waits.over;
@@ -314,8 +319,7 @@ async function waitsForOthers(): Promise<void> {
   const poor = storeWith(["check_tier"], 1);
   const { hold } = store(poor, "other", "hold", "openai", "0.99", "--for", "another run");
   const patient = model(poor);
-  await until(() => existsSync(`${poor}.calls`) && /"claim"/.test(readFileSync(`${poor}.calls`, "utf8")), "it has claimed");
-  await new Promise((done) => setTimeout(done, 700));
+  await comesToSay(patient.child, /waiting: \$0\.010000 is left/);
   assert.equal(answersIn(poor).length, 0);
   store(poor, "other", "settle", hold, "0.01");
   const rich = await patient.over;
@@ -904,11 +908,8 @@ async function goesOnAfterThem(): Promise<void> {
   const busy = storeWith(["check_fair", "check_norm", "check_tier"]);
   const overload = file("overload", "");
   const waits = model(busy, [], "one", `busy:${overload}`);
-  let said = "";
-  waits.child.stdout?.on("data", (some) => {
-    said += some;
-    if (/waiting: .*status 503/.test(said)) rmSync(overload, { force: true });
-  });
+  await comesToSay(waits.child, /waiting: .*status 503/);
+  rmSync(overload, { force: true });
   const came = await waits.over;
   assert.equal(came.code, 4, came.out);
   assert.doesNotMatch(came.out, /^stopped/m);
