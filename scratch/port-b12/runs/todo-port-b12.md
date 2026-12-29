@@ -10,3 +10,4 @@
 - ai-capable READ, a288b5554 read by coordinator: sound. Open its PR ONLY after 1231 merged (merge main, push, open12.sh ai-capable, bg.sh <n> ids.txt). Then third+plans-ends PR
 - plans-ends READ sound (9d9aeb056 comment, read). JOINED in claude/sm-b12-plans-ends: third+unbound+plans-ends+ai-capable+replies; pr.md joint, ids.txt joint. After 1231 merged: merge main, push, open12.sh plans-ends, bg.sh
 - look-paid BUILT 408ba5369, blind reader going; look-asked (piece 2) worker started on look-paid + joint branch
+- 1231 MERGED, Arch + Port #32 told. 1236 = joint PR (1196,1197,1198), bg.sh runs, ids p19/b12-plans-ends/ids.txt. look-asked worker (piece 2) and look-paid reader going; PR for look-* after 1236
