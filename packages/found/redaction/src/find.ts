@@ -12,6 +12,7 @@ import { type ByteInput, decodeText, type Source } from "@civicsmith/found-forma
 import type { Extent } from "@civicsmith/found-passages";
 import type {
   CellBeside,
+  CellPlace,
   FoundPlace,
   LookedAt,
   Place,
@@ -20,7 +21,7 @@ import type {
   RedactRefusal,
   Stretch,
 } from "../contract.ts";
-import { filledOf, Table } from "./beside.ts";
+import { filledOf, standsAt, Table } from "./beside.ts";
 import { lettersOf, readRange } from "./cells.ts";
 import { unreadPictures } from "./office.ts";
 import { findInPdf } from "./pdf/find.ts";
@@ -33,6 +34,7 @@ import { fold } from "./words.ts";
 import { expand } from "./xml.ts";
 
 type Look<T extends Stretch> = (text: string, of: LookedAt, beside: CellBeside | null, at: Extent) => readonly T[];
+type LookInCells<T extends Stretch> = (...looked: [...Parameters<Look<T>>, cell: CellPlace | null]) => readonly T[];
 type Options = Pick<RedactOptions, "declaredType" | "yieldNow">;
 
 const WHOLE: Extent = { kind: "document", ref: "document" };
@@ -40,7 +42,7 @@ const WHOLE: Extent = { kind: "document", ref: "document" };
 /** The contract's `findPlaces`. */
 export async function findPlaces<T extends Stretch>(
   source: Source,
-  look: Look<T>,
+  look: LookInCells<T>,
   options: Options = {},
 ): Promise<PlacesFound<T> | RedactRefusal> {
   try {
@@ -48,17 +50,30 @@ export async function findPlaces<T extends Stretch>(
     const { format, charset } = await formatOf(bytes, options.declaredType ?? null);
     switch (format) {
       case "pdf":
-        return { ok: true, ...(await findInPdf(bytes, look, options.yieldNow)) };
+        return { ok: true, ...(await findInPdf(bytes, (...of) => look(...of, null), options.yieldNow)), hidden: [] };
       case "jpeg":
       case "png":
-        return { ok: true, found: [], unread: [{ kind: "pdf-page", ref: "the picture", page: 0 }] };
+        return { ok: true, found: [], unread: [{ kind: "pdf-page", ref: "the picture", page: 0 }], hidden: [] };
       default:
-        return { ok: true, ...(await findInText(bytes, format, charset, look, options)) };
+        return { ok: true, ...(await findInText(bytes, format, charset, numbering(look), options)) };
     }
   } catch (e) {
     if (e instanceof Refused) return e.refusal;
     return { ok: false, code: "file_unreadable", detail: "failed", place: null, shownAt: [] };
   }
+}
+
+/** Tells `look` where each cell stands, its tables numbered as they first come. */
+function numbering<T extends Stretch>(look: LookInCells<T>): Look<T> {
+  const numbers = new Map<Table, number>();
+  return (text, of, beside, at) => {
+    const stands = standsAt(beside);
+    if (stands === null) return look(text, of, beside, at, null);
+    const { table, row, column } = stands;
+    const number = numbers.get(table) ?? numbers.size;
+    numbers.set(table, number);
+    return look(text, of, beside, at, { table: number, row, column });
+  };
 }
 
 async function findInText<T extends Stretch>(
@@ -108,7 +123,8 @@ async function findInText<T extends Stretch>(
     );
     for (const [i, sheet] of names.entries()) found.push(...inRows(look, sheet, await cellsOf(read[i])));
   }
-  if (format !== "html") return { found, unread: unreadPictures(images, new Set()) };
+  const hidden = pieces.flatMap((one) => (one.hidden ? [one.place] : []));
+  if (format !== "html") return { found, unread: unreadPictures(images, new Set()), hidden };
   const said = new Set(found.map(({ words }) => fold(words).letters));
   const looking = (line: string, beside: CellBeside | null): void => {
     for (const of of look(line, "passage", beside, WHOLE)) {
@@ -120,7 +136,11 @@ async function findInText<T extends Stretch>(
   };
   for (const line of linesOf(shown)) looking(line, null);
   for (const { words, beside } of web?.all ?? []) if (words !== "") looking(words, beside);
-  return { found, unread: /<(?:img|svg|canvas|object|embed|picture)\b|data:image\//i.test(shown) ? [WHOLE] : [] };
+  return {
+    found,
+    unread: /<(?:img|svg|canvas|object|embed|picture)\b|data:image\//i.test(shown) ? [WHOLE] : [],
+    hidden: [],
+  };
 }
 
 // One that never ends goes on to the page's end, as browsers have it, and so is sought once.

@@ -90,6 +90,10 @@ test("words that may stand are looked for in every hidden part: emptied there, o
     assert.equal(refused(await redactFile(aside, at, FIRST)), SHOWN);
     const told = copied(await redactFile(aside, at, { shownElsewhere: "allow", ...FIRST }));
     assert.equal(told.stillShown.length, 1);
+    // So too where other words may stand nowhere, and those then refuse it.
+    const others = { shownElsewhere: "refuse_others" } as const;
+    assert.equal(copied(await redactFile(aside, at, { ...others, ...FIRST })).stillShown.length, 1);
+    assert.equal(refused(await redactFile(aside, at, others)), SHOWN);
   }
 
   // One that no sheet names, whose words are in two runs, is shown to nobody.

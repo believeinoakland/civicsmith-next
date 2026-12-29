@@ -56,6 +56,11 @@ export type RedactableFormat =
 
 // ---- a copy ----
 
+/** Where, on a page of a PDF, letters stay on the line right after what a place takes out: the place, by its index, and
+ *  the rest of the line, which takes it out when it is given as a place too. The gap between the two shows how wide the
+ *  words were that went, so whoever has a list of names could measure which it was. */
+export type Followed = { readonly place: number; readonly rest: Extract<Extent, { kind: "pdf-page" }> };
+
 /** Something the copy leaves out that no place named, since it could hold what was removed out of a reader's sight. The
  *  caller tells readers of the copy, who would otherwise think it whole. */
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
@@ -125,9 +130,13 @@ export type LeftOut =
  * site's address (`xn--`) among them; and a passage whose letters are written in another order than they are read in, or
  * with their sounds between them (ruby).
  *
+ * `followed` lists, of a PDF, where a gap in a line tells how wide the words of an area were (`Followed`): where a letter
+ * follows them less than two letters' width on, unless the words from there begin right beneath or above a column of the
+ * next line, where the column ends the gap. A page marked whole has none, nor has a file of any other kind.
+ *
  * Not proved, since no reading of the copy can tell: that a person cannot work out what was removed from what is left,
  * such as a total beside the other figures, a sentence about it, or, in a line of a PDF, the width of the gap before a
- * letter that stays. Where none follows, the page's text operators say nothing of how far the removed letters reached.
+ * letter that stays (`followed` says where). Where none follows, the page's text operators say nothing of how far the removed letters reached.
  */
 export interface Redacted {
   readonly ok: true;
@@ -138,6 +147,7 @@ export interface Redacted {
   readonly unsought: readonly number[];
   readonly stillShown: readonly Extent[];
   readonly unread: readonly Extent[];
+  readonly followed: readonly Followed[];
 }
 
 // ---- refusals ----
@@ -229,7 +239,8 @@ export interface RedactRefusal {
 /** How a copy is made. `declaredType` is the media type the file was served or stored under, which tells a delimited
  *  file, JSON and XML from other text. `shownElsewhere` says what becomes of a removed passage that stands in another
  *  place where a reader sees it: `refuse` (the default), or `allow`, which gives the copy and says where
- *  (`stillShown`); in a hidden part it is never allowed. `mayStand` allows it for some places alone, each by its index in
+ *  (`stillShown`); in a hidden part it is never allowed. `refuse_others` refuses as `refuse` does, but what a place in
+ *  `mayStand` took out may stand out of sight too, as `allow` has it, and `stillShown` then says where. `mayStand` allows it for some places alone, each by its index in
  *  `places`, whatever `shownElsewhere` says: the words taken out there are gone from the place, are looked for in every
  *  hidden part, and may stand anywhere the document shows them, as the "Black" of a race's column may where James Black
  *  is taken out of the names. The copy isn't refused for them there, and `stillShown` doesn't list them: the caller
@@ -253,7 +264,7 @@ export interface RedactRefusal {
  *  it, and one that throws is ignored. */
 export interface RedactOptions {
   readonly declaredType?: string | null;
-  readonly shownElsewhere?: "refuse" | "allow";
+  readonly shownElsewhere?: "refuse" | "allow" | "refuse_others";
   readonly mayStand?: readonly number[];
   readonly bySight?: readonly number[];
   readonly yieldNow?: () => unknown;
@@ -340,6 +351,14 @@ export interface CellBeside {
   readonly after: string;
 }
 
+/** Where a cell of a table stands: its table, numbered from 0 as the file's come, and its row and column there, from 0,
+ *  counted as `CellBeside` counts them. Tables that go on from one another are one. */
+export interface CellPlace {
+  readonly table: number;
+  readonly row: number;
+  readonly column: number;
+}
+
 /** What goes down one table, for whoever holds its cells itself: `next` takes the filled cells of its next row, from the
  *  left, each with its column from 0, and answers what stands beside each, by its column. A blank one among them is
  *  answered too, and says nothing of another. */
@@ -363,13 +382,15 @@ export interface FoundPlace<T extends Stretch> {
   readonly places: readonly Place[];
 }
 
-/** What was found, in the file's order; and in `unread` where the file may show words that could not be looked through,
+/** What was found, in the file's order; in `hidden` each passage of an office file that it shows to nobody who reads it as
+ *  it is, as in a hidden sheet or slide, which was looked through as any other; and in `unread` where the file may show words that could not be looked through,
  *  so that a person must, as `Redacted` has it: each page of a PDF that shows a picture or letters whose font doesn't
  *  say which they are; each picture of an office file; the whole of a web page that shows any; and all of a picture. */
 export interface PlacesFound<T extends Stretch> {
   readonly ok: true;
   readonly found: readonly FoundPlace<T>[];
   readonly unread: readonly Extent[];
+  readonly hidden: readonly Extent[];
 }
 
 /**
@@ -379,7 +400,8 @@ export interface PlacesFound<T extends Stretch> {
  * keeps out of a reader's sight, such as a file's own properties: `redactFile` takes out of those what repeats a passage
  * it removes. `look` may be asked of the same words twice. Never rejects.
  *
- * With each cell `look` is given what its table says beside it, in the same pass; with any other text `null`. The
+ * With each cell `look` is given what its table says beside it, and where in which table it stands, in the same pass; with
+ * any other text `null`, and `null` for the second with a value of JSON or XML too. The
  * tables are those of a delimited file, a workbook, a web page, a word-processing document and a slide, those in its
  * notes, headers, footers and text boxes among them; of a web page's list
  * each name (`<dt>`) is of the row of what it names (`<dd>`); and of JSON and XML each value is given as a cell, read
@@ -398,6 +420,6 @@ export interface PlacesFound<T extends Stretch> {
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
 export const findPlaces: <T extends Stretch>(
   source: Source,
-  look: (text: string, of: LookedAt, beside: CellBeside | null, at: Extent) => readonly T[],
+  look: (text: string, of: LookedAt, beside: CellBeside | null, at: Extent, cell: CellPlace | null) => readonly T[],
   options?: Pick<RedactOptions, "declaredType" | "yieldNow">,
 ) => Promise<PlacesFound<T> | RedactRefusal> = findPlacesImpl;

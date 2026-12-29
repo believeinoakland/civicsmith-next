@@ -11,7 +11,7 @@ import {
   readPdf,
 } from "@civicsmith/found-formats-pdf";
 import { decodePng, imagePixels } from "@civicsmith/found-images";
-import { type Place, redactFile } from "../contract.ts";
+import { findPlaces, type Place, redactFile } from "../contract.ts";
 import { area, bytesOf, copied, fixture, holds, line, pages, refused } from "./support.ts";
 
 async function read(b: Uint8Array): Promise<PdfReading> {
@@ -1071,4 +1071,37 @@ test("words that show on such a page stay, and those of which it can't be told r
   // Marked on words that show, on a page without a picture, nothing else goes.
   const plain = pages([{ content: `${NAMED}BT 3 Tr /F1 10 Tf 300 300 Td (Unseen) Tj ET` }]);
   assert.match(holds(copied(await redactFile(plain, [NAME], { bySight: [0] })).bytes), /Unseen/);
+});
+
+// canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+test("a name with words after it on its line is told with the rest of that line, and one in a column isn't", async () => {
+  const jane = async (...content: readonly string[]) => {
+    const file = pages([{ content: content.join("") }]);
+    const all = await findPlaces(file, (text) =>
+      [...text.matchAll(/Jane Doe/g)].map(({ index }) => ({ from: index, to: index + 8 })),
+    );
+    assert.ok(all.ok);
+    return { file, places: all.found.flatMap(({ places }) => places) };
+  };
+  const [margin, below] = [line(100, 712, "The council met in May to hear"), line(100, 688, "the matter in June.")];
+  const running = await jane(margin, line(100, 700, "that Jane Doe, a clerk, came"), below);
+  const told = copied(await redactFile(running.file, running.places));
+  assert.deepEqual(
+    told.followed.map(({ place }) => place),
+    [0],
+  );
+  const rest = told.followed.map((one): Place => ({ at: "extent", extent: one.rest }));
+  const closed = copied(await redactFile(running.file, [...running.places, ...rest]));
+  assert.deepEqual(closed.followed, []);
+  assert.deepEqual(
+    (await texts(closed.bytes))[0]!.split("\n").map((one) => one.trim()),
+    ["The council met in May to hear", "that", "the matter in June."],
+  );
+  // Its column ends where the next begins, however near.
+  const row = (y: number, name: string) => line(100, y, name) + line(147, y, "Black");
+  const listed = await jane(row(712, "Al Roe"), row(700, "Jane Doe"), row(688, "Lee Po"));
+  assert.deepEqual(copied(await redactFile(listed.file, listed.places)).followed, []);
+  // The last of its line shows no gap.
+  const last = await jane(margin, line(100, 700, "Seen by Jane Doe"), below);
+  assert.deepEqual(copied(await redactFile(last.file, last.places)).followed, []);
 });

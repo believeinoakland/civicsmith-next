@@ -400,3 +400,37 @@ test("a font whose widths run over numbers past what can be told apart, or over 
   for (const widths of ["9007199254740992 9007199254740992 500", "0 65535 500 ".repeat(100_000)])
     assert.deepEqual(refs(await found(file(widths))), [["page 1", "12 Quay Street"]]);
 });
+
+// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+test("each cell is told with its table, its row and its column, and what an office file hides is told of", async () => {
+  const cellsOf = async (file: Uint8Array, declaredType: string) => {
+    const said: string[] = [];
+    const all = await findPlaces(
+      file,
+      (text, of, _beside, _at, cell) => {
+        if (cell !== null && of === "passage") said.push(`${cell.table}.${cell.row}.${cell.column} ${text}`);
+        return [];
+      },
+      { declaredType },
+    );
+    assert.ok(all.ok);
+    return { said, hidden: all.hidden };
+  };
+  const csv = await cellsOf(utf8("Name,Race\nJane Doe,B\n,W\n"), "text/csv");
+  assert.deepEqual(csv, { said: ["0.0.0 Name", "0.0.1 Race", "0.1.0 Jane Doe", "0.1.1 B", "0.2.1 W"], hidden: [] });
+  const table = (...rows: readonly string[]) =>
+    `<table>${rows.map((row) => `<tr>${row.replace(/[^|]+\|?/g, (one) => `<td>${one.replace("|", "")}</td>`)}</tr>`).join("")}</table>`;
+  const html = utf8(
+    `<!doctype html><html><body><main><p>A first paragraph that is long enough to be read as one of the page.</p>${table("Name|Race", "Jane Doe|B")}<p>Between the two tables stands another paragraph of the page's own words.</p>${table("Unit|Rent", "4|900")}</main></body></html>`,
+  );
+  assert.deepEqual((await cellsOf(html, "text/html")).said.slice(0, 8), [
+    "0.0.0 Name",
+    "0.0.1 Race",
+    "0.1.0 Jane Doe",
+    "0.1.1 B",
+    "1.0.0 Unit",
+    "1.0.1 Rent",
+    "1.1.0 4",
+    "1.1.1 900",
+  ]);
+});

@@ -3,6 +3,13 @@
 
 import type { CellBeside, TableDown } from "../contract.ts";
 
+/** Where a cell stands: in which table, and its row and column there, each from 0. */
+export type StandsAt = { readonly table: Table; readonly row: number; readonly column: number };
+/** Where the cell stands that something was told of, for as long as that is held: it is no part of what is told. */
+const STANDS = new WeakMap<CellBeside, StandsAt>();
+export const standsAt = (beside: CellBeside | null): StandsAt | null =>
+  (beside === null ? undefined : STANDS.get(beside)) ?? null;
+
 /** The filled cells of a row, from the left, each with its column from 0, and how many columns it is over where that is
  *  known. A blank one is told what stands beside it, and counts as nothing beside another. */
 export type RowCells = readonly (readonly [column: number, text: string, over?: number])[];
@@ -62,6 +69,7 @@ export class Table {
         const own = said.get(at);
         if (at < first && own !== undefined) said.set(at, { ...beside, after: own.after });
       }
+    for (const [column, beside] of said) STANDS.set(beside, { table: this, row: this.#row, column });
     this.#name(cells);
     this.#learn(cells.filter(([, cell]) => isFilled(cell)));
     this.#row++;

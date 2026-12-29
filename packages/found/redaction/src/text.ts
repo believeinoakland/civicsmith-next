@@ -13,7 +13,16 @@ import { concat, utf8 } from "./platform.ts";
 import { isWithout, pause, type Reading, readPieces, readWhole, type Stretch, stretchesIn } from "./reading.ts";
 import { HELD_MOST, noPlace, Room, unlike, unproven, unreadable } from "./refusal.ts";
 import { sayings } from "./said.ts";
-import { addTimes, type Copy, type LeftOuts, MARK, type Passages, shownOr, type Times } from "./words.ts";
+import {
+  addTimes,
+  type Copy,
+  type Elsewhere,
+  type LeftOuts,
+  MARK,
+  type Passages,
+  shownOr,
+  type Times,
+} from "./words.ts";
 import { Edits, type Markup, scan, type Text, textOf, weightOf } from "./xml.ts";
 
 /** The formats a text is read as. */
@@ -22,7 +31,7 @@ export type TextFormat = "text" | "json" | "xml" | "html" | "delimited";
 /** What a text's copy is made with. */
 export interface TextOptions {
   readonly charset: string | null;
-  readonly allow: boolean;
+  readonly elsewhere: Elsewhere;
   readonly yieldNow: (() => unknown) | undefined;
 }
 
@@ -119,7 +128,9 @@ export async function redactText(
     format === "html"
       ? await room.within((own) => unseenIn(written, passages, again, options, own))
       : new Set<number>();
-  const shownAt = again.pieces.filter((p, i) => unseen.has(i) || passages.inShown(says(p.text))).map((p) => p.place);
+  const placesOf = (pieces: typeof again.pieces) => pieces.map(({ place }) => place);
+  const shown = again.pieces.filter((p, i) => unseen.has(i) || passages.inShown(says(p.text)));
+  const others = shown.filter((p) => passages.inShown(says(p.text)));
   if (format === "html") proveHtml(written, passages, again);
   else {
     const inPlaces = placed(passages, again, says);
@@ -131,7 +142,7 @@ export async function redactText(
     if (passages.isPast(inPlaces, all)) throw unproven("still_hidden");
   }
   if (again.holdsFiles) throw unproven("part_unread");
-  return { bytes: copy, stillShown: shownOr(shownAt, options.allow), unread: [] };
+  return { bytes: copy, stillShown: shownOr(placesOf(shown), options.elsewhere, placesOf(others)), unread: [] };
 }
 
 // The pieces that an extent may name, by their number: a paragraph's are found at once, since a long text may be asked
@@ -487,7 +498,7 @@ async function redactRows(
   provePlain(decode(copy, "delimited", null).text, passages, inCells);
   const { holdsFiles } = await readPieces(copy, "delimited", null, options.yieldNow, new Room(TEXTS_MOST), () => {});
   if (holdsFiles) throw unproven("part_unread");
-  return { bytes: copy, stillShown: shownOr(shownAt, options.allow), unread: [] };
+  return { bytes: copy, stillShown: shownOr(shownAt, options.elsewhere), unread: [] };
 }
 
 const letters = (n: number): string =>

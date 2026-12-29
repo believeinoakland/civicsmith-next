@@ -30,12 +30,12 @@ export async function redactFile(
     const { format, mediaType, charset } = await formatOf(bytes, options.declaredType ?? null);
     const passages = new Passages(options.mayStand);
     const leftOut = new Set<LeftOut>();
-    const allow = options.shownElsewhere === "allow";
+    const elsewhere = options.shownElsewhere ?? "refuse";
     const { yieldNow } = options;
     let copy: Copy;
     switch (format) {
       case "pdf":
-        copy = await redactPdf(bytes, asked, new Set(options.bySight), passages, leftOut, allow, yieldNow);
+        copy = await redactPdf(bytes, asked, new Set(options.bySight), passages, leftOut, elsewhere, yieldNow);
         break;
       case "jpeg":
       case "png":
@@ -47,12 +47,12 @@ export async function redactFile(
       case "html":
       case "delimited":
         passages.within(new Room(HELD_MOST));
-        copy = await redactText(bytes, format, asked, passages, leftOut, { charset, allow, yieldNow });
+        copy = await redactText(bytes, format, asked, passages, leftOut, { charset, elsewhere, yieldNow });
         break;
       default:
-        copy = await redactOffice(bytes, format, asked, passages, leftOut, allow, yieldNow);
+        copy = await redactOffice(bytes, format, asked, passages, leftOut, elsewhere, yieldNow);
     }
-    return { ok: true, ...copy, mediaType, format, leftOut: [...leftOut], unsought: passages.unsought };
+    return { ok: true, followed: [], ...copy, mediaType, format, leftOut: [...leftOut], unsought: passages.unsought };
   } catch (e) {
     if (e instanceof Refused) return e.refusal;
     // A defect here is no reason to give a copy, and says nothing of the file: the copy was not shown to be clean.

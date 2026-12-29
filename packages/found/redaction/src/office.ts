@@ -39,7 +39,7 @@ import {
   stretchesIn,
 } from "./reading.ts";
 import { HELD_MOST, noPlace, Room, unlike, unproven, unreadable } from "./refusal.ts";
-import { type Copy, type Folded, fold, type LeftOuts, MARK, type Passages, shownOr } from "./words.ts";
+import { type Copy, type Elsewhere, type Folded, fold, type LeftOuts, MARK, type Passages, shownOr } from "./words.ts";
 import {
   type Attr,
   bare,
@@ -587,7 +587,7 @@ export async function redactOffice(
   asked: readonly Asked[],
   passages: Passages,
   leftOut: LeftOuts,
-  allow: boolean,
+  elsewhere: Elsewhere,
   yieldNow: (() => unknown) | undefined,
 ): Promise<Copy> {
   const whole = new Room(HELD_MOST);
@@ -597,6 +597,8 @@ export async function redactOffice(
   const { said, kinds, cutPieces, texts, cells, isKept } = made;
   // The copy is read as any file is read, and every element of it held against the original's.
   const shownAt: Extent[] = [];
+  /** Of those, where words stand that may stand nowhere. */
+  const others: Extent[] = [];
   const shown: Folded[] = [];
   const copied: Piece["kind"][] = [];
   let next = 0;
@@ -612,8 +614,9 @@ export async function redactOffice(
     if (isTold) {
       whole.take(TAKEN_WEIGHT);
       shownAt.push(p.place);
+      if (passages.inShown(p.text)) others.push(p.place);
     }
-    if (isTold ? allow : passages.inAllowed(p.text)) {
+    if (isTold ? elsewhere !== "refuse" : passages.inAllowed(p.text)) {
       const text = fold(p.text);
       whole.take(3 * text.letters.length);
       shown.push(text);
@@ -632,11 +635,14 @@ export async function redactOffice(
   if (said.slice(next).some((one, i) => one !== null && !isGone(next + i))) throw unproven("copy_differs");
   if (cells.length) await proveCells(made.bytes, bytes, cells);
   // Where a passage is shown and may not be, there is no copy whatever its cells state.
-  const proof = { kinds: copied, shown: shownAt.length > 0 && !allow ? null : shown };
+  const proof = {
+    kinds: copied,
+    shown: (elsewhere === "refuse_others" ? others : shownAt).length > 0 && elsewhere !== "allow" ? null : shown,
+  };
   await whole.within((room) => proveHidden(made.bytes, format, proof, passages, room, yieldNow));
   return {
     bytes: made.bytes,
-    stillShown: shownOr(shownAt, allow),
+    stillShown: shownOr(shownAt, elsewhere, others),
     unread: unreadPictures(read.images && [...read.images, ...unlisted(read.images, made.others)], made.black),
   };
 }

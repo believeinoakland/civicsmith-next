@@ -4,7 +4,7 @@
 // "1234" is not found inside "12345"; one of several words is found wherever its letters stand.
 
 import type { Extent } from "@civicsmith/found-passages";
-import type { LeftOut } from "../contract.ts";
+import type { Followed, LeftOut, RedactOptions } from "../contract.ts";
 import { bytesOf, decodeAs, latin1 } from "./platform.ts";
 import { Refused, type Room } from "./refusal.ts";
 
@@ -414,11 +414,20 @@ export interface Copy {
   readonly bytes: Uint8Array;
   readonly stillShown: readonly Extent[];
   readonly unread: readonly Extent[];
+  /** Of a PDF alone. */
+  readonly followed?: readonly Followed[];
 }
 
-/** The places a removed passage still shows at, where that is allowed; else a refusal naming them. */
-export function shownOr(shownAt: readonly Extent[], allow: boolean): readonly Extent[] {
-  if (shownAt.length && !allow) throw new Refused("removal_unproven", "still_shown", null, shownAt.slice(0, 100));
+export type Elsewhere = NonNullable<RedactOptions["shownElsewhere"]>;
+/** The places a removed passage still shows at, where that is allowed; else a refusal naming them, or `others`,
+ *  those of them where words stand that `mayStand` has not, where only these refuse. */
+export function shownOr(
+  shownAt: readonly Extent[],
+  elsewhere: Elsewhere,
+  others: readonly Extent[] = shownAt,
+): readonly Extent[] {
+  const refused = elsewhere === "allow" ? [] : elsewhere === "refuse_others" ? others : shownAt;
+  if (refused.length) throw new Refused("removal_unproven", "still_shown", null, refused.slice(0, 100));
   return shownAt;
 }
 

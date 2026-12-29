@@ -5,13 +5,15 @@
 import { type PdfReading, readPdf } from "@civicsmith/found-formats-pdf";
 import type { Extent } from "@civicsmith/found-passages";
 import { boundOf } from "@civicsmith/found-runtime-limits";
+import type { Followed } from "../../contract.ts";
 import { pictureTells } from "../details.ts";
 import type { Asked } from "../places.ts";
 import { bytesOf, concat, digestOf, latin1 } from "../platform.ts";
 import { pause } from "../reading.ts";
 import { noPlace, Room, unproven, unreadable } from "../refusal.ts";
-import { type Copy, type LeftOuts, type Passages, shownOr } from "../words.ts";
+import { type Copy, type Elsewhere, type LeftOuts, type Passages, shownOr } from "../words.ts";
 import { type Area, boxOf, type Matrix, meets, type Rect, Shown, START, times, Walk, walkContent } from "./content.ts";
+import { followedOn } from "./followed.ts";
 import { cutFonts } from "./font-cut.ts";
 import {
   compressed,
@@ -289,7 +291,7 @@ export async function redactPdf(
   bySight: ReadonlySet<number>,
   passages: Passages,
   leftOut: LeftOuts,
-  allow: boolean,
+  elsewhere: Elsewhere,
   yieldNow: (() => unknown) | undefined,
 ): Promise<Copy> {
   const rest = (): Promise<void> => pause(yieldNow);
@@ -305,6 +307,7 @@ export async function redactPdf(
   const parted = new Set<number>();
   passages.within(new Room(SOUGHT_MOST));
   const worded = new Set<number>();
+  const followed: Followed[] = [];
   let unknown: number | null = null;
   for (const [i, page] of g.pages.entries()) {
     await rest();
@@ -314,7 +317,10 @@ export async function redactPdf(
       continue;
     }
     if (cut.whole !== null) await cutWhole(walk, g, page, cut.whole, passages, { gone, parted }, leftOut);
-    else await cutAreas(walk, g, page, cut, passages, { gone, parted }, leftOut);
+    else {
+      followed.push(...(await followedOn(g, page, i, sheetOf(g, page).turn, cut.areas)));
+      await cutAreas(walk, g, page, cut, passages, { gone, parted }, leftOut);
+    }
     // A page's own words are let go once it is known what to look for of them.
     for (const [at, shown] of walk.words) {
       if (UNKNOWN_WORD.test(shown.text)) unknown ??= at;
@@ -353,8 +359,8 @@ export async function redactPdf(
   // The proof reads the copy by itself, and needs the room.
   g.release();
   await rest();
-  const { shownAt, unread } = await provePdf(copy, original, cuts, walk, passages, rest);
-  return { bytes: copy, stillShown: shownOr(shownAt, allow), unread };
+  const { shownAt, others, unread } = await provePdf(copy, original, cuts, walk, passages, rest);
+  return { bytes: copy, stillShown: shownOr(shownAt, elsewhere, others), unread, followed };
 }
 
 // One sign alone is a bullet or an arrow; two together, or one that touches a letter, are of a word that cannot be
@@ -713,14 +719,16 @@ async function provePdf(
   made: Walk,
   passages: Passages,
   rest: () => Promise<void>,
-): Promise<{ readonly shownAt: Extent[]; readonly unread: Extent[] }> {
+): Promise<{ readonly shownAt: Extent[]; readonly others: Extent[]; readonly unread: Extent[] }> {
   const g = await Graph.open(copy).catch(() => {
     throw unproven("copy_differs");
   });
   if (g.pages.length !== original.pages || savedBefore(copy)) throw unproven("copy_differs");
   // What the walks below add to it isn't the copy's.
   const held = g.objects.numbers();
+  /** Where words stand that may stand nowhere, or a picture that was cut; and in what lies over a page, where any do. */
   const shownAt = new Set<number>();
+  const beside = new Set<number>();
   const unread: number[] = [];
   // Walked again with the same areas, nothing is left in any; what it would cut refuses the copy.
   const walk = new Walk(g, null);
@@ -734,7 +742,9 @@ async function provePdf(
     if (passages.inShown(words)) shownAt.add(i);
     if (walk.pictures > before || UNKNOWN_WORD.test(words)) unread.push(i);
     for (const a of annotationsOf(g, page))
-      if ((await wordsOf(g, g.dict(a) ?? {}, SEEN)).some((said) => passages.isIn(said))) shownAt.add(i);
+      for (const said of await wordsOf(g, g.dict(a) ?? {}, SEEN))
+        if (passages.inShown(said)) shownAt.add(i);
+        else if (passages.isIn(said)) beside.add(i);
     const cut = cuts.get(i);
     if (!cut) continue;
     if (cut.whole !== null) {
@@ -766,7 +776,8 @@ async function provePdf(
   await rest();
   await proveHidden(g, held, walk, passages, rest);
   await proveReading(g, copy, original, cuts, shownAt, passages);
-  return { shownAt: [...shownAt].sort((a, b) => a - b).map(place), unread: unread.map(place) };
+  const inOrder = (pages: Iterable<number>): Extent[] => [...pages].sort((a, b) => a - b).map(place);
+  return { shownAt: inOrder(new Set([...shownAt, ...beside])), others: inOrder(shownAt), unread: unread.map(place) };
 }
 
 // The pages that still paint one of these pictures as it was.
