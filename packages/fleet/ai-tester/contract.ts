@@ -301,7 +301,9 @@ export type AiTester = {
    *  No call is made that could take the spending past the ceiling: each is weighed first at the most it could cost, by
    *  the prices stated, with every byte sent taken for a token and the AI writing all it may. A call whose cost is never
    *  learned counts at that most. It rests on the prices being the provider's, and on the provider keeping to the most
-   *  the AI is told to write. An AI that is busy is waited for and asked again. */
+   *  the AI is told to write. An AI that is busy is waited for and asked again, and so, a few times, is one that
+   *  answered before and is now refused with nothing said of its key or its model. A tool call that the AI wrote so that
+   *  its provider refuses it is the AI's own slip: it counts as one that cannot be read. */
   // canon:6444ny — `fleet/ai-tester`: the locked container in which a team tests an AI that is not listed
   // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
   readonly start: (test: TestAsked) => Promise<Started>;
