@@ -68,6 +68,7 @@ import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
 import type * as NormAnswers from "@civicsmith/slice-norm-answers";
 import type * as Operations from "@civicsmith/slice-operations";
+import type * as PlanReplies from "@civicsmith/slice-plan-replies";
 import type * as Plans from "@civicsmith/slice-plans";
 import type * as ProjectJournal from "@civicsmith/slice-project-journal";
 import type * as ProjectStances from "@civicsmith/slice-project-stances";
@@ -166,6 +167,7 @@ type OfOps =
   | RefusedBy<typeof NormAnswers>
   | RefusedBy<typeof Determinations>
   | RefusedBy<typeof Escalation>
+  | RefusedBy<typeof PlanReplies>
   | RefusedBy<typeof Plans>
   | RefusedBy<typeof Assistant>
   | RefusedBy<typeof SuccessRecords>
@@ -2424,6 +2426,14 @@ export const REFUSALS = {
     "An option that lobbies has to name the rule already there that it would restore or enforce.",
     "Name that rule, or say that the option doesn't lobby.",
   ],
+  support_unknown: [
+    "The proposal names nothing it was reasoned from, or something that isn't held or that you can't see.",
+    "Name a question, a determination, a rule, a consequence or an earlier plan of the same project.",
+  ],
+  support_is_hunch: [
+    "What the proposal rests on is a team's declared view, or a question with nothing but hunches under it, and neither can support an option.",
+    "Name what the record shows, or first find evidence for the question.",
+  ],
   rhythm_malformed: [
     "How often to review the plan can't be read.",
     "Choose how often, by the week, the month or the year.",
@@ -4326,6 +4336,10 @@ export const OWNERS_REFUSALS = {
     ],
     text_malformed: REASON_TEXT_MALFORMED,
   },
+  "plan-replies": {
+    plan_unknown: ["There is no such plan that you can see.", "Go back to the list of plans."],
+    text_malformed: REASON_TEXT_MALFORMED,
+  },
   assistant: {
     mark_unknown: ["That is not an answer this work gave.", "Open the work again to see its answers."],
     nothing_there: [
@@ -4554,6 +4568,7 @@ export const OWNERS_REFUSALS = {
   determinations: OwnRefusals<typeof Determinations>;
   "norm-answers": OwnRefusals<typeof NormAnswers>;
   escalation: OwnRefusals<typeof Escalation>;
+  "plan-replies": OwnRefusals<typeof PlanReplies>;
   plans: OwnRefusals<typeof Plans>;
   assistant: OwnRefusals<typeof Assistant>;
   "success-records": OwnRefusals<typeof SuccessRecords>;
