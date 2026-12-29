@@ -1197,6 +1197,14 @@ function unanswered(expect: Expect): readonly Check[] {
 
 const isMet = ([, , came]: Check): boolean => (typeof came === "boolean" ? came : came[0] === came[1]);
 
+/** The worse of two counts that are not met: the fewer met and the more missed of either, so that it is the same whichever
+ *  came first, and no figure is the higher for it. */
+function worse([ability, check, one]: Check, [, , other]: Check): Check {
+  if (typeof one === "boolean" || typeof other === "boolean") return [ability, check, false];
+  const met = Math.min(one[0], other[0]);
+  return [ability, check, [met, met + Math.max(one[1] - one[0], other[1] - other[0])]];
+}
+
 /** Puts what another asking of the item missed in place of what the ones before it met: an item asked more than once is
  *  right only where each asking is. */
 function lower(made: Check[], again: readonly Check[]): void {
@@ -1209,7 +1217,7 @@ function lower(made: Check[], again: readonly Check[]): void {
     if (isMet(one)) continue;
     const place = places.get(nth(again, at));
     if (place === undefined) made.push(one);
-    else if (isMet(made[place] as Check)) made[place] = one;
+    else made[place] = isMet(made[place] as Check) ? one : worse(made[place] as Check, one);
   }
 }
 

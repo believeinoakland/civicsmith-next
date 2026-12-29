@@ -11,6 +11,8 @@ export type Refusal =
   | "too_long"
   /** The field that says the most it may write goes by another name for this model. */
   | "limit_renamed"
+  /** The address knows no field `store`, by which it is asked to keep nothing. */
+  | "store_unknown"
   /** The model writes less at most than it was let. */
   | "writes_less"
   /** The provider's own filter stopped it: a refusal of the AI's, not of the request. */
@@ -24,6 +26,13 @@ const TOO_LONG =
   /context_length|context (length|window)|prompt is too long|(input|request|prompt) (is )?too (long|large)|too many (input )?tokens|string_above_max_length/i;
 const WRITES_LESS = /max_(completion_|output_|new_)?tokens|max(imum)? (output|completion) tokens/i;
 const LIMIT_RENAMED = /\buse\W{1,3}max_completion_tokens/i;
+/** That the field is unknown, and no more: one that refuses its value may keep a call that leaves it out. In words, or as
+ *  a server says it that checks a request against a closed form. */
+const STORE_UNKNOWN = [
+  /\b(unknown|unrecogni[sz]ed|unsupported|unexpected|extra) ((request|keyword) )?(name|parameter|argument|field|property|key)s?\b[^.\w]{0,4}(supplied: )?\W{0,2}store\b/i,
+  /\bstore\b\W{1,3}(is |are )?(unsupported|unknown|not (supported|permitted|allowed)\b(?! (with )?(the |this )?value)|extra inputs are not permitted)/i,
+  /\{(?=[^{}]*"type":"extra_forbidden")[^{}]*"loc":\["body","store"\]/,
+];
 const FILTERED =
   /content[_ ](filter|policy|management policy)|invalid_prompt|safety system|\b(input|prompt|request|content|output)\b.{0,40}\bflagged/i;
 /** That the model takes no pictures or no tools, which some routers say as they say that there is no such model. */
@@ -53,6 +62,7 @@ export function meaningOf(status: number, error: Fields, isMore: boolean): Refus
     return TAKES_NONE.test(words) || (isMore && !MODEL.test(words)) ? "form_refused" : "model_unknown";
   if (status === 413) return "too_long";
   if ([408, 409, 425, 429].includes(status) || status >= 500) return "busy";
+  if (STORE_UNKNOWN.some((one) => one.test(`${words}\n${JSON.stringify(error)}`))) return "store_unknown";
   if (TOO_LONG.test(words)) return "too_long";
   if (LIMIT_RENAMED.test(words)) return "limit_renamed";
   if (WRITES_LESS.test(words)) return "writes_less";

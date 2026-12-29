@@ -21,6 +21,7 @@ import {
   takesOf,
   toldWithForm,
   toolsAs,
+  untilSaid,
 } from "./shared.ts";
 
 /** Where the form's own provider takes it. */
@@ -172,8 +173,12 @@ function readMessage(given: Fields, turns: readonly Turn[]): Answered | null {
   const isUnfit = reason === UNFIT;
   // Calls are acted on only where the answer stopped for them, and one with calls nobody answers can't be sent back.
   const isUsable = reason === "tool_use";
-  // The provider refuses a text of nothing, though it may answer with one.
-  const sendable = blocks.filter((block) => block.type !== "text" || text(block.text).trim() !== "");
+  // The provider refuses a text of nothing, though it may answer with one, and an answer that ends in its thinking.
+  const sendable = untilSaid(
+    blocks.filter((block) => block.type !== "text" || text(block.text).trim() !== ""),
+    "thinking",
+    "redacted_thinking",
+  );
   const isSendable = !isUnfit && sendable.length > 0 && (isUsable || calls.length === 0);
   return {
     text: isUnfit

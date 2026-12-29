@@ -90,6 +90,10 @@ A reader's line says more for `ask_conclude`, `rule_conclude`, `investigate_acco
 - The key of a folder of papers is checked for each bound it sets, so that a right answer has room.
 - A mark sees the scoring by what the gate makes of a fixed set of right and wrong answers (`tried.ts`), so every test has a new mark, and `anew.csv` got no line for this version.
 - The assistant's adapters and `fleet/ai-tester` read some answers of providers that they misread, count what a total alone states, and take no stated use of zero for true.
+- Thinking that nothing follows, as where an answer ran out of room in it, is not sent back, since the provider would refuse the next request and the asking would be lost. Of an answer that marks its last words (`final_answer`) those alone are read. Google's `content_filter: RECITATION` and its like are refusals.
+- `fleet/ai-tester` asks an address again without `store`, once, where that refuses the field as one it doesn't know. The first tests set it by themselves, as before.
+- Where a run names the models it may be answered by, a request that the provider's own filter stopped is the AI's refusal and no other model's answer. The first tests name none.
+- Of an item asked several times, the false alarms come to the same whichever asking came first: the fewest right and the most wrong of any. No check of any item turns by it, and every mark is as it was.
 
 New in a key, each off unless it is given: `never` of a value and of framings; `isOneEach` and `isApart` of a note; `beside` of names, facts and clocks; `from` of names; `once` of facts, rules and links; `isExact` of a text cleaned; `isWhole` of quotes and changes; `isUncut` and `isSome` of quotes; `only` of counts and calls; `atMost` of theories and framings; `noFigures` of a guide; `isAsQuoted` of steps; `unlessWith` and `isOfText` of what is left unsaid. Taken out, as no key uses them: `blanks` of a request, `holding` of a tie, `anyOf` of a theory.
 

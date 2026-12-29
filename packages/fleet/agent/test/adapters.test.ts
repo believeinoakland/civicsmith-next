@@ -815,10 +815,61 @@ test("an answer with a text of nothing in it is sent back without that text, whi
   const kept = (...content: readonly object[]) =>
     answered("anthropic-messages", { content, stop_reason: "end_turn" }).kept;
   assert.deepEqual(kept(empty), []);
-  assert.deepEqual(kept(thought, empty), [{ role: "assistant", content: [thought] }]);
+  assert.deepEqual(kept(thought, empty), []);
   assert.deepEqual(kept({ type: "text", text: "Hello." }), [
     { role: "assistant", content: [{ type: "text", text: "Hello." }] },
   ]);
+});
+
+test("thinking that nothing follows, as in an answer cut within it, is not sent back, which its provider would refuse", () => {
+  const thought = { type: "thinking", thinking: "", signature: "s" };
+  const hidden = { type: "redacted_thinking", data: "d" };
+  const hello = { type: "text", text: "Hello." };
+  const messages = (stop_reason: string, ...content: readonly object[]) =>
+    answered("anthropic-messages", { content, stop_reason }).kept;
+  for (const why of ["max_tokens", "end_turn", "pause_turn"]) {
+    assert.deepEqual(messages(why, thought), [], why);
+    assert.deepEqual(messages(why, thought, hidden), [], why);
+    const whole = [{ role: "assistant", content: [thought, hello] }];
+    assert.deepEqual(messages(why, thought, hello), whole, why);
+    assert.deepEqual(messages(why, thought, hello, hidden), whole, why);
+  }
+  const reasoning = (id: string) => ({ type: "reasoning", id, summary: [], encrypted_content: "sealed" });
+  const message = { type: "message", id: "msg_1", content: [{ type: "output_text", text: "Hello." }] };
+  for (const form of ["openai-responses", "openai-chatgpt"] as const)
+    for (const status of ["incomplete", "completed"]) {
+      const kept = (...output: readonly object[]) => answered(form, { status, output }).kept;
+      assert.deepEqual(kept(reasoning("rs_1")), [], status);
+      assert.deepEqual(kept(reasoning("rs_1"), message), [reasoning("rs_1"), message], status);
+      assert.deepEqual(kept(reasoning("rs_1"), message, reasoning("rs_2")), [reasoning("rs_1"), message], status);
+    }
+  const cut = { choices: [{ message: { role: "assistant", reasoning_content: "Hm." }, finish_reason: "length" }] };
+  for (const form of ["openai-chat", "workers-ai"] as const) assert.deepEqual(answered(form, cut).kept, [], form);
+});
+
+test("where an AI marks its last answer, its words are those alone, and all it said is sent back", () => {
+  const message = (text: string, phase?: string) => ({
+    type: "message",
+    ...(phase === undefined ? {} : { phase }),
+    content: [{ type: "output_text", text }],
+  });
+  const got = (...output: readonly object[]) => answered("openai-responses", { status: "completed", output });
+  const output = [message("I have what I need.", "commentary"), message("{}", "final_answer")];
+  assert.equal(got(...output).text, "{}");
+  assert.deepEqual(got(...output).kept, output);
+  assert.equal(got(message("Hel"), message("lo.")).text, "Hello.");
+  assert.equal(got(message("Hello.", "commentary")).text, "Hello.");
+});
+
+test("a filter's word with more behind it is its refusal, and no other word is known by its beginning", () => {
+  const said = (finish_reason: string) => ({ choices: [{ message: { content: "The" }, finish_reason }] });
+  for (const form of ["openai-chat", "workers-ai"] as const) {
+    const stopped = (reason: string) => answered(form, said(reason)).stopped;
+    for (const word of ["content_filter", "content_filter: RECITATION", "content_filter: PROHIBITED_CONTENT"])
+      assert.equal(stopped(word), "refused", word);
+    for (const word of ["stop: x", "function_call_filter: MALFORMED_FUNCTION_CALL", "content_filtered"])
+      assert.equal(stopped(word), "length_unknown", word);
+  }
 });
 
 test("a key refused, or a limit of the account's own, is known where it comes as a bad request", () => {
