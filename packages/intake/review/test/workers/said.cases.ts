@@ -72,6 +72,7 @@ export const Cases = casesObject({
         (await w.done(who, dismissedSuggestions, { questions: [question] })).map((one) => one.suggestion);
       assert.deepEqual([await apart("cy"), await apart("bo")], [[suggestion], []]);
       assert.equal(await w.refused("bo", answerSuggestion, { suggestion, taken: true }), "suggestion_unknown");
+      w.wait(1000);
       await w.done("cy", answerSuggestion, { suggestion: open.suggestion, taken: false });
       assert.deepEqual(suggestionsAnswered(w.reviewing), { taken: 0, dismissed: 2 });
       await w.done("cy", answerSuggestion, { suggestion: open.suggestion, taken: true });
