@@ -44,6 +44,7 @@ type Met = Codes<
   | At<Obligations.DueBasis, "basis">
   | At<Obligations.DueBasis, "statedBy">
   | At<Obligations.Derivation, "statedBy">
+  | At<NonNullable<Obligations.Derivation["heldAgainst"]>, "lies">
   | At<Obligations.InForceRead, "source">
   | At<Obligations.InForceRead, "heldAs">
   | Obligations.TriggerKind
@@ -88,6 +89,8 @@ export const obligations = vocabulary<
     currency_differs: "because the amount that decides whether it is owed is in another currency than its limit",
     amount_unsettled: "because what is entered of the amount doesn't settle whether it is owed",
     limit_not_held: "because the figure of its limit is not held any more, and its limit has to be stated again",
+    within: "Its amount lies within the limits",
+    outside: "Its amount lies outside the limits, so nothing is owed",
     trigger_undated: "because what starts it has no date",
     trigger_postponed: "because what starts it was put off",
     deadline_not_held: "because the rule for its deadline is not held",

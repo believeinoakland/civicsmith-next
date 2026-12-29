@@ -439,12 +439,14 @@ export const READ_AS: Readonly<
     // `substrate/obligations` passes them on, and answers and refuses with them.
     obligations: [
       "ConditionUndetermined",
+      "Derivation",
       "DueBasis",
       "InForceRead",
       "Modality",
       "ObligationSource",
       "OccurrenceState",
       "SourceKind",
+      "SourceUnread",
       "TransitionCause",
       "Trigger",
       "TriggerKind",
@@ -501,6 +503,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   choice_unknown: ["substrate/analysis", "substrate/money-sums"],
   claim_unknown: ["substrate/people"],
   clause_unknown: ["substrate/contracts", "substrate/obligations"],
+  condition_refused: ["substrate/interest-checks"],
   counsel_matter: ["slice/docket-signing", "slice/review-copies"],
   cover_absent: ["slice/case-evidence", "slice/review-copies", "substrate/organisations"],
   date_malformed: ["substrate/datasets", "substrate/norms", "substrate/organisations", "substrate/time"],
