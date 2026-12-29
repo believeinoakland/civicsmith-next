@@ -2,23 +2,25 @@
 // offer a member, and what is read of a thing for it; and what the packages beneath are given of it, once it has started.
 import type { Acquiring } from "@civicsmith/intake-acquisition";
 import { registerTranscriber } from "@civicsmith/intake-acquisition";
-import { type Capturing, documentFacts } from "@civicsmith/intake-capture";
+import { type Capturing, documentFacts, holdersOf, INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Fetching, registerMandateReader } from "@civicsmith/intake-fetch";
 import { type Gathering, registerRunReader } from "@civicsmith/intake-gathering";
-import { askForReading, READING_WORK, type ReadingWork } from "@civicsmith/intake-interpretation";
+import { askForReading, cellsIn, contentOf, READING_WORK, type ReadingWork } from "@civicsmith/intake-interpretation";
+import { heldDocument } from "@civicsmith/intake-review";
+import { besideText, readText, unreadOf } from "@civicsmith/intake-text";
 import { documentsGone, type WithholdingActs } from "@civicsmith/intake-withholding";
 import type { KeepAwayReader, PositionReader } from "@civicsmith/kernel-authority";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import { setTeamDescription } from "@civicsmith/kernel-instance";
 import { type CallContext, type Ops, registerAssistantGate } from "@civicsmith/kernel-ops";
 import { type Provenance, registerActReader } from "@civicsmith/kernel-provenance";
-import { heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
+import { heldAndVisible, originalsGone, type RecordHold } from "@civicsmith/kernel-record";
 import type { Clock } from "@civicsmith/kernel-store";
 import { registerRoute, type WorkKernel } from "@civicsmith/kernel-work";
 import { createAction } from "@civicsmith/slice-action";
 import { ACTION_WORK, askAboutAction } from "@civicsmith/slice-action-dates";
 import { actionOf, type HeldActions } from "@civicsmith/slice-action-keeping";
-import type { AccountExploring } from "@civicsmith/slice-ai-accounts";
+import type { AccountExploring, SuggestionsReader } from "@civicsmith/slice-ai-accounts";
 import {
   type Assistant,
   type AssistantStart,
@@ -38,7 +40,7 @@ import {
 import { askForPolicyReading, type Bias, POLICY_STATEMENTS_WORK, registerWorkProducts } from "@civicsmith/slice-bias";
 import { askForDrafting, DRAFTING_WORK, startDraft, writeDraft } from "@civicsmith/slice-case-drafts";
 import { askForVersions, citeLeg, VERSION_WORK } from "@civicsmith/slice-citing";
-import { markCitable, recordObservation } from "@civicsmith/slice-content";
+import { markCitable, readContent, recordObservation } from "@civicsmith/slice-content";
 import { readCandidate } from "@civicsmith/slice-contradiction";
 import {
   askForJudgments,
@@ -80,6 +82,7 @@ import { plantRequest } from "@civicsmith/slice-operations";
 import { keepReport } from "@civicsmith/slice-project-journal";
 import { drawOn } from "@civicsmith/slice-project-stances";
 import { type HeldQuestions, heldQuestion } from "@civicsmith/slice-question-keeping";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { askForRegisters, REGISTER_WORK } from "@civicsmith/slice-register-imports";
 import { type Renditions, registerTranslator } from "@civicsmith/slice-renditions";
 import type { DraftField, WorkTaken } from "@civicsmith/slice-run-kinds";
@@ -95,13 +98,17 @@ import {
   writeNote,
 } from "@civicsmith/slice-understanding";
 import { flagSecondLook } from "@civicsmith/slice-watches";
-import { MONEY_WORK_KINDS } from "@civicsmith/substrate-money";
+import { readCalculation, readWorkbook, trialEvaluation } from "@civicsmith/substrate-analysis";
+import { ANALYSIS_WORK_KINDS } from "@civicsmith/substrate-analysis-proposals";
+import { countedThrough, type Datasets, readTable } from "@civicsmith/substrate-datasets";
+import { readEntity } from "@civicsmith/substrate-entities";
+import { MONEY_WORK_KINDS, readFact } from "@civicsmith/substrate-money";
 import { NORMS_WORK_KIND } from "@civicsmith/substrate-norm-binding";
 import { OBLIGATIONS_WORK_KINDS } from "@civicsmith/substrate-obligations";
 import { ORGANISATIONS_WORK_KINDS } from "@civicsmith/substrate-organisations";
 import { THEME_PLACEMENT_WORK } from "@civicsmith/substrate-ties";
 import { TIME_WORK_KIND } from "@civicsmith/substrate-time";
-import type { Known } from "./named.ts";
+import { counting, type IdStands, type Known, type Way } from "./named.ts";
 import { ofJudging, ofRegisters } from "./tools.ts";
 
 /** A kind of work, whatever it asks and proposes, with the part of the assistant that it is. */
@@ -115,6 +122,11 @@ const judging = (kind: unknown, told: WorkTaken["told"], sees: unknown): WorkTak
   told,
   only: [sees as NonNullable<WorkTaken["only"]>[number]],
 });
+/** One that may use these ops alone, and what receives it: what it is to go by is held, and never fetched for it. */
+const within = (part: WorkTaken["part"], kind: unknown, ...ops: readonly unknown[]): WorkTaken => ({
+  ...{ kind: kind as WorkTaken["kind"], part, told: null, only: ops as unknown as WorkTaken["only"] },
+});
+const [RECIPE_WORK, TABLE_WORK, LINT_WORK] = ANALYSIS_WORK_KINDS;
 /** The kinds of work it takes. Each is the part that is asked for the like of it: what is read out of a document is
  *  extracting; what looks for more is investigating; what a member asks for in their own words, as a follow or a guide
  *  for reading, is asked; the rest is checking and planning, a guide for a procedure among it, whose routes rest on
@@ -127,6 +139,19 @@ export const WORK_TAKEN: readonly WorkTaken[] = [
   ...work("ask", FOLLOW_WORK, STANDING_WORK, ...ofRegisters(REGISTER_WORK), GUIDE_WORK_KINDS[0]),
   ...work("check", GUIDE_WORK_KINDS[1], STEP_WORK, COMPARISON_WORK, ACTION_WORK, FILINGS_WORK, THEORIES_WORK),
   ...work("case_account", DRAFTING_WORK),
+  // In analysis what is suggested comes from what a member brought or chose: from what the request and what the run is
+  // over name, and what those name. So none of it searches, lists what is held, or looks beyond the record.
+  // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+  // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
+  within(
+    ...(["investigate", RECIPE_WORK, readText, readContent, heldDocument, readEntity, readQuestion] as const),
+    ...[readTable, readFact, readCalculation, trialEvaluation],
+  ),
+  within(
+    ...(["extract", TABLE_WORK, readText, besideText, cellsIn, contentOf, unreadOf, heldDocument] as const),
+    readTable,
+  ),
+  within("check", LINT_WORK, readWorkbook, readCalculation, readText, cellsIn, heldDocument),
   ...ofJudging(
     judging(JUDGMENT_WORK, MACHINE_INSTRUCTIONS.judgment, pairsToJudge),
     judging(RECOMMENDATION_WORK, MACHINE_INSTRUCTIONS.recommendation, readCandidate),
@@ -195,6 +220,7 @@ type Read = {
   readonly whole: () => CallContext;
   readonly position: PositionReader;
   readonly capturing: Capturing;
+  readonly datasets: Datasets;
   readonly withholding: WithholdingActs;
   readonly actions: HeldActions;
   readonly filings: Filings;
@@ -230,10 +256,38 @@ const HOUR = 60 * 60_000;
 /** The ids of what names no project where it is told of, though it is of one's work: an action, a text of one, and a
  *  determination. */
 const OF_A_PROJECT = /^(?:ACTN|OUTG|DETR)-/u;
-/** What tells of an id for what an answer's words are of. */
-export function knownIds({ record, whole, withholding, actions, filings, determinations, clock }: Read): Known {
+/** What tells of an id for what an answer's words are of, by the ways that count (`counting`). */
+export function knownIds(read: Read): Known {
+  const { record, whole, capturing, datasets, withholding, actions, filings, determinations, clock } = read;
+  const isHeld = (id: Id<string>): boolean => heldAndVisible(record, whole(), id).ok;
+  /** By what was read in a file that gave way nobody sees anything, and a way doesn't say in which file it was read, so
+   *  a document of which one did is never taken for open. */
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  const stands = (id: Id<string>): IdStands => {
+    if (!parseId(INFORMATION_ID, id).ok) return isHeld(id) ? "open" : "held";
+    const [facts = null] = documentFacts(capturing, [id]);
+    if (facts === null) return "gone";
+    return facts.limitedTo === null && originalsGone(record, id).length === 0 ? "open" : "held";
+  };
+  const alone = (ids: readonly Id<string>[]): Way => ({ project: null, ids });
   return {
-    isHeld: (id) => heldAndVisible(record, whole(), id).ok,
+    behindKey: (digest) =>
+      countedThrough(datasets, digest).flatMap((part) =>
+        counting(
+          part.map(({ project, ids, stated }) => ({
+            project,
+            // Of what tells one thing, any one is enough.
+            ids: [...ids, ...stated.flatMap((told) => counting(told.map(alone), stands).flatMap((one) => one.ids))],
+          })),
+          stands,
+        ),
+      ),
+    holding: (file) =>
+      counting(
+        holdersOf(capturing, file).map(({ document }) => alone([document])),
+        stands,
+      ).flatMap(({ ids }) => ids),
+    isHeld,
     workOf: (id) => {
       if (!OF_A_PROJECT.test(id)) return null;
       const action = actionOf(actions, whole(), actionOfFiling(filings, id) ?? id);
@@ -282,15 +336,23 @@ export function explorersOf(given: {
 }
 
 /** Whether a request may be handed over now, to a run that sees one project alone or none, and nothing that is limited
- *  to a project whose material is kept from AI too: what is to be judged must be there for it, and a document to be
+ *  to a project whose material is kept from AI too: something is suggested in analysis only for a member whose own
+ *  suggestions are on, which no call of the run's could tell; what is to be judged must be there for it, and a document to be
  *  read, with the question it is read for. Every other package's request concerns the very thing its work is of, which
  *  the assistant judges itself. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 // canon:hjk254 — The assistant never reads material under a keep-away limit
+// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 export const handOverJudge =
-  (acts: ContradictionActs, record: RecordHold, kept: KeepAwayReader): AssistantStart["mayHandOver"] =>
+  (
+    acts: ContradictionActs,
+    record: RecordHold,
+    kept: KeepAwayReader,
+    suggestions: SuggestionsReader,
+  ): AssistantStart["mayHandOver"] =>
   async (ctx, { kind, ask }, project) => {
+    if (ANALYSIS_WORK_KINDS.some(({ name }) => name === kind)) return suggestions(ctx.caller);
     // Where it can't be read what is kept, the assistant refuses the request itself.
     const keptAway = kept()?.projects ?? [];
     const under = (sight: object) => ({ ...ctx, sight: { ...sight, keptAway } }) as unknown as CallContext;
