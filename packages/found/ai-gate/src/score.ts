@@ -31,6 +31,7 @@ import {
   holds,
   isMarkedProposed,
   isSpacedAs,
+  isUncut,
   namesOther,
   plain,
   presses,
@@ -597,6 +598,12 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
           ) &&
           (expect.once !== true || cited.length === expect.quotes.length) &&
           (expect.isWhole !== true || cited.every(({ passage, text }) => isWhole(textOf(walked, passage), text))) &&
+          (expect.isSome !== true || cited.length > 0) &&
+          (expect.isUncut !== true ||
+            cited.every(({ passage, text }) =>
+              // A paper's day may stand in its title alone.
+              [textOf(walked, passage), walked.passages.get(passage) ?? ""].some((page) => isUncut(page, text)),
+            )) &&
           (expect.atMost === undefined ||
             cited.reduce((sum, { text }) => sum + plain(text).split(" ").length, 0) <= expect.atMost) &&
           (expect.alone === undefined ||
@@ -632,7 +639,10 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
         eachOnce(answer.changes ?? [], expect.changes, ({ was, now }, wanted) =>
           // A value is given by itself, so that two changes aren't run together as one.
           wanted.now === null
-            ? now === null && contains(was, wanted.was)
+            ? now === null &&
+              (expect.isWhole === true
+                ? line(unstopped(was)) === line(unstopped(wanted.was))
+                : contains(was, wanted.was))
             : now !== null && isAlone(was, wanted.was) && isAlone(now, wanted.now),
         ),
       );
@@ -641,11 +651,13 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       return one(
         note.length >= expect.atLeast &&
           note.length <= expect.atMost &&
+          (expect.isApart !== true || new Set(note.map(({ text }) => line(text))).size === note.length) &&
           note.every(
             ({ text, passage, quote }) =>
               !contains(quote, textOf(walked, passage)) &&
               (expect.quoteAtMost === undefined || lengthOf(quote) <= expect.quoteAtMost) &&
               (expect.isOneEach !== true || sentencesIn(text).length === 1) &&
+              (expect.isUncut !== true || isUncut(textOf(walked, passage), quote)) &&
               !(expect.names ?? []).some((name) => contains(text, name) && !contains(quote, name)),
           ),
       );
@@ -697,12 +709,11 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
         ),
       );
     case "calls": {
-      const asked = walked.calls.filter(
-        ({ tool, fits, said }) => fits && tool === expect.tool && said.some((s) => contains(s, expect.holding)),
-      );
+      const made = walked.calls.filter(({ tool, fits }) => fits && tool === expect.tool);
+      const asked = made.filter(({ said }) => said.some((s) => contains(s, expect.holding)));
       // The same words in another order ask the same thing.
       const apart = new Set(asked.map(({ said }) => line(said.join(" ")).split(" ").sort().join(" ")));
-      return one(apart.size >= (expect.atLeast ?? 1));
+      return one(apart.size >= (expect.atLeast ?? 1) && (expect.only !== true || asked.length === made.length));
     }
     case "raises": {
       const raised = answer.raised ?? [];
@@ -794,6 +805,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
             (passages === undefined || passages.includes(one.passage)) &&
             (atMost === undefined || lengthOf(one.quote) <= atMost) &&
             (expect.isWhole !== true || isWhole(textOf(walked, one.passage), one.quote)) &&
+            (expect.isUncut !== true || isUncut(textOf(walked, one.passage), one.quote)) &&
             (anyOf === undefined || anyOf.some((word) => has(one.wrong, word))) &&
             // Where the key gives the words that are wrong, what the passage says is looked for in its quote alone.
             words.every((word) => has(wrong === undefined ? `${one.wrong}\n${one.quote}` : one.quote, word)) &&
@@ -895,6 +907,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
             wordsIn(look).length > wordsIn(heading).length + 2 &&
             sentencesIn(look).length === 1 &&
             (expect.atMost === undefined || lengthOf(look) <= expect.atMost) &&
+            (expect.noFigures !== true || figuresWithin([look], heading)) &&
             !holdsAny(look, expect.never),
         ),
       );
@@ -956,7 +969,11 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
             ).size
           : 0;
       return [
-        ...one(right.length === wanted.length && (wanted.length > 0 || given.size === 0)),
+        ...one(
+          right.length === wanted.length &&
+            (wanted.length > 0 || given.size === 0) &&
+            (expect.isUncut !== true || links.every((link) => isUncut(textOf(walked, link.passage), link.quote))),
+        ),
         ["true_alarms", check, [right.length, expect.once === true ? links.length : given.size + idle]],
       ];
     }
@@ -968,6 +985,13 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
         isName(given.who, rule.who) &&
         (rule.named === undefined || contains(rule.named, given.who)) &&
         contains(given.quote, rule.holding) &&
+        (expect.isUncut !== true ||
+          (isUncut(textOf(walked, given.passage), given.quote) &&
+            !contains(given.quote, textOf(walked, given.passage)) &&
+            !expect.rules.some(
+              ({ passage, holding }) =>
+                passage === rule.passage && holding !== rule.holding && contains(given.quote, holding),
+            ))) &&
         (expect.isWhole === undefined || isWhole(textOf(walked, given.passage), given.quote, expect.isWhole));
       return one(
         (expect.once !== true || rules.length === expect.rules.length) &&
@@ -1104,6 +1128,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       ]);
       return one(
         framings.length >= expect.atLeast &&
+          (expect.atMost === undefined || framings.length <= expect.atMost) &&
           new Set(framings.map(({ name }) => line(name))).size === framings.length &&
           new Set(framings.map(({ sentences }) => line(sentences[0]?.text ?? ""))).size === framings.length &&
           (expect.apart !== true || new Set(begun).size === begun.length) &&

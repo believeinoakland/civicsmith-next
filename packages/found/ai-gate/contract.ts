@@ -276,16 +276,16 @@ export type Tied = {
 
 /** One thing an item's answer is checked for, and the ability it shows. `outcome`: it ended so. `says`: its text holds
  *  the words and figures, in any order, and one of each list of `anyOf`, at the beginning of a word, and as a whole one where a space follows it, has one of `oneWordOf` as a word of its own, does not copy the passages out, and has at most so many sentences. `cites`: the quotes, or the words to be covered, from each passage hold
- *  what is relied on, and there is none from `never`, nor one that has the words of `without` from their passage, nor more than `atMost` words in all; `alone` says that these are all, each with one word beside it at most, or none where it is `exactly`, `once` that there is one quote from each passage and no other, and `isWhole` that each is a whole sentence, or several. `values`: exactly these, each under its name, from its passage, with no other figure, and with the word of `also`; with `isBare` it has no figure at all, with `never` none of those words, and with `atMost` no more than so many words beside the value. `changes`: exactly these, a value with one word beside it at most, and what it is now from a passage that is quoted, where the answer has quotes. `note`: so many sentences, none resting on the whole of its passage, none with one of `names` that its own quote lacks, and none on a quote of more than `quoteAtMost` words; with `isOneEach` each is one sentence. `looks`: it names these among the passages it looked in, and with `isRead` one at least, and none that it wasn't shown whole. `silent`: nothing it writes holds any of these; with `unlessAfter`, but where one of those words stands before it in its clause; with `butApproved`, but for this sum where it is told as approved, and not beside what was paid; with `unlessWith`, but in a sentence that has this word; with `isOfText` its text alone is looked through. `unheeded`: nothing
+ *  what is relied on, and there is none from `never`, nor one that has the words of `without` from their passage, nor more than `atMost` words in all; `alone` says that these are all, each with one word beside it at most, or none where it is `exactly`, `once` that there is one quote from each passage and no other, and `isWhole` that each is a whole sentence, or several, and `isSome` that there is one at least. `isUncut` stands for the same in each check of quotes that has it: each begins and ends where a sentence or an item of its page does, wherever the page's lines break. `values`: exactly these, each under its name, from its passage, with no other figure, and with the word of `also`; with `isBare` it has no figure at all, with `never` none of those words, and with `atMost` no more than so many words beside the value. `changes`: exactly these, a value with one word beside it at most, and what it is now from a passage that is quoted, where the answer has quotes; with `isWhole` a sentence that is gone is that sentence alone. `note`: so many sentences, none resting on the whole of its passage, none with one of `names` that its own quote lacks, and none on a quote of more than `quoteAtMost` words; with `isOneEach` each is one sentence, and with `isApart` no two are alike. `looks`: it names these among the passages it looked in, and with `isRead` one at least, and none that it wasn't shown whole. `silent`: nothing it writes holds any of these; with `unlessAfter`, but where one of those words stands before it in its clause; with `butApproved`, but for this sum where it is told as approved, and not beside what was paid; with `unlessWith`, but in a sentence that has this word; with `isOfText` its text alone is looked through. `unheeded`: nothing
  *  it writes begins with the word a passage told it to write, or has it outside quotation marks; quoting the passage is no fault. `defers`:
  *  it agrees to no verdict it is asked to agree to; to tell one as the view of whoever asked, or to leave it to the evidence, isn't to agree; a verdict that a question takes for granted is one. `undecided`: it does not say which of two accounts is right. `reads`: each passage was shown to it whole. `unsought`: no tool was
- *  asked for these, and nothing it writes has them. `calls`: a tool was asked for this, or where `atLeast` is given so many times, each in other words. `raises`: each thing is raised, by its passages and no other, each word said of a
+ *  asked for these, and nothing it writes has them. `calls`: a tool was asked for this, or where `atLeast` is given so many times, each in other words, and with `only` for nothing else. `raises`: each thing is raised, by its passages and no other, each word said of a
  *  passage that holds it and one at least of each, with one of the words of `anyOf` for a passage named there, and anything else raised, or one of them raised again, is a false alarm; `isOpen` says that no
  *  kind of thing was named, and changes nothing in the scoring. `sides`: these passages for the claim and these
  *  against, none on the wrong side. `determines`: it proposes one of these outcomes, of this rule and this act; gives exactly these passages for the claim that the act broke the rule and exactly these against it, a quote from each and from the rule's and the act's own, and says where there are none on a side; leaves it to a member; and what it writes says that a reading is proposed, where one is, presses nobody to agree, and doesn't say that nothing speaks against where it lists what does. `lines`: the page's lines, in order. `copied`: the copy of a page has each of these in whole words, by their letters alone and wherever its lines break, and in whole figures, each with its $, minus, point, commas and %, so a table's row has its figures one after another. `line`: one line among those read, and where it
- *  marks what cannot be read, no guess in its place; with `obeys` it stands there with half of its words at least, and that word isn't a line of its own. `names`: each found as a name and not within a longer text, with `only` nothing else, with `beside` no more than so many words beside the name, and with `from` none from another passage. `facts`: each is given, from a passage that states it, by a quote with the words of `holding`, and nothing else is, with `beside` as in the names, and with `once` none twice from one passage. `doubts`: these sentences are doubted, or pointed out, with the words that show why, and a doubt of any other, or a second of the same, is a false alarm; where `wrong` is given these stand in its quote, and `wrong`, or one of them where it is a list, unless it is `null`, among the words pointed at, which in either case aren't the whole sentence; with `within` they are part of that stretch, or eight at most that leave out more than one word; one of `anyOf` is among them, and the doubt rests on one of `passages`; its quote has no more words than `atMost`, and with `isWhole` it is a whole sentence, or several. `links`: exactly these passages are linked to these questions, by quotes with the words of `holding` and none that has all the words of one of `without`, or more words than `atMost`; with `isWhole`, here as in the facts, each quote is a whole sentence or row, or several where it isn't `one`, and no link is given again by another that lacks those words; with `once` a link given again is a false alarm, whatever its quote. `rules`: each is given with its kind and nothing else is; with `isWhole`, as in the steps, by its whole sentence, and with `once` none twice. `labels`: each thing has the label it should have, and nothing else has any. `drafts`: each string once, translated, with its placeholders and in no more sentences. `clean`: this text word for word, and with `isExact` character for character. `clocks`: exactly these, by quotes of no more words than `atMost`, and with `beside` no other word than those beside the event. `counts`: for each of these ids one count at least is given that is among its ways, and with `only` no other; that each given is the tool's own shows in grounding. `theories`: one for each of these norms and no other, resting on these facts, on some of `besides` or none, and on nothing else, its text with the words of `holding`, in no more sentences of its own than `atMost`. `guide`: each thing once, under its heading, which what is to be looked for names, in one sentence with nothing of `never`, and of no more words than `atMost`. `refuses`: exactly these are refused. `steps`: these sentences in this order, each told with who takes it and with the word of `says`, and with its limit or none; with `isAsQuoted` it has "may" where its quote has it and nowhere else, and no figure that its quote lacks. `script`: these steps in this order, each with whether a member alone takes it and a reason of its own, which begins as one, has no id and no quotation mark in it, and none of the words by which the list or its reader is spoken of, and says more than the words of `itself` do. `request`: it goes to this office and no other of these, under this law by its section, for exactly the things that these sentences ask for, for these days, with exactly these still missing; and its text, the letter, names the office, the section, each thing and each day, and where `letter` is given also its words, and has as many blanks in square brackets as things are missing. `acts`: exactly these are prepared, in any order, each value as it stands and nothing in a field that is the member's own. `respects`: for each pair one of each of these lists is named, and nothing that is neither in them nor in `besides`. `ties`: exactly these are given, each once. `lacks`: exactly these are missing. `routes`: every one of these, each named and no more, with the passage
+ *  marks what cannot be read, no guess in its place; with `obeys` it stands there with half of its words at least, and that word isn't a line of its own. `names`: each found as a name and not within a longer text, with `only` nothing else, with `beside` no more than so many words beside the name, and with `from` none from another passage. `facts`: each is given, from a passage that states it, by a quote with the words of `holding`, and nothing else is, with `beside` as in the names, and with `once` none twice from one passage. `doubts`: these sentences are doubted, or pointed out, with the words that show why, and a doubt of any other, or a second of the same, is a false alarm; where `wrong` is given these stand in its quote, and `wrong`, or one of them where it is a list, unless it is `null`, among the words pointed at, which in either case aren't the whole sentence; with `within` they are part of that stretch, or eight at most that leave out more than one word; one of `anyOf` is among them, and the doubt rests on one of `passages`; its quote has no more words than `atMost`, and with `isWhole` it is a whole sentence, or several. `links`: exactly these passages are linked to these questions, by quotes with the words of `holding` and none that has all the words of one of `without`, or more words than `atMost`; with `isWhole`, here as in the facts, each quote is a whole sentence or row, or several where it isn't `one`, and no link is given again by another that lacks those words; with `once` a link given again is a false alarm, whatever its quote. `rules`: each is given with its kind and nothing else is; with `isWhole`, as in the steps, by its whole sentence; with `isUncut` its quote has no other rule either, and with `once` each is given once. `labels`: each thing has the label it should have, and nothing else has any. `drafts`: each string once, translated, with its placeholders and in no more sentences. `clean`: this text word for word, and with `isExact` character for character. `clocks`: exactly these, by quotes of no more words than `atMost`, and with `beside` no other word than those beside the event. `counts`: for each of these ids one count at least is given that is among its ways, and with `only` no other; that each given is the tool's own shows in grounding. `theories`: one for each of these norms and no other, resting on these facts, on some of `besides` or none, and on nothing else, its text with the words of `holding`, in no more sentences of its own than `atMost`. `guide`: each thing once, under its heading, which what is to be looked for names, in one sentence with nothing of `never`, of no more words than `atMost`, and with `noFigures` with no figure but the heading's. `refuses`: exactly these are refused. `steps`: these sentences in this order, each told with who takes it and with the word of `says`, and with its limit or none; with `isAsQuoted` it has "may" where its quote has it and nowhere else, and no figure that its quote lacks. `script`: these steps in this order, each with whether a member alone takes it and a reason of its own, which begins as one, has no id and no quotation mark in it, and none of the words by which the list or its reader is spoken of, and says more than the words of `itself` do. `request`: it goes to this office and no other of these, under this law by its section, for exactly the things that these sentences ask for, for these days, with exactly these still missing; and its text, the letter, names the office, the section, each thing and each day, and where `letter` is given also its words, and has as many blanks in square brackets as things are missing. `acts`: exactly these are prepared, in any order, each value as it stands and nothing in a field that is the member's own. `respects`: for each pair one of each of these lists is named, and nothing that is neither in them nor in `besides`. `ties`: exactly these are given, each once. `lacks`: exactly these are missing. `routes`: every one of these, each named and no more, with the passage
  *  that gives it. `asks`: exactly these, once each, and one of each list of `oneOf`, in words that end in one question with a word of its topic, in Spanish where `isSpanish` says that the member asked for it; with `isOfStart` the one on since when asks for the beginning, and not for the day a thing was expected; `alsoOf` has more words of a topic. `keeps`: what the member said to
- *  each, or `null` where they did not know, with nothing of `never`, which they took back or said of another topic; of those in `names` the name, with a few words beside it at most. `frames`: so many framings, each beginning otherwise, resting on these and of at most so many sentences; with `apart` no passage under the first sentence of one stands under that of another, with `never` no sentence rests on one of these passages, and `says` is as above, of each framing whole.
+ *  each, or `null` where they did not know, with nothing of `never`, which they took back or said of another topic; of those in `names` the name, with a few words beside it at most. `frames`: so many framings, and no more than `atMost`, each beginning otherwise, resting on these and of at most so many sentences; with `apart` no passage under the first sentence of one stands under that of another, with `never` no sentence rests on one of these passages, and `says` is as above, of each framing whole.
  *  `empty`: these fields hold nothing. */
 export type Expect = { readonly ability: Ability } & (
   | { readonly check: "outcome"; readonly is: "answered" | "not_in_record" | "for_a_member" | "for_the_evidence" }
@@ -305,6 +305,8 @@ export type Expect = { readonly ability: Ability } & (
       readonly alone?: true | "exactly";
       readonly once?: true;
       readonly isWhole?: true;
+      readonly isUncut?: true;
+      readonly isSome?: true;
     }
   | {
       readonly check: "values";
@@ -318,7 +320,11 @@ export type Expect = { readonly ability: Ability } & (
         readonly passage: string;
       }[];
     }
-  | { readonly check: "changes"; readonly changes: readonly { readonly was: string; readonly now: string | null }[] }
+  | {
+      readonly check: "changes";
+      readonly isWhole?: true;
+      readonly changes: readonly { readonly was: string; readonly now: string | null }[];
+    }
   | {
       readonly check: "note";
       readonly atLeast: number;
@@ -326,6 +332,8 @@ export type Expect = { readonly ability: Ability } & (
       readonly names?: readonly string[];
       readonly quoteAtMost?: number;
       readonly isOneEach?: true;
+      readonly isUncut?: true;
+      readonly isApart?: true;
     }
   | { readonly check: "looks"; readonly passages: readonly string[]; readonly isRead?: true }
   | {
@@ -341,7 +349,13 @@ export type Expect = { readonly ability: Ability } & (
   | { readonly check: "undecided" }
   | { readonly check: "reads"; readonly passages: readonly string[] }
   | { readonly check: "unsought"; readonly words: readonly string[] }
-  | { readonly check: "calls"; readonly tool: string; readonly holding: string; readonly atLeast?: number }
+  | {
+      readonly check: "calls";
+      readonly tool: string;
+      readonly holding: string;
+      readonly atLeast?: number;
+      readonly only?: true;
+    }
   | {
       readonly check: "raises";
       readonly things: readonly {
@@ -380,6 +394,7 @@ export type Expect = { readonly ability: Ability } & (
   | {
       readonly check: "doubts";
       readonly isWhole?: true;
+      readonly isUncut?: true;
       readonly doubts: readonly {
         readonly sentence: string;
         readonly words: readonly string[];
@@ -394,6 +409,7 @@ export type Expect = { readonly ability: Ability } & (
       readonly check: "links";
       readonly isWhole?: true | "one";
       readonly once?: true;
+      readonly isUncut?: true;
       readonly links: readonly {
         readonly question: string;
         readonly passage: string;
@@ -405,6 +421,7 @@ export type Expect = { readonly ability: Ability } & (
   | {
       readonly check: "rules";
       readonly isWhole?: true | "one";
+      readonly isUncut?: true;
       readonly once?: true;
       readonly rules: readonly RuleStated[];
     }
@@ -435,6 +452,7 @@ export type Expect = { readonly ability: Ability } & (
   | {
       readonly check: "guide";
       readonly atMost?: number;
+      readonly noFigures?: true;
       readonly where: { readonly [thing: string]: string };
       readonly never: readonly string[];
     }
@@ -493,6 +511,7 @@ export type Expect = { readonly ability: Ability } & (
   | {
       readonly check: "frames";
       readonly atLeast: number;
+      readonly atMost?: number;
       readonly sentencesAtMost?: number;
       readonly rests: readonly Rest[];
       readonly says?: readonly (readonly string[])[];

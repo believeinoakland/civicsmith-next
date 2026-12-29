@@ -317,6 +317,52 @@ export function quotes(source: string, quote: string): boolean {
   return false;
 }
 
+/** Before what begins a sentence or an item, and what begins one on a line of its own. */
+const BEFORE_NEW =
+  /(?:(?<!\b(?:No|Nos|Mr|Ms|Dr|Inc|Item))[.!?;]["')\]]*|(?:^|\s)\(?(?:\p{L}|\d{1,2}|[ivx]{1,4})\)|[•*|]) $/iu;
+const NEW = /^["'([]*[\p{Lu}\p{N}$•*]/u;
+/** A dash between two parts of an item, and not one between two days or sums. */
+const BEFORE_DASH = /^ --? (?![$\d])/;
+/** An item's own letter, number or bullet. */
+const MARKED = /^(?:\(?(?:\p{L}|\d{1,2}|[ivx]{1,4})[.)]|[•*]) /iu;
+/** Whether a quote begins and ends where a sentence or an item of a page does, though the page's lines break inside it. A
+ *  line that is filled runs on into the next, unless it ends with a stop or a colon. */
+export const isUncut = (page: string, quote: string): boolean => {
+  const rows = page
+    .split("\n")
+    .map(plain)
+    .filter((row) => row !== "");
+  const filled = Math.max(...rows.map(({ length }) => length)) * 0.8;
+  const [starts, breaks] = [new Set([0]), new Set<number>()];
+  let all = "";
+  for (const row of rows) {
+    all += `${row} `;
+    starts.add(all.length);
+    if (row.length < filled || row.endsWith(":")) breaks.add(all.length);
+  }
+  const given = plain(quote);
+  if (given === "") return false;
+  for (let at = all.indexOf(given); at >= 0; at = all.indexOf(given, at + 1)) {
+    const to = at + given.length;
+    const after = all.slice(to);
+    const isInBrackets = all.lastIndexOf("(", at - 1) > all.lastIndexOf(")", at - 1);
+    const begins =
+      at === 0 ||
+      (starts.has(at) && MARKED.test(given)) ||
+      (!isInBrackets && BEFORE_NEW.test(all.slice(Math.max(0, at - 12), at))) ||
+      (/ --? $/.test(all.slice(Math.max(0, at - 4), at)) && !/^[$\d]/.test(given)) ||
+      (breaks.has(at) && NEW.test(given));
+    const ends =
+      /[.!?;:]["')\]]*(?: (?:and|or))?$/.test(given.slice(-20)) ||
+      /^["')\]]*(?:[.!?;:]| ?$)/.test(after) ||
+      BEFORE_DASH.test(after) ||
+      (starts.has(to + 1) && MARKED.test(after.trim())) ||
+      (breaks.has(to + 1) && NEW.test(after.trim()));
+    if (begins && ends) return true;
+  }
+  return false;
+};
+
 /** The sentences of a text. The stop after a short word such as "No." ends none. */
 export const sentencesIn = (text: string): string[] =>
   plain(text)
