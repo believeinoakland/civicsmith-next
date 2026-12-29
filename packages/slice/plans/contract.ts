@@ -98,7 +98,7 @@
 // Rule: whose words. What a member wrote is held once, under the act that wrote it (`Written`): the reason in a
 // dependency's basis too, and the text of a proposal beside the option adopted from it. Items, the history and the
 // closing copy name the act and hold no words; what a search finds stands in the plan's document in the record too, each
-// text by its act, and goes from there with it; another package's words are read there.
+// text by its act, and goes from there with it; another package's words are read from that package.
 //
 // Rule: acts that meet. An act judges, waiting for what it must, and in the transaction that writes reads
 // again, without waiting, all it judged by. So of two plans of a project that take one matter the second
