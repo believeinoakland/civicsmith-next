@@ -81,12 +81,12 @@ export const Cases = casesObject({
     assert.doesNotMatch(JSON.stringify(one), /"ann"/);
   },
 
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   "a passage of a document in which something is covered is quoted as its copy has it, at an address of its own":
     async (state, env) => {
       const w = world(state, env);
       const text = `${MINUTES}\n\nMr. Ruiz, 123 Elm Street, Oakland, CA 94607, spoke against it.`;
-      const { document, bytes } = await capture(w, "https://port.example.gov/minutes", text);
+      const { document, bytes } = await bring(w, text);
       const rests = [passageOf(document, 0), passageOf(document, 2)];
       const draft = await drafted(w, [await finding(w, rests)], [document], { covers: true });
       const made = await composed(w, draft);
@@ -109,7 +109,7 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     const says = "Mr. Ruiz, 123 Elm Street, Oakland, CA 94607, spoke against it.";
-    const { document } = await capture(w, "https://port.example.gov/minutes", `${MINUTES}\n\n${says}`);
+    const { document } = await bring(w, `${MINUTES}\n\n${says}`);
     const photo = await bring(w, PIXEL, { name: "board.png" });
     const area = { box: [0, 0, 1, 1], shows: "person", reason: null } as never;
     await w.done("ann", markPhoto, { document: photo.document, areas: [area] });

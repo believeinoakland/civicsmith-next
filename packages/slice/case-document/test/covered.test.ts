@@ -46,7 +46,7 @@ const resting = (over: object = {}): CaseDocument => {
   return caseOf({ chain, materials: [...caseOf().materials, { ...LETTER, ...over } as Material] });
 };
 
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 test("a covered copy is read back with what it covers, and a reader is told of it", () => {
   const doc = resting();
   assert.deepEqual(readCaseDocument(writeCaseDocument(doc)), { ok: true, value: doc });
@@ -98,7 +98,7 @@ test("each thing a copy may leave out besides is read back, and told in words of
   assert.equal(new Set(told).size, leftOut.length);
 });
 
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 // canon:aws2cd — A published fingerprint claims these bytes, this address, this date, this chain of custody, and no more
 test("the page is told what its fingerprints are of, and whether the copy's text is there", () => {
   const page = writeCaseDocument(resting());

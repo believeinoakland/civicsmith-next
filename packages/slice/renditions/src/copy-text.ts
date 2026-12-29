@@ -177,7 +177,7 @@ export function markedAtGaps(was: string, now: string): string | null {
  *  which something is covered, and `unread` those that show what no program read. `untold` are pages on which a member
  *  marked an area by hand and that show a picture as well: words may lie unseen beside the picture's, so whether the area
  *  took those meant can't be told, and nothing of such a page is given. */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 // canon:8ghvb1 — Undetermined is a first-class answer
 export async function textOfCopy(
   file: Uint8Array,

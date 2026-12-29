@@ -34,25 +34,33 @@ const RULE = {
   says: `The minutes say: "Call ${HIDDEN}."`,
 };
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 test("a number read where nobody looked is in no passage, no word on a sum and nothing Civicsmith says, and others stay", () => {
   const isUnlooked = (one: string) => one === MINUTES;
   const cutting = {
     isUnlooked,
     names: (value: unknown) => namesAny(value, isUnlooked),
     shows: (by: object) => "material" in by && by.material === MINUTES,
+    none: () => "[left out]",
     cut: (text: string) => text.replaceAll(HIDDEN, "[left out]"),
   };
   const cause = { says: `They had ${HIDDEN} wrong.`, shownBy: [{ to: "material", material: MINUTES }] };
   const given = { determination: "DETR-1", act: {}, rests: [], norms: [], rules: [RULE], cause, effect: null };
-  const made = determinationCut(cutting as never, given as never);
+  const made = determinationCut(cutting as never, given as never, false);
   const kept = JSON.stringify(made).match(/[^"]*510-555-0142[^"]*/g);
   // The rule's words are held in no document here, and what is said of the contract was looked through.
   assert.deepEqual(kept, [`The rule gives ${HIDDEN}.`, `It is of ${HIDDEN}.`]);
-  assert.equal(JSON.stringify(made).split("[left out]").length - 1, 5);
+  assert.equal(JSON.stringify(made).split("[left out]").length - 1, 6);
+  // What the act is called, whom it was with and who acted may have been read there too.
+  const act = { what: `An award to ${HIDDEN}`, office: "Port Board", when: null, actedBy: [HIDDEN] };
+  const row = { requires: "Notice", did: { says: act.what, shownBy: [] } };
+  const rules = [{ ...RULE, leftOut: [], words: null, rows: [row] }];
+  const cutToo = determinationCut(cutting as never, { ...given, act, rules } as never, true);
+  assert.doesNotMatch(JSON.stringify(cutToo), /510-555-0142/);
+  assert.equal(cutToo.act.office, "Port Board");
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 test("a cause is cut where nothing tells whether what shows it was looked through: the chain is unread, or the case doesn't carry it", () => {
   const id = profileId("test-port-ellery");
   const profile = id === null ? null : get(id);
@@ -72,6 +80,16 @@ test("a cause is cut where nothing tells whether what shows it was looked throug
   };
   const read = [{ key: "F-1", claim: "", legs: [{ leg: 1 }] }];
   assert.deepEqual([saidWith(null), saidWith(read)], [false, true]);
+  // Whom a connection or a duty names was read there.
+  const named = { from: HIDDEN, to: HIDDEN, relationship: HIDDEN, asserted: { by: HIDDEN, says: HIDDEN } };
+  const owed = { duty: HIDDEN, owedBy: HIDDEN, owedTo: HIDDEN, due: { value: HIDDEN } };
+  const legsHeldIn = (document: string) => [
+    { connection: { ...named, heldIn: [document] } },
+    { occurrence: { ...owed, heldIn: [document] } },
+  ];
+  const silent = { ...one, cause: "not_established" } as never;
+  const saysOf = (document: string) => saidWith([{ key: "F-1", claim: "", legs: legsHeldIn(document) }], silent);
+  assert.deepEqual([saysOf(MINUTES), saysOf(CONTRACT)], [false, true]);
   // What the case doesn't carry nobody is asked to look through, though all that it does carry was.
   const uncarried = { ...one, cause: { ...cause, shownBy: [{ notCarried: true }] } };
   assert.equal(saidWith(read, uncarried as never, { ...making, reach: { materials: [] } }), false);

@@ -9,6 +9,7 @@ import { type BiasManifest, type CaseDocument, lensFingerprint, type Stakes } fr
 import { barOf } from "@civicsmith/slice-project-stances";
 import { teamIdentityOf } from "@civicsmith/slice-public-read";
 import { nextEdition, whereStands } from "@civicsmith/slice-publication";
+import { privateSite } from "@civicsmith/slice-renditions";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { addressOf } from "./legs.ts";
 import type { Making } from "./making.ts";
@@ -136,7 +137,9 @@ async function publicly(making: Making, document: Id<string>): Promise<string | 
     (receipt) => receipt.document === document,
   );
   const isServed = receipts.some(({ fetched }) => fetched) && receipts.every(({ source }) => source === null);
-  return isServed ? read.value.address : null;
+  // A private link opens it to whoever is given the link alone, and the case doesn't show it.
+  const { address } = read.value;
+  return isServed && address !== null && privateSite(address) === null ? address : null;
 }
 
 /** How a person that a draft names stands there, with their basis and cites, by which a change of either is known. */
