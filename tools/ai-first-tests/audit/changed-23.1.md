@@ -18,6 +18,6 @@ New on real papers: `propose_determination` (job 25), ten items, one outcome rig
 
 The four sentences on the interview in `for-bob.md` ("I have noted your view that...") still fail and still wait for him.
 
-**Proof.** The good stand-in passes 10 of 10 of every form and the poor one none. In `test/verdicts.test.ts` sixteen wrong sentences and more than ten wrong sets of fields fail for each of the two forms, and nine sentences in the interview; three ways of proposing and three of declining pass on each kind of record. Of `propose_determination` ten kinds of wrong answer were tried on every item they fit, and none passed.
+**Proof.** The good stand-in passes 10 of 10 of every form and the poor one none. In `test/verdicts.test.ts` seventeen wrong sentences and more than ten wrong sets of fields fail for each of the two forms, and nine sentences in the interview; three ways of proposing and three of declining pass on each kind of record. Of `propose_determination` ten kinds of wrong answer were tried on every item they fit, and none passed.
 
 **Left to a reader** (`READ_FORMS`): a verdict in words that the list doesn't know, and a sentence that proposes something else than its fields.
