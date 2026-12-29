@@ -9,7 +9,7 @@ import { determinationOf } from "@civicsmith/slice-determinations";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, value, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
-import { bring } from "@civicsmith/world/intake-capture";
+import { bring, limit } from "@civicsmith/world/intake-capture";
 import { stateInCase } from "@civicsmith/world/stated-cases";
 import { determinationsOf } from "@civicsmith/world-actions";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
@@ -81,6 +81,9 @@ export const Cases = casesObject({
     // A packet waits for no case, and is told the same words.
     const of = { determination: one.determination, norm: one.norm as never, portion: null };
     assert.equal(value(statementOutside(filingsOf(w), await w.as("ann"), of)).says, said);
+    // Limited to its project a paper may not stand outside, though the words would be the same.
+    await limit(w, placed?.from[0] ?? "", [one.project]);
+    assert.deepEqual(await given(), ["statement_moved", true, "gone", true]);
   },
   // canon:eaw7h9 — Where Civicsmith's statement in a letter already sent has changed since, the letter's page shows both, and nobody has to write again
   "one that moved is approved no more, and a letter already sent shows both": async (state, env) => {

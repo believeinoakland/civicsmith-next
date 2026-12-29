@@ -10,3 +10,4 @@
 - `slice/action-keeping` `StatementKept`, `StatementShown` -> `slice/plans`: an outcome is told with its `part` and what wasn't looked at, or not at all.
 - `slice/action` `StatementRefused` -> `slice/plans`: the reason `no_case`; the way on is the case, or the letter without the statement.
 - `found/jurisdictions` * -> none: the blank `statement` is read by `slice/filings` alone.
+- `slice/filings` * -> none: `edge/words` has the words for all of it.

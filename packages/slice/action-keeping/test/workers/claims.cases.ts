@@ -58,7 +58,7 @@ export const Cases = casesObject({
         false,
         {
           determination: one.determination,
-          breach: { is: "live", norms: [{ norm: one.norm, portion: null, part: PART }] },
+          breach: { is: "live", norms: [{ norm: one.norm, portion: null }] },
           removed: [],
         },
       ],
@@ -92,7 +92,7 @@ export const Cases = casesObject({
       const { rests: shows, withheld } = await shown(w, action, "dee");
       return [shows.map(({ on }) => ("determination" in on ? on.breach : null)), withheld];
     };
-    assert.deepEqual(await read(), [[{ is: "live", norms: [{ norm: one.norm, portion: null, part: PART }] }], false]);
+    assert.deepEqual(await read(), [[{ is: "live", norms: [{ norm: one.norm, portion: null }] }], false]);
     tells.add(one.norm);
     // Whether there is a breach would be told by anything else that is said here.
     assert.deepEqual(await read(), [[null], true]);
@@ -160,7 +160,7 @@ export const Cases = casesObject({
       };
       assert.deepEqual(await read(), [[{ ...of, gave: "followed", stands: "moved" }], ["live"], true]);
       const { norm } = await w.done("ann", readNormAnswers, {
-        ...{ project: TIPS, event, office, norm: one.norm, portion: null, part: PART },
+        ...{ project: TIPS, event, office, norm: one.norm, portion: null },
       } as never);
       const paper = norm.answers.flatMap(({ laid }) => laid.flatMap(({ documents }) => documents))[0]?.document;
       if (paper == null) assert.fail("nothing was laid");
@@ -172,7 +172,7 @@ export const Cases = casesObject({
       assert.equal(mayStand(), true);
       await limit(w, paper, [TIPS]);
       assert.equal(mayStand(), false);
-      assert.deepEqual(await read(), [[{ ...of, gave: null, stands: null }], [undefined], false]);
+      assert.deepEqual(await read(), [[{ ...of, gave: null, part: null, stands: null }], [undefined], false]);
       assert.equal((await shown(w, action, "dee")).withheld, true);
       const listed = value(actionsHeld(heldOf(w), await w.as("dee"), { ...EVERY, basisMoved: true }, null, 5));
       assert.deepEqual(listed.items, []);
