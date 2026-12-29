@@ -301,6 +301,10 @@ export const READ_AS: Readonly<
   "slice/standing-acts": {
     refusal: ["ActMovedOn", "AddressClosed", "ProjectUnknown"],
   },
+  "slice/plans": {
+    plans: ["PlanListed"],
+    "action-keeping": ["OptionTo", "PutByAct"],
+  },
   "slice/project-journal": {
     // Said under `projects`, the source that each item of the lane names.
     projects: ["ProjectsLaneKind"],
@@ -589,8 +593,8 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   limits_not_told: ["slice/ai-catalog", "slice/web-search"],
   line_unknown: ["substrate/money"],
   link_unknown: ["substrate/judgments"],
+  matter_unknown: ["slice/plans", "slice/watches"],
   mark_unknown: ["slice/renditions"],
-  matter_unknown: ["slice/watches"],
   moved: ["slice/project-stances", "slice/understanding"],
   norm_unknown: ["substrate/norms", "substrate/obligations"],
   not_a_contract: ["substrate/contracts", "substrate/money"],
@@ -654,6 +658,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   phone_in_text: ["intake/interpretation", "substrate/entities", "substrate/money", "substrate/organisations"],
   place_malformed: ["intake/text", "slice/content"],
   place_outside: ["intake/text", "slice/content"],
+  plan_closed: ["slice/plans", "slice/watches"],
   plan_unknown: [],
   policy_over: ["slice/bias"],
   portion_unknown: ["substrate/norms", "substrate/obligations"],
@@ -681,6 +686,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "ui/feed",
   ],
   positions_unreadable: ["substrate/interest-checks", "substrate/money-sums"],
+  preparation_unknown: ["slice/case-preparation"],
   project_not_joined: ["intake/acquisition", "slice/content", "slice/looks"],
   project_unknown: [
     "slice/case-drafts",
@@ -712,7 +718,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   ],
   reading_unknown: ["slice/review-copies"],
   reason_malformed: ["kernel/instance", "slice/standing-acts"],
-  reason_missing: ["slice/ai-catalog", "slice/bias", "slice/understanding", "substrate/datasets"],
+  reason_missing: ["slice/ai-catalog", "slice/bias", "slice/plans", "slice/understanding", "substrate/datasets"],
   recurrence_malformed: ["substrate/calendar", "substrate/obligations"],
   relation_unknown: ["substrate/entities", "substrate/ties"],
   request_absent: ["kernel/authority"],

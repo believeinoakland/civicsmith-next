@@ -1503,6 +1503,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/success-records": {
     starting: ["RegistrationRefused", "SlotFilled"],
   },
+  "slice/plans": {
+    between_packages: ["OptionProposal", "PlanAt"],
+    names: ["PlansConsumer"],
+    shape: ["OptionOrigin", "PhaseStart"],
+  },
   "slice/project-journal": {
     starting: ["RegistrationRefused"],
     names: ["ProjectJournalConsumer"],

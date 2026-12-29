@@ -10,6 +10,7 @@ import type { LiveDeadline } from "@civicsmith/substrate-calendar";
 import type { Page } from "@civicsmith/substrate-entities";
 import { dueAsked, isOccurrenceKey, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
 import type {
+  ChangeLimits,
   ObligationId,
   Occurrence,
   OccurrenceKey,
@@ -34,8 +35,10 @@ import {
   daysStand,
   forceOf,
   isTheirs,
+  limitsOf,
   ownReading,
   type Rests,
+  SEEN_BY_NOBODY,
   sameMatch,
   takenBack,
   transitionSight,
@@ -410,6 +413,36 @@ export function transitionsConsumer(state: ObligationsState): ConsumerSpec {
 const positionOf = ({ obligation, occurrence, state, asOf }: Transition): string =>
   canonical([obligation, occurrence, state, asOf]);
 
+/** The recorded change of a key, where the call may see it. */
+function changeOf(
+  state: ObligationsState,
+  seen: (row: Record<string, unknown>) => unknown,
+  [obligation, occurrence, reached, asOf]: readonly [string, string, string, string],
+): Record<string, unknown> | undefined {
+  return state
+    .rows(
+      sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} AND occurrence = ${occurrence} AND state = ${reached} AND as_of = ${asOf}`,
+    )
+    .find((row) => seen(row) !== null);
+}
+/** Whether the call may see one recorded change; one never recorded answers as one it may not. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const changeSeenRead = (
+  state: ObligationsState,
+  ctx: CallContext,
+  { obligation, occurrence, state: reached, asOf }: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
+): boolean => changeOf(state, transitionSight(state, ctx), [obligation, occurrence, reached, asOf]) !== undefined;
+
+/** Who may see one recorded change, asked with a sight of the whole record. */
+export function changeLimitsRead(
+  state: ObligationsState,
+  whole: CallContext,
+  { obligation, occurrence, state: reached, asOf }: Pick<Transition, "obligation" | "occurrence" | "state" | "asOf">,
+): ChangeLimits {
+  const row = changeOf(state, transitionSight(state, whole), [obligation, occurrence, reached, asOf]);
+  return row === undefined ? SEEN_BY_NOBODY : limitsOf(state, whole, row);
+}
+
 /** Where in the order recorded a page after the position goes on from, or `null` where the position names no recorded
  *  change the call may see. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -425,12 +458,7 @@ function placeAfter(
     return null;
   }
   if (!Array.isArray(named) || named.length !== 4 || !named.every((one) => typeof one === "string")) return null;
-  const [obligation, occurrence, reached, asOf] = named as [string, string, string, string];
-  const [made] = state
-    .rows(
-      sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${obligation} AND occurrence = ${occurrence} AND state = ${reached} AND as_of = ${asOf}`,
-    )
-    .filter((row) => seen(row) !== null);
+  const made = changeOf(state, seen, named as [string, string, string, string]);
   return made === undefined ? null : Number(made.write_order);
 }
 

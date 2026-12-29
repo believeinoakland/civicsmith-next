@@ -441,6 +441,9 @@
     },
     {
       "path": "../../slice/basis"
+    },
+    {
+      "path": "../../slice/plans"
     }
   ]
 }
