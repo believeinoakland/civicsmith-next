@@ -39,13 +39,16 @@ import {
   startLitigationHolds,
 } from "@civicsmith/slice-litigation-holds";
 import { registerOwnActs } from "@civicsmith/slice-success-records";
+import { declareNorm } from "@civicsmith/substrate-norms";
 import { registerTriggerSource } from "@civicsmith/substrate-obligations";
 import { seedOffices } from "@civicsmith/substrate-organisations";
+import { attest, chooseGoverning, holdEvent } from "@civicsmith/substrate-time";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { actor, world as begin, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
-import { arrivedAt } from "@civicsmith/world/intake-capture";
+import { arrivedAt, bring } from "@civicsmith/world/intake-capture";
 import { sourcesOf } from "@civicsmith/world/intake-sources";
 import { biasOf } from "@civicsmith/world/slice-bias";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { citingOf, inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { casesOf, stateInCase } from "@civicsmith/world/stated-cases";
@@ -259,6 +262,41 @@ export async function opened(
   const { action } = (await w.done(who, createAction, states(office, given))).action;
   if (laws.length > 0) await changed(w, action, { set: "laws", laws }, who);
   return action;
+}
+/** Has a law of the office declared that is in force from 2020 until an event, or with no end, and answers its norm. */
+export async function lawUntil(w: World, office: string, citation: string, event: string | null): Promise<string> {
+  const { document } = await bring(w, `${citation}: every request is answered in time.`);
+  const cites = { document, extent: paragraph(0) };
+  const { id } = await w.done("ann", declareNorm, {
+    ...{ citation, kind: "ordinance", issuer: { entity: office } },
+    held: { state: "text", text: [cites] },
+    copy: { declared: "official", saysOfItself: [], currentThrough: null },
+    period: {
+      start: { stated: true, date: day("2020-01-01"), cites },
+      end: event === null ? { stated: false } : { stated: true, event },
+    },
+    ...{ basis: { enactment: cites }, supersedes: null, reason: "It binds the office.", inquiry: null },
+    ...{ restrictedTo: null, detail: null },
+  } as never);
+  return id;
+}
+/** Has an event held on a day, and answers it with what has its day told anew. */
+export async function eventOn(w: World, kind: string, on: string, concerns: readonly string[]) {
+  // Each is said in words of its own: the same said again of the same day is no new attestation.
+  let times = 0;
+  const testimony = (value: string) => ({
+    testimony: { basis: `The clerk said so, ${++times}.`, date: day(value) },
+  });
+  const { id: event } = await w.done("ann", holdEvent, {
+    ...{ kind: kind as never, status: "scheduled", where: null, concerns: concerns as never, within: null },
+    attestation: testimony(on),
+  });
+  const isOn = async (value: string) => {
+    const { attestations } = await w.done("ann", attest, { event, attestation: testimony(value) });
+    const governs = { event, attestation: String(attestations.at(-1)?.id), reason: "The clerk wrote it later." };
+    await w.done("ann", chooseGoverning, governs);
+  };
+  return { event, isOn };
 }
 /** Lets the runtime write what was stored: it gives up a write that waits half a minute for the end of one event. */
 export const rested = (state: DurableObjectState) => state.storage.sync();

@@ -1,5 +1,5 @@
-// What members are told: that a date passed, that a reminder they asked for has come, and that somebody who left was to be
-// told of dates. Each item is worked out at each reading, under the caller's own sight.
+// What members are told: that a date passed, that a reminder they asked for has come, that somebody who left was to be told
+// of dates, and that a law an action goes under has ended. Each item is worked out at each reading, under the caller's own sight.
 import {
   type Addressed,
   type AnyOp,
@@ -17,13 +17,16 @@ import {
   type ActionId,
   askFromAction,
   changeAction,
+  changeWithReason,
+  moveAction,
   recordNoResponse,
   toldOfAction,
 } from "@civicsmith/slice-action";
+import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { toldOf } from "./consumer.ts";
 import { goesOn, inOrder } from "./dates.ts";
-import { PACKAGE_NAME, recordReceived, remindMe, settleClock } from "./declare.ts";
+import { PACKAGE_NAME, recordReceived, remindMe, settleClock, stateClock } from "./declare.ts";
 import { Eyes } from "./eyes.ts";
 import { clockById, type HeldClock, SLOTS } from "./held.ts";
 import { everyAction } from "./page.ts";
@@ -69,7 +72,15 @@ const LEFT: ItemKind<C.MemberLeftCode> = must(
   }),
   "the kind of item for the dates of one who left",
 );
-export const ACTION_DATES_ITEMS: typeof C.ACTION_DATES_ITEMS = Object.freeze([PASSED, REMINDED, LEFT] as const);
+const ENDED: ItemKind<C.SourceEndedCode> = must(
+  declareItemKind<C.SourceEndedCode>({
+    ...{ ...base, name: "action_source_ended", id: "action-date-4", aboutBody: false },
+    says: ["source_ended", "source_ended_by", "source_ended_no_date", "source_ended_by_no_date"],
+    class: "status",
+  }),
+  "the kind of item for a law that ended",
+);
+export const ACTION_DATES_ITEMS: typeof C.ACTION_DATES_ITEMS = Object.freeze([PASSED, REMINDED, LEFT, ENDED] as const);
 
 const to = (op: AnyOp, on: ItemRef): ItemAct<AnyOp> => ({ op, on });
 const clockRef = (clock: C.ClockId): ItemRef => ({ kind: "action_date", id: clock });
@@ -84,6 +95,13 @@ const allOf = (told: readonly Actor[]): Addressed | null => {
   const [first, ...others] = told.map((member) => ({ to: "member", member }) as const);
   return first === undefined ? null : [first, ...others];
 };
+
+/** Whoever is told of an action, else its project's owners. */
+function addressedOn(state: State, { action, project }: ActionHeld): Addressed {
+  const told = toldOfAction(state.given.actions, action);
+  if (told === "all_who_see") return told;
+  return allOf(told) ?? (project === null ? "all_who_see" : [{ to: "owners", project }]);
+}
 
 /** One producer's page: its candidates by an order of their own, each worked out as an item or left out. */
 async function paged<T extends { readonly by: string }>(
@@ -134,11 +152,9 @@ const passedDates = (state: State): ItemProducerSpec => ({
       const last = toldOf(state, date.clock);
       // One moved later has passed again only once that is told too. One moved earlier has been told already.
       if (stands !== "overdue" || days === null || last === null || last.day < days.last) return null;
-      if ((await teller(eyes, date)) !== null) return null;
+      if (teller(eyes, date) !== null) return null;
       const on: ItemRef = { kind: "action", id: date.action };
       const says = { code: PASSED_AS[date.owedBy], values: { day: days.last } } as const;
-      const told = toldOfAction(state.given.actions, date.action);
-      const owners = action.project === null ? null : ([{ to: "owners", project: action.project }] as const);
       return {
         kind: PASSED,
         key: `${date.clock} ${last.day}`,
@@ -163,7 +179,7 @@ const passedDates = (state: State): ItemProducerSpec => ({
         ],
         raised: { at: last.at },
         deadline: null,
-        addressed: told === "all_who_see" ? told : (allOf(told) ?? owners ?? "all_who_see"),
+        addressed: addressedOn(state, action),
       };
     });
   },
@@ -268,8 +284,77 @@ const leftBehind = (state: State): ItemProducerSpec => ({
   },
 });
 
+type Over = {
+  readonly by: string;
+  readonly held: ActionHeld;
+  readonly ended: C.DateSourceEnded;
+  readonly dates: readonly HeldClock[];
+};
+/** The norms of the laws an action goes under that have ended, each with its dates that went by that. Its dates are read
+ *  only where a law, or a duty that may be one of them, has ended: none is gone else. */
+function endedUnder(eyes: Eyes, held: ActionHeld): readonly Over[] {
+  const { state } = eyes;
+  const found = new Map<string, { readonly ended: C.DateSourceEnded; readonly dates: HeldClock[] }>();
+  for (const { norm } of held.laws) {
+    const ended = norm === null ? null : eyes.ended(norm, state.today());
+    if (ended !== null) found.set(ended.norm, { ended, dates: [] });
+  }
+  if (found.size === 0 && eyes.dutiesEnded().length === 0) return [];
+  for (const { date, reading } of inOrder(eyes, [held.action])) {
+    const { stands, ended } = reading;
+    if (stands !== "source_ended" || ended === null) continue;
+    const one = found.get(ended.norm) ?? { ended, dates: [] };
+    one.dates.push(date);
+    found.set(ended.norm, one);
+  }
+  return [...found.values()].map((one) => ({ ...one, by: `${held.action} ${one.ended.norm}`, held }));
+}
+/** One for each action that goes on and each law of it that ended (the contract's rule: what is told of a law that
+ *  ended). Nothing keeps that it was told: its key does, by which a member's acknowledging is kept. */
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+const lawsEnded = (state: State): ItemProducerSpec => ({
+  name: "action_sources_ended",
+  raises: [ENDED],
+  async read(ctx, after, limit) {
+    const eyes = new Eyes(state, ctx);
+    const over = everyAction(state, ctx, null).flatMap(({ action }) => {
+      const held = eyes.sight(action) === "sees" && goesOn(eyes, action) ? eyes.action(action) : null;
+      return held === null ? [] : endedUnder(eyes, held);
+    });
+    return paged(state, "ended", { after, limit }, over, async ({ held, ended: { norm, lastDay, exact }, dates }) => {
+      const law = normOf(state.given.norms, ctx, norm);
+      if (!law.ok) return null;
+      const on: ItemRef = { kind: "action", id: held.action };
+      const code = `${exact ? "source_ended" : "source_ended_by"}${dates.length === 0 ? "_no_date" : ""}` as const;
+      const source = law.value.citation;
+      const says = {
+        code,
+        values: { source, day: lastDay, ...(dates.length === 0 ? {} : { dates: dates.length }) },
+      } as const;
+      return {
+        kind: ENDED,
+        // Found to have ended on another day, it is another item, since what was told wasn't so.
+        key: `${held.action} ${norm} ${lastDay}`,
+        subject: { ...on, title: held.name.words },
+        instances: dates.map((date) => named(eyes, date)),
+        case: inCase(held.project),
+        summary: says,
+        detail: says,
+        basis: { rests: [{ kind: "norm", id: norm }], derivation: null },
+        door: null,
+        // Going on, changing or stopping is the member's act.
+        options: [to(changeWithReason, on), to(stateClock, on), to(moveAction, on)],
+        raised: { at: null, why: code },
+        deadline: null,
+        addressed: addressedOn(state, held),
+      };
+    });
+  },
+});
+
 export const producers = (state: State): readonly ItemProducerSpec[] => [
   passedDates(state),
   reminders(state),
   leftBehind(state),
+  lawsEnded(state),
 ];

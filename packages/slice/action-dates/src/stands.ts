@@ -44,6 +44,8 @@ type Facts = {
   readonly kept: "open" | "met" | "waived";
   readonly metOn: string | null;
   readonly due: DueDate | null;
+  /** Whether the law it rests on ended before its day (`ended.ts`). */
+  readonly ended: boolean;
   readonly days: Days | null;
   /** Today, in the zone the day is due in. */
   readonly today: string;
@@ -53,12 +55,18 @@ type Row = readonly [C.ClockStands, (at: Facts) => boolean];
 // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
 export const READS: readonly Row[] = Object.freeze<Row[]>([
   ["taken_back", (at) => at.takenBack],
   ["waived", (at) => at.kept === "waived"],
-  ["met_late", (at) => at.kept === "met" && at.days !== null && at.metOn !== null && at.metOn > at.days.last],
+  // One that was not owed was not late.
+  [
+    "met_late",
+    (at) => at.kept === "met" && !at.ended && at.days !== null && at.metOn !== null && at.metOn > at.days.last,
+  ],
   ["met", (at) => at.kept === "met"],
   ["nothing_owed", (at) => at.due !== null && "nothingOwed" in at.due],
+  ["source_ended", (at) => at.ended],
   ["undetermined", (at) => at.days === null],
   ["overdue", (at) => at.days !== null && at.today > at.days.last],
   ["possibly_overdue", (at) => at.days !== null && at.today > at.days.first],
