@@ -127,7 +127,7 @@ export const Cases = casesObject({
   "a document of the owner's own waits until somebody has looked for a home in it": async (state, env) => {
     const w = await world(state, env);
     const { case: of } = await published(w);
-    const document = await w.fetched("stake", "The stake is ten shares.\n");
+    const document = await w.read("The stake is ten shares.\n");
     assert.deepEqual(await unprepared(w, disclosing(of, document, null, null)), {
       code: "document_barred",
       tells: [["bar", "home_not_looked_for"]],

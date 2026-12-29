@@ -55,13 +55,21 @@ export const Cases = casesObject({
     assert.ok(whole.grade !== null);
 
     assert.deepEqual(await bars(w, w.states("disclosure"), null), []);
-    assert.deepEqual(await bars(w, w.states("disclosure", { printed: null }), await page()), ["home_not_looked_for"]);
-    assert.deepEqual(await bars(w, w.states("disclosure", { printed: none }), await page()), []);
-    assert.deepEqual(await bars(w, w.states("outcome", { printed: { is: "to_cover" } }), await page()), [
+    // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+    // A page that anybody could open goes as it is, whatever is said of it or not.
+    for (const is of [null, "to_cover", "private_list"] as const)
+      assert.deepEqual(await bars(w, w.states("outcome", { printed: is && { is } }), await page()), []);
+    const given = () => w.read(w.letter());
+    assert.deepEqual(await bars(w, w.states("disclosure", { printed: null }), await given()), ["home_not_looked_for"]);
+    assert.deepEqual(await bars(w, w.states("disclosure", { printed: none }), await given()), []);
+    assert.deepEqual(await bars(w, w.states("outcome", { printed: { is: "to_cover" } }), await given()), [
       "home_to_cover",
     ]);
+    assert.deepEqual(await bars(w, w.states("outcome", { printed: { is: "private_list" } }), await given()), [
+      "private_list",
+    ]);
     // It is no redacted copy, so nothing in it is covered.
-    assert.deepEqual(await bars(w, w.states("outcome", { printed: { is: "covered" } }), await page()), [
+    assert.deepEqual(await bars(w, w.states("outcome", { printed: { is: "covered" } }), await given()), [
       "home_to_cover",
     ]);
     const copy = await w.redacted(await page(), "identity", "The page, the address left out.\n");
@@ -73,8 +81,8 @@ export const Cases = casesObject({
     const telling = w.states("response", { namesPrivatePerson: true, homeDetails: "not_to_show" });
     const tells = ["names_private_person", "tells_home_details"];
     assert.deepEqual(await bars(w, telling, await w.read(w.letter())), tells);
-    const given = { came: "given", from: "a neighbor", where: null } as const;
-    const nowhere = await w.read(w.letter(), { arrival: given });
+    const arrival = { came: "given", from: "a neighbor", where: null } as const;
+    const nowhere = await w.read(w.letter(), { arrival });
     assert.deepEqual(await bars(w, w.states("response"), nowhere), ["origin_missing"]);
     assert.deepEqual(
       await bars(w, w.states("response", { origin: "A letter to the team" }), await w.read(w.letter())),

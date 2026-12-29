@@ -221,8 +221,14 @@ export const Cases = casesObject({
       const w = world(state, env);
       await w.done("ann", createEntity, { kind: "person", label: "Dana Ruiz", aliases: [] });
       const text = `${MINUTES}\n\nMr. Ruiz, 123 Elm Street, Oakland, CA 94607, spoke against it.`;
-      const { document } = await capture(w, "https://port.example.gov/minutes", text);
-      const question = await finding(w, [{ document, place: paragraph(0) }]);
+      const { document } = await bring(w, text);
+      // The same address in a page that anybody could open is told by that page, which stays as it is.
+      const notice = "Meetings are held at 123 Elm Street, Oakland, CA 94607.";
+      const { document: page } = await capture(w, "https://port.example.gov/notice", notice);
+      const question = await finding(w, [
+        { document, place: paragraph(0) },
+        { document: page, place: paragraph(0) },
+      ]);
       const draft = await drafted(w, [question], [document], { covers: true });
       const says = { ...worded(question), title: "Dana Ruiz of 123 Elm Street, Oakland, CA 94607, and the lease" };
       const found = async (words: Readonly<Record<string, unknown>>) =>

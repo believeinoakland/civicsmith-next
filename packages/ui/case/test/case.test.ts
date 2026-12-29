@@ -279,24 +279,37 @@ test("what was found of where a person lives says that it stays covered, and wha
   const found = [
     { key: "a", what: "home_address", words: "1 A St", stands: [{ at: {}, places: [] }], inTheCase: { as: "covered" } },
   ];
-  const home = yes({
+  const shown = {
     ...{
       document: "INFO-1",
       shown: "x",
       found,
       marked: [],
+      publicBy: null,
+      lists: null,
       unread: [],
       unheaded: [{ at: {} }],
       readsStreets: false,
       notLookedThrough: null,
     },
     ...{ checked: null, copy: null, cannot: null },
-  });
-  const wanted = { standing: standing("owner"), check: beside(checked({ wants: [want] })), home };
+  };
+  const wanted = { standing: standing("owner"), check: beside(checked({ wants: [want] })), home: yes(shown) };
   const open = at(wanted, { looking });
   for (const one of ["home-say", "home-unchecked", "home-no-place", "home-no-streets", "home-unheaded"])
     assert.ok(open.says(`screen.case.${one}`), one);
   assert.ok(open.acts.includes("check_home_details") && !open.says("screen.case.home-moved"));
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  // Of one that wasn't public it is asked where anybody can get it, or whether it is such a list; of one that was, nothing.
+  const asking = ["home-not-public", "home-public-at", "home-public-office", "home-lists"];
+  const ofPublic = at({ ...wanted, home: yes({ ...shown, publicBy: { by: "record" } }) }, { looking });
+  for (const one of asking)
+    assert.deepEqual(
+      [open, ofPublic].map((each) => each.says(`screen.case.${one}`)),
+      [true, false],
+      one,
+    );
+  assert.ok(ofPublic.says("screen.case.home-public"));
   // canon:343836 — A write over a stale base is never silently applied
   assert.ok(at(wanted, { looking: { ...looking, marks: [], over: "w" } }).says("screen.case.home-moved"));
   // What they marked and what they dropped both hold, and so does what somebody else did meanwhile.

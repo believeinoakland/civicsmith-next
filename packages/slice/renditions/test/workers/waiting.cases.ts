@@ -13,6 +13,7 @@ import {
   registerTranslator,
   type ToCover,
   translateContent,
+  wasPublic,
   withdrawMark,
 } from "../../contract.ts";
 import { photo } from "./images.ts";
@@ -109,6 +110,51 @@ export const Cases = casesObject({
       assert.deepEqual(first, { as: "unchecked", is: "document" });
       assert.deepEqual(second, { as: "whole", is: "document", container: { travels: true, capture: sha256(files) } });
       assert.equal(third?.as, "covered_copy");
+    },
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  "a document was public where it, its archive or its page was fetched whole without signing in, by no private link":
+    async (state, env) => {
+      const w = await world(state, env);
+      const is = (document: string) => wasPublic(w.renditions, id(document));
+      const zip = container({ "a.txt": "The first file.\n" });
+      const [cut = ""] = await w.entries(id(await w.fetched("ann", "open.zip", zip, "application/zip")));
+      const given = "A letter on the lease.\n";
+      const letter = await w.read(given);
+      assert.deepEqual([is(cut), is(letter)], [true, false]);
+      // What somebody gave was public where the same is found open.
+      assert.equal(await w.fetched("ann", "letter.txt", given), letter);
+      assert.equal(is(letter), true);
+      for (const path of ["one.txt?access_token=x1", "two.txt?X-Amz-Signature=x2", "three.txt?v=1&sig=x3"])
+        assert.equal(is(await w.fetched("ann", path, `It is at ${path}\n`)), false, path);
+      assert.equal(is(await w.fetched("ann", "four.txt?ID=4&GUID=8F-2", "The fourth.\n")), true);
+
+      // Each arrival counts by its own address and its own way.
+      const [table] = state.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%capture%_arrival'")
+        .toArray();
+      const open = await w.fetched("ann", "five.txt", "The fifth.\n");
+      for (const column of ["address_cut", "signed_in"]) {
+        state.storage.sql.exec(`UPDATE "${table?.name}" SET ${column} = 1 WHERE document = ?`, open);
+        assert.equal(is(open), false, column);
+        state.storage.sql.exec(`UPDATE "${table?.name}" SET ${column} = 0 WHERE document = ?`, open);
+      }
+      assert.equal(is(open), true);
+
+      // Of a register it is enough that whoever gave the file says where it was published.
+      const where = { address: "https://city.example.org/rows.csv" };
+      const rows = [
+        await w.read("Ada Marsh,1\n"),
+        await w.read("Ben Marsh,2\n", { arrival: { came: "given", from: "a clerk", where } as never }),
+      ];
+      const places = { holds: (one: string) => rows.includes(id(one)), size: () => null, limitOn: () => null };
+      value(
+        registerRowPlaces(w.contents, { ...places, cells: async () => ({ ok: false, code: "not_a_row" }) } as never),
+      );
+      const how = await carry(w.renditions, await w.as("ann"), rows.map(id), () => null);
+      assert.deepEqual(
+        how.map((one) => one?.as),
+        ["private_list", "register_extract"],
+      );
     },
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
   "a document filed as a register's kept file while its covered copy is made travels as an extract": async (

@@ -180,20 +180,25 @@ export const Cases = casesObject({
       asSignedIn(state, document);
       assert.deepEqual([await travels(), await lapsed(w, draft, pins)], ["unchecked", ["cover_changed"]]);
       const asked = { ...on(draft), document };
-      const look = async (lists: boolean | null, publicAt: string | null) => {
+      const look = async (lists: boolean | null, publicAt: C.WhereToGet | null) => {
         const { shown } = await w.done("bo", C.homeDetails, asked);
         return { ...asked, shown, notPersonal: [], marked: [], lists, publicAt };
       };
       assert.equal(await w.refused("bo", C.checkHomeDetails, await look(null, null)), "lists_unsaid");
-      assert.equal(await w.refused("bo", C.checkHomeDetails, await look(null, "from a friend")), "address_malformed");
+      assert.equal(
+        await w.refused("bo", C.checkHomeDetails, await look(null, { address: "a friend" })),
+        "address_malformed",
+      );
+      assert.equal(await w.refused("bo", C.checkHomeDetails, await look(null, { office: " " })), "arguments_malformed");
       await w.done("bo", C.checkHomeDetails, await look(true, null));
       const kept = await told(w, draft, document);
       assert.deepEqual([kept.travels.as, kept.sealed, kept.text, kept.files], ["private_list", true, null, []]);
-      const open = await w.done("bo", C.checkHomeDetails, await look(null, "https://city.example/minutes"));
-      assert.deepEqual(
-        [open.publicBy?.by, open.found[0]?.inTheCase.as, await travels()],
-        ["member", "public", "whole"],
-      );
+      for (const where of [{ address: "https://city.example/minutes" }, { office: "The city clerk" }]) {
+        const { publicBy, found } = await w.done("bo", C.checkHomeDetails, await look(null, where));
+        assert.deepEqual([publicBy, found[0]?.inTheCase.as], [{ by: "member", where }, "public"]);
+        const { travels: how, covers } = await told(w, draft, document);
+        assert.deepEqual([how.as, covers.publicBy], ["whole", { by: "bo", where }]);
+      }
     },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing

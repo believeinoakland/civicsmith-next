@@ -4,7 +4,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { CASE_FORMAT, type CaseDocument, writeCaseDocument, writeFinding } from "@civicsmith/slice-case-document";
-import { type Material, type OriginalSecret, sealedFingerprint, type Travels } from "@civicsmith/slice-case-facts";
+import {
+  type CaseLeg,
+  type Material,
+  type OriginalSecret,
+  sealedFingerprint,
+  type Travels,
+} from "@civicsmith/slice-case-facts";
 import {
   type CaseFileEntry,
   caseFilePath,
@@ -15,6 +21,7 @@ import {
   writeExtractedText,
 } from "../contract.ts";
 import {
+  calculation,
   caseOf,
   contentLeg,
   digest,
@@ -71,6 +78,36 @@ test("the original can't be found by trying house numbers against anything the c
     // Nor by an address made from it, as the case makes its own.
     for (const para of [0, 1]) assert.equal(stated.has(passage(tried, "", { extent: at(para) }).address), false);
   }
+});
+
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+test("a list of private persons that wasn't public is named whole beside other evidence, and nothing more is told of it", () => {
+  const { address } = passage(SEALED, "", { extent: extent({ kind: "document", ref: "document" }) });
+  const named = contentLeg(SEALED, ID, "", { passages: [] });
+  const list = { ...LETTER, text: null, travels: { as: "private_list" } } as Material;
+  const naming = (over: Partial<CaseDocument> = {}, legs = finding().legs, place = address): CaseDocument =>
+    caseOf({
+      chain: [finding({ legs: [...legs, { ...named, target: { ...named.target, address: place } } as CaseLeg] })],
+      materials: [...caseOf().materials, list],
+      ...over,
+    });
+  const told = (doc: CaseDocument) => faultsOf(doc, "private_list_told").length;
+  assert.equal(told(naming()), 0);
+  for (const check of ["passage_misstated", "original_carried", "original_fingerprint_told"] as const)
+    assert.deepEqual(faultsOf(naming(), check), [], check);
+  // The address of a place in it could be found by trying words.
+  assert.equal(told(naming({}, finding().legs, quoting.address)), 1);
+  assert.equal(told({ ...resting(), materials: [...caseOf().materials, list] }), 1);
+  assert.equal(told(naming({}, [])), 1);
+  const table = calculation({ inputs: [{ ...input(), readFrom: [SEALED] } as never] });
+  assert.equal(told(naming({ calculations: [table] })), 1);
+  assert.equal(
+    faultsOf(
+      naming({ materials: [...caseOf().materials, { ...list, sealed: false } as Material] }),
+      "original_fingerprint_told",
+    ).length,
+    1,
+  );
 });
 
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
