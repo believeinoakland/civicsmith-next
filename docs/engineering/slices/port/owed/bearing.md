@@ -5,6 +5,13 @@ Item [1161](../../../../harvest/rulings/1161.md) (Bob's words, and what is only 
 ## Must act
 
 - `slice/watches` * -> none: `GovernmentReader` and `registerGovernmentReader` are new, and `app/plane` fills the slot here. `LIMITED_BEARS` and `limitedBearings` tell of more questions in the same form. Whoever starts the package without the slot has every institution's name count, as in the tests' worlds.
+- `slice/ai-accounts` `AccountUses`, `AiUse`, `AiAccount`, `setAccountUses`, `ownersAi` -> none: `limited_look` is new among the uses, and `edge/words` and `ui/ai` have it here. Whoever sends `setAccountUses` names it too.
+- `slice/ai-accounts` `openingStatement`, `AccountsHeld`, `AccountWaits`, `OpeningGiven` -> none: the statement tells of the new use, and `presents` takes the use; `slice/ai-use` alone asks it, and does so here.
+- `slice/ai-accounts` * -> none: the other items' comments name the new use, and promise what they did.
+- `slice/ai-use` `AccountsForWork`, `AiUseStart` -> none: `chooseToLook` and `looksTested` are new. `app/plane` answers here that no AI is tested; the unit `look-asked` is the first to ask.
+- `slice/ai-use` `aiLooksCost`, `LooksCost`, `Month` -> none: new, and `ui/ai` shows it here.
+- `slice/ai-use` `aiUse`, `UseLine`, `AiAttention`, `aiAttention` -> none: an account's lines leave the new use out, and attention may tell once that an account pays for it; `edge/words` and `ui/ai` have it here.
+- `slice/ai-use` * -> none: the other items' comments name the new use, and promise what they did.
 
 ## Part 1: by names, built
 
@@ -14,7 +21,20 @@ Item [1161](../../../../harvest/rulings/1161.md) (Bob's words, and what is only 
 
 What isn't found: a paper that names nothing by a name the registry holds, such as "the city" alone; and a court that the registry holds by no name that the profile gives it (it has "Superior Court of California, County of Alameda", not "Alameda County Superior Court"), and of which no case is held, counts as a government, once a member gave it that sector, until a case is held.
 
-## Part 2: by an AI, later
+## Part 2: by an AI: who pays, built
+
+`slice/ai-use` chooses the payer (`chooseToLook`), counts the call as nobody's and tells whoever pays a month's sum (`aiLooksCost`); `slice/ai-accounts` has the switch, on but for a member's own subscription; `ui/ai` shows both. No AI is tested for it, so with the real start none is chosen.
+
+**Left of item 1199,** in this order:
+
+1. **The one question** (`look-asked`): `slice/assistant` fills a slot of `slice/watches` with one asking outside any run, as it translates: no tool, no search, no name sent. It judges "no AI" of every project of the document again right before sending, since the hold keeps the first alone.
+2. **When, what is kept and what is told** (`look-kept`): `slice/watches`, with `app/plane`'s readers of the text, the questions and the holder.
+3. **The holder's page** (`look-shown`): `ui/document`, with the holder's own switch.
+4. **With the test** (job 42): a part of its own in `found/ai-gate`, its rows in `fleet/agent`, `fleet/ai-tester`, `dist/*`, `slice/ai-catalog` and `ui/ai`; the job's words; then `chooseToLook` judges by that part and not by `check`, `AiUseStart.looksTested` goes, and so does the sentence `screen.ai.looks-untested` of `ui/ai`.
+
+## Part 2: by an AI, the rest
+
+Points 1 (one asking for all), 4 (a run, a kind in `run-kinds`) and 6 ("with the holding") are overtaken: a long document goes in several askings, each is one question and no run, and what was judged is kept of the document alone.
 
 It waits for its test (below), and no AI is asked before Bob says so (item 1135).
 
