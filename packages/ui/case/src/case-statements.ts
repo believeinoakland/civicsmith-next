@@ -32,7 +32,7 @@ export const SENTENCE_MAX = 2_000;
 
 /** How a sentence may be stated: as a case may, the team's own reason only among what the case says of itself; or as no
  *  case may, which stays in the draft. */
-// canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+// canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
 const statedIn = (part: Told | "left_out"): readonly DraftStatedAs[] => [
   ...(["fact", "opinion", "question"] as const),
   ...(part === "account" ? [] : (["own_reason"] as const)),

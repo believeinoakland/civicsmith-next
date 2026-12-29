@@ -290,7 +290,7 @@ export const startReviewCopies: (
  *  deleted as unlawful to hold, by the reason `Missing.why` gives. It is told to owners alone. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
-// canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+// canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
 export type MissingCheck = DocumentCheck | RecordCheck | StatedCheck | "not_factual" | "not_publishable";
 
 /** Who may be told that something is missing: whoever reads the copy; the members who have joined the project; or its
@@ -449,7 +449,7 @@ export type WordsCovered = {
 
 /** A sentence as a copy shows it: its words, how it is stated, whether it carries framing under a declared bias, and
  *  what it cites, by the places of the evidence beside it, `null` for a cite that names nothing there. */
-// canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+// canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
 // canon:vkwbhb — Framing under a bias statement stays in drafts and working products
 export type CopySentence = {
   readonly text: string;
@@ -746,7 +746,7 @@ export type CopyForReader = {
 
 /** That what a reader sends may be carried in the published case under the name on their grant, if an owner chooses to:
  *  said to the reader before they send anything. */
-// canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+// canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
 export type MayBePublished = "may_be_published_by_name";
 
 /** Takes a link, and answers the copy as its reader sees it. It reads the project's scope alone, but to ask whether
@@ -829,7 +829,7 @@ export type StatementCovered = "statement_covered";
  *  expunged, and `removed` then says on what ground, by whom and when. */
 // canon:nehpw2 — A grant is scoped to one case and edition, revocable, read-and-comment only, and attributed
 // canon:tdqc2j — A recipient's comment or acknowledgment waits in the inbox until a member records it
-// canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+// canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
 export type CommentShown = {
   readonly comment: CommentId;
   readonly text: string | null;
@@ -1054,7 +1054,7 @@ export const saidExpunged: (
 /** Takes the handle and returns the reader of which drafts have a copy that rests on a document, for the composition
  *  root to give `intake/withholding`'s `registerRestingReader`: those of other projects than the ones named whose copy
  *  holds evidence that states it. What the drafts' own words cite, `draftsResting` of `slice/case-drafts` tells. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const copiesResting: (copies: ReviewCopies) => RestingReader = copiesRestingImpl;
 
 // ---- what members are told ----
@@ -1090,7 +1090,7 @@ export const CASE_DRAFTS_ITEMS: readonly [ItemKind<ReadingWaitsCode>, ItemKind<C
  *  began as a machine's draft, in the case document's own form. It is given whole whatever the caller may see: whoever
  *  holds it answers no caller with what they may not. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
-// canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+// canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
 export type DraftWhole = {
   readonly project: Id<string>;
   readonly draft: CaseDraftId;
@@ -1141,9 +1141,9 @@ export type ComposeRefused = "not_composed" | "composed_too_large";
 // canon:fef1ad — The outside reviewer
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing
-// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+// canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
 export type DraftComposer = {
   readonly compose: (ctx: CallContext, draft: DraftWhole) => Promise<Outcome<Composed, ComposeRefused>>;
   readonly stands: (rests: JsonValue) => boolean;
