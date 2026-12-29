@@ -31,7 +31,7 @@ The rest wait: held to and like cases (item 954); the units that Port #31 or its
 ## How it is run
 
 - **Take the scratch over** from claude/port-b11-scratch, `scratch/port-b11/`, into your scratch folder S: the contents of `units/` to `S/p19`, the rest to `S/p18`. Replace `/tmp/claude-0/s/555847949125/scratchpad` and the session id above by yours, but not in todo-*.md; `port-b11` in save.sh; `sm-b11-` in push.sh, tree-new.sh and open.sh, and `b11-` in open.sh. Bring worker.md and the head of later.md up to date. Start saveloop.sh by setsid; put pnpm-limit-b5.sh at /root/.local/bin/pnpm. What happened: `runs/todo-port-b11.md`.
-- **No test runs that isn't needed** (item [1191](rulings/1191.md)): the rule stands at the head of `runs/worker.md`, and holds for the coordinator too.
+- **No test runs that isn't needed** (item [1191](rulings/1191.md)): the rule stands at the head of `runs/worker.md`, and holds for the coordinator too. `pnpm check <folder>` or `pnpm once <file>`, not both on the same code; a hook refuses the rest (1224).
 - **Every worker's prompt** names `runs/worker.md` first; a reader's, `read-brief.md` in `S/p19` as well. At most four workers and two test suites at once. `runs/ctx.sh` tells the context of all.
 - **`runs/open.sh <unit>`** opens a pull request from `S/p19/b11-<unit>/pr.md` (first line "# title"); with a number as second word it brings that one's text up to date. **`runs/bg.sh <pr> <notice ids>`** lands it by item 1005 and closes the notices; start it a minute after a push. `after6.sh <first> <pr> <ids>` queues the next.
 - Every commit that only its writer has read is read by somebody else before it merges; a reader's own mends too. A session merges its own pull requests, and leaves one that the permission check refuses.

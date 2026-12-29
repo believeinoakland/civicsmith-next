@@ -1,3 +1,8 @@
+# NOW (29 December 2026, Port B #11, closing): this governs over what stands below
+claude/sm-b11-plans is pull request 1211 (item 1177), built whole and read by three; every mend was read too. Only a case of slice/success-records stops its ci (nks0t6wat, being mended by Port #32, item 1193). When that is on main: merge origin/claude/sm-b11-slow-case (1219, item 1186, read) and origin/main into it, type-check, push ONCE (each push runs ci), `runs/open.sh plans 1211` (the description in b11-plans/pr.md names both), then `runs/bg.sh 1211 <ids>` with the ids of "Notices closed by this" and of "Closed as asking nothing here", nb1q0hte3 among them: two have no digit but letters (ntyfccyqs, nkfhxjmnn), so don't filter by digits. Close 1219 with a line saying where it went; keep its branch. Tell Arch.
+Then raise two flaws on slice/plans: ../b11-plans-read/h1.md finding 5 (a checkpoint in a closed plan's copy), ended.md finding 3 (a law of which only the portion that the duty names ended).
+
+---
 # NOW (29 December 2026, Port B #11): job B is built; this governs over what stands below
 **Branch** claude/sm-b11-plans, pushed, no pull request; origin/main with 1194 and 1196 is in it. claude/sm-b8-plans is history.
 **Left, in this order**

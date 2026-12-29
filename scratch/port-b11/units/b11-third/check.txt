@@ -1,0 +1,82 @@
+(node:14760) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b11-third
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/obligations
+
+--- @civicsmith/substrate-obligations#test
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ each is told the changes that the documents they see give, though neither the whole record nor what all see gives them, and whom one may go to is told no wider (1218.527816ms)
+  TypeError: ops: a call's context is made only by admitCaller
+      at ../../kernel/ops/src/kernel.ts:109:41
+      at ../../kernel/ops/src/dispatch.ts:229:15
+      at ../../kernel/ops/src/dispatch.ts:244:20
+      at test/workers/support.ts:734:10
+      at test/workers/support.ts:754:22
+      at test/workers/parted.cases.ts:77:12
+      at test/workers/parted.cases.ts:84:29
+      at test/workers/parted.cases.ts:96:3 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ who alone sees what ended a source is told of no deadline that passes, and everybody else of it once (547.607313ms)
+  TypeError: ops: a call's context is made only by admitCaller
+      at ../../kernel/ops/src/kernel.ts:109:41
+      at ../../kernel/ops/src/dispatch.ts:229:15
+      at ../../kernel/ops/src/dispatch.ts:244:20
+      at test/workers/support.ts:734:10
+      at test/workers/support.ts:754:22
+      at test/workers/parted.cases.ts:77:12
+      at test/workers/parted.cases.ts:84:29
+      at test/workers/parted.cases.ts:277:5 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ changes recorded before each named its readings are told as they were, and what they left out is recorded once (582.973831ms)
+  TypeError: ops: a call's context is made only by admitCaller
+      at ../../kernel/ops/src/kernel.ts:109:41
+      at ../../kernel/ops/src/dispatch.ts:229:15
+      at ../../kernel/ops/src/dispatch.ts:244:20
+      at test/workers/support.ts:734:10
+      at test/workers/support.ts:754:22
+      at test/workers/parted.cases.ts:77:12
+      at test/workers/parted.cases.ts:84:29
+      at test/workers/parted.cases.ts:96:3 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ what one project alone was told of a source goes from them too once the document that said it is purged (519.928407ms)
+  TypeError: ops: a call's context is made only by admitCaller
+      at ../../kernel/ops/src/kernel.ts:109:41
+      at ../../kernel/ops/src/dispatch.ts:229:15
+      at ../../kernel/ops/src/dispatch.ts:244:20
+      at test/workers/support.ts:734:10
+      at test/workers/support.ts:754:22
+      at test/workers/parted.cases.ts:77:12
+      at test/workers/parted.cases.ts:84:29
+      at test/workers/parted.cases.ts:96:3 {
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 37 tasks in 2.8 minutes
+  35 had passed before (0 from the shared cache, 35 from this machine's)
+  2 ran, 1 failed
+  failed: @civicsmith/substrate-obligations#test
+  slowest: @civicsmith/substrate-obligations#test 168 s
+  1 new passes kept for everyone, by Cloudflare's API
+  the whole output: .turbo/check-1798565550733.log
+ ELIFECYCLE  Command failed with exit code 1.

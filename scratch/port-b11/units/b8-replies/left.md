@@ -1,3 +1,7 @@
+# NOW (29 December 2026, Port B #11, closing): this governs over what stands below
+claude/sm-b11-replies at 1e4fe3670 is built and read (read.md); 3881586e2 and 1e4fe3670 were read by the coordinator. No pull request yet, on purpose: after 1211 is on main, merge main, fill pr.md's one bracket, push, `runs/open.sh replies` (b11-replies/pr.md), then `runs/bg.sh`. If Port #31/#32's member route (claude/br-route, np97jx0rb) landed first, app/plane doesn't start without the row for PLAN_WORK (part 5 of its paper asked-work.md): add it here; else they add it.
+
+---
 # NOW (29 December 2026, Port B #11): built; this governs over what stands below
 Branch claude/sm-b11-replies, pushed, no pull request; claude/sm-b11-plans at 7f7c6800a is in it.
 1. A blind reading of what is new (account.md says where).

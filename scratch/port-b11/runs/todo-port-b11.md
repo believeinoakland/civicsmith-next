@@ -44,3 +44,5 @@
 - n398sbkkq BUILD started on sm-b11-third (over plans)
 - 1211 ci FAILED on success-records for-cases case 1 again. Asked Arch #31: Port #32 to mend nks0t6wat (test world) now; then main into plans, + merge sm-b11-slow-case into plans (one ci for both). NO rerun meanwhile
 - Arch #31 agreed: Port #32 mends nks0t6wat (item 1193) and tells me; then: main into sm-b11-plans (slow-case already merged locally, NOT pushed), one push, open.sh plans 1211, bg.sh 1211 ids; close 1219 with a line, keep its branch
+- 1224 hook on main: pnpm once <file>; BOB_ASKED_FOR never by a session
+- Bob 29 Dec: refresh cleanly. Closing: third worker told to stop; handover PR; successor Port B #12

@@ -1,7 +1,7 @@
 # What every worker of Port B #11 is held to
 
 **FIRST OF ALL: run no test that isn't needed.** Bob, 22 December 2026: "DO NOT run tests unnecessarily. Ever." He said it again on 29 December, to Arch. So:
-- Tests run through the record alone, `pnpm check <package>` or `pnpm test`, which skips what has passed. `node --test <file>` only for the one file you are changing, once after the change.
+- Tests run through the record of passes alone: `pnpm check <folder>` for a package, `pnpm once <file>` for the one file you are changing, where your checkout has 1224 of main (before that, `node --test <file>`, once after the change). `pnpm check` runs a file again that passed by `pnpm once`: don't do both on the same code. A hook refuses other ways: a refusal is left standing, and no way round it is sought. `BOB_ASKED_FOR` is never set by you.
 - Never a run "to be sure", never one of what a writer or ci passed already (a reader runs only what the reader's own mend changed), never main beside a branch, no timing or profiling runs. A cause is found by reading the code and from the times in ci's logs.
 - Item 1191 (docs/harvest/rulings/1191.md): no test is run unless something it rests on has changed since it last passed.
 - This goes before every other line on tests, here or in an older note.
