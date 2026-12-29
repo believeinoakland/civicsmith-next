@@ -107,11 +107,12 @@ export const Cases = casesObject({
       const item = await ask(w, "bo", [PIER, TIPS]);
       const page = async (who: string) =>
         (await w.done(who, askedOfThing, { of: { kind: "question", id: PIER } })).asked.map((one) => [
-          ...[one.item, one.by, one.taken, one.with, one.mayTake],
+          ...[one.item, one.by, one.taken, one.with],
+          (["mayTake", "mayStart", "mayPassOn", "mayLetGo"] as const).filter((may) => one[may]),
         ]);
       for (const who of ["ann", "dee"]) assert.deepEqual([await toTake(w, who), await queue(w, who)], [[WAITS], []]);
       assert.deepEqual([await queue(w, "bo"), await toTake(w, "bo"), await toTake(w, "cy")], [[item], [], []]);
-      assert.deepEqual(await page("ann"), [[item, "bo", false, "bo", true]]);
+      assert.deepEqual(await page("ann"), [[item, "bo", false, "bo", ["mayTake"]]]);
       const [untaken] = await w.done("ann", markItemsDone, { items: [item] });
       assert.equal(untaken?.outcome.ok === false && untaken.outcome.code, "item_anothers");
 
@@ -122,7 +123,14 @@ export const Cases = casesObject({
         ["taken", "asked_taken"],
       );
       assert.deepEqual([await queue(w, "ann"), await queue(w, "bo"), await toTake(w, "dee")], [[item], [], []]);
-      assert.deepEqual(await page("bo"), [[item, "bo", true, "ann", false]]);
+      assert.deepEqual(await page("bo"), [[item, "bo", true, "ann", []]]);
+      assert.deepEqual((await page("ann"))[0]?.[4], ["mayPassOn", "mayLetGo"]);
+      // It is met on the page of each thing it names.
+      const named = await w.done("dee", askedOfThing, { of: { kind: "project", id: TIPS } });
+      assert.deepEqual(
+        named.asked.map((one) => one.item),
+        [item],
+      );
       assert.equal(await w.refused("bo", letGoAsked, { item }), "asked_taken");
       const [others] = await w.done("bo", markItemsDone, { items: [item] });
       assert.equal(others?.outcome.ok === false && others.outcome.code, "item_anothers");
@@ -154,6 +162,8 @@ export const Cases = casesObject({
       w.said.runs.set(item.slice("feed-10:".length), { run, stands: "ended", says: "run_nothing", proposed: 0 });
       await w.done("bo", forwardAsked, { item, to: "ann" });
 
+      await w.done("ann", startAssistantOn, { item });
+
       // Whoever has it marks it done, and whoever asked is told who did. What was asked is its asker's to remove.
       await w.done("ann", markItemsDone, { items: [item] });
       const [lately] = (await w.done("bo", recentlyResolved, {})).resolved;
@@ -161,7 +171,7 @@ export const Cases = casesObject({
       assert.equal(await w.refused("bo", takeBackDone, { item }), "item_anothers");
       const ground = { ground: "unlawful_to_hold" } as const;
       assert.equal(await w.refused("ann", expungeAskedWords, { item, ground }), "asked_unknown");
-      await w.done("bo", expungeAskedWords, { item, ground });
+      assert.deepEqual((await w.done("bo", expungeAskedWords, { item, ground })).others, ["ann"]);
       assert.deepEqual(w.keeps(FEED_PACKAGE, "Look at the pier's lease"), []);
     },
 
@@ -215,12 +225,17 @@ export const Cases = casesObject({
       assert.deepEqual([await queue(w, "cy"), await queue(w, "bo")], [[], [other]]);
       // What cy did while bo was in it names cy to him no more once he isn't.
       dues.joined.add("bo");
+      w.said.assists = true;
+      await w.done("cy", startAssistantOn, { item: other });
       await w.done("cy", markItemsDone, { items: [other] });
       const lately = async () => (await w.done("bo", recentlyResolved, {})).resolved.map(({ by }) => by);
       assert.deepEqual(await lately(), ["cy", "bo"]);
       dues.joined.delete("bo");
       assert.deepEqual(await lately(), ["bo"]);
       assert.equal(await w.refused("dee", takeAsked, { item: other }), "asked_unknown");
+      // Nor does removing its words tell him that cy's run holds a copy.
+      const ground = { ground: "unlawful_to_hold" } as const;
+      assert.deepEqual((await w.done("bo", expungeAskedWords, { item: other, ground })).others, []);
     },
 
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
@@ -302,8 +317,16 @@ export const Cases = casesObject({
     assert.equal(await shown(), null);
     assert.equal((await w.done("bo", openItems, {})).count, 0);
     w.said.runs.set(request, { run, stands: "ended", says: "run_finished", proposed: 3 });
-    assert.deepEqual(await shown(), ["run_finished", []]);
-    assert.equal(await press(), "asked_run_ended");
+    // It may be given again, and what the last run proposed is told until the assistant takes it.
+    assert.deepEqual(await shown(), ["run_finished", ["start_assistant_on"]]);
+    w.said.refusing = "project_kept_away";
+    assert.equal(await press(), "project_kept_away");
+    assert.deepEqual(await shown(), ["run_finished", ["start_assistant_on"]]);
+    w.said.refusing = null;
+    await w.done("bo", startAssistantOn, { item });
+    assert.equal(w.said.given.length, 4);
+    w.said.runs.set(request, { run, stands: "ended", says: "run_nothing", proposed: 0 });
+    assert.deepEqual(await shown(), ["run_nothing", ["start_assistant_on"]]);
 
     // Its end leaves it open: the member marks it done.
     assert.equal((await w.done("bo", markItemsDone, { items: [item] }))[0]?.outcome.ok, true);

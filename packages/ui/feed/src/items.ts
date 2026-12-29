@@ -29,7 +29,7 @@ import { determineAuthority } from "@civicsmith/kernel-provenance";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { ASKED_OVER, ASKED_SAYS, RUN_SAYS } from "./asked.ts";
-import { type Held, listedFor, mayTake, runOf, toldOf } from "./asked-whose.ts";
+import { type Held, listedFor, mayOf, mayTake, runOf, toldOf } from "./asked-whose.ts";
 import {
   askForCheck,
   forwardAsked,
@@ -489,7 +489,7 @@ async function workItem(
 ): Promise<Item | null> {
   const told = await toldOf(state, ctx, held, true);
   if (told === null) return null;
-  const { has, isTaken, shared, projects } = told;
+  const { has, isTaken } = told;
   const { says, subject, over, words: own, case: under } = told.asked;
   const isMine = held.asker === ctx.caller;
   const said = isMine ? says : byOther(says);
@@ -521,13 +521,12 @@ async function workItem(
   if (run?.stands === "works") return null;
   const { last } = held;
   const from = isTaken && last?.did === "forwarded" ? last.by : null;
-  const isGoing = held.done || over !== null || run?.stands === "waits";
-  const isShared = shared.length > 0;
+  const may = await mayOf(ctx, told, run, assists);
   const options = [
-    ...(!isGoing && run === null && (await assists(held)) ? [on(startAssistantOn, null)] : []),
-    ...(!isGoing && mayTake(ctx, told) ? [on(takeAsked, null)] : []),
-    ...(!isGoing && projects.length > 0 ? [on(forwardAsked, null)] : []),
-    ...(!isGoing && isTaken && (isShared || !isMine) ? [on(letGoAsked, null)] : []),
+    ...(may.start ? [on(startAssistantOn, null)] : []),
+    ...(may.take ? [on(takeAsked, null)] : []),
+    ...(may.passOn ? [on(forwardAsked, null)] : []),
+    ...(may.letGo ? [on(letGoAsked, null)] : []),
   ];
   return {
     ...item,

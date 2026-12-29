@@ -6,6 +6,8 @@ import type { Calculation, Workbook } from "@civicsmith/substrate-analysis";
 import {
   type Ask,
   act,
+  askAsked,
+  askedHere,
   bigNumber,
   called,
   facts,
@@ -280,6 +282,7 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
         accepting(view, given),
       ),
       formsOn(view, from, names),
+      askedHere(view, { but: [] }),
     ),
   );
 }
@@ -649,6 +652,7 @@ const tableOn = (view: CalculationView): View =>
       ),
       formsOn(view, { table }),
       view.memory.form === "ask" ? askWhatColumnsHold(view, table) : null,
+      askedHere(view, { but: [] }),
       overThis(view),
       spotCheckOn(
         view,
@@ -697,6 +701,7 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
               : together(
                   layout("acts", opens(view, "ask", "screen.calculation.ask")),
                   memory.form === "ask" ? formsOn(view, { money: set.included.map(({ fact }) => fact) }) : null,
+                  askedHere(view, { but: [] }),
                 ),
           ),
         ),
@@ -711,6 +716,7 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
             opens(view, "ask", "screen.calculation.ask"),
           ),
           view.memory.form === "table" || view.memory.form === "ask" ? formsOn(view, null) : null,
+          askedHere(view, { but: [] }),
           proposedOn(view),
           tablesHeld(view),
           section(
@@ -777,7 +783,9 @@ export const calculation: Screen<Reads, Memory> = {
       proposed === null ? askSuggested(of) : askSuggestedFor(proposed.inputs),
       askTrial(memory),
     ];
+    const about = of.of === "calculation" || of.of === "table" ? { kind: of.of, id: of.id } : memory.askedOn;
     return {
+      ...(about !== null && { askedWork: askAsked(about, memory.askedWork) }),
       ...(of.of === "calculation" && {
         read: named(look(OPS.readCalculation, { calculation: of.id }), ({ inputs }) => ({
           documents: inputs.flatMap(({ ref }) => ("figure" in ref ? [ref.cites.document] : [])),
