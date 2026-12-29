@@ -14,3 +14,5 @@
 - look-paid READ (1473e53a9 read by me: sound); its reader mends the month edge (aiLooksCost back:), I read that commit. Land look-paid + look-asked in ONE PR after 1236. My ctx 428K at 18:40: begin nothing new past 500K; pieces 3 (look-kept) and 4 (look-shown) for #13
 - 715801ca5 (look-paid: aiLooksCost back) read
 - 1234, 1233 landed; Port #32 lands no code until told 1236 is in: TELL IT. asked-again unit started (n49jxrq54, nv119fdfb on slice/assistant), over look-asked; next item number to ask: from Arch
+- look-asked BUILT bb2534a07, reader going; look-kept (piece 3) worker started on it. look-paid+look-asked PR after both read and 1236 in
+- look-asked READ (53baa6fda read by me: sound). Joint pr.md + ids.txt in p19/b12-look-asked (pieces 1+2); open12.sh look-asked AFTER 1236 (merge main first); take asked-again in too if read by then
