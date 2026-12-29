@@ -57,6 +57,7 @@ import { whatTheTeamDoes } from "./pursued.ts";
 import { ruleShown } from "./rule.ts";
 import { isTold } from "./rule-seen.ts";
 import { actNamed, before, howItStands, outcomesInLine, restsShown, theActShown, whoSet } from "./standing.ts";
+import { whatGotBetter } from "./successes.ts";
 
 // ---- an act being set beside its rules ----
 
@@ -179,6 +180,7 @@ function shown(view: MatterView, known: Known): View {
     whyItHappened(view, known, mayAct),
     whatCameOfIt(view, known, takesPart),
     whatTheTeamDoes(view, known, takesPart),
+    whatGotBetter(view, known, takesPart),
     publishedForm(known, effectOf(view, known)),
     before(known),
     takesPart ? removingWords(view, known) : null,

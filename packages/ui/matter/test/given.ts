@@ -402,3 +402,65 @@ export const facts = {
   removed: [],
   withheld: false,
 };
+
+/** A record of what changed for the better. */
+export const success = (change: object = {}) => ({
+  success: "GAIN-1",
+  project: "PROJ-1",
+  matter: { determination: "DETR-1" },
+  says: { ...said("s-says", "The rent went back to the schedule"), drafted: { draft: "DR-1", edited: false } },
+  on: "2026-05-01",
+  shownBy: [{ piece: LETTER }],
+  figures: [
+    {
+      label: said("s-says", "What a tenant pays less each month"),
+      from: { fact: "MNY-1", standing: "final", why: null, otherStates: "none_said" },
+      value: { figure: FIGURE },
+      grade: null,
+      removed: [],
+    },
+  ],
+  sequence: null,
+  cause: { says: said("s-says", "The council told the office to"), shownBy: [{ question: "INQ-1" }] },
+  replaces: null,
+  replacedBy: null,
+  stirred: [],
+  withheld: false,
+  by: "dev",
+  at: AT,
+  ...change,
+});
+export const CASES = [
+  { case: "CASE-1", title: "The Coliseum lease" },
+  { case: "CASE-2", title: "The parking lots" },
+];
+export const carried = (what: object, change: object = {}) => ({
+  carried: "act-1",
+  case: "CASE-1",
+  what,
+  on: "2026-05-01",
+  says: said("act-1", "The office paid the tenants back"),
+  shownBy: [],
+  by: "dev",
+  at: AT,
+  holds: true,
+  withheld: false,
+  removed: [],
+  ...change,
+});
+/** A fact about money, as a list of them has it. */
+export const moneyFact = (change: object = {}) => ({
+  id: "MNY-7",
+  figure: FIGURE,
+  kind: "payment",
+  phase: "actual",
+  stage: "paid",
+  period: { period: { value: "2026-04", precision: "edtf", zone: "America/Los_Angeles" }, fiscal: null },
+  standing: { standing: "final", words: "Final", passage: null },
+  payer: { stated: true, entity: "ENT-1", fund: null, account: null, asWritten: null, identifier: null },
+  payee: { stated: false },
+  source: { passage: { document: "INFO-2" } },
+  otherStates: [],
+  mayBeOne: { facts: [] },
+  ...change,
+});
