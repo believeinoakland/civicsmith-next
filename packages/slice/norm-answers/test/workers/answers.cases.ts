@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { ruleList } from "@civicsmith/found-jurisdictions";
 import type { ListPart } from "@civicsmith/found-rule-questions";
-import { askHold, type Transaction, transact } from "@civicsmith/kernel-store";
+import { askHold, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import { recordObservation } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bring, capture } from "@civicsmith/world/intake-capture";
@@ -25,6 +25,8 @@ import {
   readBeforeLaying,
   removeAnswers,
 } from "../../contract.ts";
+import { runIn } from "../../src/state.ts";
+import { NOTED } from "../../src/tables.ts";
 import {
   begun,
   certified,
@@ -105,6 +107,26 @@ export const Cases = casesObject({
     assert.deepEqual(
       norm.had.map((one) => [one.outcome, one.part]),
       [["undetermined", part]],
+    );
+    // The same outcome on another part, as a corrected list may give, is another: the earlier one stays in the history.
+    const earlier = { ...part, key: "another" };
+    const by = {
+      producedBy: { component: NORM_ANSWERS_PACKAGE.name, version: "0" },
+      actor: (await w.as("ann")).caller,
+    };
+    transact(storeOf(w), by, (tx) => ({
+      ok: true,
+      value: runIn(tx, sql`UPDATE ${NOTED} SET part = ${JSON.stringify(earlier)}`),
+    }));
+    const { document: note } = await bring(w, "The office was open on 3 March 2026.");
+    await eventAlso(w, of.event, note, "2026-03-03");
+    await w.pass(25 * 60 * 60 * 1000);
+    assert.deepEqual(
+      (await read(w, of)).had.map((one) => [one.outcome, one.part]),
+      [
+        ["not_followed", earlier],
+        ["undetermined", part],
+      ],
     );
   },
 
