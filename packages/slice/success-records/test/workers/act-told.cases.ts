@@ -141,7 +141,7 @@ export const Cases = casesObject({
       const kept = await given.read();
       const [act] = actsOf(kept) ?? [];
       assert.deepEqual([act?.when, act?.actedBy, holds(kept)], [null, ["Reed"], []]);
-      assert.deepEqual([kept?.unseen, readsOf(kept)], [false, [["not_stated"]]]);
+      assert.deepEqual([kept?.unseen, readsOf(kept)], [false, [["held_back"]]]);
       assert.deepEqual(given.faults(kept as never), []);
 
       given.kept.clear();
@@ -164,6 +164,7 @@ export const Cases = casesObject({
       const shownBy = [minutes.given.piece];
       const by = await its.determined("compliant", await event(w, day("2024-09-10")), on, { shownBy });
       const cure = await cured(w, its, by);
+      given.chosen.also.add(by);
       const part = await harm(w, its);
       await putRight(w, its, part);
       const letter = await piece(w, "A letter: the clerk was away.");

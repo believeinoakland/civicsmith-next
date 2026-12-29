@@ -3,16 +3,20 @@
 import type { WordsRead } from "@civicsmith/found-rule-questions";
 import { passageText } from "@civicsmith/intake-text";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { StatedInCase } from "@civicsmith/slice-case-checks";
-import type { CaseDocument } from "@civicsmith/slice-case-document";
+import type { CaseDocument, RulesLeftOut } from "@civicsmith/slice-case-document";
 import { checkCaseDocument } from "@civicsmith/slice-case-judging";
+import { determinationOf, determinationsOnFindings } from "@civicsmith/slice-determinations";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { editionAsSigned, findingAt } from "@civicsmith/slice-publication";
 import { normOf } from "@civicsmith/substrate-norms";
 import { TIPS, value, type Who, type World } from "@civicsmith/world";
+import { carried } from "@civicsmith/world/editions";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { normsOf } from "@civicsmith/world/substrate-policies";
+import { determinationsOf } from "@civicsmith/world-determinations";
 import { determinationsForCases } from "../../contract.ts";
 import type { foundPublished } from "./support.ts";
 import { successesOf } from "./world.ts";
@@ -20,10 +24,30 @@ import { successesOf } from "./world.ts";
 type Found = Awaited<ReturnType<typeof foundPublished>>;
 type D = Id<string>;
 type Read = WordsRead<D>;
+type Facts = Pick<CaseDocument, "determinations" | "outcomes"> & { readonly leftOut?: RulesLeftOut | null };
+/** Each rule of a determination, as an owner puts it into a case. */
+export const rulesOf = (w: World, determination: string): readonly RuleOf[] =>
+  value(determinationOf(determinationsOf(w), w.whole(), determination)).norms.map(({ norm, portion }) => ({
+    ...{ determination: determination as D, norm, portion },
+  }));
 export const caseOf = (w: World, { edition, question, document }: Found, version = edition) => {
   const publication = publicationOf(w);
   const slot = determinationsForCases(successesOf(w));
-  const of = { case: edition.case, findings: [question as QuestionId], words: [] };
+  /** The rules that its owners put into it: those of the test's own choice; or, for `null`, every one of each
+   *  determination on its finding, and of each that a test adds. */
+  const chosen: { rules: readonly RuleOf[] | null; readonly also: Set<string> } = { rules: null, also: new Set() };
+  const every = (): readonly RuleOf[] => {
+    const on = determinationsOnFindings(determinationsOf(w), TIPS, [question as QuestionId]);
+    return [...new Set([...on.map(({ determination }) => String(determination)), ...chosen.also])].flatMap((id) =>
+      rulesOf(w, id),
+    );
+  };
+  const of = {
+    ...{ case: edition.case, findings: [question as QuestionId], words: [] },
+    get rules() {
+      return chosen.rules ?? every();
+    },
+  };
   const { document: signed } = value(editionAsSigned(publication, version));
   const { key, sha256: text } = value(findingAt(publication, version, question as QuestionId));
   const [paper] = signed.materials;
@@ -31,6 +55,8 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
   /** What may not go for any rule, and words that a copy covers, by a test. */
   const kept = new Set<string>();
   const covers = new Map<string, string>();
+  /** What the call that reads may not see, by a test. */
+  const hidden = new Set<string>();
   const brought = new Set<string>([document]);
   const asked = new Set<string>();
   const digestOf = (one: string) => (one === document ? paper.sha256 : sha256(one));
@@ -56,7 +82,7 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
       );
       return { words: words.join("\n"), heldIn };
     },
-    whyNot: (one) => (kept.has(one) ? "limited_to_projects" : null),
+    whyNot: (one) => (hidden.has(one) ? "not_told" : kept.has(one) ? "limited_to_projects" : null),
     shownBy: (all) =>
       all.map((one) => {
         if ("piece" in one && brought.has(one.piece.document))
@@ -87,11 +113,22 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
   const offices = async (who: Who = "ann", beneath: readonly string[] = []) =>
     slot.offices(await w.as(who), TIPS, of, (one, digest) => (beneath.includes(one) ? "beneath" : states(one, digest)));
   /** What the case's own checks find in what it is given, stated in its next edition. */
-  const faults = ({ determinations, outcomes }: Pick<CaseDocument, "determinations" | "outcomes">) => {
+  const faults = ({ determinations, outcomes, leftOut = null }: Facts) => {
     const materials = [...brought].map((one) => ({ ...paper, sha256: digestOf(one) }));
-    return checkCaseDocument({ ...signed, materials, edition: signed.edition + 1, determinations, outcomes })
+    const told = leftOut === null ? {} : { rulesLeftOut: leftOut };
+    return checkCaseDocument({ ...signed, materials, edition: signed.edition + 1, determinations, outcomes, ...told })
       .filter(({ determination, outcome }) => determination !== null || outcome !== null)
       .map(({ check, determination, outcome }) => [check, determination, outcome]);
+  };
+  /** What an edition states that is published as this case stands: its determinations, and each paper that they bring, of
+   *  a file made from its id. */
+  const stands = async () => {
+    const { determinations = [] } = (await read()) ?? {};
+    const papers = [...brought].filter((one) => one !== document);
+    const materials = papers.map((one) => ({
+      ...{ ...paper, document: one as D, sha256: carried(one), text: carried(`the text of ${one}`) },
+    }));
+    return { determinations, materials: [paper, ...materials] };
   };
   let last: string | null = null;
   /** Whether something moved since this was last asked. */
@@ -102,7 +139,24 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
     return now.moved;
   };
   const materialOf = (one: string) => ({ to: "material", material: digestOf(one) }) as const;
-  return { slot, of, stated, key, kept, covers, settle, materialOf, paper: paper.sha256, read, offices, faults, moved };
+  return {
+    slot,
+    of,
+    chosen,
+    stated,
+    key,
+    kept,
+    covers,
+    hidden,
+    settle,
+    materialOf,
+    paper: paper.sha256,
+    read,
+    offices,
+    faults,
+    stands,
+    moved,
+  };
 };
 /** How each rule of each determination reads, or why none is stated. */
 export const readsOf = (read: { readonly determinations: CaseDocument["determinations"] } | null) =>

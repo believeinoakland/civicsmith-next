@@ -93,7 +93,7 @@ export const Cases = casesObject({
       let last: string | null = null;
       const words: Parameters<typeof slot.movedAfter>[1]["words"][number][] = [];
       const gone = () => {
-        const now = slot.movedAfter(TIPS, { ...of, words }, last);
+        const now = slot.movedAfter(TIPS, { ...of, rules: of.rules, words }, last);
         last = now?.next ?? null;
         return now?.expunged;
       };
@@ -142,7 +142,7 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     const its = await breach(w);
-    const { moved, read } = caseOf(w, its.found);
+    const { moved, read, chosen } = caseOf(w, its.found);
     const days = async (who?: "bo") => {
       const given = await read(who);
       return [given?.determinations.map(({ act }) => act.when?.value), given?.unseen];
@@ -158,8 +158,10 @@ export const Cases = casesObject({
     const other = await foundPublished(w, "Was the vote recorded?");
     const later = await event(w, day("2024-09-10"));
     const on = [{ from: "published", ...other.edition, finding: other.question }] as const;
-    const cure = await cured(w, its, await its.determined("compliant", later, on));
+    const by = await its.determined("compliant", later, on);
+    const cure = await cured(w, its, by);
     assert.equal(moved(), false);
+    chosen.also.add(by);
     await carry(w, its, { cure });
     assert.deepEqual([moved(), moved()], [true, false]);
     await placedAt(w, later, "2024-09-11");

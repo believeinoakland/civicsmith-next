@@ -6,22 +6,18 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { consequenceOf, cureOf, outcomeStands } from "@civicsmith/slice-breach-effects";
-import type { DeterminationsForCases, StatedInCase } from "@civicsmith/slice-case-checks";
+import type { RuleOf } from "@civicsmith/slice-case-check-forms";
+import type { DeterminationsForCases, RulesAsked, StatedInCase } from "@civicsmith/slice-case-checks";
 import type { CaseOutcome, JudgedRef, MachineDraft } from "@civicsmith/slice-case-document";
 import type { RuleEvidence } from "@civicsmith/slice-case-evidence";
-import {
-  type DeterminationHeld,
-  determinationOf,
-  determinationsOnFindings,
-  type Evidence,
-  statementOf,
-} from "@civicsmith/slice-determinations";
+import { type DeterminationHeld, determinationOf, type Evidence, statementOf } from "@civicsmith/slice-determinations";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import { actShownBy } from "./act-told.ts";
-import { Editions } from "./earlier.ts";
+import { actKey, Editions } from "./earlier.ts";
 import { readsProject, Showing, thingOf } from "./eyes.ts";
 import { countsIn, isKeptFrom } from "./held.ts";
+import { leftOutIn } from "./left-out.ts";
 import { movedSince } from "./moved.ts";
 import {
   type Carried,
@@ -46,20 +42,23 @@ import {
   Determining,
   determinationStated,
   type IsStated,
+  isMade,
   isPartKept,
+  onFindings,
   readsIn,
   restsHere,
+  ruleKey,
   type Work,
   workKey,
   workOf,
 } from "./stating.ts";
 import { dayOf, successHeld } from "./successes.ts";
-import { whyUnstated } from "./unstated.ts";
+import { maySeeBehind, whyUnstated } from "./unstated.ts";
 import { must } from "./values.ts";
 import { writtenIn } from "./words.ts";
 
 type Read = NonNullable<Awaited<ReturnType<DeterminationsForCases["read"]>>>;
-type OfCase = Parameters<DeterminationsForCases["read"]>[2];
+type OfCase = RulesAsked;
 type Drafted = { readonly edited: boolean } | null | undefined;
 
 /** What was waited for: what shows each success, by its id, and each of another team's findings. */
@@ -67,27 +66,9 @@ type Waited = { readonly shown: Map<string, Gathered>; readonly works: Map<strin
 
 // ---- which determinations and outcomes are the case's, whoever asks ----
 
-/** Each determination on the case's findings, and what becomes of it: it is live, reads undetermined, or waits for the
- *  held finding it rests on, of which nothing is asked. */
-// canon:pqeqn9 — A determination may rest on findings of a held case, and says so
-// canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
-function* onFindings(state: State, project: Id<string>, of: OfCase, isStated: IsStated) {
-  const { determinations, whole } = state.given;
-  for (const { determination, standing } of determinationsOnFindings(determinations, project, of.findings)) {
-    if (standing === null) {
-      yield { determination, is: "waits" } as const;
-      continue;
-    }
-    const held = determinationOf(determinations, whole(), determination);
-    if (!held.ok) yield { determination, is: "unread" } as const;
-    else if (restsHere(state, isStated, of, held.value.rests).length === 0) continue;
-    else if (standing.is === "live" || standing.is === "undetermined")
-      yield { determination, is: standing.is } as const;
-  }
-}
-
 /** One norm of a determination, as an outcome names it. */
 type NormOf = { readonly determination: Id<string>; readonly norm: string | null; readonly portion: string | null };
+const normKeyOf = ({ determination, norm, portion }: NormOf): string => JSON.stringify([determination, norm, portion]);
 /** What an outcome is of: the breach, and what cured it by following the rule; or `null` where that can't be told, as of
  *  an act undone, for which the form of a case has no words yet. */
 function subjectOf({ given: { effects, whole } }: State, { kind, id }: Carried["of"]) {
@@ -124,6 +105,26 @@ const namingOf = (state: State, project: Id<string>, of: string | null) =>
     const named = subjectOf(state, one.of);
     return named === null || named.breach === null ? [] : [{ one, breach: named.breach, curedBy: named.curedBy }];
   });
+/** The rules that are the case's, of those that its owners put into it: of a determination on its findings that stands,
+ *  or that an outcome carried to it names; `unread` where that can't be told. An outcome brings none in by itself. */
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+function chosenIn(state: State, project: Id<string>, of: OfCase, isStated: IsStated) {
+  const named = new Set(
+    namingOf(state, project, of.case).flatMap(({ breach, curedBy }) =>
+      [breach, curedBy].flatMap((one) => (one === null ? [] : [normKeyOf(one)])),
+    ),
+  );
+  const on = [...onFindings(state, project, of, isStated)].filter(({ determination }) =>
+    of.rules.some((one) => one.determination === determination),
+  );
+  if (on.some(({ is }) => is === "unread")) return "unread";
+  const live = new Set<string>(on.flatMap(({ determination, is }) => (is === "live" ? [determination] : [])));
+  return {
+    /** Each chosen determination on the case's findings. */
+    on,
+    rules: of.rules.filter((one) => live.has(one.determination) || named.has(ruleKey(one))),
+  };
+}
 /** Whether an outcome's breach reads so in the case, and the later act of a cure too; `null` where a determination of it
  *  can't be told. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
@@ -134,7 +135,7 @@ function isOfBreach(determining: Determining, breach: NormOf, curedBy: NormOf | 
   ];
   const each = all.map(({ of, reads }) => {
     const made = determining.of(of.determination);
-    return made === "unread" ? null : made !== null && readsIn(made, of)?.reads === reads;
+    return made === "unread" ? null : isMade(made) && readsIn(made, of)?.reads === reads;
   });
   return each.includes(null) ? null : each.every((one) => one === true);
 }
@@ -162,29 +163,24 @@ function together(all: readonly (Brought & { readonly findings: readonly Questio
     }));
 }
 
-/** Every document that an outcome could be worked out from, by what is stated inside. */
+/** Every document that an outcome of a chosen rule could be worked out from, by what is stated inside. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 const bringing =
   (state: State): DeterminationsForCases["couldBring"] =>
   (ctx, project, of) => {
     const { determinations, whole } = state.given;
     if (readsProject(state, ctx, project) === null) return null;
-    const named = new Set<Id<string>>();
-    for (const { determination, is } of onFindings(state, project, of, () => true)) {
-      if (is === "unread") return null;
-      if (is === "live") named.add(determination);
-    }
-    for (const { breach, curedBy } of namingOf(state, project, of.case))
-      for (const one of [breach, curedBy]) if (one !== null) named.add(one.determination);
-    const all = [...named].flatMap((id) => {
-      const read = determinationOf(determinations, whole(), id);
+    const chosen = chosenIn(state, project, of, () => true);
+    if (chosen === "unread") return null;
+    const all = chosen.rules.flatMap((rule) => {
+      const read = determinationOf(determinations, whole(), rule.determination);
       // A determination of a project that the call may not read is said nothing of.
       if (!read.ok || readsProject(state, ctx, read.value.project) === null) return [];
-      return read.value.norms.flatMap((norm) => {
-        const stated = statementOf(determinations, whole(), id, norm, null);
-        const findings = findingsOf(read.value, of);
-        return stated.ok ? broughtBy(state, norm, stated.value).map((one) => ({ ...one, findings })) : [];
-      });
+      const norm = read.value.norms.find((one) => one.norm === rule.norm && one.portion === rule.portion);
+      if (norm === undefined) return [];
+      const stated = statementOf(determinations, whole(), rule.determination, norm, null);
+      const findings = findingsOf(read.value, of);
+      return stated.ok ? broughtBy(state, norm, stated.value).map((one) => ({ ...one, findings })) : [];
     });
     return together(all.filter(({ document }) => !isKeptFrom(state, ctx, project, [document])));
   };
@@ -192,24 +188,27 @@ const bringing =
 const settling =
   (state: State): DeterminationsForCases["settles"] =>
   (project, of, states, can) => {
-    const determining = new Determining(state, can);
-    const named = new Set<Id<string>>();
+    const isStated: IsStated = (question, digest) => states(question, digest) === "chosen";
+    const chosen = chosenIn(state, project, of, isStated);
+    if (chosen === "unread") return null;
+    const determining = new Determining(state, can, chosen.rules);
+    const named = new Set<Id<string>>(
+      chosen.on.flatMap(({ determination, is }) => (is === "live" ? [determination] : [])),
+    );
     const asked = new Set<Id<string>>();
-    for (const { determination, is } of onFindings(state, project, of, (q, digest) => states(q, digest) === "chosen")) {
-      if (is === "unread") return null;
-      if (is === "live") named.add(determination);
-    }
     for (const { breach, curedBy } of namingOf(state, project, of.case)) {
-      const isStated = isOfBreach(determining, breach, curedBy);
-      if (isStated === null) return null;
-      for (const one of [breach, curedBy]) if (one !== null) (isStated ? named : asked).add(one.determination);
+      const isOf = isOfBreach(determining, breach, curedBy);
+      if (isOf === null) return null;
+      for (const one of [breach, curedBy]) if (one !== null) (isOf ? named : asked).add(one.determination);
     }
     const made = (ids: Iterable<Id<string>>): readonly Determined[] | null => {
       const all = [...ids].map((id) => determining.of(id));
-      return all.includes("unread") ? null : all.filter((one): one is Determined => one !== null && one !== "unread");
+      return all.includes("unread") ? null : all.filter(isMade);
     };
     const [brings, holds] = [made(named), made(new Set([...named, ...asked]))];
     if (brings === null || holds === null) return null;
+    // What was left out and points the other way is asked about by the same `can`, holds nothing back and brings nothing.
+    if (leftOutIn(state, project, of, isStated, can, brings) === "unread") return null;
     return {
       brings: together(
         brings.flatMap(({ held, rules }) =>
@@ -228,6 +227,7 @@ type Stated = {
   readonly held: DeterminationHeld;
   readonly rules: readonly Ruled[];
   readonly made: DeterminationStated["made"];
+  readonly its: Determined;
 };
 /** One case answered at once. */
 class Answering {
@@ -259,6 +259,14 @@ class Answering {
   readonly #unbroken: string[] = [];
   readonly #causeless: Id<string>[] = [];
   readonly #shownNoMore: Read["shownNoMore"][number][] = [];
+  /** Each determination of which the owner is told by another notice why it isn't in the case. */
+  readonly #spoken = new Set<string>();
+  /** Those of which something that the case would state is kept from the call. */
+  readonly #keptInPart = new Set<string>();
+  readonly #isStated: IsStated;
+  readonly #on: readonly { readonly determination: Id<string>; readonly is: string }[];
+  #leftOut: Read["leftOut"] = null;
+  readonly #against: Read["against"][number][] = [];
 
   constructor(state: State, ctx: CallContext, project: Id<string>, of: OfCase, stated: StatedInCase, waited: Waited) {
     this.state = state;
@@ -267,7 +275,11 @@ class Answering {
     this.of = of;
     this.stated = stated;
     this.waited = waited;
-    this.#determining = new Determining(state, stated);
+    this.#isStated = (question, sha256) => stated.finding(question, sha256) !== null;
+    const chosen = chosenIn(state, project, of, this.#isStated);
+    this.unread = chosen === "unread";
+    this.#on = chosen === "unread" ? [] : chosen.on;
+    this.#determining = new Determining(state, stated, chosen === "unread" ? [] : chosen.rules);
     this.#editions = new Editions(state, of.case);
   }
 
@@ -287,13 +299,12 @@ class Answering {
     const { state, ctx, stated, waited } = this;
     const made = this.#determining.of(id);
     if (made === "unread") this.unread = true;
-    if (made === "unread" || made === null) {
-      if (made === null) this.#leftOut(id);
-      return null;
-    }
+    if (made === "act_unshown") this.#unshown(id);
+    if (!isMade(made)) return null;
     const { held, rules } = made;
     if (isPartKept(state, ctx, held, rules)) {
       this.unseen = true;
+      this.#keptInPart.add(id);
       return null;
     }
     const works = held.rests.flatMap((on) => (on.from === "accepted" ? [on.finding] : []));
@@ -313,12 +324,16 @@ class Answering {
     const own = seen.ok ? seen.value : null;
     for (const one of rules) this.#tells(held, own, one);
     return (
-      this.#stated.push({ held, rules, made: { ...its.made, rules: this.#withBefore(held, rules, its.made) } }) - 1
+      this.#stated.push({
+        ...{ held, rules, its: made },
+        made: { ...its.made, rules: this.#withBefore(held, rules, its.made) },
+      }) - 1
     );
   }
   /** Says that nothing held shows the act of a determination any more, if the call may see that there is one. */
   // canon:tnxf4b — The removal of cited material is never silent
-  #leftOut(id: Id<string>): void {
+  #unshown(id: Id<string>): void {
+    this.#spoken.add(id);
     const seen = determinationOf(this.state.given.determinations, this.ctx, id);
     if (seen.ok) this.#shownNoMore.push({ determination: id, what: "act" });
   }
@@ -327,10 +342,11 @@ class Answering {
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
   // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
   #tells(held: DeterminationHeld, own: DeterminationHeld | null, one: Ruled): void {
-    const { of, norm, rule, statement, waits } = one;
+    const { of, norm, rule, statement, waits, isWarned } = one;
     if ("none" in rule) {
-      if (rule.none === "not_stated" && !waits)
-        this.#unstated.push({ ...of, why: whyUnstated(held, own, one, this.stated) });
+      // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+      if (isWarned && !waits)
+        this.#unstated.push({ ...of, none: rule.none, why: whyUnstated(held, own, one, this.stated) });
       return;
     }
     if (statement === null) return;
@@ -367,35 +383,115 @@ class Answering {
   ): Stated["made"]["rules"] {
     return made.map((rule, at) => {
       const one = rules[at];
-      if (one === undefined || one.waits) return rule;
+      if (one === undefined || one.waits || "none" in rule) return rule;
       const read = this.#editions.before(held, rule);
       if (read === "untold") this.unread = true;
-      const reads = "none" in rule ? null : rule.worked.states.is;
+      const reads = rule.worked.states.is;
       if (read === null || read === "untold" || read.reads === reads) return rule;
       const { last, ...before } = read;
       this.#otherwise.push({ ...one.of, last, read: before.reads, reads });
-      return reads === null ? rule : { ...rule, before };
+      return { ...rule, before };
     });
   }
-
-  /** The determinations on the case's findings. */
-  determinations(): void {
-    const { state, ctx, stated, project, of } = this;
-    const isStated: IsStated = (question, sha256) => stated.finding(question, sha256) !== null;
-    for (const { determination, is } of onFindings(state, project, of, isStated)) {
-      if (is === "waits") this.#waiting.push({ determination });
-      else if (is === "unread") this.unread = true;
-      else if (is === "live") this.#placeOf(determination);
-      else {
-        const seen = determinationOf(state.given.determinations, ctx, determination);
-        const held = must(
-          determinationOf(state.given.determinations, state.given.whole(), determination),
-          "one on a finding",
-        );
-        if (actShownBy(state, held).length === 0) this.#leftOut(determination);
-        else if (seen.ok) this.#undetermined.push(determination);
-      }
+  /** Each outcome that an earlier edition stated last and of which this case states none, by the determination that the
+   *  edition names; none of a rule that only waits for something wanted. The page says nothing of it. */
+  // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+  // canon:kjhgd2 — Every edition after the first states what changed in it, and why
+  #statedNoMore(): void {
+    const { state, ctx, project } = this;
+    const last = this.#editions.last();
+    if (last === "untold") {
+      this.unread = true;
+      return;
     }
+    const keyOf = (act: string, { norm, portion }: Pick<RuleOf, "norm" | "portion">) =>
+      JSON.stringify([act, norm, portion]);
+    const here = new Set(
+      this.#stated.flatMap(({ held, rules }) =>
+        rules.flatMap((one) => (one.waits || !("none" in one.rule) ? [keyOf(actKey(held), one.of)] : [])),
+      ),
+    );
+    for (const { of, act, last: edition, read } of last) {
+      if (here.has(keyOf(act, of)) || isKeptFrom(state, ctx, project, [of.norm])) continue;
+      if (!determinationOf(state.given.determinations, ctx, of.determination).ok) continue;
+      this.#otherwise.push({ ...of, last: edition, read, reads: null });
+    }
+  }
+
+  /** The determinations on the case's findings of which its owners chose a rule. */
+  determinations(): void {
+    const { state, ctx } = this;
+    for (const { determination, is } of this.#on) {
+      if (is === "live") {
+        this.#placeOf(determination);
+        continue;
+      }
+      this.#spoken.add(determination);
+      if (is === "waits") {
+        this.#waiting.push({ determination });
+        continue;
+      }
+      const seen = determinationOf(state.given.determinations, ctx, determination);
+      const held = must(
+        determinationOf(state.given.determinations, state.given.whole(), determination),
+        "one on a finding",
+      );
+      if (actShownBy(state, held).length === 0) this.#unshown(determination);
+      else if (seen.ok) this.#undetermined.push(determination);
+    }
+  }
+
+  /** What is said beside the determinations, once all are stated: which chosen rule isn't in the case, what was left out
+   *  though it points the other way, and what an earlier edition stated and this one doesn't. */
+  beside(): void {
+    if (this.lacks.length > 0 || this.unread) return;
+    this.#notInCase();
+    this.#pointingOtherwise();
+    this.#statedNoMore();
+  }
+  readonly #notGiven: Read["notGiven"][number][] = [];
+  /** Each chosen rule that isn't in the case, of a determination that the call may see, but where another notice says of
+   *  the whole determination why it isn't. */
+  // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+  #notInCase(): void {
+    const given = new Set(this.#stated.flatMap(({ rules }) => rules.map(({ of }) => ruleKey(of))));
+    for (const one of new Map(this.of.rules.map((rule) => [ruleKey(rule), rule])).values()) {
+      const { determination, norm, portion } = one;
+      if (given.has(ruleKey(one)) || this.#spoken.has(determination)) continue;
+      const seen = determinationOf(this.state.given.determinations, this.ctx, determination);
+      // Of one kept from the call in part the case waits, which says so already.
+      if (!seen.ok || this.#keptInPart.has(determination)) continue;
+      const why = seen.value.standing.is === "superseded" ? "replaced" : "not_of_case";
+      this.#notGiven.push({ determination, norm, portion, why });
+    }
+  }
+  /** What the case says of rules that its owners left out though they point the other way than what it states. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  #pointingOtherwise(): void {
+    const { state, ctx, project, of, stated } = this;
+    const stands = this.#stated.map(({ its }) => its);
+    const all = leftOutIn(state, project, of, this.#isStated, stated, stands);
+    if (all === "unread") {
+      this.unread = true;
+      return;
+    }
+    const named = all.flatMap(({ at, held, one, isNamed }) => {
+      const seen = determinationOf(state.given.determinations, ctx, held.determination);
+      if (!isNamed) {
+        if (maySeeBehind(held, seen.ok ? seen.value : null, one, stated))
+          this.#against.push({ ...one.of, named: false });
+        return [];
+      }
+      if (isPartKept(state, ctx, held, [])) {
+        this.unseen = true;
+        return [];
+      }
+      this.#against.push({ ...one.of, named: true });
+      const { norm, title, citedAs, portion } = one.rule;
+      return [{ at, norm, title, citedAs, portion }];
+    });
+    const others = all.some(({ isNamed }) => !isNamed);
+    if (named.length > 0 || others) this.#leftOut = { named, others };
   }
 
   /** The place of one norm of a determination that the case states. */
@@ -465,8 +561,15 @@ class Answering {
       else this.#goes(one, showing, isSeen);
     }
   }
+  /** What an outcome is of isn't in the case for what the outcome waits for, which its owner is told of. */
+  #speaksOf({ of }: Carried): void {
+    const named = subjectOf(this.state, of);
+    for (const one of [named?.breach, named?.curedBy]) if (one != null) this.#spoken.add(one.determination);
+  }
   /** Of what rests on a held finding it is said that it waits, or that something is out of the call's sight. */
-  #waits({ carried }: Carried, isSeen: boolean): void {
+  #waits(one: Carried, isSeen: boolean): void {
+    const { carried } = one;
+    this.#speaksOf(one);
     if (isSeen) this.#waiting.push({ carried });
     else this.unseen = true;
   }
@@ -481,13 +584,15 @@ class Answering {
       // While a copy is still to come the case waits for it, and nothing is stated of what it may show.
       const isWaiting = [named.breach, named.curedBy].some((of) => {
         const made = of === null ? null : this.#determining.of(of.determination);
-        return made !== null && made !== "unread" && of !== null && readsIn(made, of)?.waits === true;
+        return made !== null && isMade(made) && of !== null && readsIn(made, of)?.waits === true;
       });
+      if (isStated === true && isWaiting) this.#speaksOf(one);
       if (isStated !== true || isWaiting) return;
     }
     const shownBy = outcomeShownBy(state, one.of);
     if (this.#isKept(one, shownBy, showing)) {
       this.unseen = true;
+      this.#speaksOf(one);
       return;
     }
     const what = this.#what(one);
@@ -522,6 +627,9 @@ class Answering {
       unseen: this.unseen,
       otherwise: this.#otherwise,
       unstated: this.#unstated,
+      notGiven: this.#notGiven,
+      leftOut: this.#leftOut,
+      against: this.#against,
       unmentioned: this.#unmentioned,
       unbroken: this.#unbroken,
       causeless: this.#causeless,
@@ -543,14 +651,16 @@ const officesIn =
       const read = determinationOf(determinations, whole(), id);
       return read.ok ? read.value : null;
     };
-    const named = new Set<Id<string>>();
-    const isChosen: IsStated = (question, sha256) => states(question, sha256) === "chosen";
-    for (const { determination, is } of onFindings(state, project, of, isChosen)) {
-      if (is === "unread") return null;
-      if (is === "live") named.add(determination);
-    }
+    const isStated: IsStated = (question, sha256) => states(question, sha256) === "chosen";
+    const chosen = chosenIn(state, project, of, isStated);
+    if (chosen === "unread") return null;
+    const rules = new Set(chosen.rules.map(ruleKey));
+    const named = new Set<Id<string>>(
+      chosen.on.flatMap(({ determination, is }) => (is === "live" ? [determination] : [])),
+    );
     for (const { breach, curedBy } of namingOf(state, project, of.case)) {
       const isSo = (one: NormOf, reads: string) =>
+        rules.has(normKeyOf(one)) &&
         readOf(one.determination)?.norms.some(
           (its) => its.norm === one.norm && its.portion === one.portion && its.reads === reads,
         );
@@ -558,13 +668,16 @@ const officesIn =
       for (const one of [breach, curedBy]) if (one !== null) named.add(one.determination);
     }
     return [...named].flatMap((id) => {
-      const held = readOf(id);
+      const whole = readOf(id);
+      if (whole === null || actShownBy(state, whole).length === 0) return [];
+      const norms = whole.norms.filter(({ norm, portion }) => rules.has(ruleKey({ determination: id, norm, portion })));
+      const held = { ...whole, norms };
       // Which of its rules the case can state isn't known yet, so what shows a row or a cause is not asked of here: a tie
       // would else be told of by who prepares the case.
-      if (held === null || isPartKept(state, ctx, held, []) || actShownBy(state, held).length === 0) return [];
+      if (norms.length === 0 || isPartKept(state, ctx, held, [])) return [];
       const { determination, act, rests } = held;
-      const isStated: IsStated = (question, sha256) => states(question, sha256) !== null;
-      return [{ determination, office: act.office, findings: [...new Set(restsHere(state, isStated, of, rests))] }];
+      const isHere: IsStated = (question, sha256) => states(question, sha256) !== null;
+      return [{ determination, office: act.office, findings: [...new Set(restsHere(state, isHere, of, rests))] }];
     });
   };
 
@@ -614,6 +727,7 @@ export const determinationsForCases: typeof C.determinationsForCases = (successe
         const answering = new Answering(state, ctx, project, of, stated, waited);
         answering.determinations();
         answering.outcomes(reads);
+        answering.beside();
         if (answering.lacks.length === 0) return answering.unread ? null : answering.answer();
         for (const wait of answering.lacks) await wait();
       }

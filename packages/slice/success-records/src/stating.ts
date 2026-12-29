@@ -3,7 +3,8 @@
 // but for another team's work, which has to be waited for and is given.
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { CarriedInCase, StatedInCase } from "@civicsmith/slice-case-checks";
+import type { RuleOf } from "@civicsmith/slice-case-check-forms";
+import type { CarriedInCase, RulesAsked, StatedInCase } from "@civicsmith/slice-case-checks";
 import {
   type CaseDetermination,
   type CaseRule,
@@ -16,6 +17,7 @@ import { contentNamed } from "@civicsmith/slice-content";
 import {
   type DeterminationHeld,
   determinationOf,
+  determinationsOnFindings,
   type NormShown,
   type RestsOnHeld,
 } from "@civicsmith/slice-determinations";
@@ -27,7 +29,7 @@ import { entityOf } from "@civicsmith/substrate-entities";
 import { actShownBy, actTold } from "./act-told.ts";
 import { thingOf } from "./eyes.ts";
 import { isHeld, isKeptFrom, stillHeld } from "./held.ts";
-import { asking, type Ruled, ruled } from "./ruling.ts";
+import { asking, isUntold, type Ruled, ruled } from "./ruling.ts";
 import { COMPUTED, DONE, isPiece } from "./said.ts";
 import type { State } from "./state.ts";
 
@@ -77,6 +79,25 @@ export function restsHere(state: State, isStated: IsStated, of: OfCase, rests: r
   });
 }
 
+/** Each determination on the case's findings, and what becomes of it: it is live, reads undetermined, or waits for the
+ *  held finding it rests on, of which nothing is asked. Which of them the owners put into the case is no part of it. */
+// canon:pqeqn9 — A determination may rest on findings of a held case, and says so
+// canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
+export function* onFindings(state: State, project: Id<string>, of: RulesAsked, isStated: IsStated) {
+  const { determinations, whole } = state.given;
+  for (const { determination, standing } of determinationsOnFindings(determinations, project, of.findings)) {
+    if (standing === null) {
+      yield { determination, is: "waits" } as const;
+      continue;
+    }
+    const held = determinationOf(determinations, whole(), determination);
+    if (!held.ok) yield { determination, is: "unread" } as const;
+    else if (restsHere(state, isStated, of, held.value.rests).length === 0) continue;
+    else if (standing.is === "live" || standing.is === "undetermined")
+      yield { determination, is: standing.is } as const;
+  }
+}
+
 /** A finding a determination rests on; a held one has no form in a case. */
 function restStated(
   state: State,
@@ -110,43 +131,55 @@ const once = <T>(all: readonly T[]): readonly T[] => [
 // ---- a determination, whoever asks ----
 
 /** A determination as this case can state it, by the whole record's read, before it is asked whether the call may be
- *  given it: the act as it is told, and each rule. */
+ *  given it: the act as it is told, and each rule of it that the case has, with `held` cut to these. */
 export type Determined = { readonly held: DeterminationHeld; readonly act: Act; readonly rules: readonly Ruled[] };
+/** A rule of a determination, by which two are known to be the same. */
+export const ruleKey = ({ determination, norm, portion }: RuleOf): string =>
+  JSON.stringify([determination, norm, portion]);
 type Act = CaseDetermination["act"];
 
-/** The determinations of one case, each worked out once for one answer. */
+/** What becomes of a determination in a case: it is stated; it can't be told (`unread`); no rule of it is the case's
+ *  (`without_rule`); or nothing held shows its act any more (`act_unshown`), and no case states it. */
+export type Made = Determined | "unread" | "without_rule" | "act_unshown";
+export const isMade = (made: Made): made is Determined => typeof made === "object";
+/** The determinations of one case, each worked out once for one answer, with the rules alone that are the case's. */
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
 export class Determining {
   readonly #state: State;
   readonly #can: CarriedInCase;
-  readonly #known = new Map<string, Determined | "unread" | null>();
-  constructor(state: State, can: CarriedInCase) {
+  readonly #chosen: ReadonlySet<string>;
+  readonly #known = new Map<string, Made>();
+  constructor(state: State, can: CarriedInCase, chosen: readonly RuleOf[]) {
     this.#state = state;
     this.#can = can;
+    this.#chosen = new Set(chosen.map(ruleKey));
   }
-  /** `null` for one whose act nothing held shows any more, which no case states; `unread` where it can't be told. */
   // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
-  of(id: Id<string>): Determined | "unread" | null {
+  of(id: Id<string>): Made {
     const known = this.#known.get(id);
     if (known !== undefined) return known;
     const made = this.#made(id);
     this.#known.set(id, made);
     return made;
   }
-  #made(id: Id<string>): Determined | "unread" | null {
+  #made(id: Id<string>): Made {
     const [state, can] = [this.#state, this.#can];
     const { determinations, entities, whole } = state.given;
     const read = determinationOf(determinations, whole(), id);
     if (!read.ok) return "unread";
-    const held = read.value;
-    if (actShownBy(state, held).length === 0) return null;
+    const norms = read.value.norms.filter(({ norm, portion }) =>
+      this.#chosen.has(ruleKey({ determination: id, norm, portion })),
+    );
+    if (norms.length === 0) return "without_rule";
+    if (actShownBy(state, read.value).length === 0) return "act_unshown";
+    const held = { ...read.value, norms };
     const office = entityOf(entities, whole(), held.act.office);
     if (!office.ok) return "unread";
     const each = held.norms.map((norm) => asking(state, held, norm, can));
     const goes = (document: Id<string>) => each.map(({ of }) => can.mayGo(document, of)).includes(true);
     const act: Act = { ...actTold(state, held, can, goes, each), office: office.value.label };
     const rules = each.flatMap((one) => ruled(state, held, one, can, act) ?? []);
-    // One whose every norm is gone has nothing to set the act beside.
-    return rules.length === 0 ? null : { held, act, rules };
+    return rules.length === 0 ? "without_rule" : { held, act, rules };
   }
 }
 /** How a rule of it reads in this case, `null` where none is stated. */
@@ -156,7 +189,7 @@ export const readsIn = (
 ) => made.rules.find(({ of }) => of.norm === norm && of.portion === portion) ?? null;
 
 /** Whether something of a determination that a case would state is held and kept from the call: its project's thinking,
- *  the event, a finding, a norm by its name; beside a norm without a list, what shows a row; or the cause, with what
+ *  the event, a finding, a norm by its name, of those given; beside a norm without a list, what shows a row; or the cause, with what
  *  shows it: by `rules`, as far as the case states them, else all of it. What an outcome was worked out from isn't asked of here: of that the case says the same to everybody. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export function isPartKept(
@@ -165,7 +198,7 @@ export function isPartKept(
   { project, act, rests, norms, cause }: DeterminationHeld,
   rules: readonly Ruled[] | null = null,
 ): boolean {
-  const isRowed = ({ rule }: Ruled) => "none" in rule && rule.none !== "not_stated";
+  const isRowed = ({ rule }: Ruled) => "none" in rule && !isUntold(rule.none) && rule.words !== null;
   const beside = rules?.filter(isRowed).map(({ norm }) => norm) ?? norms.filter(({ shows }) => "none" in shows);
   const rows = beside.flatMap((one) => one.rows);
   const isCaused = rules?.some(({ reads }) => reads === "not_followed") ?? true;
@@ -200,7 +233,7 @@ function rowsStated(
   held: DeterminationHeld,
   act: Act,
 ): readonly RuleRow[] {
-  if (!("none" in rule) || rule.none === "not_stated" || rule.words === null) return [];
+  if (!("none" in rule) || isUntold(rule.none) || rule.words === null) return [];
   const { contents, whole } = state.given;
   const spaced = (words: string) => words.replace(/\s+/g, " ").trim();
   const words = spaced(rule.words);

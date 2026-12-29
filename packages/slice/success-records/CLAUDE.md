@@ -21,14 +21,15 @@ A success record is a bundle of the meaning scope with one state, restricted to 
 
 **Slot this package fills:** `registerDeterminations` (`slice/case-checks`), by `determinationsForCases`. **Slot it declares:** `registerOwnActs` (`slice/action-keeping`); until it is filled no success record states a cause, and none goes into a case.
 
-Six rules a change must keep.
+Seven rules a change must keep.
 
 1. What brought a change about is stated only on evidence other than the team's own act. Whether something is the team's own is asked, and where that can't be told the act is refused.
 2. A success record is no consequence, needs no determination and rates nothing.
 3. Whether an outcome that waits still holds is judged at each read, by the one function by which `carryOutcome` refuses.
 4. An outcome waits until an edition states it, and is told of that after the commit that closed the case, and again until it returned.
 5. What rests on a held finding is not told to a case, and how a prepared case stands is never asked: two held cases would else ask each other without end.
-6. A figure is read, and said to have moved, by `figureNow` of `slice/determinations` alone.
+6. A case has the rules that its owners put into it and no other (`rules` of what it asks): nothing here puts one in, and nothing of one left out is told but as `leftOut` and `otherwise` have it.
+7. A figure is read, and said to have moved, by `figureNow` of `slice/determinations` alone.
 
 Export classes: every success record and every outcome carried, with what became of it, is exported, marked with its project; the feeds' positions, never.
 
@@ -45,16 +46,20 @@ What goes through states, and which one place answers each fact, stand in two ta
 - **Places in the feeds are made of the clock** (`placeAfter`), so they go on past the last one given in a copy put back, where the feeds are not.
 
 - **What a case is given** is worked out by the whole record's read and by what may go (`Determining`, `src/stating.ts`), so that it is the same whoever prepares it; only then is it asked whether this call may be given it, and what is kept from the call is told as `unseen` alone. A test that a second owner is given the same case is the one to write first for anything added here. `settles` and `read` go by one function (`ruled`, `src/ruling.ts`), so that what was settled is what is stated.
+- **Which rules are the case's** says one place (`chosenIn`, `src/for-cases.ts`), for `couldBring`, `settles`, `read` and `offices` alike; `Determining` is given them, and tells the act by the papers of these alone. A determination has all its norms only where it is asked whether anything shows its act still.
+- **What was left out and points the other way** (`src/left-out.ts`) is asked as though it had been put in, by `ruled` too: named where it would then be stated, else told as `others`. It holds nothing back, brings nothing, and is asked about in `settles` as in `read`, so that its papers are judged before the case is composed.
+- **Why no outcome is stated** is one of four kinds, by `whyUntold` (`src/ruling.ts`), from what counts in the project alone (`lacks` of `stoodFor`), so that every owner is told the same. What stands behind it is `src/unstated.ts`' to tell, to who may see all of it.
+- **What earlier editions stated** (`src/earlier.ts`): `before` for the page, beside an outcome that is another; `last` for the owners, of what this case states no outcome of.
 - **It is answered at once** (`Answering`, `src/for-cases.ts`): it says what it lacks, which is then waited for, and is answered anew. What can't be told makes the whole answer `null`.
 - **What another project alone holds counts for nothing** (`countsIn`, `src/held.ts`), and nothing says so. The event is read by the sight of the project alone (`eventIn`, `src/act-told.ts`).
 - **A day, a kind or a name is told only by a paper that may go** (`src/act-told.ts`). A member's own word says none that a paper which may not go says too. An act is called by the days that its outcome goes by.
 - **Words go through one walk** (`src/walked.ts`), which names each field of what an outcome was worked out from, so that a new place of words doesn't compile without it. A day that stands as data beside words (`dated`) isn't read anew by the working: the walk itself sees that the copy still gives it.
 - **What no held paper shows any more** is left out and told as that (`actShownBy`, `isShownNoMore`), never as out of sight or as over.
-- **Whose acts a case judges** is asked before it can state its findings (`offices`), and answered of the same determinations as `read` states: both choose by `onFindings` and `carriedAs`, and leave out what `isPartKept` does.
+- **Whose acts a case judges** is asked before it can state its findings (`offices`), and answered of the same determinations as `read` states: both choose by `chosenIn` and `carriedAs`, and leave out what `isPartKept` does; but what shows a row or a cause isn't asked of there, since which rules the case can state isn't known yet.
 - **What went with a letter's old file is told beside what a case is given, never in it** (`src/removed.ts`): `removed` of `determinationsForCases`, and of an outcome that waits.
 - **The case's own words for a code** stand in `src/said.ts`. Beside a rule without an outcome no words of a document are said but the rule's own: it is said that what shows a thing shows it, and where the case doesn't carry that. A cause is stated only where the case carries something that shows it.
 - **What a reader outside may be told** isn't judged here: `restsOn` answers what each determination and outcome rests on (`src/rests.ts`), of an outcome that the evidence shows no more what showed it when it was carried and since (`src/showed.ts`), what says when each norm was in force among it, and that words were removed for good; `slice/case-checks` judges that as it judges any other cite. Whether a call may be told of one is `isPartKept` (`src/stating.ts`), by which what a case is given is judged too, with `isKeptFrom` over all that counts for its rules.
-- **What moved** (`src/moved.ts`) is told by a mark of how everything stands now, with `DeterminationMark` of each determination a case may state, and by four feeds: the one here, and those of determinations, questions and the project's stances. Its head has the table. It hears `cause` of the feed of determinations, and not `restated` or `answered`: the mark is another once an outcome moved, and the feed tells of it only at the next firing. Which words a case states it says itself (`words`), so an expunging of them is told however what they are of stands by then. What can't be told is `null`, never a mark: a mark that changed voids a held case for good. Nothing there may ask what could ask how a prepared case stands.
+- **What moved** (`src/moved.ts`) is told by a mark of how everything stands now, with `DeterminationMark` of each determination of which the case has a rule, and of each other on its findings of the same act, which may have to be named as left out, and by four feeds: the one here, and those of determinations, questions and the project's stances. Its head has the table. It hears `cause` of the feed of determinations, and not `restated` or `answered`: the mark is another once an outcome moved, and the feed tells of it only at the next firing. Which words a case states it says itself (`words`), so an expunging of them is told however what they are of stands by then. What can't be told is `null`, never a mark: a mark that changed voids a held case for good. Nothing there may ask what could ask how a prepared case stands.
 
 ## Dependencies
 

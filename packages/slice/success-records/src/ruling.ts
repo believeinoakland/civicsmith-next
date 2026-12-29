@@ -2,17 +2,24 @@
 // here words an outcome or chooses one: it takes Civicsmith's statement, puts the case's own words into what it was worked
 // out from, and gives that to `stateRule`. `settles` and `read` both go by this alone, so that what was settled is what is
 // stated. It asks `mayGo` of every document, also after one was refused.
-import type { PortionPath } from "@civicsmith/found-passages";
-import { type OutcomeKind, type Told, workOut } from "@civicsmith/found-rule-questions";
-import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
+import type { Extent, PortionPath } from "@civicsmith/found-passages";
+import { LIST_MAX, type OutcomeKind, type Told, workOut } from "@civicsmith/found-rule-questions";
+import { canonicalJson, type Id, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { CarriedInCase } from "@civicsmith/slice-case-checks";
-import { type RuleNamed, type RuleStated, stateRule } from "@civicsmith/slice-case-facts";
+import {
+  type RuleNamed,
+  type RuleStated,
+  stateRule,
+  type WhyNoneStated,
+  type WhyUntold,
+} from "@civicsmith/slice-case-facts";
 import { contentNamed, type PieceNamed } from "@civicsmith/slice-content";
 import { type DeterminationHeld, type NormShown, type Statement, statementOf } from "@civicsmith/slice-determinations";
 import { stoodFor } from "@civicsmith/slice-norm-answers";
 import type { BindingBasis } from "@civicsmith/substrate-norm-binding";
 import { type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
+import { wordsAt } from "./act-told.ts";
 import { bindsBecause, inForceBecause, isAnotherDays, UNTOLD_HERE } from "./said.ts";
 import type { State } from "./state.ts";
 import { documentsNamed, Walk } from "./walked.ts";
@@ -23,7 +30,7 @@ export type Brought = { readonly document: D; readonly rows: readonly PieceNamed
 export type Ruled = {
   readonly of: RuleOf;
   readonly norm: NormShown;
-  /** What the case states of it now; `not_stated` too while it `waits` for a copy or a text that is still to come. */
+  /** What the case states of it now; no outcome too while it `waits` for a copy or a text that is still to come. */
   readonly rule: RuleStated;
   readonly waits: boolean;
   /** The statement that the case gives, or will once it waits no more; `null` for none. */
@@ -35,8 +42,10 @@ export type Ruled = {
   readonly holdBack: readonly D[];
   /** Every document asked about. */
   readonly asked: ReadonlySet<D>;
-  /** The questions of which a reason for leaving something out has no words any more. */
-  readonly reasonsGone: readonly string[];
+  /** What lacks for an outcome, by all that counts in the project. */
+  readonly lacks: Lacks;
+  /** Whether the reason that the case gives for no outcome could point to a source, and its owners are warned of it. */
+  readonly isWarned: boolean;
 };
 /** The act and the office, as `stateRule` is given them. */
 export type ActInWords = { readonly what: string; readonly office: string };
@@ -44,6 +53,9 @@ export type ActInWords = { readonly what: string; readonly office: string };
 // ---- how the rule stood ----
 
 type Stood = NonNullable<ReturnType<typeof stoodFor>>;
+/** What lacks for an outcome, by all that counts in the project (`stoodFor` of `slice/norm-answers`). */
+export type Lacks = Stood["lacks"];
+const NOTHING: Lacks = Object.freeze({ unread: [], held: [], reasonsGone: [] });
 type Standing = Pick<RuleNamed, "inForce" | "binding"> & {
   readonly overriddenBy: readonly string[];
   readonly partOf: readonly D[];
@@ -75,7 +87,7 @@ function standing(
   { norm, portion }: RuleOf,
   goes: (document: D) => boolean,
   body: string,
-): (stated: Statement | null) => Standing {
+): { readonly lacks: Lacks; readonly as: (stated: Statement | null) => Standing } {
   const pair = { project, event: event ?? "", office, norm, portion };
   const [all, may] = [null, goes].map((which) => stoodFor(state.given.answers, pair, which, null));
   for (const document of all?.rests ?? []) goes(document);
@@ -85,24 +97,34 @@ function standing(
   const isDeclared = isBenchmark(all?.binds) && isBenchmark(may?.binds);
   const over = may?.overriddenBy ?? [];
   const isOver = JSON.stringify([...(all?.overriddenBy ?? [])].sort()) === JSON.stringify([...over].sort());
-  return (stated) => ({
-    inForce: inForceSaid(stated?.from.stands.inForce ?? same("inForce"), by),
-    binding: bindingSaid(stated?.from.stands.binds ?? same("binds"), isDeclared, by, body),
-    overriddenBy: isOver ? over : [],
-    partOf: all?.partOf ?? [],
-  });
+  return {
+    lacks: all?.lacks ?? NOTHING,
+    as: (stated) => ({
+      inForce: inForceSaid(stated?.from.stands.inForce ?? same("inForce"), by),
+      binding: bindingSaid(stated?.from.stands.binds ?? same("binds"), isDeclared, by, body),
+      overriddenBy: isOver ? over : [],
+      partOf: all?.partOf ?? [],
+    }),
+  };
 }
 
 // ---- what it brings ----
 
-/** The documents that hold a rule's words, or its portion's. */
-function wordsOf({ given: { norms, whole } }: State, norm: NormId, portion: PortionPath | null): readonly D[] {
+/** The passages that hold a rule's words, or its portion's. */
+function passagesOf({ given: { norms, whole } }: State, norm: NormId, portion: PortionPath | null) {
   const held = normOf(norms, whole(), norm);
   if (!held.ok) return [];
-  if (portion === null) return held.value.passages.map(({ passage }) => passage.document);
+  if (portion === null) return held.value.passages.map(({ passage }) => passage);
   const at = portionOf(norms, whole(), norm, portion);
-  return at.ok ? [at.value.passage.document] : [];
+  return at.ok ? [at.value.passage] : [];
 }
+const wordsOf = (state: State, norm: NormId, portion: PortionPath | null): readonly D[] =>
+  passagesOf(state, norm, portion).map(({ document }) => document);
+/** Whether a rule's words are more than a case gives of any. */
+const isTooLong = (state: State, norm: NormId, portion: PortionPath | null): boolean =>
+  passagesOf(state, norm, portion)
+    .map((one) => wordsAt(state, one as { document: D; extent: Extent })?.words ?? "")
+    .join("\n").length > LIST_MAX.text;
 /** The sheet of a register's file, and of any other delimited one. */
 const DELIMITED = "csv";
 /** What the statement of an outcome brings into a case: each document that it names, and those of the rule's own words. */
@@ -124,9 +146,24 @@ export function broughtBy(state: State, norm: NormShown, statement: Statement): 
 
 // ---- a rule ----
 
-/** The codes of a rule without an outcome that a case tells, its words standing beside what was done. */
-const PUBLIC: ReadonlySet<string> = new Set(["no_list", "other_wording", "other_citation"]);
-type Public = "no_list" | "other_wording" | "other_citation";
+/** The codes of a rule that has no list for it, which tell nothing of any paper: given whether or not its words are. */
+const WITHOUT_LIST = { no_list: true, other_wording: true, other_citation: true } as const;
+const hasNoList = (none: string): none is keyof typeof WITHOUT_LIST => Object.hasOwn(WITHOUT_LIST, none);
+const UNTOLD: Readonly<Record<WhyUntold, true>> = { words_unread: true, unread: true, removed: true, held_back: true };
+/** Whether a code is one of the four kinds of reason beside which no row stands. */
+// canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+export const isUntold = (none: WhyNoneStated): none is WhyUntold => Object.hasOwn(UNTOLD, none);
+/** The kind of reason that a case gives for stating no outcome of a rule that has a list, or whose words nobody can read:
+ *  the first that holds, by all that counts in the determination's own project, and so the same for every owner. */
+// canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function whyUntold({ shows, answers }: NormShown, { unread, held, reasonsGone }: Lacks, isWaiting: boolean): WhyUntold {
+  if ("none" in shows && shows.none === "words_unread") return "words_unread";
+  if (unread.length > 0 || isWaiting) return "unread";
+  // What a sum is, in a member's words that were expunged, is said by nobody any more.
+  const isSumGone = answers.some(({ sums }) => sums.some(({ said }) => said?.gone === "expunged"));
+  return held.some(({ gone }) => gone) || reasonsGone.length > 0 || isSumGone ? "removed" : "held_back";
+}
 
 /** A norm of a determination with what is stated of it by what may go: asked of each before the act is told, which is
  *  called by the days that its outcomes go by. `goes` notes in `asked` each document that it is asked about. */
@@ -164,13 +201,14 @@ export function ruled(
   { of, norm, asked, goes, statement }: Asking,
   can: CarriedInCase,
   act: ActInWords,
+  listed: (document: D) => string | null = (document) => can.listed(document)?.sha256 ?? null,
 ): Ruled | null {
   const { norms, whole } = state.given;
   const read = normOf(norms, whole(), norm.norm);
   if (!read.ok) return null;
   const words = can.ruleWords(norm.norm, norm.portion);
   const given = words === null || words === "waits" ? null : words;
-  const stood = standing(state, held, of, goes, act.office);
+  const { lacks, as: stood } = standing(state, held, of, goes, act.office);
   const { citation } = read.value;
   const named = (stated: Statement | null): RuleNamed => {
     const { inForce, binding } = stood(stated);
@@ -179,39 +217,37 @@ export function ruled(
       ...{ words: given?.words ?? null, heldIn: given?.heldIn ?? [], inForce, binding },
     };
   };
-  const plain = {
-    of,
-    norm,
-    asked,
-    reasonsGone: [],
-    waits: false,
-    statement: null,
-    reads: null,
-    brings: [],
-    holdBack: [],
+  const plain = { of, norm, asked, lacks, isWarned: false, waits: false, statement: null, reads: null } as const;
+  const nothing = { ...plain, brings: [], holdBack: [] };
+  const unstated = (more: Partial<Ruled> = {}): Ruled => {
+    const none = whyUntold(norm, lacks, more.waits === true);
+    // Nobody can read its words by what counts here, so there are none to give.
+    const its = none === "words_unread" ? { words: null, heldIn: [] } : {};
+    return { ...nothing, rule: { ...named(null), ...its, none }, isWarned: more.waits !== true, ...more };
   };
-  const unstated = (more: Partial<Ruled> = {}): Ruled => ({
-    ...plain,
-    rule: { ...named(null), none: "not_stated" },
-    ...more,
-  });
 
-  if (words === null) return unstated();
   const isWaiting = words === "waits";
   const none = "none" in norm.shows ? norm.shows.none : null;
+  if (none !== null && hasNoList(none)) {
+    if (isWaiting) return { ...nothing, rule: { ...named(null), none }, waits: true };
+    // Words that are only too long point to nobody, as far as their documents may go.
+    const isWarned =
+      words === null &&
+      (wordsOf(state, norm.norm, norm.portion).filter((one) => !goes(one)).length > 0 ||
+        !isTooLong(state, norm.norm, norm.portion));
+    return { ...nothing, rule: { ...named(null), none }, isWarned };
+  }
+  if (words === null) return unstated();
   if (none !== null) {
     if (isWaiting) return unstated({ waits: true });
     const { overriddenBy, partOf } = stood(null);
-    if (PUBLIC.has(none)) return { ...plain, rule: { ...named(null), none: none as Public } };
     if (none === "other_body" && partOf.filter((one) => !goes(one)).length === 0)
-      return { ...plain, rule: { ...named(null), none } };
+      return { ...nothing, rule: { ...named(null), none } };
     if (none === "overridden" && overriddenBy.length > 0)
-      return { ...plain, rule: { ...named(null), none, overriddenBy } };
+      return { ...nothing, rule: { ...named(null), none, overriddenBy } };
     return unstated();
   }
   if (statement === null) return unstated();
-  const reasonsGone = statement.leftOut.flatMap(({ question, says }) => (says.words === null ? [question] : []));
-  if (reasonsGone.length > 0) return unstated({ reasonsGone: [...new Set(reasonsGone)] });
 
   const walk = new Walk(can, statement.from.by.place);
   const from = walk.asked(statement.from);
@@ -235,7 +271,7 @@ export function ruled(
       })),
     },
     act,
-    (document) => can.listed(document as D)?.sha256 ?? null,
+    (document) => listed(document as D) as Sha256Hex | null,
   );
-  return "none" in rule ? unstated({ holdBack }) : { ...plain, rule, ...does };
+  return rule === null ? unstated({ holdBack }) : { ...nothing, rule, ...does };
 }

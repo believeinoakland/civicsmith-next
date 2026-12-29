@@ -3,7 +3,7 @@
 // evidence other than the team's own act. A member may carry a success, a harm that was put right or a cure into a
 // case's next edition, where it waits until an edition states it. And here a case is given what Civicsmith states of the
 // acts that the team set beside rules, and what came of them, in the case's own form: nothing here words an outcome, or
-// chooses which of them a case has.
+// chooses which of them a case has. That its owners do, act by act and rule by rule.
 //
 // It judges no act of an office: determinations are `slice/determinations`', and the harm of a breach and its cures
 // `slice/breach-effects`', read through their contracts. A success record is no consequence, needs no determination and rates nothing. A case is
@@ -37,14 +37,21 @@
 //
 // | How it stands | The case states |
 // |---|---|
-// | its words may not be published, or can't be read | `not_stated` |
-// | it has no list, one for another wording, or one that the citation doesn't lead to | that, with its words beside what was done |
-// | its list isn't known to be for this office | that, with its words beside what was done, where all that says of which bodies the office is part may go; else `not_stated` |
-// | another rule overrode it that the list doesn't name | that, with its words beside what was done, where what may go shows the same of what overrode it (`overriddenBy` of `stoodFor`); else `not_stated` |
-// | `statementOf`, with what may go in this case, gives none | `not_stated` |
-// | a reason for leaving something out has no words any more | `not_stated` |
-// | words read in a document can't be given as they travel, or a copy covers a day that is stated beside them (of the act, of a document or of a list), or what travels comes to another outcome than `statementOf` | `not_stated`, and `settles` holds the documents back |
-// | otherwise | what `stateRule` returns |
+// | its words can't be read by what counts in the project | that no outcome is stated, `words_unread` |
+// | it has no list, one for another wording, or one that the citation doesn't lead to | that, with its words beside what was done; without either where its words can't be given |
+// | its words may not be published | none, for a reason |
+// | its list isn't known to be for this office | that, with its words beside what was done, where all that says of which bodies the office is part may go; else none, for a reason |
+// | another rule overrode it that the list doesn't name | that, with its words beside what was done, where what may go shows the same of what overrode it (`overriddenBy` of `stoodFor`); else none, for a reason |
+// | `statementOf`, with what may go in this case, gives none | none, for a reason |
+// | words read in a document can't be given as they travel, or a copy covers a day that is stated beside them (of the act, of a document or of a list), or by what travels something else is stated than by `statementOf`, of what is missing too | none, for a reason, and `settles` holds the documents back |
+// | otherwise | what `stateRule` returns; where that is `null`, none, for a reason |
+//
+// The reason is the first of these that holds, by what counts in the project, and so alike for every owner: something tied
+// to the act was neither laid nor left out, or the case still waits for a text or a copy (`unread`); a question, the act's
+// days or how the rule stood is held by the removal of something for good, or the words of a member's reason for leaving
+// something out, or of what they say a sum is, were expunged (`removed`); anything else (`held_back`). Of one that a case
+// gives though it could point to a source, a rule without a list whose words may not be published among them, its owners
+// are warned (`unstated`), but where the words are only too long.
 //
 // `statementOf` is asked with what may go for this rule. What a document that may not go tells is told nowhere else
 // either: when the act was, what kind of act it was and who took part (rule: what is said of the act).
@@ -54,26 +61,32 @@
 // go alone leads to the same, as a leg on the same norm is told, so that the two never differ. Else, and where the record
 // can't tell either, each is undetermined, in one wording (`UNTOLD_HERE` of `src/said.ts`: "What this case carries doesn't
 // show it."). That a member's declaration alone holds the office to it (`benchmark`) is told, beside an outcome too, only
-// where all that counts comes to that: a paper that may not go may show that the rule binds. Why nothing is stated is told
-// to the case's owners alone.
+// where all that counts comes to that: a paper that may not go may show that the rule binds. The kind of reason why nothing
+// is stated is told to everybody, and what stands behind it to those owners alone who may see all of that.
 //
 // A row beside a rule without an outcome is given only while the words of its piece stand in those that the case may give
 // of the rule, since of no others was it asked whether they may be published.
 //
-// Rule: every one goes. A case is given every determination of the project on its findings that stands, and every rule
-// of it, followed or not. None can be left out by choice.
+// Rule: the owners choose. A case is given the rules that its owners put into it, each of a determination that stands and
+// rests on one of its findings, or that an outcome it carries names; and what is given stands whole. Each edition is
+// chosen anew. Of a rule left out nothing is said, and its papers are in nothing; but one of the project's own
+// determinations on a finding of the case that reads `not_followed` where the case states of the same act that a rule was
+// followed, or the other way round, is named as left out where its outcome would be stated if it were put in, and is else
+// told by this alone, that something was left out (`leftOut`). An outcome carried brings no rule in: it goes where its
+// breach, and the later act of a cure, are chosen rules that the case states so.
 //
 // Rule: whose sight a rule has. A case says the same of a rule whichever owner prepares it.
 //
 // | Of a determination | Is read | Where the call may not see it |
 // |---|---|---|
 // | the event, the office, the findings, the norms by name; what an earlier edition read of a rule; the rows, the cause and the outcomes carried with what shows them, as far as the case would state them | by the whole record's read, each that is still held asked of `thingsSeen` for the call, and a determination of another project of `gate` | the case waits for an owner who may (`unseen`); what is gone is kept from nobody, whoever could see it as it went |
-// | how a norm reads, by which documents, and how it stood | by what counts in the project alone, with `mayGo`, by which a document that the call may not see is one that may not go | nothing is said of it: the rule reads as one of which nothing is stated, and `unstated` gives no reason |
+// | how a norm reads, by which documents, and how it stood | by what counts in the project alone, with `mayGo`, by which a document that the call may not see is one that may not go | the rule reads as one of which nothing is stated, for the same reason as to every owner, and `why` of `unstated` is `null` |
 // | when the act was, its kind and who took part | by the next rule | nothing is said of it, and no `unseen` for what attests it |
 //
 // `gate` is asked first, and before anything that went. An outcome, or a determination, that the call may not see is in
 // `unseen` where the case would state it, and where it wouldn't in nothing at all: `ended`, `otherwise`, `unbroken`,
-// `causeless` and `shownNoMore` name only what the call may see. A cure judged in a hidden project is one.
+// `causeless`, `shownNoMore`, `notGiven` and `against` name only what the call may see. A cure judged in a hidden project is
+// one.
 //
 // So `withheld` of a determination, of a harm or of a cure is never asked here: after a purge it is so for everybody, and
 // it is so for a paper limited to other projects.
@@ -577,17 +590,21 @@ export type RemovedForCases = {
     named: Parameters<DeterminationsForCases["sees"]>[2],
   ) => readonly (readonly RemovedNote[])[];
 };
-/** Takes the handle, and returns what `slice/case-checks` is given (`registerDeterminations`) to state what the team
- *  determined and what came of it, as `DeterminationsForCases` promises. The words it gives are held to the case's own
+/** Takes the handle, and returns what `slice/case-checks` is given (`registerDeterminations`) to state what the
+ *  evidence shows of each act and what came of it, as `DeterminationsForCases` promises. What it gives of a rule is the
+ *  same whoever prepares the case (rule: whose sight a rule has). The words it gives are held to the case's own
  *  checks, as every sentence of it is, and what a determination names is stated as the case says it may be.
  *
- *  `movedAfter` goes by what happened here and in `slice/determinations`, and by how each determination on the case's
- *  findings, and each outcome carried to the case, stands and reads at that moment, so that one which fell, or whose act
+ *  `movedAfter` goes by what happened here and in `slice/determinations`, and by how each determination of which the
+ *  case has a rule, another on its findings of the same act, and each outcome carried to the case, stand and read at that moment, so that one which fell, or whose act
  *  came to another day, is told though nobody noted it yet. An expunging is told of the words the case is said to state,
  *  however what they are of stands by then. A question by which a success is shown counts as a change whenever anything under it moved. One that
  *  rests on a held finding is not told, nor an outcome of one, until its case is known here to be published:
  *  `determinationsOnFindings` and `outcomeStands` tell both, by themselves and without asking how a prepared case
  *  stands, and nothing else that may ask it is asked here. */
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+// canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:4v8k5m — A held check is void as soon as anything it covered changes

@@ -2,11 +2,23 @@
 // of the same office; within one edition the determination of the same id is taken first.
 import type { OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { Id } from "@civicsmith/kernel-grammar";
+import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { CaseDocument, ReadBefore } from "@civicsmith/slice-case-document";
 import { type DeterminationHeld, determinationOf } from "@civicsmith/slice-determinations";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { editionAsSigned, editionsOf } from "@civicsmith/slice-publication";
 import type { State } from "./state.ts";
+
+/** An outcome as an edition stated it last: of which rule, by the determination that it names, and of which act. */
+export type StatedLast = {
+  readonly of: RuleOf;
+  readonly act: string;
+  readonly last: EditionRef;
+  readonly read: OutcomeKind;
+};
+/** The act that a determination is of: one event of one office; its own where the event is held no more. */
+export const actKey = ({ determination, act: { event, office } }: Pick<DeterminationHeld, "determination" | "act">) =>
+  JSON.stringify(event === null ? [determination] : [event, office]);
 
 /** A case's editions as they were signed, the newest first, each read as it is asked for. */
 export class Editions {
@@ -51,14 +63,37 @@ export class Editions {
     }
     return null;
   }
+  /** Each outcome that the newest edition stating one of its rule and act gave, by the determination which that edition
+   *  names, and `untold` where an edition can't be read. */
+  // canon:kjhgd2 — Every edition after the first states what changed in it, and why
+  last(): readonly StatedLast[] | "untold" {
+    const all = new Map<string, StatedLast>();
+    for (const edition of this.#numbers) {
+      const document = this.#at(edition);
+      if (document === null || this.#case === null) return "untold";
+      for (const { determination, rules = [] } of document.determinations)
+        for (const rule of rules) {
+          if ("none" in rule) continue;
+          const { norm, portion } = rule;
+          const act = this.actOf(determination);
+          const key = JSON.stringify([act, norm, portion]);
+          if (all.has(key)) continue;
+          const last = { case: this.#case, edition };
+          all.set(key, { of: { determination, norm, portion }, act, last, read: rule.worked.states.is });
+        }
+    }
+    return [...all.values()];
+  }
+  /** The act that a determination is of, by which two of one act are known; that of one which can't be read, or whose event
+   *  is held no more, is its own. */
+  actOf(id: Id<string>): string {
+    const { determinations, whole } = this.#state.given;
+    const read = determinationOf(determinations, whole(), id);
+    return read.ok ? actKey(read.value) : JSON.stringify([id]);
+  }
   /** Whether a determination that an edition names is of the same act, one superseded since too. One whose event is held
    *  no more is of none that is. */
   #isSameAct({ determination, act }: DeterminationHeld, id: Id<string>): boolean {
-    if (id === determination) return true;
-    const { determinations, whole } = this.#state.given;
-    const other = determinationOf(determinations, whole(), id);
-    if (!other.ok) return false;
-    const { event, office } = other.value.act;
-    return event !== null && event === act.event && office === act.office;
+    return id === determination || this.actOf(id) === actKey({ determination, act });
   }
 }
