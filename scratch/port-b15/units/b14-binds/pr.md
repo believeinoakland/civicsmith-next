@@ -23,6 +23,7 @@
 9. In what a case would publish, a rule that the office is outside of is compared with nothing. *Why:* ruling 2 of the owed page.
 
 10. That an office is outside all of a body bears on a rule which that body only adopted by that adoption: who may not hear of it, or a project where its paper doesn't count, isn't told by the record of the office. *Why:* it would say that the body adopted the rule.
+11. So it is of what went: that such a record of an office went, or that adoption, is told of the rule to nobody from whom the other is hidden; and that the adoption went is told at the office though no line leads to its body. *Why:* the note would tell of the hidden one; and a removal is never silent.
 
 **Contract changes beyond the drawings:** `BindingFact.allOf`, and among the facts of `bindingTurnsOn` each adoption by a body all of whose rules an office is outside of, though no line leads there; `BindingTurnsOn.lines` has the lines to an office above that is outside too; the reason's order; `removed` tells of an adoption above; `AnalysisStart.lineSeenBy`, since analysis can't ask `substrate/organisations`; `NormShown.changed` (ruling 7).
 

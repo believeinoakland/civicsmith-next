@@ -12,7 +12,7 @@ Branch claude/sm-b14-binds, stacked on claude/sm-b14-joint. **Not finished: `sli
    - `moved.ts` (at "one that was the body measured"): move the finding where that mark is another; and `bore` for a body above that was corrected.
    - `feeds.ts`: a binding change with `norms: []` (`allOf`) bears on a case that measures the office or a part of it, or that states a norm `allOf` issued or adopted.
    - cases: each ground in words; a line's paper that may not go; a line recorded after the case is prepared ends it.
-4. Run: `pnpm check` of case-checks and success-records (its tests were not run: they rest on case-checks; it only compiled), then `pnpm check packages/slice/determinations packages/ui/matter packages/ui/subjects packages/edge/words`, which will take the passes already kept.
+4. Run: `pnpm check packages/substrate/norm-binding` (488d1a492 changed src/removed.ts and added a case; neither has ever run), and `pnpm check` of case-checks and success-records (its tests were not run: they rest on case-checks; it only compiled), then `pnpm check packages/slice/determinations packages/ui/matter packages/ui/subjects packages/edge/words`, which will take the passes already kept.
 5. `canon merged --dry-run` named no open question on this branch; package-keys passed. Look again.
 
 ## What ran, and passed
