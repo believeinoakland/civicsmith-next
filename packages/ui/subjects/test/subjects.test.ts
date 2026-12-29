@@ -2313,7 +2313,7 @@ test("each day a rule was recorded as still in force is listed with its source, 
   assert.ok(text.includes("checked that day") && !keys.includes("screen.standard.known-later"));
 });
 
-// canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+// canon:t780te — Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
 test("each adoption, imposition and benchmark is listed and can be withdrawn, and one withdrawn is not listed as binding", () => {
   const by = {
     body: "ENT-2",

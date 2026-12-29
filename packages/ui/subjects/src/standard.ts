@@ -609,7 +609,7 @@ const withdrawing = (fact: string): View => act(OPS.withdrawNormFact, asWithdraw
 /** The kind of link by which a law takes a standard in. */
 const TAKES_IN = "law_incorporates";
 /** Whom it binds, by what, and for whom it is a benchmark alone; what contracts commit to it stands apart. */
-// canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+// canon:t780te — Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
 // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
 function whomItBinds(view: StandardView, { given: { norm, whom, knownThrough }, names }: Told): View {
   const { memory, readings } = view;
