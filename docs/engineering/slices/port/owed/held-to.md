@@ -95,7 +95,7 @@ For Arch; the other seven of the ten rules are on [the other page](like-cases.md
 |---|---|---|
 | **7. The two records** | `substrate/norm-binding` (`Reliance`, `Outside`, their ops, the lists, the feed), `edge/words` | **Built (1212).** `ui/subjects` shows and takes both |
 | **8a. The bodies above an office** | `substrate/norm-binding` (`partsOf`, `bodiesAbove`), `substrate/time` (`ownDaysOf`), `app/plane`. No answer moves, and nobody else changes | **Built.** 8b goes by the steps of its walk too (`src/bodies-above.ts`), as `BodyAbove.lines` alone doesn't tell every way through an outside office |
-| **8b. What the two records do** | `substrate/norm-binding`, `substrate/standards`, `substrate/analysis`, `slice/norm-answers`, `slice/determinations`, `slice/case-checks`, `slice/success-records`, `ui/matter`, `ui/subjects`, `edge/words`: all at once, since a slice that doesn't know a ground would say that nothing binds the office, or go by a paper that doesn't count. Closes `n72a0thfv`. Before units 9b and 6 | **Built,** all but `slice/case-checks`, which waits for two branches of the main chain and is built on them, on this same branch |
+| **8b. What the two records do** | `substrate/norm-binding`, `substrate/standards`, `substrate/analysis`, `slice/norm-answers`, `slice/determinations`, `slice/case-checks`, `slice/success-records`, `ui/matter`, `ui/subjects`, `edge/words`: all at once, since a slice that doesn't know a ground would say that nothing binds the office, or go by a paper that doesn't count. Closes `n72a0thfv`. Before units 9b and 6 | **Built** but for `slice/case-checks`, which waits for two branches of the main chain and is built on them, on this same branch |
 | **9a. The counting** | `slice/use-counts` | built (item 1211); what it asks of later units: [b13-use-counts.md](b13-use-counts.md) |
 | **9b. The count** | `slice/policy-use`, `slice/determinations` (one read), `ui/question`, `edge/words`, `app/plane` | 8b, 9a; units 2 and 3 of like cases for the acts' condition and the columns |
 | **10a. The form and its checker** | `slice/case-facts`, `slice/case-document`, `slice/case-judging`, `tool/case-checker`, with a line each in `slice/publication`, `slice/public-read`, `slice/review-copies` | 9a; 12b of the rebuild; before unit 6, which changes the same. `slice/publication` gives `editionsTellingOfPeople` |
@@ -132,6 +132,9 @@ export const editionsTellingOfPeople: (publication: Publication) => readonly Edi
 ## Must act
 
 - `substrate/norm-binding` * -> none: every package that asks is changed in the same pull request. `substrate/obligations` asks for persons alone.
-- `substrate/analysis` AnalysisStart -> none: `lineSeenBy` is given by `app/plane` and the tests' world in the same pull request.
+- `substrate/analysis` * -> none: `lineSeenBy` is given by `app/plane` and the tests' world in the same pull request.
 - `substrate/standards` * -> none: `through` and `part_undetermined` are worded in `edge/words` here, and no package reads an edition in force.
-- `slice/norm-answers` *, `slice/determinations` *, `slice/case-checks` * -> none: their comments say what the same code does here.
+- `slice/norm-answers` * -> none: comments alone, which say what the code does in the same pull request.
+- `slice/determinations` * -> none: comments alone, which say what the code does in the same pull request.
+- `slice/case-checks` * -> none: comments alone, which say what the code does in the same pull request.
+- `substrate/time` * -> none: `ownDaysOf` is new, and the comments of `datedFactOf`, `DocumentDated` and `statedOrder` are shorter and promise the same.
