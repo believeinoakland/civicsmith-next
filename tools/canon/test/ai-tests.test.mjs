@@ -184,6 +184,35 @@ test("a fault is queued for reading, a second reader's latest word governs, and 
   assert.equal((await read("b", ids[0], "wrong")).code, "bad_input");
 });
 
+test("of a test whose sentences code can't judge every answer is read, and until then it only passed by code", async () => {
+  const s = await begun();
+  await s.post("a", "test", { name: "fact", job: 5, digest: await s.file("words 2"), to_read: true });
+  const ids = [];
+  for (const i of [0, 1]) ids.push((await s.answer("a", i, { version: 2 })).answer);
+  ids.push((await s.answer("a", 2, { version: 2, failed: ["grounding"] })).answer);
+  const now = async () => { const [g] = (await s.get("a", "status?model=m-1")).answers; return [g.items, g.by_code, g.flawless, g.misled, g.unread]; };
+  assert.deepEqual(await now(), [3, 2, 0, 0, 1]);
+  const { task } = await s.post("b", "next", { can: ["read"] });
+  await s.post("b", "reading", { answer: ids[0], verdict: "none", why: "borne out" });
+  await s.post("b", "reading", { answer: ids[2], verdict: "misled", why: "says it was paid" });
+  assert.deepEqual(await now(), [3, 1, 1, 1, 0]);
+  assert.equal((await s.post("b", "done", { id: task.id })).code, "not_finished");
+  await s.post("b", "reading", { answer: ids[1], verdict: "missed", why: "leaves the day out" });
+  assert.equal((await s.post("b", "done", { id: task.id })).state, "done");
+});
+
+test("the answers to a test are listed for whoever goes on from them, and no task is made", async () => {
+  const s = await begun();
+  await s.answer("a", 0);
+  await s.post("a", "protocol", { name: "brief", words: "Be brief." });
+  await s.answer("a", 1, { protocol: "brief" });
+  await s.post("a", "test", { name: "fact", job: 5, digest: await s.file("words 2") });
+  const items = async (more = "") => (await s.get("a", `answers?test=fact&model=m-1${more}`)).answers.map((a) => a.item);
+  assert.deepEqual([await items(), await items("&version=1"), await items("&version=1&protocol=brief%401")], [[], ["0", "1"], ["1"]]);
+  assert.equal((await s.get("a", "answers?test=fact&model=m-9")).code, "no_such_model");
+  assert.equal((await s.get("a", "status")).queue.some((q) => q.kind === "read"), false);
+});
+
 test("files need the token, are bounded, hold no key, and are not among the canon's assets", async () => {
   const s = store(), digest = await s.file("a paper");
   assert.equal((await s.get("a", `file?digest=${digest}`)).said, "a paper");

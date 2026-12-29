@@ -41,7 +41,7 @@ It takes a model's name, and goes on until nothing is missing:
 2. **Claim one.** The store gives a test to one session alone, for twenty minutes at a time, renewed while it works. A session that dies loses its claim, and another goes on from the items already stored.
 3. **Hold the money** for it at the provider's shared limit. Where it doesn't fit, the test waits and says so.
 4. **Ask** one item, then three, then ten. Every answer is stored as it comes.
-5. **Read the faults.** This is a task of its own that any session can claim, best another than the one that asked.
+5. **Read the faults,** and of a test whose answers hold sentences that code can't judge every answer, passed ones too: until it is read, such an answer only "passed by code". This is a task of its own that any session can claim, best another than the one that asked.
 6. **Find a protocol** where the model fell short in form, on practice items; then ten fresh ones. Three rounds at the most.
 7. **Finish:** every test is counted, or marked as not capable, or waiting for money. The map is made anew.
 
