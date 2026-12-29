@@ -22,20 +22,27 @@ const governmentsOf = (view: View): readonly string[] => {
   const wholes = entriesOf(view, "counterparties").map(({ within }) => (within as Entry | undefined)?.label);
   return [...new Set([...view.covers, ...wholes])].filter((name) => typeof name === "string");
 };
+const courtsOf = (view: View): readonly string[] =>
+  entriesOf(view, "forums").flatMap(({ label, forum_kind }) =>
+    forum_kind === "court" && typeof label === "string" ? [label] : [],
+  );
 const courtCases = (view: View): readonly string[] =>
   entriesOf(view, "proceeding_kinds").flatMap(({ kind, forum_kind }) =>
     forum_kind === "court" && typeof kind === "string" ? [kind] : [],
   );
 
 /** An institution is a government where the place's profile names it as one, by any of its names; or where its latest
- *  sector, by the caller's own sight, says so and it is no court, which is told by a court case held in it. */
+ *  sector, by the caller's own sight, says so and it is no court, which is told by the profile, or by a court case held in it. */
 // canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
 export const governmentReader =
   ({ ops, entities, organisations, view }: Reads): GovernmentReader =>
   async (ctx, institution) => {
     const place = view();
-    if (entitiesNamed(entities, ctx, governmentsOf(place)).some(({ id }) => id === institution)) return true;
-    if (sectorsFor(organisations, ctx, institution)[0]?.sector !== "government") return false;
+    const isNamedIn = (names: readonly string[]): boolean =>
+      entitiesNamed(entities, ctx, names).some(({ id }) => id === institution);
+    if (isNamedIn(governmentsOf(place))) return true;
+    if (sectorsFor(organisations, ctx, institution)[0]?.sector !== "government" || isNamedIn(courtsOf(place)))
+      return false;
     for (const kind of courtCases(place)) {
       const held = await call(ops, ctx, proceedings, { forum: institution, kind, after: null, limit: 1 });
       if (!held.ok) throw new TypeError(`app/plane: the cases held in a forum can't be read (${held.code})`);

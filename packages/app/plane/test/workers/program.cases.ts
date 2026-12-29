@@ -683,8 +683,9 @@ export const Cases = casesObject({
       const city = await named("institution", "City of Oakland");
       const port = await named("institution", "Harbor Port District");
       const court = await named("institution", "Harbor Superior Court");
+      const supreme = await named("institution", "Supreme Court of California");
       const paving = await named("institution", "Acme Paving");
-      for (const one of [port, court])
+      for (const one of [port, court, supreme])
         await does(fay, "set_sector", { entity: one, sector: "government", basis: null });
       const asks = { project: null, about: [{ entity }], requirement: null, acknowledged: [], drafted: null };
       const asked = "Who signed the lease?";
@@ -693,7 +694,7 @@ export const Cases = casesObject({
       await does(bo, "draw_on_question", { project: mine, question });
 
       const bytes =
-        "I saw the Harbor Clerk sign it.\nThe City of Oakland, the Harbor Port District, the Harbor Superior Court and Acme Paving were told.\n";
+        "I saw the Harbor Clerk sign it.\nThe City of Oakland, the Harbor Port District, the Harbor Superior Court, the Supreme Court of California and Acme Paving were told.\n";
       const { upload } = await does<{ upload: string }>(bo, "begin_upload", {
         sha256: createHash("sha256").update(bytes).digest("hex"),
         bytes: bytes.length,
@@ -758,10 +759,10 @@ export const Cases = casesObject({
       assert.deepEqual([await noticed(fay), await bearings(fay)], [[], []]);
 
       // Beside an office it doesn't name, a company's name tells, and a government's doesn't: neither the city's, which the
-      // place's profile names, nor that of one whose sector says so. A court is told by a case held in it.
+      // place's profile names, nor that of one whose sector says so. A court is told by the profile, or by a case held in it.
       const attorney = await named("office", "Harbor Attorney");
       const about: Record<string, string> = {};
-      for (const [name, one] of Object.entries({ city, port, court, paving })) {
+      for (const [name, one] of Object.entries({ city, port, court, supreme, paving })) {
         const words = { ...asks, question: `Who told ${name}?`, about: [{ entity: one }, { entity: attorney }] };
         const { question } = await does<{ question: string }>(fay, "open_question", words);
         await does(fay, "draw_on_question", { project: dues, question });
@@ -776,13 +777,13 @@ export const Cases = casesObject({
         (await does<{ items: readonly object[] }>(bo, "drawings_of", { question, after: null, limit: 10 })).items
           .length > 0;
       await until(async () => (await Promise.all(Object.keys(about).map(isDrawn))).every(Boolean));
-      assert.deepEqual(await telling(), ["paving"]);
+      assert.deepEqual(await telling(), ["paving", "supreme"]);
       const held = {
         ...{ forum: court, number: "RG-1", kind: "civil", description: "A lease in dispute", caption: null },
         ...{ proceeding: await named("proceeding", "The lease case"), reason: "It is on the docket." },
       };
       await does(fay, "register_proceeding", held);
-      assert.deepEqual(await telling(), ["court", "paving"]);
+      assert.deepEqual(await telling(), ["court", "paving", "supreme"]);
     },
 
   // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits

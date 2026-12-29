@@ -10,9 +10,9 @@ Item [1161](../../../../harvest/rulings/1161.md) (Bob's words, and what is only 
 
 - **Every name counts but a government's.** The name of an institution, such as a company, tells of a question whatever else the question is about. Only a government's tells of it no more once the question is about anything narrower (`tellingOf`, `src/bearing.ts` of `slice/watches`).
 - **What a government is,** `app/plane` says (`src/governments.ts`), through the slot `registerGovernmentReader`: an institution that the profile of the team's place names as one, by any name that the registry holds for it (the places it `covers`, and what an office of it is `within`); or one whose latest sector, by the holder's sight, is `government`. One with no sector said counts as any other: a poor match rather than a miss.
-- **A court counts always,** though its sector is `government`. It is told by a proceeding held whose forum it is and whose kind the profile has heard by a court. A commission or the city itself, where a complaint is heard, is no court by that.
+- **A court counts always,** though its sector is `government`. It is told by the profile, which names the courts of its place, or by a proceeding held whose forum it is and whose kind the profile has heard by a court. A commission or the city itself, where a complaint is heard, is no court by that.
 
-What isn't found: a paper that names nothing by a name the registry holds, such as "the city" alone; and a court of which no case is held counts as a government, once a member gave it that sector.
+What isn't found: a paper that names nothing by a name the registry holds, such as "the city" alone; and a court that the profile doesn't name and of which no case is held counts as a government, once a member gave it that sector, until a case is held.
 
 ## Part 2: by an AI, later
 
