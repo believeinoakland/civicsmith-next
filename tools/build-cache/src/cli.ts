@@ -35,7 +35,7 @@ import { codeOf, type Ending, endsOf, failuresOf, isWork, type Summary, totalsOf
 import { knownOf } from "./rests.ts";
 import { sharesOf } from "./shares.ts";
 import { runDue, runSingly } from "./single.ts";
-import { FILE_PASS, isFilePass, isMark, SOME_PASSED, type Store, storeOf } from "./stores.ts";
+import { FILE_PASS, isFilePass, isMark, isSuitePass, SOME_PASSED, type Store, storeOf } from "./stores.ts";
 import { askCanon, notYet } from "./walk.ts";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
@@ -225,7 +225,7 @@ async function once(turbo: string, words: readonly string[]): Promise<number> {
       const failure = hash === undefined ? null : failures.of(hash);
       if (hash !== undefined && failure?.files?.includes(file))
         withSuite.set(join(ROOT, folder, file), { hash, file, failure });
-      return hash !== undefined && isHeld(hash, stores, folder !== CANON);
+      return hash !== undefined && isHeld(hash, stores, folder === CANON ? isFilePass : isSuitePass);
     },
     stops: async (due) => {
       const its = due.map(({ name, file, hash }) => ({

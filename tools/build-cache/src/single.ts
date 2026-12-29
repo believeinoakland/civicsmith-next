@@ -10,7 +10,7 @@ import { environment } from "./machine.ts";
 import { isHeld, keepIn } from "./once.ts";
 import { undeclaredReaches } from "./reaches.ts";
 import { packageOf, partsIn, restsOf } from "./rests.ts";
-import { SOME_PASSED, type Store } from "./stores.ts";
+import { isMark, SOME_PASSED, type Store } from "./stores.ts";
 
 const TEST = /\.test\.(ts|mjs|js)$/;
 /** How many parts of one program run at once. */
@@ -85,6 +85,8 @@ export async function runSingly(
     const { hash, times, common } = restsOf(root, file, args);
     const folder = folderOf(root, file);
     let isPassed = isSure && (await isHeld(hash, stores));
+    // One kept before there were marks has none, and its package would run it again.
+    if (isPassed && common !== undefined && !(await isHeld(common, stores, isMark))) await keepMark(common, stores);
     if (isSure && !isPassed && folder !== undefined && (await withAll(folder, relative(join(root, folder), file)))) {
       await keepFile({ hash, common }, stores);
       isPassed = true;
@@ -108,9 +110,13 @@ export async function runSingly(
   return Math.max(out.length > 0 ? 1 : 0, ...codes.map((code) => code ?? 1));
 }
 
+/** Keeps that some of a package have passed. It is no file's pass. */
+const keepMark = (common: string, stores: readonly Store[]): Promise<void> =>
+  keepIn(common, stores, new TextEncoder().encode(SOME_PASSED));
+
 /** Keeps the pass of one of these, and with a package's test file that some of the package have passed. */
 async function keepFile({ hash, common }: Pick<Due, "hash" | "common">, stores: readonly Store[]): Promise<void> {
-  if (common !== undefined) await keepIn(common, stores, new TextEncoder().encode(SOME_PASSED));
+  if (common !== undefined) await keepMark(common, stores);
   await keepIn(hash, stores);
 }
 

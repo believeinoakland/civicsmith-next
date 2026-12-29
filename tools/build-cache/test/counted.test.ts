@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, cpSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { filesOf, passedIn, passOf, restsOfFiles, type TestFile } from "../src/counted.ts";
@@ -156,6 +156,12 @@ test("once the record was given up, or failed to keep two in a row, it is given 
 test("a file that passed by itself doesn't run again with its package, whose pass then counts in ci too", (t) => {
   const root = repository(t);
   assert.deepEqual(run(root, ["once", `${TOP}/test/one.test.ts`]).ran, ["one"]);
+  // As it was kept before there were marks.
+  const passes = join(root, ".turbo/passes");
+  const marks = readdirSync(passes).filter((hash) => isMark(readFileSync(join(passes, hash))));
+  assert.equal(marks.length, 1);
+  for (const hash of marks) rmSync(join(passes, hash));
+  assert.deepEqual(run(root, ["once", `${TOP}/test/one.test.ts`]).ran, []);
   const rest = run(root, ["check", "x/top"]);
   assert.deepEqual([rest.code, rest.ran], [0, ["top", "two"]], rest.said);
   assert.match(rest.said, /^Passed: [^]*top#test: 1 of 3 test files had passed before by themselves, 2 ran$/m);
