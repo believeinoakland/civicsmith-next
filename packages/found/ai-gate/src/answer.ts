@@ -162,7 +162,7 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
   },
   raised: {
     fits: listOf(fields({ shows: listOf(fields({ passage: text, text })) })),
-    told: '"raised": a list of {"shows": a list of {"passage": the id of a passage that shows it, "text": one sentence on what that passage alone gives, with its value as written there and no figure of another passage}, one for each passage that shows it and for no other}, one for each thing you raise, or an empty list',
+    told: '"raised": a list of {"shows": a list of {"passage": the id of a passage that shows it, "text": one sentence on what that passage alone gives, with its value as written there and no figure of another passage}, one for each passage that shows it and for no other}, one for each thing you raise, each thing once, or an empty list',
   },
   supports: {
     fits: listOf(text),

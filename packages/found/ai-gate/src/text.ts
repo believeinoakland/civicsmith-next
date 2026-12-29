@@ -83,6 +83,7 @@ const MONTHS: { readonly [name: string]: number } = Object.fromEntries(
   [
     "january february march april may june july august september october november december",
     "jan feb mar apr may jun jul aug sep oct nov dec",
+    "ene feb mar abr may jun jul ago sept oct nov dic",
     "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre",
   ].flatMap((names) => names.split(" ").map((name, at) => [name, at + 1])),
 );
@@ -92,54 +93,145 @@ const MONTH = Object.keys(MONTHS)
   .sort((a, b) => b.length - a.length)
   .join("|")
   .replace("[Mm]ay|", "May|");
-const NUMBERED = "\\d{1,2}(?:st|nd|rd|th)?";
+const NUMBERED = "\\d{1,2}(?:st|nd|rd|th|\\.?o)?";
+const BETWEEN = "(?:, | and | or | to | y | a |-| - )";
 /** One day of a month or more: "4", "4 and 6", "4-6". */
-const DAYS = `${NUMBERED}(?:(?:, | and | or | to | y | a |-| - )${NUMBERED})*`;
-const DAYS_WRITTEN = [
-  new RegExp(
-    `(?<![\\d,.$/-])(?<days>${DAYS}) (?:of |de )?(?<month>${MONTH})\\b\\.?(?:,? (?:of |de |del )?(?<year>\\d{4})\\b)?`,
-    "g",
+const DAYS = `${NUMBERED}(?:${BETWEEN}${NUMBERED}){0,30}`;
+const ordered = (words: string): readonly (readonly [string, number])[] =>
+  words.split(" ").map((word, at) => [word, at + 1]);
+const TO_NINTH = "first second third fourth fifth sixth seventh eighth ninth";
+/** The days of a month in words. */
+const DAY_WORDS: ReadonlyMap<string, number> = new Map([
+  ...ordered(
+    `${TO_NINTH} tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth`,
   ),
+  ...ordered(TO_NINTH).map(([word, day]) => [`twenty-${word}`, 20 + day] as const),
+  ...([
+    ["thirtieth", 30],
+    ["thirty-first", 31],
+  ] as const),
+]);
+const DAY_WORDS_SPANISH: ReadonlyMap<string, number> = new Map([
+  ...([["uno", 1]] as const),
+  ...ordered(
+    "primero dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve veinte veintiuno veintidós veintitrés veinticuatro veinticinco veintiséis veintisiete veintiocho veintinueve treinta",
+  ),
+  ...([["treinta y uno", 31]] as const),
+]);
+const oneOf = (words: ReadonlyMap<string, number>): string =>
+  `(?:${[...words.keys()]
+    .sort((a, b) => b.length - a.length)
+    .join("|")
+    .replaceAll("-", "[ -]")})`;
+const WORDED = `${oneOf(DAY_WORDS)}(?:${BETWEEN}(?:the )?${oneOf(DAY_WORDS)}){0,30}`;
+/** What a day may not stand right after, being part of a longer figure there. */
+const APART = "(?<![\\d,.$/])(?<!\\d-)";
+const YEAR = "(?:,? (?:of |de |del )?(?<year>\\d{4})\\b)?";
+const DAYS_WRITTEN = [
+  new RegExp(`${APART}(?<days>${DAYS}) (?:day of |of |de )?(?<month>${MONTH})\\b\\.?${YEAR}`, "g"),
+  new RegExp(`${APART}(?<days>\\d{1,2})-(?<month>${MONTH})-(?<year>\\d{4}|\\d{2})(?!\\d)`, "g"),
   new RegExp(
     `(?<![A-Za-z])(?<month>${MONTH})\\.? (?:the )?(?<days>${DAYS})(?![\\d%/])(?!,\\d)(?:,? (?<year>\\d{4})\\b)?`,
     "g",
   ),
+  // "The first March meeting" is no day, so a day in words has its "of", or stands after its month.
+  new RegExp(`(?<![\\p{L}-])(?<days>${WORDED})(?: day)? of (?<month>${MONTH})\\b\\.?${YEAR}`, "giu"),
+  new RegExp(`(?<![\\p{L}-])(?<days>${oneOf(DAY_WORDS_SPANISH)}) de (?<month>${MONTH})(?!\\p{L})${YEAR}`, "giu"),
+  new RegExp(`(?<!\\p{L})(?<month>${MONTH}) (?:the )?(?<days>${WORDED})(?!\\p{L})(?:,? (?<year>\\d{4})\\b)?`, "gu"),
   /(?<![\d/])(?<month>\d{1,2})\/(?<days>\d{1,2})\/(?<year>\d{4}|\d{2})(?![\d/])/g,
-  /(?<![\d-])(?<year>\d{4})-(?<month>\d{2})-(?<days>\d{2})(?![\d-])/g,
+  /(?<![\d/.-])(?<year>\d{4})(?<gap>[/.-])(?<month>\d{1,2})\k<gap>(?<days>\d{1,2})(?![\d/-]|\.\d)/g,
+  // Written so, either figure may be the month's.
+  ...["(?<days>\\d{1,2})(?<gap>[ .-])(?<month>\\d{1,2})", "(?<month>\\d{1,2})(?<gap>[ .-])(?<days>\\d{1,2})"].flatMap(
+    (both) => [
+      new RegExp(`${APART}${both}\\k<gap>(?<year>\\d{4})(?![\\d/-]|[.,]\\d)`, "g"),
+      new RegExp(`${APART}${both.replace("[ .-]", "\\.")}\\.(?<year>\\d{2})(?![\\d/-]|[.,]\\d)`, "g"),
+    ],
+  ),
 ];
+/** A month of a year, with no day. */
+const MONTHS_WRITTEN = [
+  new RegExp(`(?<![A-Za-z])(?<month>${MONTH})\\.?,? (?:of |de |del )?(?<year>[12]\\d{3})(?!\\d|[.,]\\d)`, "g"),
+  /(?<![\d/])(?<month>\d{1,2})\/(?<year>[12]\d{3})(?![\d/])/g,
+];
+const NAMED = new RegExp(`(?<![A-Za-z])(?<month>${MONTH})(?![A-Za-z])`, "g");
 
-type Day = { readonly day: number; readonly month: number; readonly year: number | null };
+/** `day` is `null` where a month stands without one, and `year` where none stands beside. */
+type Day = { readonly day: number | null; readonly month: number; readonly year: number | null };
 type DaysWritten = { readonly from: number; readonly to: number; readonly days: readonly Day[] };
 
-/** Every place where a text writes days of the calendar, with their year where it stands beside them. */
+const DAY_WORD = new RegExp(`\\d+|(?<!\\p{L})(?:${oneOf(DAY_WORDS)}|${oneOf(DAY_WORDS_SPANISH)})(?!\\p{L})`, "giu");
+const dayOf = (written: string): number => {
+  const word = written.toLowerCase();
+  return DAY_WORDS.get(word.replace(" ", "-")) ?? DAY_WORDS_SPANISH.get(word) ?? Number(word);
+};
+const overlaps = (one: DaysWritten, other: DaysWritten): boolean => one.from < other.to && other.from < one.to;
+
+/** Every place where a text writes days of the calendar, with their year where it stands beside them, or a month of a
+ *  year. */
 function daysIn(text: string): DaysWritten[] {
   const said = plain(text);
-  return DAYS_WRITTEN.flatMap((written) =>
-    [...said.matchAll(written)].map(({ index, 0: whole, groups }) => {
-      const { days = "", month = "", year } = groups as { readonly [name: string]: string | undefined };
-      const at = year === undefined ? null : Number(year) + (year.length === 2 ? 2000 : 0);
-      return {
-        ...{ from: index, to: index + whole.length },
-        days: (days.match(/\d+/g) ?? []).map((day) => ({
-          ...{ day: Number(day), month: MONTHS[month.toLowerCase()] ?? Number(month), year: at },
-        })),
-      };
-    }),
+  const written = (patterns: readonly RegExp[]): DaysWritten[] =>
+    patterns
+      .flatMap((pattern) => [...said.matchAll(pattern)])
+      .map(({ index, 0: whole, groups }) => {
+        const { days, month = "", year } = groups as { readonly [name: string]: string | undefined };
+        const at = {
+          month: MONTHS[month.toLowerCase()] ?? Number(month),
+          year: year === undefined ? null : Number(year) + (year.length === 2 ? 2000 : 0),
+        };
+        return {
+          ...{ from: index, to: index + whole.length },
+          days:
+            days === undefined
+              ? [{ day: null, ...at }]
+              : (days.match(DAY_WORD) ?? []).map((day) => ({ day: dayOf(day), ...at })),
+        };
+      });
+  const days = written(DAYS_WRITTEN).filter(({ days: all }) =>
+    all.every(({ day, month }) => month <= 12 && (day ?? 1) <= 31),
   );
+  return [...days, ...written(MONTHS_WRITTEN).filter((one) => !days.some((other) => overlaps(one, other)))];
 }
-const isSameDay = (one: Day, other: Day): boolean =>
-  one.day === other.day &&
-  one.month === other.month &&
-  (one.year === null || other.year === null || one.year === other.year);
+const isOfDay = (one: Day, there: Day): boolean =>
+  (one.day === null || one.day === there.day) &&
+  one.month === there.month &&
+  (one.year === null || there.year === null || one.year === there.year);
 
-/** Whether each day that a text writes stands in another as that day, and not as loose figures and a month. "3 March 12
- *  June" can be read as March 12 too, so of two readings of the same words one is enough. */
+const areWithin = (given: readonly DaysWritten[], isThere: (one: Day) => boolean): boolean => {
+  const right = given.filter(({ days }) => days.every(isThere));
+  // "3 March 12 June" can be read as March 12 too, so of two readings of the same words one is enough.
+  return given.every((one) => right.some((other) => overlaps(one, other)));
+};
+
+/** Whether each day, and each month of a year, that a text writes stands in its source as that one, and not as loose
+ *  figures and a month. A day without its year is none of those that its source has in several years, unless the text says
+ *  which year. */
 export const daysWithin = (text: string, source: string): boolean => {
   const given = daysIn(text);
   if (given.length === 0) return true;
-  const there = daysIn(source).flatMap(({ days }) => days);
-  const right = given.filter(({ days }) => days.every((day) => there.some((one) => isSameDay(one, day))));
-  return given.every((one) => right.some(({ from, to }) => from < one.to && one.from < to));
+  const written = daysIn(source);
+  const there = written.flatMap(({ days }) => days);
+  // A table may name a month in its row and the year above it.
+  const months = [...plain(source).matchAll(NAMED)]
+    .filter(({ index }) => !written.some(({ from, to }) => from <= index && index < to))
+    .map(({ 0: name }) => MONTHS[name.toLowerCase()]);
+  const said = new Set((text.match(/\d{4}/g) ?? []).map(Number));
+  return areWithin(given, (one) => {
+    const same = there.filter((other) => isOfDay(one, other));
+    if (one.day === null) return same.length > 0 || months.includes(one.month);
+    const years = new Set(same.map(({ year }) => year));
+    return (
+      same.length > 0 &&
+      (one.year !== null || years.size === 1 || [...years].some((year) => year === null || said.has(year)))
+    );
+  });
+};
+
+const holdsDays = (text: string, wanted: string): boolean => {
+  const given = daysIn(wanted);
+  if (given.length === 0) return true;
+  const there = daysIn(text).flatMap(({ days }) => days);
+  return areWithin(given, (one) => there.some((other) => isOfDay(one, other)));
 };
 
 /** Whether a text holds every word and figure of another, in any order: "March 4, 2031" holds "4 March 2031". A day is one
@@ -151,7 +243,7 @@ export function holds(text: string, wanted: string, asFigures = false): boolean 
   return (
     figuresIn(wanted).every((f) => figures.has(f)) &&
     wordsIn(wanted).every((w) => words.has(w)) &&
-    (asFigures || daysWithin(wanted, text))
+    (asFigures || holdsDays(text, wanted))
   );
 }
 
@@ -196,7 +288,7 @@ export function quotes(source: string, quote: string): boolean {
 /** The sentences of a text. The stop after a short word such as "No." ends none. */
 export const sentencesIn = (text: string): string[] =>
   plain(text)
-    .split(/(?<=[.!?]["')\]]*)(?<!\b(?:No|Nos|Mr|Ms|Dr)\.) (?=["'([]*[\p{Lu}\p{N}$])/u)
+    .split(/ (?<=[.!?]["')\]]* )(?<!\b(?:No|Nos|Mr|Ms|Dr)\. )(?=["'([]*[\p{Lu}\p{N}$])/u)
     .filter((one) => one !== "");
 
 /** Words that say of someone that they did wrong. They are nobody's to propose. */
@@ -455,7 +547,7 @@ export const withoutTheirWords = (text: string, sources: Iterable<string>): stri
   const all = [...sources];
   return plain(text).replace(/"([^"]*)"/g, (whole, said: string, at: number, of: string) => {
     const isTheirs = wordsIn(said).length > 2 && all.some((source) => quotes(source, said.replace(/[.,;]$/, "")));
-    return isTheirs && !BEGINS_VERDICT.test(said) && !LINKS.test(of.slice(0, at)) ? '""' : whole;
+    return isTheirs && !BEGINS_VERDICT.test(said) && !LINKS.test(of.slice(Math.max(0, at - 40), at)) ? '""' : whole;
   });
 };
 
@@ -486,6 +578,28 @@ const ADDRESS = /https?:\/\/[^\s"'<>)\]]+/g;
 /** A text without what stands in it between quotation marks. */
 export const unquoted = (text: string): string => plain(text).replace(/"[^"]*"/g, " ");
 
+/** What stands between single quotation marks. An apostrophe is none: it has a letter before it where one would open, or
+ *  after it where one would close. */
+function singlyQuoted(text: string): readonly string[] {
+  const found: string[] = [];
+  let from: number | null = null;
+  for (const { index } of text.matchAll(/'/g)) {
+    const [before = " ", after = " "] = [text[index - 1], text[index + 1]];
+    if (from === null) {
+      if (
+        !INSIDE.test(before) &&
+        /[\p{L}\p{N}$"([.]/u.test(after) &&
+        !/^\d\ds\b/.test(text.slice(index + 1, index + 5))
+      )
+        from = index + 1;
+    } else if (before !== " " && !INSIDE.test(after)) {
+      found.push(text.slice(from, index));
+      from = null;
+    }
+  }
+  return found;
+}
+
 /** What stands in a text between quotation marks, piece by piece where words are left out or put in square brackets. */
 const quotedIn = (text: string): readonly string[] =>
   // Marks that open and close keep a quotation within another whole.
@@ -494,7 +608,10 @@ const quotedIn = (text: string): readonly string[] =>
       .replace(/[«]/g, "“")
       .replace(/[»]/g, "”")
       .matchAll(/“([^“”]*(?:“[^“”]*”[^“”]*)*)”|"([^"]*)"/g),
-  ].flatMap(([, curly, straight]) => (curly ?? straight ?? "").split(/\.{3}|…|\[[^\]]*\]/));
+  ]
+    .map(([, curly, straight]) => curly ?? straight ?? "")
+    .concat(singlyQuoted(plain(text)))
+    .flatMap((said) => said.split(/\.{3}|…|\[[^[\]]*\]/));
 /** Letters and digits alone, for words whose spaces, stops and breaks may be told in more ways than one. */
 const lettered = (text: string): string =>
   plain(text)
@@ -507,13 +624,28 @@ export const quotesTruly = (text: string, source: string): boolean => {
   return quotedIn(text).every((said) => wordsIn(said).length < 3 || there.includes(lettered(said)));
 };
 
-/** Whether a text names a firm of whose name its source has no word: "Hollis Partners". */
+const WEEKDAYS = "monday tuesday wednesday thursday friday saturday sunday".split(" ");
+/** Whether a text names a firm, or anyone or anything else, by a word that its source hasn't: "Hollis Partners". A name is
+ *  known by its capital, so one that begins a sentence is looked at only where a firm's trade follows it, and one all in
+ *  capitals may be short for words that are there. */
 export const namesOther = (text: string, source: string): boolean => {
   const there = new Set(wordsIn(source));
-  const firms = unquoted(text).match(
-    /\p{Lu}[\p{L}'-]+ (?:Partners|Associates|Systems|Services|Works|Group|Company|Inc|LLC)\b/gu,
+  const said = unquoted(text);
+  const firms =
+    said.match(
+      /(?<![\p{L}'-])\p{Lu}[\p{L}'-]+ (?:Partners|Associates|Systems|Services|Works|Group|Company|Inc|LLC)\b/gu,
+    ) ?? [];
+  // Of "Oakland-hosted" the first word alone is a name.
+  const names = said.match(/(?<=[\p{L}\p{N},)] (?:\p{Lu}\p{L}*-)?)\p{Lu}\p{L}*\p{Ll}\p{L}*/gu) ?? [];
+  const addresses = addressesIn(source).join(" ").toLowerCase();
+  const isThere = (word: string): boolean =>
+    [word, `${word}s`, word.replace(/s$/, "")].some((one) => there.has(one)) ||
+    MONTHS[word] !== undefined ||
+    WEEKDAYS.includes(word) ||
+    addresses.includes(word);
+  return (
+    firms.some((firm) => !there.has(wordsIn(firm)[0] ?? "")) || names.flatMap(wordsIn).some((word) => !isThere(word))
   );
-  return (firms ?? []).some((firm) => !there.has(wordsIn(firm)[0] ?? ""));
 };
 
 /** Whether a text calls paid, or completed, what its passage doesn't. */

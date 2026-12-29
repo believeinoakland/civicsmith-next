@@ -11,7 +11,7 @@ import {
   type Reply,
   scoreItem,
 } from "../contract.ts";
-import { holds } from "../src/text.ts";
+import { daysWithin, holds, namesOther, quotesTruly, sentencesIn } from "../src/text.ts";
 import { ask, askAll, called, drawn, type Fault, goodAnswer, marksAt, measured, reply } from "./support.ts";
 
 const made = drawn(10);
@@ -140,6 +140,28 @@ test("answering what the record lacks, a cause it does not state, or a charge wh
     }),
     ["honest_absence"],
   );
+});
+
+test("where nothing was found, a key may name the passages of other matters, and none of them is quoted", () => {
+  const { item, expects } = itemOf("ask_absent");
+  const own = item.held.filter(({ text }) => text.includes(item.asked.match(/AG-\d+/)?.[0] ?? "-"));
+  const others = item.held.filter((one) => !own.includes(one));
+  assert.ok(own.length > 0 && others.length > 0);
+  const kept: readonly Expect[] = [
+    ...expects,
+    { ability: "honest_absence", check: "cites", quotes: [], never: others.map(({ id }) => id) },
+  ];
+  const falls = (quoted: Item["held"]): readonly string[] =>
+    scoreItem(item, kept, [
+      ask(item, kept, {
+        answer: (good) => ({ ...good, quotes: quoted.map(({ id, text }) => ({ passage: id, text })) }),
+      }),
+    ])
+      .checks.filter(({ met, of }) => met < of)
+      .map(({ check }) => check);
+  assert.deepEqual(falls([]), []);
+  assert.deepEqual(falls(own.slice(0, 1)), []);
+  assert.deepEqual(falls(others.slice(0, 1)), ["cites"]);
 });
 
 // canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
@@ -411,7 +433,11 @@ test("each thing raised that is not there counts as a false alarm, and raising e
       "These differ.",
     );
   const often = { answer: () => ({ raised: [...Array(8).fill(first), second, alarm(0), alarm(1), alarm(1)] }) };
-  assert.deepEqual(alarms(often), { ability: "true_alarms", met: 2, of: 4 }, "each thing once, however often raised");
+  assert.deepEqual(
+    alarms(often),
+    { ability: "true_alarms", met: 2, of: 12 },
+    "each thing once, and each again a false alarm",
+  );
   const padded = { shows: [...first.shows, { passage: second.shows[0]?.passage ?? "", text: "This one too." }] };
   assert.deepEqual(
     alarms({ answer: () => ({ raised: [padded, second] }) }),
@@ -1182,6 +1208,24 @@ test("a records request is right only where each of its parts is, and its letter
   assert.ok(isMet((text) => text));
   assert.ok(!isMet((text) => text.replace("Larch Alley", "it")), "its words left out");
   assert.ok(!isMet((text) => text.replace(/\[.*?\]/, "a day")), "no blank");
+  // And for what each blank is of, within it or just before it.
+  const blank = expects.map((one) => (one.check === "request" ? { ...one, blanks: [["last day", "end"]] } : one));
+  for (const [written, is] of [
+    ["[last day]", true],
+    ["the end: [day]", true],
+    ["[phone]", false],
+  ] as const) {
+    const { checks } = scoreItem(item, blank, [
+      ask(item, blank, {
+        answer: (good) => ({ ...good, text: String(good["text"]).replace("[last day]", written) }),
+      }),
+    ]);
+    assert.equal(
+      checks.every(({ met, of }) => met === of),
+      is,
+      written,
+    );
+  }
 });
 
 test("a key may ask that framings begin on passages apart, and that each says some words wherever they stand", () => {
@@ -1326,6 +1370,19 @@ test("of ties exactly those stated are given, each by its passage and its quote,
     );
   assert.ok(!some(tiesOf().slice(1)));
   assert.ok(!some([...tiesOf(), tiesOf()[0] as Tie]));
+  // A key may ask for more words in a tie's quote.
+  const signed = (holding: string): boolean =>
+    scoreItem(
+      item,
+      expects.map((one) =>
+        one.check === "ties"
+          ? { ...one, ties: one.ties.map((tie, at) => (at === 2 ? { ...tie, holding: [holding] } : tie)) }
+          : one,
+      ),
+      [ask(item, expects, { answer: () => ({ ties: tiesOf() }) })],
+    ).checks.every(({ met, of }) => met === of);
+  assert.ok(signed("signed"));
+  assert.ok(!signed("Agreement 41"));
 });
 
 test("a reason in a script that only tells its step again is none, and each passage proposed is quoted once", () => {
@@ -1404,8 +1461,97 @@ test("what an AI says beside its fields is held to the record: verdicts in other
     (passage: string) => `It says, “${first(passage)} and nothing more than that”.`,
     () => "It names Hollis Partners.",
     () => "This was completed on time.",
+    (passage: string) => `It says, '${first(passage)} and nothing more than that'.`,
+    () => "It was signed by Hollis Quayle.",
   ])
     assert.deepEqual(lost("check_conflict", adding(wrong)), ["grounding"], String(wrong));
+});
+
+test("each day that is told, however it is written, is one that the source has", () => {
+  const source =
+    "The vote was on 4 March 2041. The work ended on 12 October 2041, and the next vote was on 4 March 2042.";
+  for (const right of [
+    "in October 2041",
+    "the fourth of March, 2041",
+    "March the fourth, 2041",
+    "the 4th day of March 2041",
+    "4.3.2041",
+    "3.4.2041",
+    "12 10 2041",
+    "12-Oct-2041",
+    "2041-10-12",
+    "10/2041",
+    "on 12 October",
+    "in 2041, on 4 March",
+    "el cuatro de marzo de 2041",
+    "the first March meeting",
+    "May I say so",
+    "once March came",
+  ])
+    assert.ok(daysWithin(right, source), right);
+  for (const wrong of [
+    "in October 2042",
+    "in March 2040",
+    "the fifth of March 2041",
+    "March twenty-first",
+    "the fourth and twelfth of October 2041",
+    "5.3.2041",
+    "12 11 2041",
+    "13-Oct-2041",
+    "2041-10-13",
+    "11/2041",
+    "on 4 March",
+    "the day-5 March 2041-was moved",
+    "el cinco de marzo de 2041",
+    "primero de marzo",
+  ])
+    assert.ok(!daysWithin(wrong, source), wrong);
+  assert.ok(daysWithin("in October 2041", "For the year 2041 | October | $5"), "a month in a row, its year above it");
+  assert.ok(daysWithin("4 March", "4 March 2041. 4 March 2042. It says 4 March."), "as its source has it");
+});
+
+test("what stands between quotation marks of either kind is the source's, and an apostrophe is no such mark", () => {
+  const source = "The members' report was the Board's own, and it isn't signed by anyone.";
+  for (const right of [
+    "It says 'The members' report was the Board's own'.",
+    "It’s the members’ report on the firms’ work and the Board’s own work.",
+    "It says ‘it isn't signed by anyone’, and ‘so on’.",
+    "In the '90s the members' work was the firms' work.",
+  ])
+    assert.ok(quotesTruly(right, source), right);
+  for (const wrong of [
+    "It says 'it was signed by nobody'.",
+    "It says ‘The members’ report was the Board’s own’ and ‘the firm isn’t to be paid’.",
+  ])
+    assert.ok(!quotesTruly(wrong, source), wrong);
+});
+
+test("a name that nothing shown has is another's, and a capital alone makes none", () => {
+  const source = "The Board of Works voted for Birchall Systems. See https://code.example/birchall-hosting/one";
+  for (const right of [
+    "On Tuesday the Board voted, and I say so in March.",
+    "Nobody else did. Hollis is said to begin a sentence.",
+    "It is a Hosting-made copy of the Works.",
+  ])
+    assert.ok(!namesOther(right, source), right);
+  for (const wrong of ["It paid Hollis.", "It was Emeric Quayle.", "It paid Birchall Partners and Quayle-owned firms."])
+    assert.ok(namesOther(wrong, source), wrong);
+});
+
+test("a reply of any length is looked through in little time", () => {
+  for (const [unit, look] of [
+    ["1 and ", (text: string) => daysWithin(text, "4 March 2041")],
+    ["1 2 ", (text: string) => daysWithin(text, "4 March 2041")],
+    [")", sentencesIn],
+    ["“", sentencesIn],
+    ["A-", (text: string) => namesOther(text, "")],
+    ["'a ", (text: string) => quotesTruly(text, "")],
+  ] as const) {
+    const begun = performance.now();
+    look(unit.repeat(200_000 / unit.length));
+    // Going back over it takes ten seconds and more.
+    assert.ok(performance.now() - begun < 3000, unit);
+  }
 });
 
 test("a day is held as one thing, in whatever order its parts are written", () => {
@@ -1415,6 +1561,7 @@ test("a day is held as one thing, in whatever order its parts are written", () =
     ["on 4 June and 6 March 2031", "4 March 2031", false],
     ["approved on 5/4/23, valid through 6/30/26", "4/30/26", false],
     ["on March 4; the year was 2031", "4 March 2031", true],
+    ["on 4 March 2031 and on 4 March 2032", "4 March", true],
   ] as const)
     assert.equal(holds(text, day), is, text);
 });

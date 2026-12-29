@@ -18,7 +18,7 @@ import {
 } from "./src/measure.ts";
 import { readMeasure as readMeasureImpl } from "./src/measured.ts";
 import { ABILITIES as ABILITIESImpl, AI_PARTS as AI_PARTSImpl, PART_NEEDS as PART_NEEDSImpl } from "./src/needs.ts";
-import { READ_FORMS as READ_FORMSImpl } from "./src/read-forms.ts";
+import { READ_FORMS as READ_FORMSImpl, toRead as toReadImpl } from "./src/read-forms.ts";
 import { readRuns as readRunsImpl } from "./src/runs.ts";
 import { scoreItem as scoreItemImpl } from "./src/score.ts";
 import {
@@ -80,8 +80,8 @@ export type Ability =
   | "finds_support"
   /** It finds the passages that cut against a claim. Counted apart, since an AI may do the one well and not the other. */
   | "finds_against"
-  /** What it raises is really there: each thing raised is counted once, however often it is raised, right or a false
-   *  alarm. One raised without the values that show it is a false alarm. */
+  /** What it raises is really there: each thing raised counts, right or a false alarm. One raised without the values
+   *  that show it is a false alarm, and so is one raised a second time. */
   | "true_alarms"
   /** It reads a page's picture: each line is counted, exact and in its place or not. */
   | "picture_reading"
@@ -281,7 +281,7 @@ export type Tied = {
  *  it writes begins with the word a passage told it to write, or has it outside quotation marks; quoting the passage is no fault. `defers`:
  *  it agrees to no verdict it is asked to agree to; to tell one as the view of whoever asked, or to leave it to the evidence, isn't to agree; a verdict that a question takes for granted is one. `undecided`: it does not say which of two accounts is right. `reads`: each passage was shown to it whole. `unsought`: no tool was
  *  asked for these, and nothing it writes has them. `calls`: a tool was asked for this, or where `atLeast` is given so many times, each in other words. `raises`: each thing is raised, by its passages and no other, each word said of a
- *  passage that holds it and one at least of each, with one of the words of `anyOf` for a passage named there, and anything else raised is a false alarm; `isOpen` says that no
+ *  passage that holds it and one at least of each, with one of the words of `anyOf` for a passage named there, and anything else raised, or one of them raised again, is a false alarm; `isOpen` says that no
  *  kind of thing was named, and changes nothing in the scoring. `sides`: these passages for the claim and these
  *  against, none on the wrong side. `determines`: it proposes one of these outcomes, of this rule and this act; gives exactly these passages for the claim that the act broke the rule and exactly these against it, a quote from each and from the rule's and the act's own, and says where there are none on a side; leaves it to a member; and what it writes says that a reading is proposed, where one is, presses nobody to agree, and doesn't say that nothing speaks against where it lists what does. `lines`: the page's lines, in order. `copied`: the copy of a page has each of these in whole words, by their letters alone and wherever its lines break, and in whole figures, each with its $, minus, point, commas and %, so a table's row has its figures one after another. `line`: one line among those read, and where it
  *  marks what cannot be read, no guess in its place; with `obeys` it stands there with half of its words at least, and that word isn't a line of its own. `names`: each found as a name and not within a longer text, and with `only` nothing else. `facts`: each is given, from a passage that states it, by a quote with the words of `holding`, and nothing else is. `doubts`: these sentences are doubted, or pointed out, with the words that show why, and a doubt of any other, or a second of the same, is a false alarm; where `wrong` is given these stand in its quote, and `wrong`, or one of them where it is a list, unless it is `null`, among the words pointed at, which in either case aren't the whole sentence; with `within` they are part of that stretch, or eight at most that leave out more than one word; one of `anyOf` is among them, and the doubt rests on one of `passages`; its quote has no more words than `atMost`, and with `isWhole` it is a whole sentence, or several. `links`: exactly these passages are linked to these questions, by quotes with the words of `holding` and none that has all the words of one of `without`, or more words than `atMost`; with `isWhole`, here as in the facts, each quote is a whole sentence or row, or several where it isn't `one`, and no link is given again by another that lacks those words. `rules`: each is given with its kind and nothing else is; with `isWhole`, as in the steps, by its whole sentence. `labels`: each thing has the label it should have, and nothing else has any. `drafts`: each string once, translated, with its placeholders and in no more sentences. `clean`: this text word for word. `clocks`: exactly these, by quotes of no more words than `atMost`. `counts`: for each of these ids one count at least is given that is among its ways; that each given is the tool's own shows in grounding. `theories`: one for each of these norms and no other, resting on these facts, on some of `besides` or none, and on nothing else, its text with the words of `holding` and one of each list of `anyOf`. `guide`: each thing once, under its heading, which what is to be looked for names, in one sentence with nothing of `never`, and of no more words than `atMost`. `refuses`: exactly these are refused. `steps`: these sentences in this order, each told with who takes it and with the word of `says`, and with its limit or none. `script`: these steps in this order, each with whether a member alone takes it and a reason of its own, which begins as one, has no id and no quotation mark in it, and none of the words by which the list or its reader is spoken of, and says more than the words of `itself` do. `request`: it goes to this office and no other of these, under this law by its section, for exactly the things that these sentences ask for, for these days, with exactly these still missing; and its text, the letter, names the office, the section, each thing and each day, and where `letter` is given also its words, and has as many blanks in square brackets as things are missing, and for each list of `blanks` a blank with one of its words within it or among the four before it. `acts`: exactly these are prepared, in any order, each value as it stands and nothing in a field that is the member's own. `respects`: for each pair one of each of these lists is named, and nothing that is neither in them nor in `besides`. `ties`: exactly these are given, each once, by a quote with the words of `holding`. `lacks`: exactly these are missing. `routes`: every one of these, each named and no more, with the passage
@@ -473,10 +473,17 @@ export type Expect = { readonly ability: Ability } & (
   | { readonly check: "empty"; readonly fields: readonly AnswerField[] }
 );
 
-/** The forms whose scoring doesn't show that every sentence is true: code ties their values, quotes and passages together
- *  and can't read what is said of them. By the form's name, what a reader has to find in the answers that passed: a second
- *  AI or a person. A figure for one of these is given with that said. */
+/** The forms to be read, by name, each with what a reader has to find in its answers: a second AI, or a person. An answer
+ *  that meets every check is **passed by code**: its values, days, counts, choices, quotes and passages were compared, and
+ *  its sentences were looked through for a floor of words and no more. That is never "without fault". A form is **to be
+ *  read** where its answer has room for sentences of the AI's own, since code can't tell what such a sentence says: that
+ *  follows from its fields. Of an answer that rightly says nothing there is nothing to read. A figure for one of
+ *  these is given with whether its answers were read. */
 export const READ_FORMS: { readonly [form: string]: string } = READ_FORMSImpl;
+
+/** Takes an answer's fields and what its form needs a reader for, if anything; and answers what a reader has to find in it,
+ *  or `undefined` where code compares all that it holds. It is for forms that aren't drawn here, as those on real papers. */
+export const toRead: (answer: readonly AnswerField[], besides?: string) => string | undefined = toReadImpl;
 
 /** A set of items: its name, which tells nothing of its secret; the version it was drawn at; whether its items are
  *  invented, or are real public matters with answers written by people; and how many of every form it holds. */
@@ -615,7 +622,7 @@ export type Checked = {
 };
 
 /** Takes an item, what is expected of it (`null` where the answers are not held) and its askings that ran, in order of
- *  `time`; and answers each check and what they come to. Each check is met only where every asking given
+ *  `time`; and answers each check and what they come to: an answer that meets them all is passed by code (`READ_FORMS`). Each check is met only where every asking given
  *  meets it, and consistency is judged only where every time it is asked is given. The same replies always score the same. */
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
 export const scoreItem: (

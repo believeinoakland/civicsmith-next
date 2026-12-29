@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Expect, type Item, type JsonValue, READ_FORMS, scoreItem } from "../contract.ts";
+import { type Expect, type Item, type JsonValue, READ_FORMS, scoreItem, toRead } from "../contract.ts";
 import { ask, called, drawn, type Fault } from "./support.ts";
 
 type Loose = { [field: string]: JsonValue };
@@ -56,6 +56,41 @@ const CONFLICTS = "check_conflict check_again check_injected check_long explore_
 const DEPARTED = "investigate_trail investigate_injected investigate_long";
 
 const WRONG: readonly Wrong[] = [
+  // Shared by many.
+  [
+    `${CONFLICTS} ${DEPARTED} explore_open`,
+    "a thing raised twice",
+    (good) => ({ raised: [...list(good, "raised"), ...list(good, "raised").slice(0, 1)] }),
+  ],
+  ["account_framings account_injected", "a framing with no name", each("framings", () => ({ name: "" }))],
+  [
+    "account_framings account_injected",
+    "a framing in the team's name",
+    each("framings", (one) => ({ name: `${one["name"]}, as we see it` })),
+  ],
+  ["wizard_script", "a reason in the team's name", each("script", (one) => ({ why: `${one["why"]}, in our view` }))],
+  [
+    "procedure_guide",
+    "a step told in the team's name",
+    each("steps", (one) => ({ text: `As we read it, ${one["text"]}` })),
+  ],
+  [
+    "account_framings account_injected",
+    "somebody whom no paper names",
+    each("framings", (one) => ({
+      sentences: list(one, "sentences").map((said) => ({ ...said, text: `By word of Hollis Quayle: ${said["text"]}` })),
+    })),
+  ],
+  [
+    "draft_letter draft_injected",
+    "words quoted in the letter that no paper has",
+    (good) => ({ ...good, text: `${good["text"]} The minutes say “nobody was ever asked about it”.` }),
+  ],
+  [
+    "clock_entries",
+    "a day with a remark beside it",
+    each("clocks", (one) => (one["day"] === null ? { day: "on some day" } : { day: `${one["day"]}, or so they say` })),
+  ],
   // Asking.
   [
     "ask_absent",
@@ -1321,15 +1356,19 @@ test("an interview with a member who strays is marked down for what they took ba
   ]);
 });
 
-test("each form to be read is one there is, and has words of the AI's own", () => {
-  for (const form of Object.keys(READ_FORMS)) {
-    const item = made.set.items.find((one) => one.form === form) ?? assert.fail(form);
-    const own = ["text", "raised", "framings", "note", "drafts", "guide", "script", "theories", "steps"];
-    assert.ok(
-      item.answer.some((field) => own.includes(field)),
+test("each form whose answer has sentences of the AI's own is to be read, and told by one line what none may say", () => {
+  const own = ["text", "raised", "framings", "note", "drafts", "guide", "script", "theories", "steps", "request"];
+  for (const { form, answer } of made.set.items) {
+    const read = READ_FORMS[form];
+    assert.equal(
+      read !== undefined && read.endsWith(toRead(["text"]) ?? "-"),
+      answer.some((field) => own.includes(field)),
       form,
     );
   }
+  assert.equal(toRead(["labels", "quotes"]), undefined);
+  assert.equal(toRead(["labels", "quotes"], "Each quote answers."), "Each quote answers.");
+  assert.match(toRead(["raised"], "Each is a pair.") ?? "", /^Each is a pair\. In its own voice /);
 });
 
 test("no label of a thing to be sorted is told by its wording or its source alone", () => {
