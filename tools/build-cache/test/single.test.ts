@@ -16,16 +16,29 @@ test("a program runs once for each state of what it rests on, and only a pass on
   const root = checkout(t, { "tools/ai/check.ts": counting() });
   const count = join(root, ".turbo-count");
   const held = new Map<string, Uint8Array<ArrayBuffer>>();
+  const failed: string[] = [];
+  let isStopped = false;
   const runs = async (more: string): Promise<readonly [number, number]> => {
     write(root, "tools/ai/check.ts", counting(more));
     writeFileSync(count, "");
-    const code = await runSingly(root, root, ["tools/ai/check.ts", ".turbo-count"], [storeIn(held)], async () => false);
+    const code = await runSingly(root, root, ["tools/ai/check.ts", ".turbo-count"], {
+      stores: [storeIn(held)],
+      withAll: async () => false,
+      stops: async () => (isStopped ? ["not now"] : []),
+      failed: ({ name }, log) => failed.push(`${name}: ${readFileSync(log, "utf8")}`),
+    });
     return [code, readFileSync(count, "utf8").length];
   };
   assert.deepEqual(await runs(""), [0, 1]);
   assert.deepEqual(await runs(""), [0, 0]);
-  assert.deepEqual(await runs("process.exitCode = 3;"), [3, 1]);
-  assert.deepEqual(await runs("process.exitCode = 3;"), [3, 1]);
+  assert.deepEqual(await runs('console.log("why");\nprocess.exitCode = 3;'), [3, 1]);
+  assert.deepEqual(failed.splice(0), ["tools/ai/check.ts .turbo-count: why\n"]);
+  assert.deepEqual(await runs('process.kill(process.pid, "SIGKILL");'), [1, 1]);
+  assert.deepEqual(failed, [], "one that was cut off hasn't failed");
+  isStopped = true;
+  assert.deepEqual(await runs("process.exitCode = 4;"), [1, 0]);
+  assert.deepEqual(await runs(""), [0, 0], "nothing is left to stop");
+  isStopped = false;
   const touches = 'appendFileSync(import.meta.filename, "\\nexport const more = 1;");';
   assert.deepEqual(await runs(touches), [0, 1]);
   assert.deepEqual(await runs(touches), [0, 1]);
@@ -43,9 +56,12 @@ test("each test file and each part is kept by itself, and a file whose package p
   const held = new Map<string, Uint8Array<ArrayBuffer>>();
   const asked: string[] = [];
   const run = (words: readonly string[], isPassed = false) =>
-    runSingly(root, join(root, "packages/x/top"), words, [storeIn(held)], async (folder, file) => {
-      asked.push(`${folder} ${file}`);
-      return isPassed;
+    runSingly(root, join(root, "packages/x/top"), words, {
+      stores: [storeIn(held)],
+      withAll: async (folder, file) => {
+        asked.push(`${folder} ${file}`);
+        return isPassed;
+      },
     });
   const both = ["test/one.test.ts", "test/two.test.ts"];
   assert.equal(await run(both), 1);

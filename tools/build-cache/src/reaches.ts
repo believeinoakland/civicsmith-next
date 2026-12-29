@@ -137,6 +137,15 @@ export function undeclaredReaches(root: string, only?: string): Map<string, stri
   return found;
 }
 
+/** The tasks that count the programs of the machine (CHECK_HOST), by `package#task`. No two kinds of machine have these
+ *  alike, so a pass made on a worker's never counts in `ci`, nor the other way. */
+export const restingOnMachine = (root: string): Set<string> =>
+  new Set(
+    packagesOf(root).flatMap(({ manifest: { name }, tasks }) =>
+      Object.entries(tasks).flatMap(([task, its]) => (its?.env?.includes("CHECK_HOST") ? [`${name}#${task}`] : [])),
+    ),
+  );
+
 /** The packages of the checkout at `root` whose own `test` script would run their tests past the cache. */
 export const pastTheCache = (root: string): string[] =>
   packagesOf(root).flatMap(({ manifest: { name, scripts } }) =>

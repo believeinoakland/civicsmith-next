@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { MOST_BYTES } from "../src/artifacts.ts";
+import { patiently } from "../src/patience.ts";
 import { startRelay } from "../src/relay.ts";
 import { machineStore, type Store, storeOf } from "../src/stores.ts";
 import { NOW, storeIn, tokenOf } from "./support.ts";
@@ -114,11 +115,65 @@ test("a cache that fails now and then, or leaves lookups unanswered, is left alo
   };
   const busy = await ask({ name: "late", read: late, keep: async () => {} }, () => now, 30);
   assert.deepEqual([asked, busy.trouble()], [30, null]);
-  const relay = await startRelay(storeIn(new Map()), { name: "late", read: late, keep: async () => {} }, FREE);
+  const shared = { name: "late", read: late, keep: async () => {} };
+  const relay = await startRelay(storeIn(new Map()), shared, FREE);
   const headers = { authorization: `Bearer ${relay.env.TURBO_TOKEN}` };
-  assert.equal(await relay.holds(HASH), false);
+  assert.deepEqual([...(await relay.lookUp([HASH], shared, true)).lacking], [HASH]);
   assert.equal((await fetch(`${relay.env.TURBO_API}/v8/artifacts/${HASH}`, { headers })).status, 404);
   assert.equal(asked, 31);
+  await relay.stop();
+});
+
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+test("a lookup that wasn't answered is made again and never taken for a test that hasn't passed, and one wait serves for all", async () => {
+  const pass = new Uint8Array([7]);
+  const [held, lacks, never] = [HASH, "0000000000000001", "0000000000000002"];
+  let [now, asked, said] = [0, 0, 0];
+  const limits = { quietMs: 90_000, mostMs: 600_000 };
+  const patient = (answer: (hash: string) => Uint8Array<ArrayBuffer> | null) =>
+    patiently(
+      {
+        name: "slow",
+        read: async (hash, ms = 0) => {
+          asked += 1;
+          await null;
+          try {
+            return answer(hash);
+          } catch (error) {
+            now += ms;
+            throw error;
+          }
+        },
+        keep: async () => {},
+      },
+      limits,
+      () => (said += 1),
+      () => now,
+      async (ms) => void (now += ms),
+    );
+  const times = new Map<string, number>();
+  const slow = patient((hash) => {
+    times.set(hash, (times.get(hash) ?? 0) + 1);
+    if ((times.get(hash) ?? 0) < 3) throw new Error("aborted due to timeout");
+    return hash === held ? pass : null;
+  });
+  const machine = new Map<string, Uint8Array<ArrayBuffer>>();
+  const relay = await startRelay(storeIn(machine), slow, FREE);
+  const looked = await relay.lookUp([held], slow);
+  assert.deepEqual([looked.lacking.size, looked.unanswered.size, machine.get(held)], [0, 0, pass]);
+  assert.deepEqual([slow.gaveUp(), said], [null, 1]);
+
+  [now, asked] = [0, 0];
+  const down = patient(() => {
+    throw new Error("fetch failed");
+  });
+  const none = await relay.lookUp([held, lacks, never], down);
+  assert.deepEqual([[...none.lacking], [...none.unanswered]], [[], [lacks, never]], "this machine holds the first");
+  assert.equal(down.gaveUp(), "fetch failed");
+  assert.ok(now <= 200_000, `given up after ${now} ms`);
+  const before = asked;
+  await assert.rejects(down.read(held), /fetch failed/);
+  assert.equal(asked, before, "asked nothing more");
   await relay.stop();
 });
 

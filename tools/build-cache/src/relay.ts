@@ -5,6 +5,9 @@
 // after a minute of waiting for lookups that then failed, or some failures, it is asked nothing more until the run ends.
 // An answer that came, however late, says nothing against it: a machine full of type checks takes every answer in late.
 //
+// All that a run is to do is looked up before it begins (`lookUp`), with patience: those lookups say whether something
+// has to run. What is asked during the run only finds what others have passed since.
+//
 // Only lookups are waited for. A new pass is kept on this machine, Turborepo is answered, and the shared cache is given
 // the pass beside the run. Turborepo itself would wait: its tasks once some twenty passes are on their way, and its end
 // for every one; and after three answers in a row later than a minute it hands on nothing for half a minute, so those
@@ -13,9 +16,9 @@
 
 import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
-import { type AddressInfo, setDefaultAutoSelectFamilyAttemptTimeout } from "node:net";
+import type { AddressInfo } from "node:net";
 import { HASH } from "./artifacts.ts";
-import type { Store } from "./stores.ts";
+import { type Store, whyOf } from "./stores.ts";
 
 /** The shared cache is left alone until the run ends after this many failures in a row, or this many in all, or once
  *  lookups that failed took this long together. */
@@ -24,14 +27,11 @@ const FAILURES = 20;
 const PATIENCE_MS = 60_000;
 /** How many passes are given to the shared cache at once: as many as `ci` looks up at once, which it answers quickly. */
 const GIVEN_AT_ONCE = 16;
+const LOOKED_UP_AT_ONCE = 16;
 /** For how long, at the end, it is offered the passes it lacks, and how often each. A token GitHub is slow to give may
  *  add its own time. */
 const LAST_MS = 30_000;
 const LAST_OFFERS = 2;
-/** How long a connection may take before the host's next address is tried. Node gives each but the last 250 ms, by its
- *  own clock, and fails with ETIMEDOUT: on a machine full of type checks those pass before this process sees that it is
- *  connected, though the host answered at once. */
-const CONNECTED_WITHIN_MS = 5_000;
 
 export type Relay = {
   /** Turborepo's own variables, that send it here. */
@@ -39,9 +39,15 @@ export type Relay = {
   readonly counts: { readonly kept: number; readonly failures: number; readonly withheld: number };
   /** The hashes answered from this machine's own passes. */
   readonly fromMachine: ReadonlySet<string>;
-  /** Whether either cache holds a pass under the hash, which this machine then keeps for the run to find. Where neither
-   *  does, the shared one isn't asked for it again in this run. */
-  readonly holds: (hash: string) => Promise<boolean>;
+  /** Looks up all that a run is to do before it begins, while the machine isn't loaded yet: the passes found are kept on
+   *  this machine for the run to find. `asked` is the shared cache as it is asked for this (patience.ts). Answers the
+   *  hashes that neither holds, and those for which no answer came. With `isAlone` nobody else makes these passes, and
+   *  the shared cache isn't asked again for what it lacks. */
+  readonly lookUp: (
+    hashes: readonly string[],
+    asked: Store | null,
+    isAlone?: boolean,
+  ) => Promise<{ readonly lacking: ReadonlySet<string>; readonly unanswered: ReadonlySet<string> }>;
   /** Why the shared cache last failed, whether its failures took too long and, once the relay has ended, how many new
    *  passes it still lacks; or null. */
   readonly trouble: () => string | null;
@@ -71,13 +77,11 @@ export async function startRelay(
   { barred, changed }: Rules,
   now: () => number = Date.now,
 ): Promise<Relay> {
-  // `fetch` takes no such option, and goes by the process's default.
-  setDefaultAutoSelectFamilyAttemptTimeout(CONNECTED_WITHIN_MS);
   const token = randomUUID();
   const counts = { kept: 0, failures: 0, withheld: 0 };
   const fromMachine = new Set<string>();
   const fetched = new Set<string>();
-  /** The hashes that the shared cache has said it lacks, before the run began. */
+  /** The hashes that the shared cache isn't asked for again. */
   const lacking = new Set<string>();
   let inARow = 0;
   let waited = 0;
@@ -102,15 +106,12 @@ export async function startRelay(
       if (end.signal.aborted) return "failed";
       inARow += 1;
       counts.failures += 1;
-      const { message, cause } = error instanceof Error ? error : { message: String(error), cause: undefined };
-      const { code } = (cause ?? {}) as { code?: unknown };
-      failure = code === undefined ? message : `${message}, ${String(code)}`;
+      failure = whyOf(error);
       return "failed";
     }
   }
 
-  /** `isBefore`: whether it is looked up before the run, in which nobody else makes the pass. */
-  async function find(hash: string, isBefore = false): Promise<Uint8Array | null> {
+  async function find(hash: string): Promise<Uint8Array | null> {
     if (barred(hash)) return null;
     const own = await machine.read(hash);
     if (own !== null) {
@@ -125,7 +126,6 @@ export async function startRelay(
       return null;
     }
     if (found !== null) await machine.keep(hash, found);
-    else if (isBefore) lacking.add(hash);
     return found;
   }
 
@@ -200,10 +200,28 @@ export async function startRelay(
     },
     counts,
     fromMachine,
-    holds: async (hash) => {
-      const found = await find(hash, true);
-      if (found !== null && !fromMachine.has(hash)) fetched.add(hash);
-      return found !== null;
+    lookUp: async (hashes, asked, isAlone = false) => {
+      const [none, unanswered] = [new Set<string>(), new Set<string>()];
+      const left = [...new Set(hashes)];
+      const look = async (): Promise<void> => {
+        for (let hash = left.shift(); hash !== undefined; hash = left.shift()) {
+          if (barred(hash)) none.add(hash);
+          else if ((await machine.read(hash)) !== null) fromMachine.add(hash);
+          else {
+            const found = asked === null ? null : await asked.read(hash).catch(() => "failed" as const);
+            if (found === "failed") unanswered.add(hash);
+            else if (found === null) {
+              none.add(hash);
+              if (isAlone) lacking.add(hash);
+            } else {
+              await machine.keep(hash, found);
+              fetched.add(hash);
+            }
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: LOOKED_UP_AT_ONCE }, look));
+      return { lacking: none, unanswered };
     },
     trouble: () => {
       const lacks = ending ? waiting.size + failed.size : 0;

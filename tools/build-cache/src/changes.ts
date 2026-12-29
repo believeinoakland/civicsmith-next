@@ -10,12 +10,16 @@ import { declaredOutside } from "./reaches.ts";
  *  the root's settings nor declared by a package. A worker may write these while its tests run. */
 const WORDS = /^(?:(?:packages\/[^/]+|tools)\/[^/]+\/(?:CLAUDE|README)\.md|docs\/.*|\..+\/.*|[^/]+\.md)$/;
 
+/** Whether a task may rest on a file of the checkout at `root`, given by its path from there. */
+export function countsIn(root: string): (file: string) => boolean {
+  const declared = declaredOutside(root);
+  return (file) => file !== "" && (!WORDS.test(file) || declared.some((pattern) => matchesGlob(file, pattern)));
+}
+
 /** Starts watching the checkout at `root`. What it returns says whether a file a task may rest on has changed since. */
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 export function watchOf(root: string): () => boolean {
-  const declared = declaredOutside(root);
-  const counts = (file: string): boolean =>
-    file !== "" && (!WORDS.test(file) || declared.some((pattern) => matchesGlob(file, pattern)));
+  const counts = countsIn(root);
   const times = (): Map<string, number> => {
     const listed = execFileSync("git", ["ls-files", "-z", "-co", "--exclude-standard"], {
       cwd: root,

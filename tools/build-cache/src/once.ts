@@ -5,18 +5,14 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Rules } from "./relay.ts";
-import { machineStore, type Store, storeOf } from "./stores.ts";
+import { machineStore, type Store, whyOf } from "./stores.ts";
 
-/** The passes this machine keeps, in the main worktree for all of them. */
-export function ownPasses(root: string): Store {
+/** Where this machine keeps its passes: in the main worktree, for all of them. */
+export function passesFolder(root: string): string {
   const git = execFileSync("git", ["rev-parse", "--git-common-dir"], { cwd: root }).toString().trim();
-  return machineStore(join(resolve(root, git), "../.turbo/passes"));
+  return join(resolve(root, git), "../.turbo/passes");
 }
-/** All places where this machine finds and keeps passes: its own, and the shared cache. */
-export function storesOf(root: string): Store[] {
-  const shared = storeOf(process.env);
-  return [ownPasses(root), ...(shared === null ? [] : [shared])];
-}
+export const ownPasses = (root: string): Store => machineStore(passesFolder(root));
 
 /** The hash of every file in `folder` that Git doesn't ignore, and of `beside`: what else the suite rests on. */
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
@@ -31,15 +27,25 @@ export function hashOf(root: string, folder: string, beside: readonly string[]):
   return hash.digest("hex").slice(0, 16);
 }
 
-/** Whether a store holds a pass under `hash`. One that fails is passed over. */
+/** Whether a store holds a pass under `hash`. One that fails is passed over: whoever may not take that for a test that
+ *  hasn't passed asks a store that says so (`gaveUp`, patience.ts). */
 export async function isHeld(hash: string, stores: readonly Store[]): Promise<boolean> {
   for (const store of stores) if ((await store.read(hash).catch(() => null)) !== null) return true;
   return false;
 }
 
-/** Keeps a pass under `hash` in every store that can be reached. */
+/** Keeps a pass under `hash` in every store that can be reached, and says where that failed twice. */
 export async function keepIn(hash: string, stores: readonly Store[]): Promise<void> {
-  for (const store of stores) await store.keep(hash, new TextEncoder().encode("passed")).catch(() => {});
+  const pass = new TextEncoder().encode("passed");
+  for (const store of stores)
+    await store
+      .keep(hash, pass)
+      .catch(() => store.keep(hash, pass))
+      .catch((error: unknown) =>
+        console.error(
+          `A new pass couldn't be kept by ${store.name} (${whyOf(error)}): other machines don't know of it.`,
+        ),
+      );
 }
 
 /** Runs the suite unless a store holds a pass under `hash`, and keeps the pass in all of them where the code stood

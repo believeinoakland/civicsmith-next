@@ -11,23 +11,29 @@
 //   cli.ts carry [commit ...]        carry the passes of earlier commits over to today's hashes, and run nothing (carry.ts)
 //   cli.ts canon                     the canon tool's own tests, which aren't Turborepo's
 //   cli.ts [run] <turbo's own arguments>
+// On a worker's machine nothing runs while the record of passes can't be reached, once it failed on the very same code,
+// or while main has changed what it rests on. For the rare case that somebody means it, with any of these commands:
+//   --without-record    --again="<the cause outside the code>"    --behind-main
 
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { appendFileSync, createWriteStream, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { programsBehind, suitesBehind } from "./behind.ts";
 import { beneathOf, writeBeneath } from "./beneath.ts";
 import { carryOver, commitsBefore, inCommit, isOfOldForm } from "./carry.ts";
 import { watchOf } from "./changes.ts";
+import { type Failure, failuresOn, filesFailedIn, isFailure } from "./failures.ts";
 import { environment, hostOf, settingsChanged, toolchainOf } from "./machine.ts";
-import { hashOf, isHeld, ownPasses, runOnce, storesOf } from "./once.ts";
+import { hashOf, isHeld, ownPasses, runOnce } from "./once.ts";
 import { partsOf } from "./parts.ts";
-import { partTasks, pastTheCache, undeclaredReaches, withoutTests } from "./reaches.ts";
+import { type Patient, patiently } from "./patience.ts";
+import { partTasks, pastTheCache, restingOnMachine, undeclaredReaches, withoutTests } from "./reaches.ts";
 import { startRelay } from "./relay.ts";
 import { codeOf, type Ending, endsOf, failuresOf, isWork, type Summary, totalsOf } from "./report.ts";
 import { sharesOf } from "./shares.ts";
 import { runSingly } from "./single.ts";
-import { storeOf } from "./stores.ts";
+import { type Store, storeOf } from "./stores.ts";
 import { askCanon, notYet } from "./walk.ts";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
@@ -42,6 +48,57 @@ const NO_TASKS =
 /** What makes the walk without waiting until it is due. */
 const ANYWAY = "--anyway";
 const inCi = process.env.GITHUB_ACTIONS === "true";
+
+/** What lets tests run though something speaks against it. */
+const WITHOUT_RECORD = "--without-record";
+const BEHIND_MAIN = "--behind-main";
+const AGAIN = "--again=";
+const isLetting = (word: string): boolean => [WITHOUT_RECORD, BEHIND_MAIN].includes(word) || word.startsWith(AGAIN);
+const letting = process.argv.slice(2).filter(isLetting);
+/** The cause outside the code for which what failed is run again. */
+const reason = (letting.find((word: string) => word.startsWith(AGAIN)) ?? AGAIN).slice(AGAIN.length).trim();
+/** `ci` waits for the record for some minutes at most and goes on; a worker's machine then stops. */
+const PATIENCE = letting.includes(WITHOUT_RECORD)
+  ? { quietMs: 0, mostMs: 0 }
+  : inCi
+    ? { quietMs: 60_000, mostMs: 180_000 }
+    : { quietMs: 90_000, mostMs: 600_000 };
+const patientStore = (store: Store | null): Patient | null =>
+  store === null ? null : patiently(store, PATIENCE, (line) => console.error(line));
+
+/** Why what is due may not run on this machine now, in lines; none where it may. `unanswered` is why the record of
+ *  passes left a lookup unanswered, and `behind` names what rests on something that main has changed. */
+// canon:6arkxn — A test that has passed is not run again until one of its inputs changes
+async function whyNot(
+  due: readonly { readonly name: string; readonly failure: Failure | null }[],
+  unanswered: string | null,
+  behind: () => Promise<readonly string[]>,
+): Promise<string[]> {
+  if (inCi) return [];
+  if (unanswered !== null && !letting.includes(WITHOUT_RECORD))
+    return [
+      `STOPPED before anything ran: the record of passes can't be reached (${unanswered}), so what passed elsewhere isn't known. To run without it: ${WITHOUT_RECORD}`,
+    ];
+  const failed = due.flatMap(({ name, failure }) =>
+    failure === null ? [] : [`  ${name}, at ${failure.at}: ${failure.log}`],
+  );
+  if (failed.length > 0 && reason === "")
+    return [
+      "STOPPED before anything ran: it failed on exactly this code: find the cause and mend it. What it said:",
+      ...failed,
+      `For a cause outside the code (a machine cut off, a service gone): ${AGAIN}"<the cause>"`,
+    ];
+  const names = due.length === 0 || letting.includes(BEHIND_MAIN) ? [] : await behind();
+  return names.length === 0
+    ? []
+    : [
+        `STOPPED before anything ran: main has changed what these rest on, so they would run again: ${names.join(", ")}`,
+        `Take main in first: git merge origin/main. To test what stands here all the same: ${BEHIND_MAIN}`,
+      ];
+}
+/** What the totals say of a test that ran again on the code it had failed on. */
+const againLine = (names: readonly string[]): string =>
+  `run again though it had failed on exactly this code, because of "${reason}": ${names.join(", ")}`;
 
 const hasCommit = (commit: string): boolean =>
   spawnSync("git", ["cat-file", "-e", `${commit}^{commit}`], { cwd: ROOT, stdio: "ignore" }).status === 0;
@@ -81,11 +138,23 @@ function checkArguments(folders: readonly string[]): string[] {
   return [...CHECKS, ...filters.map((filter) => `--filter=${filter}`)];
 }
 
+/** The flags among Turborepo's arguments that say how it runs and not what. */
+const flagsOf = (args: readonly string[]): string[] => {
+  const flags: string[] = [];
+  args.forEach((word, at) => {
+    if (!word.startsWith("-") || /^(--filter|-F|--affected)/.test(word)) return;
+    flags.push(word);
+    const value = args[at + 1];
+    if (/^--(concurrency|log-prefix|log-order|env-mode)$/.test(word) && value !== undefined) flags.push(value);
+  });
+  return flags;
+};
+
 /** The tasks a run with these arguments is to do, with the hashes they will have. */
 function plannedOf(turbo: string, args: readonly string[], env: Record<string, string>) {
   const said = execFileSync(turbo, ["run", ...args, "--dry=json"], { cwd: ROOT, env, maxBuffer: 1 << 28 }).toString();
   const { tasks } = JSON.parse(said.slice(said.indexOf("{"))) as {
-    tasks: { taskId: string; package: string; task: string; hash: string; command: string }[];
+    tasks: { taskId: string; package: string; task: string; hash: string; command: string; directory: string }[];
   };
   return tasks.filter(isWork);
 }
@@ -104,26 +173,63 @@ function areInstalled(): boolean {
   return false;
 }
 
-/** Whether the package's own run of its tests, or of the part that a test file is, has passed as the code stands. */
-async function passedWithAll(turbo: string, folder: string, file: string): Promise<boolean> {
-  if (folder === CANON) return isHeld(canonHash(), storesOf(ROOT));
+/** The hash of the package's own run of its tests, or of the part that a test file is, as the code stands. */
+function suiteHash(turbo: string, folder: string, file: string): string | undefined {
+  if (folder === CANON) return canonHash();
   const part = partsOf(join(ROOT, folder)).find((name) => file === `test/${name}.test.ts`);
   const [name, task] = [nameIn(folder), part === undefined ? "test" : `test:${part}`];
   writeBeneath(ROOT, beneathOf(ROOT, false, folder));
   const planned = plannedOf(turbo, [task, `--filter=${name}`], environment(ROOT, process.env));
-  const its = planned.find((it) => it.package === name && it.task === task);
-  return its !== undefined && isHeld(its.hash, storesOf(ROOT));
+  return planned.find((it) => it.package === name && it.task === task)?.hash;
 }
 
-/** Runs the canon tool's tests, which have their own lockfile and modules, unless they passed on the same code. */
+/** One test file or check program, or several (single.ts). */
+async function once(turbo: string, words: readonly string[]): Promise<number> {
+  const shared = patientStore(storeOf(process.env));
+  const stores = [ownPasses(ROOT), ...(shared === null ? [] : [shared])];
+  const failures = failuresOn(ROOT);
+  /** The failure of its package's whole suite in which a test file failed. */
+  const withSuite = new Map<string, Failure>();
+  let again: string[] = [];
+  // pnpm runs this from the root, and says where it was asked for.
+  const code = await runSingly(ROOT, process.env.INIT_CWD ?? process.cwd(), words, {
+    stores,
+    withAll: async (folder, file) => {
+      const hash = suiteHash(turbo, folder, file);
+      const failure = hash === undefined ? null : failures.of(hash);
+      if (failure?.files?.includes(file)) withSuite.set(join(ROOT, folder, file), failure);
+      return hash !== undefined && isHeld(hash, stores);
+    },
+    stops: (due) => {
+      const its = due.map(({ name, file, hash }) => ({
+        name,
+        failure: failures.of(hash) ?? withSuite.get(file) ?? null,
+      }));
+      again = its.flatMap(({ name, failure }) => (failure === null ? [] : [name]));
+      return whyNot(its, shared?.gaveUp() ?? null, () => programsBehind(ROOT, due));
+    },
+    failed: ({ hash }, log) => failures.keep(hash, { at: new Date().toISOString(), log }),
+  });
+  if (again.length > 0 && reason !== "") console.log(againLine(again));
+  return code;
+}
+
+/** Runs the canon tool's tests, which have their own lockfile and modules, unless they passed on the same code. They count
+ *  the machine's programs, so they are `ci`'s to run. */
 async function checkCanon(): Promise<number> {
+  const shared = patientStore(storeOf(process.env));
+  const stores = [ownPasses(ROOT), ...(shared === null ? [] : [shared])];
+  if (!inCi && !(await isHeld(canonHash(), stores))) {
+    console.log("The canon tool's tests did not run: they are left to ci. One file: pnpm once tools/canon/test/<file>");
+    return 0;
+  }
   const changed = watchOf(ROOT);
   const env = environment(ROOT, process.env);
   const npm = (args: readonly string[], given: NodeJS.ProcessEnv): number =>
     spawnSync("npm", args, { cwd: join(ROOT, CANON), stdio: "inherit", env: given }).status ?? 1;
   const code = await runOnce(
     canonHash(),
-    storesOf(ROOT),
+    stores,
     changed,
     () => npm(["ci", "--no-audit", "--no-fund"], process.env) || npm(["test"], env),
   );
@@ -136,13 +242,14 @@ async function checkCanon(): Promise<number> {
 }
 
 async function main([verb = "--help", ...rest]: readonly string[]): Promise<number> {
+  if (reason === "" && letting.some((word: string) => word.startsWith(AGAIN))) {
+    console.error(`Say the cause outside the code: ${AGAIN}"<the cause>"`);
+    return 1;
+  }
   if (verb === "canon") return checkCanon();
   const turbo = join(ROOT, "node_modules/.bin/turbo");
   if (verb === "once") {
-    if (!areInstalled()) return 1;
-    // pnpm runs this from the root, and says where it was asked for.
-    const from = process.env.INIT_CWD ?? process.cwd();
-    return runSingly(ROOT, from, rest, storesOf(ROOT), (folder, file) => passedWithAll(turbo, folder, file));
+    return areInstalled() ? once(turbo, rest) : 1;
   }
   const bare = (args: readonly string[], env: NodeJS.ProcessEnv): number =>
     spawnSync(turbo, args, { cwd: ROOT, stdio: "inherit", env }).status ?? 1;
@@ -217,9 +324,14 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
         : hasCommit(base)
           ? commitsBefore(ROOT, base)
           : [];
-  const stores = [ownPasses(ROOT), ...(store === null ? [] : [store])];
+  const patient = patientStore(store);
+  const stores = [ownPasses(ROOT), ...(patient === null ? [] : [patient])];
   const { carried, lacking } = await carryOver(ROOT, turbo, commits, relyingOnNone ? [] : tests, stores, changed);
   if (verb === "carry") {
+    if (patient !== null && patient.gaveUp() !== null) {
+      console.error(`The record of passes can't be reached (${patient.gaveUp()}).`);
+      return 1;
+    }
     for (const { task, hash, commit } of carried.values())
       console.log(`carried: ${task}, from ${hash} at ${commit.slice(0, 8)}`);
     for (const it of lacking) console.log(`no pass to carry: ${it.package}#${it.task}`);
@@ -230,14 +342,17 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   }
   const relay = await startRelay(ownPasses(ROOT), store, { barred: (hash) => barred.has(hash), changed });
 
+  const looked = await relay.lookUp(
+    planned.map(({ hash }) => hash),
+    patient,
+    inCi,
+  );
+  const due = planned.filter(({ hash }) => looked.lacking.has(hash) || looked.unanswered.has(hash));
+  const missed = due.filter(({ hash }) => looked.unanswered.has(hash)).length;
+  const unknownLine = `the record of passes gave no answer for ${missed} of ${planned.length} tasks (${patient?.gaveUp()}): what it holds of these is not known, and they run`;
+
   if (verb === "since" && inCi && process.env.GITHUB_OUTPUT) {
-    const lacking: typeof planned = [];
-    const waiting = [...planned];
-    const look = async (): Promise<void> => {
-      for (let next = waiting.shift(); next !== undefined; next = waiting.shift())
-        if (!(await relay.holds(next.hash))) lacking.push(next);
-    };
-    await Promise.all(Array.from({ length: 16 }, look));
+    const lacking = due;
     const shares = sharesOf(ROOT, lacking);
     const split = shares.length > 1;
     const include = shares.map((tasks, at) => ({ share: at + 1, tasks: tasks.join(" ") }));
@@ -249,11 +364,34 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
       await relay.stop();
       const line = `${planned.length - lacking.length} of ${planned.length} tasks had passed before; the other ${lacking.length} are shared out over ${shares.length} machines (${shares.map((tasks) => tasks.length).join(", ")}).`;
       console.log(carried.size > 0 ? `${line} ${carried.size} passes were carried over.` : line);
-      if (relay.trouble() !== null) console.log(`::warning::The build cache failed: ${relay.trouble()}`);
+      if (missed > 0) console.log(`::warning::${unknownLine}`);
       if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`);
       return 0;
     }
   }
+
+  // What counts the machine's programs would run here and in `ci` again, whose machine has others.
+  const onMachine = inCi || relyingOnNone ? new Set<string>() : restingOnMachine(ROOT);
+  const left = due.filter(({ taskId }) => onMachine.has(taskId));
+  const leftLine = `left to ci, since a pass here wouldn't count there (they rest on the machine's programs): ${left.map(({ taskId }) => taskId).join(", ")}`;
+  const toRun = due.filter((it) => !left.includes(it));
+  const failures = failuresOn(ROOT);
+  const suites = toRun.filter((it) => isTest(it.task));
+  const its = suites.map(({ taskId, hash }) => ({ name: taskId, failure: failures.of(hash) }));
+  const lines = await whyNot(
+    its,
+    toRun.some(({ hash }) => looked.unanswered.has(hash)) ? (patient?.gaveUp() ?? "no answer") : null,
+    async () => (relyingOnNone ? [] : suitesBehind(ROOT, turbo, suites)),
+  );
+  const going = planned.filter((it) => !left.includes(it));
+  if (lines.length > 0 || going.length === 0) {
+    await relay.stop();
+    for (const line of lines) console.error(line);
+    if (left.length > 0) console.log(leftLine);
+    if (lines.length === 0) console.log("Nothing else to run.");
+    return lines.length > 0 ? 1 : 0;
+  }
+  if (left.length > 0) args.splice(0, args.length, ...going.map(({ taskId }) => taskId), ...flagsOf(args));
 
   const log = join(ROOT, ".turbo", `check-${start}.log`);
   mkdirSync(dirname(log), { recursive: true });
@@ -292,7 +430,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   await relay.stop();
   file.end();
 
-  const ending: Ending = { code: status, planned: planned.length, fromMachine: relay.fromMachine, signal };
+  const ending: Ending = { code: status, planned: going.length, fromMachine: relay.fromMachine, signal };
   const written = said.match(/^\s*Summary:\s+(\S+\.json)\s*$/m)?.[1];
   if (written === undefined) {
     process.stdout.write(said);
@@ -303,7 +441,16 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   rmSync(written);
   const code = codeOf(summary, ending);
 
-  const { kept, withheld, failures } = relay.counts;
+  // A failure is remembered as a pass is kept: only of code that stood still, and of what is known to rest on no more.
+  if (!inCi && signal === null && !changed())
+    for (const { taskId, hash, cache, execution, logFile } of summary.tasks)
+      if (isTest(taskId.split("#")[1] ?? "") && cache.status !== "HIT" && !barred.has(hash)) {
+        if (!isFailure(execution?.exitCode ?? null)) continue;
+        const files = filesFailedIn(readFileSync(join(ROOT, logFile), "utf8"));
+        failures.keep(hash, { at: new Date().toISOString(), log, files });
+      }
+
+  const { kept, withheld } = relay.counts;
   const notes = store
     ? [`${kept} new passes kept for everyone, by ${store.name}`]
     : ["no shared cache here: only this machine's own passes were used"];
@@ -313,8 +460,14 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
     );
   if (withheld > 0)
     notes.push(`${withheld} passes not kept: the code changed while they ran, or they rest on something undeclared`);
+  if (left.length > 0) notes.push(leftLine);
+  const again = its.flatMap(({ name, failure }) => (failure === null ? [] : [name]));
+  if (again.length > 0 && !inCi) notes.push(againLine(again));
+  if (missed > 0) notes.push(unknownLine);
   if (relay.trouble() !== null)
-    notes.push(`the shared cache failed ${failures} times (${relay.trouble()}): what it might have held ran as before`);
+    notes.push(
+      `the shared cache failed ${relay.counts.failures} times while the tests ran (${relay.trouble()})${missed > 0 ? "" : "; before that it had answered for all of them"}`,
+    );
   const names = new Set(planned.flatMap((it) => (it.task === "test" ? [it.package] : [])));
   const empty = withoutTests(ROOT).filter((name) => names.has(name));
   if (empty.length > 0) notes.push(`no test file, so nothing was tested: ${empty.join(", ")}`);
@@ -335,10 +488,11 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   process.stdout.write(failuresOf(summary, (path) => readFileSync(join(ROOT, path), "utf8"), whole));
   console.log(totals.join("\n"));
   console.log(`  the whole output: ${whole}`);
+  if (inCi && missed > 0) console.log(`::warning::${unknownLine}`);
   if (inCi && relay.trouble() !== null) console.log(`::warning::The build cache failed: ${relay.trouble()}`);
   if (process.env.GITHUB_STEP_SUMMARY)
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\`\`\`\n${totals.join("\n")}\n\`\`\`\n`);
   return code;
 }
 
-process.exitCode = await main(process.argv.slice(2));
+process.exitCode = await main(process.argv.slice(2).filter((word: string) => !isLetting(word)));
