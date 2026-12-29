@@ -3269,6 +3269,7 @@ export const SCREEN_WORDS = {
     protected: true,
   },
   "screen.question.conclude-again": { en: "Conclude again" },
+  "screen.question.conclude-all-the-same": { en: "You can conclude on it all the same." },
   "screen.question.conclude-aside": { en: "The project set this question aside. Take it up again first." },
   "screen.question.conclude-comment": { en: "Why you conclude this, or any comment" },
   "screen.question.conclude-comment-help": {
@@ -3315,7 +3316,7 @@ export const SCREEN_WORDS = {
   },
   "screen.question.concluding": { en: "Concluding" },
   "screen.question.concluding-here-means": {
-    en: "Gives this project's answer to the question. No other project's answer changes, and no grade or bar stands in your way: whether this is enough to conclude is for members to judge. A published case asks more: something that supports it must have a grade.",
+    en: "Gives this project's answer to the question. No other project's answer changes, and no grade or bar stands in your way: whether this is enough to conclude is for members to judge. A published case asks more: something that supports it must have a grade that counts.",
   },
   "screen.question.concluding-means": {
     en: "Gives the question an answer of its own, outside any project. A project that draws on it still concludes for itself.",
@@ -3398,7 +3399,7 @@ export const SCREEN_WORDS = {
     en: "This is as the whole team reads it. Once the project stands on this reading, it is told as the project itself reads it.",
   },
   "screen.question.for-it-untold": {
-    en: "It can't be told whether anything that supports this has a grade. Until it can, it can't be told either whether this could be a finding in a published case.",
+    en: "It can't be told whether anything that supports this has a grade that counts. Until it can, it can't be told either whether this could be a finding in a published case.",
   },
   "screen.question.for-it-where": {
     en: "Show this reading, under Readings, to see what each thing cited in it carries.",
@@ -3580,7 +3581,7 @@ export const SCREEN_WORDS = {
   },
   "screen.question.nothing-cited": { en: "Nothing is cited yet, so there is nothing to grade." },
   "screen.question.nothing-for-it": {
-    en: "Nothing that supports this has a grade, so as it is it can't be a finding in a published case. You can conclude all the same. For a case one thing that supports it must have a grade, and a low one is enough: weak evidence is evidence.",
+    en: "Nothing that supports this has a grade that counts, so as it is it can't be a finding in a published case. For that, one thing that supports it must have one, and a low one is enough: weak evidence is evidence.",
   },
   "screen.question.nothing-overturns": { en: "Nothing was named that would change it. Accepted by" },
   "screen.question.nothing-supports": {

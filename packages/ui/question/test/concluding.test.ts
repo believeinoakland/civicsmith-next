@@ -123,7 +123,10 @@ test("that nothing for an answer has a grade is said before it is concluded and 
     });
   const { says, acts } = before(none);
   assert.ok(says("screen.question.nothing-for-it") && says(codeWord("basis", "no_grade")));
-  assert.ok(acts.includes("conclude_question"));
+  assert.ok(acts.includes("conclude_question") && says("screen.question.conclude-all-the-same"));
+  // Nor is that promised where a hunch refuses it.
+  const refused = before(none, { ...read({ hunches: ["1"] }), versions: versions(listed()), concludingOn: account() });
+  assert.ok(!refused.says("screen.question.conclude-all-the-same"));
   assert.ok(!before(worth()).says("screen.question.nothing-for-it"));
 
   const own = (over: object) => {
@@ -135,8 +138,13 @@ test("that nothing for an answer has a grade is said before it is concluded and 
   // One that can't be named here is no thing withheld: the reading itself shows it.
   assert.ok(own({ support: { ...support, legs: ["9"] } }).says("screen.question.for-it-where"));
   const given = stance({ state: "concluded", conclusion: CONCLUDED });
-  const theirs = ofProject({ ...given, axes: none.axes, reading: { ...given.reading, support } });
-  assert.ok(theirs.says("screen.question.nothing-for-it") && theirs.says(codeWord("basis", "no_grade")));
+  const theirs = (version: string) =>
+    ofProject({ ...given, axes: none.axes, reading: { ...given.reading, version, support } }).says;
+  const its = theirs(CONCLUDED.version);
+  assert.ok(its("screen.question.nothing-for-it") && its(codeWord("basis", "no_grade")));
+  assert.ok(!its("screen.question.conclude-all-the-same"));
+  // What is read for a project that stands on another reading since says nothing of what it concluded on.
+  assert.ok(!theirs("Another")("screen.question.nothing-for-it"));
 });
 
 const CONCLUDED = {

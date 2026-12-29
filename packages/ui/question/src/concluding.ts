@@ -91,7 +91,12 @@ function chosenShown(view: QuestionView, question: Question, version: Naming<Ver
       const says = supportShown(here, (leg) => legNamed(cited, leg, question.question));
       if (says === null) return null;
       const isTeams = view.address.within !== null && here === read;
-      return together(says, isTeams ? layout("small", said("screen.question.for-it-as-team")) : null);
+      return together(
+        says,
+        // Not where the act is refused for a hunch.
+        held.length === 0 ? layout("small", said("screen.question.conclude-all-the-same")) : null,
+        isTeams ? layout("small", said("screen.question.for-it-as-team")) : null,
+      );
     }),
   );
 }
