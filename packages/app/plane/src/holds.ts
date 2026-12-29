@@ -31,6 +31,7 @@ import { entriesExpungedUnderHold } from "@civicsmith/slice-import-arrivals";
 import { appliedExpungedUnderHold } from "@civicsmith/slice-import-lens";
 import type { CaseReader, RemovedUnderHold, RemovedUnderHoldSource } from "@civicsmith/slice-litigation-holds";
 import { wordsExpungedUnderHold } from "@civicsmith/slice-looks";
+import { type PlanReplies, proposalsExpungedUnderHold } from "@civicsmith/slice-plan-replies";
 import { type Plans, plansExpungedUnderHold } from "@civicsmith/slice-plans";
 import { journalExpungedUnderHold } from "@civicsmith/slice-project-journal";
 import { projectsExpungedUnderHold } from "@civicsmith/slice-project-stances";
@@ -223,6 +224,7 @@ export type HoldFeedsGiven = {
   readonly filings: Filings;
   readonly packets: CounselPackets;
   readonly plans: Plans;
+  readonly planReplies: PlanReplies;
   readonly assistant: Assistant;
 };
 
@@ -289,5 +291,6 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "slice/filings": (after, most) => filingsExpungedUnderHold(given.filings, after, most),
   "slice/counsel-packets": (after, most) => packetsExpungedUnderHold(given.packets, after, most),
   "slice/plans": (after, most) => plansExpungedUnderHold(given.plans, after, most),
+  "slice/plan-replies": (after, most) => proposalsExpungedUnderHold(given.planReplies, after, most),
   "slice/assistant": (after, most) => assistantExpungedUnderHold(given.assistant, after, most),
 });

@@ -104,6 +104,7 @@
     "@civicsmith/slice-network": "workspace:*",
     "@civicsmith/slice-norm-answers": "workspace:*",
     "@civicsmith/slice-operations": "workspace:*",
+    "@civicsmith/slice-plan-replies": "workspace:*",
     "@civicsmith/slice-plans": "workspace:*",
     "@civicsmith/slice-project-journal": "workspace:*",
     "@civicsmith/slice-project-stances": "workspace:*",

@@ -25,6 +25,8 @@ import { actionOfFiling, FILINGS_WORK, type Filings, textsOfAction } from "@civi
 import { FOLLOW_WORK } from "@civicsmith/slice-following";
 import { GUIDE_WORK_KINDS } from "@civicsmith/slice-guides";
 import { type Inquiries, type InstanceNamer, projectsDrawing, questionOf } from "@civicsmith/slice-inquiry";
+import { PLAN_WORK } from "@civicsmith/slice-plan-replies";
+import { type Plans, planAt, planMarkable } from "@civicsmith/slice-plans";
 import { editionsOf, type Publication } from "@civicsmith/slice-publication";
 import { REGISTER_WORK } from "@civicsmith/slice-register-imports";
 import { STEP_WORK } from "@civicsmith/slice-steps";
@@ -66,22 +68,25 @@ type Reads = {
   readonly actions: HeldActions;
   readonly filings: Filings;
   readonly determinations: Determinations;
+  readonly plans: Plans;
 };
 /** A thing a request names, by what it is to be looked up as. */
 type Thing = { readonly is: keyof typeof SEES; readonly id: string };
 type Over = AskedOver | "hidden" | null;
 type Row<Q> = {
-  readonly says: AskedSays;
+  readonly says: AskedSays | ((ask: Q) => AskedSays);
   /** What it names, what it is about first; none where it names nothing. */
   readonly names: (ask: Q) => readonly Thing[];
   /** Under what a thing with no page of its own is found, or what stands for one that names nothing. */
   readonly about?: { readonly kind: string };
+  /** The project of what it is about, where the request names none: told to a call that sees that project alone. */
+  readonly within?: (reads: Reads, ctx: CallContext, ask: Q) => string | null;
   /** The title of what it is about, where the record gives it none. */
   readonly titled?: (reads: Reads, ctx: CallContext, ask: Q) => string | null;
   readonly words?: (ask: Q) => string;
   /** Whether it stays with whoever asked, whatever it concerns: a search of the public registers, and what rests on a
-   *  setting of their own. */
-  readonly alone?: true;
+   *  setting of their own; and options for a plan that a recorded reply began. */
+  readonly alone?: true | ((ask: Q) => boolean);
   /** What it names besides, that only a look tells of. */
   readonly behind?: (reads: Reads, ctx: CallContext, ask: Q) => Promise<readonly Thing[]>;
   /** Whether a member may see what is judged where the row says whether it can still be done. */
@@ -125,6 +130,7 @@ const SEES = {
   /** Every member may read any, so none is asked of for one who isn't calling, for whom no op answers. */
   script: async ({ ops }: Reads, ctx: CallContext, script: string) =>
     ctx.away || (await told(ops, ctx, readScript, { script, version: null })).ok,
+  plan: ({ plans }: Reads, ctx: CallContext, id: string) => planAt(plans, ctx, id).ok,
   /** Judged where the row says whether it can still be done, which tells both in one answer. */
   judged: () => true,
 } as const satisfies Record<string, (reads: Reads, ctx: CallContext, id: string) => boolean | Promise<boolean>>;
@@ -324,6 +330,26 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
     about: { kind: "register" },
     words: (ask) => (ask.want === "search" ? ask.words : ""),
   }),
+  row(PLAN_WORK, {
+    // One that a recorded reply began was pressed by nobody.
+    says: ({ reply }) => (reply === null ? "plan_options" : "plan_options_reply"),
+    alone: ({ reply }) => reply !== null,
+    names: ({ plan, reply }) => [as("plan")(plan), ...maybe("action", reply?.action)],
+    about: { kind: "plan" },
+    within: ({ plans }, ctx, { plan }) => {
+      const at = planAt(plans, ctx, plan);
+      return at.ok ? at.value.project : null;
+    },
+    titled: ({ plans }, ctx, { plan }) => {
+      const title = planMarkable(plans).titled(ctx, plan as Id<string>);
+      return title.ok ? title.value : null;
+    },
+    over: ({ plans }, ctx, { plan }) => {
+      const at = planAt(plans, ctx, plan);
+      if (!at.ok) return "hidden";
+      return at.value.state === "closed" ? "plan_closed" : null;
+    },
+  }),
 ]);
 
 /** The kinds that a run is started for directly, and no member asks for by an act of its package. */
@@ -383,10 +409,16 @@ function namedBy(reads: Reads, ctx: CallContext, { kind, ask, subject }: AskedNo
 /** The projects a request concerns: those it names; else the one whose work it is about; else those that draw on a question
  *  it names, and those that a question or a document it names is limited to. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-function projectsOf(reads: Reads, ctx: CallContext, things: readonly Thing[]): readonly Id<string>[] {
+function projectsOf(
+  reads: Reads,
+  ctx: CallContext,
+  things: readonly Thing[],
+  within: string | null,
+): readonly Id<string>[] {
   const { actions, filings, determinations, inquiries, record } = reads;
   const named = things.flatMap(({ is, id }) => (is === "project" ? [id as Id<string>] : []));
   if (named.length > 0) return [...new Set(named)];
+  if (within !== null) return [within as Id<string>];
   const whose = things.flatMap(({ is, id }): readonly Id<string>[] => {
     if (is === "determination") {
       const seen = determinationSight(determinations, ctx, id);
@@ -434,18 +466,21 @@ export const askedReader =
     const action = things.flatMap(({ is, id }) =>
       is === "text" ? [actionOfFiling(filings, id as Id<string>)] : [],
     )[0];
-    const project = things.find(({ is }) => is === "project")?.id ?? null;
+    const within = row.within?.(reads, ctx, ask) ?? null;
+    const project =
+      things.find(({ is }) => is === "project")?.id ?? (within !== null && seesProject(ctx, within) ? within : null);
     const [first = null] = things;
     const of = await subjectOf();
     if (of === null) return null;
     const over = (await row.over?.(reads, ctx, ask, subject)) ?? null;
     if (over === "hidden") return null;
-    const besides = row.alone ? [] : ((await row.behind?.(reads, ctx, ask)) ?? []);
+    const isAlone = typeof row.alone === "function" ? row.alone(ask) : row.alone === true;
+    const besides = isAlone ? [] : ((await row.behind?.(reads, ctx, ask)) ?? []);
     // Last, once nothing more is waited for but another package's look at a script.
     for (const { is, id } of things) if (!(await SEES[is](reads, ctx, id))) return null;
     const words = row.words?.(ask) ?? "";
     return {
-      says: row.says,
+      says: typeof row.says === "function" ? row.says(ask) : row.says,
       subject: of,
       case:
         project !== null
@@ -459,7 +494,7 @@ export const askedReader =
         const documents = things.flatMap((one) => behind(reads, ctx, one));
         return [...things.map(({ id }) => id), ...documents, ...(action == null ? [] : [action])];
       },
-      sharedWith: row.alone ? "asker" : projectsOf(reads, ctx, [...things, ...besides]),
+      sharedWith: isAlone ? "asker" : projectsOf(reads, ctx, [...things, ...besides], within),
       over: project !== null && activeProject(project as Id<string>) === false ? "project_closed" : over,
     };
 

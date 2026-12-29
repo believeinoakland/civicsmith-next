@@ -184,7 +184,7 @@ export const runOf = async (
   { request, handedBy }: Held,
   says: C.AskedSays,
 ): Promise<C.AskedRun | null> =>
-  handedBy.includes(ctx.caller) || says === "plan_options" ? await state.given.run(ctx, request) : null;
+  handedBy.includes(ctx.caller) || says === "plan_options_reply" ? await state.given.run(ctx, request) : null;
 
 // ---- taking one, letting it go, passing it on ----
 

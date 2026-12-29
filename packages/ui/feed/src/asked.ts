@@ -39,6 +39,7 @@ export const ASKED_SAYS = [
   "script",
   "registers",
   "plan_options",
+  "plan_options_reply",
 ] as const satisfies readonly C.AskedSays[];
 export const ASKED_OVER = [
   "question_divided",
@@ -46,6 +47,7 @@ export const ASKED_OVER = [
   "action_closed",
   "text_sent",
   "draft_closed",
+  "plan_closed",
   "sides_changed",
   "file_waits",
 ] as const satisfies readonly C.AskedOver[];
