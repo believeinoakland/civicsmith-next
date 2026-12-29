@@ -21,6 +21,7 @@ import { readObservation } from "@civicsmith/slice-content";
 import { extractOf } from "@civicsmith/slice-registers";
 import type { CopyMaterial } from "@civicsmith/slice-review-copies";
 import { type Making, type Stated, thingKey } from "./making.ts";
+import { addressGiven, withoutLink } from "./quoted.ts";
 import {
   AUTHOR_UNTOLD,
   authorSupplied,
@@ -76,7 +77,7 @@ async function materialStated(
   if (travels === null) return null;
   making.travelling.set(one.material, travels);
   // Of one that travels as its fingerprint, or by its passages, no file of its own goes along.
-  const isCarried = travels.as !== "fingerprint" && travels.as !== "passages_only";
+  const isCarried = travels.as !== "fingerprint" && travels.as !== "private_list" && travels.as !== "passages_only";
   const isInArchive = travels.as === "whole" && travels.container !== null;
   making.files.push(
     ...one.files.filter(({ is }) => is === "attestation" || (isCarried && (is !== "container" || isInArchive))),
@@ -108,6 +109,9 @@ async function travelsStated(
   unfree: UnfreeTexts,
 ): Promise<Travels | null> {
   const { travels, material: document } = one;
+  // Before the passages of a standard that it may hold: nothing of it is quoted.
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  if (travels.as === "private_list") return { as: "private_list" };
   const cited = making.standards.get(document) ?? (await unfree.heldTo(one));
   // Where nobody can tell what stands in a file, a member opens it first, whatever finding rests on it.
   const toOpen = cited === null ? unfree.toOpen(one) : [];
@@ -170,6 +174,8 @@ async function uncitedStated(
         return isRelied && travels.passes ? wantsOr({ want: "copy", document }) : { as: "fingerprint" };
       }
       return wantsOr({ want: "other_material", document, why: travels.why });
+    case "private_list":
+      return { as: "private_list" };
     case "register_extract":
       return extractsStated(making, one);
     case "held":
@@ -307,8 +313,8 @@ async function documentStated(
   const taking = { who: { member: making.creditOf(receipt.by) }, at: receipt.at };
   const giver = "named" in source ? { named: source.named } : { withheld: true as const, reason: NOT_NAMED };
   const isUnheld = rests === "no_source";
-  const origin = withheld || !isUnheld ? null : held.address;
-  making.held.set(one.material, { own: one.own, address: held.addressCut ? null : origin, entered: held.entered });
+  const address = withheld || !isUnheld ? null : held.address;
+  making.held.set(one.material, { own: one.own, address: held.addressCut ? null : address, entered: held.entered });
   const custody = !isUnheld
     ? [{ who: giver, did: GAVE, ...(withheld ? { day: null } : { at: null }) }, on({ ...taking, did: TOOK_IN })]
     : hopsStated(making, receipt);
@@ -334,7 +340,7 @@ async function documentStated(
           ? { ...undetermined, day: dayOf(authority.at) }
           : { ...undetermined, asOf: making.moment(authority.at) },
     source,
-    origin,
+    origin: address === null ? null : addressGiven(one, address),
     // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
     ...(withheld ? {} : { cutFromServed: confirmed.cutFromServed }),
     // A copy of the archive file that a document was cut from is attested, and is no copy of the document's own.
@@ -404,9 +410,11 @@ async function namedStated(making: Making, one: Stated, receipt: Receipt) {
   const { where } = name;
   if ("address" in where) return { named: name.value, basis: "already_public", citation: where.address } as const;
   const cited = await call(making.state.given.ops, making.ctx, heldDocument, { document: where.document });
-  return cited.ok && cited.value.address !== null
-    ? ({ named: name.value, basis: "already_public", citation: cited.value.address } as const)
-    : null;
+  if (!cited.ok || cited.value.address === null) return null;
+  const { address } = cited.value;
+  const its = making.stated(where.document);
+  const citation = its === null ? withoutLink(address) : addressGiven(its, address);
+  return { named: name.value, basis: "already_public", citation } as const;
 }
 
 /** An unnamed source of a document: withheld, how they know, what shows it genuine, and their receipts. */

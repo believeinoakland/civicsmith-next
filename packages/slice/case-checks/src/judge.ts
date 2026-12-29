@@ -104,6 +104,7 @@ const GOES_BY: Readonly<Record<DocumentCheck, readonly EvidencePart[]>> = {
   original_carried: RESTS,
   original_fingerprint_told: ["materials", "calculations"],
   cover_unexplained: ["materials"],
+  private_list_told: [...RESTS, ...ENDS, "timeline", "contradictions"],
   extract_differs: ["chain", "materials"],
   standard_text_carried: ["chain", "materials"],
   standard_passage_unrelied: [...CHAIN, "materials", "contradictions"],

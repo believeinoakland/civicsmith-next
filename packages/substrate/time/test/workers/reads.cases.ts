@@ -23,6 +23,7 @@ import {
   holdEvent,
   markDatedFactsStale,
   mergeEvents,
+  ownDaysOf,
   readEvent,
   recordDatedFacts,
   registerTimelineSource,
@@ -192,6 +193,52 @@ export const Cases = casesObject({
     await datedFact(w, undated, "2026-11-15", "issued");
     assert.equal(order()(said(undated, "2026-11-05"), issued), "later");
   },
+
+  // canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "a document's own day is the one day that all its dates of its making name, and none where the call may not see it":
+    async (s) => {
+      const w = await world(s);
+      const edtf = (value: string) => ({ value, precision: "edtf", zone: "America/Los_Angeles" });
+      const evening = { value: "2026-11-04T19:30", precision: "minute", zone: "America/Los_Angeles" };
+      const rows: [readonly (readonly [unknown, string])[], string | null][] = [
+        [[], null],
+        [[["2026-11-04", "issued"]], "2026-11-04"],
+        [
+          [
+            ["2026-11-04", "adopted"],
+            [evening, "issued"],
+            ["2026-07-01", "effective"],
+          ],
+          "2026-11-04",
+        ],
+        [
+          [
+            ["2026-11-04", "adopted"],
+            ["2026-11-05", "published"],
+          ],
+          null,
+        ],
+        [[[edtf("2026-11"), "issued"]], null],
+        [[[edtf("2026-11-04~"), "issued"]], null],
+        [[["2026-07-01", "effective"]], null],
+      ];
+      const documents: DocumentDated["document"][] = [];
+      for (const [dates] of rows) {
+        const doc = document(w);
+        for (const [date, kind] of dates) await datedFact(w, doc, date, kind);
+        documents.push(doc as DocumentDated["document"]);
+      }
+      const expected = rows.map(([, day]) => day);
+      assert.deepEqual(ownDaysOf(w.time, w.ctx.bo, documents), expected);
+      const [reread, hidden] = [document(w), document(w, true)] as DocumentDated["document"][];
+      assert.ok(reread !== undefined && hidden !== undefined);
+      const { id } = await datedFact(w, reread, "2026-11-04", "issued");
+      await wrote(w, markDatedFactsStale, { document: reread, facts: [id] });
+      await datedFact(w, hidden, "2026-11-20", "issued");
+      assert.deepEqual(ownDaysOf(w.time, w.ctx.bo, [reread, hidden]), [null, null]);
+      assert.deepEqual(ownDaysOf(w.time, w.ctx.ann, [hidden]), ["2026-11-20"]);
+    },
 
   // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
   // canon:p80hn5 — A fact from a public document follows that document's visibility

@@ -157,7 +157,7 @@ const editions = (all: readonly { readonly edition: number }[]): View =>
  *  look at first. None of it holds anything back. */
 // canon:39yen6 — The docket says that a response was withdrawn before it was listed, with the day, without name or text
 // canon:eft97f — A response whose sender nobody recorded may be published, and the owner is told first that a withdrawal couldn't be seen
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 function toldOf(view: DocketView, { told: its }: Prepared): readonly View[] {
   const { copy, contacts } = its;
   const says: readonly (View | null)[] = [

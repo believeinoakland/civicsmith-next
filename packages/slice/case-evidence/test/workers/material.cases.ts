@@ -19,7 +19,7 @@ import { analysisOf } from "@civicsmith/world/substrate-analysis";
 import { draftOn, findingsOf } from "@civicsmith/world-drafts";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import * as C from "../../contract.ts";
-import { account, finding, lapsed, lookedBefore, lookThrough, on, pinned, reachOf } from "./support.ts";
+import { account, asSignedIn, finding, lapsed, lookedBefore, lookThrough, on, pinned, reachOf } from "./support.ts";
 import { evidenceOf, world } from "./world.ts";
 
 type Told = Extract<C.MaterialHere, { readonly own: Sha256Hex }>;
@@ -51,6 +51,7 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const { document } = await capture(w, "https://port.example/minutes", HOME);
+      asSignedIn(state, document);
       const seen = await account(w, "bo", "The clerk read the lease aloud.");
       const draft = await draftOn(w, [{ question: await finding(w, [document, seen]) }]);
 
@@ -82,16 +83,17 @@ export const Cases = casesObject({
       assert.equal(await bytesOf(w, file, { offset: -1, length: 1 }), "range_malformed");
     },
 
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   // canon:343836 — A write over a stale base is never silently applied
   "a member looks through a document as it was shown, and marks what was not found": async (state, env) => {
     const w = world(state, env);
     const { document } = await capture(w, "https://port.example/minutes", `${HOME}\n\nShe lives by the lake.`);
+    asSignedIn(state, document);
     const draft = await draftOn(w, [{ question: await finding(w, [document]) }]);
     const asked = { ...on(draft), document };
     const { shown, found, checked } = await w.done("bo", C.homeDetails, asked);
     assert.deepEqual([found.map(({ inTheCase }) => inTheCase.as), checked], [["covered"], null]);
-    const given = { ...asked, shown, notPersonal: [], marked: [] };
+    const given = { ...asked, shown, notPersonal: [], marked: [], lists: false, publicAt: null };
     const wrong = { ...given, notPersonal: ["nothing found"] };
     assert.equal(await w.refused("bo", C.checkHomeDetails, wrong), "detail_unknown");
     const place = { at: "extent", extent: paragraph(1) } as const;
@@ -108,7 +110,7 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", C.homeDetails, asked), "not_in_the_case");
   },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   "an area covers one number that was found without a place, and one marked for an address none": async (
     state,
     env,
@@ -136,13 +138,13 @@ export const Cases = casesObject({
       // Then each has an area; but a web page has no areas, so no copy is made.
       [[home, ann, bo], "detail_unknown"],
     ] as const) {
-      const given = { ...asked, shown, notPersonal: [], marked } as never;
+      const given = { ...asked, shown, notPersonal: [], marked, lists: false, publicAt: null } as never;
       assert.equal(await w.refused("ann", C.checkHomeDetails, given), code);
     }
   },
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   "a look from before each number asked for an area of its own counts no more where an area was marked or a PDF's words covered, and any other does":
     async (state, env) => {
       const w = world(state, env);
@@ -151,6 +153,7 @@ export const Cases = casesObject({
         (await capture(w, "https://port.example/two", `${HOME}\n\nShe lives by the lake.`)).document,
         (await capture(w, "https://port.example/three", `${HOME}\n\nShe lives by the hill.`)).document,
       ];
+      asSignedIn(state, marked, paged, plain);
       const draft = await draftOn(w, [{ question: await finding(w, [marked, paged, plain]) }]);
       for (const document of [marked, paged, plain]) await lookThrough(w, draft, document, "none");
       const { pins } = await pinned(w, draft);
@@ -162,6 +165,40 @@ export const Cases = casesObject({
         [await travels(marked), await travels(paged), await travels(plain)],
         ["unchecked", "unchecked", "covered_copy"],
       );
+    },
+
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+  "what was public goes as it is and nobody is asked; of any other a member says whether it lists private persons, or where anybody can get it":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document } = await capture(w, "https://port.example/minutes", HOME);
+      const draft = await draftOn(w, [{ question: await finding(w, [document]) }]);
+      const travels = async () => (await told(w, draft, document)).travels.as;
+      const { pins } = await pinned(w, draft);
+      assert.equal(await travels(), "whole");
+      asSignedIn(state, document);
+      assert.deepEqual([await travels(), await lapsed(w, draft, pins)], ["unchecked", ["cover_changed"]]);
+      const asked = { ...on(draft), document };
+      const look = async (lists: boolean | null, publicAt: C.WhereToGet | null) => {
+        const { shown } = await w.done("bo", C.homeDetails, asked);
+        return { ...asked, shown, notPersonal: [], marked: [], lists, publicAt };
+      };
+      assert.equal(await w.refused("bo", C.checkHomeDetails, await look(null, null)), "lists_unsaid");
+      assert.equal(
+        await w.refused("bo", C.checkHomeDetails, await look(null, { address: "a friend" })),
+        "address_malformed",
+      );
+      assert.equal(await w.refused("bo", C.checkHomeDetails, await look(null, { office: " " })), "arguments_malformed");
+      await w.done("bo", C.checkHomeDetails, await look(true, null));
+      const kept = await told(w, draft, document);
+      assert.deepEqual([kept.travels.as, kept.sealed, kept.text, kept.files], ["private_list", true, null, []]);
+      for (const where of [{ address: "https://city.example/minutes" }, { office: "The city clerk" }]) {
+        const { publicBy, found } = await w.done("bo", C.checkHomeDetails, await look(null, where));
+        assert.deepEqual([publicBy, found[0]?.inTheCase.as], [{ by: "member", where }, "public"]);
+        const { travels: how, covers } = await told(w, draft, document);
+        assert.deepEqual([how.as, covers.publicBy], ["whole", { by: "bo", where }]);
+      }
     },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing

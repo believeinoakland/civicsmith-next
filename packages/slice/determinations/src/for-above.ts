@@ -1,18 +1,19 @@
 // What the packages above are answered of a finding, a figure and a breach. Each names a record or a pin of theirs, and
 // what applies no sight is shown to nobody by this package.
-import type { Id } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
+import type { ActAndNorm } from "@civicsmith/slice-norm-answers";
 import type * as C from "../contract.ts";
 import { determinationSeen, eyesOn, wholeEyes } from "./eyes.ts";
 import { figureNow as figureOf, figurePin } from "./figures.ts";
 import { findingNow, judgeFinding as judge } from "./findings.ts";
-import { determinationKept, latestLook, restsAt, supersededBy } from "./kept.ts";
+import { type DeterminationKept, determinationKept, latestLook, restsAt, supersededBy } from "./kept.ts";
 import { heldShown, markOf } from "./reading.ts";
-import { eventNow, isOurs, officeNow } from "./spelling.ts";
+import { eventNow, isOurs, normAsked, normKey, officeNow } from "./spelling.ts";
 import { breachStandsOf, standingShown } from "./standing.ts";
 import { State } from "./state.ts";
-import { DETERMINATION, RESTS } from "./tables.ts";
-import { accept, refuse } from "./values.ts";
+import { DETERMINATION, JUDGED, RESTS } from "./tables.ts";
+import { accept, orNullText, refuse } from "./values.ts";
 
 export const judgeFinding: typeof C.judgeFinding = async (handle, ctx, project, asked) => {
   const judged = await judge(State.of(handle), ctx, project, asked);
@@ -59,6 +60,10 @@ export const determinationsHeld: typeof C.determinationsHeld = (handle, ctx, ids
 export const isPending = (state: State, determination: string): boolean =>
   restsAt(state, latestLook(state, determination).act).some(({ arm }) => arm === "held");
 
+/** How one stands to the whole record; `null` for one that is pending, which is never worked out here. */
+const standingNow = (state: State, kept: DeterminationKept): C.Standing | null =>
+  isPending(state, kept.determination) ? null : standingShown(wholeEyes(state, kept.project).showing(), kept);
+
 export const determinationsOnFindings: typeof C.determinationsOnFindings = (handle, project, findings, within) => {
   const state = State.of(handle).during(within);
   const found = new Set<string>();
@@ -75,8 +80,8 @@ export const determinationsOnFindings: typeof C.determinationsOnFindings = (hand
     if (!rests.some((one) => isOurs(one) && asked.has(one.finding))) return [];
     const { determination } = kept;
     const [event, office] = [eventNow(state, kept.event), officeNow(state, kept.office)];
-    if (isPending(state, id)) return [{ determination, event, office, standing: null, mark: null }];
-    const standing = standingShown(wholeEyes(state, kept.project).showing(), kept);
+    const standing = standingNow(state, kept);
+    if (standing === null) return [{ determination, event, office, standing, mark: null }];
     return [
       {
         ...{ determination, event, office, standing },
@@ -86,5 +91,35 @@ export const determinationsOnFindings: typeof C.determinationsOnFindings = (hand
         },
       },
     ];
+  });
+};
+
+/** The determinations made in a project against a norm, whose place none took, by the act and the norm that each names as
+ *  they read today; in the order they were made. */
+function byAct(state: State, project: string, norm: string): ReadonlyMap<string, readonly string[]> {
+  const found = new Map<string, string[]>();
+  for (const row of state.rows(
+    sql`SELECT d.determination, d.event, d.office, j.portion FROM ${JUDGED} j JOIN ${DETERMINATION} d ON d.determination = j.determination WHERE j.norm = ${norm} AND d.project = ${project} AND NOT EXISTS (SELECT 1 FROM ${DETERMINATION} s WHERE s.supersedes = d.determination) ORDER BY d.n`,
+  )) {
+    const its = actKey(state, String(row.event), String(row.office), normKey(norm, orNullText(row.portion)));
+    found.set(its, [...(found.get(its) ?? []), String(row.determination)]);
+  }
+  return found;
+}
+const actKey = (state: State, event: string, office: string, norm: string): string =>
+  canonicalJson([eventNow(state, event), officeNow(state, office), norm]);
+// canon:xq8p37 — A finding may rest on the uneven use of a policy alone
+export const determinationsOfActs: typeof C.determinationsOfActs = (handle, of, within) => {
+  const state = State.of(handle).during(within);
+  // Many acts are asked of one norm at once, so what names it is read once.
+  const held = new Map<string, ReturnType<typeof byAct>>();
+  return of.map(({ project, event, office, norm, portion }: ActAndNorm) => {
+    const under = canonicalJson([project, norm]);
+    const all = held.get(under) ?? byAct(state, project, norm);
+    held.set(under, all);
+    return (all.get(actKey(state, event, office, normAsked(norm, portion))) ?? []).flatMap((id) => {
+      const kept = determinationKept(state, id);
+      return kept === null ? [] : [{ determination: kept.determination, standing: standingNow(state, kept) }];
+    });
   });
 };

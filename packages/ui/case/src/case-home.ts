@@ -103,7 +103,7 @@ export function lookThrough(view: CaseView, document: string, from: Looking["fro
 }
 
 /** What was found, for the member to say which of it is no person's: all of it is covered until they do. */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 function found(shown: Shown, name: string, may: boolean): View {
   const all = shown.found;
@@ -298,12 +298,22 @@ function copySaid({ copy, cannot }: Shown): View | null {
   );
 }
 
+type Where = Extract<NonNullable<Shown["publicBy"]>, { readonly by: "member" }>["where"];
+const gotAt = (where: Where): string => ("address" in where ? where.address : where.office);
+/** Where anybody can get a document, by what was typed: an address goes before an office. */
+function whereOf(address: string, office: string): Where | null {
+  if (address.trim() !== "") return { address: address.trim() };
+  return office.trim() === "" ? null : { office: office.trim() };
+}
+
 function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
   const { marks, marking } = marksOf(view, looking, shown);
   // What is ticked is of this document as it was shown: another's, or what somebody else said since, begins anew.
   const of = `${formOf(view, `home-${looking.document}`)}-found-${shown.shown}`;
   const may = isIn(view) && contributes(view);
-  const { checked: before, unread, unheaded, readsStreets, notLookedThrough } = shown;
+  const { checked: before, unread, unheaded, readsStreets, notLookedThrough, publicBy, lists } = shown;
+  const isAsked = publicBy?.by !== "record";
+  const given = { address: "", office: "", ...(publicBy?.by === "member" ? publicBy.where : {}) };
   const { over } = looking;
   return form(
     over === null || over === shown.shown
@@ -321,7 +331,14 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
         ? said("screen.case.home-unchecked")
         : sentences(said("screen.case.home-checked"), byAndWhen(before.by, before.at)),
     ),
-    layout("note", said("screen.case.home-say")),
+    publicBy === null
+      ? layout("note", said("screen.case.home-say"))
+      : layout(
+          "note",
+          publicBy.by === "record"
+            ? said("screen.case.home-public")
+            : line(said("screen.case.home-public-said"), called(gotAt(publicBy.where))),
+        ),
     notLookedThrough === null
       ? null
       : layout("note", said("screen.case.home-not-looked"), space, said(codeWord("redaction", notLookedThrough))),
@@ -366,6 +383,40 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
         ),
     copySaid(shown),
     may && notLookedThrough === null ? missed(view, looking, shown) : null,
+    may && isAsked
+      ? layout(
+          "stack",
+          layout("note", said("screen.case.home-not-public")),
+          field({
+            name: `${of}-public-at`,
+            label: "screen.case.home-public-at",
+            help: "screen.case.home-public-at-help",
+            takes: "line",
+            starts: given.address,
+          }),
+          field({
+            name: `${of}-public-office`,
+            label: "screen.case.home-public-office",
+            help: "screen.case.home-public-office-help",
+            takes: "line",
+            starts: given.office,
+          }),
+          // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+          field({
+            name: `${of}-lists`,
+            label: "screen.case.home-lists",
+            help: "screen.case.home-lists-help",
+            takes: {
+              one: [
+                { value: "yes", words: said("screen.case.home-lists-yes") },
+                { value: "no", words: said("screen.case.home-lists-no") },
+              ],
+            },
+            choices: "plain",
+            ...(lists === null ? {} : { starts: lists ? "yes" : "no" }),
+          }),
+        )
+      : null,
     may
       ? layout(
           "acts",
@@ -373,12 +424,14 @@ function lookedAt(view: CaseView, looking: Looking, shown: Shown): View {
             tone: "primary",
             key: looking.document,
             reason: "none",
-            args: ({ ticked }) =>
+            args: ({ ticked, typed, chosen }) =>
               ({
                 ...{ project: projectOf(view.address), draft: draftOf(view.address) ?? "" },
                 ...{ document: looking.document, shown: looking.over ?? shown.shown },
                 notPersonal: notLookedThrough === null ? ticked(of) : [],
                 marked: marks,
+                publicAt: isAsked ? whereOf(typed(`${of}-public-at`), typed(`${of}-public-office`)) : null,
+                lists: isAsked ? ({ yes: true, no: false }[chosen(`${of}-lists`) ?? ""] ?? null) : null,
               }) as unknown as Taken<"checkHomeDetails">,
             ...told(view, OPS.checkHomeDetails),
             then: () => view.remember({ looking: null, ...formDone(view, `home-${looking.document}`) }),

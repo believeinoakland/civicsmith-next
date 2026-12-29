@@ -215,14 +215,20 @@ export const Cases = casesObject({
     },
 
   // canon:0pq0q9 — The check covers every place a case names someone
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   "a person the case names without a basis is told to its owners by name, and so is where it tells what a copy covers":
     async (state, env) => {
       const w = world(state, env);
       await w.done("ann", createEntity, { kind: "person", label: "Dana Ruiz", aliases: [] });
       const text = `${MINUTES}\n\nMr. Ruiz, 123 Elm Street, Oakland, CA 94607, spoke against it.`;
-      const { document } = await capture(w, "https://port.example.gov/minutes", text);
-      const question = await finding(w, [{ document, place: paragraph(0) }]);
+      const { document } = await bring(w, text);
+      // The same address in a page that anybody could open is told by that page, which stays as it is.
+      const notice = "Meetings are held at 123 Elm Street, Oakland, CA 94607.";
+      const { document: page } = await capture(w, "https://port.example.gov/notice", notice);
+      const question = await finding(w, [
+        { document, place: paragraph(0) },
+        { document: page, place: paragraph(0) },
+      ]);
       const draft = await drafted(w, [question], [document], { covers: true });
       const says = { ...worded(question), title: "Dana Ruiz of 123 Elm Street, Oakland, CA 94607, and the lease" };
       const found = async (words: Readonly<Record<string, unknown>>) =>
@@ -513,10 +519,10 @@ export const Cases = casesObject({
   "what can't be stated, asked or read is a fault or a want of the case at both looks, and nothing is judged of a part left empty":
     async (state, env) => {
       const w = world(state, env);
-      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const { document } = await capture(w, "https://port.example.gov/minutes?sig=1", MINUTES);
       const question = await finding(w, [{ document, place: paragraph(0) }]);
       const now = async (of: C.CaseComposed | C.CaseKept) => C.judgeCaseNow(checksOf(w), await w.as("ann"), of, null);
-      // Nobody has looked through the document, so the case has no text.
+      // Nobody has looked through the document, which isn't known to have been public, so the case has no text.
       const unlooked = await composed(w, await drafted(w, [question], []), {}, "ann", worded(question));
       const first = await judged(w, unlooked);
       assert.deepEqual([unlooked.text, codes(first)], [null, ["no_relied_on_finding"]]);

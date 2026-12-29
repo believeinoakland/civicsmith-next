@@ -744,6 +744,7 @@ import {
   bindingsFollowExpunged,
   NORM_BINDING_PACKAGE,
   NORMS_WORK_KIND,
+  type PartsReader,
   registerCommitmentsReader,
   startNormBinding,
 } from "@civicsmith/substrate-norm-binding";
@@ -781,8 +782,10 @@ import {
   startOfficeActs,
 } from "@civicsmith/substrate-office-acts";
 import {
+  type LinesConcerning,
   lineKinds,
   lineReader,
+  linesConcerning,
   linesOutside,
   linesResting,
   ORGANISATIONS_PACKAGE,
@@ -829,6 +832,7 @@ import {
   registerHypothesisTest as eventsHypotheses,
   eventsOutside,
   eventsResting,
+  ownDaysOf,
   registerTimelineSource,
   startTime,
   TIME_PACKAGE,
@@ -1607,6 +1611,36 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(normsFollowExpunged(norms, normsHolds.scheduler));
+  /** The lines by which a body, or any that is one with it, is part of others, each with the own day of the document it was
+   *  read in. */
+  const partsOf: PartsReader = (ctx, body) => {
+    const pages = officesReadAlike(organisations, body).flatMap((office) => {
+      const each: LinesConcerning[] = [];
+      let after: string | null = null;
+      do {
+        const page: LinesConcerning = kept(
+          linesConcerning(organisations, ctx, office, ["part_of"], "from", after, 1000),
+        );
+        each.push(page);
+        after = page.more ? (page.lines.at(-1)?.id ?? null) : null;
+      } while (after !== null);
+      return each;
+    });
+    const lines = pages.flatMap((page) => page.lines);
+    const read = lines.flatMap(({ id, basis }) =>
+      "passage" in basis ? [{ id, document: basis.passage.document }] : [],
+    );
+    const days = ownDaysOf(
+      time,
+      ctx,
+      read.map(({ document }) => document),
+    );
+    const shownOn = new Map(read.map(({ id }, i) => [id, days[i] ?? null]));
+    return {
+      lines: lines.map(({ id, to, valid }) => ({ line: id, of: to.entity, valid, shownOn: shownOn.get(id) ?? null })),
+      removed: pages.flatMap((page) => page.removed),
+    };
+  };
   const bindingsHolds = holds(NORM_BINDING_PACKAGE);
   const bindings = kept(
     startNormBinding({
@@ -1617,6 +1651,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       norms,
       entities,
       time,
+      partsOf,
       readAs: (body) => officeReadAs(organisations, body),
     }),
   );
@@ -3189,6 +3224,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     /** What a passage of a letter sent is taken out by, and the context that sees the whole record. */
     withholding,
     whole: common.whole,
+    /** Whom the norms bind, by which a case walks up from an office through the reader given it here. */
+    bindings,
     counted: attemptCounter(credentials.root),
     strangers: new Strangers(clock),
     /** Called as each request and each firing begins. */

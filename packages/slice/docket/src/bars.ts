@@ -8,7 +8,7 @@ import { restsOf, withdrawalsWaiting } from "@civicsmith/intake-sources";
 import type { GradeLetter, Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld, readBundle, wholeRestriction } from "@civicsmith/kernel-record";
-import { type Carried, carry, soldTextAskable, soldTextLooked } from "@civicsmith/slice-renditions";
+import { type Carried, carry, soldTextAskable, soldTextLooked, wasPublic } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { publicOf } from "./beside.ts";
 import { type Held, holdsDocument, removedFrom, statedTo } from "./held.ts";
@@ -59,6 +59,7 @@ const COPY_BARS: { readonly [K in Carried["as"]]: (carried: Extract<Carried, { a
   cleaned_copy: () => null,
   covered_copy: () => null,
   waiting: () => "copy_being_made",
+  private_list: () => "private_list",
   unchecked: ({ is }) => (is === "photo" ? "photo_unchecked" : "home_not_looked_for"),
   cannot: (one) => (one.is === "archive" && one.passes ? "copy_being_made" : "copy_impossible"),
   register_extract: () => "copy_impossible",
@@ -240,16 +241,20 @@ export function documentBars(
   return bars;
 }
 
-/** What a document that the team adds prints of anyone's home, as far as that bars it. `covered` is taken for so of a
+/** What a document that the team adds prints of anyone's home, as far as that bars it, and that it lists private persons:
+ *  nothing of either where it was public. `covered` is taken for so of a
  *  redacted copy, and of a photo in whose copy something is covered; of anything else it says that something isn't. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export function printedBar(
   state: State,
   document: InformationId,
   printed: C.HomeDetailsPrinted | null,
   copies: Copies,
 ): C.PlacingBar | null {
+  if (wasPublic(state.given.renditions, document)) return null;
   if (printed === null) return "home_not_looked_for";
+  if (printed.is === "private_list") return "private_list";
   if (printed.is !== "covered") return printed.is === "none" ? null : "home_to_cover";
   const carried = copies.get(document);
   const covered =

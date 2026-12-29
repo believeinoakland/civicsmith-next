@@ -51,6 +51,7 @@ const ELSEWHERE = {
     "original_carried",
     "original_fingerprint_told",
     "cover_unexplained",
+    "private_list_told",
     "extract_differs",
     "standard_text_carried",
     "standard_passage_unrelied",

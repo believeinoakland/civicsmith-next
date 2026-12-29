@@ -2111,7 +2111,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.registers.names-help": { en: "One to a line. A row is wanted when it has any of them." },
   "screen.registers.never": { en: "What these registers never do" },
   "screen.registers.never-contacts": {
-    en: "Bringing a register in leaves out street addresses and telephone numbers. A member may keep one in their own notes, and it is never published.",
+    en: "Bringing a register in leaves out street addresses and telephone numbers. A member may keep one in their private notes, which are never published.",
   },
   "screen.registers.never-people": {
     en: "A watch is always of a named filer, license or docket, and never a search for a person.",
@@ -12087,6 +12087,31 @@ const INSIDE_SCREEN_WORDS = {
   "screen.case.home-say": {
     en: "A published case never shows where a person lives or their telephone number. All that was found is covered unless you say that it is nobody's. The search misses some, so open the document and look through it yourself before you save.",
   },
+  "screen.case.home-public": {
+    en: "Civicsmith got this document from a page that anybody can open without signing in, so the case carries it as it is. There is nothing you have to do. You can still mark a place to be covered.",
+  },
+  "screen.case.home-public-said": { en: "A member said that anybody can get it here, so it goes as it is:" },
+  "screen.case.home-not-public": {
+    en: "Nothing here shows that this document was public. If anybody can get it, say where, and the case carries it as it is, with all that it says of people. That can't be taken back.",
+  },
+  "screen.case.home-public-at": { en: "The web address where anybody can open it without signing in" },
+  "screen.case.home-public-at-help": {
+    en: "A link that was only sent to you doesn't count. One that stands on a public page does.",
+  },
+  "screen.case.home-public-office": { en: "Or the office that gives it to anybody who asks" },
+  "screen.case.home-public-office-help": {
+    en: "If you leave both empty, it counts as not public, and the next question needs an answer.",
+  },
+  "screen.case.home-lists": {
+    en: "Does it list private persons with their race, ethnicity, sex, age or the like?",
+  },
+  "screen.case.home-lists-help": {
+    en: "Leave this if you said where anybody can get it. Officials in their office aren't private persons.",
+  },
+  "screen.case.home-lists-yes": {
+    en: "Yes. The case may name it as support for a finding, and quotes nothing from it.",
+  },
+  "screen.case.home-lists-no": { en: "No" },
   "screen.case.home-unchecked": { en: "No member has looked through it yet as it stands." },
   "screen.case.home-checked": { en: "Last looked through" },
   "screen.case.home-none": { en: "Nothing was found. Look through it yourself all the same." },
@@ -12930,7 +12955,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.docket.pressure-part": { en: "These are of the page of the list above. Other pages may hold more." },
   "screen.docket.printed": { en: "What does the document show of anybody's home?" },
   "screen.docket.printed-help": {
-    en: "Look through the whole document first. No home address and no person's phone number may be published.",
+    en: "Look through the whole document first. No home address and no person's phone number may be published. If Civicsmith got it from a page that anybody can open without signing in, leave this open: it goes as it is.",
   },
   "screen.docket.private-needed": { en: "Say whether it names a private person." },
   "screen.docket.public": { en: "On the public docket" },

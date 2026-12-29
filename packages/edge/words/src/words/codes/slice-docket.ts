@@ -75,6 +75,8 @@ export const docket = vocabulary<Met>()({
   tells_home_details:
     "It gives a person's home address or phone number, so it can only be listed as received, without its text.",
   home_not_looked_for: "Nobody has checked this document for a person's home address or phone number.",
+  private_list:
+    "This document lists private persons with their race, sex, age or the like, and it isn't known to have been public, so it can't be published.",
   home_to_cover: "A person's home address or phone number in this document still has to be covered.",
   photo_unchecked: "Nobody has checked this photo for areas to cover.",
   copy_being_made: "The copy that will be published is still being made.",
@@ -145,12 +147,13 @@ export const docketHomeDetails = vocabulary<Codes<Docket.HomeDetails>>()({
 
 /** What a document that the team itself adds to a docket prints. A file cut from a redacted archive, in which nothing is
  *  left to cover, is one with none, and not one with parts covered. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const docketHomeDetailsPrinted = vocabulary<Codes<At<Docket.HomeDetailsPrinted, "is">>>()({
-  none: "Nobody's home address or personal phone number stands in it (an office's is fine). Choose this too for a file taken from a redacted archive, if none is left in it.",
+  none: "Nobody's home address or personal phone number stands in it (an office's is fine), and it is no list of private persons by race, sex, age or the like. Choose this too for a file taken from a redacted archive, if none is left in it.",
   covered:
     "It is itself a redacted copy, or a photo with areas marked, and every person's home address and phone number in it is covered.",
   to_cover: "A person's home address or phone number in it still has to be covered.",
+  private_list: "It lists private persons with their race, sex, age or the like, so it can't be published.",
 });
 
 export const docketPressureKind = vocabulary<Codes<Docket.PressureKind>>()({
