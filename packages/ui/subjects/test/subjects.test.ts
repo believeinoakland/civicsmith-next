@@ -1160,6 +1160,15 @@ test("a day that a body states and the team's own are neither of them said to be
   for (const key of ["obligations.overdue", "screen.due-date.force-beside", "screen.standard.end-untold"])
     assert.ok(doubted.keys.includes(key), key);
   assert.ok(!held.includes("screen.due-date.force-beside"));
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
+  for (const exact of [true, false]) {
+    const ended = { ...occurrence.derivation, sourceEnded: { lastDay: "2026-10-09", exact } };
+    const once = { ...occurrence, state: "discharged", derivation: ended };
+    const over = shown(duty, { ahead: yes({ ahead: { ...none, occurrences: [once] } }) });
+    const [says, not] = ["screen.subject.source-ended", "screen.subject.source-ended-latest"];
+    assert.ok(over.text.includes("2026-10-09") && over.keys.includes("obligations.discharged"));
+    assert.deepEqual([over.keys.includes(says), over.keys.includes(not)], [exact, !exact]);
+  }
   // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
   for (const part of [IMPLEMENTED.label, "page 9", "The City will do so by June."])
     assert.ok(text.includes(part), part);
@@ -1522,6 +1531,15 @@ test("a duty still to fall due has its day, and what beside it could not be read
     }),
   );
   assert.ok(next.text.includes("2027-03-15") && next.keys.includes("screen.subject.name-waiting"));
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
+  const sourceEnded = { lastDay: "2026-10-09", exact: true };
+  const come = { ...once, key: "OCC-0", due, state: "discharged", sourceEnded };
+  const over = matter(
+    registered,
+    {},
+    { orders: yes({ given: { obligations: [{ ...duty, occurrences: [come] }] }, more: {} }) },
+  );
+  assert.ok(over.text.includes("2026-10-09") && over.keys.includes("screen.subject.source-ended"));
   assert.ok(orders(UNREAD).keys.includes("screen.proceeding.ahead-unread"));
 });
 

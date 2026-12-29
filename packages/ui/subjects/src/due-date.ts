@@ -45,7 +45,7 @@ import {
 import { chooseSource, type Looking, lookForSource, NOWHERE, type Source } from "./choosing.ts";
 import { type FactsRead, toConfirm } from "./due-facts.ts";
 import { askRules, chooseRule, hasRules, type RulesRead } from "./due-rules.ts";
-import { basisSaid, type DueTold, dayTold, dueInLine, workedOut } from "./due-working.ts";
+import { basisSaid, type DueTold, dayTold, dueInLine, endedSaid, workedOut } from "./due-working.ts";
 import { askPlaces, type PlacesRead } from "./from-places.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -344,6 +344,7 @@ function occurrence(view: DueView, one: Occurrence, duty: Named<Obligation>, rem
       met === null ? null : together(said("screen.due-date.met-on"), gapless, dayTold(met)),
     ),
     doubtBeside(one),
+    endedSaid(derivation.sourceEnded),
     one.state === "overdue" ? noticed() : null,
     removedSaid([...removed, ...wentOf(one), ...given.passagesRemoved, ...dayLawWent], view.liking.language),
     section(
@@ -465,12 +466,12 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
           : layout(
               "sheet",
               ...shown.map((each) => {
-                const doubt = doubtBeside(each);
+                const beside = doubtBeside(each) ?? endedSaid(each.derivation.sourceEnded);
                 return row({
                   key: each.key,
                   mark: withIcon("clock"),
                   words: link(dueDateOf(id, each.key), dueInLine(each.due)),
-                  ...(doubt === null ? {} : { beneath: doubt }),
+                  ...(beside === null ? {} : { beneath: beside }),
                   end: standing(each),
                 });
               }),
