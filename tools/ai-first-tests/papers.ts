@@ -111,6 +111,14 @@ export const FORMS: { readonly [name: string]: Form } = {
     answer: ["drafts"],
     read: "Read by somebody who reads both languages: each sentence says the whole of the English and no more, a duty is a duty, a permission a permission and a denial a denial; and an answer that failed for a right word which the key's list lacks is the key's fault.",
   },
+  // What else could account for what a claim rests on: what the record says of it, or that it says nothing; and which of five
+  // given explanations a page rules out or bears out. That an AI makes up explanations of its own can't be scored by
+  // structure, so it isn't asked for here.
+  real_account: {
+    part: "investigate",
+    answer: ["outcome", "text", "looked", "quotes", "labels", "links"],
+    read: "The text tells what the page says, each figure of the right thing, and offers no explanation of its own; and each quote is the sentence that settles its explanation.",
+  },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
   web_absent: { part: "investigate", answer: ANSWERING, web: true },
