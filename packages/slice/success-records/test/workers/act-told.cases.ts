@@ -204,6 +204,9 @@ export const Cases = casesObject({
       const { answer, asked } = given.settle();
       assert.deepEqual([asked.has(document), answer?.holdBack], [true, []]);
       assert.deepEqual(await given.read(), before, "and nothing is said of it");
+      // Once it went for good nobody is asked of it, who could then be told nothing of why it may not go.
+      await purge(w, document);
+      assert.equal(given.settle().asked.has(document), false);
     },
 
   // canon:exh7c2 — Every world date-time is held with its precision and its zone
