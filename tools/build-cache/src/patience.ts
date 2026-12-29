@@ -17,6 +17,8 @@ export type Limits = {
 
 /** The longest pause before a lookup is made again; the first is a second. */
 const PAUSE_MS = 10_000;
+/** After this many passes in a row that it failed to keep it is given no more. */
+const KEEPS_LOST = 2;
 
 /** `say` is told once that lookups fail and are made again. */
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
@@ -31,9 +33,19 @@ export function patiently(
   let failing: number | null = null;
   let hasSaid = false;
   let gaveUp: string | null = null;
+  let lost = 0;
   return {
     name: store.name,
-    keep: (hash, body, within) => store.keep(hash, body, within),
+    async keep(hash, body, within) {
+      if (gaveUp !== null || lost >= KEEPS_LOST) throw new Error(gaveUp ?? "it failed to keep the ones before");
+      try {
+        await store.keep(hash, body, within);
+        lost = 0;
+      } catch (error) {
+        lost += 1;
+        throw error;
+      }
+    },
     gaveUp: () => gaveUp,
     async read(hash) {
       for (let round = 1; ; round++) {

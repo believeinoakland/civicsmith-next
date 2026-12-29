@@ -56,6 +56,17 @@ export const saysFailed = (log: string): boolean => /^ℹ fail [1-9]\d*$/m.test(
 const listIn = (log: string): string =>
   log.slice([...log.matchAll(/^✖ failing tests:$/gm)].at(-1)?.index ?? log.length);
 
+/** The files in which tests failed, by a log of Node's test runner that says so without doubt: it came to its end, cut
+ *  nothing off, and names a place for each failure. */
+export function failingIn(log: string): string[] | undefined {
+  const listed = listIn(log).split("\n").slice(1);
+  if (listed.length === 0 || !/^ℹ cancelled 0$/m.test(log) || !saysFailed(log)) return undefined;
+  const places = listed.flatMap((line) => line.match(/^test at (.+):\d+:\d+$/)?.[1] ?? []);
+  return places.length > 0 && places.length === listed.filter((line) => line.startsWith("✖ ")).length
+    ? [...new Set(places)]
+    : undefined;
+}
+
 /** The test files that it names there. */
 export const filesFailedIn = (log: string): string[] => [
   ...new Set([...listIn(log).matchAll(/^test at (\S+\.test\.[cm]?[jt]s):\d+/gm)].map(([, file = ""]) => file)),

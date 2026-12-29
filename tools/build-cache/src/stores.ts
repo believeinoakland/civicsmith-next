@@ -25,6 +25,11 @@ export const isSuitePass = (body: Uint8Array): boolean => ZSTD.every((byte, at) 
 export const FILE_PASS = "passed";
 export const isFilePass = (body: Uint8Array): boolean => new TextDecoder().decode(body) === FILE_PASS;
 
+/** What is kept under the hash that the files of a suite share, once one of them has passed by itself: no test's pass, and
+ *  asked for only to learn whether it is worth asking for each file. */
+export const SOME_PASSED = "some passed";
+export const isMark = (body: Uint8Array): boolean => new TextDecoder().decode(body) === SOME_PASSED;
+
 /** A place where passes are kept. Each act rejects where the place can't be reached or refuses. */
 export interface Store {
   readonly name: string;
@@ -81,7 +86,7 @@ function storeAt(
   // Something on the way, such as a proxy, may answer 200 with a page of its own.
   const passIn = async (answer: Response): Promise<Uint8Array<ArrayBuffer>> => {
     const body = new Uint8Array(await answer.arrayBuffer());
-    if (isSuitePass(body) || isFilePass(body)) return body;
+    if (isSuitePass(body) || isFilePass(body) || isMark(body)) return body;
     throw new Error("it answered with what is no pass");
   };
   // A connection that stood idle while a suite ran may be closed at the other end as it is used again. Asking or keeping

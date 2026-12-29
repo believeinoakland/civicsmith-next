@@ -23,6 +23,7 @@ import { programsBehind, suitesBehind } from "./behind.ts";
 import { beneathOf, writeBeneath } from "./beneath.ts";
 import { carryOver, commitsBefore, inCommit, isOfOldForm } from "./carry.ts";
 import { watchOf } from "./changes.ts";
+import { passedIn, passOf, restsOfFiles, type TestFile } from "./counted.ts";
 import { type Failure, failuresOn, filesFailedIn, isFailure, saysFailed } from "./failures.ts";
 import { environment, hostOf, settingsChanged, toolchainOf } from "./machine.ts";
 import { hashOf, isHeld, ownPasses, runOnce } from "./once.ts";
@@ -31,9 +32,10 @@ import { type Patient, patiently } from "./patience.ts";
 import { partTasks, pastTheCache, restingOnMachine, undeclaredReaches, withoutTests } from "./reaches.ts";
 import { startRelay } from "./relay.ts";
 import { codeOf, type Ending, endsOf, failuresOf, isWork, type Summary, totalsOf } from "./report.ts";
+import { knownOf } from "./rests.ts";
 import { sharesOf } from "./shares.ts";
-import { runSingly } from "./single.ts";
-import { type Store, storeOf } from "./stores.ts";
+import { runDue, runSingly } from "./single.ts";
+import { FILE_PASS, isFilePass, isMark, isSuitePass, SOME_PASSED, type Store, storeOf } from "./stores.ts";
 import { askCanon, notYet } from "./walk.ts";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
@@ -48,6 +50,10 @@ const NO_TASKS =
 /** What makes the walk without waiting until it is due. */
 const ANYWAY = "--anyway";
 const inCi = process.env.GITHUB_ACTIONS === "true";
+
+/** How many passes of single files one run on a worker's machine gives to the shared record: Cloudflare's API takes 1,200
+ *  requests in five minutes, two for each. The machine itself keeps them all. */
+const FILES_SHARED = 300;
 
 /** What lets tests run though something speaks against it. */
 const WITHOUT_RECORD = "--without-record";
@@ -95,8 +101,8 @@ async function whyNot(
           ...failed.map(({ name, failure }) => `  ${name}, at ${failure?.at}: ${failure?.log}`),
           `For a cause outside the code (a machine cut off, a service gone): ${AGAIN}"<the cause>"`,
         ];
-  const others = [...all].filter((name) => !out.has(name));
-  const names = others.length === 0 || letting.includes(BEHIND_MAIN) ? [] : await behind(others);
+  const names =
+    due.length === 0 || letting.includes(BEHIND_MAIN) ? [] : await behind([...all].filter((name) => !out.has(name)));
   if (names.length === 0) return { lines, isStopped: false, out };
   return {
     lines: [
@@ -166,7 +172,15 @@ const flagsOf = (args: readonly string[]): string[] => {
 function plannedOf(turbo: string, args: readonly string[], env: Record<string, string>) {
   const said = execFileSync(turbo, ["run", ...args, "--dry=json"], { cwd: ROOT, env, maxBuffer: 1 << 28 }).toString();
   const { tasks } = JSON.parse(said.slice(said.indexOf("{"))) as {
-    tasks: { taskId: string; package: string; task: string; hash: string; command: string; directory: string }[];
+    tasks: {
+      taskId: string;
+      package: string;
+      task: string;
+      hash: string;
+      command: string;
+      directory: string;
+      logFile: string;
+    }[];
   };
   return tasks.filter(isWork);
 }
@@ -211,7 +225,7 @@ async function once(turbo: string, words: readonly string[]): Promise<number> {
       const failure = hash === undefined ? null : failures.of(hash);
       if (hash !== undefined && failure?.files?.includes(file))
         withSuite.set(join(ROOT, folder, file), { hash, file, failure });
-      return hash !== undefined && isHeld(hash, stores, folder !== CANON);
+      return hash !== undefined && isHeld(hash, stores, folder === CANON ? isFilePass : isSuitePass);
     },
     stops: async (due) => {
       const its = due.map(({ name, file, hash }) => ({
@@ -378,13 +392,65 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
     patient,
     inCi,
   );
-  const due = planned.filter(({ hash }) => looked.lacking.has(hash) || looked.unanswered.has(hash));
+  const missing = planned.filter(({ hash }) => looked.lacking.has(hash) || looked.unanswered.has(hash));
+  // A suite whose files have each passed on their own has passed; of the others, those files needn't run. A run that
+  // relies on no contract counts more beneath a package than its files' own hashes do.
+  const counted = relyingOnNone ? [] : missing.filter((it) => /^test(:|$)/.test(it.task) && !barred.has(it.hash));
+  const known = counted.length === 0 ? null : knownOf(ROOT, beneath);
+  const filesIn = new Map<string, readonly TestFile[]>(
+    counted.map((it) => [it.taskId, known === null ? [] : restsOfFiles(ROOT, it, known)]),
+  );
+  // First whether any file of a suite has passed by itself, so that Cloudflare, which bounds how often a worker's machine
+  // may ask, is asked for each file of those suites alone.
+  const all = [...filesIn.values()].flat();
+  const marks = await relay.lookUp(
+    all.map(({ common = "" }) => common),
+    patient,
+    inCi,
+    isMark,
+  );
+  const worthAsking = all.filter(({ common = "" }) => !marks.lacking.has(common) && !marks.unanswered.has(common));
+  const ofFiles = await relay.lookUp(
+    worthAsking.map(({ hash }) => hash),
+    patient,
+    inCi,
+    isFilePass,
+  );
+  const missedFiles = all.filter(({ common = "" }) => marks.unanswered.has(common)).length + ofFiles.unanswered.size;
+  const heldFiles = new Set(
+    worthAsking.flatMap(({ hash }) => (ofFiles.lacking.has(hash) || ofFiles.unanswered.has(hash) ? [] : [hash])),
+  );
+  const lacks = ({ hash }: { readonly hash: string }): boolean => !heldFiles.has(hash);
+  const marked = new Set<string>();
+  let shareable = inCi ? Number.POSITIVE_INFINITY : FILES_SHARED;
+  const giveFile = async ({ hash, common }: { readonly hash: string; readonly common?: string | undefined }) => {
+    const isShared = shareable > 0;
+    if (common !== undefined && !marked.has(common))
+      await relay.give(common, new TextEncoder().encode(SOME_PASSED), isShared);
+    if (common !== undefined) marked.add(common);
+    await relay.give(hash, new TextEncoder().encode(FILE_PASS), isShared);
+    shareable -= 1;
+  };
+  const byFiles: string[] = [];
+  const keepSuite = async (it: (typeof planned)[number], ran: number): Promise<void> => {
+    const files = filesIn.get(it.taskId) ?? [];
+    const line = `${it.taskId}: ${files.length - ran} of ${files.length} test files had passed before by themselves, ${ran} ran`;
+    byFiles.push(line);
+    if (changed()) return;
+    const names = files.map(({ hash, name }) => `  ${name}, under ${hash}`).join("\n");
+    await relay.give(it.hash, passOf(it, `Every test file passed by itself on this code:\n${names}\n`));
+  };
+  const complete = missing.filter(({ taskId }) => {
+    const files = filesIn.get(taskId) ?? [];
+    return files.length > 0 && !files.some(lacks);
+  });
+  for (const it of complete) await keepSuite(it, 0);
+  const due = missing.filter((it) => !complete.includes(it));
   const missed = due.filter(({ hash }) => looked.unanswered.has(hash)).length;
-  const unknownLine = `the record of passes gave no answer for ${missed} of ${planned.length} tasks (${patient?.gaveUp()}): what it holds of these is not known, and they run`;
+  const unknownLine = `the record of passes gave no answer for ${missed} of ${planned.length} tasks${missedFiles > 0 ? ` and ${missedFiles} test files` : ""} (${patient?.gaveUp()}): what it holds of these is not known, and they run`;
 
   if (verb === "since" && inCi && process.env.GITHUB_OUTPUT) {
-    const lacking = due;
-    const shares = sharesOf(ROOT, lacking);
+    const shares = sharesOf(ROOT, due);
     const split = shares.length > 1;
     const include = shares.map((tasks, at) => ({ share: at + 1, tasks: tasks.join(" ") }));
     appendFileSync(
@@ -393,9 +459,9 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
     );
     if (split) {
       await relay.stop();
-      const line = `${planned.length - lacking.length} of ${planned.length} tasks had passed before; the other ${lacking.length} are shared out over ${shares.length} machines (${shares.map((tasks) => tasks.length).join(", ")}).`;
+      const line = `${planned.length - due.length} of ${planned.length} tasks had passed before; the other ${due.length} are shared out over ${shares.length} machines (${shares.map((tasks) => tasks.length).join(", ")}).`;
       console.log(carried.size > 0 ? `${line} ${carried.size} passes were carried over.` : line);
-      if (missed > 0) console.log(`::warning::${unknownLine}`);
+      if (missed + missedFiles > 0) console.log(`::warning::${unknownLine}`);
       if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`);
       return 0;
     }
@@ -408,28 +474,86 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   const toRun = due.filter((it) => !left.includes(it));
   const failures = failuresOn(ROOT);
   const suites = toRun.filter((it) => isTest(it.task));
-  const its = suites.map(({ taskId, hash }) => ({ name: taskId, failure: failures.of(hash) }));
+  // Of a suite's files those that failed on this code are left out, by themselves or in it. A failure of the suite is over
+  // once each file that it names has passed.
+  const missingIn = (id: string): readonly TestFile[] => (filesIn.get(id) ?? []).filter(lacks);
+  const badIn = new Map<string, readonly TestFile[]>();
+  const its = suites.map(({ taskId, hash, directory }) => {
+    const suite = failures.of(hash);
+    const bad = missingIn(taskId).filter(
+      (file) =>
+        failures.of(file.hash) !== null || suite?.files?.some((each) => file.name === `${directory}/${each}`) === true,
+    );
+    badIn.set(taskId, bad);
+    const isOver = bad.length === 0 && (filesIn.get(taskId) ?? []).length > 0 && (suite?.files ?? []).length > 0;
+    return { name: taskId, failure: failures.of(bad[0]?.hash ?? "none") ?? (isOver ? null : suite) };
+  });
   const { lines, isStopped, out } = await whyNot(
     its,
-    toRun.some(({ hash }) => looked.unanswered.has(hash)) ? (patient?.gaveUp() ?? "no answer") : null,
+    toRun.some(({ hash }) => looked.unanswered.has(hash)) || missedFiles > 0
+      ? (patient?.gaveUp() ?? "it answered with what is no pass")
+      : null,
     async (names) =>
       relyingOnNone
         ? []
         : suitesBehind(
             ROOT,
             turbo,
-            suites.filter(({ taskId }) => names.includes(taskId)),
+            suites.filter(
+              ({ taskId }) => names.includes(taskId) || (badIn.get(taskId) ?? []).length < missingIn(taskId).length,
+            ),
           ),
   );
-  const going = planned.filter((it) => !left.includes(it) && !out.has(it.taskId));
   for (const line of lines) console.error(line);
+  // The files left of a suite of which some have passed, or failed, run by themselves, before Turborepo does the rest.
+  const [apart, failedApart] = [new Set<string>(), [] as string[]];
+  const leftIn = (id: string): readonly TestFile[] =>
+    out.has(id)
+      ? missingIn(id).filter((file) => badIn.get(id)?.length && !badIn.get(id)?.includes(file))
+      : missingIn(id);
+  const partly = isStopped
+    ? []
+    : suites.filter(({ taskId: id }) =>
+        out.has(id) ? leftIn(id).length > 0 : filesIn.get(id)?.some((file) => !lacks(file)),
+      );
+  if (partly.length > 0) {
+    const jobs = partly.flatMap(({ taskId }) =>
+      leftIn(taskId).map((each) => ({ ...each, taskId, args: [], isSure: true })),
+    );
+    const codes = await runDue(
+      ROOT,
+      jobs,
+      {
+        passed: async (file) => {
+          failures.forget(file.hash);
+          await giveFile(file);
+        },
+        failed: ({ hash }, log) => {
+          if (!inCi) failures.keep(hash, { at: new Date().toISOString(), log });
+        },
+      },
+      true,
+    );
+    for (const it of partly) {
+      const own = codes.filter((_, at) => jobs[at]?.taskId === it.taskId);
+      const isPassed = own.every((code) => code === 0);
+      if (!isPassed) failedApart.push(it.taskId);
+      else if (!out.has(it.taskId)) await keepSuite(it, own.length);
+      if (!isPassed || changed()) apart.add(it.taskId);
+    }
+  }
+  const going = planned.filter((it) => !left.includes(it) && !out.has(it.taskId) && !apart.has(it.taskId));
+  const apartLine = `failed, file by file (above): ${failedApart.join(", ")}`;
   if (isStopped || going.length === 0) {
     await relay.stop();
     if (left.length > 0) console.log(leftLine);
-    if (!isStopped) console.log("Nothing else to run.");
-    return isStopped || out.size > 0 ? 1 : 0;
+    for (const line of byFiles) console.log(line);
+    if (failedApart.length > 0) console.log(`FAILED: ${apartLine}`);
+    else if (!isStopped) console.log("Nothing else to run.");
+    if (inCi && missed + missedFiles > 0) console.log(`::warning::${unknownLine}`);
+    return isStopped || out.size > 0 || failedApart.length > 0 ? 1 : 0;
   }
-  if (left.length > 0 || out.size > 0)
+  if (left.length > 0 || out.size > 0 || apart.size > 0)
     args.splice(0, args.length, ...going.map(({ taskId }) => taskId), ...flagsOf(args));
 
   const log = join(ROOT, ".turbo", `check-${start}.log`);
@@ -466,7 +590,6 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
       child.kill(each);
     });
   const status = await new Promise<number>((done) => child.on("close", (code) => done(code ?? 1)));
-  await relay.stop();
   file.end();
 
   const ending: Ending = {
@@ -474,10 +597,11 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
     planned: going.length,
     fromMachine: relay.fromMachine,
     signal,
-    hasFailedApart: out.size > 0,
+    hasFailedApart: out.size > 0 || failedApart.length > 0,
   };
   const written = said.match(/^\s*Summary:\s+(\S+\.json)\s*$/m)?.[1];
   if (written === undefined) {
+    await relay.stop();
     process.stdout.write(said);
     console.log(signal === null ? "FAILED: Turborepo gave no summary" : `CUT OFF by ${signal}`);
     return codeOf(null, ending) || 1;
@@ -496,6 +620,18 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
         if (saysFailed(text)) failures.keep(hash, { at: new Date().toISOString(), log, files: filesFailedIn(text) });
       }
 
+  // What a suite's run says of each of its files is kept too, so that a change to one runs that one again and no other.
+  if (signal === null && !changed()) {
+    const passed = summary.tasks.flatMap(({ taskId, cache, execution, logFile }) => {
+      const suite = suites.find((it) => it.taskId === taskId);
+      const files = filesIn.get(taskId) ?? [];
+      if (suite === undefined || files.length < 2 || cache.status === "HIT" || execution === undefined) return [];
+      return execution.exitCode === 0 ? files : passedIn(readFileSync(join(ROOT, logFile), "utf8"), suite, files);
+    });
+    for (const each of passed) await giveFile(each);
+  }
+
+  await relay.stop();
   const { kept, withheld } = relay.counts;
   const notes = store
     ? [`${kept} new passes kept for everyone, by ${store.name}`]
@@ -507,10 +643,12 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   if (withheld > 0)
     notes.push(`${withheld} passes not kept: the code changed while they ran, or they rest on something undeclared`);
   if (left.length > 0) notes.push(leftLine);
+  notes.push(...byFiles);
+  if (failedApart.length > 0) notes.push(apartLine);
   if (out.size > 0) notes.push(`not run, since it had failed on exactly this code (above): ${[...out].join(", ")}`);
   const again = reason === "" ? [] : its.flatMap(({ name, failure }) => (failure === null ? [] : [name]));
   if (again.length > 0 && !inCi) notes.push(againLine(again));
-  if (missed > 0) notes.push(unknownLine);
+  if (missed + missedFiles > 0) notes.push(unknownLine);
   if (relay.trouble() !== null)
     notes.push(
       `the shared cache failed ${relay.counts.failures} times while the tests ran (${relay.trouble()})${missed > 0 ? "" : "; before that it had answered for all of them"}`,
@@ -535,7 +673,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   process.stdout.write(failuresOf(summary, (path) => readFileSync(join(ROOT, path), "utf8"), whole));
   console.log(totals.join("\n"));
   console.log(`  the whole output: ${whole}`);
-  if (inCi && missed > 0) console.log(`::warning::${unknownLine}`);
+  if (inCi && missed + missedFiles > 0) console.log(`::warning::${unknownLine}`);
   if (inCi && relay.trouble() !== null) console.log(`::warning::The build cache failed: ${relay.trouble()}`);
   if (process.env.GITHUB_STEP_SUMMARY)
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\`\`\`\n${totals.join("\n")}\n\`\`\`\n`);
