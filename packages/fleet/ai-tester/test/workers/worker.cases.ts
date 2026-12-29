@@ -79,7 +79,14 @@ const DOOR: TestCallsBinding = {
 const STARTED = { ok: true, value: { form: GIVE, lapses: "2026-12-22T10:15:00.000Z" } };
 
 const holderOf = (state: DurableObjectState, as: Machine, now = { ms: 0 }) =>
-  new Holder({ storage: state.storage, machine: as, keys: testCalls(DOOR), now: () => now.ms, tendIn: async () => {} });
+  new Holder({
+    storage: state.storage,
+    machine: as,
+    keys: testCalls(DOOR),
+    now: () => now.ms,
+    limit: (ms) => AbortSignal.timeout(ms),
+    tendIn: async () => {},
+  });
 
 export const Cases = casesObject({
   // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
