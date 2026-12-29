@@ -13,3 +13,6 @@
 - 03:50 BOB asked for the prompt of a second session, Port B #10 (given in chat): it takes notices units 1, 2, 3, 4, 7, close-now, and Port B's three repairs. NOT OURS from now on. Ours: 6b-2, 8b, marks, 9b, then notices 10, 11, 12, 13, 14, 8, 9, 6, 15.
 - 03:50 B2 WRITTEN (52439a62d, 53a2a0332 unread). STARTED: B3 on claude/br-6b2 (reads both first). NEXT: C3 (worktree of its own), then the draft's marks.
 - 04:04 D FIRST HALF WRITTEN (314fcba86; §15 mended 473f70be7). STARTED: D second half (reads the first blind). Memory: a pnpm check of three packages was killed; big checks one at a time. NEXT: C3 once B3 has pushed what compiles.
+- 04:07 8b WRITTEN AND MENDED (1b00cb25f); reader and lander STARTED.
+- 04:15 B3 WRITTEN (8c8bf3c57, 71002c0c6, af6d3bbb4 unread). STARTED: C3 on claude/br-6b2 (reads them first). Running: D second half, P1, 8b's reader. NEXT: P2 after P1; the draft's marks.
+- 04:23 P1 WRITTEN (25c8e6a45). STARTED: P2 (reads P1 first). one_way: 0bwqpp allows 'no measure'; no question for Bob. Four run: P2, C3, D, 8b's reader. 9b must compare outcomes with the part (action-keeping judged.ts); E: success-records showed.ts.
