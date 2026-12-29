@@ -247,8 +247,12 @@ function restsSeen(
 export const forceOf = (row: Record<string, unknown>): ForceRests | null =>
   json<Pick<Rests, "force">>(row.rests).force ?? null;
 
-/** Whether a recorded change took an occurrence back, its source not having been in force on the day that set it off. */
-export const isTakenBack = (row: Record<string, unknown>): boolean => forceOf(row)?.holds === "no";
+/** Whether a recorded change took an occurrence back, its source not having been in force on the day that set it off
+ *  (`back`), or having ended before the due date (`ended`). */
+export function takenBack(row: Record<string, unknown>): "back" | "ended" | null {
+  const force = forceOf(row);
+  return force?.holds === "no" ? "back" : force?.ended === true ? "ended" : null;
+}
 
 /** Whether a recorded change is one of those that the call goes by, and not one told to others alone (`ForceRests.to`). */
 export function isTheirs(

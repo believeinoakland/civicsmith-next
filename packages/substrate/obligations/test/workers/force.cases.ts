@@ -2,9 +2,11 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { roleKinds, writeRelation } from "@civicsmith/substrate-norms";
 import { attest, chooseGoverning, datedFactOf, type Event, eventOf } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  everyDutyMet,
   liveDeadlines,
   matchOccurrence,
   type ObligationId,
@@ -12,9 +14,11 @@ import {
   type OverduePosition,
   obligationsChangedAfter,
   occurrenceAt,
+  occurrencesFor,
   occurrencesOf,
   overdueNoticed,
   overdueNow,
+  readObligation,
   stateKnownOn,
   type Transition,
 } from "../../contract.ts";
@@ -103,20 +107,157 @@ export const Cases = casesObject({
     },
 
   // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
-  "what ends between the act and its due date takes back nothing; what began after a due date that comes first sets off nothing":
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
+  "what is due after its source ended is owed no more, and says the last day it was in force; what was due by that day, and what was met, stays":
     async (s) => {
       const w = await world(s);
-      const stated = { basis: "window", date: day("2026-02-20") };
-      const ended = await onMeetings(w, periodIn(captured(w), "2020-01-01", "2026-02-10"), stated);
-      const begun = await onMeetings(w, periodIn(captured(w), "2026-02-25", "2030-12-31"), stated);
-      const over = await onMeetings(w, periodIn(captured(w), "2020-01-01", "2026-02-25"), stated);
-      await event(w, "meeting", "2026-02-05", [ended.clerk]);
-      for (const { clerk } of [begun, over]) await event(w, "meeting", "2026-03-01", [clerk]);
-      const states = async (id: string) => (await read(w, id)).occurrences.map((one) => one.state);
+      const [doc, matter] = [captured(w), { document: captured(w) }];
+      const until = periodIn(doc, "2020-01-01", "2026-03-31");
+      const due = (date: string) => ({ basis: "window", date: day(date) });
+      const onLast = await onMeetings(w, until, due("2026-03-31"));
+      const after = await onMeetings(w, until, due("2026-04-01"));
+      const met = await onMeetings(w, until, due("2026-04-01"), { matter });
+      const begun = await onMeetings(w, periodIn(doc, "2026-04-25", "2030-12-31"), due("2026-04-20"));
+      for (const { clerk } of [onLast, after, met]) await event(w, "meeting", "2026-03-05", [clerk]);
+      await event(w, "meeting", "2026-03-06", [met.clerk]);
+      await event(w, "meeting", "2026-05-01", [begun.clerk]);
+      const ended = { lastDay: "2026-03-31", exact: true };
+      const told = async (id: string, asOf = NOW) => {
+        const { occurrences } = value(
+          await occurrencesFor(w.obligations, w.ctx.ann, { obligation: id, asOf, from: "2025-06-01", to: null }),
+        );
+        return occurrences.map(({ state, derivation: { sourceEnded } }) => [state, sourceEnded]);
+      };
+      at(w, NOW);
+      const [one] = (await read(w, met.id)).occurrences;
+      const match = { obligation: met.id, occurrence: one?.key, exception: null, payment: null, reason: "Read out." };
+      const meets = async (date: string) =>
+        wrote(w, matchOccurrence, { ...match, event: (await event(w, "communication", date, [met.clerk])).id });
+      await meets("2026-04-15");
       assert.deepEqual(
-        [await states(ended.id), await states(begun.id), await states(over.id)],
-        [["overdue"], [], ["overdue"]],
+        await told(met.id),
+        [
+          ["discharged", ended],
+          ["discharged", ended],
+        ],
+        "nothing is late that was not owed",
       );
+      await meets("2026-03-20");
+      assert.deepEqual(await told(met.id), [
+        ["met", undefined],
+        ["discharged", ended],
+      ]);
+      assert.deepEqual(await told(onLast.id), [["overdue", undefined]], "due on its last day");
+      assert.deepEqual(await told(after.id), [["discharged", ended]]);
+      assert.deepEqual(await told(after.id, "2026-03-31T12:00:00Z"), [["pending", undefined]], "it hasn't ended yet");
+      assert.deepEqual(await told(begun.id), [], "one that began after a due date that comes first sets off nothing");
+      const ask = { matters: [matter as never], asOf: NOW as never };
+      const { allMet } = value(await everyDutyMet(w.obligations, w.ctx.scheduler, ask));
+      assert.equal(allMet, true, "what is owed no more doesn't stand in the way");
+    },
+
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a source amended, renewed or superseded has not ended; one repealed has; and where its last day isn't sure, the latest that may be is told as such":
+    async (s) => {
+      const w = await world(s);
+      const doc = captured(w);
+      const due = { basis: "window", date: day("2026-04-20") };
+      const until = periodIn(doc, "2020-01-01", "2026-03-31");
+      const month = { stated: true, date: { value: "2026-03", precision: "edtf", zone: "America/Halifax" } };
+      const duties = {
+        unsure: await onMeetings(w, { ...until, end: { ...month, cites: page(doc) } }, due),
+        renewed: await onMeetings(w, until, due),
+        ended: await onMeetings(w, until, due),
+        amended: await onMeetings(w, periodIn(doc, "2020-01-01", "2030-12-31"), due),
+        repealed: await onMeetings(w, periodIn(doc, "2020-01-01", "2030-12-31"), due),
+      };
+      const sourceOf = async (id: string) => {
+        const { source } = (await looked(w, readObligation, { obligation: id, at: "2026-06-01" })).fields;
+        return "norm" in source ? source.norm : assert.fail("a norm");
+      };
+      for (const [name, from] of [
+        ["renewed", "2026-04-01"],
+        ["ended", "2025-01-01"],
+      ] as const) {
+        const period = periodIn(doc, from, name === "ended" ? "2026-04-10" : "2030-12-31");
+        const over = { citation: `By-law ${name}`, supersedes: await sourceOf(duties[name].id) };
+        await norm(w, { ...over, period });
+      }
+      const text = captured(w);
+      const by = await norm(w, { citation: "By-law 9", held: { state: "text", text: [page(text)] } });
+      for (const [name, role] of [
+        ["amended", "amends"],
+        ["repealed", "repeals"],
+      ] as const)
+        value(
+          await writeRelation(w.laws, w.ctx.ann, {
+            ...{ kind: roleKinds(w.norms)[role] as never, from: { norm: by.id, path: null } },
+            ...{ to: { norm: await sourceOf(duties[name].id), path: null }, cites: page(text) as never },
+            ...{ effective: { date: "2026-04-01" }, detail: null, reason: "As the by-law says.", proposal: null },
+          }),
+        );
+      for (const { clerk } of Object.values(duties)) await event(w, "meeting", "2026-02-05", [clerk]);
+      at(w, NOW);
+      const told: Record<string, unknown> = {};
+      for (const [name, { id }] of Object.entries(duties)) {
+        const [one] = (await read(w, id)).occurrences;
+        told[name] = one?.derivation.sourceEnded ?? one?.state;
+      }
+      assert.deepEqual(told, {
+        unsure: { lastDay: "2026-03-31", exact: false },
+        renewed: "overdue",
+        ended: { lastDay: "2026-04-10", exact: true },
+        amended: "overdue",
+        repealed: { lastDay: "2026-03-31", exact: true },
+      });
+    },
+
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
+  // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a source found to have ended before the due date ends the deadline once, for who may see that alone; its end corrected, the deadline comes back":
+    async (s) => {
+      const w = await world(s);
+      const repeal = await event(w, "vote", "2030-12-31", []);
+      const start = { stated: true, date: day("2020-01-01"), cites: page(captured(w)) };
+      const due = { basis: "window", date: day("2026-06-10") };
+      const { clerk, id } = await onMeetings(w, { start, end: { stated: true, event: repeal.id } }, due);
+      await event(w, "meeting", "2026-02-05", [clerk]);
+      const [first] = value(eventOf(w.time, w.ctx.ann, repeal.id)).attestations;
+      const attestation = { datedFact: await hiddenFact(w, "2026-03-15"), passage: null };
+      await wrote(w, attest, { event: repeal.id, attestation });
+      const all = value(eventOf(w.time, w.ctx.ann, repeal.id)).attestations;
+      const second = all.find((one) => one.id !== first?.id);
+      const after = async (now: string, governing: string | undefined) => {
+        await wrote(w, chooseGoverning, { event: repeal.id, attestation: governing, reason: "It tells the day." });
+        at(w, now);
+        await firePass(w);
+        await firePass(w);
+        const readers = [w.ctx.ann, w.ctx.bo].map(async (ctx) => {
+          const [one] = (await read(w, id, ctx)).occurrences;
+          const recorded = one?.transitions.map(({ state, derivation }) => derivation.sourceEnded?.lastDay ?? state);
+          const noticed = value(overdueNoticed(w.obligations, ctx, null, 10)).items.length;
+          return [recorded?.join(" "), value(liveDeadlines(w.obligations)(ctx)).length, noticed];
+        });
+        return Promise.all(readers);
+      };
+      assert.deepEqual(await after("2026-06-01T12:00:00Z", first?.id), [
+        ["pending", 1, 0],
+        ["pending", 1, 0],
+      ]);
+      assert.deepEqual(await after("2026-06-01T14:00:00Z", second?.id), [
+        ["pending 2026-03-15", 0, 0],
+        ["pending", 1, 0],
+      ]);
+      assert.deepEqual(await after("2026-06-20T12:00:00Z", second?.id), [
+        ["pending 2026-03-15", 0, 0],
+        ["pending overdue", 1, 1],
+      ]);
+      assert.deepEqual(await after("2026-06-20T14:00:00Z", first?.id), [
+        ["pending 2026-03-15 overdue", 1, 1],
+        ["pending overdue", 1, 1],
+      ]);
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer
@@ -147,19 +288,26 @@ export const Cases = casesObject({
     },
 
   // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
-  "an event with no day known is judged by its dates alone, since it may have come while the source stood": async (
-    s,
-  ) => {
-    const w = await world(s);
-    const stated = { basis: "window", date: day("2026-02-20") };
-    const { clerk, id } = await onMeetings(w, periodIn(captured(w), "2020-01-01", "2026-02-10"), stated);
-    await event(w, "meeting", null, [clerk]);
-    at(w, NOW);
-    assert.deepEqual(
-      (await read(w, id)).undated.map((one) => one.state),
-      ["overdue"],
-    );
-  },
+  "an event with no day known sets off what is due though its source ended since, and is owed no more only where it was due later":
+    async (s) => {
+      const w = await world(s);
+      const states: unknown[] = [];
+      for (const last of ["2026-02-20", "2026-02-10"]) {
+        const stated = { basis: "window", date: day("2026-02-20") };
+        const { clerk, id } = await onMeetings(w, periodIn(captured(w), "2020-01-01", last), stated);
+        await event(w, "meeting", null, [clerk]);
+        at(w, NOW);
+        await firePass(w);
+        await firePass(w);
+        states.push(
+          ...(await read(w, id)).undated.map((one) => [one.state, one.transitions.map(({ state }) => state)]),
+        );
+      }
+      assert.deepEqual(states, [
+        ["overdue", ["overdue"]],
+        ["discharged", ["discharged"]],
+      ]);
+    },
 
   // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

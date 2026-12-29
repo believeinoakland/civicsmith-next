@@ -1,0 +1,15 @@
+# `b10-duty-ended`: what is due after its source ended is owed no more
+
+Builds `xpbt1b` and what `0f52ww` says since item 1108.
+
+## Met
+
+- `substrate/obligations`, `substrate/obligation-forms`: an occurrence that would fall due after the last day its norm or order was in force reads `discharged` once that day has passed, and `derivation.sourceEnded` says the day. What was due by then, or was met, stays. Its live deadline ends, "Noticed" doesn't tell it, `overdueNow` leaves it out, and `everyDutyMet` doesn't count it.
+
+## Must act
+
+- `substrate/obligation-forms` `Derivation`, `OccurrenceState`, `Occurrence` -> `ui/subjects`: beside "Nothing is owed any more", where `derivation.sourceEnded` is there, say that what the duty rests on ended and the last day it was in force (`lastDay`); where `exact` is false, that it ended on that day at the latest.
+- `substrate/obligation-forms` `Derivation`, `OccurrenceState`, `Occurrence` -> `slice/action-dates`: a date that stands on a duty's occurrence now reads `discharged` with `derivation.sourceEnded`; take that as nothing owed, and give the day to whoever is told that the source ended (`nnct5v8dq`).
+- `substrate/obligation-forms` * -> none: a comment, and types that hold those.
+- `substrate/obligations` `Arising`, `arisingIn` -> `slice/plans`: an occurrence may be `discharged` with `sourceEnded`; its date goes from the plan, with that and the day said.
+- `substrate/obligations` * -> none: the reads that answer with an occurrence. Their states are those of before, and whoever goes by "overdue", "pending" or a live deadline is told of none.
