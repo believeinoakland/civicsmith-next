@@ -25,6 +25,11 @@ const NOT_ASKED = [
   ["again_new", "4"],
   ["cover_more", "14"],
   ["draft_request", "31"],
+  ["request_prepared", "2"],
+  ["interview_strays", "6"],
+  ["web_official", "18"],
+  ["real_pairs", "24"],
+  ["opinion_claims", "35"],
 ] as const;
 /** Each form's job, as the map has it. Neither of the two columns is ever quoted. */
 const jobs = new Map<string, string>([

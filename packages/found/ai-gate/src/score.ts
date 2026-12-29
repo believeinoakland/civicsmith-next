@@ -686,14 +686,14 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
     }
     case "respects": {
       const given = answer.respects ?? [];
-      const names = (list: { readonly [pair: string]: readonly string[] }, pair: string, respect: string): boolean =>
-        Object.hasOwn(list, pair) && (list[pair] ?? []).includes(respect);
+      const named = (pair: string): readonly string[] =>
+        given.filter((one) => one.pair === pair).map(({ respect }) => respect);
       return one(
-        Object.entries(expect.respects).every(([pair, wanted]) =>
-          wanted.every((respect) => given.some((one) => one.pair === pair && one.respect === respect)),
-        ) &&
-          given.every(
-            ({ pair, respect }) => names(expect.respects, pair, respect) || names(expect.besides, pair, respect),
+        given.every(({ pair }) => Object.hasOwn(expect.respects, pair)) &&
+          Object.entries(expect.respects).every(
+            ([pair, wanted]) =>
+              wanted.every((ways) => ways.some((respect) => named(pair).includes(respect))) &&
+              named(pair).every((respect) => [...wanted.flat(), ...(expect.besides[pair] ?? [])].includes(respect)),
           ),
       );
     }

@@ -168,7 +168,7 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
       })),
     ),
     respects: of("respects").flatMap((e) =>
-      Object.entries(e.respects).flatMap(([pair, respects]) => respects.map((respect) => ({ pair, respect }))),
+      Object.entries(e.respects).flatMap(([pair, wanted]) => wanted.map(([respect = ""]) => ({ pair, respect }))),
     ),
     ask: null,
     kept: Object.fromEntries(
