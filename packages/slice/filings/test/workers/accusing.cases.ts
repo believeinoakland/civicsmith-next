@@ -232,7 +232,7 @@ export const Cases = casesObject({
       };
       assert.deepEqual(await judged(), []);
       await letter(w, elsewhere, "2026-05-28", { held: { document: (await bring(w, plain)).document } });
-      assert.deepEqual(await judged(), ["broke"]);
+      assert.deepEqual(await judged(), ["broke the bylaw"]);
       const beneath = await bring(w, `We were late, and broke the rule.\n\n${plain}`);
       const late = await letter(w, next, "2026-06-01", { ...answer, held: { document: beneath.document } });
       await letter(w, elsewhere, "2026-06-02", {
@@ -243,7 +243,7 @@ export const Cases = casesObject({
           await foundIn(w, next)(`They wrote: "${MORE}"`, [{ entry: late }]),
           await foundIn(w, next)('They wrote: "We were late, and broke the rule."', [{ entry: late }]),
         ],
-        [["broke"], []],
+        [["broke the bylaw"], []],
       );
     },
 
