@@ -35,8 +35,11 @@ export async function isHeld(hash: string, stores: readonly Store[]): Promise<bo
 }
 
 /** Keeps a pass under `hash` in every store that can be reached, and says where that failed twice. */
-export async function keepIn(hash: string, stores: readonly Store[]): Promise<void> {
-  const pass = new TextEncoder().encode("passed");
+export async function keepIn(
+  hash: string,
+  stores: readonly Store[],
+  pass: Uint8Array<ArrayBuffer> = new TextEncoder().encode("passed"),
+): Promise<void> {
   for (const store of stores)
     await store
       .keep(hash, pass)

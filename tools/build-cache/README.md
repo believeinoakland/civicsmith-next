@@ -70,7 +70,7 @@ A program with a list `const PARTS = [one, two];` of its own functions, run by `
 
 A hook of Claude Code (`.claude/hooks/tests-once.mjs`, named in `.claude/settings.json`) refuses the ways past the record in every session and its workers, and says which command to use: `node --test`, a test file or check program by `node`, `turbo` by itself, `pnpm test <file>`, the canon tool's `npm test`; and `pnpm test:all` and `pnpm walk`, unless Bob asked for them (`BOB_ASKED_FOR=walk pnpm walk`). It doesn't see a command put together from variables, one that a program or a package's script starts, or a script written in the same command. Where it breaks it warns and lets the command go on.
 
-A pass of one file doesn't count for the package's suite, which `pnpm check` runs whole: the package, or its part, is the smallest unit there. So while mending run the one file, and `pnpm check` once, after the last change.
+**The files of a suite** (`src/counted.ts`): each test file that passed by itself, or in a run of the suite, isn't run again with its package while what it rests on stands. `pnpm check` and `ci` run the others alone, and once all have passed they keep the suite's own pass, in Turborepo's form and under its hash. So mend with `pnpm once`, then `pnpm check`. Of a suite that failed, the files that didn't fail count only where its log names a test file for each failure. Only packages are counted so, since each of their files rests on the whole package but for the other tests; this folder's own suite runs whole. It stands outside every hash, so no pass was lost by it.
 
 ## Everything, and the walk
 

@@ -171,8 +171,30 @@ function inPackage(root: string, own: Package, file: string, beneath: string) {
 }
 
 /** The package whose test file this is, if it is one's. */
-export const packageOf = (root: string, file: string, packages = packagesOf(root)): Package | undefined =>
-  packages.find(({ folder }) => isIn(join(root, folder, "test"), file) && TESTS.test(file));
+export const packageOf = (
+  root: string,
+  file: string,
+  packages: readonly Package[] = packagesOf(root),
+): Package | undefined => packages.find(({ folder }) => isIn(join(root, folder, "test"), file) && TESTS.test(file));
+
+/** What many of a checkout's programs rest on, read once for all of them while its code stands still. */
+export type Known = {
+  readonly packages: readonly Package[];
+  readonly lockfile: Lockfile;
+  readonly beneath: (folder: string) => string;
+  readonly toolchain: string;
+  readonly host: () => string;
+};
+export function knownOf(root: string, beneath?: ReadonlyMap<string, string>): Known {
+  let host: string | undefined;
+  return {
+    packages: packagesOf(root),
+    lockfile: new Lockfile(root),
+    beneath: (folder) => (beneath ?? beneathOf(root, false, folder)).get(folder) ?? "",
+    toolchain: toolchainOf(root),
+    host: () => (host ??= hostOf(process.env.PATH ?? "")),
+  };
+}
 
 /** What a program rests on, run from `root` with these arguments. An argument that names a file or a folder counts by
  *  what is in it, wherever it stands. `counted` says what counts of a file of code. */
@@ -182,8 +204,9 @@ export function restsOf(
   program: string,
   args: readonly string[] = [],
   counted: Counted = (_, text) => text,
+  known: Known = knownOf(root),
 ): Rests {
-  const packages = packagesOf(root);
+  const { packages, lockfile } = known;
   const byName = new Map(packages.map((each) => [each.manifest.name, each]));
   const told: string[] = [];
   const given: string[] = [];
@@ -211,12 +234,11 @@ export function restsOf(
     files.add(path);
     lines.push(`${digest(text)} ${label(path)}`);
   };
-  const lockfile = new Lockfile(root);
   const own = packageOf(root, program, packages);
   let isToldHost = true;
   const folders = new Set<string>(["."]);
   if (own !== undefined) {
-    const its = inPackage(root, own, program, beneathOf(root, false, own.folder).get(own.folder) ?? "");
+    const its = inPackage(root, own, program, known.beneath(own.folder));
     for (const path of new Set([...its.files, ...told])) count(path, readFileSync(path));
     lines.push(...its.lines);
     folders.add(own.folder);
@@ -262,7 +284,7 @@ export function restsOf(
     }
   }
   for (const folder of folders) lines.push(`${lockfile.givenTo(folder)} ${folder}'s part of the lockfile`);
-  const machine = [toolchainOf(root), isToldHost ? hostOf(process.env.PATH ?? "") : null];
+  const machine = [known.toolchain, isToldHost ? known.host() : null];
   return {
     hash: digest(JSON.stringify(["once", label(program), given, machine, lines.sort()])),
     times: [...files]

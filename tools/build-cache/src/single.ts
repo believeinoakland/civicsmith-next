@@ -35,11 +35,20 @@ function jobsOf(root: string, from: string, words: readonly string[]): Job[] {
   });
 }
 
+/** The folder of the package whose test this is. */
+const folderOf = (root: string, file: string): string | undefined => {
+  const folder = relative(root, file).match(/^(?:packages\/[^/]+\/[^/]+|tools\/[^/]+)(?=\/)/)?.[0];
+  const isOne = TEST.test(file) && folder !== undefined && existsSync(join(root, folder, "package.json"));
+  return isOne ? folder : undefined;
+};
+
 /** What has no pass yet, by the hash of all that it rests on. */
 export type Due = Job & {
   readonly hash: string;
   /** Whether that is known to be all it rests on, so that its pass, or its failure, may be kept. */
   readonly isSure: boolean;
+  /** When each file that counts last changed. */
+  readonly times: string;
 };
 export type Ways = {
   readonly stores: readonly Store[];
@@ -60,15 +69,7 @@ export async function runSingly(
   words: readonly string[],
   { stores, withAll, stops = async () => [], failed = () => {} }: Ways,
 ): Promise<number> {
-  // Nothing set on one machine alone reaches it, no key and no way out among them.
-  const env = environment(root, process.env);
-  /** The folder of the package whose test this is. */
-  const folderOf = (file: string): string | undefined => {
-    const folder = relative(root, file).match(/^(?:packages\/[^/]+\/[^/]+|tools\/[^/]+)(?=\/)/)?.[0];
-    const isOne = TEST.test(file) && folder !== undefined && existsSync(join(root, folder, "package.json"));
-    return isOne ? folder : undefined;
-  };
-  const due: (Due & { readonly times: string })[] = [];
+  const due: Due[] = [];
   for (const job of jobsOf(root, from, words)) {
     const { file, args, name } = job;
     const own = packageOf(root, file);
@@ -76,7 +77,7 @@ export async function runSingly(
     const isSure = undeclared.length === 0;
     if (!isSure) console.log(`never kept, since it reads what it doesn't declare: ${undeclared.join("; ")}`);
     const { hash, times } = restsOf(root, file, args);
-    const folder = folderOf(file);
+    const folder = folderOf(root, file);
     let isPassed = isSure && (await isHeld(hash, stores));
     if (isSure && !isPassed && folder !== undefined && (await withAll(folder, relative(join(root, folder), file)))) {
       await keepIn(hash, stores);
@@ -90,15 +91,29 @@ export async function runSingly(
     console.error(lines.join("\n"));
     return 1;
   }
+  const codes = await runDue(root, due, { stores, failed });
+  return Math.max(0, ...codes.map((code) => code ?? 1));
+}
+
+/** Runs what is due, two at once, keeps each pass, and answers each exit code: null where a signal ended it. With
+ *  `isQuiet` it shows only what one that didn't pass said. */
+export async function runDue(
+  root: string,
+  due: readonly Due[],
+  { stores, failed = () => {} }: Pick<Ways, "stores" | "failed">,
+  isQuiet = false,
+): Promise<(number | null)[]> {
   const logs = join(root, ".turbo");
   mkdirSync(logs, { recursive: true });
   const begun = `once-${Date.now()}-${process.pid}`;
-  let worst = 0;
-  const one = async (its: (typeof due)[number], log: string): Promise<void> => {
+  // Nothing set on one machine alone reaches it, no key and no way out among them.
+  const env = environment(root, process.env);
+  const codes: (number | null)[] = [];
+  const one = async (its: Due, log: string): Promise<number | null> => {
     const { file, args, name, hash, times, isSure } = its;
     const started = TEST.test(file) ? ["--test", "--test-reporter=spec", ...args, file] : [file, ...args];
     const child = spawn(process.execPath, ["--no-warnings", ...started], {
-      cwd: join(root, folderOf(file) ?? ""),
+      cwd: join(root, folderOf(root, file) ?? ""),
       env,
       stdio: ["inherit", "pipe", "pipe"],
     });
@@ -108,24 +123,25 @@ export async function runSingly(
       [child.stderr, process.stderr],
     ] as const)
       from.on("data", (piece: Uint8Array) => {
-        to.write(piece);
+        if (!isQuiet) to.write(piece);
         written.write(piece);
       });
     const code = await new Promise<number | null>((done) => child.on("close", done));
-    written.end();
+    await new Promise<void>((done) => written.end(done));
+    if (isQuiet && code !== 0) process.stdout.write(readFileSync(log, "utf8"));
     const now = restsOf(root, file, args);
     if (now.hash !== hash || now.times !== times)
       console.log(`not kept, since something it rests on changed while it ran: ${name}`);
     else if (isSure && code === 0) await keepIn(hash, stores);
     else if (isSure && isFailure(code)) failed(its, log);
     console.log(`${code === 0 ? "ran and passed" : code === null ? "CUT OFF" : "FAILED"}: ${name}`);
-    worst = Math.max(worst, code ?? 1);
+    return code;
   };
   const waiting = [...due.entries()];
   const next = async (): Promise<void> => {
     for (let job = waiting.shift(); job !== undefined; job = waiting.shift())
-      await one(job[1], join(logs, `${begun}-${job[0] + 1}.log`));
+      codes[job[0]] = await one(job[1], join(logs, `${begun}-${job[0] + 1}.log`));
   };
   await Promise.all(Array.from({ length: AT_ONCE }, next));
-  return worst;
+  return codes;
 }

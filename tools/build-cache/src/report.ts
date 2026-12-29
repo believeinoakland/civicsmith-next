@@ -32,13 +32,15 @@ export type Ending = {
   readonly planned: number;
   readonly fromMachine: ReadonlySet<string>;
   readonly signal: string | null;
+  /** Whether something failed that Turborepo didn't run (counted.ts). */
+  readonly hasFailedApart?: boolean;
 };
 
 /** The exit code of a run. Turborepo leaves the tasks it was made to stop out of its summary and exits 0. */
-export function codeOf(summary: Summary | null, { code, planned, signal }: Ending): number {
+export function codeOf(summary: Summary | null, { code, planned, signal, hasFailedApart = false }: Ending): number {
   if (signal !== null) return signal === "SIGINT" ? 130 : 143;
   const reached = summary?.tasks.filter((task) => isWork(task) && (task.cache.status === "HIT" || task.execution));
-  return code === 0 && (reached?.length ?? 0) < planned ? 1 : code;
+  return code === 0 && (hasFailedApart || (reached?.length ?? 0) < planned) ? 1 : code;
 }
 
 export function totalsOf(summary: Summary, ending: Ending): string[] {
