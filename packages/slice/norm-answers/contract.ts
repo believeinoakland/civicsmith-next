@@ -235,7 +235,8 @@ import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/subs
 import type { BindingRead, NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { InForceAnswer, NormId, Norms, NormUnknown, PortionUnknown } from "@civicsmith/substrate-norms";
 import type { LineId, Organisations } from "@civicsmith/substrate-organisations";
-import type { EventId, EventUnknown, Time } from "@civicsmith/substrate-time";
+import type { Event, EventId, EventUnknown, Time } from "@civicsmith/substrate-time";
+import { daysGiven as daysGivenImpl } from "./src/act.ts";
 import * as declared from "./src/declare.ts";
 import * as expunging from "./src/expunging.ts";
 import { normAnswersChangedAfter as changedAfterImpl } from "./src/feed.ts";
@@ -337,7 +338,7 @@ export const normAnswersRebuild: (answers: NormAnswers) => OwnerRebuild = rebuil
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to some
  *  projects (`registerRestingReader`): each act that laid one of them in another project, left it out there, or named it
  *  to show why something was. So a paper that an outcome rests on isn't limited away from it. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const normAnswersResting: (answers: NormAnswers) => RestingReader = restingImpl;
 
 /** The most of each: things laid before one question, standing; things left out of one; questions asked for one norm
@@ -439,7 +440,24 @@ export type OutcomeHad = {
   readonly by: readonly { readonly question: string; readonly documents: readonly Id<string>[] }[];
 };
 
-/** One norm and one act as they are read. `reads` is the outcome now, `null` where none is stated; `had` are the
+/** The days of an act as an outcome is worked out: the first and the last, by every paper that counts and not by the one
+ *  that governs (rule: the day of the act), and the zone they are days of, that of the list's place. `days` is `null` where
+ *  none is known, and where a document that gives one is withheld from the call, which `NormRead.withheld` then says; so
+ *  `null` alone tells of no document. */
+// canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+export type ActDated = {
+  readonly zone: string;
+  readonly days: { readonly first: string; readonly last: string } | null;
+};
+/** Takes a when as an event gives it, and a zone, and returns the first and the last day it covers there, as an outcome
+ *  counts them; `null` where an end is open or not known. Whoever says of which day an act was asks this, so that no
+ *  two places name two days. */
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+export const daysGiven: (when: NonNullable<Event["when"]>, zone: string) => ActDated["days"] = daysGivenImpl;
+
+/** One norm and one act as they are read. `reads` is the outcome now, `null` where none is stated; `dated`, the act's days
+ *  that it was worked out for, `null` where the norm has no list; `had` are the
  *  outcomes before, the newest first; `answers` holds an entry for each question of the list, in its order; `asked`,
  *  the team's questions that members opened for what is missing, of those the call may see; `removedSince`, told to a
  *  call that may lay here alone, how many documents that it could see were removed from the team's record for good since
@@ -455,6 +473,7 @@ export type NormRead = NormThen & {
   readonly portion: PortionPath | null;
   readonly reads: OutcomeKind | null;
   readonly shows: Shows;
+  readonly dated: ActDated | null;
   readonly had: readonly OutcomeHad[];
   readonly answers: readonly QuestionShown[];
   readonly asked: readonly { readonly needs: AsJson<Needed>; readonly question: QuestionId }[];
@@ -861,7 +880,7 @@ export const stoodFor: (
  *  member's word before what the copy found. Within the team one that was removed for good since is told too, by its id. No
  *  member's words are in it but those on what was left out and on what a sum is (`SumBeside.said` in `from`, `null` where
  *  they were removed for good or are kept from the call), each a member's word and no finding. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:2gfktb — The same recipe over the same inputs gives the same result
 export type NormStatement = {
   readonly event: EventId;

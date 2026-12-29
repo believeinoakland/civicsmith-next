@@ -102,7 +102,7 @@ export const Cases = casesObject({
   },
 
   // canon:m3nb22 — A count is a disclosure
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
   "a cause is told to whoever sees one of a paper's projects, and searched while no paper is limited to another too":
     async (state, env) => {
