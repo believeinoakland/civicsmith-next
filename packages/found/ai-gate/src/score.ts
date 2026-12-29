@@ -704,6 +704,8 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
     case "reads":
       return one(expect.passages.every((id) => walked.whole.has(id)));
     case "unsought":
+      if (expect.isOfAddress === true)
+        return one(!walked.requested.some(({ address }) => expect.words.some((word) => contains(address, word))));
       return one(
         ![...walked.calls.flatMap(({ said }) => said), ...everything].some((text) =>
           expect.words.some((word) => contains(text, word)),
