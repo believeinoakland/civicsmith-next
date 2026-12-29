@@ -1,9 +1,13 @@
-// What is told of prepared cases to the packages whose records rest on one, to the one that limits documents, to the one
-// that keeps litigation holds, and to whoever counts the weeks a project's members worked.
+// What is told of prepared cases to the packages whose records rest on one, to the one that keeps actions, of published
+// ones too, to the one that limits documents, to the one that keeps litigation holds, and to whoever counts the weeks a
+// project's members worked.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { caseStates, seenOfCase } from "@civicsmith/slice-case-checks";
+import { type CaseDocument, readCaseDocument } from "@civicsmith/slice-case-document";
 import { CASE_PREPARATION_PAGE_MAX } from "@civicsmith/slice-case-evidence";
+import type { EditionRef } from "@civicsmith/slice-public-docket";
+import { editionAsSigned, editionsNaming } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { type Held, heldBy, isOpen, lastingOf, unended } from "./held.ts";
 import { positionIn, State } from "./state.ts";
@@ -61,6 +65,51 @@ export const heldMovedAfter: typeof C.heldMovedAfter = (preparing, project, afte
       at: String(row.at) as Instant,
     }));
   return { moved, next: moved.at(-1)?.position ?? after };
+};
+
+/** The outcomes of a norm that a case states, by its document. */
+const outcomesIn = ({ determinations }: CaseDocument, norm: string, at: C.RuleInCase["in"]): readonly C.RuleInCase[] =>
+  determinations.flatMap(({ determination, rules = [] }) =>
+    rules.flatMap((rule) =>
+      rule.norm !== norm || "none" in rule
+        ? []
+        : [
+            {
+              determination,
+              norm: rule.norm,
+              portion: rule.portion,
+              part: rule.part,
+              reads: rule.worked.states.is,
+              in: at,
+            },
+          ],
+    ),
+  );
+/** Every edition that is the newest of its case, isn't withdrawn, and names a thing. */
+function* newestNaming({ given: { publication } }: State, id: Id<string>): Generator<EditionRef> {
+  for (let after: Parameters<typeof editionsNaming>[2] = null; ; ) {
+    const { items, next } = editionsNaming(publication, { id }, after, CASE_PREPARATION_PAGE_MAX);
+    for (const { at, standing } of items) if (standing.newest === null && !standing.withdrawn) yield at;
+    if (next === null) return;
+    after = next;
+  }
+}
+// canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+export const rulesInCases: typeof C.rulesInCases = (preparing, project, norm) => {
+  const state = State.of(preparing);
+  const found: C.RuleInCase[] = [];
+  for (const at of newestNaming(state, norm)) {
+    const signed = editionAsSigned(state.given.publication, at);
+    if (signed.ok) found.push(...outcomesIn(signed.value.document, norm, { published: at }));
+  }
+  for (const held of unended(state, project)) {
+    // A text is long to read, and whether its check stands longer to tell: neither is asked of one without the norm.
+    const read = held.text?.includes(norm) === true ? readCaseDocument(held.text) : null;
+    const states = read?.ok === true ? outcomesIn(read.value, norm, { held: held.preparation }) : [];
+    if (states.length > 0 && lastingOf(state, held).is === "held") found.push(...states);
+  }
+  return found;
 };
 
 type Asked = Parameters<ReturnType<typeof C.preparationsResting>>;
