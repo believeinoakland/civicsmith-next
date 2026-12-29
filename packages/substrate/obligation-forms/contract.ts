@@ -156,7 +156,9 @@ export type TriggerCondition = {
 
 /** A trigger as held: an event kind and the entity its events concern, with the condition that says which of them, left
  *  out where every one sets it running; a recurrence (RFC 5545, expanded within
- *  `found/civil-time`'s bounds) from its start in a zone; a date; or a registered source's name. */
+ *  `found/civil-time`'s bounds) from its start in a zone; a date; or a registered source's name. A power has one too, as
+ *  every obligation, and it sets nothing running: nothing is ever owed under a power, so no occurrence comes of it. */
+// canon:a1s848 — Power
 // canon:j6qqy8 — Trigger, of an obligation
 export type Trigger =
   | {

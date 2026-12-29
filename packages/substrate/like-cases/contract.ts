@@ -141,6 +141,7 @@ import {
   LIKE_CASES_PACKAGE as LIKE_CASES_PACKAGEImpl,
   measureColumns as measureColumnsImpl,
   readMeasure as readMeasureImpl,
+  whatCalculationTells as whatCalculationTellsImpl,
 } from "./src/declare.ts";
 import { measureFor as measureForImpl } from "./src/reads.ts";
 import { measureIn as measureInImpl, recipeOf as recipeOfImpl } from "./src/recipes.ts";
@@ -166,7 +167,7 @@ export type LikeCasesStart = {
 };
 /** Like-cases' handle, for the slices that print a measure. */
 export type LikeCases = Branded<object, "LikeCases">;
-/** Takes what like-cases is given, provides the three ops below, and returns the handle, or refuses. Called once, at
+/** Takes what like-cases is given, provides the four ops below, and returns the handle, or refuses. Called once, at
  *  startup, after `startAnalysis`. Each op looks, for a member and for the assistant, which may propose a recipe made
  *  here as any other (`proposeToAnalysis`). */
 // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
@@ -429,12 +430,15 @@ export const actsBehind: (
 
 /** What a calculation goes by that bears on whether, and how, it may leave the team: `states`, whether how a duty's
  *  occurrences stand; `people`, each column that it reads of a table of acts which says of people their race, ethnicity,
- *  sex, age or the like, or whose words may, by its table and name; and `measured`, whether it is one of the measures made
- *  here, by which alone the acts behind its numbers can be told. */
+ *  sex, age or the like, or whose words may, by its table and name; `measured`, whether it is one of the measures made
+ *  here, by which alone the acts behind its numbers can be told; and `ofActs`, whether it, or a calculation it takes in,
+ *  has a frozen table of acts among its inputs or what a workbook's cells are tied to, whichever columns it reads. A
+ *  table that can't be read counts as one. */
 export type ToldBy = {
   readonly states: boolean;
   readonly people: readonly { readonly table: TableKey; readonly column: string }[];
   readonly measured: boolean;
+  readonly ofActs: boolean;
 };
 /** Takes the handle, the call's context and a calculation, and returns what it goes by: any of its steps, or of those
  *  of a calculation it takes in, reads the column `state` of a frozen table of a duty's acts, or a column of one that
@@ -450,6 +454,16 @@ export const whatItTells: (
   ctx: CallContext,
   calculation: CalculationId,
 ) => Outcome<ToldBy, CalculationUnknown> = whatItTellsImpl;
+
+/** Takes a calculation's id, and answers the same to whoever looks at it. One over a table whose words are kept from the
+ *  call, its own or of a calculation it takes in, is refused as `not_a_session`. */
+// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+export const whatCalculationTells: Op<
+  { readonly calculation: string },
+  ToldBy,
+  ArgumentsMalformed | CalculationUnknown | NotASession,
+  "look"
+> = whatCalculationTellsImpl;
 
 /** A column by which a measure may be asked: its name; the heading that a class has in the declared table it was read
  *  from, `null` for any other; and whether it gives people's race, ethnicity, sex, age or the like. */

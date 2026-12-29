@@ -140,7 +140,7 @@ function takeProposals(tx: Transaction, went: Went): void {
   );
   runIn(
     tx,
-    sql`UPDATE ${PROPOSAL} SET proposal = 'null', names = NULL WHERE id IN (SELECT value FROM json_each(${proposed}))`,
+    sql`UPDATE ${PROPOSAL} SET proposal = 'null', names = NULL, aside_reason = NULL WHERE id IN (SELECT value FROM json_each(${proposed}))`,
   );
   runIn(
     tx,

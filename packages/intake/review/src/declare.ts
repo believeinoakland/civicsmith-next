@@ -89,6 +89,8 @@ const look = <A, T extends JsonValue, K extends string>(
 
 /** The most documents one act or one read takes. */
 export const DOCUMENTS_MAX = 200;
+/** The most questions whose dismissed suggestions one look answers. */
+const QUESTIONS_MAX = 200;
 /** The most things a suggestion may name as what connects a document and a question. */
 const CONNECTS_MAX = 20;
 const digest: Check = (value) => parseSha256(value).ok;
@@ -137,6 +139,7 @@ export const PARSE = {
     connects: list(text, 0, CONNECTS_MAX),
   }),
   heldSuggestions: parser<ArgsOf<typeof C.heldSuggestions>>({ question: text }),
+  dismissedSuggestions: parser<ArgsOf<typeof C.dismissedSuggestions>>({ questions: list(text, 1, QUESTIONS_MAX) }),
   answerSuggestion: parser<ArgsOf<typeof C.answerSuggestion>>({ suggestion: text, taken: flag }),
   wantSuggestions: parser<ArgsOf<typeof C.wantSuggestions>>({ wanted: flag }),
   declareOrigin: parser<ArgsOf<typeof C.declareOrigin>>({ document: text, system: text, reason: text }),
@@ -307,6 +310,10 @@ export const suggestHeldCapture: typeof C.suggestHeldCapture = must(
   "the op suggest_held_capture",
 ) as unknown as typeof C.suggestHeldCapture;
 export const heldSuggestions: typeof C.heldSuggestions = look("held_suggestions", PARSE.heldSuggestions);
+export const dismissedSuggestions: typeof C.dismissedSuggestions = look(
+  "dismissed_suggestions",
+  PARSE.dismissedSuggestions,
+);
 /** Nothing in the record changes by it: linking the document stays open to every member. */
 export const answerSuggestion: typeof C.answerSuggestion = act("answer_suggestion", PARSE.answerSuggestion, {
   rung: "reversible",

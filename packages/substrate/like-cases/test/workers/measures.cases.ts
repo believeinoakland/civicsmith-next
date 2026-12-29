@@ -19,6 +19,7 @@ import {
   measureColumns,
   measureFor,
   readMeasure,
+  whatCalculationTells,
   whatItTells,
 } from "../../contract.ts";
 import { calculated, eventOn, inputOf, likeCasesOf, obligationOf, POWER, page, useOf, world } from "./world.ts";
@@ -269,11 +270,16 @@ export const Cases = casesObject({
       const told = ({ id }: { readonly id: string }) => value(whatItTells(like, ctx, id as CalculationId));
       const states = await measured(w, table.key, { kind: "outcome_share", ended: ["overdue"] });
       assert.equal(shareOf(states), 1);
-      assert.deepEqual(told(states), { states: true, people: [], measured: true });
-      assert.deepEqual(told(await measured(w, uses, DENIED)), { states: false, people: [], measured: true });
+      assert.deepEqual(told(states), { states: true, people: [], measured: true, ofActs: true });
+      assert.deepEqual(told(await measured(w, uses, DENIED)), {
+        states: false,
+        people: [],
+        measured: true,
+        ofActs: true,
+      });
       const reasons = { table: uses as TableKey, column: "reason" };
       const missing = await measured(w, uses, { kind: "reasons_repeated" });
-      assert.deepEqual(told(missing), { states: false, people: [reasons], measured: true });
+      assert.deepEqual(told(missing), { states: false, people: [reasons], measured: true, ofActs: true });
 
       const period = { value: "2026", precision: "edtf", zone: "America/Los_Angeles" };
       const acts = inputOf("mine", { table: uses as TableKey });
@@ -292,7 +298,7 @@ export const Cases = casesObject({
         },
       });
       const race = { table: uses as TableKey, column: "subject_class" };
-      assert.deepEqual(told(own), { states: false, people: [race], measured: false });
+      assert.deepEqual(told(own), { states: false, people: [race], measured: false, ofActs: true });
       const over = await calculated(w, {
         kind: "difference",
         period,
@@ -304,7 +310,8 @@ export const Cases = casesObject({
           output: "apart",
         },
       });
-      assert.deepEqual(told(over), { states: true, people: [race], measured: false });
+      assert.deepEqual(told(over), { states: true, people: [race], measured: false, ofActs: true });
+      assert.deepEqual(await w.done("ann", whatCalculationTells, { calculation: over.id }), told(over));
       // Under a measure's kind a member's own steps are no measure.
       const { give } = await w.done("ann", composeMeasure, { asked: { table: uses, measures: DENIED, within: [] } });
       const mine = await calculated(w, {
@@ -352,13 +359,18 @@ export const Cases = casesObject({
       await w.refused(who, measureColumns, { table: key }),
       await w.refused(who, readMeasure, { of: { asked }, by: null }),
       await w.refused(who, readMeasure, { of: { calculation: id }, by: null }),
+      await w.refused(who, whatCalculationTells, { calculation: id }),
     ];
     const ai = aiIn(TIPS);
-    const told = ["accepted", "measure_refused", "accepted", "accepted", "accepted"];
+    const told = ["accepted", "measure_refused", "accepted", "accepted", "accepted", "accepted"];
     assert.deepEqual([await answers(ai), await answers("bo")], [told, told]);
-    assert.deepEqual(await answers("dee"), [...new Array(4).fill("table_unknown"), "calculation_unknown"]);
+    assert.deepEqual(await answers("dee"), [
+      ...new Array(4).fill("table_unknown"),
+      "calculation_unknown",
+      "calculation_unknown",
+    ]);
     keptFromOf(w).from = (ctx) => (one) => (ctx.class === "assistant" && one === document ? () => true : null);
-    assert.deepEqual(await answers(ai), new Array(5).fill("not_a_session"));
+    assert.deepEqual(await answers(ai), new Array(6).fill("not_a_session"));
     assert.deepEqual(await answers("bo"), told);
   },
 });
