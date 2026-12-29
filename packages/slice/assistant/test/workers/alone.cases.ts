@@ -81,7 +81,7 @@ async function looking(state: DurableObjectState, env: CasesEnv, file: string | 
   const keeping = textKeepingOf(w);
   const held = unitsHeld(keeping, document, null, 200);
   const units = held.ok ? held.value.units : assert.fail(held.code);
-  const reads = { text: keeping, holder: () => holder.is, hidden: w.authority.hidden };
+  const reads = { text: keeping, holder: () => holder.is, hidden: w.authority.hidden, joined: w.authority.joined };
   const holder = { is: actor("ann") as ReturnType<typeof actor> | null };
   const asks = async (words: string, project: string = DUES, given: object = {}) => {
     const question = await opened(w, words, given);
@@ -594,6 +594,10 @@ export const Cases = casesObject({
       assert.equal(await keeps(DUES), "nothing_to_read");
       const gives = () => void (holder.is = actor("bo"));
       assert.equal(await refused(gives, () => void (holder.is = actor("ann"))), "not_holder");
+      // Whoever left the projects it is limited to still holds it, and sees it no more.
+      const owners = w.here.projects.get(id(TIPS))?.owners;
+      const leaves = () => void owners?.delete(actor("ann"));
+      assert.equal(await refused(leaves, () => void owners?.add(actor("ann"))), "not_joined_participant");
       const texts = keptOf(w).texts;
       const opensAll = () => void (keptOf(w).texts = () => null);
       assert.equal(await refused(opensAll, () => void (keptOf(w).texts = texts)), "changed_meanwhile");
