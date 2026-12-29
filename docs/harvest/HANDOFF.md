@@ -10,15 +10,17 @@ As of 29 December 2026, 17:20 UTC, by Port #31 (`session_012hdw2SoZ11CrgAyFpLQyn
 
 **Everything needed is on GitHub:** the branches named here, and the notes on `claude/p31-scratch`: `runs/` below is its folder `scratch/p31/runs/`, `units/` is `scratch/p31/units/units/`. What happened, newest last: `runs/todo-p31.md` (hours UTC); where it is newer than this page it governs. Read each head again with `git ls-remote origin 'refs/heads/claude/*'`. A path under `/home/user` or `/tmp` in the notes is of a container you can't see.
 
-## First of all: what still runs or is open
+## First of all: what is open
+
+Nothing of Port #31 runs any more, but the merge of 1217.
 
 Each pull request: `gh api repos/believeinoakland/civicsmith-next/pulls/<number> --jq '"\(.state) \(.merged_at) \(.head.sha)"'`. If it is merged, see that the notices of `units/<unit>/ids.txt` are closed, and leave the rest of its row.
 
 | What you find | What to do |
 |---|---|
-| **1208,** `claude/br-people-1`: people in a published case, part 1. Head `0d8cefab1` | Three readers each found leaks in the copy's text, all of one cause: file and text were made by two programs. Now the text is read from the copy's own file (`825e5ceec`, `8e22fc7ab`; why: `units/br-people-1/findings-3.md`, "The shape"). A fresh reader has gone over the **whole** path since 17:12 UTC: what they found is in `units/br-people-1/` and at the end of `runs/todo-p31.md`. If nothing: merge, with the 14 notices of its `ids.txt`. If anything, or if you can't find that the reading ended: it is mended, and read whole again by somebody new, until one finds nothing |
-| **1217,** `claude/br-10f`: what came of an act, and the escalation (10f, first half). Head `578df570c`, item 1188 | Read twice, and being merged since 17:13 UTC. It closes no notice. If it is still open: `runs/merge26.sh 1217`. The keyboard's place moves with each form now, on every screen (`ui/shell`); that wasn't tried with a screen reader |
-| **`claude/br-route`,** `dde2e8fcd`: asked work, part 1: a request stands in the asker's own queue. No pull request. Item 1189 | A blind reading, starting with what `units/br-route/left.md` says to doubt first; then the pull request with its `body.md`. `np97jx0rb` stays open until part 2 |
+| **1208,** `claude/br-people-1`: people in a published case, part 1. Head `0d8cefab1` | Three readers each found leaks in the copy's text, all of one cause: file and text were made by two programs. Now the text is read from the copy's own file (`825e5ceec`, `8e22fc7ab`; why: `units/br-people-1/findings-3.md`, "The shape"). **Your first piece:** a blind reading of the **whole** path, by somebody new. One was begun and stopped: what it had is in `units/br-people-1/findings-4.md`, if it got so far; what was changed, and what to doubt, in `account-text.md` beside it. If it finds nothing: `runs/merge26.sh 1208` with the 14 notices of `ids.txt`. If anything: mended, and read whole again by somebody new, until one finds nothing |
+| **1217,** `claude/br-10f`: what came of an act, and the escalation (10f, first half). Head `578df570c`, item 1188 | Read twice; it merges once `ci` passes. See whether it has. It closes no notice. If it is still open: `runs/merge26.sh 1217`. The keyboard's place moves with each form now, on every screen (`ui/shell`); that wasn't tried with a screen reader |
+| **`claude/br-route`,** `dde2e8fcd` at 17:20 UTC: asked work, part 1: a request stands in the asker's own queue. No pull request. Item 1189 | Stopped where `units/br-route/left.md` says. What it leaves of part 1 is finished; then a blind reading, starting with what that page says to doubt first; then the pull request with its `body.md`. `np97jx0rb` stays open until part 2 |
 | **`claude/br-proposed`,** `f27833b10`: a member decides on Calculation what is proposed in analysis. No pull request, no number: ask Arch | A blind reading (`units/br-proposed/left.md`), then the pull request. Closes `nbdcscfsc`, `n6fgz3wrx` |
 
 ## What Port #31 brought

@@ -77,7 +77,7 @@ Begin:
 5. Tell Bob in two or three lines what you do first. Then do it.
 
 The order of work, by the handoff:
-1. What still runs or is open, by its first table: pull requests 1208 (people in a published case, part 1) and 1217 (what came of an act), and the branches claude/br-route (asked work, part 1) and claude/br-proposed. See on GitHub how each stands. 1208 merges only once a reading over its whole path, by somebody new, has found nothing.
+1. What is open, by its first table: pull requests 1208 (people in a published case, part 1) and 1217 (what came of an act), and the branches claude/br-route (asked work, part 1) and claude/br-proposed. See on GitHub how each stands. First of these, a blind reading of 1208 over its whole path, by somebody new: it merges only once such a reading has found nothing.
 2. The main line, one after another: people in a published case, parts 2b and 3a; unit material-trait (items 1180 and 1185); unit act-named (item 1157); parts 3b and 4; then notices units 11, 12, 13, 14 and 15.
 3. Beside it, where no package is shared: asked work, parts 2, 4, 3 and 5; the notices newer than the plan, sorted by a worker.
 4. The rest of the rebuild (10d, the second half of 10f, 6c, 12, 11), then the action screens, the matter screens, the wizards and the installer; after the installer the proposed determination, then poor pages and tables. Before the trial installation, or anything of money or accounts, Bob is told.
