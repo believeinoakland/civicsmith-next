@@ -122,7 +122,7 @@ async function cases(file: string): Promise<number> {
       outboundService: outside,
     }),
   );
-  let failed = 0;
+  let [ran, failed] = [0, 0];
   try {
     const space = await runtime.getDurableObjectNamespace("CASES");
     const fresh = () => space.get(space.newUniqueId());
@@ -131,6 +131,7 @@ async function cases(file: string): Promise<number> {
       // One with a dash before it is asked for by another.
       if (name.startsWith("-") || (only !== undefined && !name.includes(only))) continue;
       say(name);
+      ran += 1;
       try {
         await fresh().run(name);
       } catch (failure) {
@@ -142,6 +143,7 @@ async function cases(file: string): Promise<number> {
   } finally {
     await runtime.dispose();
   }
+  if (ran === 0) throw new Error("no case has the words of --only");
   return failed;
 }
 

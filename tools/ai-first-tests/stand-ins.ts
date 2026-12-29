@@ -50,9 +50,10 @@ const OVERLOADED = { error: { type: "server_error", code: "overloaded", message:
  *  on until it runs out of time, `silent_once:<n>`, `lost` on the first call of each item, `gone:<pattern>` on every call of
  *  these items; `uncounted` with no use stated; `other:<name>` as another model; one of `REFUSALS` on every call, or `filter_once:<n>`;
  *  with status 200 on every call of these items `unreadable:<pattern>`, or the provider's error by `error200:<pattern>`;
- *  `form:<pattern>` refuses the form of these; `busy:<file>` is overloaded for as long as the file is there, `fast:<file>` then turns calls away as too fast, and `each_fast:<file>` in every other run, which the file counts; or `writes:<file>`, which answers well and writes down what it was sent. `item` tells which item is asked. */
+ *  `form:<pattern>` refuses the form of these, and `form:<pattern>|gone:<pattern>` brings none to the others; `busy:<file>` is overloaded for as long as the file is there, `fast:<file>` then turns calls away as too fast, and `each_fast:<file>` in every other run, which the file counts; or `writes:<file>`, which answers well and writes down what it was sent. `item` tells which item is asked. */
 export function misbehaving(how: string | undefined, item: () => string, out: (call: Call, body: string) => Promise<Response>): (call: Call, body: string) => Promise<Response> {
   const [, kind = "", given = ""] = /^(\w+):?(.*)$/.exec(how ?? "") ?? [];
+  const [these = "", ofGone] = kind === "form" ? given.split("|gone:") : [given];
   const calls = new Map<string, number>();
   let nth = 0;
   if (kind === "each_fast") appendFileSync(given, "x");
@@ -63,8 +64,8 @@ export function misbehaving(how: string | undefined, item: () => string, out: (c
     nth += 1;
     if (kind === "slow") await new Promise((resolve) => setTimeout(resolve, Number(given)));
     if (kind === "writes") appendFileSync(given, `${body}\n`);
-    const isLost = (kind === "silent" && nth >= Number(given)) || (kind === "silent_once" && nth === Number(given)) || (kind === "lost" && mine === 1) || (kind === "gone" && new RegExp(given).test(item()));
-    const isOfThese = (named: string): boolean => kind === named && new RegExp(given).test(item());
+    const isLost = (kind === "silent" && nth >= Number(given)) || (kind === "silent_once" && nth === Number(given)) || (kind === "lost" && mine === 1) || (kind === "gone" && new RegExp(given).test(item())) || (ofGone !== undefined && new RegExp(ofGone).test(item()));
+    const isOfThese = (named: string): boolean => kind === named && new RegExp(these).test(item());
     if (isOfThese("unreadable")) return new Response("<html>upstream</html>", { status: 200 });
     if (isOfThese("error200")) return Response.json(OVERLOADED);
     if (isOfThese("form")) return Response.json({ error: { type: "invalid_request_error", code: "unsupported_value", message: "as asked" } }, { status: 400 });

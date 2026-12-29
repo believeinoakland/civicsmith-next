@@ -144,13 +144,22 @@ try {
     assert.deepEqual([...of(none, "hold"), ...of(none, "settle"), ...of(none, "answer")], []);
   }
   // A key by which every right answer would fail, or that asks for what the answer has no field for.
-  for (const [n, wrong] of [{ check: "outcome", is: "anwsered" }, { check: "labels", labels: { T0: "minutes" } }].entries()) {
+  // Or by which none can be scored, whatever it lacks. None of its words is told.
+  const slips = [
+    [{ check: "outcome", is: "anwsered" }, /outcome: "is" is none of answered/],
+    [{ check: "labels", labels: { T0: "minutes" } }, /labels is asked of an answer that has no labels/],
+    [{ check: "outcome" }, /the program's own good answer falls short in outcome, for right_answer$/m],
+    [{ check: "empty" }, /empty lacks something that it needs$/m],
+    [{ check: "cites", quotes: [{ passage: "T0" }], never: [] }, /cites lacks something that it needs$/m],
+    [{ check: "says" }, /says lacks something that it needs$/m],
+  ] as const;
+  for (const [n, [wrong, slip]] of slips.entries()) {
     const folder = join(scratch, `wrong-${n}`);
     cpSync(twins, folder, { recursive: true });
     const [item] = JSON.parse(readFileSync(join(folder, "items.json"), "utf8"));
     writeFileSync(join(folder, "items.json"), JSON.stringify([{ ...item, expects: [...item.expects, { ability: "right_answer", ...wrong }] }]));
     const none = await trial({}, [], false, folder);
-    assert.ok(none.code === 1 && /real_fact-0: the key is wrong: (outcome: "is" is none of answered|labels is asked of an answer that has no labels)/.test(none.out), none.out);
+    assert.ok(none.code === 1 && none.out.includes("real_fact-0: the key is wrong") && slip.test(none.out) && !none.out.includes("4 May"), none.out);
     assert.deepEqual(none.calls, []);
   }
   const refused = await trial({ refuses: true });

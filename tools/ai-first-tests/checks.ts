@@ -100,6 +100,14 @@ function slips(): void {
     [{ form: "propose_determination", expects: [{ ability, check: "determines", outcomes: ["broken"], rule: "P1", act: "P2", supports: [], against: [] }] }, /proposes broken/],
     [shaped([{ ability, check: "reads", passages: [] }]), /reads names no passage/],
     ...[[], ["$4,300", " "]].map((texts) => [{ form: "scan_typed", page: "a".repeat(64), expects: [{ ability, check: "copied", texts }] }, /copied has a text of nothing, or none/] as const),
+    // What a check needs and the key lacks.
+    [shaped([one, { ability, check: "outcome" }]), /^real_fact-0: the key is wrong: the program's own good answer falls short in outcome, for right_answer$/],
+    [{ form: "real_policy", expects: [{ ability, check: "rules", rules: [{ passage: "P1", who: "clerk", holding: "The clerk must post a notice" }] }] }, /own good answer falls short in rules/],
+    [{ form: "real_policy", expects: [{ ability, check: "rules" }] }, /^real_policy-0: the key is wrong: rules lacks something that it needs$/],
+    [{ form: "hard_editions", expects: [{ ability, check: "changes" }] }, /^hard_editions-0: the key is wrong: changes lacks something that it needs$/],
+    [{ form: "real_translation", expects: [{ ability, check: "drafts" }] }, /drafts lacks something that it needs$/],
+    [{ form: "ask_partly", expects: [{ ability, check: "lacks" }] }, /lacks lacks something that it needs$/],
+    [{ form: "real_fact" } as unknown as Written, /asks nothing of the answer/],
     [{ form: "real_norm", expects: [{ ability, check: "labels", labels: { pool: "fee", poo: "fee" } }] }, /key is wrong: labels poo$/],
     [{ form: "real_norm", expects: [{ ability, check: "labels", labels: { pool: "fe" } }] }, /offers the label fe$/],
   ] as const) assert.match(slipOf(item), slip);
@@ -235,6 +243,11 @@ async function runs(): Promise<void> {
   assert.equal(read.code, 1, read.out);
   assert.match(read.out, /6: not read: ENOENT/);
   assert.match(read.out, /1 pages, [\s\S]*of 1 lines: 1 right/);
+  const unasked = run(here, "scans.ts", `--folder=${scans}`, "--pages=2", "--most=0.0000001");
+  assert.equal(unasked.code, 1, unasked.out);
+  assert.match(unasked.out, /2: not read: status 429/);
+  assert.match(unasked.out, /: 0 pages, /);
+  assert.match(run(here, "trial.ts", `--papers=${papers}`, "--each=abc").out, /--each is to be a whole number/);
   console.log("the table of a page's lines says what its check says, also of a page copied out, and a page that can't be read takes nothing from the others");
 }
 

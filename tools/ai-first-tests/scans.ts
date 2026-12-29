@@ -179,9 +179,11 @@ async function read(id: string): Promise<Result> {
   const response = await sent(held, out, { step, provider, endpoint: DOORS[provider], headers: HEADERS, query: query(png) }, (line) => {
     if (!line.startsWith("sent: status 200, $")) console.log(`  ${id}: ${line.slice(0, 260)}`);
   });
+  // What wasn't asked, or was refused, is no page badly read.
+  if (!response.ok) throw new Error(`status ${response.status}`);
   const whole = await response.json().catch(() => null);
   const answer = wordsOf(whole);
-  return { id, kind: kindOf(id), ms: Date.now() - at, cost: response.ok ? statedCost(model, whole) : null, answer, ...scored(id, answer) };
+  return { id, kind: kindOf(id), ms: Date.now() - at, cost: statedCost(model, whole), answer, ...scored(id, answer) };
 }
 const results: Result[] = [];
 /** `--again=<file>`: the answers of an earlier run are scored anew, and nothing is asked. */
