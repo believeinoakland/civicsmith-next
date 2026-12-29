@@ -39,8 +39,8 @@ import type {
 import type {
   Acceptance,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkHold,
@@ -1473,7 +1473,7 @@ export type ObligationsProposal = {
   readonly why: string;
 };
 
-/** An obligations proposal held and not yet decided: what every open proposal says, and those of the passages it cites or
+/** An obligations proposal as it is held: what a read of proposals says of every one, and those of the passages it cites or
  *  was read from that the record could not place when it was sent (none where it could place every one). */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export type OpenObligationsProposal = OpenProposal<ObligationsProposal> & {
@@ -1510,23 +1510,25 @@ export const proposeToObligations: Op<
 > = proposeToObligationsImpl;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
- *  of the proposals not yet decided, oldest first, each labeled with who proposed it and whether it is machine work; one
- *  that names anything the call may not see is neither listed nor counted. */
+ *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed it
+ *  and whether it is machine work; one that names anything the call may not see is neither listed nor counted. By
+ *  `about`, those alone of runs over projects named. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const openObligationsProposals: Op<
-  OpenProposalsAsked,
+  ProposalsAsked,
   Page<OpenObligationsProposal>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = openObligationsProposalsImpl;
 
-/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not
- *  see. */
+/** No proposal of that id is held, it is already taken up, or set aside where the act is to set it aside, or it names
+ *  something the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes the acceptance of a proposal (as proposed, edited, or in the member's own words), and adopts the obligation as
+/** Takes the acceptance of a proposal, set aside or not (as proposed, edited, or in the member's own words), and adopts the obligation as
  *  the member's own, checked as `declareObligation` checks it and refused with its codes, `passage_unknown` where the
  *  passage named in an edit is not one the member may see, the proposal kept beside it; the uptake is judged by
  *  `kernel/work`'s `judgeUptake`. A reason that begins with a web address, why it was proposed or why something is a
@@ -1569,8 +1571,8 @@ export const acceptObligationsProposal: Op<
 > = acceptObligationsProposalImpl;
 
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
- *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
- *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
+ *  nothing the proposal proposes, the proposal is no longer among those open, and it is kept apart with who set
+ *  it aside, when and why, until a member takes it up. Refused, as its acceptance is, where it is not held, is already taken up or set
  *  aside, or names something the caller may not see. A reason that begins with a web address is `text_malformed`; any
  *  other that isn't taken is `arguments_malformed`. */
 // canon:3c03sk — Proposal
