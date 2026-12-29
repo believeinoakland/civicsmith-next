@@ -13,4 +13,4 @@ Unit 2 of [`like-cases.md`](like-cases.md) (item 1213).
 
 ## Owed by others
 
-- **Left:** `slice/case-evidence` (`npghdpn5m`, open): the state of an occurrence of a duty with limits rests on an amount too, which `OccurrenceRead` doesn't grade or cite. What a case takes in for such a leg takes the amounts and the limits in, as `slice/question-reading` does: `Derivation.heldAgainst.facts`, and the limits of the trigger's `onlyWhere`. Until then no case may rest on such a leg that doesn't hold their documents.
+- **Left:** `slice/case-evidence` (`npghdpn5m`, open): the state of an occurrence of a duty with limits rests on an amount too, which `OccurrenceRead` doesn't grade or cite. What a case takes in for such a leg takes the amounts and the limits in, as `slice/question-reading` does: `Derivation.heldAgainst.facts`, and the limits of the trigger's `onlyWhere`. Until then a case that rests on such a leg may lack their documents.
