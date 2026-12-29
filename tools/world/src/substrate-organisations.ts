@@ -1,12 +1,15 @@
 import { registerLineReader } from "@civicsmith/substrate-money";
 import {
   lineReader,
+  linesConcerning,
   ORGANISATIONS_PACKAGE,
   ORGANISATIONS_WORK_KINDS,
   officeReadAs,
+  officesReadAlike,
   registerHypothesisTest,
   startOrganisations,
 } from "@civicsmith/substrate-organisations";
+import { ownDaysOf } from "@civicsmith/substrate-time";
 import { dimensionOf } from "./kernel-dimension.ts";
 import { entitiesOf } from "./substrate-entities.ts";
 import { moneyOf } from "./substrate-money.ts";
@@ -35,5 +38,19 @@ export const organisationsOf = starter("substrate-organisations", (w) => {
   value(registerLineReader(moneyOf(w), lineReader(organisations)));
   value(registerHypothesisTest(organisations, () => false));
   readAsOf(w).office = (body) => officeReadAs(organisations, body);
+  readAsOf(w).parts = (ctx, body) => {
+    const read = officesReadAlike(organisations, body).map((one) =>
+      value(linesConcerning(organisations, ctx, one, ["part_of"], "from", null, 1000)),
+    );
+    const lines = read.flatMap((one) => one.lines);
+    const paperOf = ({ basis }: (typeof lines)[number]) =>
+      "passage" in basis ? ownDaysOf(timeOf(w), ctx, [basis.passage.document])[0] : null;
+    return {
+      lines: lines.map((one) => ({
+        ...{ line: one.id, of: one.to.entity, valid: one.valid, shownOn: paperOf(one) ?? null },
+      })),
+      removed: read.flatMap((one) => one.removed),
+    };
+  };
   return organisations;
 });
