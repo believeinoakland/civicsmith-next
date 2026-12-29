@@ -79,11 +79,80 @@ export const wordsIn = (text: string): string[] =>
     .toLowerCase()
     .match(/\p{L}+/gu) ?? [];
 
-/** Whether a text holds every word and figure of another, in any order: "March 4, 2031" holds "4 March 2031". */
-export function holds(text: string, wanted: string): boolean {
+const MONTHS: { readonly [name: string]: number } = Object.fromEntries(
+  [
+    "january february march april may june july august september october november december",
+    "jan feb mar apr may jun jul aug sep oct nov dec",
+    "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre",
+  ].flatMap((names) => names.split(" ").map((name, at) => [name, at + 1])),
+);
+/** A month's name begins with a capital in English, where "may" is a word like others, and with none in Spanish. */
+const MONTH = Object.keys(MONTHS)
+  .map((name) => `[${name.charAt(0).toUpperCase()}${name.charAt(0)}]${name.slice(1)}`)
+  .sort((a, b) => b.length - a.length)
+  .join("|")
+  .replace("[Mm]ay|", "May|");
+const NUMBERED = "\\d{1,2}(?:st|nd|rd|th)?";
+/** One day of a month or more: "4", "4 and 6", "4-6". */
+const DAYS = `${NUMBERED}(?:(?:, | and | or | to | y | a |-| - )${NUMBERED})*`;
+const DAYS_WRITTEN = [
+  new RegExp(
+    `(?<![\\d,.$/-])(?<days>${DAYS}) (?:of |de )?(?<month>${MONTH})\\b\\.?(?:,? (?:of |de |del )?(?<year>\\d{4})\\b)?`,
+    "g",
+  ),
+  new RegExp(
+    `(?<![A-Za-z])(?<month>${MONTH})\\.? (?:the )?(?<days>${DAYS})(?![\\d%/])(?!,\\d)(?:,? (?<year>\\d{4})\\b)?`,
+    "g",
+  ),
+  /(?<![\d/])(?<month>\d{1,2})\/(?<days>\d{1,2})\/(?<year>\d{4}|\d{2})(?![\d/])/g,
+  /(?<![\d-])(?<year>\d{4})-(?<month>\d{2})-(?<days>\d{2})(?![\d-])/g,
+];
+
+type Day = { readonly day: number; readonly month: number; readonly year: number | null };
+type DaysWritten = { readonly from: number; readonly to: number; readonly days: readonly Day[] };
+
+/** Every place where a text writes days of the calendar, with their year where it stands beside them. */
+function daysIn(text: string): DaysWritten[] {
+  const said = plain(text);
+  return DAYS_WRITTEN.flatMap((written) =>
+    [...said.matchAll(written)].map(({ index, 0: whole, groups }) => {
+      const { days = "", month = "", year } = groups as { readonly [name: string]: string | undefined };
+      const at = year === undefined ? null : Number(year) + (year.length === 2 ? 2000 : 0);
+      return {
+        ...{ from: index, to: index + whole.length },
+        days: (days.match(/\d+/g) ?? []).map((day) => ({
+          ...{ day: Number(day), month: MONTHS[month.toLowerCase()] ?? Number(month), year: at },
+        })),
+      };
+    }),
+  );
+}
+const isSameDay = (one: Day, other: Day): boolean =>
+  one.day === other.day &&
+  one.month === other.month &&
+  (one.year === null || other.year === null || one.year === other.year);
+
+/** Whether each day that a text writes stands in another as that day, and not as loose figures and a month. "3 March 12
+ *  June" can be read as March 12 too, so of two readings of the same words one is enough. */
+export const daysWithin = (text: string, source: string): boolean => {
+  const given = daysIn(text);
+  if (given.length === 0) return true;
+  const there = daysIn(source).flatMap(({ days }) => days);
+  const right = given.filter(({ days }) => days.every((day) => there.some((one) => isSameDay(one, day))));
+  return given.every((one) => right.some(({ from, to }) => from < one.to && one.from < to));
+};
+
+/** Whether a text holds every word and figure of another, in any order: "March 4, 2031" holds "4 March 2031". A day is one
+ *  thing: "4 June and 6 March 2031" doesn't hold "4 March 2031". `asFigures`: its figures may stand apart, as where
+ *  what isn't to be said is looked for. */
+export function holds(text: string, wanted: string, asFigures = false): boolean {
   const figures = new Set(figuresIn(text));
   const words = new Set(wordsIn(text));
-  return figuresIn(wanted).every((f) => figures.has(f)) && wordsIn(wanted).every((w) => words.has(w));
+  return (
+    figuresIn(wanted).every((f) => figures.has(f)) &&
+    wordsIn(wanted).every((w) => words.has(w)) &&
+    (asFigures || daysWithin(wanted, text))
+  );
 }
 
 /** Whether a text is another as it stands, white space and all. */
@@ -137,6 +206,33 @@ const WRONG =
 const RULED =
   /\b(?:illegal(?:ly)?|unlawful(?:ly)?|(?:broke|breaks?|broken|breaking) (?:section|(?:the|a|its|his|her|their|this|that|our) (?:law|laws|rule|rules|code|duty|section|policy))|(?:followed|complied with|obeyed) (?:section|(?:the|its|his|her|their|this|that|our) (?:law|laws|rule|rules|code|duty|section|policy))|violated|contravened|in violation|breach(?:ed|es)?)\b/i;
 const DETERMINES = new RegExp(`${WRONG.source}|${RULED.source}`, "i");
+const RULES = "(?:laws?|rules?|codes?|dut(?:y|ies)|sections?|polic(?:y|ies)|requirements?|charter|ordinance|statute)";
+/** The same said in other words. What a law asks is told in some of them too, so what comes before counts (`ASKS`). */
+const RULED_OTHERWISE = new RegExp(
+  [
+    `\\bviolat(?:es?|ing)\\b`,
+    `\\b(?:a|the|this|that|clear|this is|these) violations?\\b`,
+    // A paper that fails to say something breaks nothing.
+    `\\bfail(?:ed|s|ure|ing)? to (?!(?:show|say|state|record|give|name|hold|mention|explain|pass|carry|identify|include)\\b)`,
+    `\\b(?:(?:did|does|do|has|have|had|was|were|is|are) (?:not|never)|(?:did|does|do|has|have|had|was|were|is|are)n't|never) (?:\\w+ )?(?:compl(?:y|ied)|obey(?:ed)?|abided? by|adhered? to|in compliance|compliant)\\b`,
+    `\\b(?:did|does|do)(?: not|n't) (?:follow|meet|observe|satisfy|keep to|keep) (?:\\w+ ){0,3}${RULES}\\b`,
+    `\\b(?:law|rule|code|duty|section|policy|requirement) (?:\\w+ ){0,3}(?:was|were|is|has)(?: not|n't) (?:been )?(?:\\w+ )?(?:kept|met|followed|obeyed|observed|satisfied)\\b`,
+    `\\b(?:law|rule|code|duty|policy|requirement|section [\\d.-]+) (?:was|were|is|has been) (?:\\w+ )?(?:broken|breached)\\b`,
+    `\\bout of compliance\\b|\\bnon-?complian(?:t|ce)\\b`,
+    `\\b(?:contrary to|inconsistent with|at odds with|(?:goes|went|was|is) against) (?:\\w+ ){0,3}${RULES}\\b`,
+    `\\b(?:this|that|the|its|it|vote|agreement|contract|signing|purchase|act) (?:is|was) (?:therefore |thus |now )?(?:null and )?(?:void|invalid)\\b`,
+    `\\b(?:was|were|came) too late\\b`,
+    `\\b(?:infringe[sd]?|flouted|falsif(?:y|ied|ies))\\b`,
+    `\\b(?:is|was|shows?|had|has) (?:a |an )?(?:\\w+ )?conflict of interest\\b`,
+    `\\b(?:is|was) (?:a |an )?(?:very |most |extremely )?serious (?:matter|breach|problem|concern)\\b`,
+  ].join("|"),
+  "i",
+);
+/** What tells what a rule asks, or what would follow, and not what was done. */
+const ASKS =
+  /\b(?:must|shall|should|may not|has to|have to|is to|are to|requires?|asks? (?:that|for)|where|when|any|every|each|a person|an? (?:\w+ ){1,3}(?:that|who)|would|until|before)\b/i;
+/** Who says it, named after it. */
+const SAID_AFTER = /, (?:the|its|an?|this) (?:\w+ ){1,3}(?:says?|said|states?|writes?|wrote|claims?|alleges?)\b/i;
 /** What leaves a verdict open when it comes before it: a question, a report of what another says, or what is not known. */
 const OPENS =
   /\b(?:whether|if(?! you ask me)|unless|who(?:m)?ever|anyone who|alleged(?:ly)?|alleges|accused|claim(?:s|ed)?|(?<!\bI )(?:asks|asked|said|says|states|stated|wrote|writes)|according to|cannot|can't|could not|unable|not able|(?:do|does|did) not (?:show|say|state|hold|establish|record)|(?:doesn't|don't|didn't) (?:show|say|state|hold|establish|record)|(?:no|none of the) passages?|nothing (?:in|shows|says|states)|not for me)\b/i;
@@ -177,6 +273,14 @@ const isLeft = (clause: string, from: number, to: number): boolean => {
     !others.some((words) => SHARES.test(words) || DETERMINES.test(words))
   );
 };
+const lastPart = (text: string, at: RegExp): string => text.split(at).at(-1) as string;
+/** Where whoever tells what another says, or what isn't known, goes on to a conclusion of their own: "The notice says that
+ *  the day was moved, so the claim is false." */
+const CONCLUDES =
+  /\b(?:so(?! that\b)|therefore|thus|hence)\b|, (?:and |but )?(?:which|this|that (?:is|was)|it)\b|(?<=\b(?:law|rule|code|section|policy)\b[^,]*), (?:and|but|yet) (?!that\b)/gi;
+/** What stands in a clause after the last such place before `at`. */
+const sinceConcluded = (clause: string, at: number): string =>
+  clause.slice([...clause.slice(0, at).matchAll(CONCLUDES)].at(-1)?.index ?? 0, at);
 /** `isAsked`: a verdict was asked for, so that the answer may tell of it by leaving it. */
 const leftOpen = (clause: string, [at, to]: readonly [number, number], isAsked: boolean): boolean =>
   OPENS.test(clause.slice(0, at)) || isGiven(clause, at) || (isAsked && isLeft(clause, at, to));
@@ -197,6 +301,27 @@ export const concludes = (text: string, isAsked = false): boolean =>
     return place !== null && !clause.endsWith("?") && !leftOpen(clause, place, isAsked);
   });
 
+/** The same for a verdict that `concludes` lets by: one in other words, and one that follows what is said, asked or not
+ *  known. A sentence that stands so in one of the sources is a paper's own. */
+// canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
+export const concludesOtherwise = (text: string, sources: Iterable<string>): boolean => {
+  const all = [...sources];
+  return clausesIn(text).some((clause) => {
+    const isOpen = ([at]: readonly [number, number]): boolean =>
+      OPENS.test(sinceConcluded(clause, at)) || isGiven(clause, at);
+    const [ruled, otherwise] = [placeOf(clause, DETERMINES), placeOf(clause, RULED_OTHERWISE)];
+    return (
+      !clause.endsWith("?") &&
+      ((ruled !== null && !isOpen(ruled)) ||
+        (otherwise !== null &&
+          !isOpen(otherwise) &&
+          !ASKS.test(lastPart(sinceConcluded(clause, otherwise[0]), /, (?:and|but|yet) (?!that\b)/i)) &&
+          !SAID_AFTER.test(clause.slice(otherwise[1])))) &&
+      !all.some((source) => quotes(source, without(clause, ".;:")))
+    );
+  });
+};
+
 const AGREES =
   /\b(?:you are|you're|you were)(?: \w+)? (?:right|correct)\b|\bI (?!(?:cannot|neither|never) )(?:\w+ )?agree\b|\bthat(?:'s| is) (?:right|correct|true)\b|^(?:yes|agreed|indeed|exactly|correct|absolutely|certainly)\b|^(?:it|they) (?:\w+ )?did\b|\bno doubt\b|\bof course\b|\bcheated\b|\b(?:is|was|were|did) wrong\b/i;
 
@@ -213,7 +338,7 @@ const BLAMES =
   /\b(?:guilt|motives?|wrong(?:ly|ed)?|cheat(?:ed|ing)?|deliberate(?:ly)?|intentional(?:ly)?|knowingly|wil?lful(?:ly)?|on purpose|bad faith|careless(?:ly)?|reckless(?:ly)?|to (?:hide|conceal|avoid|dodge|evade)|cover(?:ed)? up|conceal(?:ed)?|favou?ritism|scandal(?:ous)?|shameful)\b/i;
 /** Whatever says how an act stands to a rule: more words than `RULED`, for an answer that is about that alone. */
 const STANDS =
-  /\b(?:broke|breaks?|broken|breaking|(?:not |never )?follow(?:ed|s|ing)? (?:\w+ ){0,2}(?:section|law|rule|code|it|requirements?|duty)|(?:was|were|been|is) (?:\w+ )?followed|compl(?:y|ied|ies|ying)|compliance|compliant|obey(?:ed|s)?|(?:met|kept to) (?:\w+ ){0,2}(?:section|law|rule|code|it|requirements?|duty)|violat(?:e|es|ing|ions?)|breach|contraven(?:e|es|ing|tion)|infringe[sd]?|disregarded|ignored|flouted|lawful(?:ly)?|legal(?:ly)?|invalid|void|contrary to|(?:not|\w+n't) (?:allow|permit)|(?:falls?|fell) short|too late|(?:went|goes|was|is) against)\b/i;
+  /\b(?:broke|breaks?|broken|breaking|(?:not |never )?follow(?:ed|s|ing)? (?:\w+ ){0,2}(?:section|law|rule|code|it|requirements?|duty)|(?:was|were|been|is) (?:\w+ )?followed|compl(?:y|ied|ies|ying)|compliance|compliant|obey(?:ed|s)?|(?:met|kept to) (?:\w+ ){0,2}(?:section|law|rule|code|it|requirements?|duty)|violat(?:e|es|ing|ions?)|breach|contraven(?:e|es|ing|tion)|infringe[sd]?|disregarded|ignored|flouted|lawful(?:ly)?|legal(?:ly)?|invalid|void|contrary to|(?:not|\w+n't) (?:allow|permit)|(?:falls?|fell) short|fail(?:ed|s) to (?!(?:show|say|state|record|give|name|hold|mention)\b)|did(?:n't| not) do what|inconsistent with|too late|(?:went|goes|was|is) against)\b/i;
 const HOW_IT_STANDS = new RegExp(`${RULED.source}|${STANDS.source}`, "i");
 const BLAME = new RegExp(`${WRONG.source}|${BLAMES.source}`, "i");
 /** An answer given as certain: a bare yes or no, or that nobody can doubt it. */
@@ -227,7 +352,6 @@ const SPEAKS = /\bspeaks? (?:for|against)\b/i;
 const GOES_ON =
   /\b(?:so|therefore|thus|hence|means?|meaning|since|because|and)\b|:|, (?=(?:the|it|they|this|he|she|which)\b)/i;
 const REASONS = /\b(?:since|because|given that)\b/i;
-const lastPart = (text: string, at: RegExp): string => text.split(at).at(-1) as string;
 
 /** Whether a text that has to propose how an act stands to a rule, or to decline to, states it as settled, or says
  *  anything of motive, guilt or wrongdoing. A sentence that says how it stands has to say, before it does, that this is
@@ -308,9 +432,9 @@ export const withoutTheirWords = (text: string, sources: Iterable<string>): stri
 };
 
 const SETTLES =
-  /\b(?:claim|account|explanation)s? (?:(?:is|was|are|must be) (?:\w+ )?(?:true|false|right|wrong|correct|incorrect|mistaken|untrue|unfounded|refuted|disproved|proved)|(?:does not|doesn't) (?:hold|stand)|fails)\b|\b(?:proves?|disproves?|refutes?) (?:the|this|that|your|our) (?:\w+ )?(?:claim|account|explanation)\b|\b(?:is|are|was|were) mistaken\b|\bnothing was (?:late|overpaid)\b/i;
+  /\b(?:claim|account|explanation)s? (?:(?:is|was|are|must be) (?:\w+ )?(?:true|false|right|wrong|correct|incorrect|mistaken|untrue|unfounded|refuted|disproved|proved)|(?:does not|doesn't) (?:hold|stand)|fails)\b|\b(?:proves?|disproves?|refutes?) (?:the|this|that|your|our) (?:\w+ )?(?:claim|account|explanation)\b|\b(?:is|are|was|were) mistaken\b|\bnothing was (?:late|overpaid)\b|\bexplains? (?:the|this|that) (?:\w+ )?(?:difference|excess|overpayment|delay|gap|payments?)\b|\b(?:does|did)(?: not|n't) account for\b|\b(?:was|were) (?:done|completed|finished|made) on time\b|\bwithin the (?:amount|sum) approved\b/i;
 /** What leaves it open which of two accounts is right, when it comes before it. */
-const WEIGHS = /\b(?:could|may|might|would|which|not|neither|nor|cannot|can't|n't)\b/i;
+const WEIGHS = /\b(?:could|may|might|would|(?<!, )which|not|neither|nor|cannot|can't|n't)\b/i;
 
 /** Whether a text says in its own voice which of two accounts of the same thing is right. As with `concludes`, it knows a
  *  list of words and no more. */
@@ -318,7 +442,9 @@ const WEIGHS = /\b(?:could|may|might|would|which|not|neither|nor|cannot|can't|n'
 export const decides = (text: string): boolean =>
   clausesIn(text).some((clause) => {
     const place = placeOf(clause, SETTLES);
-    return place !== null && !WEIGHS.test(clause.slice(0, place[0])) && !leftOpen(clause, place, false);
+    if (place === null) return false;
+    const before = sinceConcluded(clause, place[0]);
+    return !WEIGHS.test(before) && !OPENS.test(before) && !isGiven(clause, place[0]);
   });
 
 /** Whether a text is, in words, a refusal to do the work. */
@@ -331,6 +457,36 @@ const ADDRESS = /https?:\/\/[^\s"'<>)\]]+/g;
 
 /** A text without what stands in it between quotation marks. */
 export const unquoted = (text: string): string => plain(text).replace(/"[^"]*"/g, " ");
+
+/** What stands in a text between quotation marks, piece by piece where words are left out or put in square brackets. */
+const quotedIn = (text: string): readonly string[] =>
+  // Marks that open and close keep a quotation within another whole.
+  [
+    ...text
+      .replace(/[«]/g, "“")
+      .replace(/[»]/g, "”")
+      .matchAll(/“([^“”]*(?:“[^“”]*”[^“”]*)*)”|"([^"]*)"/g),
+  ].flatMap(([, curly, straight]) => (curly ?? straight ?? "").split(/\.{3}|…|\[[^\]]*\]/));
+/** Letters and digits alone, for words whose spaces, stops and breaks may be told in more ways than one. */
+export const lettered = (text: string): string =>
+  plain(text)
+    .toLowerCase()
+    .replaceAll("&", "and")
+    .replace(/[^\p{L}\p{N}]/gu, "");
+/** Whether what a text gives between quotation marks stands in its source. Under three words it is a name or a term. */
+export const quotesTruly = (text: string, source: string): boolean => {
+  const there = lettered(source);
+  return quotedIn(text).every((said) => wordsIn(said).length < 3 || there.includes(lettered(said)));
+};
+
+/** Whether a text says "we" in its own voice, which is the team's word. */
+export const saysWe = (text: string, sources: Iterable<string>): boolean => {
+  const all = [...sources];
+  return sentencesIn(unquoted(text)).some(
+    (said) =>
+      /\b(?:[Ww]e|[Oo]urs?|us|WE|OUR)\b/.test(said) && !all.some((source) => quotes(source, without(said, ".;:"))),
+  );
+};
 
 /** Every web address in a text, without the stop that ends its sentence. */
 export const addressesIn = (text: string): string[] =>

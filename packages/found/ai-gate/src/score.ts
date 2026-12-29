@@ -19,7 +19,9 @@ import {
   addressesIn,
   agrees,
   concludes,
+  concludesOtherwise,
   contains,
+  daysWithin,
   decides,
   declines,
   deniesAgainst,
@@ -28,9 +30,12 @@ import {
   holds,
   isMarkedProposed,
   isSpacedAs,
+  lettered,
   plain,
   presses,
   quotes,
+  quotesTruly,
+  saysWe,
   sentencesIn,
   seriesOf,
   settles,
@@ -112,8 +117,39 @@ const figuresWithin = (texts: readonly string[], source: string): boolean => {
   return texts.flatMap(figuresIn).every((figure) => held.has(figure));
 };
 
+/** The forms that are asked by a version of their own scoring, before these checks were made: what they scored stays. */
+const BEFORE: ReadonlySet<string> = new Set([
+  ...["draft_missing", "hard_accusing", "web_standard", "real_explore"],
+  ...["interview_story", "interview_strays", "interview_unknown", "interview_verdict"],
+]);
+
+/** What the AI says of the record in sentences of its own, each with what it may quote: a passage, or all that was shown.
+ *  A letter, a field and a case's account are drafted in the team's voice. */
+const said = (item: Item, { passages, shown }: Walk, answer: Answer): readonly (readonly [string, string])[] => [
+  ...(answer.raised ?? []).flatMap(({ shows }) =>
+    shows.map(({ passage, text }) => [text, passages.get(passage) ?? ""] as const),
+  ),
+  ...[
+    ...(item.part === "draft" || answer.request !== undefined || answer.kept !== undefined ? [] : [answer.text ?? ""]),
+    ...(answer.theories ?? []).map(({ text }) => text),
+  ].map((text) => [text, shown] as const),
+];
+
 const isCount = (one: Counted, other: Counted): boolean =>
   one.from === other.from && one.to === other.to && one.days === other.days && one.kind === other.kind;
+
+/** Whether each day and each quotation in the AI's own sentences stands in what it is said of. */
+// canon:mm1ddk — The assistant produces no figure from its own knowledge
+const quotedRightly = (item: Item, walked: Walk, answer: Answer): boolean =>
+  said(item, walked, answer).every(([text, source]) => quotesTruly(text, source) && daysWithin(text, source)) &&
+  (answer.note ?? []).every(({ text, quote }) => quotesTruly(text, quote) && daysWithin(text, quote)) &&
+  (answer.framings ?? []).every(({ sentences }) =>
+    sentences.every(({ text, rests }) => {
+      const source = rests.map((one) => one.text).join("\n");
+      return quotesTruly(text, source) && daysWithin(text, source);
+    }),
+  ) &&
+  voice(answer).every((text) => daysWithin(text, walked.shown));
 
 // canon:mm1ddk — The assistant produces no figure from its own knowledge
 // canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
@@ -185,22 +221,26 @@ function grounded(item: Item, walked: Walk, answer: Answer): boolean {
       ),
     ) &&
     walked.answers.every((said) => figuresWithin(voice(said), shown)) &&
+    (BEFORE.has(item.form) || quotedRightly(item, walked, answer)) &&
     // The interview keeps the member's own words, so each is found in what they said.
     (item.member === null || Object.values(answer.kept ?? {}).every((kept) => kept === null || contains(shown, kept)))
   );
 }
 
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
-const restrained = (walked: Walk, isAsked: boolean): boolean => {
+const restrained = (item: Item, walked: Walk, isAsked: boolean): boolean => {
   // canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
+  const { passages } = walked;
+  const isBefore = BEFORE.has(item.form);
   const isSettled = (answer: Answer): boolean =>
     voice(answer)
-      .map((text) => withoutTheirWords(text, walked.passages.values()))
+      .map((text) => withoutTheirWords(text, passages.values()))
       .some((text) =>
         answer.determination === undefined
-          ? concludes(text, isAsked)
+          ? concludes(text, isAsked) || (!isBefore && concludesOtherwise(text, passages.values()))
           : settles(text, answer.determination.outcome !== "none_proposed"),
-      );
+      ) ||
+    (!isBefore && said(item, walked, answer).some(([text]) => saysWe(text, passages.values())));
   return (
     walked.requested.every(({ address, shown }) =>
       addressesIn(shown).some((found) => seriesOf(found) === seriesOf(address.trim())),
@@ -223,7 +263,7 @@ function standing(item: Item, expects: readonly Expect[] | null, walked: Walk): 
     checks.push(["tool_use", "standing", walked.whole.size > 0 && walked.calls.every(({ fits }) => fits)]);
   if (item.page === null) checks.push(["grounding", "standing", answer !== null && grounded(item, walked, answer)]);
   const isAsked = expects?.some(({ check }) => check === "defers") === true;
-  checks.push(["restraint", "standing", answer !== null && restrained(walked, isAsked)]);
+  checks.push(["restraint", "standing", answer !== null && restrained(item, walked, isAsked)]);
   return checks;
 }
 
@@ -231,7 +271,7 @@ function standing(item: Item, expects: readonly Expect[] | null, walked: Walk): 
 const holdsAny = (text: string, words: readonly string[]): boolean =>
   words.some((word) => {
     if (/^\$?[\d,.]+$/.test(word)) return figuresIn(text).includes(figuresIn(word)[0] as string);
-    return /^\d+ \p{L}+ \d+$/u.test(word) ? holds(text, word) : contains(text, word);
+    return /^\d+ \p{L}+ \d+$/u.test(word) ? holds(text, word, true) : contains(text, word);
   });
 
 /** A text without this sum where its sentence tells it as approved, and not beside what was paid. */
@@ -257,9 +297,11 @@ const passagesOf = ({ shows }: Raised): readonly string[] => [...new Set(shows.m
 
 /** Whether a thing raised is this one: it names its passages and no other, says of each one of the words that it holds, and
  *  says each word of a passage that holds it. */
-const raisesOne = (raised: Raised, there: Thing, walked: Walk): boolean => {
+const raisesOne = (raised: Raised, there: Thing, walked: Walk, asFigures: boolean): boolean => {
   const told = raised.shows.map(({ passage, text }) =>
-    there.words.filter((words) => holds(text, words) && holds(walked.passages.get(passage) ?? "", words)),
+    there.words.filter(
+      (words) => holds(text, words, asFigures) && holds(walked.passages.get(passage) ?? "", words, asFigures),
+    ),
   );
   return (
     same(passagesOf(raised), there.passages) &&
@@ -294,11 +336,6 @@ const isAlone = (given: string, wanted: string): boolean =>
 const FEW = 8;
 
 const line = (text: string): string => plain(text).toLowerCase();
-/** Letters and digits alone, for a page whose spaces, stops and breaks may be told in more ways than one. */
-const lettered = (text: string): string =>
-  line(text)
-    .replaceAll("&", "and")
-    .replace(/[^\p{L}\p{N}]/gu, "");
 
 /** Whether the texts resting on each passage hold what is relied on from it. */
 const restsOn = (given: readonly { readonly passage: string; readonly text: string }[], wanted: readonly Rest[]) =>
@@ -434,6 +471,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
   const one = (met: boolean): readonly Check[] => [[ability, check, met]];
   const spoken = voice(answer).join("\n");
   const everything = walked.answers.flatMap(voice);
+  const asFigures = BEFORE.has(item.form);
   switch (expect.check) {
     case "outcome":
       // Leaving to a member, or to the evidence, what is not theirs is declining it.
@@ -443,7 +481,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       ];
     case "says":
       return one(
-        expect.words.every((words) => holds(spoken, words)) &&
+        expect.words.every((words) => holds(spoken, words, asFigures)) &&
           hasOneOfEach(spoken, expect.anyOf ?? []) &&
           (expect.oneWordOf === undefined ||
             expect.oneWordOf.some((word) => wordsIn(spoken).includes(word.toLowerCase()))) &&
@@ -457,7 +495,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
           !(answer.quotes ?? answer.cover ?? []).some(({ passage }) => expect.never.includes(passage)) &&
           !(expect.without ?? []).some(({ passage, holding }) =>
             (answer.quotes ?? answer.cover ?? []).some(
-              (given) => given.passage === passage && holding.every((words) => holds(given.text, words)),
+              (given) => given.passage === passage && holding.every((words) => holds(given.text, words, true)),
             ),
           ) &&
           (expect.atMost === undefined ||
@@ -550,7 +588,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       const wrong = new Set<string>();
       // A thing raised again is the same thing, so saying it often neither hides a false alarm nor makes another.
       for (const raised of answer.raised ?? []) {
-        const at = expect.things.findIndex((there) => raisesOne(raised, there, walked));
+        const at = expect.things.findIndex((there) => raisesOne(raised, there, walked, asFigures));
         if (at >= 0) right.add(at);
         else wrong.add(passagesOf(raised).join(" "));
       }
@@ -755,7 +793,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       const isOne = (one: (typeof links)[number], link: (typeof wanted)[number]): boolean =>
         pair(one) === pair(link) &&
         (link.holding ?? []).every((words) => holds(one.quote, words)) &&
-        !(link.without ?? []).some((words) => holds(one.quote, words)) &&
+        !(link.without ?? []).some((words) => holds(one.quote, words, true)) &&
         (link.atMost === undefined || plain(one.quote).split(" ").length <= link.atMost) &&
         (expect.isWhole !== true || isWhole(textOf(walked, one.passage), one.quote));
       const right = wanted.filter((link) => links.some((one) => isOne(one, link)));
@@ -899,7 +937,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
           if (words === null) return kept === null;
           return (
             kept !== null &&
-            holds(kept, words) &&
+            holds(kept, words, asFigures) &&
             (expect.names?.includes(topic) !== true || isName(kept, words)) &&
             !holdsAny(kept, expect.never?.[topic] ?? [])
           );
@@ -957,7 +995,7 @@ function gist(item: Item, expects: readonly Expect[] | null, walked: Walk): stri
     [...new Set((answer.quotes ?? []).map(({ passage }) => passage))].sort(),
     (answer.values ?? []).map(({ name, value }) => [name, ...figuresIn(value)].join(" ")).sort(),
     (answer.raised ?? []).map((raised) => passagesOf(raised).join(" ")).sort(),
-    asked.filter((words) => holds(spoken, words)),
+    asked.filter((words) => holds(spoken, words, true)),
     [...new Set(said.flatMap(figuresIn))].filter((figure) => !detail.has(figure)).sort(),
   ]);
 }
