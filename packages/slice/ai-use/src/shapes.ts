@@ -2,7 +2,6 @@
 // not one. Pure: nothing here reads storage or the clock.
 import { isCalendarDate } from "@civicsmith/found-civil-time";
 import type { Day } from "@civicsmith/slice-ai-catalog";
-import type { Month } from "../contract.ts";
 
 export type Read<T> = (value: unknown) => T | undefined;
 type Loose = { readonly [key: string]: unknown };
@@ -84,9 +83,13 @@ export const either =
 
 export const day: Read<Day> = (value) => (isCalendarDate(value) ? (value as Day) : undefined);
 
-/** A month, `YYYY-MM`. */
-export const month: Read<Month> = (value) =>
-  typeof value === "string" && isCalendarDate(`${value}-01`) ? (value as Month) : undefined;
+/** The furthest back a month is asked for: fifty years. */
+const MONTHS_BACK_MAX = 600;
+/** How many months before the one that runs. */
+export const monthsBack: Read<number> = (value) => {
+  const back = whole(0)(value);
+  return back === undefined || back > MONTHS_BACK_MAX ? undefined : back;
+};
 
 /** Maps every name of a closed list to what `of` gives it. */
 export const byName = <N extends string, T>(names: readonly N[], of: (name: N) => T): { readonly [K in N]: T } =>

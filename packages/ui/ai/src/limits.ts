@@ -88,13 +88,6 @@ export function spanOf(
   const today = dayIn(now(), "UTC");
   return { from: daysAfter(today, -SHOWN * (back + 1)), to: daysAfter(today, 1 - SHOWN * back) };
 }
-/** `null` for the month that runs, which the team's zone decides, or the one so many before it: a month is told whole,
- *  and not by the thirty days. */
-function monthOf({ back }: Pick<Looked, "back">, now: () => number): string | null {
-  if (back === 0) return null;
-  const [year, month] = dayIn(now(), "UTC").split("-").map(Number);
-  return new Date(Date.UTC(year ?? 0, (month ?? 1) - 1 - back, 1)).toISOString().slice(0, 7);
-}
 /** Asks for the use of the account looked at, among those that what is asked first holds. */
 export const askUsedOf = <T>(
   first: Ask<T>,
@@ -108,7 +101,7 @@ export const askUsedOf = <T>(
       ? []
       : [
           look(OPS.aiUse, { of: { kind: "account", account: one.account }, ...spanOf(looked, now) }),
-          look(OPS.aiLooksCost, { account: one.account, month: monthOf(looked, now) }),
+          look(OPS.aiLooksCost, { account: one.account, back: looked.back }),
         ];
   });
 export const askUsed = (of: PageOf, looked: Looked, now: () => number): Ask<Used> =>

@@ -1,6 +1,7 @@
 // An AI's looking by itself through documents limited to some projects: who pays for it, what binds it, and that whoever
 // pays learns its month's sum and nobody's name.
 import assert from "node:assert/strict";
+import { setTeamZone } from "@civicsmith/kernel-instance";
 import {
   type AccountLimit,
   type AiAccountId,
@@ -16,7 +17,7 @@ import { keepFromAi, type OwnerGiven, requireCheck } from "@civicsmith/slice-ai-
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiAttention, aiLooksCost, aiUse, type Chosen, type Month, markAttentionSeen } from "../../contract.ts";
 import { ai, from, KEYS, LARGE, listOf, NORTH, reached, SEAT, SMALL, stated, UNMET } from "./lists.ts";
-import { actor, refusedWith, value, type World, world } from "./support.ts";
+import { actor, DAY, HOUR, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
 const OWN: OwnerGiven = { kind: "own" };
@@ -188,12 +189,11 @@ export const Cases = casesObject({
 
     const month = from<Month>("2026-12");
     const sum = { month, money: [{ amount: "0.004", currency: "USD" }], tokens: null, whole: true };
-    assert.deepEqual(await w.look(w.fay, aiLooksCost, { account, month }), sum);
-    assert.deepEqual(await w.look(w.fay, aiLooksCost, { account, month: null }), sum);
-    const before = { account, month: from<Month>("2026-11") };
-    assert.deepEqual((await w.look(w.fay, aiLooksCost, before)).money, []);
-    refusedWith(await w.act(w.fay, aiLooksCost, { account, month: from<Month>("2026-13") }), "arguments_malformed");
-    refusedWith(await w.act(ann, aiLooksCost, { account, month }), "not_an_administrator");
+    const cost = (back: number) => w.look(w.fay, aiLooksCost, { account, back });
+    const november = { month: "2026-11", money: [], tokens: null, whole: true };
+    assert.deepEqual([await cost(0), await cost(1)], [sum, november]);
+    refusedWith(await w.act(w.fay, aiLooksCost, { account, back: 601 }), "arguments_malformed");
+    refusedWith(await w.act(ann, aiLooksCost, { account, back: 0 }), "not_an_administrator");
 
     const span = { from: from<never>("2026-12-01"), to: from<never>("2026-12-31") };
     assert.deepEqual(await w.look(w.fay, aiUse, { of: { kind: "account", account }, ...span }), []);
@@ -220,6 +220,13 @@ export const Cases = casesObject({
       items: waits.flatMap((one) => (one.about === "looks_on" ? [one.item] : [])),
     });
     assert.ok(!(await w.look(w.fay, aiAttention, {})).some((one) => one.about === "looks_on"));
+
+    // On the month's last evening of the team it is the next month in UTC already.
+    await w.done(w.fay, setTeamZone, { zone: "America/Los_Angeles" });
+    await w.later(9 * DAY + 11 * HOUR);
+    assert.deepEqual([await cost(0), await cost(1)], [sum, november]);
+    await w.later(4 * HOUR);
+    assert.deepEqual([(await cost(0)).month, await cost(1)], ["2027-01", sum]);
   },
 
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
@@ -247,7 +254,7 @@ export const Cases = casesObject({
     value(w.seam.count(w.made(hold)));
     const month = from<Month>("2026-12");
     const told = { month, money: [], tokens: 150 };
-    assert.deepEqual(await w.look(w.fay, aiLooksCost, { account, month }), { ...told, whole: true });
+    assert.deepEqual(await w.look(w.fay, aiLooksCost, { account, back: 0 }), { ...told, whole: true });
     const unsaid = {
       input: null,
       output: null,
@@ -257,7 +264,7 @@ export const Cases = casesObject({
       search: null,
     };
     value(w.seam.count(w.made(hold, { metered: unsaid })));
-    assert.deepEqual(await w.look(w.fay, aiLooksCost, { account, month }), { ...told, whole: false });
+    assert.deepEqual(await w.look(w.fay, aiLooksCost, { account, back: 0 }), { ...told, whole: false });
     await w.leave("ann");
     refusedWith(await w.seam.credential(await w.admit(w.scheduler), hold, false), "hold_absent");
     refusedWith(await looks(w, "ann", [project]), "member_not_served");
