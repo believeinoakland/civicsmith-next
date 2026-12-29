@@ -10,6 +10,32 @@ import { reevaluation } from "./codes/slice-reevaluation.ts";
 /** Why something is to be looked at again, said in an item as it is where the finding is read. */
 const { not_said: _, ...AGAIN } = reevaluation.words;
 
+/** What another member asked for, as whoever has it or may take it reads it. */
+const ASKED_BY = {
+  by_next_step: "{by} asked what could be done next.",
+  by_hypotheses: "{by} asked what might explain this.",
+  by_versions: "{by} asked for ways to argue this.",
+  by_comparison: "{by} asked to have this compared with the rules.",
+  by_recipe: "{by} asked what to count, and how.",
+  by_table: "{by} asked how to read this table.",
+  by_lint: "{by} asked what a remark on this calculation means.",
+  by_respects: "{by} asked how these two may differ.",
+  by_judgments: "{by} asked whether these disagree.",
+  by_drafting: "{by} asked for a draft, or a look through, of this case's account.",
+  by_responses: "{by} asked for responses to this case.",
+  by_policy: "{by} asked for a policy to be read for statements.",
+  by_reading: "{by} asked for a reading of this document.",
+  by_follow: "{by} asked for something to follow.",
+  by_gathering: "{by} asked for a request or a regular search to be worked out.",
+  by_action: "{by} asked for a look at this action.",
+  by_filings: "{by} asked for the letter of this action to be looked through.",
+  by_theories: "{by} asked for theories a lawyer might weigh.",
+  by_script: "{by} asked for a wizard.",
+  by_registers: "{by} asked for something in the public registers.",
+  by_plan_options: "{by} asked for options for this plan.",
+  by_plan_options_reply: "When {by} recorded a reply, options for this plan were asked for.",
+} as const;
+
 export const ITEMS = {
   run_waits: {
     name: "The assistant waits for you",
@@ -1111,7 +1137,7 @@ export const ITEMS = {
     },
   },
   work_asked: {
-    name: "Work you asked for",
+    name: "Work asked for",
     says: {
       next_step: "You asked what could be done next.",
       hypotheses: "You asked what might explain this.",
@@ -1135,6 +1161,8 @@ export const ITEMS = {
       registers: "You asked for something in the public registers.",
       plan_options: "You asked for options for this plan.",
       plan_options_reply: "When you recorded a reply, options for this plan were asked for.",
+      ...ASKED_BY,
+      passed_on: "{from} passed it on to you.",
       question_divided: "This can't be done any more: the question was divided.",
       project_closed: "This can't be done while the project is closed.",
       action_closed: "This can't be done any more: the action is over.",
@@ -1160,6 +1188,7 @@ export const ITEMS = {
         "The assistant ended before it was done: its time was over, or there was a fault. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
     },
   },
+  work_to_take: { name: "Work asked for that nobody has taken", says: ASKED_BY },
   check_untaken: {
     name: "Nobody has taken a check you asked for",
     says: {

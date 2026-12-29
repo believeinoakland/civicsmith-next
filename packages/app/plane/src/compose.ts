@@ -829,7 +829,7 @@ import { askedExpungedUnderHold, FEED_ITEMS, FEED_PACKAGE, memberRoute, startFee
 
 import type { Installed, Release } from "../contract.ts";
 import { aboveReader, instanceNamer, nameReader } from "./above.ts";
-import { askedReader, assertAsked } from "./asked.ts";
+import { askedReader, assertAsked, mayBeAskedReader, sharedWithReader } from "./asked.ts";
 import { askedRunReader, assistsReader } from "./asked-runs.ts";
 import {
   assistantReaders,
@@ -3089,6 +3089,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     ...{ ...reads, named, norms, steps, acts },
     ...{ publication, entities },
   });
+  const readsAsked = {
+    ...{ record: own, ops: ownOps, instanceNamed, activeProject: common.activeProject, inquiries, norms, datasets },
+    ...{ money, analysis, analysisProposals, safety, drafts, publication, actions: actionKeeping.held, filings },
+    ...{ determinations: determining, plans },
+  };
   const feed = kept(
     startFeed({
       ...holds(FEED_PACKAGE),
@@ -3110,11 +3115,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       answered: requestsAnsweredReader(projects),
       named,
       above: aboveReader({ ...reads, projects: recordOf(PLANE_PROJECTS), everyProject, whole: wholeNow, named }),
-      asked: askedReader({
-        ...{ record: own, ops: ownOps, instanceNamed, activeProject: common.activeProject, inquiries, norms, datasets },
-        ...{ money, analysis, analysisProposals, safety, drafts, publication, actions: actionKeeping.held, filings },
-        ...{ determinations: determining, plans },
-      }),
+      asked: askedReader(readsAsked),
+      sharedWith: sharedWithReader(readsAsked),
+      mayBeAsked: mayBeAskedReader(readsAsked, ops, away),
       run: askedRunReader(ownOps),
       assists: assistsReader({ ops: ownOps, judge: requestJudge(assistant) }),
       patience: (milliseconds) => {
