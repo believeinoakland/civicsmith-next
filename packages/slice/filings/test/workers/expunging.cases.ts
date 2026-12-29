@@ -417,9 +417,9 @@ export const Cases = casesObject({
         why: "expunged",
       });
       // Nobody could see any more what was removed, so it keeps nobody from approving what a member writes in its place.
-      const cites = { sentence: "It broke the rule.", as: "fact" as const, cites: [{ determination }], resolved: null };
+      const cites = { sentence: "It let a lease.", as: "fact" as const, cites: [{ determination }], resolved: null };
       const instead = { fills: { act: "You kept a lease back." }, marks: [cites] };
-      const again = await revise(w, held.text, "What you did: {{act}} It broke the rule.", instead);
+      const again = await revise(w, held.text, "What you did: {{act}} It let a lease.", instead);
       assert.deepEqual(
         [actIn(again), again.withheld],
         [{ name: "act", value: instead.fills.act, from: "member" }, false],
@@ -833,8 +833,8 @@ export const Cases = casesObject({
       await w.purge(rule.document);
       // Nobody could be asked to approve in the place of a member of whom it is withheld, since it is of all.
       const cites = [{ determination }];
-      const marks = [{ sentence: "It broke the rule.", as: "opinion" as const, cites, resolved: null }];
-      await revise(w, began.text, "It broke the rule.", { marks });
+      const marks = [{ sentence: "It let a lease.", as: "opinion" as const, cites, resolved: null }];
+      await revise(w, began.text, "It let a lease.", { marks });
       assert.deepEqual(await refusals(w, began.text), []);
     },
 
@@ -879,10 +879,10 @@ export const Cases = casesObject({
             },
           },
         });
-        const broke = "The office did not comply with the bylaw.";
+        const lets = "The office let a berth.";
         const action = await opened(w, office, { tier: "file_freely" });
-        const marks = [{ sentence: broke, as: "opinion" as const, cites: [{ determination }], resolved: null }];
-        return (await prepare(w, action, broke, { marks })).text;
+        const marks = [{ sentence: lets, as: "opinion" as const, cites: [{ determination }], resolved: null }];
+        return (await prepare(w, action, lets, { marks })).text;
       };
       const all = await resting(event);
       // Who took part in this one is known from a paper given in confidence, which bo isn't shown.

@@ -172,7 +172,11 @@ export const Cases = casesObject({
       const { text: claiming } = await prepare(w, await start({ stake: words(own) }), claims, {
         marks: [mark(claims, { as: "opinion" })],
       });
-      assert.deepEqual(await refusals(w, claiming), [{ code: "words_accuse", sentences: [claims, own], blanks: [] }]);
+      // The profile's own phrase in it is pointed out as before.
+      assert.deepEqual(await refusals(w, claiming), [
+        { code: "sentence_unresolved", sentences: [claims], blanks: [] },
+        { code: "words_accuse", sentences: [claims, own], blanks: [] },
+      ]);
       const complied = "The City of Port Ellery complied with P.E.B.L. § 21.";
       const cites = [{ determination: mine.determination }];
       const { text: wrong } = await prepare(w, await start(), complied, { marks: [mark(complied, { cites })] });

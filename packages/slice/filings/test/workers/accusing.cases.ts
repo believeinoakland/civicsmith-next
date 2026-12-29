@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { recordGiver } from "@civicsmith/intake-sources";
 import type { Id } from "@civicsmith/kernel-grammar";
+import { newDraftId } from "@civicsmith/kernel-work";
 import type { ActionId } from "@civicsmith/slice-action";
 import { type PieceAsked, recordObservation } from "@civicsmith/slice-content";
 import { statementOf } from "@civicsmith/slice-determinations";
@@ -68,6 +69,12 @@ async function accusing(w: World, action: ActionId, text: string, marks: readonl
   return (await prepare(w, action, text, { marks, ...more })).sentences.map((one) => one.accuses);
 }
 
+/** What accuses in a sentence that cites these. */
+const foundIn =
+  (w: World, action: ActionId) =>
+  async (text: string, cites: SentenceMark["cites"] = []) =>
+    (await accusing(w, action, text, [mark(text, { cites })])).flat();
+
 export const Cases = casesObject({
   // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
   // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
@@ -95,7 +102,7 @@ export const Cases = casesObject({
         said.map(([, , found]) => found),
       );
     const [[broke]] = said;
-    const drafted = { words: "It is so.", drafted: { draft: "DRAFT", edited: false } } as never;
+    const drafted = { words: "It is so.", drafted: { draft: newDraftId(w.randomness), edited: true } } as never;
     const resolved = (stands: ReturnType<typeof words>) => ({ marks: [mark(broke, { resolved: { stands } })] });
     const { text: mine, seen } = await prepare(w, action, broke, resolved(words("It is so.")));
     assert.deepEqual(await refusals(w, mine), [{ code: "words_accuse", sentences: [broke], blanks: [] }]);
@@ -107,32 +114,42 @@ export const Cases = casesObject({
   },
 
   // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
-  "a quotation stands where something its sentence cites has its words, and never in the team's own letter or account":
+  "a quotation stands where something its sentence cites has its words": async (state, env) => {
+    const w = world(state, env);
+    const one = await oneOfEach(w);
+    const determination = await audited(w, one);
+    const action = await opened(w, one.office, resting(one.determination));
+    const reply = await bring(w, "Dear Ann,\n\nWe breached the charter, and are sorry.");
+    const received = await letter(w, action, "2026-05-20", {
+      ...{ is: "received", saidBy: "addressee", came: "to_us", held: { document: reply.document } },
+    });
+    const answered = 'You wrote: "We breached the charter, and are sorry."';
+    const bare = `The auditor wrote that ${AUDITED}`;
+    const found = foundIn(w, action);
+    assert.deepEqual(
+      [
+        await found(QUOTED),
+        await found(QUOTED, [{ entry: received }]),
+        await found(QUOTED, [{ determination }]),
+        await found(bare, [{ determination }]),
+        await found(answered, [{ entry: received }]),
+      ],
+      [["violated"], ["violated"], [], ["violated"], []],
+    );
+
+    // Words of no text here are judged by what whoever asks says may be quoted.
+    const judge = (given: readonly string[]) => wordsAccusing(filingsOf(w), QUOTED, () => given);
+    assert.deepEqual([judge([])?.map((each) => each.words), judge([AUDITED])], [["violated"], []]);
+  },
+
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+  "a quotation of the team's own letter, or of what a member saw, never stands, though a determination rests on it":
     async (state, env) => {
       const w = world(state, env);
       const one = await oneOfEach(w);
       const determination = await audited(w, one);
       const action = await opened(w, one.office, resting(one.determination));
-      const reply = await bring(w, "Dear Ann,\n\nWe breached the charter, and are sorry.");
-      const received = await letter(w, action, "2026-05-20", {
-        ...{ is: "received", saidBy: "addressee", came: "to_us", held: { document: reply.document } },
-      });
-      const answered = 'You wrote: "We breached the charter, and are sorry."';
-      const bare = `The auditor wrote that ${AUDITED}`;
-      const found = async (text: string, cites: SentenceMark["cites"] = []) =>
-        (await accusing(w, action, text, [mark(text, { cites })])).flat();
-      assert.deepEqual(
-        [
-          await found(QUOTED),
-          await found(QUOTED, [{ entry: received }]),
-          await found(QUOTED, [{ determination }]),
-          await found(bare, [{ determination }]),
-          await found(answered, [{ entry: received }]),
-        ],
-        [["violated"], ["violated"], [], ["violated"], []],
-      );
-
-      // What the team sent, or a member saw, is no document that says so, though a determination rests on it.
+      const found = foundIn(w, action);
       const { text } = await prepare(w, action, QUOTED, { marks: [mark(QUOTED, { cites: [{ determination }] })] });
       await approve(w, text);
       const own = await bring(w, QUOTED);
@@ -144,10 +161,6 @@ export const Cases = casesObject({
       const { observation, address } = await w.done("ann", recordObservation, stated);
       const account = await shown(w, one, [{ document: observation, address }]);
       assert.deepEqual(await found(QUOTED, [{ determination: account }]), ["violated"]);
-
-      // Words of no text here are judged by what whoever asks says may be quoted.
-      const judge = (given: readonly string[]) => wordsAccusing(filingsOf(w), QUOTED, () => given);
-      assert.deepEqual([judge([])?.map((each) => each.words), judge([AUDITED])], [["violated"], []]);
     },
 
   // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
