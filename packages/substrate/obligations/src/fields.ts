@@ -280,7 +280,7 @@ async function tiedTo(
  *  otherwise undetermined for a law, with why); `null` for any other obligor or source, and where that does not answer
  *  for the call. */
 // canon:zwe76n — A person may be the obligor only where a law binds them by name or role
-// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
 export function obligorBinding(
   state: ObligationsState,
