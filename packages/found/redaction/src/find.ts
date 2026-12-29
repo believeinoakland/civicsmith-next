@@ -21,7 +21,8 @@ import type {
   Stretch,
 } from "../contract.ts";
 import { filledOf, Table } from "./beside.ts";
-import { lettersOf, readRange } from "./cells.ts";
+import { readRange } from "./cells.ts";
+import { lettersOf } from "./formulas.ts";
 import { unreadPictures } from "./office.ts";
 import { findInPdf } from "./pdf/find.ts";
 import { type Piece, readWhole } from "./reading.ts";

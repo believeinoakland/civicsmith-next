@@ -226,6 +226,18 @@ export const Cases = casesObject({
     },
 
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a home whose number and street stand in two cells is covered in both, and the street's name may stand elsewhere":
+    async (state, env) => {
+      const w = await world(state, env);
+      const rows = ["Name,No,Street,Note", 'Ann Lee,12,"Quay Street, Oakland",heard', "Clerk,,,Quay Street is closed"];
+      const document = await w.fetched("ann", "homes.csv", `${rows.join("\n")}\n`, "text/csv");
+      const copy = value(await cover(w, document, allOf(await look(w, document))));
+      const file = new TextDecoder().decode(await bytes(w, document, copy));
+      const [head, , last] = rows;
+      assert.equal(file, `${head}\nAnn Lee,${COVERED_MARK},"${COVERED_MARK}, Oakland",heard\n${last}\n`);
+    },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
   "a home that a member marks in the very cell where a number was found is in neither the copy nor its text": async (
     state,
     env,

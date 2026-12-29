@@ -101,9 +101,11 @@ export type LeftOut =
   /** Words deleted with changes tracked, in the paragraphs changed; the whole log of an OpenDocument workbook's. */
   | "tracked_changes"
   /** What else stood in a workbook's cells of which only some characters were named, and which could only go whole: a
-   *  number, a date, a formula or what one gave, a table's heading. */
+   *  number, a date, a formula or what one gave, a table's heading. And what a formula anywhere in the workbook gave
+   *  that reads a cell in which something was removed, straight or by names and other formulas, or of which it can't be
+   *  told that it doesn't: a mark stands for it, and the formula stays, so that a program works it out anew. */
   | "whole_cells"
-  /** Values a chart kept of cells that were removed. */
+  /** Values a chart kept of cells that were removed, or whose formulas read one, and words a drawing showed of such. */
   | "chart_values"
   /** Fonts carried in the file, where they would have told which letters were removed. */
   | "fonts"
@@ -145,14 +147,14 @@ export type LeftOut =
  * with their sounds between them (ruby).
  *
  * Not proved, since no reading of the copy can tell: that a person cannot work out what was removed from what is left,
- * such as a total beside the other figures, a sentence about it, the place of a row in a list sorted by it, or, on a
- * page of a PDF, the width of the gap before a letter that stays (`followed` says where), or where the words before it
+ * such as a total beside the other figures (but for what a workbook's formula gave, `whole_cells`), a sentence about it,
+ * the place of a row in a list sorted by it, or, on a page of a PDF, the width of the gap before a letter that stays (`followed` says where), or where the words before it
  * stand in a line set to the right, to the middle or to both edges, and of a column or a box of several lines as wide as
  * the longest of them. Where no letter follows, the page says nothing of how many went, where each stood or how far they
  * reached. Nor do the fonts
  * tell which letters went, or in which order they first came; nor a PNG's rows, by how they are written, what they
- * showed; nor an office file, by its runs, the marks of its spelling checker and of languages, the widths that a program
- * fits to a cell or a box, a column's filter, and where a removed cell's link leads.
+ * showed; nor an office file, by its runs, the marks of its spelling checker and of languages, the widths and
+ * heights that a program fits to a cell or a box, a column's filter, and where a removed cell's link leads.
  */
 export interface Redacted {
   readonly ok: true;
@@ -267,6 +269,12 @@ export interface RedactRefusal {
  *  switched off too, count as in sight. What another place takes out in the same words is looked for all the same, and
  *  an index that no place has changes nothing.
  *
+ *  `together` lists places that are the pieces of one thing, each by its index in `places` and in the thing's own order,
+ *  as `findPlaces` gives them for an address whose house number and street stand in two cells. They are looked for
+ *  as the whole that they make, and as what of it is a house number with words after it; not each by itself, or a street
+ *  called Main would refuse a copy that says "Main contractor". Pieces of which one says nothing that can be read, and
+ *  more than twelve, are looked for each by itself.
+ *
  *  `bySight` names the places, each by its index in `places`, that somebody marked by what they saw. Of those that lie on
  *  a page of a PDF, where one lies on a picture, or on no letter that shows, every letter goes from that page that shows
  *  nothing, wherever it stands, since a scan's words may be written there again, set off from it: letters drawn
@@ -281,6 +289,7 @@ export interface RedactOptions {
   readonly declaredType?: string | null;
   readonly shownElsewhere?: "refuse" | "allow";
   readonly mayStand?: readonly number[];
+  readonly together?: readonly (readonly number[])[];
   readonly bySight?: readonly number[];
   readonly yieldNow?: () => unknown;
 }

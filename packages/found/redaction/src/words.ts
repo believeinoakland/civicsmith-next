@@ -286,6 +286,12 @@ export const unescaped = (s: string): string =>
       ),
   );
 
+/** Whether words tell of a home by themselves: a house number, and after it a word that is no number. The street alone or
+ *  the number alone stands beside much else. */
+const TELLS_A_HOME = /^\W*\d[\d-]*\p{L}?\W+(?:.*\W)?\p{L}{2}/su;
+/** Of more pieces than any address has, each is looked for by itself. */
+const PIECES_MOST = 12;
+
 /** The passages removed from one file, and what is looked for of them. */
 export class Passages {
   private readonly whole = new Needles();
@@ -295,10 +301,17 @@ export class Passages {
   private readonly short = new Set<number>();
   private room: Room | null = null;
   private readonly mayStand: ReadonlySet<number>;
+  /** Places that are pieces of one thing, and what each piece says, until they are put together. */
+  private readonly together: readonly (readonly number[])[];
+  private readonly pieces = new Map<number, string | null>();
+  private isSettled = false;
 
-  /** `mayStand` has the places whose words may stand elsewhere where a reader sees them, and nowhere else. */
-  constructor(mayStand: readonly number[] = []) {
+  /** `mayStand` has the places whose words may stand elsewhere where a reader sees them, and nowhere else; `together`
+   *  lists of places, each the pieces of one thing in their order. */
+  constructor(mayStand: readonly number[] = [], together: readonly (readonly number[])[] = []) {
     this.mayStand = new Set(mayStand);
+    this.together = together.filter((all) => all.length > 1 && all.length <= PIECES_MOST);
+    for (const all of this.together) for (const place of all) this.pieces.set(place, null);
   }
 
   /** Holds what is to be looked for to `room` from here on, for a file whose few bytes may say much. */
@@ -309,16 +322,42 @@ export class Passages {
   /** Adds a passage removed at `place`. One taken from the file's own properties is looked for in hidden parts alone:
    *  the same name on a page is not what the member asked to have removed. */
   add(place: number, text: string, shown = true): void {
+    const piece = this.isSettled || !shown ? undefined : this.pieces.get(place);
+    if (piece === undefined) this.seek([place], text, shown);
+    else this.pieces.set(place, piece === null ? text : `${piece} ${text}`);
+  }
+
+  // Puts the pieces together, once each is known: the whole of what they are, and what of it tells of a home by itself.
+  private settle(): void {
+    if (this.isSettled) return;
+    this.isSettled = true;
+    for (const all of this.together) {
+      const says = all.map((place) => this.pieces.get(place) ?? null);
+      if (says.includes(null)) {
+        // Of one that is not all there each piece stands for itself.
+        for (const [i, one] of says.entries()) if (one !== null) this.seek([all[i]!], one, true);
+        continue;
+      }
+      for (let from = 0; from < all.length; from++)
+        for (let to = from + 1; to <= all.length; to++) {
+          const isWhole = to - from === all.length;
+          const text = says.slice(from, to).join(" ");
+          if (isWhole || TELLS_A_HOME.test(text)) this.seek(all.slice(from, to), text, true);
+        }
+    }
+  }
+
+  private seek(places: readonly number[], text: string, shown: boolean): void {
     const f = fold(text);
     const least = UNSPACED.test(f.letters) ? LEAST_UNSPACED : LEAST;
     if (f.letters.length < least) {
-      this.short.add(place);
+      for (const place of places) this.short.add(place);
       return;
     }
     const starts: number[] = [];
     for (let i = 0; i < f.letters.length; i++) if (f.edges[i]) starts.push(i);
     this.room?.take(NEEDLE + 2 * f.letters.length);
-    (!shown ? this.ownWords : this.mayStand.has(place) ? this.allowed : this.whole).add(
+    (!shown ? this.ownWords : places.every((place) => this.mayStand.has(place)) ? this.allowed : this.whole).add(
       needleOf(f.letters, starts.length),
     );
     starts.push(f.letters.length);
@@ -337,6 +376,7 @@ export class Passages {
 
   /** The places whose words are not looked for, in order. */
   get unsought(): number[] {
+    this.settle();
     return [...this.short].sort((a, b) => a - b);
   }
 
@@ -369,10 +409,12 @@ export class Passages {
   }
 
   private get isEmpty(): boolean {
+    this.settle();
     return this.whole.size + this.allowed.size + this.ownWords.size === 0;
   }
 
   private timesOf(sets: readonly Needles[], text: string, own?: ReadonlySet<string>): Times {
+    this.settle();
     if (sets.every((set) => set.size === 0)) return new Map();
     const folds = [fold(text)];
     if (/%[0-9a-f]{2}/i.test(text)) folds.push(fold(addressed(text)));
