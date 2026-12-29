@@ -243,7 +243,10 @@ export const Cases = casesObject({
       const page = JSON.stringify(after);
       assert.equal(page.includes(contract as string), false);
       // An act that only a confidential paper dates is called by no day.
-      assert.deepEqual([one?.act.what, one?.act.when], ["An act", null]);
+      assert.deepEqual(
+        [one?.act.what, one?.act.when],
+        ["An act (its kind, its day and what it concerned aren't given here)", null],
+      );
       const moved = Object.keys(after).filter(
         (part) => JSON.stringify(after[part as "team"]) !== JSON.stringify(before[part as "team"]),
       );

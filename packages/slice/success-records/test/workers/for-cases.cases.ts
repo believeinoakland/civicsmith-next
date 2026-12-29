@@ -80,7 +80,7 @@ export const Cases = casesObject({
         [
           broken,
           {
-            what: "An award of 2024-07-01",
+            what: "An award of 2024-07-01 (what it concerned isn't given here)",
             office: OFFICE,
             when: { value: "2024-07-01", precision: "day", zone: "America/Halifax" },
             actedBy: [],

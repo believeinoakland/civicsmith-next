@@ -288,7 +288,7 @@ export const Cases = casesObject({
       given.chosen.rules = rulesOf(w, determination);
       const read = await given.read();
       assert.deepEqual([readsOf(read), read?.unstated], [[["undetermined"]], []]);
-      assert.equal(read?.determinations[0]?.act.what, "An award of 2024-06");
+      assert.equal(read?.determinations[0]?.act.what, "An award of 2024-06 (what it concerned isn't given here)");
       const [rule] = read?.determinations[0]?.rules ?? [];
       const named = rule && "says" in rule ? rule.says : "";
       assert.ok(named.includes("Needed to tell: the day of the act, in words that can be read surely."), named);

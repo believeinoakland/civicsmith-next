@@ -41,11 +41,11 @@ One place fills it and makes the words, `actNamed` of `slice/determinations`, by
 
 **Built:** the space `contract` (`found/jurisdictions`); `eventDetails` and `eventsOfDays` (`substrate/time`); `ActNamed`, `isSameAct`, `fitsToo` (`found/rule-questions`); `actNamed`, and a page's statement of a norm by the call's own sight (`slice/determinations`); a case's `what` (`slice/success-records`) and a letter's statement (`slice/filings`) by it. A letter's statement now also withholds a kind or a day that only a paper which can't go gives, which it told before, and goes with the documents that its details were read in.
 
-**Tested:** `isSameAct`, `fitsToo`, the words, `eventDetails`, `eventsOfDays`. **Not tested:** what `actNamed` tells of a held record (a paper that can't go, a hidden project, a person, a proceeding's entry, two larger events, `alike`), and the packages above `slice/determinations`.
+**Tested:** `isSameAct`, `fitsToo`, the words, `eventDetails`, `eventsOfDays`. **Not tested:** what `actNamed` tells of a held record (a paper that can't go, a hidden project, a person, a proceeding's entry, two larger events, `alike`), and the letter (`slice/filings`, whose suite hasn't run on this). `found/rule-questions` and `slice/determinations` passed whole. Of `slice/success-records` all passed but three cases that held the old words; these are mended and not run since. `substrate/time` and `found/jurisdictions` passed, and then two comments of `substrate/time`'s contract were shortened. That contract stands 4 bytes over 100,000: shorten it before the check.
 
 **Left of A, in this order**
 
-1. Tests of `actNamed` over a held record, and of a letter on two awards of one evening. Tests of `slice/success-records` and `slice/filings` that hold the old words.
+1. Tests of `actNamed` over a held record, and of a letter on two awards of one evening. `slice/filings` first run: tests that hold the old words.
 2. `slice/import-keeping`: hands out what an edition held states of each act and rule: the list with its digest, the part, the outcome, the findings it rests on, and the act as `ActNamed`, which doesn't settle until a case carries one (B).
 3. `slice/action-keeping`: `RuleInCases.in` gets the arm `accepted`, by a slot that `app/plane` fills from `slice/import` (acceptances in force) and 2; `caseStating` gives it where `isSameAct` says so and the list's digest and part are the same, after the team's own. `slice/action`, `slice/filings` (`statedBy`; an accepted case is seen by every member, so not `onHeld`) and `slice/action-dates` follow, with `ui/action`'s words for it.
 4. The screens: `eventNamed` of `ui/matter` (`things.ts`) and of `ui/subjects` (`standard.ts`, `calculation-draw.ts`) name an event by its kind alone.
