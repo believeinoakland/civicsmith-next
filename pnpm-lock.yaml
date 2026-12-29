@@ -17634,6 +17634,12 @@ importers:
       '@civicsmith/slice-success-records':
         specifier: workspace:*
         version: link:../../slice/success-records
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../../substrate/entities
+      '@civicsmith/substrate-norms':
+        specifier: workspace:*
+        version: link:../../substrate/norms
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../substrate/time

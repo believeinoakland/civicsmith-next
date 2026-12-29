@@ -140,6 +140,12 @@
       "path": "../../slice/success-records"
     },
     {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/norms"
+    },
+    {
       "path": "../../substrate/time"
     },
     {
