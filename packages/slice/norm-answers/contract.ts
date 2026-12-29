@@ -817,7 +817,8 @@ export const daysOfAct: (
 ) => { readonly first: string; readonly last: string } | null = above.daysOfAct;
 
 /** What a norm and an act come to, for the project: how it `reads` now, `null` where none is stated; `wasBroken`,
- *  whether it reads or ever read, by its history, that the norm was not followed; `toldToAll`, whether whoever sees the
+ *  whether it reads or ever read, by its history, that the norm was not followed; `broken`, each part of it on which it once did,
+ *  `null` for all of it; `toldToAll`, whether whoever sees the
  *  project, the assistant too, may be told how it reads, since the norm and each document it turns on are open to every
  *  member or limited to that project alone, so that what a search reads may turn on it (one limited to another too is
  *  kept from the assistant once that other says "no AI"); and `mark`, opaque and shown to
@@ -832,6 +833,7 @@ export const daysOfAct: (
 export type NormHeld = {
   readonly reads: OutcomeKind | null;
   readonly wasBroken: boolean;
+  readonly broken: readonly (ListPart | null)[];
   readonly toldToAll: boolean;
   readonly mark: AnswersMark;
   readonly part: ListPart | null;

@@ -1,6 +1,7 @@
 // What the packages above ask at once: several norms as they are read, those held from a determination on, what one said as
 // it is named, the days an act may have been on, and what stands of each for the project.
 import { parsePortionPath } from "@civicsmith/found-passages";
+import type { ListPart } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { joinTransaction, sql } from "@civicsmith/kernel-store";
@@ -21,7 +22,7 @@ import { type Pair, pairNamed, pairNow, spellingsOf } from "./spelling.ts";
 import { State } from "./state.ts";
 import { HAD } from "./tables.ts";
 import { type ActDay, actDay, documentsIn, normTold, zoneOf } from "./then.ts";
-import { accept, refuse } from "./values.ts";
+import { accept, readAs, refuse } from "./values.ts";
 
 /** What a call names; or a portion that was held here and that nobody finds in its norm any more, as where the text went: it
  *  is read as one whose words can't be, for it is withheld from nobody. */
@@ -100,12 +101,15 @@ export const daysOfAct: typeof C.daysOfAct = (handle, event) => {
 };
 
 const BROKEN = "not_followed";
-/** Whether a norm ever read so, by its history and by what was noted last. */
-const wasBroken = (state: State, pair: Pair): boolean =>
-  eachNotedOf(state, pair).some(({ outcome }) => outcome === BROKEN) ||
-  spellingsOf(state, pair).some(
-    (one) => state.row(sql`SELECT 1 AS one FROM ${HAD} WHERE pair = ${one} AND outcome = ${BROKEN} LIMIT 1`) !== null,
-  );
+/** Each part of a norm on which it ever read so, by its history and by what was noted last. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+function partsBroken(state: State, pair: Pair): readonly (ListPart | null)[] {
+  const noted = eachNotedOf(state, pair).flatMap(({ outcome, part }) => (outcome === BROKEN ? [part] : []));
+  const had = spellingsOf(state, pair)
+    .flatMap((one) => state.rows(sql`SELECT DISTINCT part FROM ${HAD} WHERE pair = ${one} AND outcome = ${BROKEN}`))
+    .map(({ part }) => (part === null ? null : readAs<ListPart>(part)));
+  return [...new Map([...noted, ...had].map((part) => [part?.key ?? null, part])).values()];
+}
 export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
   const state = State.of(handle).during(within);
   const { time, entities, norms, whole } = state.given;
@@ -118,9 +122,11 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
     const pair = pairFrom(state, one);
     const working = workingOf(state, within, pair);
     const reads = outcomeOf(working);
+    const broken = partsBroken(state, pair);
     return {
       reads,
-      wasBroken: reads === BROKEN || wasBroken(state, pair),
+      wasBroken: reads === BROKEN || broken.length > 0,
+      broken,
       toldToAll: tellsProject(state, pair.project, [pair.norm, ...bearingOnAny(working)]),
       mark: markOf(state, working),
       part: partOf(working),

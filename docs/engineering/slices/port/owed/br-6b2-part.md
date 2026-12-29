@@ -13,7 +13,7 @@
 - `slice/case-document` `readBefore`, `ReadBefore` -> `slice/success-records`: when it fills `before`, compare outcomes of one part only (`samePart` of `found/rule-questions`), and carry a later act as a cure only by `coversPart`.
 - `slice/case-document` * -> none: a cure and a harm are told with the part of their rule by the form itself.
 - `slice/case-judging` * -> none: the checks are the same, and hold the part too.
-- `slice/norm-answers` `Shows`, `NormHeld` -> `slice/breach-effects`, `slice/escalation`: a rule that reads followed, or that asked nothing, on another part than the one that was broken is no "no breach" (`breachEnded`), and "no breach" is told with its part.
+- `slice/norm-answers` `NormHeld` -> `slice/escalation`: `breachEnded` settles a rule as "no breach" only where it reads so on every part that was broken (`broken`); say "no breach" with the part it speaks of and what wasn't looked at.
 - `slice/norm-answers` `Shows` -> `slice/action-keeping`: a statement that an action carries stands while the outcome and its part are the same, and is told with its part.
 - `slice/norm-answers` * -> none: the rest is taken as it comes.
 - `slice/determinations` `CureShown` -> `slice/escalation`: tell a cure with its `part`, and with what wasn't looked at.

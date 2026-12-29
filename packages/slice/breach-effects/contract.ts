@@ -28,8 +28,8 @@
 // reads undetermined while its determination does. The harm and the cures stay as they are: a part says how the norm reads
 // now (`breachReads`), and a cure stands no more. An act that reads as kept shows no harm: such a part is in no total and
 // no count. It can be read, said to be addressed and removed, and a cure ended; and it can be revised, where the norm reads
-// `followed` or `asked_nothing`, to one of the same norm that measures zero, which settles it: nothing broke the norm, so
-// nothing was done by a breach of it. That measured nothing else: while the evidence doesn't show so any more, such a part
+// `followed` or `asked_nothing` on every part that it once read as broken on, to one of the same norm that measures zero,
+// which settles it: nothing broke the norm, so nothing was done by a breach of it. That measured nothing else: while the evidence doesn't show so any more, such a part
 // reads undetermined, by the reason that was given for it, until it is revised. No other part is recorded or revised, and no cure linked, until the norm reads
 // `not_followed` again (`not_a_breach`). No case states either of them meanwhile (`outcomeStands`).
 //
@@ -530,7 +530,7 @@ export const outcomeStands: (
 
 /** What settles a norm that an escalation pursues: `determination`, that the evidence now shows no breach: the newest
  *  determination of the line is live, and the norm reads `followed` or `asked_nothing` for the act, whether or not that one
- *  names it; `cure`, that a cure of the breach stands, of either kind (`CureShown.by`), whenever it was linked; or `null`,
+ *  names it, on every part that it once read as broken on (`coversPart` of `found/rule-questions`); `cure`, that a cure of the breach stands, of either kind (`CureShown.by`), whenever it was linked; or `null`,
  *  that nothing does. The first settles a norm and never by itself makes an ending one of a breach put right. A promise to
  *  do better is neither. */
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach

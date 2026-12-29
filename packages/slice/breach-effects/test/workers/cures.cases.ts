@@ -25,7 +25,7 @@ import {
   outcomeStands,
   recordConsequence,
 } from "../../contract.ts";
-import { curesPart } from "../../src/line.ts";
+import { curesPart, isCleared } from "../../src/line.ts";
 import { begun, day, entity, event, partOf, placed, recorded, says, seenBy } from "./support.ts";
 import { breachEffectsOf, determinationsOf, world } from "./world.ts";
 
@@ -93,6 +93,14 @@ export const Cases = casesObject({
       [isCure(vote, vote), isCure(null, vote), isCure(copy, vote), isCure(vote, null)],
       [true, true, false, false],
     );
+    // Nor is there no breach where it reads as followed on another part than one it read as broken on.
+    const clears = (reads: "followed" | "asked_nothing", part: typeof vote | null, ...broken: (typeof vote | null)[]) =>
+      isCleared({ reads, part: part ?? null, broken: broken.map((one) => one ?? null) });
+    assert.deepEqual(
+      [clears("followed", vote, vote), clears("asked_nothing", null, vote, copy), clears("followed", copy, vote)],
+      [true, true, false],
+    );
+    assert.equal(clears("followed", vote, null), false);
     assert.deepEqual(await why("DETR-nothing"), ["determination_unknown", undefined]);
     assert.deepEqual(await why(elsewhere, early), ["not_a_breach", undefined]);
     // A member who knows the order states it, where the dates leave it open.

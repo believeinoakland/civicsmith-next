@@ -33,8 +33,8 @@ export const determinationLine: typeof C.determinationLine = (handle, id, within
     return {
       ...{ determination, project, event, office },
       norms: norms.map(({ norm, portion }, at) => {
-        const { reads = null, wasBroken = false, part = null } = held[at] ?? {};
-        return { norm, portion, reads, wasBroken, part };
+        const { reads = null, wasBroken = false, broken = [], part = null } = held[at] ?? {};
+        return { norm, portion, reads, wasBroken, broken, part };
       }),
     };
   });
