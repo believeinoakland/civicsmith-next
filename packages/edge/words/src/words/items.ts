@@ -1121,7 +1121,7 @@ export const ITEMS = {
       script: "You asked for a wizard.",
       registers: "You asked for something in the public registers.",
       plan_options: "You asked for options for this plan.",
-      plan_options_reply: "As you recorded a reply, options were asked for, for this plan.",
+      plan_options_reply: "When you recorded a reply, options for this plan were asked for.",
       question_divided: "This can't be done any more: the question was divided.",
       project_closed: "This can't be done while the project is closed.",
       action_closed: "This can't be done any more: the action is over.",
