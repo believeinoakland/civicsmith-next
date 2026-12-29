@@ -7,6 +7,7 @@ import {
   called,
   gap,
   layout,
+  link,
   list,
   moment,
   row,
@@ -17,30 +18,26 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { cureSaid } from "./cures.ts";
-import type { Known, MatterView } from "./matter-seen.ts";
+import { type Known, type MatterView, pursuitOn } from "./matter-seen.ts";
 import { OPS } from "./ops.ts";
-import { asText, byWhom, courtBefore, line, small, space, wordsOf } from "./parts.ts";
-import type { Escalation } from "./pursued-seen.ts";
+import { asText, byWhom, courtBefore, line, matterAt, small, space, wordsOf } from "./parts.ts";
+import { type Escalation, isLeftOut } from "./pursued-seen.ts";
+import { type Rule, ruleKey } from "./rule-seen.ts";
 import { outcomeWord, ruleOf } from "./standing.ts";
 import { documentNamed, type Things } from "./things.ts";
 
 type Pursued = Escalation["exit"]["norms"][number];
 type NoBreach = Extract<NonNullable<Pursued["settled"]>, { readonly noBreach: unknown }>["noBreach"];
 
+const asked = (asks: string | null): View => (asks === null ? said("screen.matter.one-question") : called(asks));
 /** That there was no breach of a rule: what the evidence shows now, on which part, since when; and which answers changed,
  *  by which documents. */
 // canon:kx7enk — An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
 function noBreachShown(
-  { judged }: Known,
   things: Things,
-  norm: string,
+  asks: (question: string) => string | null,
   { reads, part, since, changes }: NoBreach,
 ): View {
-  const asks = (question: string): string =>
-    judged.norms
-      .filter((one) => String(one.norm) === norm)
-      .flatMap(({ answers }) => answers)
-      .find((one) => one.question === question)?.asks ?? question;
   return layout(
     "stack",
     said("screen.matter.shows-no-breach"),
@@ -58,35 +55,61 @@ function noBreachShown(
                 said(codeWord("norm-answers", moved)),
               ),
               ...by.map(({ question, documents }) =>
-                small(line(called(asks(question)), ...documents.map((one) => documentNamed(things, String(one))))),
+                small(line(asked(asks(question)), ...documents.map((one) => documentNamed(things, String(one))))),
               ),
             ),
           ),
         ),
   );
 }
-/** What settled a rule, or that nothing has yet, with how it reads now. */
+/** What settled a rule, or that nothing has yet, with how it reads now. Of an escalation that ended, what settled a rule
+ *  then may be out of the reader's sight by now, or gone: which of the two isn't said, nor that nothing did. */
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
-const settledShown = (known: Known, things: Things, { norm, now, part, settled }: Pursued): View =>
+const settledShown = (
+  isEnded: boolean,
+  things: Things,
+  asks: (question: string) => string | null,
+  { now, part, settled }: Pursued,
+): View =>
   settled === null
-    ? layout(
-        "stack",
-        now === null ? strong(said("screen.matter.none-stated")) : outcomeWord(now, part),
-        small(said("screen.matter.not-settled")),
-      )
+    ? isEnded
+      ? said("screen.matter.settled-untold")
+      : layout(
+          "stack",
+          now === null ? strong(said("screen.matter.none-stated")) : outcomeWord(now, part),
+          small(said("screen.matter.not-settled")),
+        )
     : "cured" in settled
       ? cureSaid(things, settled.cured)
-      : noBreachShown(known, things, String(norm), settled.noBreach);
+      : noBreachShown(things, asks, settled.noBreach);
 
-/** The rules pursued, each with what settled it, and whether what came of them was put right. */
-export const pursuedShown = (known: Known, { exit }: Escalation, things: Things): View =>
-  layout(
+/** The rules pursued, each with what settled it, and whether what came of them was put right. One that the last
+ *  determination leaves out is pursued still, and what came of it is recorded where it was named. */
+export function pursuedShown(view: MatterView, { judged }: Known, { exit, state, determination }: Escalation): View {
+  const { things, left } = pursuitOn(view);
+  const asksOf =
+    (one: Pick<Rule, "norm" | "portion">) =>
+    (question: string): string | null =>
+      [...judged.norms, ...left]
+        .filter((each) => ruleKey(each) === ruleKey(one))
+        .flatMap(({ answers }) => answers)
+        .find((each) => each.question === question)?.asks ?? null;
+  const earlier = determination === judged.determination ? (judged.supersedes?.determination ?? null) : null;
+  return layout(
     "sheet",
     ...exit.norms.map((one) =>
       row({
         key: `pursued ${String(one.norm)} ${String(one.portion)}`,
         words: ruleOf(things, one),
-        says: settledShown(known, things, one),
+        says: together(
+          settledShown(state === "ended", things, asksOf(one), one),
+          earlier !== null && isLeftOut(judged.norms, one)
+            ? small(
+                said("screen.matter.recorded-earlier"),
+                link(matterAt(String(earlier)), said("screen.matter.see-earlier")),
+              )
+            : null,
+        ),
       }),
     ),
     exit.consequences === null
@@ -97,6 +120,7 @@ export const pursuedShown = (known: Known, { exit }: Escalation, things: Things)
           says: said(codeWord("breach-effects", exit.consequences)),
         }),
   );
+}
 
 /** Which ending it was, by whom and why. Whoever isn't told how each rule reads is told that it ended, and that something
  *  is withheld. */

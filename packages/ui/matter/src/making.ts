@@ -59,8 +59,8 @@ import {
   space,
   valueIn,
 } from "./parts.ts";
-import { isWithheld } from "./rule-seen.ts";
-import { otherDays, outcomeWord, partOf } from "./standing.ts";
+import { isWithheld, partOf } from "./rule-seen.ts";
+import { otherDays, outcomeWord } from "./standing.ts";
 import { partKey, thingsOf, whenIt } from "./things.ts";
 
 const FORM = "making";

@@ -25,7 +25,7 @@ import { fieldOf, openForm, remakeOf } from "./laying-seen.ts";
 import { type Judged, type Known, type MatterView, wording } from "./matter-seen.ts";
 import { OPS } from "./ops.ts";
 import { asked, byWhom, choosingAtOnce, courtBefore, line, matterAt, small, space, wordsOf } from "./parts.ts";
-import { type Rule, ruleKey } from "./rule-seen.ts";
+import { followsAll, type Rule, ruleKey } from "./rule-seen.ts";
 import { speaksOf } from "./standing.ts";
 import { type CureMade, curePlace, namedByLater } from "./telling-seen.ts";
 import { eventNamed, pieceShown, plain, type Things, thingsOf, whenIt } from "./things.ts";
@@ -60,12 +60,12 @@ export const cureSaid = (things: Things, { by, part }: Pick<Cure, "by" | "part">
         pieceShown(things, plain(by.undone)),
       );
 
-/** One cure: which it is, whether it stands and else why not, and by whom it was linked; with the way to end the link. */
+/** One cure: that it counts no more, and why, before all else, where so it is; which it is, and by whom it was linked; with
+ *  the way to end the link. */
 export function cureShown({ things }: Known, cure: Cure, takesPart: boolean): View {
   const { linkedBy, at, why, ended, stands, because, withheld } = cure;
   return layout(
     "box",
-    cureSaid(things, cure),
     ended !== null
       ? small(
           together(strong(said("screen.matter.cure-ended")), space, byWhom(String(ended.by), ended.at)),
@@ -77,6 +77,7 @@ export function cureShown({ things }: Known, cure: Cure, takesPart: boolean): Vi
             strong(said("screen.matter.cure-stands-no-more")),
             because === null ? null : said(codeWord("determinations.cure-shown.because", because)),
           ),
+    cureSaid(things, cure),
     small(
       together(said("screen.matter.linked-by"), space, byWhom(String(linkedBy), at)),
       why === null ? null : wordsOf(why),
@@ -99,7 +100,7 @@ export function cureShown({ things }: Known, cure: Cure, takesPart: boolean): Vi
 export function cureForm(view: MatterView, { judged }: Known, one: Rule, may: boolean): View | null {
   const { open } = view.memory;
   const place = curePlace(one);
-  if (open?.does === "cure" && open.place === place) return linking(view, open);
+  if (open?.does === "cure" && open.place === place) return linking(view, open, judged, one);
   if (!may || curesOf(judged, one).some(({ stands }) => stands)) return null;
   return layout(
     "acts",
@@ -123,7 +124,7 @@ export function cureForm(view: MatterView, { judged }: Known, one: Rule, may: bo
   );
 }
 
-function linking(view: MatterView, made: CureMade): View {
+function linking(view: MatterView, made: CureMade, { act: done }: Judged, one: Rule): View {
   const remake = remakeOf(view, made);
   const court = courtBefore(view.readings.court, "link_cure");
   const why = fieldOf(made, "cure-why");
@@ -141,7 +142,7 @@ function linking(view: MatterView, made: CureMade): View {
         stands: made.by,
         choose: (value) => remake({ by: value === "undone" ? "undone" : "followed", looking: null }),
       }),
-      made.by === "followed" ? laterToChoose(view, made) : null,
+      made.by === "followed" ? laterToChoose(view, made, done.event, one) : null,
       made.by === "undone" ? undoneToChoose(view, made) : null,
       made.by === null
         ? null
@@ -171,9 +172,10 @@ function linking(view: MatterView, made: CureMade): View {
     ),
   );
 }
-/** The acts of the same office that the evidence shows to have followed the rule, each with the part that this speaks of. */
+/** The other acts of the same office that the evidence shows to have followed the rule on all of it that wasn't followed
+ *  by this one, each with the part that this speaks of. */
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
-function laterToChoose(view: MatterView, made: CureMade): View {
+function laterToChoose(view: MatterView, made: CureMade, own: Judged["act"]["event"], rule: Rule): View {
   const remake = remakeOf(view, made);
   if (made.later !== null) return chosenRow("later", made.later.shown, () => remake({ later: null }));
   return layout(
@@ -183,8 +185,9 @@ function laterToChoose(view: MatterView, made: CureMade): View {
       const things = thingsOf(read, namedByLater);
       const { items, next } = read.given;
       const all = items.flatMap(({ determination, act: { event }, norms }) => {
-        const one = norms.find((each) => ruleKey(each) === ruleKey(made.rule as never) && each.reads === "followed");
-        if (one === undefined || String(determination) === made.determination) return [];
+        const one = norms.find((each) => ruleKey(each) === ruleKey(rule) && each.reads === "followed");
+        const isOwn = String(determination) === made.determination || (event !== null && event === own);
+        if (one === undefined || isOwn || !followsAll(rule, one.part)) return [];
         const held = event === null ? null : things.read("event", String(event));
         const shown = line(
           event === null ? said("screen.queue.an-event") : eventNamed(things, String(event)),

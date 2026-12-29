@@ -3,16 +3,30 @@
 import { type Ask, each, look, type Reading, refreshed, taken } from "@civicsmith/ui-shell";
 import { LISTED } from "./choosing-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
+import { type Rule, ruleKey } from "./rule-seen.ts";
 import { type Named, plain, type With, withThings } from "./things.ts";
 
 export type Escalation = Answer<"readEscalation">["escalation"];
 export type Whether = Answer<"whetherEscalated">;
 export type BeforeIt = Answer<"beforeEscalating">;
 
-/** One escalation, and what was done to it. */
+type Pursued = Escalation["exit"]["norms"][number];
+/** Of an escalation, its determination, and the answers to the questions of each rule it pursues that this leaves out. */
+type LeftOut = {
+  readonly given: Answer<"readEscalation">;
+  readonly each: readonly Reading<{
+    readonly given: Answer<"readDetermination">;
+    readonly each: readonly Reading<Answer<"readNormAnswers">>[];
+  }>[];
+};
+/** Whether a determination leaves out a rule. */
+export const isLeftOut = (norms: readonly Pick<Rule, "norm" | "portion">[], one: Pick<Rule, "norm" | "portion">) =>
+  !norms.some((each) => ruleKey(each) === ruleKey(one));
+/** One escalation, what was done to it, and the rules of it that its determination leaves out. */
 type OfEscalation =
   | { readonly of: "it"; readonly is: With<Answer<"readEscalation">> }
-  | { readonly of: "history"; readonly is: Answer<"escalationHistory"> };
+  | { readonly of: "history"; readonly is: Answer<"escalationHistory"> }
+  | { readonly of: "left"; readonly is: LeftOut };
 /** Those of the determination, the newest first; and of the newest, all that is read. */
 export type Escalations = {
   readonly given: Answer<"escalations">;
@@ -38,7 +52,27 @@ export const namedByEscalation = ({ escalation: { exit } }: Answer<"readEscalati
     documents: changes.flatMap(({ by }) => by.flatMap(({ documents }) => documents.map(String))),
   };
 };
-/** One escalation, whole; with the acts on it. */
+const askLeftOut = (escalation: string): Ask<LeftOut> =>
+  each(look(OPS.readEscalation, { escalation }), ({ escalation: { determination, exit } }) => [
+    each(
+      look(OPS.readDetermination, { determination: String(determination) }),
+      ({ determination: { project, act, norms } }) =>
+        act.event === null
+          ? []
+          : exit.norms
+              .filter((one) => isLeftOut(norms, one))
+              .map(({ norm, portion }: Pursued) =>
+                look(OPS.readNormAnswers, {
+                  project: String(project),
+                  event: String(act.event),
+                  office: String(act.office),
+                  norm: String(norm),
+                  portion: portion === null ? null : String(portion),
+                }),
+              ),
+    ),
+  ]);
+/** One escalation, whole; with the acts on it, and the rules that its determination leaves out. */
 export const askEscalation = (escalation: string): readonly Ask<OfEscalation>[] => [
   taken(
     withThings(refreshed(look(OPS.readEscalation, { escalation })), namedByEscalation),
@@ -48,6 +82,7 @@ export const askEscalation = (escalation: string): readonly Ask<OfEscalation>[] 
     look(OPS.escalationHistory, { escalation, after: null, limit: LISTED }),
     (is): OfEscalation => ({ of: "history", is }),
   ),
+  taken(askLeftOut(escalation), (is): OfEscalation => ({ of: "left", is })),
 ];
 const listOf = (determination: string): Ask<Answer<"escalations">> =>
   look(OPS.escalations, { project: null, determination, stage: null, state: null, after: null, limit: LISTED });

@@ -13479,7 +13479,7 @@ export const SCREEN_WORDS = {
     en: "That an office stops, or promises to undo the act, doesn't show that it was put right.",
   },
   "screen.matter.cure-ended": { en: "This link was ended by" },
-  "screen.matter.cure-stands-no-more": { en: "This no longer shows that it was put right." },
+  "screen.matter.cure-stands-no-more": { en: "This link no longer counts." },
   "screen.matter.linked-by": { en: "Linked by" },
   "screen.matter.link-cure": { en: "Link what put it right" },
   "screen.matter.cure-which": { en: "What put it right" },
@@ -13488,7 +13488,7 @@ export const SCREEN_WORDS = {
   "screen.matter.cure-acts": { en: "Acts of this office that the evidence shows to have followed this rule" },
   "screen.matter.cure-act-needed": { en: "Choose the later act." },
   "screen.matter.cure-no-act": {
-    en: "No act of this office is recorded that the evidence shows to have followed this rule. Set the later act beside the rule first.",
+    en: "No other act of this office is recorded that the evidence shows to have followed this rule, on all of it that wasn't followed here. Set the later act beside the rule first.",
   },
   "screen.matter.cure-no-act-so-far": {
     en: "None was found among the newest acts of this office. There are more, which aren't listed here.",
@@ -13518,6 +13518,11 @@ export const SCREEN_WORDS = {
   "screen.matter.not-settled": {
     en: "Nothing shows yet that this was put right, or that there was nothing to put right.",
   },
+  "screen.matter.settled-untold": { en: "What settled this then can't be told now." },
+  "screen.matter.recorded-earlier": {
+    en: "The determination above doesn't name this rule any more. What came of it, and what put it right, is recorded on an earlier one that does.",
+  },
+  "screen.matter.one-question": { en: "One of its questions" },
   "screen.matter.shows-no-breach": { en: "The evidence shows no breach:" },
   "screen.matter.since": { en: "Since" },
   "screen.matter.until": { en: "Until" },
@@ -13541,6 +13546,9 @@ export const SCREEN_WORDS = {
   "screen.matter.carries-statement": { en: "It carries what Civicsmith states of a rule here." },
   "screen.matter.office-untold": {
     en: "because neither the record nor the profile of your place says how that office stands to this",
+  },
+  "screen.matter.office-not": {
+    en: "The profile of your place says that this office isn't elected, or has no oversight of the office that acted.",
   },
   "screen.matter.beside-it": { en: "Asked for beside it, to learn more:" },
   "screen.matter.date-uncertain": { en: "because the law leaves the day open:" },
@@ -13586,7 +13594,7 @@ export const SCREEN_WORDS = {
   "screen.matter.holds-actions": { en: "Actions that rest on it: {count}" },
   "screen.matter.declined-by": { en: "Not pursued, said by" },
   "screen.matter.declined-why": { en: "Why it isn't pursued" },
-  "screen.matter.other-escalations": { en: "Earlier ones:" },
+  "screen.matter.other-escalations": { en: "Other escalations of this:" },
   "screen.matter.see-escalation": { en: "See that escalation" },
   "screen.matter.remove-pursuit-words": { en: "Remove words written here on the escalation" },
   "screen.matter.removing-pursuit-says": {

@@ -15,6 +15,7 @@ import {
   layout,
   list,
   press,
+  type Reading,
   row,
   said,
   section,
@@ -29,11 +30,11 @@ import { cureForm, cureShown, curesOf, earlierRighted } from "./cures.ts";
 import { figureText } from "./figures.ts";
 import { harmForm } from "./harm-making.ts";
 import { openForm } from "./laying-seen.ts";
-import { type Harm, harmOn, type Judged, type Known, type MatterView, showsOf } from "./matter-seen.ts";
+import { type Harm, harmOn, isNamedLater, type Judged, type Known, type MatterView, showsOf } from "./matter-seen.ts";
 import { byWhom, line, lineApart, small, space, untold, wentFrom, wordsOf } from "./parts.ts";
 import { rightedForm } from "./righting.ts";
 import { valueShown } from "./rule.ts";
-import { isWithheld, type Rule, ruleKey } from "./rule-seen.ts";
+import { isWithheld, partsNotFollowed, type Rule, ruleKey } from "./rule-seen.ts";
 import { ruleOf, speaksOf } from "./standing.ts";
 import { harmPlace, NOTHING_WAS, partPlace } from "./telling-seen.ts";
 import { entityNamed, pieceShown, plain, questionNamed, shownBy, type Things } from "./things.ts";
@@ -224,16 +225,23 @@ function partShown(view: MatterView, things: Things, part: Part, beside: View | 
 
 // ---- what may be done ----
 
-/** Whether what came of it is kept under this determination: always, but for one that a later one took the place of,
- *  where only what the later one leaves out is, which is then read here. */
-const isKeptHere = ({ standing }: Judged, isRead: boolean): boolean => standing.is !== "superseded" || isRead;
+/** Whether what came of a rule is kept under this determination: always, but for a rule that a later one in its place
+ *  names, where it is kept there. */
+// canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
+const keptHere = (view: MatterView, { standing }: Judged, one: Rule, isRead: boolean): Reading<boolean> =>
+  standing.is !== "superseded" || isRead
+    ? { is: "read", value: true }
+    : ((named) => (named.is === "read" ? { is: "read", value: !named.value } : named))(isNamedLater(view, one));
 /** Whether more may be recorded of what came of it: only while the rule reads that it wasn't followed. */
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
 export const mayAdd = ({ standing }: Pick<Judged, "standing">, one: Rule): boolean =>
   standing.is !== "undetermined" && one.reads === "not_followed" && !isWithheld(one);
-/** Whether a part may be said to have come to nothing, since nothing was broken. */
-const mayBeNothing = ({ standing }: Pick<Judged, "standing">, { breachReads }: Part): boolean =>
-  standing.is !== "undetermined" && (breachReads === "followed" || breachReads === "asked_nothing");
+/** Whether a part may be said to have come to nothing: where the rule is shown to have been followed, or to have asked
+ *  nothing, on every part on which it had read that it wasn't. */
+const mayBeNothing = ({ standing }: Pick<Judged, "standing">, one: Rule, { breachReads }: Part): boolean =>
+  standing.is !== "undetermined" &&
+  (breachReads === "followed" || breachReads === "asked_nothing") &&
+  partsNotFollowed(one).length === 0;
 const isNothing = ({ extent }: Part): boolean => extent.state === "assessed" && Number(extent.most) === 0;
 
 /** What a member may do about one part, and the form for it where that is open. */
@@ -260,7 +268,7 @@ function besidePart(view: MatterView, known: Known, things: Things, one: Rule, p
           means: "screen.matter.opens-form-means",
           does: revise(false),
         })
-      : mayBeNothing(judged, part) && !isNothing(part)
+      : mayBeNothing(judged, one, part) && !isNothing(part)
         ? press({
             key: `nothing ${id}`,
             label: "screen.matter.came-to-nothing",
@@ -386,7 +394,8 @@ function cameOf(
   const cures = curesOf(judged, one);
   const may = mayAdd(judged, one);
   if (all.length + cures.length === 0 && !may) return null;
-  const isHere = isKeptHere(judged, all.length + cures.length > 0);
+  const kept = keptHere(view, judged, one, all.length + cures.length > 0);
+  const isHere = kept.is === "read" && kept.value;
   const [now, earlier] = [nowOf(all), all.filter(({ replacedBy }) => replacedBy !== null)];
   const { open } = view.memory;
   const isRecording = open?.does === "harm" && open.place === harmPlace(one);
@@ -412,7 +421,7 @@ function cameOf(
     !may || !takesPart
       ? null
       : !isHere
-        ? small(said("screen.matter.harm-elsewhere"))
+        ? small(kept.is === "read" ? said("screen.matter.harm-elsewhere") : untold(kept))
         : isRecording
           ? harmForm(view, open)
           : layout("acts", recording(view, known, one)),

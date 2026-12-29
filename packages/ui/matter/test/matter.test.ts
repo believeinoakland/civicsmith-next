@@ -937,6 +937,7 @@ test("only the ending that the evidence allows is offered, and what is wanted st
   const over = ends(null, { state: "ended", ended: null, breach: null, endedBy: null });
   assert.ok(!over.acts.includes("end_escalation") && !over.acts.includes("change_pursuit"));
   assert.ok(over.says("screen.matter.ended-somehow"));
+  assert.ok(over.says("screen.matter.settled-untold") && !over.says("screen.matter.not-settled"));
   assert.ok(!over.says("screen.matter.ended-restored") && !over.says("screen.matter.ended-no_breach"));
 });
 
@@ -970,6 +971,14 @@ test("whoever isn't told how a rule reads is offered no opening, declining or en
     pursuit(escalation({ breach: null, state: "stopped" }), { refusedFor: ["breach_withheld"] }),
   );
   assert.ok(!stopped.acts.includes("change_pursuit"));
+  // One that was stopped is reopened, but not beside another that goes on.
+  const beside = (others: readonly object[]) => {
+    const one = escalation({ state: "stopped" });
+    const given = readingOf(pursuit(one).escalations) as { readonly given: object };
+    const escalations = yes({ ...given, given: { items: [one, ...others], next: null } });
+    return matterOn({}, OWN, {}, HARM, { ...pursuit(one), escalations }).acts.includes("change_pursuit");
+  };
+  assert.ok(beside([]) && !beside([escalation({ escalation: "ESCL-2" })]));
 });
 
 // canon:nrznn4 — A met trigger proposes the next stage, and a member advances or declines it with a reason; the protocol never advances itself
@@ -1001,6 +1010,18 @@ test("harm is added only while the rule wasn't followed, stays after, and can th
   assert.ok(cleared.says("screen.matter.harm-no-more") && cleared.says("screen.matter.came-to-nothing"));
   for (const key of ["tell-harm", "revise-part", "link-cure"]) assert.ok(!cleared.says(`screen.matter.${key}`), key);
   assert.ok(cleared.says("screen.matter.say-righted"));
+  // Followed on another part alone, nothing settles what was recorded of this one.
+  const { shows: whole, ...rest } = norm("followed", { had: [HAD_ONCE] });
+  const other = { ...rest, shows: { ...whole, part: { ...PART, key: "notice" } } };
+  const elsewhere = matterOn({ norms: [other] }, OWN, {}, harmed([part({ breachReads: "followed" })]));
+  assert.ok(!elsewhere.says("screen.matter.came-to-nothing"));
+  // Of a determination that was replaced, harm is recorded here only where no later one names the rule.
+  const replaced = (norms: readonly object[]) =>
+    matterOn({ standing: { is: "superseded", by: "DETR-2" } }, OWN, {}, HARM, {
+      line: yes({ given: null, each: [yes({ given: { determination: determination({ norms }) }, each: [] })] }),
+    });
+  assert.ok(replaced([norm("not_followed")]).says("screen.matter.harm-elsewhere"));
+  assert.ok(replaced([norm("followed", { norm: "STD-2" })]).says("screen.matter.tell-harm"));
   const unsettled = matterOn(
     { norms: [norm("undetermined")] },
     OWN,

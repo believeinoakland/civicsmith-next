@@ -17,7 +17,9 @@ export function removingFromPursuit(
   escalation: Escalation | null,
 ): View | null {
   const history = valueIn(pursuitOn(view).history)?.items ?? [];
-  const opened = escalation === null || history.length > 0 ? [] : [{ why: escalation.why, did: "opened" as const }];
+  // The history is read a page long, and the opening is the oldest of it.
+  const isListed = history.some(({ did }) => did === "opened");
+  const opened = escalation === null || isListed ? [] : [{ why: escalation.why, did: "opened" as const }];
   const written = [
     ...(whether?.declines ?? []).map(({ why }) => ({ why, words: said("screen.matter.declined-why") })),
     ...[...opened, ...history].flatMap(({ did, why }) =>

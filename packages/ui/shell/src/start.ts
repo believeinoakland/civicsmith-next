@@ -1149,18 +1149,19 @@ class Running {
     const { document } = this.#window;
     const was = document.activeElement;
     const kept = was !== null && was !== this.#root && this.#root.contains(was) ? ancestry(was) : null;
+    const forms = new Set(this.#root.querySelectorAll("form"));
     const made = this.#madeWhole();
     if (made === null) return;
     const { drawn, title } = made;
     patch(document, this.#root, drawn);
-    if (this.#away !== null) return this.#focus(kept);
+    if (this.#away !== null) return this.#focus(kept, forms);
     if (title !== null) document.title = title;
     this.#mark();
     this.#here?.given.settle(this.#root.querySelector("main") ?? this.#root, this.#window);
     const dock = this.#root.querySelector<HTMLElement>(".cs-dock");
     if (dock !== null)
       this.#panels[dock.dataset.panel === "guide" ? "guide" : "assistant"]?.given.settle(dock, this.#window);
-    this.#focus(kept);
+    this.#focus(kept, forms);
     if (!this.#arriving) return;
     this.#arriving = false;
     const main = this.#root.querySelector("main");
@@ -1380,9 +1381,10 @@ class Running {
   }
 
   /** Puts the member in the first field of what has just opened, once; else, where what held the keyboard's focus was
-   *  taken away, at what it had been opened from, or as near as anything still stands. */
+   *  taken away, at what it had been opened from; in the form that came in its place, which wasn't among `forms`; or as
+   *  near as anything still stands. */
   // canon:n7xh77 — Every member screen, and the published case as page, print and file, meets WCAG 2.2 at level AA
-  #focus(kept: readonly Element[] | null): void {
+  #focus(kept: readonly Element[] | null, forms: ReadonlySet<Element>): void {
     const { document } = this.#window;
     const opened = [...this.#root.querySelectorAll<HTMLElement>("[data-first]")].filter(
       (one) => !this.#entered.has(one),
@@ -1398,10 +1400,18 @@ class Running {
     if (at !== null && at !== document.body && !(at === was && at.matches(":disabled"))) return;
     const holder = around.find((one) => one.isConnected && one.matches(HOLDERS));
     const home = holder?.querySelector<HTMLElement>("[data-home]:not(:disabled)");
-    (home ?? this.#root.querySelector<HTMLElement>("main"))?.focus({ preventScroll: true });
+    if (home != null) return home.focus({ preventScroll: true });
+    const main = this.#root.querySelector<HTMLElement>("main");
+    const near = around.find((one) => one.isConnected && one !== main && main?.contains(one));
+    const came = [...(near?.querySelectorAll("form") ?? [])].find((one) => !forms.has(one));
+    const next = (came ?? near)?.querySelector<HTMLElement>(TAKES);
+    if (next == null) main?.focus({ preventScroll: true });
+    else next.focus();
   }
 }
 
+/** What a member can go on with by keyboard. */
+const TAKES = ":is(input, textarea, select, button, summary, a[href]):not(:disabled)";
 /** What opens and closes something of its own, and holds the control that did, marked `data-home`. */
 const HOLDERS = ".mk-actwrap, .mk-menuwrap, .cs-field";
 /** An element and all it stands in, from the inside out. */

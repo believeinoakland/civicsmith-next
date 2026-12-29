@@ -46,6 +46,7 @@ import {
 } from "./parts.ts";
 import { removingFromPursuit } from "./pursued-removing.ts";
 import type { BeforeIt, Escalation, Whether } from "./pursued-seen.ts";
+import { isWithheld } from "./rule-seen.ts";
 import { ruleOf } from "./standing.ts";
 
 const STAGES = [
@@ -159,6 +160,7 @@ function attachedShown(view: MatterView, { attached, context }: Escalation, know
         purpose === null
           ? null
           : lineApart(said(codeWord("escalation", purpose)), ...norms.map((one) => ruleOf(known.things, one))),
+        office?.is === false ? small(said("screen.matter.office-not")) : null,
         office?.is === "undetermined" ? small(undetermined(said("screen.matter.office-untold"))) : null,
         states.length === 0 ? null : small(said("screen.matter.carries-statement")),
         dates.length === 0 ? small(said("screen.matter.no-dates")) : list(dates.map((one) => clockShown(view, one))),
@@ -243,12 +245,20 @@ const CHANGES: Readonly<Record<Escalation["state"], readonly Change[]>> = {
   stopped: ["reopen"],
   ended: [],
 };
+/** Whether another escalation stands in the way of reopening one: it is open or paused, or it ended on the determination
+ *  that stands. */
+const isBarred = (view: MatterView, { determination }: Escalation): boolean =>
+  pursuitOn(view).others.some(
+    ({ state: stands, determination: on }) =>
+      stands === "open" || stands === "suspended" || (stands === "ended" && on === determination),
+  );
 /** The ways to wait, go on, stop and reopen, as it stands. Reopening is offered to nobody from whom how a rule reads is
- *  withheld, since it would be refused, whatever that rule reads. */
+ *  withheld, since it would be refused, whatever that rule reads; nor while another escalation bars it. */
 // canon:23xnnv — A member may suspend an escalation with a reason and resume it at the same stage; its clocks keep running
 // canon:sp6zyd — A stopped escalation may be reopened by a member, with a reason, at the stage where it stopped
-function changing(view: MatterView, { escalation, state: stands, seen, breach }: Escalation): View | null {
-  const all = CHANGES[stands].filter((change) => change !== "reopen" || breach !== null);
+function changing(view: MatterView, one: Escalation): View | null {
+  const { escalation, state: stands, seen, breach } = one;
+  const all = CHANGES[stands].filter((change) => change !== "reopen" || (breach !== null && !isBarred(view, one)));
   if (all.length === 0) return null;
   const court = courtBefore(view.readings.court, "change_pursuit");
   const isOn = stands === "open" || stands === "suspended";
@@ -276,7 +286,6 @@ function changing(view: MatterView, { escalation, state: stands, seen, breach }:
 }
 
 function escalationShown(view: MatterView, known: Known, escalation: Escalation, takesPart: boolean): View {
-  const { things } = pursuitOn(view);
   const { state: stands, stageSince, breach, edges, by, at, why, with: whose, removed, withheld } = escalation;
   const [isOpen, isEnded] = [stands === "open", stands === "ended"];
   const isOn = isOpen || stands === "suspended";
@@ -299,10 +308,9 @@ function escalationShown(view: MatterView, known: Known, escalation: Escalation,
     withheld ? small(said("screen.projects.some-withheld")) : null,
     breach === null && !isEnded ? layout("note", said("screen.matter.escalation-withheld")) : null,
     wentFrom(view, removed),
-    subsection(
-      "screen.matter.pursues",
-      escalation.exit.norms.length === 0 ? null : pursuedShown(known, escalation, things),
-    ),
+    escalation.exit.norms.length === 0
+      ? null
+      : subsection("screen.matter.pursues", pursuedShown(view, known, escalation)),
     !isOpen
       ? null
       : breach === "none_shown"
@@ -343,7 +351,7 @@ function factsShown(view: MatterView, known: Known, { facts }: BeforeIt): View |
   );
 }
 /** Opening one and declining to, both while nothing would refuse them. What refuses is told where it is something
- *  withheld, in one sentence whatever the rule reads, or a finding that fell; else the page shows it already. */
+ *  withheld, in one sentence whatever the rule reads; else the page shows it already. */
 // canon:7bv7sp — An escalation is opened by a member, never the machine, and is refused without a live noncompliant determination
 // canon:299cvm — A member may record why the team is not pursuing a live noncompliant determination now
 function openingShown(view: MatterView, known: Known): View | null {
@@ -387,7 +395,7 @@ const declinesShown = ({ declines }: Whether): View | null =>
         ),
       );
 
-/** The whole part, nothing where nobody escalated or declined and nothing here could be. */
+/** The whole part: nothing where nobody escalated or declined, and no rule reads to the caller that it wasn't followed. */
 // canon:cyhzyr — Matter
 export function whatTheTeamDoes(view: MatterView, known: Known, takesPart: boolean): View | null {
   const { is, others } = pursuitOn(view);
@@ -396,7 +404,8 @@ export function whatTheTeamDoes(view: MatterView, known: Known, takesPart: boole
   const escalation = valueIn(is)?.escalation ?? null;
   const isOver = escalation === null || escalation.state === "ended" || escalation.state === "stopped";
   const opening = takesPart && isOver ? openingShown(view, known) : null;
-  if (escalation === null && opening === null && (told === null || told.stands === "neither"))
+  const isAsked = known.judged.norms.some((one) => !isWithheld(one) && one.reads === "not_followed");
+  if (escalation === null && opening === null && !isAsked && (told === null || told.stands === "neither"))
     return is.is === "refused" || is.is === "unreached" ? section("screen.matter.team-does", small(untold(is))) : null;
   return section(
     "screen.matter.team-does",
@@ -413,7 +422,7 @@ export function whatTheTeamDoes(view: MatterView, known: Known, takesPart: boole
         ? null
         : small(
             said("screen.matter.other-escalations"),
-            joined(others.map((id) => link(matterAt(id), said("screen.matter.see-escalation")))),
+            joined(others.map((one) => link(matterAt(String(one.escalation)), said("screen.matter.see-escalation")))),
           ),
       takesPart ? removingFromPursuit(view, told, escalation) : null,
     ),

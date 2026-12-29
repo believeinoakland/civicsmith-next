@@ -35,10 +35,13 @@ export type Judged = Answer<"readDetermination">["determination"];
 export type Harm = Answer<"consequencesOf">;
 type Judging = With<Answer<"readDetermination">>;
 
+/** A determination, and the one that took its place, with the one that took the place of that. */
+type Line = { readonly given: Answer<"readDetermination">; readonly each: readonly Reading<Line>[] };
 /** What an escalation leads to: the determination it pursues, what came of that, and what the team does about it. */
 type OfPursued =
   | { readonly of: "judged"; readonly is: Judging }
   | { readonly of: "harm"; readonly is: With<Harm> }
+  | { readonly of: "line"; readonly is: Line }
   | { readonly of: "whether"; readonly is: Whether }
   | { readonly of: "before"; readonly is: BeforeIt }
   | { readonly of: "escalations"; readonly is: Escalations };
@@ -48,6 +51,8 @@ export type Reads = {
   /** Of an address that names a determination. */
   readonly judged?: Judging;
   readonly harm?: With<Harm>;
+  /** The determination again, with each that took the place of the one before. */
+  readonly line?: Line;
   readonly whether?: Whether;
   readonly before?: BeforeIt;
   readonly escalations?: Escalations;
@@ -181,6 +186,11 @@ const askJudged = (determination: string, whole: Whole): Ask<Judging> =>
 const askHarm = (determination: string): Ask<With<Harm>> =>
   withThings(look(OPS.consequencesOf, { determination }), namedByHarm);
 
+const askLine = (determination: string): Ask<Line> =>
+  each(look(OPS.readDetermination, { determination }), ({ determination: { standing } }) =>
+    standing.is === "superseded" ? [askLine(String(standing.by))] : [],
+  );
+
 // ---- what is asked ----
 
 /** Whether an act is being set beside its rules at this address, for a project or from a question. */
@@ -199,6 +209,7 @@ export const asks = (
       !isEscalation(id) && {
         judged: askJudged(id, memory.whole),
         harm: askHarm(id),
+        line: askLine(id),
         whether: askWhether(id),
         before: askBefore(id),
         escalations: askEscalations(id, null),
@@ -213,6 +224,7 @@ const askPursued = (escalation: string, whole: Whole): Ask<NonNullable<Reads["pu
   each(look(OPS.readEscalation, { escalation }), ({ escalation: { determination } }) => [
     taken(askJudged(String(determination), whole), (is): OfPursued => ({ of: "judged", is })),
     taken(askHarm(String(determination)), (is): OfPursued => ({ of: "harm", is })),
+    taken(askLine(String(determination)), (is): OfPursued => ({ of: "line", is })),
     taken(askWhether(String(determination)), (is): OfPursued => ({ of: "whether", is })),
     taken(askBefore(String(determination)), (is): OfPursued => ({ of: "before", is })),
     taken(askEscalations(String(determination), escalation), (is): OfPursued => ({ of: "escalations", is })),
@@ -222,7 +234,14 @@ const askPursued = (escalation: string, whole: Whole): Ask<NonNullable<Reads["pu
 
 const within = <T>(reading: Reading<unknown>, value: (read: never) => Reading<T>): Reading<T> =>
   reading.is === "read" ? value(reading.value as never) : reading;
-const PARTS = ["judged", "harm", "whether", "before", "escalations"] as const satisfies readonly OfPursued["of"][];
+const PARTS = [
+  "judged",
+  "harm",
+  "line",
+  "whether",
+  "before",
+  "escalations",
+] as const satisfies readonly OfPursued["of"][];
 type IsOf<Name extends OfPursued["of"]> = Extract<OfPursued, { readonly of: Name }>["is"];
 /** One of these, whichever of the two the address names. */
 export const readOf = <Name extends OfPursued["of"]>(view: MatterView, of: Name): Reading<IsOf<Name>> =>
@@ -248,17 +267,34 @@ export const harmOn = (view: MatterView): Reading<{ readonly harm: Harm; readonl
     is: "read",
     value: { harm: whole.given, things: thingsOf(whole, namedByHarm) },
   }));
+/** Whether a determination that took this one's place, or took the place of that, names a rule: what came of it is then
+ *  recorded there. */
+export const isNamedLater = (view: MatterView, one: Pick<Rule, "norm" | "portion">): Reading<boolean> => {
+  const namesIt = (later: Reading<Line>): Reading<boolean> =>
+    within(later, ({ given: { determination }, each: next }: Line) =>
+      determination.norms.some((each) => ruleKey(each) === ruleKey(one))
+        ? { is: "read", value: true }
+        : next[0] === undefined
+          ? { is: "read", value: false }
+          : namesIt(next[0]),
+    );
+  return within(readOf(view, "line"), ({ each: [next] }: Line) =>
+    next === undefined ? { is: "read", value: false } : namesIt(next),
+  );
+};
 const NO_THINGS: Things = { read: () => ({ is: "waiting" }) };
 /** The escalation this page shows, `null` where there is none, with what it names and what was done to it; and the
- *  others of the determination, by their ids. */
+ *  others of the determination; and what is read of the rules that it pursues and the determination leaves out. */
 export function pursuitOn(view: MatterView): {
   readonly is: Reading<{ readonly escalation: Escalation | null }>;
   readonly things: Things;
   readonly history: Reading<Answer<"escalationHistory">>;
-  readonly others: readonly string[];
+  readonly others: readonly Answer<"escalations">["items"][number][];
+  readonly left: readonly Answer<"readNormAnswers">["norm"][];
 } {
   const all = readOf(view, "escalations");
-  const [it, history] = valueIn(all)?.each ?? [];
+  const [it, history, left] = valueIn(all)?.each ?? [];
+  const leftOut = valueIn(left);
   const whole = valueIn(it);
   const isThere = all.is === "read" && all.value.each.length > 0;
   const shown = whole?.of === "it" ? whole.is : null;
@@ -267,9 +303,13 @@ export function pursuitOn(view: MatterView): {
     is: within(isThere ? (it as Reading<unknown>) : all, () => ({ is: "read", value: { escalation } })),
     things: shown === null ? NO_THINGS : thingsOf(shown, namedByEscalation),
     history: within(asked(history), ({ is }: { readonly is: never }) => ({ is: "read", value: is })),
-    others: (valueIn(all)?.given.items ?? [])
-      .map((one) => String(one.escalation))
-      .filter((id) => escalation !== null && id !== String(escalation.escalation)),
+    others: (valueIn(all)?.given.items ?? []).filter(
+      (one) => escalation !== null && String(one.escalation) !== String(escalation.escalation),
+    ),
+    left:
+      leftOut?.of !== "left"
+        ? []
+        : leftOut.is.each.flatMap((one) => (valueIn(one)?.each ?? []).flatMap((rule) => valueIn(rule)?.norm ?? [])),
   };
 }
 
