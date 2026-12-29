@@ -1,0 +1,48 @@
+(node:7024) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:7047) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+packages/slice/case-checks/src/bound.ts(52,7): error TS2322: Type '(BindingFact | EventId | NormId)[]' is not assignable to type 'string[]'.
+  Type 'BindingFact | EventId | NormId' is not assignable to type 'string'.
+    Type 'BindingFact' is not assignable to type 'string'.
+packages/slice/case-checks/src/bound.ts(54,38): error TS2345: Argument of type 'BindingFact' is not assignable to parameter of type 'string'.
+packages/slice/case-checks/src/bound.ts(86,17): error TS2554: Expected 5 arguments, but got 4.
+packages/slice/determinations/src/gone.ts(22,5): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'BindingFact[]' is not assignable to parameter of type 'readonly string[]'.
+      Type 'BindingFact' is not assignable to type 'string'.
+packages/slice/determinations/src/gone.ts(23,20): error TS2554: Expected 5 arguments, but got 4.
+packages/slice/determinations/src/grounds.ts(134,19): error TS2554: Expected 5 arguments, but got 4.
+packages/slice/determinations/src/grounds.ts(136,80): error TS2367: This comparison appears to be unintentional because the types 'BindingFactId' and 'BindingFact' have no overlap.
+packages/slice/determinations/src/grounds.ts(137,37): error TS2322: Type 'BindingFact' is not assignable to type 'string'.
+packages/slice/determinations/src/grounds.ts(139,54): error TS2345: Argument of type 'BindingFact' is not assignable to parameter of type 'string'.
+packages/slice/determinations/src/norms.ts(68,17): error TS2554: Expected 5 arguments, but got 4.
+packages/slice/determinations/src/norms.ts(71,12): error TS2322: Type '{ norm: NormId; facts: never[]; laws: never[]; events: never[]; }[] | readonly BindingTurnsOn[]' is not assignable to type 'readonly BindingTurnsOn[]'.
+  Type '{ norm: NormId; facts: never[]; laws: never[]; events: never[]; }[]' is not assignable to type 'readonly BindingTurnsOn[]'.
+    Property 'lines' is missing in type '{ norm: NormId; facts: never[]; laws: never[]; events: never[]; }' but required in type 'BindingTurnsOn'.
+packages/slice/norm-answers/src/list.ts(331,5): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type '(BindingFact | EventId | NormId)[]' is not assignable to parameter of type 'readonly string[]'.
+      Type 'BindingFact | EventId | NormId' is not assignable to type 'string'.
+        Type 'BindingFact' is not assignable to type 'string'.
+packages/slice/norm-answers/src/list.ts(337,35): error TS2345: Argument of type 'BindingFact' is not assignable to parameter of type 'string'.
+packages/slice/norm-answers/src/recorded.ts(65,5): error TS2554: Expected 5 arguments, but got 4.
+packages/slice/success-records/src/rests.ts(182,17): error TS2554: Expected 5 arguments, but got 4.
+packages/slice/success-records/src/rests.ts(184,33): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type 'BindingFact[]' is not assignable to parameter of type 'readonly string[]'.
+      Type 'BindingFact' is not assignable to type 'string'.
+packages/slice/success-records/src/rests.ts(192,77): error TS2345: Argument of type 'BindingFactId' is not assignable to parameter of type 'BindingFact'.
+  Type 'String & { readonly [brand]: "Id:NBF"; }' is missing the following properties from type 'BindingFact': fact, is, body, document
+packages/substrate/norm-binding/contract.ts(150,3): error TS2724: '"./src/binding.ts"' has no exported member named 'adoptionsFor'. Did you mean 'adoptionsOf'?
+packages/substrate/norm-binding/contract.ts(157,48): error TS2307: Cannot find module './src/bodies-above.ts' or its corresponding type declarations.
+packages/substrate/norm-binding/src/binding.ts(338,7): error TS2322: Type 'BindingFactId[]' is not assignable to type 'readonly BindingFact[]'.
+  Type 'BindingFactId' is not assignable to type 'BindingFact'.
+    Type 'String & { readonly [brand]: "Id:NBF"; }' is missing the following properties from type 'BindingFact': fact, is, body, document
+packages/substrate/standards/src/reads.ts(148,3): error TS2322: Type '{ answer: "edition"; standard: NormId; edition: string; adoption: BindingFactId; lagDays: number | null; }' is not assignable to type 'EditionInForce'.
+  Property 'through' is missing in type '{ answer: "edition"; standard: NormId; edition: string; adoption: BindingFactId; lagDays: number | null; }' but required in type '{ readonly answer: "edition"; readonly standard: NormId; readonly edition: string; readonly adoption: BindingFactId; readonly through: BodyAbove | null; readonly lagDays: number | null; }'.
+packages/substrate/time/contract.ts(127,3): error TS2305: Module '"./src/handle.ts"' has no exported member 'ownDaysOf'.
+
+real	0m14.451s
+user	0m24.525s
+sys	0m1.759s

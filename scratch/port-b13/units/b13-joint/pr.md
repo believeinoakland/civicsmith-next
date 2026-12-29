@@ -43,12 +43,14 @@ It is in two steps to be read apart: the forms, the derivation and the reads; th
 2. **Who is told is kept beside what a change rests on (`Rests.told`), for every kind of source.** Before, it stood with the word on a law or an order, so a duty of a clause, a practice, a recommendation or a dependency had nowhere to keep it. Changes recorded before are read as they were.
 3. **The documents of the amounts and the limits join the readings for each event apart, after those of the source,** since only four projects are told apart. *Tradeoff:* past four projects somebody may be told otherwise than they read now, never by a document they can't see.
 4. **A recorded change says how its event lay (`derivation.heldAgainst`: the facts and `within`, `outside` or `undetermined`).** Whoever doesn't see every fact behind it is told how the event lies by those they see.
-5. **A state that turns on an amount alone rests on no match.** Else a match to a hidden event would hide the change from a member, whose deadline would stand. *Tradeoff:* the change doesn't name the match; the occurrence does.
+5. **A state that turns on an amount alone rests on no match.** Else a match to a hidden event would hide the change from a member, whose deadline would stand. Where the source ended and what met it in time alone keeps it open, the change does rest on that match, and goes to whoever sees it: else "undetermined" would hint at a hidden match. *Tradeoff:* the change doesn't name the match; the occurrence does.
 6. **A limit whose figure has several states is passed only where each state says so;** else `amount_unsettled`. `substrate/money` says of itself that it never tells which state counts, so there is no current one to take. *Tradeoff:* a limit that was corrected leaves the amounts between the two figures open until a member withdraws the wrong fact or states the limit again.
 7. **`heldAgainst` names the amounts and what adjusts them, not the limits,** which the trigger names.
 8. **A kind, phase or stage that is none is `arguments_malformed`,** not a word of its own; a stage that no amount of the kind or phase has is `condition_refused`.
 9. **What went for one ground stays where another takes its place** (out of force, then in force but outside): `discharged` stands once, with the first why.
 10. **An amount whose event is no occurrence for two different reasons to two readers is recorded an hour apart,** as a source's two grounds are already: a change's key has one row for each state and instant.
+
+11. **`standsOn` answers at once all that must be seen to be told the source's answer for some days, an occurrence's state, or that an event lies outside:** norms, documents, events and the calculation that counted. A money fact of a table and an item of a trigger source stand by their own ids, since their documents aren't told here. For unit 3's tables, which are shown to others later.
 
 ### Tradeoffs to know
 
@@ -58,7 +60,7 @@ It is in two steps to be read apart: the forms, the derivation and the reads; th
 
 ### Contract changes and who must act
 
-`docs/engineering/slices/port/owed/b13-condition.md`: `ui/subjects` (the page and the form; until then a condition is reached by the op alone) and `substrate/datasets` (unit 3). Nobody else. The refusal `condition_refused`, the reasons and the words are in `edge/words`.
+`docs/engineering/slices/port/owed/b13-condition.md`: `ui/subjects` (the page and the form; until then a condition is reached by the op alone) `substrate/datasets` (unit 3), `slice/question-reading` and `slice/case-evidence` (a leg on such an occurrence takes the amount in) and `slice/filings` (nothing is said to be withheld from whoever is told why an event lies outside). Nobody else. The refusal `condition_refused`, the reasons and the words are in `edge/words`.
 
 ### Canon
 
@@ -66,7 +68,7 @@ Nothing is asked: `gswtca`, `2pb6vf` and the rest stand as folded (item 1057).
 
 ### Checks
 
-`pnpm check` of `substrate/obligation-forms`, `substrate/obligations`, `slice/plans` and `edge/words`; the packages that read occurrences type-check. No case walks more than four projects, a limit's fact that is itself limited, a purge of an amount's document, or an adjustment through the store (its line of the table is tested): these were read in the code.
+`pnpm check` of `substrate/obligation-forms`, `substrate/obligations`, `slice/plans` and `edge/words`; the packages that read occurrences type-check. A second reader's mends ran `substrate/obligations` and `edge/words` once more. No case walks more than four projects, a limit's fact that is itself limited, a purge of an amount's document, or an adjustment through the store (its line of the table is tested): these were read in the code.
 
 **Notices closed:** `nqabaj7kx` (`gswtca`: `conditionStands`, `condition.cases.ts`), `nh6zfbtq2` (`2pb6vf`, for this package: `heldUses` by power, `powers.cases.ts`). `n9s40my49` stays for unit 8.
 
@@ -97,6 +99,34 @@ None beyond what is folded (`0qkhff`, `xp48ts`). The package's entry `mkze59` ma
 ### Checks
 The package's own tests: 10 cases in workerd (parts, none stated, occurrence and merge, two powers and two offices, two decisions and two members at once, a hidden document, expunging and limiting, a file that gives way while its proposal is taken up, kept texts, proposals), its shapes and its readings.
 `app/plane` passes whole, so the program starts. `edge/words`: all but `test/bound.test.ts`, which waits for three things of unit 2's own (`Derivation` and `SourceUnread` of `substrate/obligation-forms`, and `condition_refused` of `substrate/interest-checks` in `test/read.ts`); of this package nothing is left there.
+
+# The screens of units 7 and 2, in ui/subjects
+
+The screens of units 7 and 2 (items 1212 and 1213). It lands with both.
+
+**On a rule's page** (`standard-outside.ts`): the offices that relied on it, each with the decision, and those outside it or outside all that its body makes and adopts, with the kinds of rule and the days the passage names. Each has its passage, who recorded it, when and why, and can be withdrawn. Two forms add to them; an office's decision is chosen from its events, 500 to a page. What went with a letter or a document is said. **On an office's or a body's page** (`person-outside.ts`): what it is outside of, and a form that takes one rule, or a body with every kind of rule or the kinds named. Both pages say that neither record changes yet whether a rule is said to bind an office.
+
+**On a duty's page** (`due-limits.ts`): its limits with their figures and sources, and which amount counts; beside each time it falls due, the amount and how it lies; apart from these, by name, the acts whose amount doesn't settle it, and those outside the limits, with what a member had matched. A form states limits, and one act takes them away.
+
+**Decided here** (technical, by the session; none of it Bob's words)
+
+1. **Reliances and offices outside stand in a section of their own,** not under "Whom it binds", and count for nothing in "nothing recorded says whom it binds", since `binds` goes by neither.
+2. **A reliance is offered on a policy and a commitment alone, an office outside on any rule but a court's or an agency's decision,** as the package takes them. *Tradeoff:* elsewhere the page doesn't say why the form is missing.
+3. **Which kinds of rule a body's record covers is asked outright.** Leaving it out sends nothing, so "every kind" is never taken by silence.
+4. **A limit's figure is chosen from those already read in a document** that the member finds, never typed: an obligation holds no amount. *Tradeoff:* a figure not read in yet is entered on the Money trail first.
+5. **Whether just that amount counts, and which kind, phase and stage of amount, must each be said;** "any" is a choice, not what silence means.
+6. **The act reads the duty again before it sends,** so what another member changed of its trigger stays.
+7. **`SCREEN_WORDS` of `edge/words` is typed as two lists joined.** As one inferred type it grew past the length the compiler writes down (TS7056), so no more words could be added. A key written in both lists still doesn't compile. *Tradeoff:* it buys some 60 KB of words; after that the file has to be split.
+
+**Not there, and not asked by the canon:** an office's own page doesn't list what it relied on. `t780te` asks for reliances on the rule's page and `pex8b5` for the act there; `eznhp2` and `m2h4y2` say what a reliance does, not where it is listed. `substrate/norm-binding` has no read of reliances by office.
+
+**Contract changes:** none. Who must act: nobody.
+
+**For the canon:** nothing.
+
+**Checks:** `pnpm check packages/ui/subjects packages/edge/words` once, with both units and main merged in: `edge/words` passed; three tests of `ui/subjects` failed on fixtures that named no trigger or participants, and that package passed after the fixtures were mended. A second reader's mend (an office's events by pages, the acts named) was checked once more by `pnpm check packages/ui/subjects`: passed. Nobody has seen these pages in a browser.
+
+**Notices closed:** `nd2a8kndz` (`pex8b5`: both acts, `standard-outside.ts`), `nsd1gjnzk` (`t780te`: both lists, and their test), and the two contract notices to `ui/subjects` that units 7 and 2 raise as they merge. `n9f3syks1` (`m2h4y2`) stays for unit 8, which makes these records count.
 
 # Unit 9a (item 1211): the counting
 

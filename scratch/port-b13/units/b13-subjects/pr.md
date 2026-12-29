@@ -1,6 +1,6 @@
-# The page of a rule, an office and a duty show who relied on a rule, who is outside it, and which acts a duty covers (item to be numbered)
+# The page of a rule, an office and a duty show who relied on a rule, who is outside it, and which acts a duty covers (item 1225)
 
-The screens of units 7 and 2 (items 1212 and 1213). It lands after both.
+The screens of units 7 and 2 (items 1212 and 1213). It lands with both.
 
 **On a rule's page** (`standard-outside.ts`): the offices that relied on it, each with the decision, and those outside it or outside all that its body makes and adopts, with the kinds of rule and the days the passage names. Each has its passage, who recorded it, when and why, and can be withdrawn. Two forms add to them; an office's decision is chosen from its events, 500 to a page. What went with a letter or a document is said. **On an office's or a body's page** (`person-outside.ts`): what it is outside of, and a form that takes one rule, or a body with every kind of rule or the kinds named. Both pages say that neither record changes yet whether a rule is said to bind an office.
 

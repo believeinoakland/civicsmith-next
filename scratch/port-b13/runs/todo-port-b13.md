@@ -39,3 +39,7 @@
 - unit 3 code written 912b75dc4a untested; second builder took over; standsOn needs the event outside too (told reader of unit 2)
 - 9a SOUND after 3rd reading (5b4b0cc6ee), JOINED into sm-b13-joint; joint waits for unit 2's reader + standsOn, and 1208
 - screens BUILT a06cab9829, blind reader going; lands after joint, own PR; number to ask (next free 1222)
+- 1253 = JOINT PR (units 9a,7,2,1, screens, split; items 1211-1214,1220), bg.sh runs, ids p19/b13-joint/ids.txt; screens' item number asked of Arch
+- papers of units 4 and 8 (and 9b) redrawn by a worker on sm-b13-papers -> p19/b13-papers
+- screens = item 1225; next free 1226; Arch #32 takes over from #31 (its id comes)
+- Arch #32 = session_012hdw2SBmCvC1jh4rAF9xig, told of 1253 and that 1225 is ours

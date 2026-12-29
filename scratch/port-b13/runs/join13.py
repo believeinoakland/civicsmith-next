@@ -12,6 +12,7 @@ Units 9a, 7, 2 and 1 of [like cases](docs/engineering/slices/port/owed/like-case
 out+=part('b13-binding/pr.md','Unit 7 (item 1212): the two records')
 out+=part('b13-condition/pr.md','Unit 2 (item 1213): which acts a duty covers')
 out+=part('b13-office-acts/pr.md',"Unit 1 (item 1214): what an office's documents say of an act")
+out+=part('b13-subjects/pr.md','The screens of units 7 and 2, in ui/subjects')
 out+=part('b13-use-counts/pr.md','Unit 9a (item 1211): the counting')
 out+="""
 # The split (item 1220): `substrate/dataset-forms`
@@ -21,7 +22,7 @@ Nineteen types of `substrate/datasets` moved word for word beneath it, and it pa
 out+="\n"+foot+"(https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_012hdw2V5FsWT1qzwwK4G9Qq\n"
 os.makedirs(S+'b13-joint',exist_ok=True); open(S+'b13-joint/pr.md','w').write(out)
 ids=[]
-for u in ('binding','condition','office-acts'):
+for u in ('binding','condition','office-acts','subjects'):
     f=S+f'b13-{u}/ids.txt'
     if os.path.exists(f): ids+=re.findall(r'\bn[0-9a-z]{8}\b',open(f).read())
 open(S+'b13-joint/ids.txt','w').write(','.join(dict.fromkeys(ids))); print(len(out),ids)

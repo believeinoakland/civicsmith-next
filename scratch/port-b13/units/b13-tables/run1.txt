@@ -57,3 +57,138 @@
   ✔ a frozen table of uses is absent to who may not see what states a kind, a decider, a subject, a day or a status in it (1568.315663ms)
   ✔ an act put off or canceled is no row of a frozen table, and is counted beside, since it did not happen on the day held (974.188095ms)
 ✔ sets.cases.ts (15631.713714ms)
+▶ slots.cases.ts
+  ✔ a roster valid on the day is read for an organisation's units, each row as written with the person it resolved to (1117.214648ms)
+  ✔ a roster whose vintage does not settle the date is not read, and the answer says why (832.426006ms)
+  ✔ a roster resolved through a crosswalk is read for who may see the crosswalk, and one of no stated vintage is not read, with why (940.919217ms)
+  ✔ a start whose registration a kernel refuses names the kernel and its code (932.792546ms)
+✔ slots.cases.ts (5220.426031ms)
+▶ citations.cases.ts
+  ✔ every act that cites a document refuses one not released for use, naming it, and takes it once released (993.821371ms)
+  ✔ until the record can say whether documents are released, nothing captured is cited (898.314426ms)
+  ✔ what was held before a document's release was withdrawn is still read and estimated over (971.673736ms)
+✔ citations.cases.ts (4312.143408ms)
+▶ fence.cases.ts
+  ✔ a table, a set and a draw made in a hidden project are absent to a caller outside it (1104.409531ms)
+  ✔ the same draw made in a hidden project and outside it is two, each with its own visits, and reproduces alike (916.011492ms)
+  ✔ a project is named as a focus only by who joined it, whatever custody shows them (879.86747ms)
+  ✔ a table declared in a hidden project supersedes nothing for a caller outside it, and an open one still does (929.449072ms)
+  ✔ bytes a hidden project declared from a weaker capture grade nothing for a caller who sees them declared openly (840.599155ms)
+  ✔ a binding adopted and an ingest asked over a hidden project's table are absent to a caller who declares the same bytes (899.82997ms)
+  ✔ a roster made in a hidden project is read by none outside it, and decides nothing of the same roster held openly (871.944105ms)
+✔ fence.cases.ts (8188.582778ms)
+▶ resting.cases.ts
+  ✔ a table goes with its document alone, and stays where another document shows it whole (1138.701089ms)
+  ✔ what a project not named made rests on the document, and what a hidden one that is named made does not (921.654015ms)
+  ✔ a set rests on each document it holds, and a draw on its set's and on a visit's testimony and exhibits (821.39593ms)
+  ✔ a frozen table of uses rests on each event, and nothing is told where how one stands can't be (924.196199ms)
+  ✔ a table resolved through a crosswalk rests on the crosswalk's document (1017.480002ms)
+  ✔ a table rests on the document by which whoever sees it is told how settled it is, and not on an earlier one (838.431477ms)
+  ✔ an ingest goes with the table it writes from, and rests with it where another project made it (796.062913ms)
+  ✔ what was read of an expunged document is gone, its declaration staying, and what others share or resolve through goes with the last of them (1261.858892ms)
+  ✔ what was read in a letter's file that gave way is shown to nobody from then on, and goes once no hold keeps it, while what the copy says is read as any (1360.41974ms)
+  ✔ a table read again from the copy as the file gives way stands and is kept from nobody for the place an emptied reading left, and one frozen from a power that went with a letter is told of on it (890.552079ms)
+  ✔ rows held before they named their document or their declaration go with it all the same (760.857963ms)
+  ✔ what was read in a document expunged already is told still to rest on it, whatever else of it is gone or limited (688.201707ms)
+  ✔ an office's staffing says that a roster read in a letter's old file or in a document went, or a crosswalk that matched one (900.368406ms)
+  ✔ an older edition that answers for one read in a letter's old file, or in a document, says that it went, and no key of that edition stays (938.238433ms)
+✔ resting.cases.ts (15017.733694ms)
+▶ acts.cases.ts
+  ✔ a table of uses is seen by who may see what states a reason, that none is stated, a line, a class and an act beside, and is kept whole with a reason that is kept (1396.840748ms)
+  ✖ a duty's table is seen by who may see the amount, the match and the calculation that a state rests on, and goes with each (1742.676372ms)
+  ✖ a table whose reason a letter's old file gave goes with that, and the letter says that a table went (780.369013ms)
+  ✖ a duty's table has every dated act with how the duty stood to it, and tells the others beside, each once (1155.128494ms)
+  ✔ a table never tells a state by an amount whose document went while the rest was waited for (993.86626ms)
+  ✖ a reason and a decision are the office's own before a reported one, and of two offices only where both say the same; a class is read by an identifier; none moves the grade (1065.285362ms)
+✖ acts.cases.ts (8184.706069ms)
+ℹ tests 89
+ℹ suites 0
+ℹ pass 84
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 88014.089052
+
+✖ failing tests:
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a duty's table is seen by who may see the amount, the match and the calculation that a state rests on, and goes with each (1742.676372ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [ 'undetermined', 'yes', 'shown' ]
+  - [ 'overdue', 'yes', 'shown' ]
+       ^
+      at test/workers/acts.cases.ts:255:14
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a table whose reason a letter's old file gave goes with that, and the letter says that a table went (780.369013ms)
+  Error [AssertionError]: refused with expunging_unauthored
+      at test/workers/support.ts:189:27
+      at test/workers/support.ts:858:9
+      at ../../kernel/store/src/transactions.ts:93:17
+      at ../../kernel/store/src/engine.ts:73:23
+      at ../../kernel/store/src/transactions.ts:92:25
+      at test/workers/support.ts:857:7
+      at ../../kernel/store/src/holds.ts:103:14 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'fail',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a duty's table has every dated act with how the duty stood to it, and tells the others beside, each once (1155.128494ms)
+  Error [AssertionError]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [ [ 'EVT-2026-stt7hy1fbt850nxc', 'no', null, null ],
+  +   [ 'EVT-2026-a9lj2810w2wqf7f2', 'yes', 'undetermined', 'not_looked_for' ],
+  -   [ 'EVT-2026-a9lj2810w2wqf7f2', 'yes', 'overdue', 'not_looked_for' ],
+      [ 'EVT-2026-fl45498bqrkt50oc', 'not_told', 'undetermined', 'not_looked_for' ],
+  +   [ 'EVT-2026-bkk3y2s6pb8lw1k1', 'yes', 'undetermined', 'not_looked_for' ] ]
+  -   [ 'EVT-2026-bkk3y2s6pb8lw1k1', 'yes', 'discharged', 'not_looked_for' ] ]
+      at test/workers/acts.cases.ts:339:12
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    operator: 'deepStrictEqual',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+
+test at ../../../tools/workers-test/suite.ts:124:17
+✖ a reason and a decision are the office's own before a reported one, and of two offices only where both say the same; a class is read by an identifier; none moves the grade (1065.285362ms)
+  Error [AssertionError]: refused with schema_refused
+      at test/workers/support.ts:189:27
+      at test/workers/acts.cases.ts:443:22
+      at ../../../tools/workers-test/cases.ts:36:9 {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    operator: 'fail',
+    diff: 'simple',
+    durableObjectId: '6cb4d2ef9a165367db13bf6826a3c82c7c1d06819193d40426ca04f55ea7ac1a',
+    remote: true,
+    [cause]: undefined
+  }
+FAILED: packages/substrate/datasets/test/workers.test.ts
+ ELIFECYCLE  Command failed with exit code 1.
+
+real	1m32.655s
+user	1m24.111s
+sys	0m5.082s
