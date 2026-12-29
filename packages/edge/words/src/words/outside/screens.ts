@@ -1237,6 +1237,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-words": { en: "Its words: {words}" },
   "screen.published.rule-words_not_given": { en: "Its words are not given here." },
   "screen.published.rule-states": { en: "Civicsmith states what the evidence shows: {says}" },
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  "screen.published.rule-part": { en: "It speaks of {speaks_of}. Not looked at: {not_looked_at}." },
+  "screen.published.rule-whole": { en: "It speaks of all that the rule asks." },
   "screen.published.rule-before-followed": { en: "In edition {edition} this read: followed." },
   "screen.published.rule-before-not_followed": { en: "In edition {edition} this read: not followed." },
   "screen.published.rule-before-asked_nothing": {

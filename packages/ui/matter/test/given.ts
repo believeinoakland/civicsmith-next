@@ -93,9 +93,22 @@ export const question = (reads: string | null, change: object = {}) => ({
   withheld: false,
   ...change,
 });
+/** The part of a rule that its list asks about. */
+export const PART = { key: "vote", speaksOf: "the vote on the lease", notLookedAt: ["who signed it", "its price"] };
+/** An outcome that a rule had before. */
+export const HAD_ONCE = {
+  outcome: "not_followed",
+  list: null,
+  part: PART,
+  from: AT,
+  until: AT,
+  moved: "answer",
+  by: [],
+};
 /** What was worked out of a rule by its list. */
 export const shows = (is: string, states: object = {}) => ({
   by: BY,
+  part: PART,
   worked: {
     states: {
       is,

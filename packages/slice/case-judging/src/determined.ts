@@ -1,7 +1,7 @@
 // What the document alone can tell of its determinations and outcomes: that each says what it must, rests on something,
 // is shown by something, and says no more than the norm, the breach or the evidence allows.
 
-import type { NotReadCode, Told } from "@civicsmith/found-rule-questions";
+import { coversPart, type NotReadCode, type Told } from "@civicsmith/found-rule-questions";
 import {
   type CaseDetermination,
   type CaseDocument,
@@ -66,6 +66,8 @@ const wordsOf = ({ act, rests, norms, rules = [] }: CaseDetermination): readonly
   ...rules.flatMap((rule) => [
     ...(rule.words === null ? [] : [rule.words]),
     ...("none" in rule && rule.none === "overridden" ? rule.overriddenBy : []),
+    // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+    ...(hasOutcome(rule) && rule.part !== null ? [rule.part.speaksOf, ...rule.part.notLookedAt] : []),
     ...rule.rows.map(({ requires }) => requires),
   ]),
   ...[...norms, ...rules].flatMap(({ title, citedAs, portion, inForce, binding }) => [
@@ -192,14 +194,15 @@ function isOutcomeSound(doc: CaseDocument, one: CaseOutcome, resolves: Resolves)
     if (made === undefined) return null;
     const rule = made.rules?.[norm];
     const by = made.norms[norm];
-    const reads = rule !== undefined && hasOutcome(rule) ? rule.worked.states.is : null;
+    const stated = rule !== undefined && hasOutcome(rule) ? rule : null;
+    const reads = stated?.worked.states.is ?? null;
     const one =
       rule !== undefined
         ? { isBreach: reads === "not_followed", isKept: reads === "followed", ...rule }
         : by === undefined
           ? null
           : { isBreach: by.outcome === "noncompliant", isKept: by.outcome === "compliant", ...by };
-    return one === null ? null : { office: made.act.office, ...one };
+    return one === null ? null : { ...one, office: made.act.office, part: stated?.part ?? null };
   };
   if (blank(one.says) || !isShown(one.shownBy, resolves)) return false;
   if (one.is === "success") return !isOwnActsAlone(one.shownBy);
@@ -214,6 +217,8 @@ function isOutcomeSound(doc: CaseDocument, one: CaseOutcome, resolves: Resolves)
     one.curedBy.determination !== one.breach.determination &&
     cure.norm === breach.norm &&
     cure.portion === breach.portion &&
+    // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+    coversPart(cure.part, breach.part) &&
     same(cure.office, breach.office) &&
     cureStands(doc, one) !== "before"
   );

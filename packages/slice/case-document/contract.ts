@@ -244,8 +244,8 @@ export type SaidAndShown = { readonly says: string; readonly shownBy: readonly S
  *  rule's own words; and what was done, `null` where the record doesn't show it. It says nothing of how the two sit. */
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 export type RuleRow = { readonly requires: string; readonly did: SaidAndShown | null };
-/** What the newest earlier edition of this case that stated an outcome of the same rule and act gave: which edition; the
- *  rule by its place there; and the outcome it stated. */
+/** What the newest earlier edition of this case that stated an outcome of the same rule and act, on the same part of the
+ *  rule, gave: which edition; the rule by its place there; and the outcome it stated. */
 // canon:kjhgd2 — Every edition after the first states what changed in it, and why
 export type ReadBefore = { readonly edition: number; readonly at: JudgedRef; readonly reads: OutcomeKind };
 /** What a determination states of one rule. `rows` is empty for a rule with an outcome, and for one that is
@@ -264,10 +264,12 @@ export const statesNotFollowed: (rules: readonly CaseRule[]) => boolean = states
 /** Takes a case document and a reader of the earlier editions of the case as they were signed, `null` for one not at hand,
  *  and returns, by its place, each rule whose `before` isn't what those editions give, and whether one it needed wasn't
  *  at hand. A rule is the same where its portion is and, besides, its id in the record, its citation or its words:
- *  one record may have taken another's place since, and a reader can hold no other to the texts. `before` is wrong where
- *  the place it names holds another rule, or another outcome than it says; where that edition or a later one states an
- *  outcome of the rule, by its id, under this determination's own id, and `before` names another place; and where it is
- *  left out though the newest of them that states an outcome so states another. That a determination of another id is of
+ *  one record may have taken another's place since, and a reader can hold no other to the texts. Only outcomes on one
+ *  part of the rule are compared (`samePart` of `found/rule-questions`): one on another part is passed over, and is no
+ *  `before`. `before` is wrong where the place it names holds another rule, another part, or another outcome than it
+ *  says; where that edition or a later one states an outcome of the rule, by its id, under this determination's own id,
+ *  and `before` names another place; and where it is left out though the newest of them that states an outcome so states
+ *  another. That a determination of another id is of
  *  the same act no text tells: whoever prepares the case fills it from the record. Never throws. */
 // canon:kjhgd2 — Every edition after the first states what changed in it, and why
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
@@ -423,9 +425,9 @@ export const againstOfficePlaces: (
  *  - `success`: something changed for the better, by the record's id for it;
  *  - `harm_addressed`: one part of what a breach did was addressed, by the record's id for it, and how, in one of the
  *    offered words or `null`; never by how much of it;
- *  - `cure`: a later act by which the same rule reads followed, where it had read not followed, each by the
- *    determination that states it. Where
- *    the dates stated do not show which came first, the page says that it is the team's word. */
+ *  - `cure`: a later act by which the same rule reads followed, on the part that had read not followed or on all of it,
+ *    each by the determination that states it. Where the dates stated do not show which came first, the page says that
+ *    it is the team's word. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 // canon:fnwdmj — Success record
 // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
@@ -1388,6 +1390,9 @@ export type FixedWordKey =
   | "against.condition"
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   | `rule.before.${OutcomeKind}`
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  | "rule.part"
+  | "rule.whole"
   | `rule.none.${WhyNoneStated}`
   | `rule.reads.${QuestionRead["reads"]}`
   | `rule.through.${Exclude<ReadThrough, "whole">}`

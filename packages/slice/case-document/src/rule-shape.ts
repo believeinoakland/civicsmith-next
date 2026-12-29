@@ -234,6 +234,9 @@ const states: Shape<Stated> = tagged<Stated, "is">("is", {
     judgments: list(object({ question: text, days: orNull(between) })),
   }),
 });
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+const notLookedAt: Shape<readonly string[]> = (value, at) =>
+  Array.isArray(value) && value.length === 0 ? at : list(text)(value, at);
 const outcomeKind = oneOf<OutcomeKind>({
   followed: true,
   not_followed: true,
@@ -301,7 +304,7 @@ export function ruleShape(
   };
   const outcome: Fields<OutcomeTold> = {
     list: object({ list: text, version: ordinal, sha256: digest }),
-    part: orNull(object({ key: text, speaksOf: text, notLookedAt: list(text) })),
+    part: orNull(object({ key: text, speaksOf: text, notLookedAt })),
     questions: list(questionAsked),
     stands,
     answers: list(answerIn(read)),

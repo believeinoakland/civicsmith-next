@@ -716,6 +716,7 @@ const ruled = (over: object = {}) => {
   return {
     ...NAMED,
     list: { list: "contracts", version: 1, sha256: shaOf("the list") },
+    part: { key: "vote", speaksOf: "the vote", notLookedAt: ["who signed", "its price"] },
     questions: [
       question("amount", "Is it over $50,000?"),
       question("vote", "Did the council approve it?", "the approved minutes"),
@@ -820,6 +821,26 @@ test("a rule of which nothing is stated says so by its fixed word, and one that 
       "rule-set_by",
     ],
   );
+});
+
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+test("a rule that a harm or a cure names stands there with the part it speaks of, or that it speaks of all of it", () => {
+  const carried = { on: "2024-03-10", says: "It voted", shownBy: [], carriedBy: ANA, carriedAt: AT_ONCE };
+  const [breach, curedBy] = [0, 1].map((determination) => ({ determination, norm: 0 }));
+  const { keys, text } = page(
+    paged(
+      bare({
+        determinations: [acted([ruled()]), acted([ruled({ part: null })])],
+        outcomes: [
+          { ...carried, is: "harm_addressed", consequence: "HARM-2026-2k7m2p9qa3xtn6bw", breach, how: null },
+          { ...carried, is: "cure", breach, curedBy },
+        ],
+      }),
+    ),
+  );
+  const times = (of: string) => keys.filter((key) => key === `screen.published.${of}`).length;
+  assert.deepEqual([times("rule-part"), times("rule-whole")], [2, 1]);
+  assert.ok(text.includes("the vote") && text.includes("who signed; its price"));
 });
 
 // canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it

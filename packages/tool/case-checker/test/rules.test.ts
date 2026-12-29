@@ -21,7 +21,8 @@ test("a stranger works a rule out again from the file alone, and what is the tea
   const [rule, ...more] = check.rules;
   assert.ok(rule && "reads" in rule && more.length === 0);
   const { limits, ...came } = rule;
-  assert.deepEqual(came, { at: AT, reads: "not_followed", agrees: true, list: { is: "current" } });
+  assert.deepEqual(came, { at: AT, reads: "not_followed", part: told.part, agrees: true, list: { is: "current" } });
+  assert.equal(told.part?.key, "approval");
   assert.equal(limits.length, 6);
   assert.deepEqual(await checkOf(ruled()), check);
 });
@@ -56,7 +57,13 @@ test("a list this checker doesn't know, one it can't read, and another calendar 
   assert.deepEqual(codes(of(check, "lease").missing), ["rule_list_not_known", "rule_not_worked_out"]);
   assert.deepEqual(of(check, "lease").differs, []);
   assert.equal(results(check)["lease"], "recreated_in_part");
-  assert.deepEqual(check.rules[0], { ...check.rules[0], reads: null, agrees: null, list: { is: "not_known" } });
+  assert.deepEqual(check.rules[0], {
+    ...check.rules[0],
+    reads: null,
+    part: null,
+    agrees: null,
+    list: { is: "not_known" },
+  });
 
   const pages = { minutes: [PAGES.minutes[0], REGISTER] };
   const by = async (profile: string) => {
@@ -127,6 +134,9 @@ test("the program prints as Civicsmith's only what came out the same, and of no 
   assert.deepEqual(starting("1.2"), ["<rule.none 1.2> - <rule.case_states -.-> The rule was followed.\n"]);
   assert.deepEqual(starting("1.3"), ["<rule.none 1.3> - Civicsmith states no outcome here.\n"]);
   assert.equal(lines.filter((line) => line.startsWith("<rule.limit.")).length, 6);
+  const { speaksOf, notLookedAt } = told.part ?? assert.fail();
+  for (const line of lines.filter((one) => /^ +<rule\.(agrees|differs) /.test(one)))
+    assert.ok(line.endsWith(` It speaks of ${speaksOf}. Not looked at: ${notLookedAt.join("; ")}.\n`), line);
   // What comes out the same from words that don't stand in the document is nothing that Civicsmith says.
   const pages = { contract: PAGES.contract.map((page) => page.replace("72,000", "27,000")) };
   const unshown = await printed(ruled([STATED], {}, pages));
