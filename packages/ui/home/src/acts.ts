@@ -95,6 +95,10 @@ const PRESSED: readonly Row[] = [
         ...toldOf(view, OPS.putTaskAside),
       }),
   },
+  {
+    op: OPS.startAssistantOn,
+    draw: (_, item) => act(OPS.startAssistantOn, { on: item.id, tone: "quiet", args: () => ({ item: item.id }) }),
+  },
   { op: OPS.answerRequest, draw: answeringRequest },
   {
     op: OPS.joinProject,

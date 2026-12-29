@@ -18,6 +18,7 @@ import {
   undetermined,
   type View,
 } from "@civicsmith/ui-shell";
+import { carrying, mayGo } from "./carrying.ts";
 import { choosingPiece, chosenRow, offeredRows } from "./choosing.ts";
 import { dateShown, daysOf } from "./dates.ts";
 import { leavingForm } from "./laying.ts";
@@ -74,8 +75,10 @@ export const cureSaid = (things: Things, { by, part }: Pick<Cure, "by" | "part">
 
 /** One cure: that it counts no more, and why, before all else, where so it is; which it is, and by whom it was linked; with
  *  the way to end the link. */
-export function cureShown({ things }: Known, cure: Cure, takesPart: boolean): View {
+export function cureShown(view: MatterView, known: Known, one: Rule, cure: Cure, takesPart: boolean): View {
+  const { things } = known;
   const { linkedBy, at, why, ended, stands, because, withheld } = cure;
+  const may = mayGo(known.judged, one) && ended === null && stands;
   return layout(
     "box",
     ended !== null
@@ -105,6 +108,10 @@ export function cureShown({ things }: Known, cure: Cure, takesPart: boolean): Vi
             args: ({ reason }) => ({ cure: String(cure.cure), why: { words: reason, drafted: null } }),
           }),
         ),
+    // The form of a case has no words yet for an act that the office undid, and it is never told as a rule followed.
+    // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+    may && takesPart && "undone" in cure.by ? small(said("screen.matter.carry-undone")) : null,
+    carrying(view, known, { cure: String(cure.cure) }, { may: may && "followed" in cure.by, takesPart }),
   );
 }
 

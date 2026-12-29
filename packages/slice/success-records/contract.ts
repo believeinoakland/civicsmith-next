@@ -483,10 +483,14 @@ export const registerOwnActs: (successes: Successes, reader: OwnActsReader) => O
 
 // ---- what goes with a case's next edition ----
 
-/** What a member may carry into a case: a success record; what they said of a harm put right; or a cure. */
+/** What a member may carry into a case: a success record; what they said of a harm put right; or a cure. Of a harm,
+ *  `statement` is the act of the statement that the member read (`why.act` of its latest `addressed`): once another is the
+ *  latest, theirs is nothing to carry, so that words written of the one never go with the other. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 export type OutcomeCarriedAsked =
-  { readonly success: string } | { readonly addressed: string } | { readonly cure: string };
+  | { readonly success: string }
+  | { readonly addressed: string; readonly statement?: string }
+  | { readonly cure: string };
 /** An outcome waiting for a case's next edition: the act that carried it; the case; what it is, with its day, its words
  *  for a reader and what shows it; who carried it and when; and whether it still holds: `false` once it is one that
  *  `carryOutcome` would refuse, or its words were expunged, when it is shown as that and no edition may state it. The
@@ -513,7 +517,14 @@ export type OutcomeCarried = {
   readonly withheld: boolean;
   readonly removed: readonly RemovedNote[];
 };
-/** The outcome waits for that case already. */
+/** An outcome that waits no more, for removing its words for good: the act that carried it, what it is, the words, who
+ *  carried it and when; and the number of the edition that states it, `null` for one that was withdrawn. */
+// canon:2fvj3r — Expunging
+export type OutcomePast = Pick<OutcomeCarried, "carried" | "what" | "says" | "by" | "at"> & {
+  readonly edition: number | null;
+};
+/** The outcome waits for that case already, with words that a reader is to have: one whose words were expunged is in no
+ *  other's way. */
 export type AlreadyCarried = "already_carried";
 /** It is no outcome to publish: it is replaced; its cure does not stand; nobody has said of the harm that it is
  *  addressed, one that measures zero included, or the latest statement says that it is not; the determination of the
@@ -558,11 +569,12 @@ export const withdrawCarried: Op<
   "authored"
 > = withdrawCarriedImpl;
 /** Takes a case and answers the outcomes that wait for its next edition and that the call may see, those that no longer
- *  hold with them. One that a published edition states waits no more (`outcomesPublished`). */
+ *  hold with them. One that a published edition states waits no more (`outcomesPublished`): it and one withdrawn are in
+ *  `past`, which is empty but for a member who may act in the project, and leaves out what the call may not see. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 export const outcomesCarried: Op<
   { readonly case: string },
-  { readonly carried: readonly OutcomeCarried[] },
+  { readonly carried: readonly OutcomeCarried[]; readonly past: readonly OutcomePast[] },
   ArgumentsMalformed | CaseUnknown,
   "look"
 > = outcomesCarriedImpl;

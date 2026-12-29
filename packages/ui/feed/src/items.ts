@@ -28,8 +28,16 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { determineAuthority } from "@civicsmith/kernel-provenance";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { ASKED_OVER, ASKED_SAYS, askedBy, type Held } from "./asked.ts";
-import { askForCheck, forwardTask, PACKAGE_NAME, putTaskAside, recordCheck, takeCheck } from "./declare.ts";
+import { ASKED_OVER, ASKED_SAYS, askedBy, type Held, RUN_SAYS, runOf } from "./asked.ts";
+import {
+  askForCheck,
+  forwardTask,
+  PACKAGE_NAME,
+  putTaskAside,
+  recordCheck,
+  startAssistantOn,
+  takeCheck,
+} from "./declare.ts";
 import { checkOf, isReached } from "./inbox.ts";
 import { subjectSeen } from "./reads.ts";
 import { isSession, positionAt, type State, seesBundle, whereOf } from "./state.ts";
@@ -94,7 +102,7 @@ export const FEED_ITEMS: typeof C.FEED_ITEMS = Object.freeze({
   keyPending: kind(8, "key_pending", ["pending", "from_member"], "status"),
   // What says that it is done is its member alone: no later act, and no run's end, is taken for it.
   // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
-  workAsked: kind(10, "work_asked", [...ASKED_SAYS, ...ASKED_OVER], "general_resolve"),
+  workAsked: kind(10, "work_asked", [...ASKED_SAYS, ...ASKED_OVER, ...RUN_SAYS], "general_resolve"),
   projectInvited: kind(9, "project_invited", ["invited", "from_invitation"], [joinProject]),
 });
 
@@ -451,13 +459,25 @@ const keys = (state: State) => (ctx: CallContext) =>
 // ---- work asked for ----
 
 /** A request for work, as whoever asked meets it: what they asked, of what, in their words; and why it can't be done any
- *  more. `null` where they may not see all that it names. */
+ *  more, or how the assistant's run for it stands. `null` where they may not see all that it names, and while the
+ *  assistant works on it, since there is nothing for them to do. The assistant is offered where it could take it and
+ *  hasn't had it. */
 // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
-async function workItem(state: State, ctx: CallContext, held: Held): Promise<Item | null> {
+// canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
+async function workItem(
+  state: State,
+  ctx: CallContext,
+  held: Held,
+  assists: ReturnType<C.AssistsReader>,
+): Promise<Item | null> {
   const asked = await state.given.asked(ctx, held);
   if (asked === null) return null;
   const { says, subject, over, words: own } = asked;
-  const values = { words: own };
+  // Of one marked done it is told what it was, whatever became of a run.
+  const run = held.done ? null : await runOf(state, ctx, held, says);
+  if (run?.stands === "works") return null;
+  const values = { words: own, ...(run?.stands === "ended" && { proposed: run.proposed }) };
+  const isOffered = !held.done && run === null && over === null && (await assists(held));
   return {
     kind: FEED_ITEMS.workAsked,
     key: held.request,
@@ -465,20 +485,22 @@ async function workItem(state: State, ctx: CallContext, held: Held): Promise<Ite
     instances: [],
     case: asked.case,
     summary: words(says, values),
-    detail: words(over ?? says, values),
+    detail: words(over ?? run?.says ?? says, values),
     basis: { rests: [{ kind: subject.kind, id: subject.id }], derivation: null },
     door: null,
-    options: [],
+    options: isOffered ? [on(startAssistantOn, null)] : [],
     raised: { at: held.at },
     deadline: null,
     addressed: [{ to: "member", member: ctx.caller }],
   };
 }
-const worksAsked = (state: State) => (ctx: CallContext) =>
-  askedBy(state, ctx.caller).map((held) => ({
+const worksAsked = (state: State) => (ctx: CallContext) => {
+  const assists = state.given.assists(ctx);
+  return askedBy(state, ctx.caller).map((held) => ({
     order: orderOf(held.at, held.request),
-    item: () => workItem(state, ctx, held),
+    item: () => workItem(state, ctx, held, assists),
   }));
+};
 
 /** One producer for each owner that is read, so that one that fails takes nothing from the others. */
 // canon:b0c12k — The feed says which of its sources answered, and a failed source never reads as "none"
