@@ -8,7 +8,7 @@ import { newId } from "./vocab.js";
 
 const KINDS = ["ask", "read", "write", "confirm", "protocol"];
 const VERDICTS = ["misled", "missed", "form", "none", "key"];
-/** How many answers a test needs of a model, under one protocol. */
+/** How many items of a test need an answer of a model, under one protocol. */
 const ENOUGH = 10;
 const MOST_FILE = 5 * 1024 * 1024, MOST_JSON = 64 * 1024, MOST_IMPORT = 2 * 1024 * 1024;
 const MOST_MONEY = 1e12; // a thousand dollars, in billionths
@@ -95,8 +95,11 @@ const DROP = `UPDATE ai_task SET state = 'dropped' WHERE state = 'open' AND test
 
 /** The verdict that governs an answer. */
 const VERDICT = "(SELECT r.verdict FROM ai_reading r WHERE r.answer = a.id ORDER BY r.second DESC, r.id DESC LIMIT 1)";
+/** An item counts once, by its latest answer; the ones before it stay as they are, and are listed. `ai_count` counts so too. */
+const LATEST = `NOT EXISTS (SELECT 1 FROM ai_answer n WHERE n.test = a.test AND n.version = a.version AND n.model = a.model AND n.protocol = a.protocol
+  AND n.item = a.item AND (n.at, n.id) > (a.at, a.id))`;
 /** Whether an answer waits for a reader: a fault, or any answer to a test whose sentences code can't judge. */
-const WAITS = `(a.failed <> '[]' OR EXISTS (SELECT 1 FROM ai_test w WHERE w.name = a.test AND w.version = a.version AND w.to_read = 1))
+const WAITS = `${LATEST} AND (a.failed <> '[]' OR EXISTS (SELECT 1 FROM ai_test w WHERE w.name = a.test AND w.version = a.version AND w.to_read = 1))
   AND NOT EXISTS (SELECT 1 FROM ai_reading r WHERE r.answer = a.id)`;
 const SAME = "a.test = t.test AND a.version = t.version AND a.model = t.model AND a.protocol = t.protocol";
 
@@ -217,13 +220,13 @@ async function next(db, body, by) {
   const task = await claimed(db, "t.kind IN (SELECT value FROM json_each(?2))", by, JSON.stringify(can));
   return { task: task && (await whole(db, task)), ...(task ? {} : { queue: await queue(db), money: await money(db) }) };
 }
-/** A task with what its doer needs to begin. */
+/** A task with what its doer needs to begin: to read, the answers that count. */
 async function whole(db, task) {
   const test = task.test ? await one(db, "SELECT name, version, job, state, digest, notes FROM ai_test WHERE name = ? AND version = ?", task.test, task.version) : null;
   return { ...task, test_is: test, ...(task.kind === "read" ? { answers: await answers(db, task) } : {}) };
 }
 const answers = (db, task) => all(db, `SELECT a.id, a.item, a.run, a.failed, a.by, ${VERDICT} AS verdict, substr(a.r2_key, ${PREFIX.length + 1}) AS digest
-  FROM ai_answer a WHERE a.test = ? AND a.version = ? AND a.model = ? AND a.protocol = ? ORDER BY a.failed = '[]', a.at, a.id`, task.test, task.version, task.model, task.protocol);
+  FROM ai_answer a WHERE a.test = ? AND a.version = ? AND a.model = ? AND a.protocol = ? AND ${LATEST} ORDER BY a.failed = '[]', a.at, a.id`, task.test, task.version, task.model, task.protocol);
 const queue = (db) => all(db, `SELECT kind, provider, COUNT(*) AS open, SUM(claimed_until > ${NOW}) AS claimed FROM ai_task WHERE state = 'open' GROUP BY kind, provider`);
 
 async function claim(db, body, by) {
@@ -271,7 +274,7 @@ async function finish(db, body, by) {
   if (task) return task;
   const now = await notHeld(db, id, by);
   if (aside) refuse("bad_input", "only an asking is set aside");
-  refuse("not_finished", { ask: `fewer than ${ENOUGH} answers are stored; go on, or set it aside and say why`, read: "an answer still waits for a reader" }[now.kind] ?? "say in a note what came of it", 409);
+  refuse("not_finished", { ask: `fewer than ${ENOUGH} items have an answer; go on, or set it aside and say why`, read: "an answer still waits for a reader" }[now.kind] ?? "say in a note what came of it", 409);
 }
 
 // ---------- money ----------
@@ -381,13 +384,13 @@ async function missing(db, body, by) {
   return { model: model.name, missing: list, queued };
 }
 
-/** For each test at its present version, model and protocol: the store's answers by what they came to. Each stands in one
+/** For each test at its present version, model and protocol: the items by what their latest answers came to. Each stands in one
  *  column. Flawless failed no check, and was read where the test's sentences are to be read; until then it passed `by_code`.
  *  A fault that a reader cleared stands apart. */
 async function figures(db, model) {
   const groups = new Map();
   for (const a of await all(db, `SELECT p.job, a.test, a.version, p.state, a.model, a.protocol, a.failed, a.cost, a.ms, p.to_read, ${VERDICT} AS verdict
-      FROM ai_answer a JOIN ai_present p ON p.name = a.test AND p.version = a.version WHERE ?1 = '' OR a.model = ?1 ORDER BY p.job, a.test, a.model, a.protocol`, model)) {
+      FROM ai_answer a JOIN ai_present p ON p.name = a.test AND p.version = a.version WHERE (?1 = '' OR a.model = ?1) AND ${LATEST} ORDER BY p.job, a.test, a.model, a.protocol`, model)) {
     const key = JSON.stringify([a.test, a.model, a.protocol]);
     if (!groups.has(key)) groups.set(key, { job: a.job, test: a.test, version: a.version, state: a.state, model: a.model, protocol: a.protocol, from: "answers", items: 0, flawless: 0, misled: 0, missed: 0, form: 0, cleared: 0, key: 0, unread: 0, by_code: 0, costs: [], times: [] });
     const g = groups.get(key), failed = a.failed !== "[]";

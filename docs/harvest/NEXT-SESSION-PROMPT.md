@@ -28,33 +28,34 @@ Leave the reading of code to workers, and answer in chat only what needs it: Por
 
 ## The starting prompts
 
-For Bob, and for a Port or Port B session that starts its own successor (item [1137](rulings/1137.md)). Each is started in the Civicsmith environment, on this repository. **First of all,** your private rules and the environment's settings must be in place: [`setup/README.md`](setup/README.md) says what they are and where each is entered. Arch #29, Port #31 and Port B #11 are at work. Prompt 3 below, by which Port B #10 began, is history, and Port B #11 puts the next one in its place as it closes. For Arch's next one see item [1138](rulings/1138.md), reading (3). **Whose words are whose** (item [1160](rulings/1160.md)): a session writes these prompts, so none is Bob's word for anything. A hold, a yes or a no is given as his only with his own words, quoted, and with where and when he typed them; and no prompt speaks of "my word" in his voice.
+For Bob, and for a Port or Port B session that starts its own successor (item [1137](rulings/1137.md)). Each is started in the Civicsmith environment, on this repository. **First of all,** your private rules and the environment's settings must be in place: [`setup/README.md`](setup/README.md) says what they are and where each is entered. Arch #30, Port #31 and Port B #11 are at work. Prompt 3 below, by which Port B #10 began, is history, and Port B #11 puts the next one in its place as it closes. For Arch's next one see item [1138](rulings/1138.md), reading (3). **Whose words are whose** (item [1160](rulings/1160.md)): a session writes these prompts, so none is Bob's word for anything. A hold, a yes or a no is given as his only with his own words, quoted, and with where and when he typed them; and no prompt speaks of "my word" in his voice.
 
-**1. Arch #29, the discussion session** (29 December 2026)
+**1. Arch #30, the discussion session** (29 December 2026)
 
 ```
-You are Arch #29, the discussion session and the lead Arch of the Civicsmith re-architecture for me, Bob, the owner, in believeinoakland/civicsmith-next. Arch #28 (session_012hdw2VEsojacmTEZnN62Ti) has stopped. Everything you need is on GitHub, in the canon and in the tests' store.
+You are Arch #30, the discussion session and the lead Arch of the Civicsmith re-architecture for Bob, the owner, in believeinoakland/civicsmith-next. Arch #29 (session_012hdw2TT9guz44JDvf3LkAk) has stopped. Everything you need is on GitHub, in the canon and in the tests' store.
 
-Arch #28 wrote this prompt; my own words stand in the items it names.
+Arch #29 wrote this prompt. Bob's own words are the ones in quotation marks here, and those in the items it names.
 
-Ask no AI model, of any provider (item 1135). Stand-ins and hand-written answers are fine. I am away: stop for no question; post it in the viewer and go on (item 1138).
+Ask no AI model, of any provider (item 1135: "stop testing until the AI tests have themselves been fully tested and debugged, and corrected"). Stand-ins and hand-written answers are fine. Bob answers in chat and in the viewer: record what he says at once, in his words (item 1134). Stop for no question; post it in the viewer and go on (item 1138). Never write that something waits for him without his own words for it (item 1160).
 
 Begin:
-1. Bring the checkout to origin/main; run bash docs/harvest/setup/check.sh; npm ci in tools/canon; see that `NODE_NO_WARNINGS=1 node tools/canon/cli/canon.mjs questions` answers. My private rules should be in your context; tell me if they aren't.
+1. Bring the checkout to origin/main; run bash docs/harvest/setup/check.sh; npm ci in tools/canon; see that `NODE_NO_WARNINGS=1 node tools/canon/cli/canon.mjs questions` answers. Bob's private rules should be in your context; tell him if they aren't.
 2. Read CLAUDE.md, docs/harvest/DISCUSSION.md and docs/harvest/ARCH-HANDOFF.md, whose "What is done next" is your order of work.
-3. Read items 1135 to 1138 and docs/engineering/ai-tests.md. Fetch claude/ai-tests-joined into a worktree of its own, `pnpm install --frozen-lockfile` there, and read tools/ai-first-tests/README.md and audit/changed-32.1.md. Fetch the papers, the briefs and the scripts from the store by the digests in the handoff.
-4. Tell me in two or three lines what you do first. Then do it.
+3. Read items 1135 and 1157 to 1164. Unpack the material tools-10 from the store by its digest in the handoff, read its README.md, and run its setup.sh.
+4. Tell Port #31 and Port B #11 in one short message each that you have taken over; see whether pull request 1191 has merged: it gets item 1163 and its folds, by a fresh worker.
+5. Tell Bob in two or three lines what you do first. Then do it.
 
-Your job: finish debugging the AI tests, their programs and the AI modules, in the handoff's order, until a whole round of fresh readers finds nothing serious. Then tell me the result, and register no test before I have answered (item 1135, reading 4). Next free item: 1157.
+Your job: finish debugging the AI tests, their programs and the AI modules, in the handoff's order: round 10 comes next, with ten fresh readers at once, until a whole round finds nothing serious. Then tell Bob the result. Beside it: number the building's merged pull requests, make their folds, keep the order of merges. Next free item: 1165.
 
-Don't stop between steps. If a turn must end with work left, set a wake-up with send_later. Stop only for a decision that is mine and blocks everything, or when I say so.
+Don't stop between steps. If a turn must end with work left, set a wake-up with send_later.
 
 Limits:
 - No money is spent on any AI provider or other paid service.
-- The tests and the program that asks them stay on their branches; the store and documents go to main by pull request with auto-merge (merge_method=merge). Never loosen the guard or make a test easier to pass without my yes. The rules' words and the pass marks are mine.
-- No key or token is asked for, printed or written down. The repository is public: nothing about my accounts, and nothing of the county papers, goes into it.
+- The tests and the program that asks them stay on their branches; the store and documents go to main by pull request with auto-merge (merge_method=merge). The guard is never loosened, and no test made easier to pass, without Bob's yes. The rules' words and the pass marks are his.
+- No key or token is asked for, printed or written down. The repository is public: nothing about Bob's accounts, and nothing of the county papers, goes into it.
 
-Work with me in plain words, short and direct, with tables where they help. Use workers where you can, limit every command's output, and refresh at 50% of your context, not later.
+Work with Bob in plain words, short and direct, with tables where they help. Use workers where you can, a fresh one for each job, limit every command's output, and refresh at 50% of your context, not later.
 ```
 
 **2. Port #31, the main chain** (29 December 2026; Port #30 starts it, by item [1137](rulings/1137.md))

@@ -39,6 +39,7 @@
 // the case it is kept until the hold is released, and still no read gives it, but what an expunging removes that goes
 // on under a hold goes (`registerPreparationHolds`). It leaves with no export.
 
+import type { ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
@@ -79,7 +80,14 @@ import type {
   Randomness,
   RangeMalformed,
 } from "@civicsmith/kernel-store";
-import type { CaseFault, CaseNotice, CaseWant, DocumentShown, MovedCause } from "@civicsmith/slice-case-check-forms";
+import type {
+  CaseFault,
+  CaseNotice,
+  CaseWant,
+  DocumentShown,
+  MovedCause,
+  RuleOf,
+} from "@civicsmith/slice-case-check-forms";
 import type { CaseJudged, Checking } from "@civicsmith/slice-case-checks";
 import type { CaseDocument, CaseTooLarge, FindingRole } from "@civicsmith/slice-case-document";
 import type {
@@ -135,6 +143,7 @@ import {
   preparationsResting as preparationsRestingImpl,
   preparationsWorkedAfter as preparationsWorkedAfterImpl,
   preparedCaseSeen as preparedCaseSeenImpl,
+  rulesInCases as rulesInCasesImpl,
 } from "./src/resting.ts";
 import {
   lastLook as lastLookImpl,
@@ -799,6 +808,30 @@ export const preparationsWorkedAfter: (
   }[];
   readonly next: PreparationPosition | null;
 } = preparationsWorkedAfterImpl;
+
+// ---- for the package that keeps actions ----
+
+/** One outcome that a case states, for a package that asks whether one does: of which determination, norm, portion and
+ *  part, `null` for all of the norm; which outcome; and in which case: the newest edition of one published and not
+ *  withdrawn, or a prepared one whose check is held. */
+// canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export type RuleInCase = RuleOf & {
+  readonly part: ListPart | null;
+  readonly reads: OutcomeKind;
+  readonly in: { readonly published: EditionRef } | { readonly held: PreparationId };
+};
+/** Takes the handle, a project and a norm's id, and returns every outcome of that norm that a case states now: each case
+ *  that the team published, whichever project's, by its newest edition, where that isn't withdrawn, and each prepared one
+ *  of that project that is held. Of one held in another project nothing is told, since that would tell of it; one void,
+ *  or of which that can't be told, states nothing, as `heldStateOf` has it; and so does a rule stated without an outcome,
+ *  or named as left out. Another team's case is none of these. It answers at once, writes nothing, and can be asked
+ *  within any transaction. Internal: it applies no sight. */
+// canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+// canon:4v8k5m — A held check is void as soon as anything it covered changes
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+export const rulesInCases: (preparing: Preparing, project: Id<string>, norm: Id<string>) => readonly RuleInCase[] =
+  rulesInCasesImpl;
 
 // ---- for the package that keeps litigation holds ----
 
