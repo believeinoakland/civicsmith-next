@@ -16,7 +16,7 @@ import { State } from "./state.ts";
 import { asJson } from "./values.ts";
 import { standardOf } from "./venue.ts";
 
-const pieceKey = ({ document, address }: PieceNamed): string => canonicalJson(asJson([document, address]));
+export const pieceKey = ({ document, address }: PieceNamed): string => canonicalJson(asJson([document, address]));
 
 /** What a piece is graded, and whether another party's copy bears it out. A member's own account is testimony, which no
  *  copy bears out. */
