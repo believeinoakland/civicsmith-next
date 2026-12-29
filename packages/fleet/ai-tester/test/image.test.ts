@@ -27,7 +27,7 @@ function testerOver(image: Image) {
     machine: {
       running: () => runs,
       allow: async () => {},
-      ask: (path, init) => fetch(`${image.address}${path}`, init ?? {}),
+      ask: (path, init) => fetch(`${image.address}${path}`, init),
       destroy: async () => {
         runs = false;
         image.program.kill("SIGKILL");
@@ -35,6 +35,7 @@ function testerOver(image: Image) {
     },
     keys: keys.tester,
     now: () => Date.now(),
+    limit: (ms) => AbortSignal.timeout(ms),
     tendIn: async () => {},
   });
   const settings = {
@@ -78,6 +79,21 @@ test("the image runs a test from its start to what it found, and its log holds n
   assert.deepEqual([state.found.holds?.image, state.found.measure.parts.case_account?.unfinished], ["image-7", 0]);
   await ended;
   assert.match(image.log(), /^\{"code":"listening","port":\d+\}\n$/);
+});
+
+test("the image waits for an answer's head longer than Node's own fetch does", async (t) => {
+  const ai = provider("openai-chat", async (_, call) => {
+    if (call === 1) await pause(2500);
+    return { text: "{}" };
+  });
+  const image = await startImage(ai, 1000, 500);
+  t.after(() => image.stop());
+  const tester = testerOver(image);
+  await tester.start({ ...given, ai: asked("openai-chat").ai });
+  const state = await finished(tester);
+  assert.ok(state?.state === "found", JSON.stringify(state));
+  // A call given up would be counted at the most it can cost, and made again.
+  assert.deepEqual([state.found.spent.calls, state.found.spent.callsWithoutMoney], [ai.heard.length, 0]);
 });
 
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
