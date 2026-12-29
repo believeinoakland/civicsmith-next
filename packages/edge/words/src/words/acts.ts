@@ -1516,7 +1516,10 @@ export const WARNED_ACTS = {
     "Stop this work",
     "It ends at once, and can't be taken up again. What it proposed stays where it is held. What its AI was asked already may still be charged.",
   ],
-  set_find_aside: ["Set this find aside", "It is kept, and offered to nobody again. What was found stays as it is."],
+  set_find_aside: [
+    "Set this find aside",
+    "It is kept apart, and offered to nobody again. What was found stays as it is, and you can still cite it.",
+  ],
   expunge_from_assistant: [
     "Remove these words for good",
     "What was asked, searched for, found and answered is destroyed here, and work still going on ends. If it was for something you asked for in your queue, the same goes for every other time the assistant had that. A copy on somebody's own device is not reached. That it was removed, by whom and on what ground, stays. What it proposed is removed where that is held. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
@@ -1861,7 +1864,10 @@ export const WARNED_ACTS = {
     "Accept, and show the team",
     "Everybody who sees the question reads it from then on, with what the assistant wrote of it. This can never be undone.",
   ],
-  set_aside_suggested_version: ["Set aside", "The suggestion is never taken up."],
+  set_aside_suggested_version: [
+    "Set aside",
+    "It is kept apart and counts for nothing. You can still take it up later.",
+  ],
   take_up_for_team: [
     "Take up, and open to the whole team",
     "Every member can read the question and its whole history, with its steps, their notes and who worked on them. What it rests on stays as it is: a document limited to your project stays limited, and others are told only that something is withheld. This can never be undone.",
