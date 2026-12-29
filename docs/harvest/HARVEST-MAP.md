@@ -2038,7 +2038,13 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1172** [What finds the columns that tell who is on a list of private persons by race or the like is built, and nothing uses it yet](rulings/1172.md). 29 December, a session, under Bob's delegation
 - **1173** [Private material is matched to questions by every name but a government's](rulings/1173.md). 29 December, a session, under Bob's delegation
 - **1176** [Which AI models Civicsmith learns and tests follows what teams come with](rulings/1176.md). 29 December, Bob
+- **1178** [A member can ask for the assistant's work in analysis, and the assistant can ask the program for a due date](rulings/1178.md). 29 December, a session, under Bob's delegation
 - **1179** [Speech to text isn't planned, and what was learned of it stays on record](rulings/1179.md). 29 December, Bob
+- **1180** [A published case mentions a person's race, gender, ethnicity, age or the like where it is material to the case, and otherwise not](rulings/1180.md). 29 December, Bob
+- **1181** [Where an AI's provider marks its final answer, only that is the answer](rulings/1181.md). 29 December, Bob
+- **1182** [Rules 15 and 16 are told to an AI while it looks through the record too, and not only when it writes](rulings/1182.md). 29 December, Bob
+- **1183** [In the tests of AIs, an answer that the program failed and a reader has cleared counts as right](rulings/1183.md). 29 December, Bob
+- **1185** [Where a private person's race or the like is material to the case, the case may name that person beside it, where its owners say why](rulings/1185.md). 29 December, Bob
 
 ### Leaning, not yet firm
 
