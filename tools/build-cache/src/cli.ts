@@ -227,10 +227,11 @@ async function once(turbo: string, words: readonly string[]): Promise<number> {
       );
       return { lines, out: due.filter(({ name }) => out.has(name)) };
     },
-    passed: ({ hash, file }) => {
+    passed: ({ hash, file, args }) => {
       failures.forget(hash);
       const suite = withSuite.get(file);
-      if (suite !== undefined) failures.forget(suite.hash, suite.file);
+      // One narrowed by its arguments may have left out what failed.
+      if (suite !== undefined && args.length === 0) failures.forget(suite.hash, suite.file);
     },
     failed: ({ hash }, log) => failures.keep(hash, { at: new Date().toISOString(), log }),
   });
