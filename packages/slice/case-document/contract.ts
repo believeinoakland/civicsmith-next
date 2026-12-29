@@ -251,8 +251,8 @@ export type ReadBefore = { readonly edition: number; readonly at: JudgedRef; rea
 /** What a determination states of one rule. `rows` is empty for a rule with an outcome; for one whose list gives none
  *  here (`WhyUntold`), since what was laid before a list's questions isn't shown where nothing is stated by it: the act's
  *  own words stand beside the rule's; and where the rule's words aren't given. A document with rows in any of these is
- *  `case_malformed`, so none can tell what stood in the way, and so is one that says `words_unread` and gives the words.
- *  `before` is there only where this rule has an outcome and an earlier edition gave another, which the page
+ *  `case_malformed`, so none can tell what stood in the way, and so is one that says `words_unread` and
+ *  gives the words, or a passage that holds them. `before` is there only where this rule has an outcome and an earlier edition gave another, which the page
  *  then says; else it is left out, and nothing is said. A document with it beside a rule without an outcome is
  *  `case_malformed`, so that a rule of which nothing is stated never tells that something was; so is one where it gives
  *  the same outcome, or names an edition that isn't before the document's own. */
@@ -840,8 +840,8 @@ export type CaseTooLarge = "case_too_large";
  *  where they are no facts at all. A field no such document has is one, and so is a key given to a second finding,
  *  material, calculation or bias statement of one list, and the edition of another team's work where the leg that rests
  *  on it names another. So is a determination with both `norms` and `rules`, or with `rules` and no `effect`, and
- *  `rows` beside an outcome, a reason of `WhyUntold` or words not given, `words_unread` beside words, `rulesLeftOut` that
- *  names nothing and says of nothing else, and `before` beside a rule without an outcome, with the outcome that the
+ *  `rows` beside an outcome, a reason of `WhyUntold` or words not given, `words_unread` beside words or a passage
+ *  that holds them, `rulesLeftOut` that names nothing and says of nothing else, and `before` beside a rule without an outcome, with the outcome that the
  *  rule has now, or of an edition that isn't before this one. The path is the names from the document down, joined by periods, a place
  *  in a list in brackets, from zero, as in `findings[0].claim`. */
 export type CaseMalformed = "case_malformed";

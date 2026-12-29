@@ -5728,6 +5728,9 @@ importers:
       '@civicsmith/slice-network':
         specifier: workspace:*
         version: link:../network
+      '@civicsmith/slice-norm-answers':
+        specifier: workspace:*
+        version: link:../norm-answers
       '@civicsmith/slice-project-stances':
         specifier: workspace:*
         version: link:../project-stances

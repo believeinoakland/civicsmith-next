@@ -18,6 +18,7 @@ import {
   eventsRemoved,
 } from "@civicsmith/substrate-time";
 import type { ChainMade } from "./chain.ts";
+import { daySaid, isTime } from "./cited.ts";
 import type { Stated } from "./making.ts";
 import { citeKey, type Making } from "./making.ts";
 import { standsCarried } from "./quoted.ts";
@@ -106,7 +107,11 @@ export function timelineStated(making: Making, chain: ChainMade): Timeline | nul
       const what = [EVENTS[event.kind], ...(names.size > 0 ? [`concerning ${[...names].join(", ")}`] : [])].join(", ");
       const stands = event.putOff ? PUT_OFF : EVENT_STANDS[event.status];
       const item = { when, what: `${what}${stands}.`, source: { material: document.stated } };
-      theyDid.push({ id: event.id, day: when === null ? null : firstDay(when), item });
+      theyDid.push({
+        id: event.id,
+        day: when === null ? null : isTime(when) ? daySaid(making, when) : firstDay(when),
+        item,
+      });
     }
   }
   const weDid = publishedOf(making, [...about]);

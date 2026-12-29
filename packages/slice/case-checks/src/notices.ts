@@ -40,6 +40,8 @@ export async function stancesOf({ making, pins }: Composition): Promise<Noticing
   return stances;
 }
 
+/** A rule beside an act, and nothing that a slot gives with it. */
+const ruleOf = ({ determination, norm, portion }: RuleOf): RuleOf => ({ determination, norm, portion });
 const stated = ({ now: { making } }: Noticing): readonly Stated[] =>
   making.reach.materials.flatMap(({ material }) => making.stated(material) ?? []);
 const unnamed = (noticing: Noticing): readonly Stated[] => stated(noticing).filter(({ source }) => source.withheld);
@@ -298,15 +300,23 @@ const NOTICES: { readonly [N in CaseNotice["notice"]]: (noticing: Noticing) => r
     ...(ofRules?.unbroken ?? []).map((carried) => ({ carried, why: "breach_not_stated" }) as const),
   ],
   // What a slot couldn't read is wanted already (`readable`), so nothing of the rules is told then.
-  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
   rule_not_stated: ({ now: { ofRules } }) =>
-    (ofRules?.unstated ?? []).map(({ determination, norm, portion, why }) => ({ determination, norm, portion, why })),
+    (ofRules?.unstated ?? []).map(({ none, ...rule }) => ({ ...ruleOf(rule), none })),
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  rule_held_by: ({ now: { ofRules } }) =>
+    (ofRules?.unstated ?? []).flatMap(({ why, ...rule }) => (why === null ? [] : [{ ...ruleOf(rule), why }])),
+  // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+  rule_not_given: ({ now: { ofRules } }) =>
+    (ofRules?.notGiven ?? []).map(({ why, ...rule }) => ({ ...ruleOf(rule), why })),
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  left_out_others: ({ now: { ofRules } }) => (ofRules?.leftOut?.others === true ? [{}] : []),
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  left_out_against: ({ now: { ofRules } }) =>
+    (ofRules?.against ?? []).map(({ named, ...rule }) => ({ ...ruleOf(rule), named })),
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   rule_reads_otherwise: ({ now: { ofRules } }) =>
-    (ofRules?.otherwise ?? []).map(({ determination, norm, portion, last, read, reads }) => ({
-      ...{ determination, norm, portion },
-      ...{ last, read, reads },
-    })),
+    (ofRules?.otherwise ?? []).map(({ last, read, reads, ...rule }) => ({ ...ruleOf(rule), last, read, reads })),
   left_out_unmentioned: ({ now: { ofRules } }) => {
     const told = new Map<string, RuleOf & { readonly documents: Unmentioned[] }>();
     for (const { determination, norm, portion, question, document } of ofRules?.unmentioned ?? []) {
@@ -373,6 +383,10 @@ const NOTICE_OF: Readonly<Partial<Record<CaseNotice["notice"], EvidencePart>>> =
   waits_for_publication: "determinations",
   outcome_left_out: "outcomes",
   rule_not_stated: "determinations",
+  rule_held_by: "determinations",
+  rule_not_given: "determinations",
+  left_out_others: "determinations",
+  left_out_against: "determinations",
   rule_reads_otherwise: "determinations",
   left_out_unmentioned: "determinations",
   shown_no_more: "determinations",

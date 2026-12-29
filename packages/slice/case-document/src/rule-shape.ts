@@ -316,15 +316,15 @@ export function ruleShape(
   const rows: Shape<readonly RuleRow[]> = list(object({ requires: text, did: orNull(saidAndShown) }));
   // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
   // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
-  const untold = (why: WhyUntold, words = named.words): Shape<unknown> =>
-    object({ ...named, words, none: word(why), rows: nothing });
+  const untold = (why: WhyUntold, more: Fields<object> = {}): Shape<unknown> =>
+    object({ ...named, none: word(why), rows: nothing, ...more });
   const none: Readonly<Record<WhyNoneStated, Shape<unknown>>> = {
     no_list: object({ ...named, none: word("no_list"), rows }),
     other_wording: object({ ...named, none: word("other_wording"), rows }),
     other_body: object({ ...named, none: word("other_body"), rows }),
     other_citation: object({ ...named, none: word("other_citation"), rows }),
     overridden: object({ ...named, none: word("overridden"), overriddenBy: list(text), rows }),
-    words_unread: untold("words_unread", nothingGiven),
+    words_unread: untold("words_unread", { words: nothingGiven, heldIn: nothing }),
     unread: untold("unread"),
     removed: untold("removed"),
     held_back: untold("held_back"),

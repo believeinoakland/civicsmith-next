@@ -776,7 +776,7 @@ export const heldMovedAfter: (
  *  member only what they see. Asked within another's transaction it writes nothing, so a case void only by how things
  *  stand at that instant counts among them; the reader's `look`, asked before one, writes that void, and the case rests
  *  on nothing from then on. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 export const preparationsResting: (preparing: Preparing) => RestingReader = preparationsRestingImpl;
 

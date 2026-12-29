@@ -2,6 +2,7 @@
 // member does before a case has a text; and that case composed.
 import assert from "node:assert/strict";
 import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
+import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import { writeDraft } from "@civicsmith/slice-case-drafts";
 import { checkHomeDetails, chooseCredit, homeDetails } from "@civicsmith/slice-case-evidence";
 import { importRegister, planImport } from "@civicsmith/slice-register-imports";
@@ -141,6 +142,11 @@ export function worded(question: string): Readonly<Record<string, unknown>> {
     left_out: { sentences: says("We left out the rent.", "own_reason"), exclusions: [] },
   };
 }
+/** The rules that a draft's owners would have put into its case, beside these words. */
+export const choosing = (rules: readonly RuleOf[], words: Readonly<Record<string, unknown>> = {}) => ({
+  ...words,
+  rules: rules.map((rule, n) => ({ key: `rule-${n}`, rule })),
+});
 export const judged = async (w: World, of: C.CaseComposed | C.CaseKept, who: Who = "ann"): Promise<C.CaseJudged> =>
   value(await C.judgeCase(checksOf(w), await w.as(who), of));
 /** A case composed as the package that prepares it keeps it, under an id where it has none yet. */

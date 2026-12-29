@@ -69,7 +69,7 @@ test("a determination by rules is read back as it was written, in each form, bes
     none("other_body", { rows }),
     none("other_citation", { rows }),
     none("no_list", { words: null }),
-    none("words_unread", { words: null }),
+    none("words_unread", { words: null, heldIn: [] }),
     none("unread"),
     none("removed", { words: null }),
     none("held_back"),
@@ -112,7 +112,7 @@ test("a form that mixes the two, or says beside an outcome or its lack what a me
     ["case_malformed", "determinations[0].rules[0].rows[0]"],
   );
   for (const one of [
-    none("words_unread", { words: null, rows }),
+    none("words_unread", { words: null, heldIn: [], rows }),
     none("unread", { rows }),
     none("removed", { rows }),
     none("held_back", { rows }),
@@ -126,6 +126,11 @@ test("a form that mixes the two, or says beside an outcome or its lack what a me
   assert.deepEqual(
     refused(() => undefined, byRules([none("words_unread")])),
     ["case_malformed", "determinations[0].rules[0].words"],
+  );
+  // What couldn't be read is held in no passage that can be named.
+  assert.deepEqual(
+    refused(() => undefined, byRules([none("words_unread", { words: null })])),
+    ["case_malformed", "determinations[0].rules[0].heldIn[0]"],
   );
   // The record's own reason why it isn't known could tell of what is held back.
   const stands = { ...(told() as { stands: object }).stands, binds: { reads: "not_known", why: "adoption_removed" } };
@@ -152,7 +157,7 @@ test("the page of a rule of which no outcome is stated holds the rule, the kind 
     ["removed", "something was permanently removed"],
     ["held_back", "the team holds something it can't publish"],
   ] as const) {
-    const lines = section(holding(byRules([none(why, { words: null })]))).split("\n");
+    const lines = section(holding(byRules([none(why, { words: null, heldIn: [] })]))).split("\n");
     assert.ok(lines.includes(`  - Civicsmith states no outcome here: ${said}.`), why);
   }
   const page = section(holding(byRules([none("held_back")])));

@@ -41,12 +41,19 @@ export class Judgement {
   readonly #state: State;
   /** What the rules could bring, whatever may go. */
   readonly #could: ReadonlyMap<string, RuleEvidence>;
+  readonly #asking: Asking;
+  /** The rules that the case's owners put into it. */
+  readonly #chosen: ReadonlySet<string>;
+  /** Each other rule that was asked about, since it may have to be named as left out, with what it could bring were it
+   *  put in, `null` where that can't be told; and whether one came since the last round was judged. */
+  readonly #leftOut = new Map<string, { readonly rule: RuleOf; readonly could: ReadonlySet<string> | null }>();
+  #isMoreLeftOut = false;
   /** Asked about by a round, though no rule could bring it: it is reached to be judged, and never carried for that. */
   readonly #alone = new Set<string>();
   /** Held back from every rule, and why. */
   readonly #all = new Map<string, WhyNot>();
-  /** Held back from one rule, for what its copy covers. */
-  readonly #from = new Map<string, string>();
+  /** Held back from one rule, and why: for what its copy covers, or, of a rule left out, since only passages of it may go. */
+  readonly #from = new Map<string, { readonly document: string; readonly why: "covered" | "not_included" }>();
   /** Of which only passages may go: held back from every rule but as what holds the rule's own words. */
   readonly #passages = new Set<string>();
   /** Where each was last reached. */
@@ -54,8 +61,12 @@ export class Judgement {
   /** What was asked about since the last round began, and what of that was let go for some rule or standard. */
   #asked = new Set<string>();
   #went = new Set<string>();
-  constructor(state: State, could: readonly RuleEvidence[]) {
-    this.#state = state;
+  /** Asked about for something that the case states, and not only for a rule left out, of which it gives no words. */
+  readonly #serves = new Set<string>();
+  constructor(asking: Asking, could: readonly RuleEvidence[]) {
+    this.#asking = asking;
+    this.#state = asking.state;
+    this.#chosen = new Set(asking.of.rules.map(ruleKey));
     this.#could = new Map(could.map((one) => [one.document, one]));
   }
 
@@ -73,12 +84,29 @@ export class Judgement {
     this.#went = new Set();
   }
 
-  /** Whether a document may go for a rule, or, for `null`, for a standard that a leg names. */
-  mayGo(document: string, rule: RuleOf | null): boolean {
+  /** Whether a document may go for a rule, or, for `null`, for a standard that a leg names or for what holds a rule's own
+   *  words; `isStated` where the case would say something by it. */
+  mayGo(document: string, rule: RuleOf | null, isStated = rule === null || this.#isChosen(rule)): boolean {
     this.#asked.add(document);
+    if (isStated) this.#serves.add(document);
+    else if (rule !== null) this.#leavesOut(rule);
     const goes = this.whyNot(document, rule) === null;
     if (goes) this.#went.add(document);
     return goes;
+  }
+  #isChosen = (rule: RuleOf): boolean => this.#chosen.has(ruleKey(rule));
+  /** Whether one of the case's rules is of this norm and portion, so that the case gives its words. */
+  givesWords = (norm: string, portion: string | null): boolean =>
+    this.#asking.of.rules.some((one) => one.norm === norm && one.portion === portion);
+  /** Notes a rule left out, whose papers are judged by the next round as they would be were it put in, so that it is named
+   *  only where its outcome could be stated. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  #leavesOut(rule: RuleOf): void {
+    const key = ruleKey(rule);
+    if (this.#leftOut.has(key)) return;
+    const could = couldBring({ ...this.#asking, of: { ...this.#asking.of, rules: [rule] } });
+    this.#leftOut.set(key, { rule, could: could === null ? null : new Set(could.map(({ document }) => document)) });
+    this.#isMoreLeftOut = true;
   }
   /** Has a document reached by the next round, of which words are asked before any round reached it. */
   reachesNext = (document: string): void => void this.#asked.add(document);
@@ -86,7 +114,8 @@ export class Judgement {
     const why = this.#all.get(document);
     if (why !== undefined) return why;
     if (rule === null) return null;
-    if (this.#from.has(heldKey(rule, document))) return "covered";
+    const from = this.#from.get(heldKey(rule, document));
+    if (from !== undefined) return from.why;
     return this.#passages.has(document) && !this.#holds(rule.norm, document) ? "not_included" : null;
   }
   /** Whether words read in a document are given for no rule: it may not go, or no text of it does, by which a reader
@@ -108,17 +137,19 @@ export class Judgement {
     this.#all.set(document, why);
     return true;
   }
-  holdFrom(rule: RuleOf, document: string): boolean {
+  holdFrom(rule: RuleOf, document: string, why: "covered" | "not_included" = "covered"): boolean {
     const key = heldKey(rule, document);
     if (this.#from.has(key)) return false;
-    this.#from.set(key, document);
+    this.#from.set(key, { document, why });
     return true;
   }
-  /** Takes in what was asked about that no round reached; whether there was any. */
+  /** Takes in what was asked about that no round reached or judged; whether there was any. */
   takesAsked(): boolean {
+    const isMore = this.#isMoreLeftOut;
+    this.#isMoreLeftOut = false;
     const lacking = [...this.#asked].filter((one) => !this.#found.has(one) && !this.#all.has(one));
     for (const one of lacking) if (!this.#could.has(one)) this.#alone.add(one);
-    return lacking.length > 0;
+    return lacking.length > 0 || isMore;
   }
 
   /** Judges what a composition reached for its rules: `more` where something is held back that wasn't, and `untold` where
@@ -164,7 +195,40 @@ export class Judgement {
         isMore = true;
       }
     }
+    for (const { rule, could } of this.#leftOut.values()) {
+      if (could === null) return "untold";
+      if (await this.#holdsSold(making, goes, rule, could)) isMore = true;
+    }
     return isMore ? "more" : "stands";
+  }
+  /** Holds back from a rule left out each paper it could bring of which only passages might go, or of which that can't be
+   *  told, counted with all that goes and with the others that it could bring; whether there was any. From no other rule:
+   *  what is left out holds back nothing that is stated. */
+  // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  async #holdsSold(
+    making: Making,
+    goes: Making["reach"]["materials"],
+    rule: RuleOf,
+    could: ReadonlySet<string>,
+  ): Promise<boolean> {
+    const its = making.reach.materials.filter(({ material }) => could.has(material) && !this.#all.has(material));
+    const isToJudge = ({ material }: (typeof its)[number]) =>
+      this.whyNot(material, rule) === null && !this.#holds(rule.norm, material);
+    if (!its.some(isToJudge)) return false;
+    const together = new Set([...goes, ...its]);
+    const materials = making.reach.materials.filter((one) => together.has(one));
+    const reach = { ...making.reach, materials };
+    const unfree = await UnfreeTexts.of(new Making(this.#state, making.ctx, making.asked, reach, making.told));
+    let isMore = false;
+    for (const { material } of its.filter(isToJudge)) {
+      const one = making.stated(material);
+      if (one === null) continue;
+      const isSold =
+        making.standards.has(material) || (await unfree.heldTo(one)) !== null || unfree.toOpen(one).length > 0;
+      if (isSold) isMore = this.holdFrom(rule, material, "not_included") || isMore;
+    }
+    return isMore;
   }
   /** Whether something asked about that the case doesn't carry can't be read now. Nothing is wanted of it, so it would
    *  pass unjudged. */
@@ -187,15 +251,15 @@ export class Judgement {
   /** What a prepared case is watched by beside what it carries. */
   pins(making: Making): Pick<Pins, "heldBack" | "judgedAlone" | "givenAlone"> {
     const isReached = new Set<string>(making.reach.materials.map(({ material }) => material));
-    const held = [...new Set([...this.#all.keys(), ...this.#from.values(), ...this.#passages])].filter(
-      this.#isConcerned,
-    );
+    const held = [
+      ...new Set([...this.#all.keys(), ...[...this.#from.values()].map(({ document }) => document), ...this.#passages]),
+    ].filter(this.#isConcerned);
     const judgedAlone = [...this.#went].filter((one) => !this.#all.has(one) && !isReached.has(one)).sort();
     const isGiven = new Set<string>([...making.quoted.values()].map(({ from }) => from.document));
     return {
       heldBack: held.sort().map((document) => ({ document, limited: isLimited(this.#state, document) })),
       judgedAlone,
-      givenAlone: judgedAlone.filter((one) => isGiven.has(one)),
+      givenAlone: judgedAlone.filter((one) => isGiven.has(one) && this.#serves.has(one)),
     };
   }
 }
@@ -246,7 +310,8 @@ export function carriedIn(
       if (!held.ok) return null;
       const passages = passagesOf(making, held.value, portion);
       // Each is asked of, also after one was refused.
-      const isKept = passages.filter(({ document }) => !judged.mayGo(document, null)).length > 0;
+      const isStated = judged.givesWords(norm, portion);
+      const isKept = passages.filter(({ document }) => !judged.mayGo(document, null, isStated)).length > 0;
       if (passages.length === 0 || isKept) return null;
       if (!isFree(making, held.value) && !isReliedOn(making, norm, portion, passages)) return null;
       const all = passages.map((passage) => {

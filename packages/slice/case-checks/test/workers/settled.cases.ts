@@ -23,7 +23,20 @@ import * as C from "../../contract.ts";
 import { composerOf } from "../../src/composer.ts";
 import { pinsOf } from "../../src/pins.ts";
 import type { State } from "../../src/state.ts";
-import { composed, drafted, finding, judged, kept, normIn, pause, standard, tarred, wants, worded } from "./support.ts";
+import {
+  choosing,
+  composed,
+  drafted,
+  finding,
+  judged,
+  kept,
+  normIn,
+  pause,
+  standard,
+  tarred,
+  wants,
+  worded,
+} from "./support.ts";
 import { checksOf, NOTHING_DETERMINED, slotsOf, world } from "./world.ts";
 
 const LEASE = "The lease of the berth runs for ten years.";
@@ -63,6 +76,7 @@ export const Cases = casesObject({
     const without = await composed(w, draft);
 
     const slots = slotsOf(w);
+    const chosen = choosing([VOTES]);
     const papers = [limited, open, leaked] as readonly Id<string>[];
     const answers: (readonly boolean[])[] = [];
     slots.settles = (can) => {
@@ -75,7 +89,7 @@ export const Cases = casesObject({
       return NOTHING_DETERMINED;
     };
     await pause();
-    const made = await composed(w, draft);
+    const made = await composed(w, draft, {}, "ann", chosen);
     // Nothing is held back for want of a round; then the limited one is, and the unnamed source's once it is known that
     // the case doesn't carry it. Asked again of what is composed, no round begins anew.
     assert.deepEqual(answers, [
@@ -95,21 +109,21 @@ export const Cases = casesObject({
     );
     assert.deepEqual(judgedAlone, [open]);
     // Why it is so its owner is told, and no reason where the slot gives none.
-    const unstated = [{ ...VOTES, why: null }];
+    const unstated = [{ ...VOTES, none: "held_back" as const, why: null }];
     slots.stating = () => ({ ...NOTHING_DETERMINED, unstated, unbroken: ["ACT-one"] });
-    const { notices } = await judged(w, await composed(w, draft));
+    const { notices } = await judged(w, await composed(w, draft, {}, "ann", chosen));
     const told = notices.filter(({ notice }) => notice === "rule_not_stated" || notice === "outcome_left_out");
     assert.deepEqual(told, [
       { notice: "outcome_left_out", carried: "ACT-one", why: "breach_not_stated" },
-      { notice: "rule_not_stated", ...VOTES, why: null },
+      { notice: "rule_not_stated", ...VOTES, none: "held_back" },
     ]);
     slots.stating = null;
     await pause();
     await w.pass(SECOND);
     const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
-    const of = kept(await composed(w, draft, { as }, "ann", worded(question)));
+    const of = kept(await composed(w, draft, { as }, "ann", choosing([VOTES], worded(question))));
     const composer = composerOf(checksOf(w) as unknown as State);
-    const whole = (await composed(w, draft)).asked.draft;
+    const whole = (await composed(w, draft, {}, "ann", chosen)).asked.draft;
     const drawn = value(await composer.compose(await w.as("ann"), whole));
     await w.pass(SECOND);
     const look = (after: C.MovedMark | null = null) => {
@@ -175,18 +189,19 @@ export const Cases = casesObject({
         };
       };
       // Nobody looked through them yet: that is wanted, and nothing is held back for it.
-      const early = await composed(w, await drafted(w, [question], [lease]));
+      const chosen = choosing([NOTICE, VOTES]);
+      const early = await composed(w, await drafted(w, [question], [lease]), {}, "ann", chosen);
       assert.deepEqual([wants(early).includes("home_details_check"), pinned(early).heldBack], [true, []]);
       const draft = await drafted(w, [question], [lease, minutes], { covers: true });
       asked.length = 0;
-      const made = await composed(w, draft);
+      const made = await composed(w, draft, {}, "ann", chosen);
       assert.deepEqual(asked, ["goes,goes", "goes,held"]);
       const [, its] = made.evidence.facts.materials ?? assert.fail(wants(made).join());
       assert.deepEqual([reached(made), its?.travels.as], [[lease, minutes], "covered_copy"]);
       assert.deepEqual(pinned(made).heldBack, [{ document: minutes, limited: false }]);
 
       needed = [[VOTES, 1]];
-      const none = await composed(w, draft);
+      const none = await composed(w, draft, {}, "ann", chosen);
       assert.deepEqual([reached(none), none.evidence.facts.materials?.length], [[lease], 1]);
       // Nothing rests on what no rule was let have, so what befalls it later ends no case.
       assert.deepEqual([pinned(none).heldBack.length, pinned(none).judgedAlone], [1, []]);
@@ -214,7 +229,7 @@ export const Cases = casesObject({
         brings: can.mayGo(ended.document, VOTES) ? brought(question, ended.document) : [],
         holdBack: [],
       });
-      const made = await composed(w, draft);
+      const made = await composed(w, draft, {}, "ann", choosing([VOTES]));
       const wanted = made.wants.flatMap((one) => (one.want === "copy" ? [one.document] : []));
       assert.deepEqual([wanted, made.evidence.facts.materials, pinned(made).heldBack], [[ended.document], null, []]);
     },
@@ -246,14 +261,18 @@ export const Cases = casesObject({
       };
       const draft = await drafted(w, [question], [lease]);
       const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
-      const made = await composed(w, draft, { as }, "ann", worded(question));
+      const chosen = choosing(
+        norms.map(({ norm }) => rule(norm)),
+        worded(question),
+      );
+      const made = await composed(w, draft, { as }, "ann", chosen);
       assert.deepEqual(given, [{ words: "Every lease is put to a vote.", heldIn: [] }, null, null]);
       assert.deepEqual([reached(made), made.wants.length], [[lease], 0]);
-      const rule = norms[0]?.document ?? "";
-      assert.deepEqual(pinned(made).givenAlone, [rule]);
+      const paper = norms[0]?.document ?? "";
+      assert.deepEqual(pinned(made).givenAlone, [paper]);
       await w.pass(SECOND);
       const ground = { ground: "unlawful_to_hold" } as const;
-      await w.done("ann", expungeDocument, { document: rule, ground, reason: "It names a child." });
+      await w.done("ann", expungeDocument, { document: paper, ground, reason: "It names a child." });
       await w.settle();
       assert.equal(C.whatMoved(checksOf(w), kept(made), null).expunged, true, "its words stand in the text");
     },

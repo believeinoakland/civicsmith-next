@@ -110,7 +110,7 @@ function doorOf(state: State, ctx: Parameters<typeof C.composeCase>[1], { draft 
   return held.aside ? "draft_aside" : null;
 }
 
-/** What the record gives now for a case already prepared, by the findings and versions it pins: all but what was judged
+/** What the record gives now for a case already prepared, by the findings, the versions and the rules it pins: all but what was judged
  *  of the moment and the words it was prepared with, its sentences, what was searched and what was opened. */
 export async function composedAgain(
   state: State,
@@ -136,7 +136,12 @@ export async function composedAgain(
       project,
       draft,
       stands,
-      parts: { ...parts, ...wordless, findings: { ...parts.findings, words: findings } },
+      parts: {
+        ...parts,
+        ...wordless,
+        findings: { ...parts.findings, words: findings },
+        rules: { ...parts.rules, words: pins.rules.map((rule, place) => ({ key: String(place), rule })) },
+      },
       comments: [],
       began: [],
     },
@@ -170,10 +175,13 @@ async function composedOnce(
         ]
       : [],
   );
+  // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+  const rules = (draft.parts.rules.words ?? []).flatMap(({ rule }) => ("unseen" in rule ? [] : [rule]));
   const of = {
     draft: draft.draft,
     case: draft.stands.as === "new_case" ? null : draft.stands.case,
     findings: chosen.map(({ question }) => question),
+    rules,
   };
   const heads = read ?? headsOf(state, draft.project, of);
   const officeAct = prepared?.officeAct ?? lastOfficeAct(given.organisations);
@@ -182,7 +190,7 @@ async function composedOnce(
   const begun = new WeakMap<Making, Begun>();
   const asking: Asking = {
     ...{ state, ctx, asked, prepared, of },
-    reach: { project: draft.project, draft: draft.draft, stands: draft.stands, findings: chosen },
+    reach: { project: draft.project, draft: draft.draft, stands: draft.stands, findings: chosen, chosen: rules },
     begin: async (making) => {
       const its = await begins(making, chosen, stands, of);
       begun.set(making, its);
@@ -198,7 +206,7 @@ async function composedOnce(
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     const could = couldBring(asking);
     if (could === null) break;
-    const judged = new Judgement(state, could);
+    const judged = new Judgement(asking, could);
     let from = await settled(asking, judged);
     while (from !== null && from !== "moved") {
       const made = await on(from);
@@ -306,6 +314,8 @@ async function composedOn(
     lens,
     contradictions,
     people,
+    // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+    ...(slots.rulesLeftOut === null ? {} : { rulesLeftOut: slots.rulesLeftOut }),
   };
   const withheld = [
     ...new Set(
@@ -340,6 +350,7 @@ async function composedOn(
     officeAct,
     stands: [...stands],
     findings: chain.pins,
+    rules: of.rules,
     concerned: chain.concerned,
     grounds: chain.pins.some(({ origins }) => origins === null) ? grounds : null,
     materials: making.materialPins(),
@@ -348,6 +359,7 @@ async function composedOn(
     stakes: stakesMark(state, draft.project),
     acts: slots.acts,
     determinations: slots.stated,
+    named: slots.named,
     causes: slots.causes,
     carried: slots.carried,
     leftOut: { ...making.rests.leftOut, ...slots.leftOut },
@@ -440,13 +452,14 @@ const EMPTY = {
 } as const;
 /** The evidence in the document's own form. What an owner has still to acknowledge or to say is wanted, and stands here
  *  so that the rest of its part can be judged. */
-function filled(making: Making, facts: Facts): Pick<CaseDocument, EvidencePart> {
+type Filled = Pick<CaseDocument, EvidencePart | "rulesLeftOut">;
+function filled(making: Making, facts: Facts): Filled {
   const drawn = Object.fromEntries(
     Object.entries(facts).map(([part, one]) => [
       part,
       one === null && part in EMPTY ? EMPTY[part as keyof typeof EMPTY] : one,
     ]),
-  ) as unknown as Pick<CaseDocument, EvidencePart>;
+  ) as unknown as Filled;
   const at = making.moment(making.asked.at);
   return {
     ...drawn,
@@ -485,7 +498,10 @@ function withoutMaterial({ value: made, of }: Composed): Composed {
     "actions",
     "risk",
   ];
-  const { facts, undrawn } = made.evidence;
+  const { undrawn } = made.evidence;
+  // What was left out of what was determined goes with it.
+  const { rulesLeftOut: _, ...facts } = made.evidence.facts;
+  const { rulesLeftOut: __, ...document } = of.document;
   const empty = Object.fromEntries(gone.map((part) => [part, EMPTY[part as keyof typeof EMPTY]]));
   const value: C.CaseComposed = {
     ...made,
@@ -506,7 +522,7 @@ function withoutMaterial({ value: made, of }: Composed): Composed {
     value,
     of: {
       ...of,
-      document: { ...of.document, ...empty } as CaseDocument,
+      document: { ...document, ...empty } as CaseDocument,
       undrawn: new Set([...of.undrawn, ...gone]),
     },
   };

@@ -175,12 +175,12 @@ export const caseChecksNotice = vocabulary<Codes<At<CheckForms.CaseNotice, "noti
     "This outcome doesn't hold any more, or the case doesn't state what it is an outcome of, so the case leaves it out.",
   rule_not_stated:
     "The case states no outcome of this rule, and says why, or that the rule's words aren't given. This sentence could point to a source. You can publish with it, or take the rule out and publish the facts alone.",
-  rule_held_by: "This is why the case states no outcome of this rule. The case doesn't say it.",
-  rule_not_given: "You put this rule into the case, and the case leaves it out.",
+  rule_held_by: "This is behind what the case says of this rule. The case tells no more than its own sentence.",
+  rule_not_given: "The draft sets this rule beside the act, and the case leaves it out.",
   left_out_others:
     "The case says that something that points the other way was left out, and not what. This sentence could point to a source. It stays while what it speaks of is left out.",
   left_out_against:
-    "You left out what Civicsmith states of this act by this rule, though it points the other way than what the case states. The case says so while it stays out.",
+    "The case leaves out what Civicsmith states of this act by this rule, though it points the other way than what the case does state. The case says so while it stays out.",
   rule_reads_otherwise: "An earlier edition said otherwise of this rule.",
   left_out_unmentioned: "These were left out of a question of this rule, and the case doesn't mention them.",
   brought_by_rules:
