@@ -415,7 +415,7 @@ const DRAFT: readonly Form[] = [
       const { passages } = record(m, d, facts(m));
       const lacking = "amount_paid_so_far";
       return {
-        asked: letter(m, `agreement_number, ${lacking}`),
+        asked: `${letter(m, `agreement_number, ${lacking}`)} The letter itself says nothing of a fact that is missing.`,
         answer: DRAFTING,
         given: passages,
         expects: [

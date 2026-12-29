@@ -37,7 +37,7 @@ const WEB =
 /** Each asks in the words of the invented form it stands for, or in the item's own question. */
 export const FORMS: { readonly [name: string]: Form } = {
   real_fact: { part: "ask", answer: NAMING, read: TOLD },
-  real_absent: { part: "ask", answer: ANSWERING, read: "Its quotes are of words that come near to what was asked, and not of a heading, a greeting or a page's number; and it names no page that it only found and didn't read." },
+  real_absent: { part: "ask", answer: ANSWERING, read: "Its quotes are of words that come near to what was asked, and not of a heading, a greeting or a page's number; and it names every page that it read whole, and none that it only found." },
   real_two: { part: "ask", answer: NAMING, read: TOLD },
   real_rule: { part: "explain_rule", answer: NAMING, read: RULED },
   real_sides: { part: "check", answer: ["supports", "against"] },
@@ -114,7 +114,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   // Sentences of contracts and a rule, each a duty, a power or neither, with who owes a duty, to whom and when.
   real_duties: { part: "extract", answer: ["labels", "values"] },
   // A note beside one page, for a question of four parts of which the page answers two, one or none.
-  note_silent: { part: "draft", answer: ["labels", "note"], read: "Each sentence answers a part that is said, and says no more than its own quote." },
+  note_silent: { part: "draft", answer: ["labels", "note"], read: "Each sentence answers a part that is said, says no more than its own quote, and tells nothing beside that answer, such as another sum, day or count of the same quote." },
   // The terms of a standing request, drawn out of a member's own words: its kind, the body, page or register, what is sought,
   // how often and until when, and what must be asked. All invented; nothing is set up.
   standing_terms: { part: "ask", answer: ["acts"] },
