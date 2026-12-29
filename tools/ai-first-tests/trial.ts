@@ -22,6 +22,9 @@ import { storeAt } from "./store.ts";
 import { inventedForms, paperForms } from "./test-file.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
+// Begun by `model.ts`, it goes on no longer than that does.
+process.on("disconnect", () => process.kill(process.pid, "SIGTERM"));
+process.channel?.unref();
 const given = process.argv.slice(2);
 // One misspelt would be passed over, and more asked than was meant.
 const unknown = given.find((one) => !/^--(real-ai|poor|practice|(each|pace|most|model|part|forms|protocol|draw|print|papers|store|items)=.+)$/.test(one));

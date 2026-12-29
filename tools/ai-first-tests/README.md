@@ -98,3 +98,26 @@ With `--real-ai` and the names of step 2 it asks the model's provider, whose key
 - **Fields it doesn't know:** people report that `store` is refused, so it isn't sent. The tools' forms say `additionalProperties`, which no page speaks of.
 
 Google wants the signature on a call of its AI's back (`extra_content`), and refuses the next request without it. The adapter sends an answer back as it came, and the stand-in refuses a call without its signature.
+
+## Step 5: the workflow for one model (`model.ts`)
+
+It asks one model every test that lacks ten answers of it in the tests' store, at the test's present version, and stores what it says. For each test it claims it, takes the form's protocol from `map/protocols.csv` (`*` is every form without a row; a form with neither isn't asked), fetches its papers where it has any, and has `trial.ts` ask one item and then the rest, only those with no answer yet. It ends with a table of what was asked, flawless, failed and spent, and what still waits and why.
+
+First what it would ask, and the most that can cost; this only reads:
+
+    node --no-warnings tools/ai-first-tests/model.ts --model=gpt-6-luna --store=<path of canon.mjs> --drafts --dry
+
+Then for money, once `run.ts --new-ledger` was run on this machine:
+
+    FIRST_TESTS_ACCOUNT=$CLOUDFLARE_ACCOUNT_ID FIRST_TESTS_GATEWAY=default NODE_USE_ENV_PROXY=1 \
+      node --no-warnings tools/ai-first-tests/model.ts --model=gpt-6-luna --store=<path of canon.mjs> --drafts --most=<dollars>
+
+- It sets `FIRST_TESTS_KEY_ALIAS` by itself: `first-tests` for OpenAI, `default` for Anthropic and Google.
+- `--most` holds over the whole run, by the guard's count, which is up to about twice what the provider states. `--drafts` takes tests that aren't confirmed too; `--only=<test,test>` takes these alone.
+- With `CANON_DB=<file>` it asks a stand-in, over that store on this machine. **Without it, the model is asked for money.**
+- A test that can't be asked, or whose money doesn't fit, is told and passed over. It waits half an hour in all for a place or for money that others hold. It ends where the first call of two tests in a row fails.
+- Several sessions may run it at once, each on a machine of its own: the guard's ledger is for one program at a time.
+
+**Broken off,** it is started again by the same command, and goes on from what is stored. After a signal, or where it is killed alone, the asking under way settles its hold and ends. Its claim, where it was killed, is free again after twenty minutes; until then that test is passed over. Answers that were not sent yet are sent by the next run on the same machine. Where all of it was killed at once the hold stays, and all of it counts as spent: `status` and the end of the next run name it, and the same session (or Bob) settles it with what `ledger/real.jsonl` holds of the calls since then (`took`, or `holds` for a call without it), or, where the machine is gone, with the whole amount.
+
+To list which items are stored it queues a reading task for the test, the one way that the store has; where faults are still unread, that task stays beside the one that is there.
