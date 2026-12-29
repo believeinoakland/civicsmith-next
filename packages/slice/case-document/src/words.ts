@@ -575,7 +575,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "photo.file_bytes_only":
     "The copy's file has SHA-256 {copy}, which is of that file's bytes and only informs. The picture is verified by its pixels: {pixels}.",
   "photo.by_its_file":
-    "The copy's file has SHA-256 {copy}. Civicsmith doesn't read the pixels of a picture of this kind, so the copy is verified by that file's bytes.",
+    "The copy's file has SHA-256 {copy}. Civicsmith can't read this picture's pixels, so the copy is verified by that file's bytes.",
   "thinking.never_relied_on":
     "The publisher opened these. They are the project's thinking and not evidence, and no finding of this case rests on them.",
   // canon:kz6rn4 — The disclosure is stated and attributed

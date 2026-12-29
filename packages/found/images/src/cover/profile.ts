@@ -11,6 +11,8 @@ const COLOUR_TAGS = new Set(
 const NUMBERS = new Set(["XYZ ", "curv", "para", "sf32", "mft1", "mft2", "mAB ", "mBA ", "cicp"]);
 const TAGS_MAX = 100;
 const NAME = "Color profile";
+/** More than the name, the copyright, their places in the table and what fills up each tag's body come to. */
+const OWN_WORDS_MAX = 512;
 
 const u32 = (d: Uint8Array, p: number): number =>
   d[p]! * 0x1000000 + ((d[p + 1]! << 16) | (d[p + 2]! << 8) | d[p + 3]!);
@@ -35,7 +37,8 @@ function textTag(version: number, tag: "desc" | "cprt"): Uint8Array {
 export function bareProfile(d: Uint8Array): Uint8Array | null {
   if (d.length < 132 || latin1(d, 36, 4) !== "acsp") return null;
   const count = u32(d, 128);
-  if (count > TAGS_MAX || 132 + 12 * count > d.length) return null;
+  const tableEnd = 132 + 12 * count;
+  if (count > TAGS_MAX || tableEnd > d.length) return null;
   const version = d[8]!;
   const tags: { name: string; from: number | null; body: Uint8Array }[] = [];
   for (let i = 0; i < count; i++) {
@@ -43,7 +46,8 @@ export function bareProfile(d: Uint8Array): Uint8Array | null {
     const name = latin1(d, e, 4);
     if (!COLOUR_TAGS.has(name)) continue;
     const [from, size] = [u32(d, e + 4), u32(d, e + 8)];
-    if (size < 8 || from + size > d.length || !NUMBERS.has(latin1(d, from, 4))) return null;
+    if (size < 8 || from < tableEnd || from + size > d.length || !NUMBERS.has(latin1(d, from, 4))) return null;
+    if (tags.some((tag) => tag.name === name)) return null;
     tags.push({ name, from, body: d.subarray(from, from + size) });
   }
   if (tags.length === 0) return null;
@@ -69,6 +73,8 @@ export function bareProfile(d: Uint8Array): Uint8Array | null {
     const padded = Math.ceil(body.length / 4) * 4;
     bodies.push(body, new Uint8Array(padded - body.length));
     at += padded;
+    // Bodies that overlap without being one could make of a small profile a copy too large to hold.
+    if (at > d.length + OWN_WORDS_MAX) return null;
   }
   head.set(be32(at), 0);
   // A date there must be: the first day of 2000, for every one.

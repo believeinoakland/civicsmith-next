@@ -169,6 +169,8 @@ function stripJpeg(d: Uint8Array, shown: Shown | null): Uint8Array {
 
 const PNG_CHANNELS: Readonly<Record<number, number>> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
 const PNG_KEEP = new Set(["IHDR", "PLTE", "tRNS", "IDAT", "IEND"]);
+/** The most bytes that a palette's colours, and how far each is seen through, come to. */
+const PNG_LIST_MAX: Readonly<Record<string, number>> = { PLTE: 768, tRNS: 256 };
 /** What a PNG says of its colours in numbers alone, with the length of each. */
 const PNG_COLOURS: Readonly<Record<string, number>> = { gAMA: 4, cHRM: 32, sRGB: 1, cICP: 4 };
 
@@ -253,8 +255,13 @@ function stripPng(d: Uint8Array, shown: Shown | null): Uint8Array {
         if (idat === "done") throw corrupt("PNG", "idat-not-consecutive");
         idat = true;
       } else if (idat) idat = "done";
-      kept.push(d.subarray(p, end));
-      if (type === "IEND") break;
+      if (type === "IEND") {
+        // It says nothing, and a decoder passes over what one says.
+        kept.push(len === 0 ? d.subarray(p, end) : pngChunk(type, new Uint8Array()));
+        break;
+      }
+      // As it does over a list of more colours than a palette can have.
+      if (len <= (PNG_LIST_MAX[type] ?? len)) kept.push(d.subarray(p, end));
     } else {
       if (idat) idat = "done";
       if (type.charCodeAt(0) < 0x61) throw notStrippable("png-unknown-critical-chunk", { chunk: type });
@@ -314,7 +321,9 @@ function stripGif(d: Uint8Array, shown: Shown | null): Uint8Array {
       if (p + 2 > d.length) throw truncated("GIF", "file-ends-inside-extension");
       const label = d[p + 1]!;
       const end = subBlocks(d, p + 2, "file-ends-inside-extension-data");
-      if (label === 0xf9) gce = d.subarray(p, end);
+      // Its one block of four bytes: a decoder passes over any other.
+      if (label === 0xf9)
+        gce = end - p === 8 || d[p + 2] !== 4 ? d.subarray(p, end) : join([d.subarray(p, p + 7), new Uint8Array(1)]);
       // How a text is shown, which is left behind, is not how the next image is.
       if (label === 0x01) gce = null;
       if (shown && !loops && label === 0xff && end - p >= 19 && d[p + 2] === 11 && GIF_LOOPS.has(ascii(d, p + 3, 11)))
@@ -402,7 +411,7 @@ function stripWebp(d: Uint8Array, shown: Shown | null): Uint8Array {
       if (p !== 12 || n < 10) throw corrupt("WebP", "vp8x-misplaced-or-short", { at: p, length: n });
       if (body[0]! & VP8X_ANIM && !shown) throw animated("animated-webp");
       vp8x = kept.length;
-      kept.push(d.subarray(p, Math.min(end, riffEnd)));
+      kept.push(n === 10 ? d.subarray(p, end) : riffChunk(fourcc, body.subarray(0, 10)));
     } else if (fourcc === "ANIM" || fourcc === "ANMF") {
       if (!shown) throw animated("animated-webp");
       kept.push(fourcc === "ANIM" ? riffChunk(fourcc, body.subarray(0, 6)) : webpFrame(body));

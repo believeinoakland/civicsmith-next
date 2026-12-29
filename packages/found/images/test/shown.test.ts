@@ -2,7 +2,7 @@
 // its colours are meant and how it lies, and nothing else the original told.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { inflateSync } from "node:zlib";
+import { crc32, inflateSync } from "node:zlib";
 import * as I from "../contract.ts";
 import { jpegOf, segment } from "./build.ts";
 import { fixture, jpegSegments, pngChunks } from "./cover-support.ts";
@@ -90,10 +90,7 @@ test("a colour profile is kept without its words, its maker and its day, of each
     profiles.push(part.body.subarray(14));
   }
   const { chunks } = pngChunks((await copyOf(fixture("strip-interlaced-rgba-o3.png"))).bytes);
-  assert.deepEqual(
-    [...new Set(chunks.map(({ type }) => type))],
-    ["IHDR", "iCCP", "gAMA", "eXIf", "IDAT", "IEND"],
-  );
+  assert.deepEqual([...new Set(chunks.map(({ type }) => type))], ["IHDR", "iCCP", "gAMA", "eXIf", "IDAT", "IEND"]);
   const iccp = chunks[1]?.body ?? new Uint8Array();
   profiles.push(new Uint8Array(inflateSync(iccp.subarray(iccp.indexOf(0) + 2))));
   const { bytes: webp } = await copyOf(fixture("strip-lossless-o6.webp"));
@@ -197,4 +194,51 @@ test("what can't be judged is refused by its code and never copied", async () =>
     damage(d);
     assert.ok(!(await I.withoutDetails(d)).ok);
   }
+});
+
+// Blocks that a decoder shows the picture from, though they say more than they may.
+test("words put where a decoder passes over them are left behind", async () => {
+  const told = bytes("member 7");
+  const png = fixture("strip-interlaced-rgba-o3.png");
+  const { chunks } = pngChunks(png);
+  const written = (type: string, body: Uint8Array | number[]) => {
+    const said = Uint8Array.from([...bytes(type), ...body]);
+    const [size, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+    size.writeUInt32BE(body.length);
+    sum.writeUInt32BE(crc32(said));
+    return [...size, ...said, ...sum];
+  };
+  const data = chunks.findIndex(({ type }) => type === "IDAT");
+  const more = chunks.flatMap(({ type, body }, i) =>
+    type === "IEND"
+      ? written(type, told)
+      : [...(i === data ? written("tRNS", new Array(40).fill(told).flat()) : []), ...written(type, body)],
+  );
+  assert.deepEqual((await copyOf(Uint8Array.from([...png.subarray(0, 8), ...more]))).bytes, (await copyOf(png)).bytes);
+
+  const gif = fixture("strip-refuse-animated.gif");
+  const from = 13 + (gif[10]! & 0x80 ? 3 << ((gif[10]! & 7) + 1) : 0);
+  const control = [0x21, 0xf9, 4, 0, 1, 0, 0];
+  const image = gif.subarray(latin(gif).indexOf(",", from));
+  const holding = (...rest: number[]) => Uint8Array.from([...gif.subarray(0, from), ...control, ...rest, ...image]);
+  assert.deepEqual((await copyOf(holding(told.length, ...told, 0))).bytes, holding(0));
+});
+
+test("a profile whose parts overlap, so that a copy would be many times its size, is left behind", async () => {
+  // Every name of a colour, whose bodies each begin a little further on and run to the end.
+  const names = "rXYZ gXYZ bXYZ wtpt bkpt chad rTRC gTRC bTRC kTRC A2B0 A2B1 A2B2 B2A0 B2A1 B2A2 cicp".split(" ");
+  const start = 132 + 12 * names.length;
+  const profile = Buffer.alloc(20_000);
+  profile.write("acsp", 36, "latin1");
+  profile.writeUInt32BE(names.length, 128);
+  names.forEach((name, i) => {
+    profile.write(name, 132 + 12 * i, "latin1");
+    profile.writeUInt32BE(start + 8 * i, 136 + 12 * i);
+    profile.writeUInt32BE(profile.length - start - 8 * i, 140 + 12 * i);
+    profile.write("XYZ ", start + 8 * i, "latin1");
+  });
+  const bare = jpegOf(8, 8, 1);
+  const part = segment(0xe2, [...bytes("ICC_PROFILE\0"), 1, 1, ...profile]);
+  const { bytes: copy } = await copyOf(Uint8Array.from([...bare.subarray(0, 2), ...part, ...bare.subarray(2)]));
+  assert.equal(latin(copy).includes("ICC_PROFILE"), false);
 });
