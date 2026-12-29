@@ -1,6 +1,8 @@
 // What the root makes of a project's prepared cases for the packages beneath and above them: what members did to prepare
-// one, as whoever counts the weeks of work reads it; and the held cases that a determination may rest on.
+// one, as whoever counts the weeks of work reads it; the held cases that a determination may rest on; and what cases state
+// of a rule, by which an action may say that it was not followed.
 import type { Id } from "@civicsmith/kernel-grammar";
+import type { CasesStating } from "@civicsmith/slice-action-keeping";
 import { acknowledgedAfter, type Checking } from "@civicsmith/slice-case-checks";
 import { type Evidencing, evidenceMovedAfter } from "@civicsmith/slice-case-evidence";
 import {
@@ -9,6 +11,7 @@ import {
   heldStateOf,
   type Preparing,
   preparationsWorkedAfter,
+  rulesInCases,
 } from "@civicsmith/slice-case-preparation";
 import type { HeldCases } from "@civicsmith/slice-determinations";
 import type { PreparationsWorked, RowsWorked } from "@civicsmith/slice-network";
@@ -65,3 +68,11 @@ export const heldCasesOf = (preparing: Preparing): HeldCases => ({
   movedAfter: (project, after, limit) =>
     heldMovedAfter(preparing, project, after as Parameters<typeof heldMovedAfter>[2], limit),
 });
+
+/** Which outcomes of a rule the cases state, as `slice/action-keeping` asks for them. The ids are those that the record
+ *  gave the case. */
+// canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+export const casesStating =
+  (preparing: Preparing): CasesStating =>
+  (project, norm) =>
+    rulesInCases(preparing, project, norm) as ReturnType<CasesStating>;

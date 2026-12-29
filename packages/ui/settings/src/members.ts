@@ -562,6 +562,7 @@ export const members: Screen<Reads, Memory> = {
             invitations: look(OPS.invitations, {}),
             identity: look(OPS.identitySettings, {}),
             ballots: look(OPS.administratorBallots, {}),
+            linksUsed: look(OPS.administratorLinksUsed, { member: null }),
             ...(leaving !== null && {
               pauses: each(look(OPS.memberPauses, { member: leaving }), ({ items }) =>
                 standings([...new Set(items.flatMap(({ project }) => (project === null ? [] : [project])))]),

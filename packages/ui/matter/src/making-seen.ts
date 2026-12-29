@@ -123,11 +123,12 @@ export const answersAsked = (
   office === null || event === null || project === null
     ? null
     : { project, event: event.id, office: office.id, norm, portion: portion === WHOLE ? null : portion };
-/** The rules chosen, with what the evidence shows of each already. */
+/** The rules chosen, with what the evidence shows of each already, and the act, whose days an outcome may not go by. */
 export const namedByRules =
   (making: Making, project: string | null) =>
   (all: Answer<"namesOfNorms">): Named => ({
     norms: all.map(({ id }) => id),
+    events: making.event === null ? [] : [making.event.id],
     answers: making.rules.map((rule) => answersAsked(making, project, rule)).filter((one) => one !== null),
   });
 

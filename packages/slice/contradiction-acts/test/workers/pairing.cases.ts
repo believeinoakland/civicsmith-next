@@ -558,7 +558,7 @@ export const Cases = casesObject({
     },
 
   // canon:8qveea — Six rules bring two assertions together to be compared
-  // canon:n8e337 — Figures that differ in standing or in date are stated as they are, and are never a contradiction for that alone
+  // canon:n8e337 — Two readings that disagree are answered with why
   // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
   // canon:y69pab — A candidate is append-only
   "two amounts for one payment are a pair but where their standings or a member's word tell them apart, and those are counted":

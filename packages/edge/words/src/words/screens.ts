@@ -150,6 +150,9 @@ export const SCREEN_WORDS = {
     en: "The provider sets this limit itself. It ends by itself, and nobody here can change it.",
   },
   "screen.assistant.login-add": { en: "Add the page yourself" },
+  "screen.assistant.login-address-gone": {
+    en: "A site asks for a sign-in. Its address isn't shown, because it may come from something you can no longer see.",
+  },
   "screen.assistant.login-at": { en: "A site asks for a sign-in at" },
   "screen.assistant.login-says": {
     en: "The assistant has no sign-in there, and none can be given to it here. If you have an account there, sign in and read the page yourself, then add what matters to what your team holds. The work can't go on without it, so stop it if you don't need the rest.",
@@ -5785,6 +5788,12 @@ export const SCREEN_WORDS = {
   "screen.members.left-says": {
     en: "They have left. What they did stands under their handle, and they can come back as the same person.",
   },
+  "screen.members.link-used": {
+    en: "A new password was chosen for this account by a reset link that {member} made:",
+  },
+  "screen.members.link-used-ask": {
+    en: "You may want to ask {member} in person whether they did that themselves.",
+  },
   "screen.members.look-at-leaving": { en: "See what stops if they leave" },
   "screen.members.look-at-leaving-means": {
     en: "Shows what runs under their name, and what they alone can open, before you decide.",
@@ -9841,6 +9850,8 @@ export const SCREEN_WORDS = {
   "screen.subject.since": { en: "since" },
   "screen.subject.since-field": { en: "Since" },
   "screen.subject.source": { en: "The passage that says so" },
+  "screen.subject.source-ended": { en: "What it rests on has ended. Its last day in force:" },
+  "screen.subject.source-ended-latest": { en: "What it rests on has ended. Its last day in force, at the latest:" },
   "screen.subject.source-help": { en: "Look for its words in the documents your team holds, and choose the passage." },
   "screen.subject.source-needed": { en: "Choose the passage that says so first." },
   "screen.subject.source-none": { en: "No document you can see has these words in what was read of it." },
@@ -13328,6 +13339,13 @@ export const SCREEN_WORDS = {
   "screen.matter.see-later": { en: "See the later one" },
   "screen.matter.see-earlier": { en: "The earlier one" },
   "screen.matter.outcome-is": { en: "Outcome" },
+  "screen.matter.goes-by-day": { en: "This outcome goes by another day of the act than its event gives:" },
+  "screen.matter.goes-by-days": { en: "This outcome goes by other days of the act than its event gives:" },
+  "screen.matter.goes-by-day-alone": { en: "This outcome goes by this day of the act:" },
+  "screen.matter.goes-by-days-alone": { en: "This outcome goes by these days of the act:" },
+  "screen.matter.goes-by-means": {
+    en: "An outcome goes by the documents that give the day, in the time of {zone}.",
+  },
   "screen.matter.in-force-then": { en: "On the day of the act" },
   "screen.matter.whom-it-binds": { en: "Whom it binds" },
   "screen.matter.binds": { en: "It binds the office" },
@@ -13497,6 +13515,9 @@ export const SCREEN_WORDS = {
   "screen.matter.act-undated": {
     en: "No document settles the day of this act, so no question about days can be answered. Its day is recorded on",
   },
+  "screen.matter.act-canceled": {
+    en: "The record says that this act was canceled, so no question about its day can be answered. That is recorded on",
+  },
   "screen.matter.fell-from": { en: "Undetermined from" },
   "screen.matter.fell-until": { en: "until" },
   "screen.matter.why-it-happened": { en: "Why it happened" },
@@ -13563,6 +13584,12 @@ export const SCREEN_WORDS = {
   "screen.matter.gives-against": { en: "The words that give the votes against" },
   "screen.matter.gives-present": { en: "The words that say how many were present" },
   "screen.matter.would-read": { en: "What would be read there" },
+  "screen.matter.not-read-whole": {
+    en: "These weren't read whole, so nobody can tell from them that something isn't there:",
+  },
+  "screen.matter.not-checked": {
+    en: "A machine read these, and nobody has checked all of their words against the page:",
+  },
   "screen.matter.then-question": { en: "The question would then read:" },
   "screen.matter.leaves-sums": { en: "Other sums of money there, which somebody then has to say something about:" },
   "screen.matter.then-stated": { en: "What Civicsmith then states of the rule is shown once this is brought." },

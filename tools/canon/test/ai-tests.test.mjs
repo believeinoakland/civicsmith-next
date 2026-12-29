@@ -203,6 +203,64 @@ test("of a test whose sentences code can't judge every answer is read, and until
   assert.equal((await s.post("b", "done", { id: task.id })).state, "done");
 });
 
+test("an item that has several answers counts once, by its latest, in all that counts, and none is lost", async () => {
+  const s = await begun();
+  // Times that can't fall together: the store never changes one, so here its own clock is moved on.
+  let clock = Date.now();
+  const { toISOString } = Date.prototype;
+  const say = async (item, run, failed = [], more = {}) => {
+    Date.prototype.toISOString = () => toISOString.call(new Date((clock += 1000)));
+    try { return (await s.answer("a", item, { run, failed, ...more })).answer; } finally { Date.prototype.toISOString = toISOString; }
+  };
+  await s.post("a", "import", { jobs: [{ job: 5 }], forms: [{ job: 5, test: "fact", model: "m-1", flawless: 7, items: 10, misled: 0, missed: 0, form: 0 }] });
+  const asked = await s.post("a", "task", { kind: "ask", test: "fact", model: "m-1" });
+  await s.post("a", "claim", { id: asked.id });
+  const first = [];
+  for (let i = 0; i < 5; i++) first.push(await say(i, "r1", i < 2 ? ["grounding"] : [], { cost: 900 }));
+  const task = (await s.post("b", "next", { can: ["read"] })).task;
+  await s.post("b", "reading", { answer: first[0], verdict: "misled", why: "wrong sum" });
+  for (let i = 0; i < 5; i++) await say(i, "r2", i === 4 ? ["grounding"] : []);
+  const now = async () => { const g = (await s.get("a", "status?model=m-1")).answers.find(({ protocol }) => protocol === "plain"); return [g.items, g.flawless, g.misled, g.unread, g.cost]; };
+  const map = async () => (await s.get("a", "export")).forms.map((r) => [r.file, r.items, r.basis]);
+  const lacks = async () => (await s.get("a", "missing?model=m-1")).missing.map((m) => m.answers);
+  // Ten answers, to five items: what was wrong in the first run counts no more, and what is wrong in the second waits.
+  assert.deepEqual([await now(), await lacks()], [[5, 4, 0, 1, 100], [5]]);
+  assert.deepEqual(await map(), [["", 10, ""]], "what was imported stands until ten items are there");
+  assert.equal((await s.post("a", "done", { id: asked.id })).code, "not_finished");
+  assert.equal((await s.post("b", "done", { id: task.id })).code, "not_finished");
+  const { answers: toRead } = await s.get("b", `task?id=${task.id}`);
+  assert.deepEqual([toRead.length, toRead[0].item, toRead.filter((a) => a.run === "r1").length], [5, "4", 0]);
+  await s.post("b", "reading", { answer: toRead[0].id, verdict: "missed", why: "leaves the day out" });
+  assert.equal((await s.post("b", "done", { id: task.id })).state, "done", "an answer that no longer counts is waited for no more");
+  // One by another protocol displaces none, and nothing is lost.
+  await s.post("a", "protocol", { name: "brief", words: "Be brief." });
+  await say(0, "r3", ["grounding"], { protocol: "brief" });
+  assert.deepEqual([(await now())[0], (await s.get("a", "answers?test=fact&model=m-1&version=1")).answers.length], [5, 11]);
+  assert.equal((await s.get("a", `answer?id=${first[0]}`)).verdict, "misled");
+  // Set aside with ten answers to five items it is still missing.
+  await s.post("a", "done", { id: asked.id, set_aside: true, note: "for now" });
+  assert.deepEqual((await s.get("a", "missing?model=m-1")).missing.map((m) => [m.answers, m.set_aside]), [[5, "for now"]]);
+  const again = await s.post("a", "task", { kind: "ask", test: "fact", model: "m-1" });
+  await s.post("a", "claim", { id: again.id });
+  for (let i = 5; i < 10; i++) await say(i, "r2");
+  assert.equal((await s.post("a", "done", { id: again.id })).state, "done");
+  assert.deepEqual([(await now())[0], await lacks(), (await map()).find(([file, items]) => file === "store" && items === 10)?.[2]], [10, [], "counted"]);
+});
+
+test("a store that took each migration counts as a new one does", () => {
+  const old = openLocal(":memory:", at("../migrations/0004-ai-tests.sql")).db, fresh = openLocal(":memory:", at("../schema.sql")).db;
+  old.exec(readFileSync(at("../migrations/0005-ai-to-read.sql"), "utf8"));
+  const store = (db, run) => { for (const item of ["0", "1"]) db.prepare("INSERT INTO ai_answer VALUES (?, 'fact', 1, 'm-1', 'plain', ?, ?, '[]', 1, 1, 'x', 'a', 'now')").run(`${run}${item}`, item, run); };
+  for (const db of [old, fresh]) for (const run of ["r1", "r2"]) store(db, run);
+  const counted = (db) => db.prepare("SELECT n FROM ai_count").get().n;
+  assert.deepEqual([counted(old), counted(fresh)], [4, 2]);
+  old.exec(readFileSync(at("../migrations/0006-ai-items-once.sql"), "utf8"));
+  assert.equal(counted(old), 2);
+  assert.equal(old.prepare("SELECT COUNT(*) AS n FROM ai_answer").get().n, 4);
+  const made = (db) => db.prepare("SELECT type, name, sql FROM sqlite_schema WHERE name LIKE 'ai_%' AND type <> 'table' ORDER BY name").all().map((one) => ({ ...one, sql: one.sql.replace(/IF NOT EXISTS |--.*/g, "").replace(/\s+/g, " ") }));
+  assert.deepEqual(made(old), made(fresh));
+});
+
 test("the answers to a test are listed for whoever goes on from them, and no task is made", async () => {
   const s = await begun();
   await s.answer("a", 0);

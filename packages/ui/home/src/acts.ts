@@ -129,17 +129,6 @@ const PRESSED: readonly Row[] = [
     ),
   },
   {
-    // Of somebody not yet a member the last one's word answers their link, once, which Members shows (`ELSEWHERE`).
-    op: OPS.endorseAdministrator,
-    draw: (view, { subject: { kind, id } }) =>
-      kind === "invitee"
-        ? null
-        : act(OPS.endorseAdministrator, {
-            args: () => ({ candidate: { member: id } }),
-            ...toldOf(view, OPS.endorseAdministrator),
-          }),
-  },
-  {
     op: OPS.voteAdministratorRemoval,
     draw: (view, _, member) =>
       act(OPS.voteAdministratorRemoval, {
@@ -317,10 +306,20 @@ const onDocketOf = ({ basis }: Item): string | null => {
   return of === undefined ? null : page("docket", of);
 };
 
+/** Where what waits of AI accounts is met: the team's page for its administrators, a member's own for everybody else. */
+const onAi = ({ addressed }: Item): string => page(whoseAccount(addressed) === "team" ? "ai-providers" : "your-ai");
+/** Whose an account is that an item is of, as the steps of connecting it say it: by whom the item is addressed to. */
+const whoseAccount = (addressed: Item["addressed"]): string => {
+  const [first] = typeof addressed === "string" ? [] : addressed;
+  return first?.to === "administrators" ? "team" : first?.to === "owners" ? first.project : "mine";
+};
+
 /** The page where an act is taken that asks more than an item holds, by the op's name: a screen that stands, by the
  *  address its contract gives. An op in neither table is taken on the page of what the item is about, which the item
  *  leads to by its name once a screen opens it. */
 const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | null>> = {
+  accept_ai_warning: onAi,
+  answer_ai_exploring: onAi,
   ask_for_check: onQuestion(),
   ask_to_resolve: onIt("contradiction"),
   before_deletion: onIt("docket"),
@@ -331,6 +330,7 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   check_domain: at("team"),
   choose_profiles: at("places"),
   claim_domain: at("team"),
+  clear_ai_account_stop: onAi,
   close_project: onProject("project"),
   compare_captures: onDocument("document"),
   conclude_candidate: onIt("contradiction"),
@@ -343,7 +343,10 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   disclose_tie: at("ties"),
   docket_seen: onIt("imported-case"),
   end_sign_in: at("account"),
-  endorse_administrator: ({ subject }) => (subject.kind === "invitee" ? page("members") : null),
+  // Members tells first which links by an administrator were used on the member's account. Of somebody not yet a member it
+  // shows the link that the last one's word makes, once.
+  // canon:xr00fe — A later administrator needs the endorsement of every existing one
+  endorse_administrator: ({ subject }, on) => page("members", subject.kind === "invitee" ? null : on),
   export_log: at("team"),
   expunge_document: onDocument("document"),
   expunge_item: onIt("inbox"),
@@ -366,6 +369,8 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   read_prepared: onIt("publish"),
   read_register_import_again: at("registers"),
   read_standing: onIt("ask"),
+  reconnect_ai_account: ({ addressed }, on) =>
+    `${page("connect-ai", on)}/${encodeURIComponent(whoseAccount(addressed))}`,
   record_reevaluation: onQuestion("project"),
   reevaluate_determination: onIt("matter"),
   release_hold: onDocument("file"),
@@ -374,6 +379,7 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   respond_to_conflict: onIt("contradiction"),
   // A capture that waits for the member's login goes on where that is typed.
   retry_capture_request: ({ summary }) => (summary.code === "needs_login" ? page("add") : null),
+  save_own_ai: onIt("test-ai"),
   say_how_they_differ: onIt("contradiction"),
   say_one_is_wrong: onIt("contradiction"),
   search_registers: at("registers"),
@@ -498,7 +504,6 @@ const WORDED = [
   OPS.declineWatch,
   OPS.determineAuthority,
   OPS.dismissLead,
-  OPS.endorseAdministrator,
   OPS.forwardTask,
   OPS.joinProject,
   OPS.putTaskAside,
