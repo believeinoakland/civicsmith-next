@@ -229,12 +229,13 @@ export type RedactDetail =
   | "font_tells"
   /** What a page of a PDF paints is stored in a way not read here, so that what it shows, and hides, could not be told. */
   | "page_unread"
-  /** A picture that reaches into the area is coded in a way that cannot be rewritten here. */
+  /** A picture that reaches into the area is coded in a way that cannot be rewritten here; or a workbook keeps a picture
+   *  of a cell that was removed, or whose formula reads one. */
   | "picture_unread"
   /** A drawing in the area is made in a way whose parts cannot be told apart (a pattern, a mask or a mesh). */
   | "drawing_unread"
   /** The file holds a part whose content cannot be judged here: an embedded object, a control, a pivot table's own copy
-   *  of its data; in a text, JSON, XML or a delimited file, a file written in its characters, or an address of its own
+   *  of its data, the fields of a value that a removed cell shows only in part; in a text, JSON, XML or a delimited file, a file written in its characters, or an address of its own
    *  (`data:`) that holds no text. */
   | "part_unread"
   /** The copy read back differs from the original where nothing was to change, or does not read back whole. */

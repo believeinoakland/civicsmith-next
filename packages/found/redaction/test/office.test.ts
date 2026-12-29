@@ -695,6 +695,8 @@ test("a formula that reads a covered cell, or can't be told not to, keeps nothin
     ["COUNTA(Payments!A1:INDEX(Payments!C:C,3))", false],
     ["LEN(Payments:Other!A2)", false],
     ["LEN(nobody)", false],
+    ["LOOKUPBYSOMEBODY(1)", false],
+    ["_xlfn.CONCAT(Payments!C2,1)", true],
     // A name that only looks like a cell; a formula that the file doesn't give; a look-up as long as what it looks in.
     ["LEN(ZIP1)", false],
     ["", false],
@@ -793,6 +795,65 @@ test("a formula that reads a covered cell, or can't be told not to, keeps nothin
     );
   assert.equal(refused(await redactFile(pivot("More.A1:More.A3"), [street])), "removal_unproven/part_unread/null");
   copied(await redactFile(pivot("More.A8:More.A9"), [street]));
+});
+
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+test("no other part of a workbook keeps what a covered cell said, or what a formula that reads it gave", async () => {
+  const street: Place = {
+    at: "extent",
+    extent: { kind: "sheet-cell", ref: "A2", sheet: "Payments", cell: "A2" },
+    chars: [0, 5],
+  };
+  const [sheet, book] = ["xl/worksheets/sheet1.xml", fixture("payments.xlsx")];
+  const refusal = async (parts: Parameters<typeof changed>[1]) =>
+    refused(await redactFile(changed(book, parts), [street]));
+  const vml = "xl/drawings/vmlDrawing1.vml";
+  const shows = (what: string, cell: string) => ({
+    [vml]: (s: string) => s.replace("</xml>", () => `<x:${what}>Payments!${cell}</x:${what}></xml>`),
+  });
+  const chart = textOf(unzip(book)["xl/charts/chart1.xml"]!);
+  // Parts of a kind that isn't known, and a sheet that the workbook doesn't name, stay behind; a chart is one by what it
+  // is, whatever it is called; and a scenario says no more what the cell would be.
+  const others = changed(book, {
+    "xl/namedSheetViews/namedSheetView1.xml": '<namedSheetViews><filter val="Mari"/></namedSheetViews>',
+    "xl/volatileDependencies.xml": "<volTypes><v>Mari</v></volTypes>",
+    "xl/worksheets/sheet9.xml":
+      '<worksheet><sheetData><row r="1"><c r="A1"><v>77777</v></c></row></sheetData></worksheet>',
+    "xl/drawn.xml": chart,
+    [sheet]: (s) =>
+      s.replace(
+        "</sheetData>",
+        '</sheetData><scenarios><scenario name="s"><inputCells r="A2" val="Mari"/><inputCells r="C3" val="Other"/></scenario></scenarios>',
+      ),
+  });
+  const now = unzip(copied(await redactFile(others, [street])).bytes);
+  assert.deepEqual(
+    Object.keys(now).filter((name) => /namedSheet|volatile|sheet9/.test(name)),
+    [],
+  );
+  assert.doesNotMatch(textOf(now["xl/drawn.xml"]!), /Maria|Marsh/);
+  assert.match(textOf(now[sheet]!), /r="A2" val=""\/><inputCells r="C3" val="Other"/);
+  // A picture of the cell can't be told what it says, nor what a value of several fields keeps beside its words.
+  assert.equal(await refusal(shows("FmlaPict", "$A$1:$B$3")), "removal_unproven/picture_unread/null");
+  copied(await redactFile(changed(book, shows("FmlaPict", "$C$3")), [street]));
+  const rich = { [sheet]: (s: string) => s.replace('<c r="A2"', '<c vm="1" r="A2"') };
+  assert.equal(await refusal(rich), "removal_unproven/part_unread/null");
+
+  // An OpenDocument chart or list that names several ranges is drawn from each, one that isn't of plain cells too.
+  const [from, list] = ['"Payments.B1:Payments.B1"', "Payments.C2:Payments.C3 Payments.A:Payments.A"];
+  const open = changed(fixture("payments.ods"), {
+    "Object 1/content.xml": (s) =>
+      s.replaceAll(/(cell(?:-range)?-address)="[^"]*"/g, `$1=${from}`).replace(from, `"${list}"`),
+    "content.xml": (s) =>
+      s.replace(
+        /<office:forms([^>]*)\/>/,
+        (_, attrs) =>
+          `<office:forms${attrs}><form:listbox form:source-cell-range="${list}"><form:option form:label="Mari"/></form:listbox></office:forms>`,
+      ),
+  });
+  const parts = unzip(copied(await redactFile(open, [street])).bytes);
+  assert.doesNotMatch(textOf(parts["Object 1/content.xml"]!), /Maria|Marsh/);
+  assert.match(textOf(parts["content.xml"]!), /<form:option\/>/);
 });
 
 test("a number that stands in another sheet is still shown there, by its sheet", async () => {

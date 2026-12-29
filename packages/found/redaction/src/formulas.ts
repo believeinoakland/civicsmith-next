@@ -33,13 +33,36 @@ const [COLUMNS, ROWS] = [16_384, 1_048_576] as const;
 
 // ---- what one formula reads ----
 
-/** What reads other cells than it names, or can't be followed: a function that makes a reference of words or figures, or
- *  that says what a program knows of a cell; and one that is no workbook's own. */
-const UNFOLLOWED =
-  /^(?:INDIRECT|OFFSET|CELL|INFO|GETPIVOTDATA|ANCHORARRAY|CUBE\w*|EVALUATE|GET\.\w+|CALL|EXEC|PY|DDE|RTD|_xludf\..*)$/i;
+/** The functions known to read nothing but what a formula names. Any other, whether it makes a reference of words, asks
+ *  another program or is somebody's own, may read any cell. */
+const FOLLOWED = new Set(
+  // Words.
+  (
+    "CHAR CLEAN CODE CONCAT CONCATENATE DOLLAR EXACT FIND FIXED LEFT LEN LOWER MID NUMBERVALUE PROPER REPLACE REPT RIGHT " +
+    "SEARCH SUBSTITUTE T TEXT TEXTAFTER TEXTBEFORE TEXTJOIN TEXTSPLIT TRIM UNICHAR UNICODE UPPER VALUE " +
+    // Conditions.
+    "AND CHOOSE FALSE IF IFERROR IFNA IFS ISBLANK ISERR ISERROR ISEVEN ISLOGICAL ISNA ISNONTEXT ISNUMBER ISODD ISTEXT LET " +
+    "N NA NOT OR SWITCH TRUE TYPE XOR " +
+    // Look-ups and tables.
+    "ADDRESS CHOOSECOLS CHOOSEROWS COLUMN COLUMNS DROP FILTER HLOOKUP HSTACK HYPERLINK INDEX LOOKUP MATCH ROW ROWS " +
+    "SEQUENCE SORT SORTBY TAKE TOCOL TOROW TRANSPOSE UNIQUE VLOOKUP VSTACK XLOOKUP XMATCH " +
+    // Figures.
+    "ABS AGGREGATE AVERAGE AVERAGEA AVERAGEIF AVERAGEIFS CEILING CEILING.MATH CORREL COUNT COUNTA COUNTBLANK COUNTIF " +
+    "COUNTIFS EVEN EXP FLOOR FLOOR.MATH FORECAST FREQUENCY GCD GEOMEAN GROWTH INT INTERCEPT LARGE LCM LN LOG LOG10 MAX " +
+    "MAXA MAXIFS MEDIAN MIN MINA MINIFS MOD MODE MODE.SNGL MROUND ODD PERCENTILE PERCENTILE.EXC PERCENTILE.INC " +
+    "PERCENTRANK PI POWER PRODUCT QUARTILE QUARTILE.EXC QUARTILE.INC QUOTIENT RAND RANDBETWEEN RANK RANK.AVG RANK.EQ " +
+    "ROUND ROUNDDOWN ROUNDUP RSQ SIGN SLOPE SMALL SQRT STDEV STDEV.P STDEV.S STDEVP SUBTOTAL SUM SUMIF SUMIFS SUMPRODUCT " +
+    "SUMSQ TREND TRIMMEAN TRUNC VAR VAR.P VAR.S VARP " +
+    // Days.
+    "DATE DATEDIF DATEVALUE DAY DAYS DAYS360 EDATE EOMONTH HOUR ISOWEEKNUM MINUTE MONTH NETWORKDAYS NETWORKDAYS.INTL NOW " +
+    "SECOND TIME TIMEVALUE TODAY WEEKDAY WEEKNUM WORKDAY WORKDAY.INTL YEAR YEARFRAC " +
+    // Money.
+    "CUMIPMT CUMPRINC DB DDB EFFECT FV IPMT IRR MIRR NOMINAL NPER NPV PMT PPMT PV RATE SLN SYD XIRR XNPV"
+  ).split(" "),
+);
 /** Those that read as many cells as another range of theirs has, from the first of the one they name. */
 const RESIZING = /\b(?:SUMIF|AVERAGEIF|LOOKUP)\(/i;
-/** Functions that a workbook with macros can't have given another meaning. In one without, every function is known. */
+/** Those that a workbook with macros can't have given another meaning. */
 const PLAIN = /^(?:SUM|SUMIFS?|COUNT|COUNTA|COUNTIFS?|AVERAGE|MIN|MAX|IF|IFERROR|AND|OR|NOT|ROUND(?:UP|DOWN)?|ABS)$/i;
 
 const TEXT = /"(?:[^"]|"")*"/uy;
@@ -89,6 +112,15 @@ function widened(formula: string, named: readonly Area[] | null): readonly Area[
   }));
 }
 
+/** What of a workbook its references are read by. */
+type Named = Pick<WorkbookRead, "format" | "names"> & {
+  readonly sheets: readonly { readonly name: string }[];
+  readonly macros: { readonly parts: readonly string[] };
+};
+
+/** The references that an attribute of an OpenDocument sheet names one after another. */
+const ADDRESSES = /(?:'(?:[^']|'')*'|[^\s'])+/g;
+
 /** Tells what a workbook's formulas read. */
 export class References {
   private readonly isOds: boolean;
@@ -98,7 +130,7 @@ export class References {
   private readonly names = new Map<string, string | null>();
   private readonly named = new Map<string, readonly Area[] | null>();
 
-  constructor(book: WorkbookRead) {
+  constructor(book: Named) {
     this.isOds = book.format === "ods";
     this.hasMacros = book.macros.parts.length > 0;
     for (const { name } of book.sheets) this.sheets.set(name.toLowerCase(), name);
@@ -115,6 +147,21 @@ export class References {
     // One that the file leaves empty beside its result is not known.
     if (this.isOds ? !OPEN_FORMULA.test(formula) : formula.trim() === "") return null;
     return widened(formula, this.read(this.isOds ? formula.replace(OPEN_FORMULA, "") : formula, sheet, false));
+  }
+
+  /** Whether what is drawn from `reference`, a chart, a filter or a field, has a cell in `areas`, or can't be told. */
+  isDrawnFrom(reference: string, areas: readonly Area[]): boolean {
+    // A chart of an OpenDocument sheet that has figures of its own names them so.
+    const each = this.isOds
+      ? (reference.match(ADDRESSES) ?? [""])
+          .filter((one) => !one.startsWith("local-table."))
+          .map((one) => `of:=[${one}]`)
+      : [reference];
+    // A cell that is named without its sheet is of the sheet that a drawing lies on, which isn't told here.
+    return each.some(
+      (one) =>
+        this.in(one, "")?.some((a) => a.sheet === "" || areas.some((b) => a.sheet === b.sheet && meets(a, b))) ?? true,
+    );
   }
 
   // `fixed` holds a name's references to those that are the same for every cell.
@@ -172,8 +219,8 @@ export class References {
     const key = [this.nameKey(word, sheet), this.nameKey(word, null)].find((one) => this.names.has(one));
     if (key !== undefined) return this.nameOf(key, sheet);
     if (!isCalled) return /^(?:TRUE|FALSE|_xlpm\..*)$/i.test(word) ? [] : null;
-    const called = word.replace(/^(?:_xlfn\.|_xlws\.)+/i, "");
-    return UNFOLLOWED.test(called) || (this.hasMacros && !PLAIN.test(called)) ? null : [];
+    const called = word.replace(/^(?:(?:_xlfn\.|_xlws\.)+|COM\.MICROSOFT\.)/i, "").toUpperCase();
+    return FOLLOWED.has(called) && (!this.hasMacros || PLAIN.test(called)) ? [] : null;
   }
 
   private nameOf(key: string, sheet: string): readonly Area[] | null {

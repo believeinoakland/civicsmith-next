@@ -23,6 +23,7 @@ import {
   readSheetsOf,
   removeCells,
   sheetsOf,
+  strayParts,
   tellingOf,
 } from "./cells.ts";
 import { keyOf, lettersOf, type Reached } from "./formulas.ts";
@@ -827,7 +828,7 @@ async function copyOf(
     }),
   );
   const pictured = await drawings?.blacken(marked, standIns, hashed);
-  const [black, strays] = [new Set(pictured?.black), pictured?.strays ?? new Set<string>()];
+  const [black, strays] = [new Set(pictured?.black), new Set(pictured?.strays)];
 
   // What no place names goes with what stands beside it.
   room.take(words.length);
@@ -838,6 +839,7 @@ async function copyOf(
 
   let kept: Cuts = new Map();
   if (cells.length) {
+    for (const name of await strayParts(format, parts)) strays.add(name);
     const sheets = await sheetsOf(format, parts);
     const { gone, cuts } = await cellsWithin(bytes, cells);
     for (const p of gone) for (const text of p.texts) passages.add(p.place, text);
