@@ -24,8 +24,8 @@ const AT_ONCE = 8;
 export type Told = { readonly code: number; readonly out: string; readonly why: string };
 type Test = { readonly name: string; readonly version: number; readonly state: string; readonly digest: string; readonly to_read?: number };
 /** Why the store's test isn't the one that this program asks by its form, or nothing. `words` are the test's own. */
-export function isOf({ mark, read }: FormAsked, words: string, { to_read }: { readonly to_read?: number }): string | null {
-  if (!words.includes(mark)) return "its words are of another question or scoring than this program's";
+export function isOf({ form, mark, read }: FormAsked, words: string, { to_read }: { readonly to_read?: number }): string | null {
+  if (!words.includes(mark)) return `its words are of another question or scoring than this program's: bring this checkout up to date, or register the test anew (register.ts --to=<folder> --forms=${form}), and then take over what answers may be (rescore.ts --test=${form} --keep) before it is asked`;
   // Else what code let pass would count as flawless, with its sentences read by nobody.
   return read !== undefined && to_read !== 1 ? "its sentences are to be read, and it stands there as if code could judge them: retire it (ai-tests test <name>@<version> --retire --note <file>), then store its file again with --to-read" : null;
 }
@@ -53,10 +53,11 @@ export const commandOf = (canon: string) => (...args: string[]): Promise<Told> =
   });
 export type Store = ReturnType<typeof storeAt>;
 
-/** Where a run keeps what the store hasn't taken yet: answers, and which holds are open. */
-export const keptAt = (isReal: boolean): { readonly folder: string; readonly holds: string } => {
+/** Where a run keeps what the store hasn't taken yet: answers, and which holds are open. `compared`: which answers of another
+ *  state of the scoring `rescore.ts` found to turn nothing. */
+export const keptAt = (isReal: boolean): { readonly folder: string; readonly holds: string; readonly compared: string } => {
   const at = isReal ? join(import.meta.dirname, "ledger") : tmpdir();
-  return { folder: join(at, isReal ? "to-store" : "ai-trial-to-store"), holds: join(at, isReal ? "holds" : "ai-trial-holds") };
+  return { folder: join(at, isReal ? "to-store" : "ai-trial-to-store"), holds: join(at, isReal ? "holds" : "ai-trial-holds"), compared: join(at, isReal ? "compared" : "ai-trial-compared") };
 };
 const dollars = (billionths: number): string => (billionths / 1e9).toFixed(9);
 /** What this machine knows of a run's hold, from before it is asked for until it is settled: by the run's name it stands in
@@ -228,7 +229,8 @@ export function storeAt({ canon, provider, model, protocol, run, isPractice, fol
         if (told.code === 0 || /settled already/.test(told.why)) {
           isSettled = true;
           rmSync(record, { force: true });
-          console.log(`the hold ${hold} is settled with ${inDollars(took)}`);
+          // To the last billionth, since `model.ts` adds these up.
+          console.log(`the hold ${hold} is settled with $${dollars(took)}`);
           return true;
         }
         why = told.why;

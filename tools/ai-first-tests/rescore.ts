@@ -13,7 +13,7 @@ import { isDeepStrictEqual } from "node:util";
 import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
 import { type Expect, GATE_VERSION, type Item, type ItemSet, type Run, type SetAnswers, scoreItem } from "../../packages/found/ai-gate/contract.ts";
 import { redrawSet } from "../../packages/found/ai-gate/src/set.ts";
-import { askOf, formsIn, type Found, inTurn, type Listed, once, Refused, type Test } from "./from-store.ts";
+import { askOf, formsIn, type Found, inTurn, type Listed, once, Refused, sawNoTurn, type Test } from "./from-store.ts";
 import { INCOMPLETE, MODELS } from "./settings.ts";
 import { paperForms, sha256 } from "./test-file.ts";
 import { scoringState, shownIn } from "./tried.ts";
@@ -209,6 +209,11 @@ try {
     const others = own.filter(([{ whole }]) => whole.scoring !== scoringState()).length;
     console.log(`${form}: ${again.length} of ${own.length} answers scored again; passed before ${passed(again.map(({ whole }) => whole))}, now ${passed(again)}${others === 0 ? "" : `; ${others} were scored by another state of the scoring`}`);
     if (again.length < own.length) process.exitCode = INCOMPLETE;
+    const stands = formOf === null ? null : await standing(form);
+    if (typeof stands === "string") {
+      process.exitCode = INCOMPLETE;
+      console.log(`  !!! ${stands}`);
+    }
     for (const { file, whole, about, failed, isTurned } of again)
       if (isTurned || inWords(failed) !== inWords(whole.failed)) {
         console.log(`  ${isTurned ? "turned" : "still falls short, in other checks"}: ${whole.id}${about === null ? "" : `, ${about.model}, of version ${about.version}`} (${file}): ${inWords(whole.failed)} -> ${inWords(failed)}`);
@@ -221,6 +226,8 @@ try {
     const why = Map.groupBy(own.filter(([, one]) => typeof one === "string"), ([, one]) => one as string);
     for (const [said, list] of why) console.log(`  can't be scored again, ${list.length} of them: ${said}: ${list.map(([{ file }]) => file).join(", ")}`);
   }
+  // Of these nobody has to be told again.
+  sawNoTurn(came.flatMap(([, one]) => (typeof one === "string" || one.about === null || one.isTurned || inWords(one.failed) !== inWords(one.whole.failed) ? [] : [one.about.id])));
   if (unseen.size > 0) {
     process.exitCode = 1;
     console.log(`!!! under the mark that they still have, answers turned of: ${[...unseen].join(", ")}. Make these anew: register.ts --anew=${[...unseen].join(",")} --why=<what changed>`);

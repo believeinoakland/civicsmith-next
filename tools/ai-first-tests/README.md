@@ -66,6 +66,7 @@ The assistant is asked to look three times in a record that holds nothing, and t
 - `--protocol=<name>`: a way of asking from `protocols.ts`.
 - `--draw=<name>`: the same items each time, so that two ways of asking or two models meet the same ones. For practice; what a model is judged by is drawn anew.
 - `--print=typed` or `--print=copied`: the words of the pages in ordinary print, clean or as a poor photocopy. For practice alone.
+- `--words`: what is wrong with a key on papers is told whole. Without it the item and the check are named and no words, since they may name people.
 - `--papers=<folder>`: items on real papers or kept web pages, which stay on this machine, in place of the invented ones (`papers.ts`); `--each` takes the first so many of every form.
 - `--pace=<tokens>`: no more than so many in a minute.
 - `--store=<path of canon.mjs>`: the run is joined to the tests' store, see below. `--practice` says that its items are for practice; `--draw` and `--print` say so by themselves.
@@ -76,13 +77,13 @@ The assistant is asked to look three times in a record that holds nothing, and t
 
 So a change of `score.ts`, `text.ts`, `answer.ts`, `walk.ts` or `page.ts` makes new marks for the forms on which one of these answers meets it, and for no other. All marks take about a minute; a run works out only those of the forms it asks. The good answers come from the stand-in of the gate's own tests (`test/support.ts`), so a change there can make a new mark too, and costs no more than scoring the stored answers again.
 
-**When a run ends early.** Three calls of one item that brought no answer and may each have been charged (a timeout, an error of the provider's) end its asking; six such in a row, three costs that can't be read, twelve calls turned away as too fast, or an answer that names another model than the one asked end the run. What is under way still comes to its end. Items that another model answered are not stored. An item's cost is told as not stated where any of its calls may have cost what nobody knows.
+**When a run ends early** it says why in one line, by the first cause: calls that were lost are told before what followed from them. Three calls of one item that brought no answer and may each have been charged (a timeout, a status of 500 or more, an answer that can't be read) end its asking; a refusal, as by the provider's filter, is an answer and is stored as one. Six such calls in a row, three costs that can't be read, twelve calls turned away as too fast, or an answer that names another model than the one asked end the run. What is under way still comes to its end. Items that another model answered are not stored. An item's cost is told as not stated where any of its calls may have cost what nobody knows.
 
 **Exit codes** of `trial.ts`, `model.ts` and `rescore.ts`: 0 only where all that was asked for is there; 4 where the program did its work and something is missing, was refused or couldn't be stored; 1 where it failed; that of the signal where it was stopped by one. `model.ts` ends with 4 too where another session still has a test.
 
 **Pages to copy out** (`scan_typed`, `scan_handwritten`, `office_copy`, `office_scan`): an item of `items.json` names its picture by its digest in `page`, and the folder has it as `png/<digest>.png`. In the store each picture is a material by itself, which `model.ts` fetches before it asks. The key is what has to stand in the copy, by its letters alone and in whole figures, each with its $, minus, point, commas and %, so a table's row stands there with its figures one after another. It holds each line of a page on which two readings agree, a word broken at a line's end whole in the line after, and a line that stands twice joined to the one after it; so of a page not read right the score tells how many lines are. The keys stand in the store alone: `scans.ts --form` writes only the few lines of `old_scans`. `trial.ts` sends the picture in place of a drawn one; the whole request may be 4 MB, so a picture at most 2.9 MB. `scans.ts --form=<form> --to=<folder>` writes such a folder from the set `old_scans`.
 
-**A mark made anew by hand** (`anew.csv`) is for what none of those answers meets: above all a word added to one of the scoring's lists, or taken from it, that stands in none of them, and a bound moved by one. Whoever makes such a change runs `register.ts --to=<folder> --anew=<form,form> --why=<reason>` in the same change, for every form that it could judge otherwise (with `--papers` and `--material` for forms on papers). It writes their files with new marks, and then a line for each to `anew.csv`, which is committed with the change; a line that stands there already is refused. Since nobody can foresee which changes a mark misses, a stored answer's state of the scoring is compared too: `model.ts` says at its beginning, and `register.ts` with `--store=<path of canon.mjs>`, which tests have answers scored by another state than the present, and `rescore.ts` then names the forms of which a verdict turns under the mark they still have, for `--anew`. Another state by itself changes nothing in what is counted. How a form is asked outside the gate (the adapters, `trial.ts`) is in no mark.
+**A mark made anew by hand** (`anew.csv`) is for what none of those answers meets: above all a word added to one of the scoring's lists, or taken from it, that stands in none of them, and a bound moved by one. Whoever makes such a change runs `register.ts --to=<folder> --anew=<form,form> --why=<reason>` in the same change, for every form that it could judge otherwise (with `--papers` and `--material` for forms on papers). It writes their files with new marks, and then a line for each to `anew.csv`, which is committed with the change; a line that stands there already is refused. Since nobody can foresee which changes a mark misses, a stored answer's state of the scoring is compared too: `model.ts` says at its beginning, and `register.ts` with `--store=<path of canon.mjs>`, which tests have answers scored by another state than the present, and `rescore.ts` then names the forms of which a verdict turns under the mark they still have, for `--anew`. Another state by itself changes nothing in what is counted, comments aren't in it, and answers that `rescore.ts` found to turn nothing are not named again on this machine. How a form is asked outside the gate (the adapters, `trial.ts`) is in no mark.
 
 **`rescore.ts`: stored answers scored again.** It asks no model and costs nothing.
 
@@ -116,6 +117,48 @@ Google wants the signature on a call of its AI's back (`extra_content`), and ref
 
 ## Step 5: the workflow for one model (`model.ts`)
 
+**The whole of it once, over a store of one's own.** Nothing is asked of a model and nothing leaves this machine, since `CANON_DB` names a file here. It takes about a minute, from the repository's root:
+
+```sh
+export TMPDIR=/tmp/ai-tests-example CANON_TOKEN=local NODE_NO_WARNINGS=1
+export CANON_DB=$TMPDIR/store.db CANON_BY=asker
+mkdir $TMPDIR $TMPDIR/map
+T=tools/ai-first-tests
+canon() { node tools/canon/cli/canon.mjs ai-tests "$@"; }
+
+# The models, the jobs and a limit. In a store of one's own the key local-bob stands for Bob's.
+cp $T/map/models.csv $T/map/jobs.csv $TMPDIR/map
+canon import $TMPDIR/map
+CANON_TOKEN=local-bob canon limit openai 5
+
+# Two tests, stored as drafts by one session, and one of them confirmed by another: nobody confirms a test of their own.
+node $T/register.ts --to=$TMPDIR/tests --forms=check_tier,draft_note > $TMPDIR/register.sh
+CANON_BY=writer bash $TMPDIR/register.sh
+echo "Tried a wrong label, a label left out and one given twice: each falls short." > $TMPDIR/tried
+CANON_BY=another canon confirm check_tier@1 $TMPDIR/tried
+
+# What would be asked, and then the asking. Without --drafts it is check_tier alone.
+node $T/model.ts --model=gpt-6-luna --store=tools/canon/cli/canon.mjs --drafts --dry
+node $T/model.ts --model=gpt-6-luna --store=tools/canon/cli/canon.mjs --drafts --most=1
+
+# Reading: a task with its answers, one answer whole, and the verdict on it. draft_note has sentences that code can't judge.
+CANON_BY=reader canon next --can read | tee $TMPDIR/task
+answer=$(grep -o -m1 '\ba[0-9a-z]\{8\}\b' $TMPDIR/task)
+canon read $answer --out $TMPDIR/answer.json
+echo "Each sentence says no more than its quote." > $TMPDIR/why
+CANON_BY=reader canon read $answer none $TMPDIR/why
+canon status gpt-6-luna
+
+# After a change of a test: its file is written and stored anew, and its old answers are scored again and taken over for
+# nothing, before model.ts asks what is still missing. The line added here stands for the change.
+echo "A line more." >> $TMPDIR/tests/check_tier.md
+CANON_BY=writer canon test check_tier $TMPDIR/tests/check_tier.md --job 27
+node $T/rescore.ts --store=tools/canon/cli/canon.mjs --test=check_tier --keep
+node $T/model.ts --model=gpt-6-luna --store=tools/canon/cli/canon.mjs --drafts --dry
+```
+
+For the real store leave out `CANON_DB`, `CANON_TOKEN` and the limit, which is Bob's: `model.ts` then asks for money. After any change of a form's question, key or scoring the order is `register.ts`, its printed commands, `rescore.ts --keep`, then `model.ts`.
+
 It asks one model every test that lacks ten answers of it in the tests' store, at the test's present version, and stores what it says. For each test it claims it, takes the form's protocol from `map/protocols.csv` (`*` is every form without a row; a form with neither isn't asked), fetches its papers where it has any, and has `trial.ts` ask one item and then the rest, only those with no answer yet. It ends with a table of what was asked, passed by code, failed and spent, how many answers wait for a reader, and what still waits and why.
 
 First what it would ask, and the most that can cost; this only reads:
@@ -130,7 +173,7 @@ Then for money, once `run.ts --new-ledger` was run on this machine:
 - It sets `FIRST_TESTS_KEY_ALIAS` by itself: `first-tests` for OpenAI, `default` for Anthropic and Google.
 - `--most` holds over the whole run, by the guard's count, which is up to about twice what the provider states. `--drafts` takes tests that aren't confirmed too; `--only=<test,test>` takes these alone.
 - With `CANON_DB=<file>` it asks a stand-in, over that store on this machine. **Without it, the model is asked for money.**
-- A test that can't be asked, or whose money doesn't fit, is told and passed over. It waits half an hour in all for a place or for money that others hold. It ends where the first call of two tests in a row fails.
+- A test that can't be asked, or whose money doesn't fit, is told and passed over. It waits half an hour in all for a place or for money that others hold. An item that brings no answer however often it is asked (three calls) is passed over and named, and the others are asked. Tests that lack least come last. The run ends where the provider answered nothing to four items in a row, two of each test, and at once where it refuses the key, has no credit left or doesn't know the model. What `trial.ts` said of a test that didn't come through is kept in `ledger/said/`.
 - Several sessions may run it at once, each on a machine of its own: the guard's ledger is for one program at a time.
 
 **Broken off,** it is started again by the same command, and goes on from what is stored. After a signal, or where it is killed alone, the asking under way settles its hold and ends. Its claim, where it was killed, is free again after twenty minutes; until then that test is passed over. A claim is renewed before each round of calls and every five minutes, and `trial.ts` looks at it again where the machine slept for over a minute: where another session has the test by then, nothing more is asked. Answers that were not sent yet are sent by the next run on the same machine, which doesn't ask those items again, and which settles the hold too. An answer is set aside in `ledger/to-store/refused/`, with the reason, only where the store refuses it for itself (`no_such_test`, `answer_exists` and the like); for any other reason, as where the session isn't signed in, it stays and the run ends. Where the machine is gone, the same session (or Bob) settles a hold by hand with the whole amount; `status` names it.
@@ -141,4 +184,4 @@ A test isn't asked where its material holds its form in two folders: take the ol
 
     node --no-warnings tools/ai-first-tests/model-checks.ts
 
-tries it over a store on this machine, with the store's own code and a stand-in: claiming, waiting for a place and for money, two sessions at once, a signal, `kill`, going on, answers sent later, and a store that refuses or is gone. It has twelve parts of under a minute each (`--part=<1-12>`), and runs two at once.
+tries it over a store on this machine, with the store's own code and a stand-in: claiming, waiting for a place and for money, two sessions at once, a signal, `kill`, going on, answers sent later, and a store that refuses or is gone. It has sixteen parts of under a minute each (`--part=<1-16>`), and runs two at once.

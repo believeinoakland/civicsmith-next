@@ -97,6 +97,8 @@ export const FULL_TRIAL = 2 * DOLLAR;
 export const TRIAL_WRITES = 16_384;
 /** The tokens a picture is weighed at, as `fleet/ai-tester` weighs it. */
 export const PICTURE = 30_000;
+/** So many calls of one item that may have been charged and brought no answer are enough. */
+export const VAIN_OF_ITEM = 3;
 /** The longest a real call may take. */
 export const CALL_MS = 2 * 60_000;
 

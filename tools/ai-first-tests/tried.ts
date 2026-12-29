@@ -7,14 +7,14 @@ import { type Expect, type Item, nextTurn, type Reply, type Run, scoreItem } fro
 import { ask } from "../../packages/found/ai-gate/test/support.ts";
 import { forStandIn, framedShortly } from "./papers.ts";
 
-/** The state of the scoring: the digest of `score.ts` of the gate and of all that it imports. An answer keeps the one that it
+/** The state of the scoring: the digest of `score.ts` of the gate and of all that it imports, without the lines of comments. An answer keeps the one that it
  *  was scored by, since a change may turn a verdict that none of the answers below meets. */
 export function scoringState(): string {
   const files = new Map<string, string>();
   const add = (url: URL): void => {
     // What the contract gives out is types here, and all else of the gate, its items among them.
     if (files.has(url.pathname) || url.pathname.endsWith("/contract.ts")) return;
-    const source = readFileSync(url, "utf8");
+    const source = readFileSync(url, "utf8").replaceAll(/^\s*\/\*[^]*?\*\/[ \t]*$|^\s*\/\/.*$/gm, "").replaceAll(/\n\s*\n/g, "\n");
     files.set(url.pathname, source);
     for (const [, path = ""] of source.matchAll(/^(?:import|export|\}) .*?from "(\.[^"]+)";$/gm)) add(new URL(path, url));
   };

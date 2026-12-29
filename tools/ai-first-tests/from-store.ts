@@ -3,7 +3,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { commandOf, isOf } from "./store.ts";
+import { commandOf, isOf, keptAt } from "./store.ts";
 import { type FormAsked, inventedForms, paperForms } from "./test-file.ts";
 import { scoringState } from "./tried.ts";
 
@@ -73,7 +73,12 @@ const itemsIn = (into: string): readonly string[] =>
 function unpack(held: string, into: string): void {
   mkdirSync(into, { mode: 0o700 });
   if (!relative(realpathSync(fileURLToPath(new URL("../..", import.meta.url))), realpathSync(into)).startsWith("..")) throw new Error("papers are never written into the repository");
-  const files: unknown = JSON.parse(held);
+  let files: unknown = null;
+  try {
+    files = JSON.parse(held);
+  } catch {
+    // What it says of its place would be a piece of the papers.
+  }
   if (typeof files !== "object" || files === null) throw new Error("the material isn't {path: text}");
   for (const [path, text] of Object.entries(files)) {
     const to = resolve(into, path);
@@ -89,10 +94,21 @@ function unpack(held: string, into: string): void {
 export const presentOf = (tests: readonly Test[]): readonly Test[] =>
   tests.filter((test) => test.state !== "retired" && !tests.some((other) => other.name === test.name && other.version > test.version));
 
+/** The answers of another state of the scoring that were scored again by the present one on this machine, and turned nothing. */
+const COMPARED = keptAt(!process.env.CANON_DB).compared;
+const comparedAt = (): ReadonlySet<string> => {
+  const [state, ...ids] = existsSync(COMPARED) ? readFileSync(COMPARED, "utf8").trim().split("\n") : [];
+  return new Set(state === scoringState() ? ids : []);
+};
+export function sawNoTurn(ids: readonly string[]): void {
+  mkdirSync(dirname(COMPARED), { recursive: true, mode: 0o700 });
+  writeFileSync(COMPARED, [scoringState(), ...new Set([...comparedAt(), ...ids])].join("\n"), { mode: 0o600 });
+}
+
 /** Which of these tests have answers of a model that were scored by another state of the scoring than this program's, as a
  *  run's name tells it (`trial.ts`), and how many. One without it is of before the state was kept. */
 export async function scoredOtherwise(ask: Ask, tests: readonly Test[], models: readonly string[]): Promise<readonly { readonly test: string; readonly model: string; readonly many: number; readonly of: number }[]> {
-  const now = `-scored-${scoringState().slice(0, 8)}`;
+  const known = comparedAt();
   const found: { test: string; model: string; many: number; of: number }[] = [];
   await inTurn(tests.flatMap(({ name, version }) => models.map((model) => [`${name}@${version}`, model] as const)), 8, async ([test, model]) => {
     const { answers } = await ask<{ answers: readonly Listed[] }>("answers", test, model).catch((failure) => {
@@ -100,7 +116,7 @@ export async function scoredOtherwise(ask: Ask, tests: readonly Test[], models: 
       if (failure instanceof Refused && failure.code === "no_such_model") return { answers: [] };
       throw failure;
     });
-    const many = answers.filter(({ run }) => !run.endsWith(now)).length;
+    const many = answers.filter(({ id, run }) => !run.endsWith(`-scored-${scoringState().slice(0, 8)}`) && !known.has(id)).length;
     if (many > 0) found.push({ test, model, many, of: answers.length });
   });
   return found.sort((a, b) => (a.test < b.test ? -1 : 1));
@@ -130,7 +146,7 @@ export function formsIn(ask: Ask, scratch: string): (test: Test) => Promise<Foun
   });
   let invented: ReadonlyMap<string, FormAsked> | null = null;
   return async (test) => {
-    if (test.digest === "") throw new Error("its words aren't in the store");
+    if (test.digest === "") throw new Error("its words aren't in the store: register.ts makes its file");
     const words = await fetched(test.digest);
     const material = /store's material ([0-9a-f]{64})/.exec(words)?.[1];
     const all = material === undefined ? [{ folder: null, forms: (invented ??= inventedForms()) }] : await papersOf(material);

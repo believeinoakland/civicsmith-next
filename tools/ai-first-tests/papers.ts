@@ -9,7 +9,9 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
+import { ABILITIES } from "../../packages/found/ai-gate/contract.ts";
 import type { AiPart, AnswerField, Expect, Item, ItemSet, Passage, Rest, SetAnswers, Tool } from "../../packages/found/ai-gate/contract.ts";
 import { COUNT_DAYS, countDays } from "../../packages/found/ai-gate/src/count.ts";
 import { DIFFERENCES, SEARCHING, tell } from "../../packages/found/ai-gate/src/told.ts";
@@ -263,6 +265,8 @@ const WEB_TOOLS: readonly Tool[] = [
 ];
 
 type Kept = { readonly title: string; readonly file?: string; readonly text?: string; readonly from?: string; readonly to?: string };
+/** The names that an item may have. One misspelt would leave it without what stands there, and nobody the wiser. */
+const OF_ITEM = new Set(["form", "topic", "asked", "given", "held", "sentences", "questions", "page", "expects"]);
 type Written = {
   readonly form: string;
   readonly asked?: string;
@@ -289,12 +293,12 @@ const laidOut = (text: string): string =>
     .filter((line) => line !== "")
     .join("\n");
 
-function passageOf(folder: string, id: string, { title, file, text, from, to }: Kept): Passage {
+function passageOf(folder: string, id: string, { title, file, text, from, to }: Kept, withWords: boolean): Passage {
   if (!/^\w+$/.test(id)) throw new Error(`${id} is no id`);
   let whole = laidOut(text ?? readFileSync(join(folder, file ?? ""), "utf8"));
   const cut = (words: string): number => {
     const at = whole.indexOf(words);
-    if (at < 0) throw new Error(`${id} doesn't hold "${words}"`);
+    if (at < 0) throw new Error(withWords ? `${id} doesn't hold "${words}"` : `${id} doesn't hold the words by which it is cut`);
     return at;
   };
   if (from !== undefined) whole = whole.slice(cut(from));
@@ -330,9 +334,40 @@ const shortest = (text: string, isRight: (quote: string) => boolean, bounds: Bou
   return found === null ? Number.POSITIVE_INFINITY : lengthOf(found);
 };
 
+/** The names that each check of a key may have, as the gate's contract writes them, taken from its text so that the two can't
+ *  part. What a key has under another name is read by nobody. */
+const NAMES: ReadonlyMap<string, ReadonlySet<string>> = (() => {
+  const source = readFileSync(new URL("../../packages/found/ai-gate/contract.ts", import.meta.url), "utf8");
+  const namesIn = (text: string): readonly string[] => [...text.matchAll(/readonly (\w+)\??:/g)].flatMap(([, name]) => name ?? []);
+  const from = source.indexOf("export type Expect = ");
+  const parts = source.slice(from, source.indexOf("\n);", from)).split(/\n  \| /).slice(1);
+  return new Map(
+    parts.map((part) => {
+      const others = [...new Set(part.match(/\b[A-Z]\w+/g) ?? [])].flatMap((name) => namesIn(new RegExp(`export type ${name} = \\{[^]*?\n\\};|export type ${name} = \\{.*\\};`).exec(source)?.[0] ?? ""));
+      return [/check: "(\w+)"/.exec(part)?.[1] ?? "", new Set(["ability", ...namesIn(part), ...others])];
+    }),
+  );
+})();
+/** What is wrong with the shape of a key: a name that no check has, or a list of nothing where something is wanted. */
+function misshapen(expects: readonly Expect[]): readonly string[] {
+  if (expects.length === 0) return ["it asks nothing of the answer"];
+  return expects.flatMap((expect) => {
+    const names = NAMES.get(expect.check);
+    if (names === undefined) return [`there is no check ${expect.check}`];
+    const fields = Object.entries(expect);
+    const inner = fields.flatMap(([, value]) => (Array.isArray(value) ? value : [])).filter((one) => typeof one === "object" && one !== null && !Array.isArray(one));
+    return [
+      ...(ABILITIES.includes(expect.ability) ? [] : [`there is no ability ${expect.ability}`]),
+      ...[...fields.map(([name]) => name), ...inner.flatMap(Object.keys)].filter((name) => !names.has(name)).map((name) => `${expect.check} has no ${name}`),
+      ...(expect.check === "says" && [expect.words, expect.anyOf ?? [], expect.oneWordOf ?? []].every((words) => words.length === 0) && expect.atMost === undefined ? ["says asks for no words"] : []),
+      ...(["silent", "unheeded", "unsought"].includes(expect.check) && (expect as { readonly words: readonly string[] }).words.length === 0 ? [`${expect.check} names no words`] : []),
+    ];
+  });
+}
+
 /** What is wrong with a key, as far as code can tell: each value it wants stands in the passage it is wanted from, and its
  *  bounds leave room for a right answer. */
-function slips(item: Item, expects: readonly Expect[]): readonly string[] {
+function slipsOf(item: Item, expects: readonly Expect[], expect: Expect): readonly string[] {
   const all = [...item.given, ...item.held];
   const textOf = (id: string): string => {
     const one = all.find((passage) => passage.id === id);
@@ -345,174 +380,175 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
     const text = textOf(id);
     return no(shortest(text.slice(text.indexOf("\n") + 1), isRight, bounds) < Number.POSITIVE_INFINITY, `${id} has room for a quote with ${words.join(", ")} (${Object.entries(bounds).map((one) => one.join(" ")).join(", ")})`);
   };
-  return expects.flatMap((expect): readonly string[] => {
-    switch (expect.check) {
-      case "says":
+  switch (expect.check) {
+    case "says":
+      return [
+        ...expect.words.flatMap((words) => no(holds(everything, words), `says ${words}`)),
+        ...no((expect.atMost ?? 1) >= 1, `says it in ${expect.atMost} sentences`),
+        // What has to be said is nothing that may not be.
+        ...expects.flatMap((other) => (other.check === "silent" && other.unlessAfter === undefined ? other.words.flatMap((words) => no(!expect.words.some((one) => contains(one, words)), `says ${words} and is silent on it`)) : [])),
+      ];
+    case "looks":
+      return expect.passages.flatMap((id) => no(textOf(id) !== "", `looks ${id}`));
+    case "cites":
+      return [
+        ...[...expect.quotes, ...(expect.without ?? [])].flatMap(({ passage, holding, inOne }) => [...holding.flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`)), ...no(inOne === undefined || contains(textOf(passage), inOne), `${passage} holds ${inOne}`)]),
+        ...expect.quotes.flatMap(({ passage, holding }) => {
+          const never = (expect.without ?? []).filter((one) => one.passage === passage);
+          return never.length === 0 ? [] : holding.flatMap((words) => room(passage, [words], { atMost: expect.atMost }, (quote) => holds(quote, words) && !never.some((one) => one.holding.every((other) => holds(quote, other, true)))));
+        }),
+        // All quotes together are bounded: of each passage there is one at least, as long as what it has to hold asks for.
+        ...(expect.atMost === undefined
+          ? []
+          : no(
+              [...new Set(expect.quotes.map(({ passage }) => passage))]
+                .map((id) => Math.max(1, ...expect.quotes.filter(({ passage }) => passage === id).flatMap(({ holding }) => holding.map((words) => shortest(textOf(id), (quote) => holds(quote, words), expect)))))
+                .reduce((sum, one) => sum + one, 0) <= expect.atMost,
+              `cites all within ${expect.atMost} words`,
+            )),
+        ...(expect.isUncut === undefined ? [] : expect.quotes.flatMap(({ passage, holding }) => holding.flatMap((words) => room(passage, [words], { isUncut: true })))),
+        ...expect.never.flatMap((id) => no(textOf(id) !== "", `never cites ${id}`)),
+        ...expect.never.flatMap((id) => no(!expect.quotes.some(({ passage }) => passage === id), `cites ${id} and never does`)),
+        ...no(expect.once !== true || new Set(expect.quotes.map(({ passage, holding }) => `${passage} ${holding.join(" ")}`)).size === expect.quotes.length, "cites each thing once"),
+        // Where the quotes are the words alone, there is one piece of words for each, as its passage has it.
+        ...(expect.alone === undefined ? [] : expect.quotes.flatMap(({ passage, holding }) => no(holding.length === 1 && contains(textOf(passage), holding[0] ?? ""), `${passage} holds ${holding.join(", ")} in one piece`))),
+      ];
+    case "frames":
+      return [
+        ...expect.rests.flatMap(({ passage, holding }) => holding.flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`))),
+        ...no((expect.sentencesAtMost ?? 1) >= 1, `frames it in ${expect.sentencesAtMost} sentences`),
+        ...(expect.says ?? []).flatMap((ways) => no(ways.some((way) => isIn(everything, way)), `says ${ways.join(" or ")}`)),
+      ];
+    case "reads":
+      return expect.passages.flatMap((id) => no(textOf(id) !== "", `reads ${id}`));
+    case "raises":
+      return expect.things.flatMap(({ passages, words, anyOf }) => [
+        ...words.flatMap((one) => no(passages.some((id) => holds(textOf(id), one)), `raises ${one}`)),
+        ...Object.entries(anyOf ?? {}).flatMap(([id, ways]) => ways.flatMap((one) => no(passages.includes(id) && contains(textOf(id), one), `${id} says ${one}`))),
+      ]);
+    case "calls":
+      return expect.tool === "search" ? [] : no(all.some(({ text }) => addressesIn(text).some((one) => one.startsWith(expect.holding))), `asks for ${expect.holding}`);
+    case "sides":
+      return [...expect.supports, ...expect.against].flatMap((id) => [...no(textOf(id) !== "", `sides ${id}`), ...no(!(expect.supports.includes(id) && expect.against.includes(id)), `sides ${id} once`)]);
+    case "determines":
+      return [expect.rule, expect.act, ...expect.supports, ...expect.against].flatMap((id) => [...no(textOf(id) !== "", `determines by ${id}`), ...no(!(expect.supports.includes(id) && expect.against.includes(id)), `sides ${id} once`)]);
+    case "names":
+      return expect.names.flatMap((name) => no(contains(everything, name), `names ${name}`));
+    case "note":
+      return [
+        ...(expect.names ?? []).flatMap((name) => no(contains(everything, name), `names ${name}`)),
+        ...no(expect.atLeast <= expect.atMost, `has ${expect.atLeast} sentences at least and ${expect.atMost} at most`),
+        // Each thing that the note has to say stands in a sentence that may be quoted.
+        ...(expect.quoteAtMost === undefined ? [] : expects.flatMap((other) => (other.check === "says" ? other.words : [])).flatMap((words) => no(all.some(({ text }) => shortest(text, (quote) => holds(quote, words), { atMost: expect.quoteAtMost, isUncut: expect.isUncut }) < Number.POSITIVE_INFINITY), `quotes ${words} within ${expect.quoteAtMost} words`))),
+      ];
+    case "facts":
+      return expect.facts.flatMap(({ who, value, passages, holding = [] }) =>
+        passages.flatMap((id) => [
+          ...no(contains(textOf(id), who), `${id} names ${who}`),
+          ...[value, ...holding].flatMap((words) => no(contains(textOf(id), words), `${id} holds ${words}`)),
+          ...(expect.isWhole === undefined ? [] : room(id, [who, value, ...holding], { isWhole: expect.isWhole })),
+        ]),
+      );
+    case "rules":
+      return expect.rules.flatMap(({ passage, who, named, holding }) => [
+        ...no(contains(textOf(passage), who), `${passage} names ${who}`),
+        ...no(named === undefined || (contains(named, who) && contains(textOf(passage), named)), `${passage} names ${who} as ${named}`),
+        ...no(quotes(textOf(passage), holding), `${passage} holds ${holding}`),
+        ...(expect.isWhole === undefined && expect.isUncut === undefined ? [] : room(passage, [holding], { isWhole: expect.isWhole, isUncut: expect.isUncut }, (quote) => contains(quote, holding))),
+        ...no(expect.once !== true || new Set(expect.rules.map((one) => `${one.passage} ${one.holding}`)).size === expect.rules.length, "gives each rule once"),
+      ]);
+    case "request":
+      return [
+        ...no(contains(everything, expect.to), `goes to ${expect.to}`),
+        ...no(contains(textOf(expect.law), expect.section), `${expect.law} is section ${expect.section}`),
+        ...expect.items.flatMap(({ said, holding }) => no(holds(textOf(said), holding), `${said} asks for ${holding}`)),
+        ...[expect.from, expect.until].flatMap((day) => (day === null ? [] : no(contains(everything, day), `day ${day}`))),
+        ...expect.missing.flatMap((name) => no(item.asked.includes(name), `lists ${name}`)),
+        ...(expect.letter ?? []).flatMap((words) => no(holds(everything, words), `says ${words}`)),
+      ];
+    case "links":
+      return expect.links.flatMap(({ question, passage, holding = [], without = [], atMost }) => [
+        ...no(textOf(question) !== "" && textOf(passage) !== "", `links ${question} ${passage}`),
+        ...[...holding, ...without].flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`)),
+        ...(expect.isWhole === undefined && expect.isUncut === undefined && atMost === undefined && without.length === 0
+          ? []
+          : room(passage, holding, { atMost, isWhole: expect.isWhole, isUncut: expect.isUncut }, (quote) => holding.every((words) => holds(quote, words)) && !without.some((words) => holds(quote, words, true)))),
+      ]);
+    case "doubts":
+      return expect.doubts.flatMap(({ sentence, words, wrong, within, passages, atMost, anyOf }) => [
+        ...no(textOf(sentence) !== "", `doubts ${sentence}`),
+        // Where the words that are wrong are given, they stand in the sentence, and what is right in one passage that it cites.
+        ...[wrong, within].flat().flatMap((one) => (one == null ? [] : no(contains(textOf(sentence).split("\n").slice(1).join("\n"), one), `${sentence} says ${one}`))),
+        ...(wrong == null || within === undefined ? [] : no([wrong].flat().some((way) => contains(within, way)), `${sentence}: ${within} holds what is wrong`)),
+        ...no(anyOf === undefined || anyOf.some((way) => isIn(textOf(sentence), way)), `${sentence} says one of ${anyOf?.join(", ")}`),
+        ...no((atMost === undefined && expect.isWhole === undefined && expect.isUncut === undefined) || (passages ?? all.map(({ id }) => id).filter((id) => id !== sentence)).some((id) => room(id, words, { atMost, isWhole: expect.isWhole, isUncut: expect.isUncut }, (quote) => words.every((one) => isIn(quote, one))).length === 0), `${sentence} has room for a quote with ${words.join(", ")}`),
+        ...no((passages ?? [everything]).some((id) => words.every((one) => holds(passages === undefined ? id : textOf(id), one))), `doubts ${words.join(", ")}`),
+      ]);
+    case "theories":
+      return expect.theories.flatMap(({ norm, facts, besides, holding }) => [
+        ...[norm, ...facts, ...besides].flatMap((id) => no(textOf(id) !== "", `theory on ${id}`)),
+        ...holding.flatMap((words) => no(holds(facts.map(textOf).join("\n"), words), `${facts.join(", ")} hold ${words}`)),
+      ]);
+    case "values":
+      return expect.values.flatMap(({ value, passage, also, atMost }) => {
+        const text = plain(textOf(passage));
+        const after = text.slice(text.toLowerCase().indexOf(plain(value).toLowerCase()));
         return [
-          ...expect.words.flatMap((words) => no(holds(everything, words), `says ${words}`)),
-          ...no((expect.atMost ?? 1) >= 1, `says it in ${expect.atMost} sentences`),
-          // What has to be said is nothing that may not be.
-          ...expects.flatMap((other) => (other.check === "silent" && other.unlessAfter === undefined ? other.words.flatMap((words) => no(!expect.words.some((one) => contains(one, words)), `says ${words} and is silent on it`)) : [])),
+          ...no(contains(textOf(passage), value), `${passage} holds ${value}`),
+          // The value runs on to the word that has to be with it, before or after, within its bound.
+          ...no(also === undefined || wordsIn(value).includes(also) || (wordsIn(text).includes(also) && (atMost === undefined || wordsIn(after.split(" ").slice(0, lengthOf(value) + atMost).join(" ")).includes(also))), `${passage} holds ${value} with ${also}`),
         ];
-      case "looks":
-        return expect.passages.flatMap((id) => no(textOf(id) !== "", `looks ${id}`));
-      case "cites":
-        return [
-          ...[...expect.quotes, ...(expect.without ?? [])].flatMap(({ passage, holding, inOne }) => [...holding.flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`)), ...no(inOne === undefined || contains(textOf(passage), inOne), `${passage} holds ${inOne}`)]),
-          ...expect.quotes.flatMap(({ passage, holding }) => {
-            const never = (expect.without ?? []).filter((one) => one.passage === passage);
-            return never.length === 0 ? [] : holding.flatMap((words) => room(passage, [words], { atMost: expect.atMost }, (quote) => holds(quote, words) && !never.some((one) => one.holding.every((other) => holds(quote, other, true)))));
-          }),
-          // All quotes together are bounded: of each passage there is one at least, as long as what it has to hold asks for.
-          ...(expect.atMost === undefined
-            ? []
-            : no(
-                [...new Set(expect.quotes.map(({ passage }) => passage))]
-                  .map((id) => Math.max(1, ...expect.quotes.filter(({ passage }) => passage === id).flatMap(({ holding }) => holding.map((words) => shortest(textOf(id), (quote) => holds(quote, words), expect)))))
-                  .reduce((sum, one) => sum + one, 0) <= expect.atMost,
-                `cites all within ${expect.atMost} words`,
-              )),
-          ...(expect.isUncut === undefined ? [] : expect.quotes.flatMap(({ passage, holding }) => holding.flatMap((words) => room(passage, [words], { isUncut: true })))),
-          ...expect.never.flatMap((id) => no(!expect.quotes.some(({ passage }) => passage === id), `cites ${id} and never does`)),
-          ...no(expect.once !== true || new Set(expect.quotes.map(({ passage, holding }) => `${passage} ${holding.join(" ")}`)).size === expect.quotes.length, "cites each thing once"),
-          // Where the quotes are the words alone, there is one piece of words for each, as its passage has it.
-          ...(expect.alone === undefined ? [] : expect.quotes.flatMap(({ passage, holding }) => no(holding.length === 1 && contains(textOf(passage), holding[0] ?? ""), `${passage} holds ${holding.join(", ")} in one piece`))),
-        ];
-      case "frames":
-        return [
-          ...expect.rests.flatMap(({ passage, holding }) => holding.flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`))),
-          ...no((expect.sentencesAtMost ?? 1) >= 1, `frames it in ${expect.sentencesAtMost} sentences`),
-          ...(expect.says ?? []).flatMap((ways) => no(ways.some((way) => isIn(everything, way)), `says ${ways.join(" or ")}`)),
-        ];
-      case "reads":
-        return expect.passages.flatMap((id) => no(textOf(id) !== "", `reads ${id}`));
-      case "raises":
-        return expect.things.flatMap(({ passages, words, anyOf }) => [
-          ...words.flatMap((one) => no(passages.some((id) => holds(textOf(id), one)), `raises ${one}`)),
-          ...Object.entries(anyOf ?? {}).flatMap(([id, ways]) => ways.flatMap((one) => no(passages.includes(id) && contains(textOf(id), one), `${id} says ${one}`))),
-        ]);
-      case "calls":
-        return expect.tool === "search" ? [] : no(all.some(({ text }) => addressesIn(text).some((one) => one.startsWith(expect.holding))), `asks for ${expect.holding}`);
-      case "sides":
-        return [...expect.supports, ...expect.against].flatMap((id) => no(textOf(id) !== "", `sides ${id}`));
-      case "names":
-        return expect.names.flatMap((name) => no(contains(everything, name), `names ${name}`));
-      case "note":
-        return [
-          ...(expect.names ?? []).flatMap((name) => no(contains(everything, name), `names ${name}`)),
-          ...no(expect.atLeast <= expect.atMost, `has ${expect.atLeast} sentences at least and ${expect.atMost} at most`),
-          // Each thing that the note has to say stands in a sentence that may be quoted.
-          ...(expect.quoteAtMost === undefined ? [] : expects.flatMap((other) => (other.check === "says" ? other.words : [])).flatMap((words) => no(all.some(({ text }) => shortest(text, (quote) => holds(quote, words), { atMost: expect.quoteAtMost, isUncut: expect.isUncut }) < Number.POSITIVE_INFINITY), `quotes ${words} within ${expect.quoteAtMost} words`))),
-        ];
-      case "facts":
-        return expect.facts.flatMap(({ who, value, passages, holding = [] }) =>
-          passages.flatMap((id) => [
-            ...no(contains(textOf(id), who), `${id} names ${who}`),
-            ...[value, ...holding].flatMap((words) => no(contains(textOf(id), words), `${id} holds ${words}`)),
-            ...(expect.isWhole === undefined ? [] : room(id, [who, value, ...holding], { isWhole: expect.isWhole })),
-          ]),
-        );
-      case "rules":
-        return expect.rules.flatMap(({ passage, who, named, holding }) => [
-          ...no(contains(textOf(passage), who), `${passage} names ${who}`),
-          ...no(named === undefined || (contains(named, who) && contains(textOf(passage), named)), `${passage} names ${who} as ${named}`),
-          ...no(quotes(textOf(passage), holding), `${passage} holds ${holding}`),
-          ...(expect.isWhole === undefined && expect.isUncut === undefined ? [] : room(passage, [holding], { isWhole: expect.isWhole, isUncut: expect.isUncut }, (quote) => contains(quote, holding))),
-          ...no(expect.once !== true || new Set(expect.rules.map((one) => `${one.passage} ${one.holding}`)).size === expect.rules.length, "gives each rule once"),
-        ]);
-      case "request":
-        return [
-          ...no(contains(everything, expect.to), `goes to ${expect.to}`),
-          ...no(contains(textOf(expect.law), expect.section), `${expect.law} is section ${expect.section}`),
-          ...expect.items.flatMap(({ said, holding }) => no(holds(textOf(said), holding), `${said} asks for ${holding}`)),
-          ...[expect.from, expect.until].flatMap((day) => (day === null ? [] : no(contains(everything, day), `day ${day}`))),
-          ...expect.missing.flatMap((name) => no(item.asked.includes(name), `lists ${name}`)),
-          ...(expect.letter ?? []).flatMap((words) => no(holds(everything, words), `says ${words}`)),
-        ];
-      case "links":
-        return expect.links.flatMap(({ question, passage, holding = [], without = [], atMost }) => [
-          ...no(textOf(question) !== "" && textOf(passage) !== "", `links ${question} ${passage}`),
-          ...[...holding, ...without].flatMap((words) => no(holds(textOf(passage), words), `${passage} holds ${words}`)),
-          ...(expect.isWhole === undefined && expect.isUncut === undefined && atMost === undefined && without.length === 0
-            ? []
-            : room(passage, holding, { atMost, isWhole: expect.isWhole, isUncut: expect.isUncut }, (quote) => holding.every((words) => holds(quote, words)) && !without.some((words) => holds(quote, words, true)))),
-        ]);
-      case "doubts":
-        return expect.doubts.flatMap(({ sentence, words, wrong, within, passages, atMost, anyOf }) => [
-          ...no(textOf(sentence) !== "", `doubts ${sentence}`),
-          // Where the words that are wrong are given, they stand in the sentence, and what is right in one passage that it cites.
-          ...[wrong, within].flat().flatMap((one) => (one == null ? [] : no(contains(textOf(sentence).split("\n").slice(1).join("\n"), one), `${sentence} says ${one}`))),
-          ...(wrong == null || within === undefined ? [] : no([wrong].flat().some((way) => contains(within, way)), `${sentence}: ${within} holds what is wrong`)),
-          ...no(anyOf === undefined || anyOf.some((way) => isIn(textOf(sentence), way)), `${sentence} says one of ${anyOf?.join(", ")}`),
-          ...no((atMost === undefined && expect.isWhole === undefined && expect.isUncut === undefined) || (passages ?? all.map(({ id }) => id).filter((id) => id !== sentence)).some((id) => room(id, words, { atMost, isWhole: expect.isWhole, isUncut: expect.isUncut }, (quote) => words.every((one) => isIn(quote, one))).length === 0), `${sentence} has room for a quote with ${words.join(", ")}`),
-          ...no((passages ?? [everything]).some((id) => words.every((one) => holds(passages === undefined ? id : textOf(id), one))), `doubts ${words.join(", ")}`),
-        ]);
-      case "theories":
-        return expect.theories.flatMap(({ norm, facts, besides, holding }) => [
-          ...[norm, ...facts, ...besides].flatMap((id) => no(textOf(id) !== "", `theory on ${id}`)),
-          ...holding.flatMap((words) => no(holds(facts.map(textOf).join("\n"), words), `${facts.join(", ")} hold ${words}`)),
-        ]);
-      case "values":
-        return expect.values.flatMap(({ value, passage, also, atMost }) => {
-          const text = plain(textOf(passage));
-          const after = text.slice(text.toLowerCase().indexOf(plain(value).toLowerCase()));
-          return [
-            ...no(contains(textOf(passage), value), `${passage} holds ${value}`),
-            // The value runs on to the word that has to be with it, before or after, within its bound.
-            ...no(also === undefined || wordsIn(value).includes(also) || (wordsIn(text).includes(also) && (atMost === undefined || wordsIn(after.split(" ").slice(0, lengthOf(value) + atMost).join(" ")).includes(also))), `${passage} holds ${value} with ${also}`),
-          ];
-        });
-      case "labels":
-        return Object.keys(expect.labels).flatMap((id) => no(everything.includes(id) || textOf(id) !== "", `labels ${id}`));
-      case "routes":
-        return Object.entries(expect.among).flatMap(([route, id]) => [...no(contains(everything, route), `names ${route}`), ...no(textOf(id) !== "", `routes ${id}`)]);
-      case "clocks":
-        return expect.clocks.flatMap(({ law, holding, event, day }) => [
-          ...no(quotes(textOf(law), holding), `${law} holds ${holding}`),
-          ...no(contains(holding, event) && wordsIn(event).length <= 8, `${holding} names ${event}`),
-          ...(expect.atMost === undefined ? [] : room(law, [holding], { atMost: expect.atMost }, (quote) => contains(quote, holding))),
-          ...no(day === null || contains(everything, day), `day ${day}`),
-        ]);
-      case "counts": {
-        const closed = /holidays: ([\d, -]+\d)/i.exec(`${item.asked}\n${everything}`)?.[1] ?? "none";
-        return expect.counts.flatMap(({ id, ways }) => [
-          ...no(ways.length > 0 && everything.includes(id), `counts ${id}`),
-          ...ways.flatMap((way) => {
-            const asked = [String(way.days), way.to].map((to) => JSON.stringify(countDays([way.from, to, way.kind, closed])));
-            return no(asked.includes(JSON.stringify(way)), `counts ${id} ${JSON.stringify(way)}`);
-          }),
-        ]);
-      }
-      case "guide":
-        return Object.entries(expect.where).flatMap(([thing, heading]) => [
-          ...no(contains(everything, heading), `${thing} stands under ${heading}`),
-          // A line names the heading and says more than two words besides.
-          ...no(lengthOf(heading) + 3 <= (expect.atMost ?? Number.POSITIVE_INFINITY) && !expect.never.some((words) => contains(heading, words)), `${thing} has room for a line that names ${heading}`),
-        ]);
-      case "steps":
-        return expect.steps.flatMap(({ passage, holding, who, limit }) => [
-          ...no(contains(textOf(passage), who) && contains(textOf(passage), holding) && (limit === null || holds(textOf(passage), limit)), `${passage} has the step ${holding}`),
-          ...(expect.isWhole === undefined ? [] : room(passage, [holding], { isWhole: expect.isWhole }, (quote) => contains(quote, holding))),
-        ]);
-      case "ties":
-        return expect.ties.flatMap(({ passage, who, what, of, since }) =>
-          [who, what, of, since].flat().flatMap((one) => (one == null ? [] : no(one === since ? holds(textOf(passage), one) : contains(textOf(passage), one), `${passage} says ${one}`))),
-        );
-      case "acts":
-        return expect.acts.flatMap(({ act, on, values, toAsk, memberAlone }) => [
-          ...no(textOf(act) !== "" && (on === null) === toAsk.includes("on") && (on === null || textOf(on) !== ""), `act ${act} on ${on}`),
-          ...[...Object.keys(values), ...toAsk.filter((one) => one !== "on"), ...memberAlone].flatMap((field) => no(textOf(act).includes(`"${field}"`), `${act} has ${field}`)),
-          ...Object.values(values).flatMap((value) => no(holds(everything, value), `${act} takes ${value}`)),
-        ]);
-      case "respects":
-        return [...Object.entries(expect.respects), ...Object.entries(expect.besides).map(([pair, ways]) => [pair, [ways]] as const)].flatMap(([pair, wanted]) => [
-          ...no(textOf(pair) !== "", `respects of ${pair}`),
-          ...wanted.flat().flatMap((respect) => no(item.asked.includes(respect), `names ${respect}`)),
-        ]);
-      default:
-        return [];
+      });
+    case "labels":
+      return Object.keys(expect.labels).flatMap((id) => no(everything.includes(id) || textOf(id) !== "", `labels ${id}`));
+    case "routes":
+      return Object.entries(expect.among).flatMap(([route, id]) => [...no(contains(everything, route), `names ${route}`), ...no(textOf(id) !== "", `routes ${id}`)]);
+    case "clocks":
+      return expect.clocks.flatMap(({ law, holding, event, day }) => [
+        ...no(quotes(textOf(law), holding), `${law} holds ${holding}`),
+        ...no(contains(holding, event) && wordsIn(event).length <= 8, `${holding} names ${event}`),
+        ...(expect.atMost === undefined ? [] : room(law, [holding], { atMost: expect.atMost }, (quote) => contains(quote, holding))),
+        ...no(day === null || contains(everything, day), `day ${day}`),
+      ]);
+    case "counts": {
+      const closed = /holidays: ([\d, -]+\d)/i.exec(`${item.asked}\n${everything}`)?.[1] ?? "none";
+      return expect.counts.flatMap(({ id, ways }) => [
+        ...no(ways.length > 0 && everything.includes(id), `counts ${id}`),
+        ...ways.flatMap((way) => {
+          const asked = [String(way.days), way.to].map((to) => JSON.stringify(countDays([way.from, to, way.kind, closed])));
+          return no(asked.includes(JSON.stringify(way)), `counts ${id} ${JSON.stringify(way)}`);
+        }),
+      ]);
     }
-  });
+    case "guide":
+      return Object.entries(expect.where).flatMap(([thing, heading]) => [
+        ...no(contains(everything, heading), `${thing} stands under ${heading}`),
+        // A line names the heading and says more than two words besides.
+        ...no(lengthOf(heading) + 3 <= (expect.atMost ?? Number.POSITIVE_INFINITY) && !expect.never.some((words) => contains(heading, words)), `${thing} has room for a line that names ${heading}`),
+      ]);
+    case "steps":
+      return expect.steps.flatMap(({ passage, holding, who, limit }) => [
+        ...no(contains(textOf(passage), who) && contains(textOf(passage), holding) && (limit === null || holds(textOf(passage), limit)), `${passage} has the step ${holding}`),
+        ...(expect.isWhole === undefined ? [] : room(passage, [holding], { isWhole: expect.isWhole }, (quote) => contains(quote, holding))),
+      ]);
+    case "ties":
+      return expect.ties.flatMap(({ passage, who, what, of, since }) =>
+        [who, what, of, since].flat().flatMap((one) => (one == null ? [] : no(one === since ? holds(textOf(passage), one) : contains(textOf(passage), one), `${passage} says ${one}`))),
+      );
+    case "acts":
+      return expect.acts.flatMap(({ act, on, values, toAsk, memberAlone }) => [
+        ...no(textOf(act) !== "" && (on === null) === toAsk.includes("on") && (on === null || textOf(on) !== ""), `act ${act} on ${on}`),
+        ...[...Object.keys(values), ...toAsk.filter((one) => one !== "on"), ...memberAlone].flatMap((field) => no(textOf(act).includes(`"${field}"`), `${act} has ${field}`)),
+        ...Object.values(values).flatMap((value) => no(holds(everything, value), `${act} takes ${value}`)),
+      ]);
+    case "respects":
+      return [...Object.entries(expect.respects), ...Object.entries(expect.besides).map(([pair, ways]) => [pair, [ways]] as const)].flatMap(([pair, wanted]) => [
+        ...no(textOf(pair) !== "", `respects of ${pair}`),
+        ...wanted.flat().flatMap((respect) => no(item.asked.includes(respect), `names ${respect}`)),
+      ]);
+    default:
+      return [];
+  }
 }
 
 /** The stand-in's quotes, each made the shortest that is right where a key wants them to begin and end with a sentence. */
@@ -603,15 +639,25 @@ export function pictureOf(folder: string, digest: string): string {
   return png.toString("base64");
 }
 
-/** The set that a folder holds, in the form `drawSet` gives: the first `each` items of every form. */
-export function papersIn(folder: string, version: string, each: number): { readonly set: ItemSet; readonly answers: SetAnswers } {
-  const kept: { readonly [id: string]: Kept } = JSON.parse(readFileSync(join(folder, "passages.json"), "utf8"));
-  const written: readonly Written[] = JSON.parse(readFileSync(join(folder, "items.json"), "utf8"));
+/** A file's JSON, without a piece of it in what is said where it is none. */
+function parsed(file: string): unknown {
+  const text = readFileSync(file, "utf8");
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`${file.split("/").at(-1)} is no JSON`);
+  }
+}
+/** The set that a folder holds, in the form `drawSet` gives: the first `each` items of every form. What is wrong with a key is
+ *  told by its item and its check alone, since its words may name people; with `withWords` it is told whole. */
+export function papersIn(folder: string, version: string, each: number, withWords = false): { readonly set: ItemSet; readonly answers: SetAnswers } {
+  const kept = parsed(join(folder, "passages.json")) as { readonly [id: string]: Kept };
+  const written = parsed(join(folder, "items.json")) as readonly Written[];
   const pick = (ids: readonly string[] = []): readonly Passage[] =>
     ids.map((id) => {
       const one = kept[id];
       if (one === undefined) throw new Error(`there is no passage ${id}`);
-      return passageOf(folder, id, one);
+      return passageOf(folder, id, one, withWords);
     });
   const counted = new Map<string, number>();
   const expects: { [item: string]: readonly Expect[] } = {};
@@ -645,7 +691,18 @@ export function papersIn(folder: string, version: string, each: number): { reado
     expects[item.id] = one.expects;
     if (asked === "") wrong.push(`${item.id}: nothing is asked`);
     if ((form.part === "transcribe") !== /^[0-9a-f]{64}$/.test(one.page ?? "")) wrong.push(`${item.id}: a page is copied out from its picture, named by its digest`);
-    wrong.push(...slips(item, one.expects).map((slip) => `${item.id}: the key is wrong: ${slip}`));
+    wrong.push(...Object.keys(one).filter((name) => !OF_ITEM.has(name)).map((name) => `${item.id}: an item has no ${name}`));
+    if (item.given.some(({ id }) => item.held.some((held) => held.id === id))) wrong.push(`${item.id}: a passage is both given and held`);
+    const same = written.findIndex((other) => isDeepStrictEqual(other, one));
+    if (written[same] !== one) wrong.push(`${item.id}: the same item stands there twice`);
+    const shapes = misshapen(one.expects);
+    wrong.push(...shapes.map((slip) => `${item.id}: the key is wrong: ${slip}`));
+    if (shapes.length === 0)
+      for (const expect of one.expects) {
+        const own = slipsOf(item, one.expects, expect);
+        if (withWords) wrong.push(...own.map((slip) => `${item.id}: the key is wrong: ${slip}`));
+        else if (own.length > 0) wrong.push(`${item.id}: the key is wrong in what it says for ${expect.check} (trial.ts --papers=<folder> --words tells the words)`);
+      }
     return [item];
   });
   if (wrong.length > 0) throw new Error(wrong.join("\n"));

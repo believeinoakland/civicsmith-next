@@ -1,4 +1,5 @@
 // Providers that behave badly, each by its name. None is an AI: each answers as OpenAI's Responses form has it.
+import { appendFileSync } from "node:fs";
 import type { Call } from "./send.ts";
 
 type Asked = { readonly input: unknown; readonly text?: unknown; readonly max_output_tokens: number };
@@ -35,15 +36,31 @@ function leastOf(form: Form | undefined): unknown {
   return type === "integer" || type === "number" ? 0 : type === "null" ? null : "Nothing was found.";
 }
 
-/** The same providers of a trial, once they answer otherwise than well: `slow:<ms>`, `silent:<n>` from the nth call on until it
- *  runs out of time, `silent_once:<n>`, `uncounted` with no use stated, and `other:<name>` as another model. */
-export function misbehaving(how: string | undefined, out: (call: Call, body: string) => Promise<Response>): (call: Call, body: string) => Promise<Response> {
-  const [kind, given = ""] = how?.split(":") ?? [];
+/** What a provider says that doesn't answer, by its status. */
+const REFUSALS: { readonly [kind: string]: readonly [number, string, string] } = {
+  filter: [400, "invalid_request_error", "content_policy_violation"],
+  key: [401, "invalid_request_error", "invalid_api_key"],
+  credit: [429, "insufficient_quota", "insufficient_quota"],
+  too_fast: [429, "requests", "rate_limit_exceeded"],
+};
+/** The provider of a trial where it does otherwise than well, as `STAND_IN` says: `slow:<ms>`; `silent:<n>` from the nth call
+ *  on until it runs out of time, `silent_once:<n>`, `lost` on the first call of each item, `gone:<pattern>` on every call of
+ *  these items; `uncounted` with no use stated; `other:<name>` as another model; one of `REFUSALS` on every call, or `filter_once:<n>`; or
+ *  `writes:<file>`, which answers well and writes down what it was sent. `item` tells which item is asked. */
+export function misbehaving(how: string | undefined, item: () => string, out: (call: Call, body: string) => Promise<Response>): (call: Call, body: string) => Promise<Response> {
+  const [, kind = "", given = ""] = /^(\w+):?(.*)$/.exec(how ?? "") ?? [];
+  const calls = new Map<string, number>();
   let nth = 0;
   return async (call, body) => {
+    const mine = (calls.get(item()) ?? 0) + 1;
+    calls.set(item(), mine);
     nth += 1;
     if (kind === "slow") await new Promise((resolve) => setTimeout(resolve, Number(given)));
-    if ((kind === "silent" && nth >= Number(given)) || (kind === "silent_once" && nth === Number(given))) throw new DOMException("it took too long", "TimeoutError");
+    if (kind === "writes") appendFileSync(given, `${body}\n`);
+    const isLost = (kind === "silent" && nth >= Number(given)) || (kind === "silent_once" && nth === Number(given)) || (kind === "lost" && mine === 1) || (kind === "gone" && new RegExp(given).test(item()));
+    if (isLost) throw new DOMException("it took too long", "TimeoutError");
+    const refusal = REFUSALS[kind === "filter_once" && nth === Number(given) ? "filter" : kind];
+    if (refusal !== undefined) return Response.json({ error: { type: refusal[1], code: refusal[2], message: "as asked" } }, { status: refusal[0] });
     const answer = await out(call, body);
     if (kind !== "uncounted" && kind !== "other") return answer;
     const { usage, ...said } = (await answer.json()) as { readonly usage: unknown };

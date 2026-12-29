@@ -4,13 +4,13 @@
 //     --most=<dollars for the whole of it> [--drafts] [--only=<test,test>] [--dry]
 // It asks the real model, for money, unless `CANON_DB` names a store on this machine: then a stand-in answers.
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { askOf, formsIn, inTurn, type Listed, once, presentOf, Refused, sayOtherwise, scoredOtherwise, Stop, type Test } from "./from-store.ts";
 import { PROTOCOLS, saidOf } from "./protocols.ts";
-import { FULL_TRIAL, INCOMPLETE, inDollars, lowered, modelOf, PICTURE, type Provider, TRIAL_WRITES } from "./settings.ts";
+import { FULL_TRIAL, INCOMPLETE, inDollars, lowered, modelOf, PICTURE, type Provider, TRIAL_WRITES, VAIN_OF_ITEM } from "./settings.ts";
 import { commandOf, keptAt, NAMED, settleLeft, UNREACHED } from "./store.ts";
 import type { FormAsked } from "./test-file.ts";
 
@@ -157,14 +157,15 @@ async function prepared(present: Test, began: Status): Promise<Wanted | null> {
   const protocol = protocolOf(test);
   const way = await wayOf(protocol);
   const { all: before } = countOf(began, { test, version, way });
-  if (before >= ENOUGH) return null;
+  // Also where all its answers are there: they may be to a test that is asked or scored otherwise by now.
   const { form, folder } = await formOf(present);
   if (before >= allOf({ folder, form })) return null;
   return { ...{ test, version, form, folder, protocol, way, before, asked: 0, passed: 0 }, ...{ task: null, cost: 0, isOver: false, why: "" } };
 }
 
 /** What so many items of a form need held, by how the guard reckons: `least` is all that the calls under way at one time
- *  could cost, and `full` has besides what the calls before them are likely to have cost. */
+ *  could cost, and `full` has besides what the calls before them are likely to have cost, and as
+ *  much as is lost where one item's calls bring no answer and count whole. */
 function needOf({ form, protocol }: Wanted, items: number): { readonly least: number; readonly full: number } {
   const bytes = (...some: unknown[]): number => Buffer.byteLength(JSON.stringify(some));
   const one = form.items.map(({ item }) => {
@@ -181,7 +182,7 @@ function needOf({ form, protocol }: Wanted, items: number): { readonly least: nu
   };
   // The guard holds a token for each byte, and counts afterwards what was sent.
   const least = Math.ceil(Math.min(4, items * times) * costOf(sent, TRIAL_WRITES));
-  return { least, full: Math.ceil(least + items * times * calls * costOf(sent / 3, 3_000)) };
+  return { least, full: Math.ceil(least + VAIN_OF_ITEM * costOf(sent, TRIAL_WRITES) + items * times * calls * costOf(sent / 3, 3_000)) };
 }
 
 // ---------- the money and the claims ----------
@@ -288,8 +289,14 @@ async function whileClaimed<Of>({ test, task }: Wanted, work: () => Promise<Of>)
 
 // ---------- asking ----------
 
-/** Runs `trial.ts` for these items under one ceiling, and answers why it stopped, or nothing. */
-async function trial({ test, version, form, folder, way, task }: Wanted, items: readonly number[], under: number): Promise<{ readonly cost: number; readonly why: string }> {
+/** Where all that `trial.ts` said is kept of a test that didn't come through, and of which tests. */
+const SAID = join(dirname(KEPT), isReal ? "said" : `ai-trial-said-${process.pid}`);
+const saidOfTests: string[] = [];
+/** What `trial.ts` came to. `code` and `why` are its own words for what kept items from coming through, or empty; `answers`
+ *  is how many calls the provider answered, and `givenUp` which items brought no answer however often they were asked. */
+type Came = { readonly cost: number; readonly code: string; readonly why: string; readonly answers: number; readonly givenUp: readonly number[] };
+/** Runs `trial.ts` for these items under one ceiling. */
+async function trial({ test, version, form, folder, way, task }: Wanted, items: readonly number[], under: number): Promise<Came> {
   // A page's picture is a material by itself, since many are too large for one.
   for (const { item } of folder === null ? [] : form.items) {
     const digest = item.page?.lines[0];
@@ -324,8 +331,16 @@ async function trial({ test, version, form, folder, way, task }: Wanted, items: 
   const settled = /^the hold h\w+ is settled with \$([\d.]+)/m.exec(said)?.[1];
   // A hold that isn't settled counts whole.
   const cost = settled !== undefined ? Math.round(Number(settled) * 1e9) : / is held as h/.test(said) ? under : 0;
-  const why = /^(?:stopped(?::| by)|given up:) .*/m.exec(said)?.[0] ?? /Error: (.*)/.exec(said)?.[1] ?? /not whole: .*/.exec(said)?.[0] ?? (code === 0 ? "" : `the program that asks ended with ${code}`);
-  return { cost, why };
+  const [, kind, words] = /^why \((\w+)\): (.*)$/m.exec(said) ?? [];
+  const why = /^stopped by .*/m.exec(said)?.[0] ?? words ?? /Error: (.*)/.exec(said)?.[1] ?? (code === 0 ? "" : `the program that asks ended with ${code}`);
+  if (why !== "" && stopped === null) {
+    // What the provider said stands there, and nothing of real papers.
+    saidOfTests.push(test);
+    mkdirSync(SAID, { recursive: true, mode: 0o700 });
+    appendFileSync(join(SAID, `${test}.txt`), said, { mode: 0o600 });
+  }
+  const answers = Number(/(\d+) sent: status 200/.exec(said)?.[1] ?? 0);
+  return { cost, code: kind ?? "", why, answers, givenUp: [...said.matchAll(/^given up: \S+-(\d+)$/gm)].map(([, n]) => Number(n)) };
 }
 /** Which items of a test have an answer, whoever asked them. */
 async function answered({ test, version, way }: Wanted): Promise<ReadonlySet<string>> {
@@ -343,30 +358,43 @@ async function lackingOf(one: Wanted): Promise<{ readonly numbers: readonly numb
   const numbers = Array.from({ length: allOf(one) }, (_, n) => n).filter((n) => !known.has(`${one.test}-${n}`)).slice(0, Math.max(0, ENOUGH - count - waiting.size));
   return { numbers, count, waiting: waiting.size };
 }
-/** Asks a claimed test what it lacks: one item, and the rest once that came through. Answers whether the first did. */
-async function work(one: Wanted): Promise<boolean> {
+/** So many items in a row, of whatever tests, to which the provider answered nothing are enough. */
+const ENOUGH_IN_VAIN = 4;
+/** What holds for every other test as well, so that nothing more is asked. */
+const FOR_ALL = new Set(["key_refused", "key_absent", "credit_spent", "model_unknown"]);
+/** Asks a claimed test what it lacks: one item, and the rest once that came through. An item that brings no answer is passed
+ *  over, and another is tried first in its place. Answers how many were tried where the provider answered nothing at all, and
+ *  else 0. */
+async function work(one: Wanted): Promise<number> {
+  /** Those that were passed over, and why. */
+  const over = new Map<number, string>();
+  const passedOver = (): string => `passed over: ${[...over.keys()].map((n) => `${one.test}-${n}`).join(", ")}: ${[...over.values()][0]}`;
   let isFirst = true;
+  let isAnswered = false;
   let tries = 0;
   for (;;) {
     const lacks = await lackingOf(one);
     if (lacks === null) {
       one.why ||= "another session has it by now, or its test was changed";
-      return true;
+      return 0;
     }
-    const items = isFirst ? lacks.numbers.slice(0, 1) : lacks.numbers;
+    const left = lacks.numbers.filter((n) => !over.has(n));
+    const items = isFirst ? left.slice(0, 1) : left;
     if (items.length === 0 || stopped !== null) {
       if (lacks.count >= ENOUGH) await ask("done", one.task ?? "").catch(codeOf);
       else if (lacks.waiting > 0 && one.why === "") one.why = `${lacks.waiting} answers of an earlier run are still to be sent`;
+      else if (over.size > 0) one.why = passedOver();
       else if (one.why === "" && stopped === null) one.why = `its folder holds only ${one.form.items.length} items`;
-      return true;
+      return isAnswered ? 0 : over.size;
     }
     const under = await ceiling(needOf(one, items.length));
     // It may have waited, or this machine slept, for longer than a claim holds: then what is lacking is looked at anew.
     if (!(await isRenewed(one))) continue;
     const before = countOf(await status(), one);
-    const { cost, why } = await trial(one, items, under);
+    const { cost, code, why, answers, givenUp } = await trial(one, items, under);
     one.cost += cost;
     spent += cost;
+    isAnswered ||= answers > 0;
     // Another session was quicker to hold what was left.
     if (/\(over_limit\)/.test(why) && ++tries < 4 && stopped === null) continue;
     const now = countOf(await status(), one);
@@ -376,9 +404,14 @@ async function work(one: Wanted): Promise<boolean> {
     one.asked += came;
     one.passed += now.passed - before.passed;
     one.why = came < items.length ? why || "an item didn't come through" : "";
-    if (came === 0) return !isFirst || stopped !== null;
+    if (FOR_ALL.has(code)) throw new Stop(why);
+    for (const n of givenUp) over.set(n, why.replace(/; given up after .*/, ""));
+    // One item says nothing of the others. Where two brought no answer the test is left.
+    if (isFirst && givenUp.length > 0 && over.size < 2 && stopped === null) continue;
+    if (came === 0 && over.size > 0) one.why = passedOver();
+    if (came === 0) return isAnswered || stopped !== null ? 0 : ENOUGH_IN_VAIN / 2;
     // The rest is asked once. What it still lacks then waits for another run.
-    if (!isFirst && one.why !== "") return true;
+    if (!isFirst && one.why !== "" && givenUp.length < items.length - came) return 0;
     isFirst = false;
   }
 }
@@ -489,13 +522,24 @@ try {
       else wanted.push(found);
     } catch (failure) {
       if (failure instanceof Stop) throw failure;
+      if (failure instanceof Refused && failure.code === "") throw failure;
       not.push([one.name, failure instanceof Error ? (failure.message.split("\n")[0] ?? "") : "unknown"]);
     }
   }, () => stopped !== null);
-  wanted.sort((a, b) => (a.test < b.test ? -1 : 1));
+  // Those that lack only what brought no answer before come last.
+  wanted.sort((a, b) => a.before - b.before || (a.test < b.test ? -1 : 1));
   console.log(`${model}, ${isReal ? "asked for money" : "a stand-in"}: ${wanted.length} tests to ask, ${not.length} that can't be, ${complete} that have all their answers${drafts.length > 0 ? `, and ${drafts.length} drafts that wait for their confirming` : ""}`);
 
   sayOtherwise(await scoredOtherwise(ask, present.filter(({ name, version }) => began.answers.some((one) => one.test === name && one.version === version)), [model]));
+
+  // After a new version its old answers may do as well, for nothing.
+  for (const one of wanted) {
+    const older = (await Promise.all(tests.filter(({ name, version }) => name === one.test && version < one.version).map(({ version }) => ask<{ answers: readonly Listed[] }>("answers", `${one.test}@${version}`, model, "--protocol", one.way)))).flatMap(({ answers }) => answers);
+    const mine = one.before === 0 ? new Set<string>() : await answered(one);
+    // Those of before the item was kept whole can't be scored again.
+    const some = new Set(older.filter(({ run, item }) => /-scored-\w{8}$/.test(run) && !mine.has(item)).map(({ item }) => item));
+    if (some.size > 0) console.log(`  ${one.test}@${one.version} lacks ${some.size} answers that an earlier version has. Before they are paid for again: rescore.ts --store=<path of canon.mjs> --test=${one.test} --keep`);
+  }
 
   if (isDry) {
     const rows = wanted.map((one) => {
@@ -510,26 +554,25 @@ try {
     console.log(`${sum(({ lacks }) => lacks)} items of ${rows.length} tests: ${inDollars(sum(({ most }) => most))} at the most, ${inDollars(sum(({ likely }) => likely ?? 0))} likely for the ${known.length} tests whose cost the store knows, as the provider states it: the guard counts up to twice that`);
     console.log(`left of ${NAMED[provider]}'s limit: ${inDollars(began.money.providers.find((one) => one.provider === NAMED[provider])?.remains ?? 0)}. Nothing was asked, queued, held or stored.`);
   } else {
-    for (let failed = 0; stopped === null; ) {
+    for (let inVain = 0; stopped === null; ) {
       await sendKept();
       const one = await claimed(wanted);
       if (one === null) break;
-      let isThrough = false;
+      let tried = 0;
       try {
-        isThrough = await whileClaimed(one, () => work(one));
+        tried = await whileClaimed(one, () => work(one));
       } catch (failure) {
         one.why = failure instanceof Error ? failure.message : "unknown";
+        // Else nothing was asked, which says nothing of the next.
         if (failure instanceof Stop) throw failure;
-        // Nothing was asked, so it says nothing of the next.
-        isThrough = true;
       } finally {
         one.isOver = true;
         // Done already, where it has its ten.
         await release(one.task ?? "");
       }
       console.log(`  ${one.test}@${one.version}: ${inDollars(one.cost)}${one.why === "" ? "" : `; ${one.why}`}`);
-      failed = isThrough ? 0 : failed + 1;
-      if (failed === 2) throw new Stop(`the first call of two tests in a row failed: ${one.why}`);
+      inVain = tried === 0 ? 0 : inVain + tried;
+      if (inVain >= ENOUGH_IN_VAIN) throw new Stop(`the provider answered nothing to several items in a row: ${one.why}`);
     }
     // Those that were too new to be sent at the beginning.
     for (const until = Date.now() + 2 * OLD; keptFiles().length > 0 && Date.now() < until && stopped === null; ) {
@@ -539,14 +582,15 @@ try {
   }
 } catch (failure) {
   stopped ??= failure instanceof Error ? failure.message : "unknown";
-  if (!(failure instanceof Stop)) console.error(failure);
+  if (failure instanceof Refused && failure.code === "no_such_model") stopped = `${stopped}: ai-tests import tools/ai-first-tests/map`;
+  if (!(failure instanceof Stop) && !(failure instanceof Refused)) console.error(failure);
   process.exitCode ||= 1;
 }
 
 try {
   if (!isDry && wanted.length > 0) {
     const now = await status();
-    const rows = wanted.map((one) => {
+    const rows = wanted.toSorted((a, b) => (a.test < b.test ? -1 : 1)).map((one) => {
       const { all } = countOf(now, one);
       const why = all >= ENOUGH ? (one.asked === 0 ? "they were asked before, or by another session" : "") : `${ENOUGH - all} missing: ${one.why || (one.isOver ? "stopped" : stopped === null ? "another session has it, or queued it" : "not reached")}`;
       return { asked: one.asked, passed: one.passed, one, why, isLacking: all < allOf(one) };
@@ -570,7 +614,8 @@ try {
 }
 if (not.length + refused.length > 0) process.exitCode ||= INCOMPLETE;
 for (const [test, why] of aside.sort(([a], [b]) => (a < b ? -1 : 1))) console.log(`set aside: ${test}: ${why}`);
-for (const [test, why] of not.sort(([a], [b]) => (a < b ? -1 : 1))) console.log(`not asked: ${test}: ${why}`);
+for (const [why, tests] of Map.groupBy(not.sort(([a], [b]) => (a < b ? -1 : 1)), ([, why]) => why)) console.log(`not asked: ${tests.map(([test]) => test).join(", ")}: ${why}`);
+if (saidOfTests.length > 0) console.log(`all that trial.ts said of ${[...new Set(saidOfTests)].join(", ")}: ${SAID}`);
 if (refused.length > 0) console.log(`${refused.length} answers of earlier runs were refused by the store and stand in ${join(KEPT, "refused")}, each with the reason. Their money was settled when they were asked.`);
 if (stopped !== null) console.log(`stopped: ${stopped}`);
 rmSync(scratch, { recursive: true, force: true });

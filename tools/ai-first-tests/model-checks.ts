@@ -1,6 +1,6 @@
 // `model.ts` and `rescore.ts` over a store on this machine, which is the real one's own code, with a stand-in for the model:
 // claiming, waiting, being broken off and going on, and scoring again. No model is asked, and nothing leaves this machine.
-//   node --no-warnings tools/ai-first-tests/model-checks.ts [--store=<path of canon.mjs>] [--part=<1-12>]
+//   node --no-warnings tools/ai-first-tests/model-checks.ts [--store=<path of canon.mjs>] [--part=<1-16>]
 // Without `--part` all of it is run, two parts at a time.
 import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
@@ -11,6 +11,7 @@ import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
 import { drawSet, GATE_VERSION, type Item, scoreItem } from "../../packages/found/ai-gate/contract.ts";
+import { PROTOCOLS } from "./protocols.ts";
 import { type FormAsked, inventedForms, paperForms, sha256, testFile } from "./test-file.ts";
 import { askedWell, shownIn } from "./tried.ts";
 
@@ -93,7 +94,7 @@ function inside<Row>(db: string, sql: string): readonly Row[] {
   }
 }
 const lapse = (db: string): unknown => inside(db, "UPDATE ai_task SET claimed_until = '2020-01-01T00:00:00.000Z' WHERE claimed_until IS NOT NULL");
-type Stored = { readonly id: string; readonly test: string; readonly version: number; readonly item: string; readonly run: string; readonly failed: string; readonly by: string; readonly protocol: string };
+type Stored = { readonly id: string; readonly test: string; readonly version: number; readonly item: string; readonly run: string; readonly failed: string; readonly by: string; readonly protocol: string; readonly cost: number | null };
 const answersIn = (db: string): readonly Stored[] => inside(db, "SELECT * FROM ai_answer ORDER BY rowid");
 /** Each test has its ten items once each. */
 function areWhole(db: string, names: readonly string[]): void {
@@ -114,9 +115,10 @@ const running = new Set<ChildProcess>();
 /** What the last programs said, told where a check fails. */
 const lately: string[] = [];
 /** Begins a program over a store. `over` is what it came to. */
-function begin(program: string, db: string, args: readonly string[], by = "one", standIn = ""): { readonly child: ChildProcess; readonly over: Promise<Came> } {
+function begin(program: string, store: string | null, args: readonly string[], by = "one", standIn = ""): { readonly child: ChildProcess; readonly over: Promise<Came> } {
+  const db = store ?? join(scratch, "none");
   mkdirSync(`${db}.tmp-${by}`, { recursive: true });
-  const child = spawn(process.execPath, ["--no-warnings", join(here, program), `--store=${canon}`, ...args], { env: { ...envOf(db, by), STAND_IN: standIn }, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(process.execPath, ["--no-warnings", join(here, program), ...(store === null ? [] : [`--store=${canon}`]), ...args], { env: { ...envOf(db, by), STAND_IN: standIn }, stdio: ["ignore", "pipe", "pipe"] });
   running.add(child);
   let out = "";
   for (const from of [child.stdout, child.stderr]) from?.on("data", (some) => (out += some));
@@ -133,7 +135,7 @@ function begin(program: string, db: string, args: readonly string[], by = "one",
   };
 }
 const model = (db: string, args: readonly string[] = [], by = "one", standIn = "") => begin("model.ts", db, [`--model=${MODEL}`, "--drafts", ...args], by, standIn);
-const trial = (db: string, args: readonly string[], standIn = "") => begin("trial.ts", db, args, "one", standIn);
+const trial = (db: string | null, args: readonly string[], standIn = "") => begin("trial.ts", db, args, "one", standIn);
 const howIs = (db: string, how: How): void => {
   rmSync(`${db}.calls`, { force: true });
   for (const cmd of Object.keys(how)) rmSync(`${db}.at-${cmd}`, { force: true });
@@ -369,7 +371,7 @@ async function meetsRefusals(): Promise<void> {
   howIs(gone, { hold: { nth: 1, refuses: true } });
   const shut = await model(gone).over;
   assert.equal(shut.code, 1, shut.out);
-  says(shut, /the first call of two tests in a row failed/, /missing: nothing is asked, since the store didn't hold/);
+  says(shut, /the provider answered nothing to several items in a row/, /missing: nothing is asked, since the store didn't hold/);
   assert.deepEqual(openHolds(gone), [], "what the run before left open");
   console.log("where the store takes no answer, settles nothing or holds nothing, the run ends and says so, and nothing is lost");
 }
@@ -469,6 +471,16 @@ async function scoresAgain(): Promise<void> {
   const others = /5 stored answers of 1 tests were scored by another state of the scoring than this program's: check_tier@1/;
   says(await model(db, ["--dry"]).over, others);
   says(await begin("register.ts", db, [`--to=${db}.files`, "--forms=check_tier"]).over, others);
+
+  // Each part of what an AI is shown is held against the present item by itself.
+  const parts = { told: "Other rules.", given: [], held: [{ id: "P9", title: "Another", text: "Nobody read it." }], tools: [{ name: "search", does: "Finds.", takes: ["words"] }], page: { lines: ["A line"], stains: [], wear: 0 }, member: {}, answer: ["text"], times: 2, turns: 9 };
+  const apart = storeWith([]);
+  const folder = `${apart}.parts`;
+  mkdirSync(folder);
+  for (const [n, [part, other]] of Object.entries(parts).entries()) writeFileSync(join(folder, `${n}.json`), JSON.stringify({ ...wholeOf("check_tier", 5), [part]: other }));
+  const differ = await begin("rescore.ts", null, [`--from=${folder}`]).over;
+  assert.equal(differ.code, 4, differ.out);
+  for (const part of Object.keys(parts)) says(differ, new RegExp(`1 of them: it was asked otherwise than now, in ${part}:`));
 
   register(db, "check_tier", { text: (text) => `${text}\nA new version.` });
   const keeps = () => begin("rescore.ts", db, ["--test=check_tier", "--keep"]).over;
@@ -593,7 +605,7 @@ async function meetsProviders(): Promise<void> {
   const db = storeWith(["page_clear", "ask_fact"]);
   const silent = await trial(db, ["--forms=page_clear", "--each=10", "--items=0"], "silent:1").over;
   assert.equal(silent.code, 1, silent.out);
-  says(silent, /calls: 3 failed: TimeoutError/, /given up: page_clear-0/);
+  says(silent, /calls: 3 failed: TimeoutError/, /why \(given_up\): calls that brought no answer, and may each have been charged: 3 TimeoutError; given up after 3: page_clear-0/);
   const all = await trial(db, ["--forms=page_clear", "--each=10"], "silent:1").over;
   says(all, /stopped: 6 calls in a row brought no answer/);
   assert.ok(Number(/(\d+) failed: TimeoutError/.exec(all.out)?.[1]) <= 9, all.out);
@@ -604,7 +616,7 @@ async function meetsProviders(): Promise<void> {
   assert.equal((await trial(db, ["--forms=page_clear"], `other:${MODEL}-2026-11-02`).over).code, 0);
   const once = await trial(db, ["--forms=ask_fact"], "silent_once:2").over;
   assert.equal(once.code, 0, once.out);
-  assert.equal((answersIn(db).find(({ test }) => test === "ask_fact") as unknown as { cost: number | null }).cost, null, "one of its calls may have been charged, and nobody knows how much");
+  assert.equal(answersIn(db).find(({ test }) => test === "ask_fact")?.cost, null, "one of its calls may have been charged, and nobody knows how much");
   const uncounted = await trial(db, ["--forms=page_clear", "--each=10", "--pace=3500"], "uncounted").over;
   assert.equal(uncounted.code, 4, uncounted.out);
   assert.ok(Number(/(\d+) sent: status 200/.exec(uncounted.out)?.[1]) <= 6, uncounted.out);
@@ -624,7 +636,159 @@ async function meetsProviders(): Promise<void> {
   console.log("calls that bring nothing are bounded, another model's answers aren't stored, a cost that isn't known isn't told, and a full disk loses no answer");
 }
 
-const PARTS = [asksAndGoesOn, isKilled, waitsForOthers, areTwo, meetsRefusals, passesOver, scoresAgain, keepsPapersOnce, keepsToProtocol, losesItsClaim, settlesWhatIsLeft, meetsProviders];
+/** A provider that is there and brings no answer now and then, or never to one item, or refuses. */
+async function goesOnWithoutThem(): Promise<void> {
+  // The first call of every item is lost, and each may have been charged.
+  const names = ["check_tier", "page_clear", "policy_rules"];
+  const db = storeWith(names);
+  const lost = await model(db, [], "one", "lost").over;
+  assert.ok(answersIn(db).length >= 24, lost.out);
+  assert.doesNotMatch(lost.out, /^stopped/m);
+  assert.equal(lost.code, answersIn(db).length === 30 ? 0 : 4, lost.out);
+  for (const line of lost.out.split("\n").filter((one) => / missing: /.test(one))) assert.match(line, /brought no answer, .*TimeoutError/);
+
+  // One item never comes through: the others are asked, and it is named.
+  const one = storeWith(["page_clear", "check_tier"]);
+  const passed = await model(one, [], "one", "gone:-0$").over;
+  assert.equal(passed.code, 4, passed.out);
+  assert.equal(answersIn(one).length, 18, passed.out);
+  says(passed, /page_clear@1 .*1 missing: passed over: page_clear-0: calls that brought no answer, and may each have been charged: 3 TimeoutError/);
+  areSettled(one);
+  // Nothing at all comes through, of two tests in a row.
+  const none = storeWith(names);
+  const silent = await model(none, [], "one", "gone:.").over;
+  assert.equal(silent.code, 1, silent.out);
+  says(silent, /stopped: the provider answered nothing to several items in a row: passed over: /, /policy_rules@1 .*not reached/);
+
+  console.log("a lost call costs its own item, and one that never comes through is passed over and named");
+}
+
+/** A provider that refuses. */
+async function isRefused(): Promise<void> {
+  const refused = storeWith(["check_tier", "page_clear", "policy_rules"]);
+  const key = await model(refused, [], "one", "key").over;
+  assert.equal(key.code, 1, key.out);
+  says(key, /stopped: the provider refuses the key: look at its alias/, /page_clear@1 .*not reached/, /all that trial\.ts said of check_tier: /);
+  says(await model(refused, [], "one", "credit").over, /stopped: the account at the provider has no credit left/);
+  const fast = await trial(refused, ["--forms=check_tier", "--each=10"], "too_fast").over;
+  says(fast, /why \(too_fast\): the provider turned 12 calls in a row away/);
+  assert.ok(Number(/(\d+) sent: status 429/.exec(fast.out)?.[1]) <= 15, fast.out);
+  // A filter's refusal is an answer, and the provider's own.
+  const filter = await trial(refused, ["--forms=page_clear", "--each=10"], "filter").over;
+  assert.equal(filter.code, 0, filter.out);
+  assert.equal(answersIn(refused).length, 10);
+  assert.ok(answersIn(refused).every(({ failed }) => failed !== "[]"));
+
+  // Two tests that lack only an item that never comes don't keep a run from the one after them.
+  const db = storeWith(["check_pairs", "check_sides"]);
+  assert.equal((await model(db, [], "one", "gone:-0$").over).code, 4);
+  register(db, "page_clear");
+  const next = await model(db, [], "one", "gone:-0$").over;
+  assert.equal(next.code, 4, next.out);
+  assert.equal(answersIn(db).filter(({ test }) => test === "page_clear").length, 9, next.out);
+  assert.doesNotMatch(next.out, /^stopped/m);
+  console.log("a refusal is told for what it is, and ends the run where it holds for every test");
+}
+
+/** What is asked, held, settled and stored agrees with what was meant and with the ledger. */
+async function agrees(): Promise<void> {
+  // Each hold with what was spent before it is within what the whole run may cost.
+  const db = storeWith(["check_tier", "page_clear", "policy_rules"]);
+  const run = await model(db, ["--most=0.04"]).over;
+  assert.equal(run.code, 4, run.out);
+  let spent = 0;
+  const money = inside<{ kind: string; amount: number }>(db, "SELECT kind, amount FROM ai_money ORDER BY rowid");
+  assert.ok(money.length > 2);
+  for (const { kind, amount } of money) {
+    if (kind === "hold") assert.ok(spent + amount <= 0.04e9, `${spent} and ${amount}`);
+    else spent += amount;
+  }
+  says(run, /missing: the money doesn't fit: .* is left of --most/);
+
+  // The guard counts more for a call than the tester does by itself, so here it alone lets the second one not out.
+  const low = await trial(null, ["--forms=investigate_long", "--draw=one", "--most=0.028"]).over;
+  assert.equal(low.code, 1, low.out);
+  says(low, /stopped: not sent: it could pass the ceiling for all calls/, /calls: 1 sent: status 200; 1 not sent/);
+  const poor = await trial(db, ["--forms=page_clear", "--each=3", "--poor"]).over;
+  assert.equal(poor.code, 0, poor.out);
+  // It is settled with the ledger's own sum, and what fell short is stored as falling short.
+  const [settled, counted] = [/is settled with \$([\d.]+)/, /the guard's count of this trial: \$([\d.]+)/].map((one) => Number(one.exec(poor.out)?.[1]));
+  assert.ok(settled !== undefined && settled > 0 && settled.toFixed(6) === counted?.toFixed(6), poor.out);
+  const last = inside<{ amount: number }>(db, "SELECT amount FROM ai_money WHERE kind = 'spend' ORDER BY rowid DESC LIMIT 1")[0];
+  assert.equal((last?.amount ?? 0) / 1e9, settled);
+  for (const { id, failed, run, item, cost } of answersIn(db).slice(-3)) {
+    const { whole } = store(db, "one", "read", id);
+    const kept = JSON.parse(whole);
+    assert.ok(kept.failed.length > 0 && JSON.parse(failed).length === kept.failed.length, failed);
+    assert.deepEqual([kept.id, kept.run, kept.cost, kept.gate], [item, run, cost, GATE_VERSION]);
+  }
+
+  // Of an item that is asked three times each asking counts: here the last call of all is refused.
+  const thrice = storeWith(["ask_again"]);
+  const again = await trial(thrice, ["--forms=ask_again"], "filter_once:6").over;
+  assert.equal(again.code, 0, again.out);
+  const [answer] = answersIn(thrice);
+  const kept = JSON.parse(store(thrice, "one", "read", answer?.id ?? "").whole);
+  assert.deepEqual(kept.runs.map(({ replies }: { replies: readonly { stopped: string }[] }) => replies.at(-1)?.stopped === "refused").filter(Boolean).length, 1);
+  assert.equal(kept.runs[0].replies.at(-1).stopped, "finished", "the first asking is a good one");
+  assert.match(answer?.failed ?? "", /civic_work/);
+
+  // What is stored under a protocol was asked by it.
+  for (const [of, protocol, sent] of [
+    [MODEL, "brief2", (body: { readonly instructions: string }) => body.instructions.endsWith(PROTOCOLS.brief2?.words ?? "-")],
+    ["claude-haiku-5-5", "stands", (body: { readonly system: string }) => body.system.endsWith(PROTOCOLS.stands?.words ?? "-")],
+    [MODEL, "hard", (body: { readonly reasoning: { readonly effort: string } }) => body.reasoning.effort === "high"],
+  ] as const) {
+    const file = `${db}.sent-${protocol}`;
+    const asked = await trial(null, ["--forms=check_tier", `--model=${of}`, `--protocol=${protocol}`], `writes:${file}`).over;
+    assert.equal(asked.code, 0, asked.out);
+    for (const line of readFileSync(file, "utf8").trim().split("\n")) assert.ok((sent as (body: unknown) => boolean)(JSON.parse(line)), `${protocol}: ${line.slice(0, 200)}`);
+  }
+
+  // A claim holds for as long as its test is asked, however long that is.
+  const long = storeWith(["page_clear"]);
+  const slow = model(long, [], "one", "slow:2000");
+  await until(() => answersIn(long).length === 1, "the first is through");
+  await until(() => openHolds(long).length === 1, "the rest is being asked");
+  // The program that asks renews the claim once by itself, as it begins.
+  await until(() => /"hold"[^]*"renew"/.test(readFileSync(`${long}.calls`, "utf8").split('"settle"').at(-1) ?? ""), "it has looked at the claim");
+  await new Promise((done) => setTimeout(done, 500));
+  inside(long, `UPDATE ai_task SET claimed_until = '${new Date(Date.now() + 2_800).toISOString()}' WHERE kind = 'ask'`);
+  await new Promise((done) => setTimeout(done, 3_000));
+  assert.equal(openHolds(long).length, 1, "it still asks");
+  const [task] = inside<{ id: string; claimed_until: string }>(long, "SELECT id, claimed_until FROM ai_task WHERE kind = 'ask'");
+  assert.ok((task?.claimed_until ?? "") > new Date().toISOString(), "it is renewed while it is worked on");
+  assert.equal((await slow.over).code, 0);
+  console.log("holds stay within --most, a hold is settled with the ledger's sum, a fault is stored as one, a protocol is sent as it is named, and a claim is renewed");
+}
+
+/** A test that is of another scoring by now, and a new version whose old answers will do. */
+async function tellsOfChange(): Promise<void> {
+  const db = storeWith(["check_tier"]);
+  assert.equal((await model(db).over).code, 0);
+  register(db, "check_tier", { text: (text) => text.replace(/scoring: [0-9a-f]{64}/, `scoring: ${"0".repeat(64)}`) });
+  // Its ten answers are there, by another mark.
+  for (const { id, item, run } of answersIn(db)) {
+    const { whole } = store(db, "one", "read", id);
+    store(db, "one", "answer", file("about.json", JSON.stringify({ test: "check_tier@2", model: MODEL, protocol: "plain", item, run: `${run}-b`, failed: [], cost: 0.001, ms: 5 })), file("whole.json", whole));
+  }
+  const other = await model(db).over;
+  assert.equal(other.code, 4, other.out);
+  says(other, /not asked: check_tier: its words are of another question or scoring .*register\.ts .*--forms=check_tier.*rescore\.ts --test=check_tier --keep/);
+  const again = await begin("rescore.ts", db, ["--test=check_tier@2"]).over;
+  assert.equal(again.code, 4, again.out);
+  says(again, /!!! check_tier@2: its words are of another question or scoring/);
+  register(db, "check_tier");
+  const dry = await model(db, ["--dry"]).over;
+  says(dry, /check_tier@3 lacks 10 answers that an earlier version has.*rescore\.ts .*--test=check_tier --keep/);
+  assert.equal((await begin("rescore.ts", db, ["--test=check_tier@1", "--keep"]).over).code, 0);
+  const done = await model(db).over;
+  assert.equal(done.code, 0, done.out);
+  says(done, /0 tests to ask, 0 that can't be, 1 that have all their answers/);
+  console.log("a test of another scoring is told also where it has its answers, with what to do, and what an earlier version has is told before it is paid for again");
+}
+
+const PARTS = [asksAndGoesOn, isKilled, waitsForOthers, areTwo, meetsRefusals, passesOver, scoresAgain, keepsPapersOnce, keepsToProtocol, losesItsClaim, settlesWhatIsLeft, meetsProviders, goesOnWithoutThem, isRefused, agrees, tellsOfChange];
 const part = option("part");
 try {
   if (part !== undefined) await (PARTS[Number(part) - 1] ?? assert.fail(`there is no part ${part}`))();

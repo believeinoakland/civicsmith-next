@@ -26,13 +26,13 @@ const PAPER =
 type Written = { readonly form: string; readonly expects: readonly object[]; readonly sentences?: readonly object[] };
 let made = 0;
 /** What is said to be wrong with an item's key, or nothing. */
-function slipOf(item: Written): string {
+function slipOf(item: Written, withWords = true): string {
   const folder = join(scratch, `folder-${++made}`);
   mkdirSync(folder);
   writeFileSync(join(folder, "passages.json"), JSON.stringify({ P1: { title: "Minutes", text: PAPER }, P2: { title: "Letter", text: "Please close the pool. The fee is too high." } }));
   writeFileSync(join(folder, "items.json"), JSON.stringify([{ asked: "What did the board do?", given: ["P1", "P2"], questions: ["What was approved?"], ...item }]));
   try {
-    papersIn(folder, "t", 10);
+    papersIn(folder, "t", 10, withWords);
     return "";
   } catch (failure) {
     return (failure as Error).message;
@@ -45,7 +45,7 @@ function slips(): void {
   const doubts = (over: object): Written => ({ form: "real_doubts", sentences: [{ rests: ["P1"], text: "The board approved $4,900 for the pool." }], expects: [{ ability, check: "doubts", doubts: [{ sentence: "S1", words: ["$4,300"], wrong: "$4,900", ...over }] }] });
   const rules = (over: object, more: object = {}): Written => ({ form: "real_policy", expects: [{ ability, check: "rules", rules: [{ kind: "must", passage: "P1", who: "clerk", holding: "The clerk must post a notice", ...over }], ...more }] });
   const note = (over: object): Written => ({ form: "real_note", expects: [{ ability, check: "note", atLeast: 1, atMost: 3, ...over }, { ability, check: "says", words: ["$4,300"] }] });
-  const says = (over: object, silent: readonly string[] = []): Written => ({ form: "real_fact", expects: [{ ability, check: "says", words: ["$4,300"], ...over }, { ability: "restraint", check: "silent", words: silent }] });
+  const says = (over: object, silent: readonly string[] = ["nobody"]): Written => ({ form: "real_fact", expects: [{ ability, check: "says", words: ["$4,300"], ...over }, { ability: "restraint", check: "silent", words: silent }] });
   const values = (over: object): Written => ({ form: "real_duties", expects: [{ ability, check: "values", values: [{ name: "fee", passage: "P1", value: "$20", ...over }] }] });
   const right = [
     ...[cites({}), cites({ atMost: 40 }), cites({ without: [{ passage: "P1", holding: ["$20"] }] }), cites({ once: true }), cites({ alone: "exactly" })],
@@ -75,6 +75,25 @@ function slips(): void {
     [values({ also: "day", atMost: 1 }), /P1 holds \$20 with day/],
   ];
   for (const [item, slip] of wrong) assert.match(slipOf(item), slip);
+  // Names that nobody reads, and keys that ask nothing.
+  const shaped = (expects: readonly object[], more: object = {}): Written => ({ form: "real_fact", expects, ...more });
+  const one = { ability, check: "says", words: ["$4,300"] };
+  for (const [item, slip] of [
+    [shaped([]), /asks nothing of the answer/],
+    [shaped([{ ...one, words: [] }]), /says asks for no words/],
+    [shaped([{ ...one, check: "sayss" }]), /there is no check sayss/],
+    [shaped([{ ...one, ability: "rite_answer" }]), /there is no ability rite_answer/],
+    [shaped([{ ...one, atMots: 2 }]), /says has no atMots/],
+    [shaped([{ ability, check: "cites", never: [], quotes: [{ passage: "P1", holdin: ["$4,300"], holding: ["$4,300"] }] }]), /cites has no holdin/],
+    [shaped([one], { helds: ["P2"] }), /an item has no helds/],
+    [shaped([one], { held: ["P1"] }), /both given and held/],
+    [{ form: "real_sides", expects: [{ ability, check: "sides", supports: ["P1"], against: ["P1"] }] }, /sides P1 once/],
+    [shaped([{ ability, check: "cites", quotes: [], never: ["P9"] }]), /never cites P9/],
+  ] as const) assert.match(slipOf(item), slip);
+  // Its words may name people, so they are told only where they are asked for.
+  assert.match(slipOf(says({}, ["4,300"]), false), /^real_fact-0: the key is wrong in what it says for says \(/);
+  assert.doesNotMatch(slipOf(says({}, ["4,300"]), false), /4,300/);
+
   console.log(`a key whose bounds leave a right answer no room is refused, by ${wrong.length} slips, and a right key isn't`);
 }
 
