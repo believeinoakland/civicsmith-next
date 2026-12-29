@@ -27,3 +27,8 @@ Tue Dec 29 21:25:01 UTC 2026
 - 1229 design READ and widened 8ed22c5a0; next: a new worker reads the reader's parts, THEN builds pull request 1 (kernel/work + substrate) on claude/sm-b14-aside; lands after 1221. 2a = signing reads for Port, 2b slices, 3 screens
 - act-named = PR 1264 in ci; then Y (br-public); then our 1221. Port agrees to both reads (asked.md, one condition for 2a)
 - order for 1229: the notice at the reason field goes with part 3 or earlier, before Port's case names reasons; Port told
+- sm-b14-reads BUILT 1fe02879f (ids n7mj7fdjj,nnetba80e,nkfkzqmad), blind reader af-new going; determinationsOfActs left until act-named (1264) is in: left.md; number asked for the registers ruling (1238?)
+- 1238 = registers requests (sm-b14-reads); next free 1239
+- 1264 act-named IN (c3c964f53). Y = 1266, then our 1221. After the reader of sm-b14-reads: writer af22293689ca5fef2 adds determinationsOfActs
+- 12mkqr = the list's screen (ui/projects); legs both sides told whole (asked.md, for 2a)
+- 1239 = owners decide on each untaken suggestion before signing: 2a's read for case-checks gives the open ones too (asked.md). Next free by Arch: ask

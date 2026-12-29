@@ -3,8 +3,8 @@
 Unit 8a of [what a government is held to](docs/engineering/slices/port/owed/held-to.md), item 1230. A policy holds for the whole of the body that issued it, its departments included (`nyrt0k`, item 957). For that somebody has to answer whether an office was part of a body on the day of an act, and to say so only where the record shows it (`bze10j`). This gives the answer, in one place. **Nothing that `binds` answers moves**, and no package of the main chain changes: unit 8b takes it up.
 
 - `substrate/norm-binding`: `bodiesAbove` walks the lines `part_of` from a body upward, at any remove, and says of each body above whether the office is part of it that day, or that this isn't known, with the lines that show it. With no day it tells every line on every way, for 8b, which asks of each whether it counts. The lines come through `partsOf`, since this package never imports `substrate/organisations`.
-- `substrate/time`: `ownDaysOf`, the one day on which each document was made or given out, by the dates that `statedOrder` goes by. The contract is 99,836 bytes.
-- `app/plane` gives `partsOf`: the standing lines of every office that is one body with the one asked about, page by page, each with the own day of its document.
+- `substrate/time`: `ownDaysOf`, the one day on which each document was made or given out, by the dates that `statedOrder` goes by. The contract is 99,995 bytes, with what #1264 added.
+- `app/plane` gives `partsOf`: the standing lines of every office that is one body with the one asked about, page by page, each with the own day of its document. `compose` hands out `bindings`, for the case below.
 - `tools/world-norms`: a test's world without lines says none.
 
 ## Decided
@@ -24,11 +24,11 @@ These are the sessions' readings of items 957, 961 and 991, for Bob to overturn.
 
 ## The contract
 
-As drawn and read blind on 29 December 2026; the code found nothing in it to mend. Nobody must act: the new items have no user yet, and three comments of `substrate/time` are shorter and promise the same. The diff of 8b, brought along with the page, still applies on top.
+As drawn and read blind on 29 December 2026; the code found nothing in it to mend. Nobody must act: the new items have no user yet, and three comments of `substrate/time` are shorter and promise the same, set anew after #1264. The diff of 8b, brought along with the page, still applies on top.
 
 ## Tested
 
-The table of days, 39 rows as one pure function (`test/part-on.test.ts`). In workerd: two removes with one unknown, one ended, two ways, no day; a circle and a corrected office; a line that the call may not see; what a document's own day is. Each package's type check. `app/plane`'s reader is type-checked and starts with the program; nothing asks it before 8b, whose cases walk it from end to end.
+The table of days, 39 rows as one pure function (`test/part-on.test.ts`). In workerd: two removes with one unknown, one ended, two ways, no day; a circle and a corrected office; a line that the call may not see; what a document's own day is. Each package's type check. In the whole program (`app/plane`): a member records an office as part of a city by two dated lists, one of them of an office since corrected to it, and a statement; between the lists it is part of the city, after them that isn't known. Reading past the first thousand lines of an office is not run.
 
 ## Notices
 
