@@ -1994,6 +1994,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1127** [The evidence for and against a determination, proposed or agreed to by a member, is evidence of the project's own record, and an AI only helps with what Civicsmith does without one](rulings/1127.md). 29 December, Bob
 - **1128** [An AI counts no days itself: a function of the program does, and an AI may call it](rulings/1128.md). 29 December, Bob
 - **1129** [Eight answer keys of the AI tests are mended, although each mend lets some answers pass that failed](rulings/1129.md). 29 December, Bob
+- **1130** [Eight more places in the AI tests are mended, although each mend lets some answers pass that failed](rulings/1130.md). 29 December, Bob
 
 ### Leaning, not yet firm
 

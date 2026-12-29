@@ -1,10 +1,10 @@
 # The tests of AI models: one store, one workflow for each model, many accounts at once
 
-28 December 2026. Item [1123](../harvest/rulings/1123.md). The store, its commands and its claims are built in `tools/canon/` (approved by Bob the same day, `qh7b3fjpr`); [how an account takes work](../../tools/canon/README.md#the-tests-of-ai-models). **Not built yet:** the program that asks (`tools/ai-first-tests` on its branch) still writes to files and counts money for itself, so an answer reaches the store only by the `answer` command; and the workflow for one model is steps that a session takes, with no program that runs them. The process it serves is [`ai-process.md`](ai-process.md), and what comes of it is the [map](ai-map.md).
+28 December 2026. Item [1123](../harvest/rulings/1123.md). The store, its commands and its claims are built in `tools/canon/` (approved by Bob the same day, `qh7b3fjpr`); [how an account takes work](../../tools/canon/README.md#the-tests-of-ai-models). The program that asks (`tools/ai-first-tests` on the branch `claude/ai-first-tests`) stores its answers and holds its money there, and `model.ts` beside it is the workflow for one model: tried with stand-ins alone, two at once and broken off in the middle, and not yet with a real AI. The process it serves is [`ai-process.md`](ai-process.md), and what comes of it is the [map](ai-map.md).
 
 ## Where results stood before
 
-On the branch `claude/ai-first-tests`, in files, until they are brought in: `map/*.csv` holds the figures, `results/*.json` which items failed. The whole answers stay on the machine that asked, and go with it. The page of the map has copies of the files. The questions on real papers stand as files behind that page. Nothing there says which session is asking what, and each machine counts the money for itself, so until the asking program uses the store only one session can ask at a time.
+On the branch `claude/ai-first-tests`, in files, until they are brought in: `map/*.csv` holds the figures, `results/*.json` which items failed. The whole answers stay on the machine that asked, and go with it. The page of the map has copies of the files. The questions on real papers stand as files behind that page. Nothing there says which session is asking what, and each machine counts the money for itself, so only one session could ask at a time.
 
 ## The store
 
