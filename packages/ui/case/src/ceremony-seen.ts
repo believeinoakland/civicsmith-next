@@ -24,6 +24,7 @@ import type { Beside } from "./case-seen.ts";
 import * as onCase from "./case-seen.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asked, documentAmong, pageAt, type Turned, valueIn } from "./parts.ts";
+import { documentsNoticed } from "./rules-seen.ts";
 
 export type Checked = Answer<"checkCase">;
 export type Prepared = Answer<"preparedCases">["items"][number];
@@ -124,6 +125,7 @@ const documentsNamed = (checked: Checked): readonly string[] => [
           ? [one.what.document as string]
           : [],
   ),
+  ...documentsNoticed(checked.notices),
 ];
 
 /** The things of a project's thinking on a page of a list, by the ids they are judged by: the act that wrote it, or, of
@@ -199,7 +201,7 @@ function thoughts(project: string, preparation: string, list: List, turned: Turn
 type Asks = { readonly [K in keyof Reads]: Ask<Reads[K]> };
 export function asks(address: Address, memory: Memory, me: { readonly member: string } | null): Asks {
   const [project, draft] = [onCase.projectOf(address), onCase.draftOf(address)];
-  const { standing, drafts, court, draft: whole, copy, questions, stances, lens } = onCase.asks(address, memory);
+  const { standing, drafts, court, draft: whole, copy, questions, stances, lens, ruled } = onCase.asks(address, memory);
   const all = look(OPS.preparedCases, { project, after: null, limit: MOST });
   if (isPrepared(project))
     return {
@@ -218,6 +220,7 @@ export function asks(address: Address, memory: Memory, me: { readonly member: st
     ...(questions !== undefined && { questions }),
     ...(stances !== undefined && { stances }),
     ...(lens !== undefined && { lens }),
+    ...(ruled !== undefined && { ruled }),
     ...(draft !== null && {
       signAsked: refreshed(look(OPS.askedToSign, { project, draft })),
       check: each<Checked, Answer<"readCandidate"> | Answer<"heldDocument">>(

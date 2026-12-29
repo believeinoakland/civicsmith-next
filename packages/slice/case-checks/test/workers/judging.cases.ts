@@ -519,10 +519,10 @@ export const Cases = casesObject({
   "what can't be stated, asked or read is a fault or a want of the case at both looks, and nothing is judged of a part left empty":
     async (state, env) => {
       const w = world(state, env);
-      const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const { document } = await capture(w, "https://port.example.gov/minutes?sig=1", MINUTES);
       const question = await finding(w, [{ document, place: paragraph(0) }]);
       const now = async (of: C.CaseComposed | C.CaseKept) => C.judgeCaseNow(checksOf(w), await w.as("ann"), of, null);
-      // Nobody has looked through the document, so the case has no text.
+      // Nobody has looked through the document, which isn't known to have been public, so the case has no text.
       const unlooked = await composed(w, await drafted(w, [question], []), {}, "ann", worded(question));
       const first = await judged(w, unlooked);
       assert.deepEqual([unlooked.text, codes(first)], [null, ["no_relied_on_finding"]]);

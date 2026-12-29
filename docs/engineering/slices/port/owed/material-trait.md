@@ -56,7 +56,7 @@ With the draft (`slice/case-drafts`): one entry a kind, with the reason, who and
 
 ## Must act
 
-- `intake/capture` Arrived -> none: each arrival says too whether its address was cut back.
+- `intake/capture` Arrived, arrivalsOf, arrivalsUntold -> none: each arrival says too whether its address was cut back; of the other two the comment alone is shorter.
 - `slice/renditions` Carried, carry -> none: `private_list` is a new way to travel, taken by all who read it.
 - `slice/case-evidence` checkHomeDetails, CoversHere, DetailStands, HomeDetailsShown -> none: the look asks of a document that wasn't public where anybody can get it, or whether it lists private persons.
 - `slice/case-facts` Travels, Material -> none: a case may state `private_list`, and an origin that says a private link isn't given.
