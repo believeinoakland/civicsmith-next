@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
 import { drawSet, GATE_VERSION, type Item, scoreItem } from "../../packages/found/ai-gate/contract.ts";
 import { PROTOCOLS } from "./protocols.ts";
-import { type FormAsked, inventedForms, paperForms, sha256, testFile } from "./test-file.ts";
+import { type FormAsked, inventedForms, paperForms, paperNote, sha256, testFile } from "./test-file.ts";
 import { askedWell, shownIn } from "./tried.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -500,6 +500,11 @@ async function keepsPapersOnce(): Promise<void> {
   withKey({ check: "calls", tool: "search", holding: "" });
   assert.equal(paperForms(blank).size, 1);
   console.log("a key with blank words is refused, but for those of what is called");
+
+  // Of a page to copy out a reader is told where its picture is, and that the notes are in the material.
+  const page = { ...(invented.get("page_clear") ?? assert.fail()), form: "office_copy", mark: "m", read: paperNote("office_copy") };
+  assert.match(testFile(page, "7", "0".repeat(64)), /form office_copy, with their notes\.md\. Each item's page is a picture, .*first of its page's "lines"\. `canon ai-tests material <digest> --out <file>\.png`/);
+  console.log("the file of a test that copies out a page says where the picture is");
 }
 
 /** What `trial.ts` would have stored of an item asked before: its answer is good but for `spoil`. */
@@ -1001,7 +1006,11 @@ async function goesOnAfterThem(): Promise<void> {
   // One that fits with less to be written, and is cut by that, is no answer either.
   const cut = await trial(null, ["--forms=check_tier", "--each=3"], "held_back:-1$").over;
   assert.equal(cut.code, 4, cut.out);
-  says(cut, /2 of 3 items were asked/, /^why \(account_limit\): the request is larger than .*; namely check_tier-1$/m);
+  says(cut, /2 of 3 items were asked/, /^why \(account_limit\): the request is larger than .*; its calls may be charged all the same, and count for nothing; namely check_tier-1 \(\$0\.00\d*[1-9]\d*\)$/m);
+  // It is paid for, and once: one answer for each asking, of an item that is asked three times too.
+  says(cut, /^calls: (.*; )?3 sent: status 200(;|$)/m);
+  const thrice = await trial(null, ["--forms=ask_again"], "held_back:.").over;
+  says(thrice, /^calls: (.*; )?3 sent: status 200(;|$)/m, /; namely ask_again-0 \(\$/);
 
   file("overload", "");
   const long = await model(storeWith(["check_fair", "check_norm", "check_tier"]), [], "one", `busy:${overload}`).over;
@@ -1027,6 +1036,21 @@ async function triesAgain(): Promise<void> {
     // An item that was given up in the overload is passed over.
     assert.ok(answersIn(db).length >= (n === 0 ? 20 : 18), came?.out);
   }
+
+  // One that was cut for the account's sake isn't asked again as the others are, since that would be paid for again.
+  const rush = join(scratch, "rush");
+  const held = storeWith(["check_tier"]);
+  const rushed = model(held, [], "one", `held_back:-3$|fast:${rush}`);
+  await until(() => answersIn(held).length === 1, "the first is through").then(() => writeFileSync(rush, ""));
+  await comesToSay(rushed.child, /waiting: .*too fast/);
+  rmSync(rush, { force: true });
+  const but = await rushed.over;
+  assert.equal(but.code, 4, but.out);
+  assert.equal(answersIn(held).length, 9, but.out);
+  says(but, /check_tier@1 .*1 missing: passed over: check_tier-3: the request is larger than the provider lets this account send/);
+  const [saidIn = assert.fail()] = readdirSync(`${held}.tmp-one`).filter((name) => name.startsWith("ai-trial-said-"));
+  assert.equal(readFileSync(join(`${held}.tmp-one`, saidIn, "check_tier.txt"), "utf8").match(/^too large: check_tier-3$/gm)?.length, 1);
+  areSettled(held);
 
   const names = ["check_fair", "check_norm", "check_tier", "check_plan", "check_sides"];
   const gone = storeWith(names);
@@ -1103,8 +1127,10 @@ async function countsItemsOnce(): Promise<void> {
   register(db, "check_tier", { text: (text) => `${text}\nA new version.` });
   await five(2);
   says(await begin("rescore.ts", db, ["--test=check_tier", "--keep"]).over, /0 answers are stored under their test's present version; 10 stood there already/);
-  // Ten answers, to five items.
+  // Ten answers, to five items. What the store writes of them counts no second time when it comes back.
   await five(2);
+  store(db, "writer", "export", join(scratch, "back"));
+  store(db, "writer", "import", join(scratch, "back"), "--as-counted");
   says(await model(db, ["--dry"]).over, /1 tests to ask/, /5 items of 1 tests/);
   const low = await model(db, ["--most=0.0001"]).over;
   assert.equal(low.code, 4, low.out);

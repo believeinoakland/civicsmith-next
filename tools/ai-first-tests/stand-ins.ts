@@ -52,11 +52,12 @@ const OVERLOADED = { error: { type: "server_error", code: "overloaded", message:
  *  on until it runs out of time, `silent_once:<n>`, `lost` on the first call of each item, `gone:<pattern>` on every call of
  *  these items; `uncounted` with no use stated; `other:<name>` as another model; one of `REFUSALS` on every call, or `filter_once:<n>`;
  *  with status 200 on every call of these items `unreadable:<pattern>`, or the provider's error by `error200:<pattern>`;
- *  `too_large:<pattern>` finds these larger than the account may send in a minute, and `held_back:<pattern>` does until less may be written, and then cuts the answer;
+ *  `too_large:<pattern>` finds these larger than the account may send in a minute, and `held_back:<pattern>` does until less may be written, and then cuts the answer, while `held_back:<pattern>|fast:<file>` turns the others away as too fast for as long as the file is there;
  *  `form:<pattern>` refuses the form of these, and `form:<pattern>|gone:<pattern>` brings none to the others; `busy:<file>` is overloaded for as long as the file is there, `fast:<file>` then turns calls away as too fast, and `each_fast:<file>` in every other run, which the file counts; or `writes:<file>`, which answers well and writes down what it was sent. `item` tells which item is asked. */
 export function misbehaving(how: string | undefined, item: () => string, out: (call: Call, body: string) => Promise<Response>): (call: Call, body: string) => Promise<Response> {
   const [, kind = "", given = ""] = /^(\w+):?(.*)$/.exec(how ?? "") ?? [];
-  const [these = "", ofGone] = kind === "form" ? given.split("|gone:") : [given];
+  const [these = "", ofGone] = kind === "form" ? given.split("|gone:") : given.split("|fast:", 1);
+  const whileFast = kind === "fast" ? given : given.split("|fast:")[1];
   const calls = new Map<string, number>();
   let nth = 0;
   if (kind === "each_fast") appendFileSync(given, "x");
@@ -75,7 +76,7 @@ export function misbehaving(how: string | undefined, item: () => string, out: (c
     if (isOfThese("too_large") || (isHeldBack && JSON.parse(body).max_output_tokens > 2_048)) return Response.json(TOO_LARGE, { status: 429 });
     if (isOfThese("form")) return Response.json({ error: { type: "invalid_request_error", code: "unsupported_value", message: "as asked" } }, { status: 400 });
     if (kind === "busy" && existsSync(given)) return Response.json(OVERLOADED, { status: 503 });
-    if (isTurnedAway || (kind === "fast" && existsSync(given))) return Response.json({ error: { type: "requests", code: "rate_limit_exceeded", message: MESSAGE } }, { status: 429 });
+    if (isTurnedAway || (whileFast !== undefined && existsSync(whileFast) && !isHeldBack)) return Response.json({ error: { type: "requests", code: "rate_limit_exceeded", message: MESSAGE } }, { status: 429 });
     if (isLost) throw new DOMException("it took too long", "TimeoutError");
     const refusal = REFUSALS[kind === "filter_once" && nth === Number(given) ? "filter" : kind];
     if (refusal !== undefined) return Response.json({ error: { type: refusal[1], code: refusal[2], message: MESSAGE } }, { status: refusal[0] });

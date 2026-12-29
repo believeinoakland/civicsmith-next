@@ -102,6 +102,7 @@ export function testFile({ form, mark, read, items }: FormAsked, job: string, ma
   const checks = [...new Set(items.flatMap(({ expects }) => expects.map(({ check }) => check)))];
   const abilities = [...new Set(items.flatMap(({ expects }) => expects.map(({ ability }) => ability)))];
   const own = FORMS[form]?.asked;
+  const pages = item.page === null ? "" : ` Each item's page is a picture, and a material by itself: its digest is the item's "page" there and, in an answer that is stored, the first of its page's "lines". \`canon ai-tests material <digest> --out <file>.png\` fetches it.`;
   return [
     `# ${form}`,
     "",
@@ -109,7 +110,7 @@ export function testFile({ form, mark, read, items }: FormAsked, job: string, ma
     `The mark of its question and scoring: ${mark}`,
     material === null
       ? `Its items are invented, and drawn anew for every run (packages/found/ai-gate/src/forms.ts). ${EXAMPLES} examples stand below.`
-      : `Its ${items.length} items are on real papers or kept pages, the same for every model. They name people, so they stand in the store's material ${material} alone: passages.json, and those of items.json with the form ${form}.`,
+      : `Its ${items.length} items are on real papers or kept pages, the same for every model. They name people, so they stand in the store's material ${material} alone: passages.json, and those of items.json with the form ${form}${read?.includes("notes.md") ? ", with their notes.md" : ""}.${pages}`,
     "",
     "## What is asked",
     "",

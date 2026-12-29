@@ -376,11 +376,19 @@ function wholeOf(item: Item, runs: readonly Run[]) {
 const coming = join(isReal ? join(here, "ledger") : scratch, `${run}.jsonl`);
 /** Keeps an item once each of its askings is through, and sends it to the store. One that isn't whole when the run ends is not sent. */
 const through = new Map<string, Run[]>();
+/** Items larger than the account may send in a minute, those among them whose answer was cut by that. */
+const tooLarge = new Set<string>();
 /** Items that another model answered than the one asked. They are in no store. */
 const foreign: string[] = [];
 /** How many answers could be read, of the model that was asked. Status 200 alone says nothing of that. */
 let answered = 0;
-function keep(ran: Run): void {
+function keep(ran: Run, why: string | null): void {
+  if (why === "over_rate") {
+    // Whatever its last call was told, as that the AI wrote it wrong.
+    turned.set(ran.item, "account_limit");
+    if (!tooLarge.has(ran.item)) console.log(`too large: ${ran.item}`);
+    tooLarge.add(ran.item);
+  }
   answered += ran.replies.filter((reply) => reply.model === null || isAsked(reply.model)).length;
   const item = chosen.find(({ id }) => id === ran.item);
   if (item === undefined || ran.cut === "unreached") return;
@@ -534,7 +542,13 @@ function sayWhy(ended: { readonly code: string; readonly why: string } | null, o
   // The tester takes a call that was turned away for one that didn't get through.
   const code = ended?.code ?? (givenUp.length > 0 ? "given_up" : other === "provider_unreachable" || other === "account_limit" ? (kind ?? other) : other) ?? kind ?? (lost.size > 0 ? "lost" : "unknown");
   const losses = lost.size === 0 ? "" : `calls that brought no answer, and may each have been charged: ${inWords(lost)}${givenUp.length > 0 ? `; given up after ${VAIN_OF_ITEM}: ${givenUp.join(", ")}` : ""}`;
-  const named = [...kinds].map(([one, items]) => `${MEANS[one]}; namely ${items.map(([id]) => id).join(", ")}`);
+  // Of one that is too large something may be charged all the same: an answer cut by what was let be written, or one before.
+  const isCharged = (id: string): boolean => tooLarge.has(id) && costs.has(id);
+  const costOf = (id: string): string => {
+    const cost = costs.get(id) ?? null;
+    return !isCharged(id) ? "" : cost === null ? " (cost not stated)" : ` (${inDollars(cost)})`;
+  };
+  const named = [...kinds].map(([one, items]) => `${MEANS[one]}${items.some(([id]) => isCharged(id)) ? "; its calls may be charged all the same, and count for nothing" : ""}; namely ${items.map(([id]) => id + costOf(id)).join(", ")}`);
   const rest = ended === null ? [code === "given_up" || code === "lost" || kinds.has(code) ? "" : (MEANS[code] ?? code), ...named] : [ended.why];
   console.log(`why (${code}): ${[losses, ...rest].filter((words) => words !== "").join("; then ")}`);
 }
