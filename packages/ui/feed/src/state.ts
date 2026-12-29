@@ -29,6 +29,11 @@ export class State {
   constructor(given: C.FeedStart) {
     this.given = given;
   }
+  /** The state that a handle is; anything else is a defect. */
+  static of(feed: C.Feed): State {
+    if (feed instanceof State) return feed;
+    throw new TypeError("feed: a handle is made only by startFeed");
+  }
 
   instant(): Instant {
     return instantAt(this.given.clock.now(), "millisecond");
