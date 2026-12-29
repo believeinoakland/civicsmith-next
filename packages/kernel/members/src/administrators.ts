@@ -109,10 +109,13 @@ function judgeCandidate(auth: Members, candidate: Candidate) {
   return member.administrator ? refuse("already_administrator") : null;
 }
 
-/** The votes cast to remove an administrator, still open, by administrators as they stand. */
+/** The votes cast to remove an administrator, still open, by administrators as they stand. Of the founder and of the last
+ *  administrator there are none, whatever is written: nobody votes them out, so a vote once cast on them is over. */
+// canon:2yqzb2 — Only the last administrator may not step down
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
 export const openVotes = (auth: Members, target: string) => {
   const current = new Set<string>(auth.administrators());
+  if (current.size === 1 || auth.member(target)?.founder === true) return [];
   return auth
     .rows(sql`SELECT voter, reason, at FROM ${REMOVAL_VOTES} WHERE target = ${target} AND open = 1 ORDER BY at, seq`)
     .filter((vote) => current.has(String(vote.voter)));
@@ -151,11 +154,8 @@ function openBallots(auth: Members): readonly AdministratorBallot[] {
         tally: additionTally(auth, String(row.addition), administrators),
       }),
     );
-  // Nobody may vote away the last administrator, so a vote they once cast on themself opens nothing.
-  // canon:2yqzb2 — Only the last administrator may not step down
   // canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
-  const removable = administrators.length > 1 ? administrators : [];
-  const removals = removable.flatMap((member): readonly AdministratorBallot[] => {
+  const removals = administrators.flatMap((member): readonly AdministratorBallot[] => {
     const votes = openVotes(auth, member);
     const [first] = votes;
     if (first === undefined) return [];
@@ -227,6 +227,7 @@ export function provideAdministrators(auth: Members, pkg: PackageOps): Unprovide
       const target = auth.member(member);
       if (target === null) return refuse("member_absent");
       if (!target.administrator) return refuse("not_administrator");
+      if (target.founder) return refuse("founder_not_removable");
       const voter = admin.value.member.member;
       // canon:2yqzb2 — Only the last administrator may not step down
       if (auth.administrators().length === 1) return refuse("last_administrator");
