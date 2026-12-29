@@ -5,11 +5,11 @@ import { newDraftId } from "@civicsmith/kernel-work";
 import { expungeFromDeterminations, readDetermination } from "@civicsmith/slice-determinations";
 import { askForDate } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, TIPS } from "@civicsmith/world";
+import { DUES, MINE, TIPS } from "@civicsmith/world";
 import { placed } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
-import { OFFICE } from "@civicsmith/world-determinations/cases";
+import { judged, OFFICE } from "@civicsmith/world-determinations/cases";
 import {
   carryOutcome,
   expungeFromSuccessRecords,
@@ -32,6 +32,7 @@ import {
   piece,
   putRight,
   recorded,
+  rested,
   says,
   stating,
 } from "./support.ts";
@@ -311,6 +312,37 @@ export const Cases = casesObject({
       );
     }
   },
+
+  // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a cure that another project found is stated and told of to who may read that project, and the case waits for anybody else":
+    async (state, env) => {
+      const w = world(state, env);
+      const its = await breach(w);
+      const given = caseOf(w, its.found);
+      const rule = { norm: its.norm, document: its.shown.documents[0] as string };
+      const of = { event: await event(w, day("2024-09-10")), office: its.office, findings: its.findings, rule };
+      await rested();
+      const by = await judged(w, { ...of, shownBy: [its.minutes], project: MINE }, "compliant");
+      const { carried } = (await w.done("ann", carryOutcome, carrying({ cure: await cured(w, its, by) }, its))).carried;
+      given.chosen.also.add(by);
+      const [ann, bo] = [await given.read("ann"), await given.read("bo")];
+      assert.deepEqual([readsOf(ann), ann?.carried, ann?.unseen], [[["not_followed"], ["followed"]], [carried], false]);
+      assert.deepEqual(given.faults(ann as never), []);
+      assert.deepEqual([bo?.carried, bo?.unseen], [[], true]);
+      const named = [{ determination: by as Id<string> }, { carried }];
+      for (const had of [null, { rules: given.of.rules, rows: [], causes: [] }]) {
+        const told = async (who: "ann" | "bo") => given.slot.sees(await w.as(who), TIPS, named, had);
+        assert.deepEqual(
+          [await told("ann"), await told("bo")],
+          [
+            [true, true],
+            [false, false],
+          ],
+        );
+      }
+      assert.equal(given.slot.restsOn(TIPS, named, given.of.rules).includes(null), false);
+    },
 
   // canon:fef1ad — The outside reviewer
   // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on

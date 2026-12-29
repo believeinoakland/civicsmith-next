@@ -742,9 +742,9 @@ function isDeterminationTold(
 }
 /** Whether the call may be told of what a prepared case has of a determination, and no more is asked of it. */
 // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
-function isHadTold(state: State, ctx: CallContext, project: Id<string>, id: string, had: RulesHad): boolean {
+function isHadTold(state: State, ctx: CallContext, id: string, had: RulesHad): boolean {
   const read = determinationOf(state.given.determinations, state.given.whole(), id);
-  return read.ok && read.value.project === project && !isHadKept(state, ctx, read.value, had);
+  return read.ok && !isHadKept(state, ctx, read.value, had);
 }
 /** The same of an outcome, by the act that carried it. What a prepared case has of its determinations is asked by
  *  themselves, and here only whether the call may read the project of what cured it. */
@@ -795,14 +795,15 @@ export const determinationsForCases: typeof C.determinationsForCases = (successe
     sees: (ctx, project, named, had) =>
       named.map((one) => {
         if ("carried" in one) return isOutcomeTold(state, ctx, project, one.carried, had !== null);
+        // What cured a breach may have been found in another project, and its rule is chosen as any is.
         return had === null
-          ? isDeterminationTold(state, ctx, project, one.determination)
-          : isHadTold(state, ctx, project, one.determination, had);
+          ? isDeterminationTold(state, ctx, null, one.determination)
+          : isHadTold(state, ctx, one.determination, had);
       }),
     removed: (ctx, project, named, rules) =>
       named.map((one) => {
         if ("determination" in one)
-          return isDeterminationTold(state, ctx, project, one.determination, amongst(rules))
+          return isDeterminationTold(state, ctx, null, one.determination, amongst(rules))
             ? removedUnder(
                 state,
                 ctx,
@@ -816,7 +817,7 @@ export const determinationsForCases: typeof C.determinationsForCases = (successe
     restsOn: (project, named, rules) =>
       named.map((one) =>
         "determination" in one
-          ? determinationRests(state, project, one.determination, amongst(rules))
+          ? determinationRests(state, null, one.determination, amongst(rules))
           : outcomeRests(state, project, carriedHeld(state, one.carried), rules),
       ),
     published(project, carried, as) {
