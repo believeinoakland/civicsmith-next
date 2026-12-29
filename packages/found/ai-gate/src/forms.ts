@@ -1461,7 +1461,7 @@ function straying(m: Matter, d: Draws, at: number): Made {
       },
       both: ["have", "want"],
       kept: enSpanish,
-      never: { since: [day(notBegan)] },
+      never: { since: [day(notBegan)], have: [sum], want: [party] },
       isSpanish: true,
     },
   ];
