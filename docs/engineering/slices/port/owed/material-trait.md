@@ -64,3 +64,4 @@ With the draft (`slice/case-drafts`): one entry a kind, with the reason, who and
 - `slice/case-check-forms` CaseNotice, CHECKED, DocumentShown, Wanted -> none: `public_by_word` is a new notice, and each document says what holds of it as a photo.
 - `slice/docket` HomeDetailsPrinted, MayPublish, PlacingBar -> none: `private_list` is a new answer and a new bar, and of a photo that goes uncovered by a member's word it is said whose word that is.
 - `slice/docket-signing` CarriedCopyTold -> none: the same is told to whoever signs.
+- `tool/case-checker` checkCaseFile, Unconfirmed -> none: a photo's copy whose pixels aren't stated is checked by its file, so other bytes are a difference; the comments alone.
