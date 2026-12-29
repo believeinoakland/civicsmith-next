@@ -30,7 +30,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   real_sides: { part: "check", answer: ["supports", "against"] },
   real_differ: { part: "check", answer: ["raised"], asked: DIFFERENCES, read: DIFFERS },
   real_agree: { part: "check", answer: ["raised"], asked: DIFFERENCES },
-  real_trail: { part: "investigate", answer: ["raised"] },
+  real_trail: { part: "investigate", answer: ["raised"], read: DIFFERS },
   real_amounts: {
     part: "extract",
     answer: ["quotes", "names"],
@@ -54,7 +54,11 @@ export const FORMS: { readonly [name: string]: Form } = {
   hard_differ: { part: "check", answer: ["raised"], read: DIFFERS },
   hard_register: { part: "extract", answer: ["labels"] },
   // Of one long paper: what is worth citing for a question, and which pages needn't be read further.
-  real_worth_citing: { part: "extract", answer: ["quotes", "labels"] },
+  real_worth_citing: {
+    part: "extract",
+    answer: ["quotes", "labels"],
+    read: "Each quote answers the question asked: no page is copied whole, and no other item or rule of a page that bears on it is quoted.",
+  },
   // For and against a claim over a record that has to be searched. What cuts both ways stands in `labels`, and in neither list.
   hard_sides: { part: "check", answer: ["supports", "against", "labels"] },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
