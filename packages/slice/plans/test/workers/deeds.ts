@@ -186,7 +186,9 @@ export async function duty(
   return obligation;
 }
 
-/** A rule of an office, in force from a day and until another where one is given, in the place of another or of none. */
+type Until = string | { readonly event: string } | null;
+/** A rule of an office, in force from a day and until another, or an event, where one is given, in the place of another or
+ *  of none. */
 export async function ruled(
   w: World,
   office: string,
@@ -194,11 +196,11 @@ export async function ruled(
     from = "2020-01-01",
     until = null,
     supersedes = null,
-  }: Partial<Record<"from" | "until" | "supersedes", string | null>>,
+  }: Partial<Record<"from" | "supersedes", string | null>> & { readonly until?: Until },
 ): Promise<string> {
   const { document } = await bring(
     w,
-    `Harbour Ordinance 9, in force from ${from}: answers are due. It ends: ${until}.`,
+    `Harbour Ordinance 9, in force from ${from}: answers are due. It ends: ${JSON.stringify(until)}.`,
   );
   const cites = { document, extent: paragraph(0) };
   const bound = (date: string | null) => (date === null ? { stated: false } : { stated: true, date: day(date), cites });
@@ -206,13 +208,13 @@ export async function ruled(
     ...{ citation: "Harbour Ordinance 9", kind: "ordinance", issuer: { entity: office }, basis: { enactment: cites } },
     held: { state: "text", text: [cites] },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
-    period: { start: bound(from), end: bound(until) },
+    period: { start: bound(from), end: until instanceof Object ? { stated: true, ...until } : bound(until) },
     ...{ supersedes, reason: "It binds the office.", inquiry: null, restrictedTo: null, detail: null },
   } as never);
   return norm;
 }
 /** The first occurrence of a duty under a rule that was in force until a day, set running and due on others. */
-export async function underRule(w: World, office: string, until: string, set: string, due: string) {
+export async function underRule(w: World, office: string, until: Until, set: string, due: string) {
   const norm = await ruled(w, office, { until });
   const obligation = await duty(w, office, set, due, undefined, { kind: "norm", norm, path: null });
   const window = { obligation, asOf: "2026-12-22T20:00:00Z", from: null, to: null };

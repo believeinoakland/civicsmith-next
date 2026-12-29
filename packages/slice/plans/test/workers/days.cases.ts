@@ -1,13 +1,16 @@
 // What members are told: the plan's own days as they come, to whom each goes and by what it ends; the reminders one asked
-// for; and what was somebody's who left.
+// for; what was somebody's who left; and that a source which phases wait on has ended.
 import assert from "node:assert/strict";
 import type { ReadItem } from "@civicsmith/kernel-notice";
 import { stateClock } from "@civicsmith/slice-action-dates";
 import { remindMeOfMilestone, setMilestone } from "@civicsmith/slice-project-journal";
 import { drawOn } from "@civicsmith/slice-project-stances";
 import { occurrencesOf, reviseObligation } from "@civicsmith/substrate-obligations";
+import { askForDate, attest, chooseGoverning, holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { actor, at, DAY, DUES, TIPS, type Who, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
 import { opened as asked } from "@civicsmith/world/slice-inquiry";
 import {
   changePlan,
@@ -388,5 +391,60 @@ export const Cases = casesObject({
       await takes(w, plan.plan, { scenario, phase: "ask" }, "ann");
       await takes(w, free.plan, { reviews: true }, "ann");
       assert.deepEqual(await left(), [milestones]);
+    },
+
+  // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "that a source ended which phases wait on is told once to whoever answers for them, and to nobody who can't see that it did":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await deeds.breach(w);
+      const question = await asked(w, "Was the pier leased twice?");
+      const said = { testimony: { basis: "The clerk said so.", date: inTown("2030-12-31") } };
+      const { id: event } = await w.done("ann", holdEvent, {
+        ...{ kind: "meeting", status: "scheduled", where: null, concerns: [], within: null, attestation: said },
+      } as never);
+      const waits = await deeds.underRule(w, one.office, { event }, "2026-05-20", "2026-07-01");
+      const { plan } = await opens(w, { project: null, about: [suspecting(question)] });
+      const starts = { on: "occurrence", ...waits, state: "undetermined" } as const;
+      const its = [phase("wait", { starts }), phase("next", { starts })];
+      const { scenario } = await lays(w, plan.plan, its);
+      const over = (who: Who = "ann") => only(w, "plan_source_ended", who);
+      assert.deepEqual(await over(), []);
+
+      const ends = async (day: string) => {
+        const { document } = await bring(w, `The rule ended on ${day}.`, { limitedTo: [TIPS] });
+        const passage = { document, extent: paragraph(0) };
+        const fact = { passage, kind: "meeting", value: inTown(day), method: "typed" };
+        const { id: datedFact } = await w.done("ann", askForDate, fact as never);
+        const { attestations } = await w.done("ann", attest, { event, attestation: { datedFact, passage } } as never);
+        const attestation = String(attestations.at(-1)?.id);
+        await w.done("ann", chooseGoverning, { event, attestation, reason: "The board wrote it later." });
+      };
+      await ends("2026-06-30");
+      const [first, ...more] = await over();
+      const { day } = first?.summary.values ?? {};
+      const values = { source: "Harbour Ordinance 9", day, phases: 2 };
+      assert.deepEqual(
+        [first?.summary, first?.instances.map(({ id }) => id), first && whose(first), more],
+        [{ code: "source_ended", values }, [scenario], "ann", []],
+      );
+      const [read] = (await scenarioRead(w, plan.plan, scenario)).phases;
+      assert.deepEqual(read?.sourceEnded, { lastDay: day, exact: true });
+      assert.deepEqual([(await over("bo")).map(({ id }) => id), await over("cy")], [[first?.id], []]);
+
+      // Another scenario that waits on it is told of in the same item; an end on another day in one of its own.
+      await lays(w, plan.plan, its, null, "bo");
+      const both = await over();
+      assert.deepEqual(
+        both.map((item) => [item.id, item.summary.values.phases, whose(item)]),
+        [[first?.id, 4, "ann bo"]],
+      );
+      await ends("2026-06-29");
+      const again = await over();
+      assert.deepEqual([again.length, again[0]?.id === first?.id], [1, false]);
+      const { seen } = await reads(w, plan.plan);
+      await w.done("ann", closePlan, { plan: plan.plan, seen, reason: words("It is over."), differently: null });
+      assert.deepEqual(await over(), []);
     },
 });
