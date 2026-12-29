@@ -94,6 +94,7 @@ import type {
   EntryUnknown,
   NothingThere,
   PositionMalformed,
+  Reason,
   RegistrationRefused,
   SlotFilled,
   TextMalformed,
@@ -117,6 +118,7 @@ import type {
   Plans,
   PlansPage,
   PlanUnknown,
+  ReasonMissing,
   ScenarioId,
 } from "@civicsmith/slice-plans";
 import type { DemandKindReader, ProjectStances } from "@civicsmith/slice-project-stances";
@@ -337,16 +339,17 @@ export const optionProposals: Op<
   ArgumentsMalformed | PlanUnknown,
   "look"
 > = optionProposalsImpl;
-/** Takes a proposal and how it is taken up, and makes it an option of its plan, undecided, keeping where it came
- *  from and which of the three it was: as proposed, edited or in the member's own words. What is given in its place
- *  names the same plan, or the arguments are malformed. Rung: reversible. */
+/** Takes a proposal, how it is taken up and a reason, and makes it an option of its plan, undecided, keeping where it
+ *  came from and which of the three it was: as proposed, edited or in the member's own words. What is given in its place
+ *  names the same plan, or the arguments are malformed. The reason is why nobody is addressed yet, in the member's own
+ *  words, asked where what is taken up says so (`undetermined`), and `null` for any other. Rung: reversible. */
 // canon:peqeqq — A suggestion is kept apart and labeled as the machine's, and becomes an option only when a member adopts it
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:6yerxn — A member takes every act that commits the team
 export const adoptOption: Op<
-  Acceptance<OptionProposal>,
+  Acceptance<OptionProposal> & { readonly reason: Reason | null },
   { readonly option: OptionShown },
-  ActRefused | ProposalUnknown | OptionRefused,
+  ActRefused | ProposalUnknown | ReasonMissing | OptionRefused,
   "authored"
 > = adoptOptionImpl;
 /** Takes a proposal and why, or `null`, and sets it aside for good. Rung: terminal. */
@@ -394,7 +397,7 @@ export const legalBeside: Op<
 > = legalBesideImpl;
 /** One item of a plan's one line of time: what was done under it, a sending, a reply, silence recorded, or a move of
  *  an action or an escalation, one that suspends it, stops it or takes it up again among them, with which ending where
- *  that was one; or a day ahead, a date under an action, of the other side or the team's own, a phase's start, a
+ *  that was one, `null` too where which it was is withheld; or a day ahead, a date under an action, of the other side or the team's own, a phase's start, a
  *  checkpoint, a review, or a stage that `slice/escalation` proposes to the call, whose day is the one since when it
  *  could be. An entry taken back is none, nor is a date taken back, waived or no longer owed, nor a day of a scenario
  *  set aside. `ahead` says that it is still to come or still waited for, its day passed or not. `when` is a day, of what

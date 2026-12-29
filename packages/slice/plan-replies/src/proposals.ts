@@ -11,6 +11,7 @@ import {
   type Proposed,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
+import type { Reason } from "@civicsmith/slice-action";
 import {
   adoptInto,
   judgeOption,
@@ -128,7 +129,7 @@ function undecided(state: State, ctx: CallContext, proposal: string) {
 export async function adoptRun(
   state: State,
   ctx: CallContext,
-  { proposal, taken }: Acceptance<OptionProposal>,
+  { proposal, taken, reason }: Acceptance<OptionProposal> & { readonly reason: Reason | null },
 ): Promise<Outcome<{ readonly option: OptionShown }, CodesOf<typeof C.adoptOption>, OffendingItems>> {
   must(judgeUptake(PLAN_WORK, taken), "a kind of work that vouches for nothing");
   const judge = (): Outcome<
@@ -143,13 +144,17 @@ export async function adoptRun(
     if (!at.acts.may) return refuse(at.acts.why);
     if (at.state === "closed") return refuseOf("plan_closed", [at.plan]);
     if (taken.uptake !== "as_proposed" && taken.content.plan !== at.plan) return refuse("arguments_malformed");
+    const { to } = (taken.uptake === "as_proposed" ? held.states : taken.content).states;
+    const nobodyYet = to?.is === "undetermined";
+    if (nobodyYet && reason === null) return refuse("reason_missing");
+    if (!nobodyYet && reason !== null) return refuse("arguments_malformed");
     return accept({ held, at, proposed: held.states });
   };
   const landed = state.transact(ctx, (tx) => {
     const now = judge();
     if (!now.ok) return now;
     const { held, at, proposed } = now.value;
-    const states = asAsked(taken.uptake === "as_proposed" ? proposed : taken.content);
+    const states = asAsked(taken.uptake === "as_proposed" ? proposed : taken.content, reason ?? undefined);
     const option = adoptInto(state.given.plans, tx, ctx, at.plan, states, {
       proposal,
       proposed,

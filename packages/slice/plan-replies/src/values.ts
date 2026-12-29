@@ -78,7 +78,7 @@ const addressee = either(
   fields({ is: oneOf(["press"]), role: text, outlet: text, name: orNull(text) }),
   fields({ is: oneOf(["organization", "civic_team"]), role: text, of: text }),
   fields({ is: oneOf(["audience"]), described: wording }),
-  fields({ is: oneOf(["undetermined"]), why: wording }),
+  fields({ is: oneOf(["undetermined"]) }),
 );
 const isProposal = fields({
   plan: text,
@@ -96,6 +96,8 @@ const isProposal = fields({
   why: text,
   from: listOf(text),
 });
+/** A member's reason: no draft's mark goes with one. */
+export const reason = fields({ words: text, drafted: (value) => value === null });
 /** An option as it is proposed, or written in the place of one, by its form alone: `slice/plans` judges what it states. */
 export const readsAsProposal = (value: unknown): value is OptionProposal => isProposal(value);
 

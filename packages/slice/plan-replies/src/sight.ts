@@ -2,6 +2,7 @@
 // fewer may see.
 import type { CallContext, RunId } from "@civicsmith/kernel-ops";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
+import type { Reason } from "@civicsmith/slice-action";
 import { BIAS_SET_ID } from "@civicsmith/slice-bias";
 import { consequenceOf } from "@civicsmith/slice-breach-effects";
 import { determinationOf } from "@civicsmith/slice-determinations";
@@ -23,10 +24,13 @@ import type * as C from "../contract.ts";
 import { type Held, planSeen, type State } from "./state.ts";
 import { isOf } from "./values.ts";
 
+/** In the place of why nobody is addressed yet, until whoever takes the proposal up writes it. Nothing keeps it. */
+const NOT_WRITTEN_YET: Reason = { words: "undetermined", drafted: null };
 /** What a proposal states, as `slice/plans` takes an option that is written: every date is a new one, and the words
- *  began as no draft, since the option's origin tells whose they were. */
-export const asAsked = ({ states }: OptionProposal): OptionAsked => ({
+ *  began as no draft, since the option's origin tells whose they were. `reason` is why nobody is addressed yet. */
+export const asAsked = ({ states }: OptionProposal, reason: Reason = NOT_WRITTEN_YET): OptionAsked => ({
   ...states,
+  to: states.to?.is === "undetermined" ? { is: "undetermined", why: reason } : states.to,
   summary: { words: states.summary, drafted: null },
   detail: states.detail === null ? null : { words: states.detail, drafted: null },
   dates: states.dates.map(({ says, basis }) => ({ date: null, says: { words: says, drafted: null }, basis })),

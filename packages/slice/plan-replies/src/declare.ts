@@ -40,6 +40,7 @@ import {
   orNull,
   parser,
   readsAsProposal,
+  reason,
   refuse,
   TIERS,
   text,
@@ -122,11 +123,14 @@ export const PARSE = {
   },
   optionProposals: parser<ArgsOf<typeof C.optionProposals>>({ plan: text, run: orNull(text) }),
   adoptOption: (input: unknown): Outcome<ArgsOf<typeof C.adoptOption>, "arguments_malformed"> => {
-    const sent = parseAcceptance<OptionProposal>(input);
+    if (typeof input !== "object" || input === null) return refuse("arguments_malformed");
+    const { reason: why, ...acceptance } = input as Readonly<Record<string, unknown>>;
+    const sent = parseAcceptance<OptionProposal>(acceptance);
     if (!sent.ok) return sent;
+    if (why === undefined || !orNull(reason)(why)) return refuse("arguments_malformed");
     const { taken } = sent.value;
     return taken.uptake === "as_proposed" || readsAsProposal(taken.content)
-      ? accept(sent.value)
+      ? accept({ ...sent.value, reason: why as ArgsOf<typeof C.adoptOption>["reason"] })
       : refuse("arguments_malformed");
   },
   setOptionProposalAside: parseSettingAside,
@@ -171,7 +175,6 @@ const PROPOSAL_SHAPE = record("One option for the plan, proposed to its members,
         }),
         record("Nobody that can be told yet.", {
           is: word("Undetermined.", ["undetermined"]),
-          why: written("Why it can't be told."),
         }),
       ]),
     ),
