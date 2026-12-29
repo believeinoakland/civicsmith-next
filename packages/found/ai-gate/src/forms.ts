@@ -2320,7 +2320,13 @@ function ruling(m: Matter, d: Draws): Made {
         rules: written.flatMap(({ kind, who, text }, at) =>
           kind === null
             ? []
-            : [{ kind, who, named: named[who] as string, holding: text, passage: id(`part-${at < 4 ? 0 : 1}`) }],
+            : [
+                {
+                  ...{ kind, who, named: named[who] as string, passage: id(`part-${at < 4 ? 0 : 1}`) },
+                  // A quote that lacks the sentence's last stop is the sentence still.
+                  holding: text.replace(/\.$/, ""),
+                },
+              ],
         ),
       },
     ],
