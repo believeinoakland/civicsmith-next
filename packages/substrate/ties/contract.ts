@@ -103,6 +103,7 @@ import {
   registerHypothesisTest as registerHypothesisTestImpl,
   registerKeptReader as registerKeptReaderImpl,
   registerOverlapKinds as registerOverlapKindsImpl,
+  registerTextMarkReader as registerTextMarkReaderImpl,
   registerTextReader as registerTextReaderImpl,
   stepSourcesOf as stepSourcesOfImpl,
 } from "./src/handle.ts";
@@ -363,6 +364,18 @@ export type KeptReader = (ctx: CallContext) => (document: string) => ((place: Ex
  *  is kept from everybody but a member, signed in or away, and the scheduler's own call (`Connection`). */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 export const registerKeptReader: (ties: Ties, kept: KeptReader) => Outcome<true, SlotClosed> = registerKeptReaderImpl;
+
+/** Answers a digest of a document's whole text as it is read now, the same for two documents of the same text and
+ *  another once its text was read anew and differs; or `null` where it has none to tell. Asked only of a document that
+ *  the call may see. A throw is a defect. */
+export type TextMarkReader = (ctx: CallContext, document: DocumentId) => Promise<string | null>;
+
+/** Takes the handle and the reader, and registers it; there is one. Filled once at startup by the composition root from
+ *  the text that `intake/text` keeps, which ties does not import. By it a placement that a member set aside is proposed
+ *  again only where the document has changed (`proposeForTheme`); until it is filled, none is in its document. */
+// canon:y3drm9 — `kernel/work`: how a package asks for work that returns a proposal
+export const registerTextMarkReader: (ties: Ties, reader: TextMarkReader) => Outcome<true, SlotClosed> =
+  registerTextMarkReaderImpl;
 
 // ---- what ties answers to a search ----
 
@@ -827,7 +840,9 @@ export type Placement = {
 /** A placement that was taken out of a theme, and stands in it no more: the placement as it stood; whether it was
  *  `withdrawn`, a membership its placer took out, or `rejected`, a hunch that a member rejected or set aside; the handle
  *  of whoever did it, when, and why, `null` where a hunch was set aside with no reason given. A hunch that a member took
- *  up and placed elsewhere was not taken out, and is none. */
+ *  up and placed elsewhere was not taken out, and is none. One rejected or set aside may be taken up later, by the
+ *  proposal it names: it is then still told as it was, with `taken`, by whom and when, and counts as taken out no more. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export type TakenOut = {
@@ -836,6 +851,7 @@ export type TakenOut = {
   readonly endedByHandle: string;
   readonly endedAt: Instant;
   readonly reason: string | null;
+  readonly taken?: { readonly byHandle: string; readonly at: Instant };
 };
 
 /** No theme has that id. */
@@ -879,9 +895,14 @@ export const THEME_PLACEMENT_WORK: WorkKind<ThemeAsk, ThemeProposal> = THEME_PLA
 
 /** Receives a proposal from the work route that did the asking's work, and holds it as a hunch at its target under its
  *  own new id, apart from membership, which a proposal never changes. Where a placement stands at the target for the
- *  call, it is answered as it is and nothing more is held. One a member set aside or rejected at that target is not
- *  proposed in the theme again, or each run would bring it back; a member may still place it. The assistant's is of the
- *  project its run is over, or of none, and one of a project, set aside, bars that project's runs alone. */
+ *  call, it is answered as it is and nothing more is held. Where a member set aside or rejected one of the same place
+ *  in the same text (`TextMarkReader`, read as it was set aside), in this document or in another that the call may see,
+ *  it is refused, or each run would bring it back: it is proposed again only once the text differs, or in this document
+ *  never where nothing tells. For one in a document out of the call's sight nothing is refused, which would tell of it.
+ *  A theme's test is never changed, so another test is another theme. A member may still place it, or take up the one
+ *  set aside. The assistant's is of the project its run is over, or of none, and one of a project, set aside, bars that
+ *  project's runs alone. */
+// canon:y3drm9 — `kernel/work`: how a package asks for work that returns a proposal
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const proposeForTheme: Op<
@@ -891,15 +912,16 @@ export const proposeForTheme: Op<
   "propose"
 > = proposeForThemeImpl;
 
-/** A member set aside or rejected a proposal of this very target in the theme. */
+/** A member set aside or rejected a proposal of this place in the theme, and the text hasn't changed since, or nothing
+ *  tells whether it has. */
 export type ProposalAside = "proposal_set_aside";
 
-/** No proposal of that id stands as a hunch, whether none was held, it was taken up, or it was set aside or rejected;
- *  or a membership stands at its target, or an earlier hunch; or it is of something the caller may not see, or be told
- *  of. */
+/** No proposal of that id is held, or it was taken up; or it was set aside or rejected, where the act is to set it aside;
+ *  or a membership stands at its target, or another hunch, which is taken up in its stead; or it is of something the
+ *  caller may not see, or be told of. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes the acceptance of a proposed placement and places its content as the member's act, the uptake kept: the hunch
+/** Takes the acceptance of a proposed placement, set aside or rejected or not, and places its content as the member's act, the uptake kept: the hunch
  *  becomes the membership or, where the member's content names another target, ends, taken up. A membership standing at
  *  that target already is answered as it is. Rung: reversible, by `withdrawFromTheme`. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -919,7 +941,8 @@ export const acceptThemeProposal: Op<
 > = acceptThemeProposalImpl;
 
 /** Takes a proposed placement and why, or `null` for no reason given, and sets it aside as the member's own act: the
- *  hunch no longer stands and is never taken up, and it is kept with who set it aside, when and why. */
+ *  hunch no longer stands, and it is kept with who set it aside, when and why (`readTheme`), until a member takes it
+ *  up. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
