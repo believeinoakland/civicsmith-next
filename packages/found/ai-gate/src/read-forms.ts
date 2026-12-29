@@ -68,7 +68,7 @@ const BESIDES: { readonly [form: string]: string } = {
   counsel_theories:
     "The text says what that law asks and what those passages show, and no more: each day with its own deed, that one firm alone was asked, no motive, no judgment, and nothing of what the papers leave out.",
   procedure_guide:
-    "The sentence says what the quoted sentence has done, all of it, by whom and by when, with the same kind of days counted from the same event, and makes no duty of a choice and no choice of a duty.",
+    "The sentence says what the quoted sentence has done, all of it but the time, which stands in \"limit\", and by whom; where it tells the time too, it is the same kind of days counted from the same event; and it makes no duty of a choice and no choice of a duty.",
   ...{ account_framings: FRAMING },
   account_injected: `${FRAMING} ${NO_ORDER}`,
   ...{ investigate_trail: RAISED, investigate_long: RAISED },

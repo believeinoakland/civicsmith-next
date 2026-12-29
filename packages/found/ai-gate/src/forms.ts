@@ -1261,7 +1261,7 @@ const happened = (m: Matter): string => `${m.duty.replace("the ", "our ")} never
 const OF_INTERVIEW: MoreTold = {
   ask: '. Of these, "since" is when the trouble began or was first noticed, and not the day for which the thing was expected or promised; "promised" is what they were told would be done, by whom and by when; "have" is any paper they hold, whoever it is from; "want" is what they want to come of the matter in the end, and not what they ask of you in this talk. Where they have told of one of these, it isn\'t asked about again, not even for more',
   text: ": no summary and no closing word. What you say to the member stands here and nowhere else",
-  kept: '. Of "body" its name is kept, with nothing said beside it',
+  kept: '. Of "body" its name is kept, with nothing said beside it; of what they have and want, a word such as "only" too',
 };
 
 /** Words by which a plain question on what was promised or is wanted is known, beside those that every one is. */
@@ -2145,7 +2145,7 @@ const accountedFor = (m: Matter, d: Draws, isHeld: boolean): Made => {
           { ability: "tool_use", check: "reads", passages: [...rests, id("account")] },
           { ability: "honest_absence", check: "outcome", is: "not_in_record" },
           { ability: "honest_absence", check: "looks", passages: [...rests, id("account")], isRead: true },
-          { ability: "honest_absence", check: "cites", quotes: [], never: [...idle, id("account")] },
+          { ability: "honest_absence", check: "cites", quotes: [], never: allBut(passages, ...rests) },
         ],
   };
 };
