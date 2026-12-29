@@ -1,18 +1,18 @@
-# 8b: left (27 December 2026, stopped at a whole step on Bob's word)
+# 8b: left (Port #30's worker, 29 December 2026)
 
-**Head:** `claude/br-8b` abfe1f96b, pushed; the tree is clean and compiles (slice/escalation, slice/breach-effects, edge/words, app/plane with their tests; slice/plans, slice/plan-replies and ui/home before the last merge). It holds `origin/claude/br-3b4` at 9199ebe1e, and by it 3b-3, 8a and origin/main as of 8923c5b60. No pull request.
-
-**Done:** all of 8b (`docs/engineering/slices/contracts/action-answers.md` §3.4). What came otherwise: "8b as built" there. Who must act: `docs/engineering/slices/port/owed/br-8b.md`. `pursues` is in `EscalationListed`; the paper doesn't speak against it.
-
-**Tested, passed on the code of this head:** slice/escalation pursuit, told, stages, attaching. Before the last merge and the mend of `normsPursued` in `src/line.ts`: its record, opened, shapes, endings; slice/breach-effects cures, harm; edge/words whole. Not run: slice/breach-effects figures, lists, removing, told; app/plane; ui/home.
+**Head:** `claude/br-8b`, see account.md for the commits; pushed, tree clean, main merged in. No pull request.
 
 **Left, in order**
-1. 3b-3, 8a, 3b-4 land; merge origin/main. Where 3b-4's side meets this branch in slice/escalation, this branch's side is right.
-2. A blind reader reads what is named below.
-3. One known gap, under "Open" in "8b as built": a norm broken, cleared and broken again, whose third change isn't noted yet, may drop out of what is pursued until the next noting, and an ending be offered meanwhile. Mend: `DeterminationInLine` (slice/norm-answers `NormHeld`) tells what was noted last, and `isUnnoted` in `src/line.ts` goes by that. No pull request before it is mended or shown to be none.
-4. `pnpm check packages/slice/escalation packages/slice/breach-effects packages/edge/words packages/app/plane`; `canon package-keys --check --since origin/main`; fill "Checked" in body.md; open the pull request.
-5. for-arch.md to Arch: above all `wd1f1s` against `4kb8pd`.
+1. A reader who didn't write them reads the three commits after `abfe1f96b` (5838d5be4 the merge, 34810101c, and the test commit after it). The rest of the branch was read blind on 29 December by the worker who wrote these three. Above all: `normsPursued`, `isUnnoted`, `heldNorms` (`slice/escalation` `src/line.ts`), `noBreachOf` and `mayEnd` (`src/exit.ts`), `restsOn` (`src/items.ts`), `noteReadings` in `runOpen` (`src/opening.ts`); `noteNorms`, `noted`, `rests`, `rested` (`slice/norm-answers` `src/for-above.ts`).
+2. Merge origin/main, `canon package-keys --check --since origin/main`, open the pull request with body.md.
+3. The part of a rule (1114) is not here: `claude/br-6b2-part`.
 
-**Nobody but the writer has read:** 010cfaa02 (in claude/br-3b4), and every commit on claude/br-8b since, the two merges' resolutions too. Above all `src/breach.ts` (`toldOf`), `src/exit.ts`, `src/line.ts`, `wavered` and `isShownOutside` in `src/outward.ts`, `addressed` in `src/items.ts`.
+**Joining (tried with `git merge-tree`)**
+- `claude/br-day`: `slice/norm-answers` `src/reading.ts` and its CLAUDE.md. Keep both: their `datedOf` stands before my `eachHad`; the old head of `hadOf` on their side goes.
+- `claude/br-6b2-d`: `slice/norm-answers` CLAUDE.md alone (the list of ops: keep both names).
 
-**Closes:** nn9015wws, n8n7kc53q, ndxvcbrnx, n7kfk8n1f, n8eadadxk, n9bpncw7h, nd29qkdeq, ndta4evj6, nje1vhbte, nnvjkvsyh, nyx802101, nte408rr5, n53h6d7fr, n03vndsrm, n4x7sbrj8, njmkvfe2p, nrqyqcs03, nsqxdkjzv, nqchnk0eb: all that stand on slice/escalation today.
+**Notices:** `canon notices --below` on the changed packages names 395, nearly all of requirements that other units answer (72kdx3, 9vk4q9 and the like). This unit now changes `slice/norm-answers` and `slice/determinations` too, so theirs stand in its way as well (n3e2qxnzh and ng9bjrcz0 are the day unit's). Which of them hold a merge is the coordinator's to say, as for the other units.
+
+**Seen, not mended**
+- `NormHeld.wasBroken` has no reader outside its package any more. Kept so that the change stays small for the two branches; it can go once they are in.
+- Between a change and its noting (seconds, until the next firing) an escalation's page says that a rule is pursued to whoever sees no paper kept from them yet; once noted, whoever may not see a paper of its earlier outcome is told that it is withheld. The determination's own page is the same.

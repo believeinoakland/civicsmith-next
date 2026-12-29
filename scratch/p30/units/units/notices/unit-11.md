@@ -37,3 +37,5 @@
   - `nb556bzws` slice/case-judging: contract.ts:393, contract.ts:540
 - **requirement `v9cwcd`** "A calculation that differs or is tied to no source isn't published, disclosed or not": a calculation that differs or has no source is refused, disclosed or not (`calculation_undisclosed` passes one disclosed)
   - `nt4p05vxz` tool/case-checker: contract.ts:422, contract.ts:577, src/calculations.ts:69
+
+**Added 29 December (writer of 6b-2 B2):** the code publishes a differing calculation if it is disclosed, against `v9cwcd` (item 1086); no notice stands on it. It belongs here.

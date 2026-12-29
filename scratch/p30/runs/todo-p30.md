@@ -10,3 +10,6 @@
 - 03:07 br-day WRITTEN (e2214a571, e2381e07d); reader and lander STARTED. Closes ng9bjrcz0, n3e2qxnzh. NEXT: P1 (claude/br-6b2-part, from main with br-day in).
 - 03:10 br-day READ, no fault: PR 1147, merge26 runs. STARTED: P1 on claude/br-6b2-part (on claude/br-day).
 - 03:19 1147 MERGED (the day of an act): (a) done.
+- 03:50 BOB asked for the prompt of a second session, Port B #10 (given in chat): it takes notices units 1, 2, 3, 4, 7, close-now, and Port B's three repairs. NOT OURS from now on. Ours: 6b-2, 8b, marks, 9b, then notices 10, 11, 12, 13, 14, 8, 9, 6, 15.
+- 03:50 B2 WRITTEN (52439a62d, 53a2a0332 unread). STARTED: B3 on claude/br-6b2 (reads both first). NEXT: C3 (worktree of its own), then the draft's marks.
+- 04:04 D FIRST HALF WRITTEN (314fcba86; §15 mended 473f70be7). STARTED: D second half (reads the first blind). Memory: a pnpm check of three packages was killed; big checks one at a time. NEXT: C3 once B3 has pushed what compiles.

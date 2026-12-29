@@ -32,7 +32,7 @@ Unit 8b of `docs/engineering/slices/contracts/action-answers.md` (items 990, 991
 - Attaching: `n53h6d7fr`, `n8n7kc53q`, `ndxvcbrnx`. Reasons: `n4x7sbrj8`, `n14h1vevz`.
 - `n1x6981mp`: about votes on a removal; none is held here, so nothing is owed.
 
-**Checked:** @@
+**Checked:** the suites of slice/escalation, slice/breach-effects, slice/norm-answers, slice/determinations, edge/words and app/plane, every case passed on this code; where the machine was overloaded some timed out and were run again alone. The types of everything that rests on them; biome; package-keys.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
