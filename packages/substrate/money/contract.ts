@@ -3,11 +3,11 @@
 // and a grade in two parts; never a total and never a truth the machine asserts. It holds members' trails and their
 // attributions of payments to a contract, what members said of facts that may state one figure, and a fund's type.
 //
-// What comes of taking facts together for a question is `substrate/money-sums`', which stands above and reads the
-// facts here: whether they may be added, two readings reconciled, the amount checks and the detectors. So this package
-// answers no sum, and never says which state of a figure counts. It reaches a person only as an entity, and reads what
-// higher packages know (whether a line may be concerned, how a table was bound, whether an id names a hypothesis) only
-// through the slots below. Its facts carry no project. Team-wide, in the meaning scope.
+// What comes of taking facts together for a question is `substrate/money-sums`', which reads the facts here: whether
+// they may be added, two readings reconciled, the amount checks and the detectors. So this package answers no sum, nor
+// which state of a figure counts. It reaches a person only as an entity, and reads what higher packages know (whether a
+// line may be concerned, how a table was bound, whether an id names a hypothesis) only through the slots below. Its
+// facts carry no project. Team-wide, in the meaning scope.
 //
 // Rule: when two facts are one figure. One payment read from two documents is held as two facts, and only a member says
 // whether they state one figure, each a state of it, or two (`sayWhetherSame`). The machine never does, however alike

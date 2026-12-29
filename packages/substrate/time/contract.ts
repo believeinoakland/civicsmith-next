@@ -1,9 +1,9 @@
 // The contract of `substrate/time`: the time and events dimension. It holds the dates documents state (dated facts)
 // apart from the happenings they attest (events), with their attestations, participants and cited relations; derives
 // sequence, a happening's "when" and timelines on read; and holds what the assistant proposes of them until a member
-// decides. What is due, expected or late is `substrate/calendar`'s, which stands above and reads events here. Every day
-// computation is `found/civil-time`'s. It reads what higher packages and slices know only through the slots below.
-// Everything it holds is team-wide, in the meaning scope.
+// decides. What is due, expected or late is `substrate/calendar`'s, which reads events here. Day computations are
+// `found/civil-time`'s. It reads what higher packages and slices know only through the slots below. All it holds is
+// team-wide, in the meaning scope.
 
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type {

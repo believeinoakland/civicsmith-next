@@ -4,22 +4,21 @@
 // a conflict with a record some may not see.
 //
 // Which assertions are put side by side, how a pair is judged and every act by which a member decides a candidate are
-// `slice/contradiction-acts`'. By a hold that it alone is given it has a candidate raised, and an act on one kept, in
-// its own transaction; what the candidate then is, this package works out from the rows.
+// `slice/contradiction-acts`'. By a hold given to it alone it has a candidate raised, and an act on one kept, in its
+// own transaction; what the candidate then is, this package works out.
 //
-// Two assertions are a pair until somebody judges them, and a candidate from then on. Its weight, its state and every
-// mark it puts on a side are worked out at each reading from what was judged and done, and none is written on a side.
-// No act here edits, grades or removes what either side is.
+// Two assertions are a pair until somebody judges them, and a candidate from then on. Its weight, state and marks are
+// worked out at each reading from what was judged and done, and none is written on a side. No act here edits, grades or
+// removes either side.
 //
 // A notice to those whose finding rests on a side marked stale, and to the project of a published finding, is
 // `slice/reevaluation`'s, from the feed here; a determination on an obligation against an act `slice/determinations`'.
 // Aspirations are never compared. It lives in the meaning scope.
 //
-// A candidate is answered only to a call that may see both sides; to any other it answers exactly as one that does not
-// exist, and is left out of every list and count. There is one exception: a project is told of a conflict on its own
-// side with a record its member may not see, and of the other side nothing (`unseenConflicts`, the marks `unseen` and
-// `found_wrong_unseen`, and `conflictsToDisclose` for whoever publishes). A member's own private matter is a hidden
-// project like any other here.
+// A candidate is answered only to a call that may see both sides; to any other it answers as one that does not exist,
+// and is left out of every list and count. But a project is told of a conflict on its own side with a record its member
+// may not see, and of the other side nothing (`unseenConflicts`, the marks `unseen` and `found_wrong_unseen`, and
+// `conflictsToDisclose` for whoever publishes). A member's private matter is a hidden project like any other.
 //
 // What a refusal names is told in its facts, an id in its items, with what a package beneath told of it; and nothing in
 // either tells of a thing hidden from the caller.

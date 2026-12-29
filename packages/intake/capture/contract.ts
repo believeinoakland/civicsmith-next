@@ -1,19 +1,17 @@
-// The contract of `intake/capture`: a document as evidence. It files one, whichever route brought it, and keeps what is
-// stated of it: when, how and by whom each copy arrived, what the copy is worth, how it is weighed, how its source
-// stands, what it was captured for, whom it is limited to and who holds it. The captured files themselves are
-// `intake/captured-files`', whose items that take no handle are passed on here. Three packages stand on it:
-// `intake/gathering` brings documents in, `intake/review` reads them over and releases them, `intake/withholding`
-// limits, redacts and removes them. Capture is unconditional and gives out no content: whether a file may be used is
-// `intake/file-safety`'s to say, and `kernel/record` carries that answer. It lives in the corpus, and every read is
-// answered under the call's sight, but one that says it is internal: that applies no sight, and what it tells is shown
-// to nobody by itself.
+// The contract of `intake/capture`: a document as evidence. It files one, whatever its route, and keeps what is stated
+// of it: when, how and by whom each copy arrived, its worth and weighing, how its source stands, what it was captured
+// for, its limits and its holder. The captured files are `intake/captured-files`', whose items that take no handle are
+// passed on here. Three packages stand on it: `intake/gathering` brings documents in, `intake/review` reads and
+// releases them, `intake/withholding` limits, redacts and removes them. Capture is unconditional and gives out no
+// content: whether a file may be used is `intake/file-safety`'s to say, and `kernel/record` carries that answer. It
+// lives in the corpus. Every read is answered under the call's sight, but one that says it is internal: that applies
+// none, and what it tells is shown to nobody by itself.
 //
-// **The family's rule.** An item that takes `CaptureHold` is for those three packages alone and is internal, but where it
-// takes a call's context and says that it applies its sight. One that takes a transaction joins the caller's, open in the
-// corpus, with capture's own store handle, and awaits nothing. It refuses before it writes, so that after a refusal the
-// caller may go on and commit; and what it wrote goes with the caller's transaction where that is undone. Given a
-// document that is not held, or that doesn't stand as the item asks, it throws. Once such a transaction has committed
-// the caller calls `armCapture`.
+// **The family's rule.** An item that takes `CaptureHold` is internal, for those three packages alone, unless it takes
+// a call's context and says that it applies its sight. One that takes a transaction joins the caller's, open in the
+// corpus, with capture's own store handle, and awaits nothing. It refuses before it writes, so after a refusal the
+// caller may go on and commit; what it wrote is undone with the caller's transaction. It throws for a document that
+// isn't held, or doesn't stand as the item asks. Once such a transaction has committed the caller calls `armCapture`.
 
 import type { PageRefusal, PartReason } from "@civicsmith/found-html-capture";
 import type { Redacted } from "@civicsmith/found-redaction";
@@ -364,9 +362,8 @@ export type PurposeUnknown = "purpose_unknown";
 /** The longest words a member writes with any act here, in characters, but for a reason that `REASON_MAX` bounds. */
 export const WORDS_MAX: 2000 = WORDS_MAXImpl;
 
-/** The longest reason, in characters, for opening a document to the team, limiting one to projects, releasing one or
- *  retiring one (`openToTeam`, `limitToProjects` of `intake/withholding`, `releaseDocuments`, `retireDocument` of
- *  `intake/review`). The record keeps it as one line. */
+/** The longest reason, in characters, for `openToTeam` and `limitToProjects` of `intake/withholding`, and for
+ *  `releaseDocuments` and `retireDocument` of `intake/review`. The record keeps it as one line. */
 export const REASON_MAX: 500 = REASON_MAXImpl;
 
 /** Words are blank or longer than `WORDS_MAX`; or a reason that `REASON_MAX` bounds is longer than that, or of more
@@ -749,8 +746,7 @@ export const documentsAt: (capturing: Capturing, address: string) => readonly In
  *  something changed by no write to their bundle: a name or an address cut back, or that of an archive a file was cut
  *  from or of a document a redacted copy was made from, which their receipts hold; a new word on how the source stands;
  *  a second sighting; a setting aside or a restoring; and those limited to projects or opened to the team since they were
- *  taken in, which the record's own feed says too, with every other change. A document stands once, at its last change.
- *  A reader keeps its own position. Internal. */
+ *  taken in, which the record's own feed says too. A document stands once, at its last change. A reader keeps its own position. Internal. */
 // canon:g38qjw — The change feed is emitted from the first version
 export const factsChanged: (
   capturing: Capturing,

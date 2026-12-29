@@ -2,8 +2,8 @@
 // its storage. This core alone registers the norms' dimension and holds a norm's words, versions, portions, forces,
 // relations and overrides, and each kind's detail as one value that its layer validates. The four layers register their
 // kinds here and write through the core, which imports none of them. Whom a norm binds, and what is proposed of norms,
-// is `substrate/norm-binding`'s, above it. All is team-wide, in the meaning scope, but a policy captured from
-// confidential material, whose bundle keeps that material's sight.
+// is `substrate/norm-binding`'s. All is team-wide, in the meaning scope, but a policy captured from confidential
+// material, whose bundle keeps that material's sight.
 
 import type { Figure } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
