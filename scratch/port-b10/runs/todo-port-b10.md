@@ -42,3 +42,4 @@
 - adc14d0ab (docket-inbox) READ by me, sound; it had cut pnpm-lock.yaml by 970 lines: restored by my commit, being read by aef8d4b53e0b5cded; then land 1153 with n3127b7gv,nwx14fh45,naawrv7c0,nc2qhkg7v,nr5xm2ncx
 - 1153 LANDS (land-1153.log). Then: raise flaw on slice/assistant of the small older two (after merge, since nc2qhkg7v is on the same item), PR of sm-b10-paper2, tell Arch #27, stop
 - 1153 MERGED; flaw raised on startAssistant; handover PR opened
+- 1170 MERGED. Port B #10 STOPS, waits for qfavkzxx0
