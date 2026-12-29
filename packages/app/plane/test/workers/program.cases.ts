@@ -641,7 +641,7 @@ export const Cases = casesObject({
 
   // canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
   // canon:m3nb22 — A count is a disclosure
-  "a name read in limited material tells its holder alone of a discoverable project's question, and of no hidden one":
+  "a name read in limited material, but that of a government, tells its holder alone of a discoverable project's question, and of no hidden one":
     async (state, env) => {
       const { post, store } = await started(state, env, {
         CLAIM,
@@ -677,18 +677,23 @@ export const Cases = casesObject({
       const secrets = await project(fay, "Nobody hears of this", "hidden");
       const mine = await project(bo, "Bo's own hidden one", "hidden");
       const tips = await project(bo, "Tips", "discoverable");
-      const { entity } = await does<{ entity: string }>(fay, "create_entity", {
-        kind: "office",
-        label: "Harbor Clerk",
-        aliases: [],
-      });
+      const named = async (kind: string, label: string) =>
+        (await does<{ entity: string }>(fay, "create_entity", { kind, label, aliases: [] })).entity;
+      const entity = await named("office", "Harbor Clerk");
+      const city = await named("institution", "City of Oakland");
+      const port = await named("institution", "Harbor Port District");
+      const court = await named("institution", "Harbor Superior Court");
+      const paving = await named("institution", "Acme Paving");
+      for (const one of [port, court])
+        await does(fay, "set_sector", { entity: one, sector: "government", basis: null });
       const asks = { project: null, about: [{ entity }], requirement: null, acknowledged: [], drafted: null };
       const asked = "Who signed the lease?";
       const { question } = await does<{ question: string }>(fay, "open_question", { question: asked, ...asks });
       await does(fay, "draw_on_question", { project: secrets, question });
       await does(bo, "draw_on_question", { project: mine, question });
 
-      const bytes = "I saw the Harbor Clerk sign it.\n";
+      const bytes =
+        "I saw the Harbor Clerk sign it.\nThe City of Oakland, the Harbor Port District, the Harbor Superior Court and Acme Paving were told.\n";
       const { upload } = await does<{ upload: string }>(bo, "begin_upload", {
         sha256: createHash("sha256").update(bytes).digest("hex"),
         bytes: bytes.length,
@@ -751,6 +756,33 @@ export const Cases = casesObject({
       const projects = [{ project: dues, name: "Dues" }];
       assert.deepEqual(await bearings(bo), [{ question, words: asked, projects }]);
       assert.deepEqual([await noticed(fay), await bearings(fay)], [[], []]);
+
+      // Beside an office it doesn't name, a company's name tells, and a government's doesn't: neither the city's, which the
+      // place's profile names, nor that of one whose sector says so. A court is told by a case held in it.
+      const attorney = await named("office", "Harbor Attorney");
+      const about: Record<string, string> = {};
+      for (const [name, one] of Object.entries({ city, port, court, paving })) {
+        const words = { ...asks, question: `Who told ${name}?`, about: [{ entity: one }, { entity: attorney }] };
+        const { question } = await does<{ question: string }>(fay, "open_question", words);
+        await does(fay, "draw_on_question", { project: dues, question });
+        about[question] = name;
+      }
+      const telling = async () =>
+        (await does<readonly { readonly question: string }[]>(bo, "limited_bearings", { document }))
+          .flatMap(({ question }) => about[question] ?? [])
+          .sort();
+      // Who draws on a question is gathered as the alarm fires.
+      const isDrawn = async (question: string) =>
+        (await does<{ items: readonly object[] }>(bo, "drawings_of", { question, after: null, limit: 10 })).items
+          .length > 0;
+      await until(async () => (await Promise.all(Object.keys(about).map(isDrawn))).every(Boolean));
+      assert.deepEqual(await telling(), ["paving"]);
+      const held = {
+        ...{ forum: court, number: "RG-1", kind: "civil", description: "A lease in dispute", caption: null },
+        ...{ proceeding: await named("proceeding", "The lease case"), reason: "It is on the docket." },
+      };
+      await does(fay, "register_proceeding", held);
+      assert.deepEqual(await telling(), ["court", "paving"]);
     },
 
   // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits

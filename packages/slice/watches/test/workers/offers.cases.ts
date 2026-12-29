@@ -64,6 +64,7 @@ export const Cases = casesObject({
       // Bo is in a hidden project too, which would have use for it.
       w.here.projects.set(MINE, project(["ann"], ["bo"], { hidden: true }));
       const [clerk, city] = [await entity(w, "office", "City Clerk"), await entity(w, "institution", "Oakland")];
+      w.governments.add(city);
       ask(w, QUESTION, [city, clerk]);
       ask(w, OTHER, [city]);
       const document = await held(w, "The clerk of Oakland told me.\n", [[clerk, "City Clerk"]]);
@@ -118,6 +119,34 @@ export const Cases = casesObject({
       assert.deepEqual(await told(w, "bo"), [citing]);
       await w.done("bo", shareWithProjects, { documents: [document], projects: [DUES], reason: REASON });
       assert.deepEqual([await told(w, "bo"), await told(w, "cy")], [[], []]);
+    },
+
+  // canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
+  "every institution's name counts but a government's, which counts where the question is about governments alone":
+    async (state, env) => {
+      const w = world(state, env);
+      const [city, port, paving, clerk] = [
+        await entity(w, "institution", "City of Oakland"),
+        await entity(w, "institution", "Port of Oakland"),
+        await entity(w, "institution", "Acme Paving"),
+        await entity(w, "office", "City Clerk"),
+      ];
+      w.governments.add(city).add(port);
+      const memo = await held(w, "What Acme Paving was paid.\n", [
+        [city, "Oakland"],
+        [paving, "Acme Paving"],
+      ]);
+      const email = await held(w, "The city is late again.\n", [[city, "Oakland"]]);
+      w.clock.advance(DAY);
+      await w.settle();
+      ask(w, QUESTION, [city, paving]);
+      assert.deepEqual(await told(w, "bo"), [[[memo], QUESTION, named(DUES), "named_there", "Acme Paving"]]);
+      ask(w, QUESTION, [paving, clerk]);
+      assert.deepEqual(await told(w, "bo"), [[[memo], QUESTION, named(DUES), "named_there", "Acme Paving"]]);
+      ask(w, QUESTION, [port, city]);
+      assert.deepEqual(await told(w, "bo"), [[[memo, email], QUESTION, named(DUES), "named_there", "Oakland"]]);
+      ask(w, QUESTION, [port, city, clerk]);
+      assert.deepEqual(await told(w, "bo"), []);
     },
 
   // canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
