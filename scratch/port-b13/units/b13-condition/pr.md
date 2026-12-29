@@ -17,12 +17,14 @@ It is in two steps to be read apart: the forms, the derivation and the reads; th
 2. **Who is told is kept beside what a change rests on (`Rests.told`), for every kind of source.** Before, it stood with the word on a law or an order, so a duty of a clause, a practice, a recommendation or a dependency had nowhere to keep it. Changes recorded before are read as they were.
 3. **The documents of the amounts and the limits join the readings for each event apart, after those of the source,** since only four projects are told apart. *Tradeoff:* past four projects somebody may be told otherwise than they read now, never by a document they can't see.
 4. **A recorded change says how its event lay (`derivation.heldAgainst`: the facts and `within`, `outside` or `undetermined`).** Whoever doesn't see every fact behind it is told how the event lies by those they see.
-5. **A state that turns on an amount alone rests on no match.** Else a match to a hidden event would hide the change from a member, whose deadline would stand. *Tradeoff:* the change doesn't name the match; the occurrence does.
+5. **A state that turns on an amount alone rests on no match.** Else a match to a hidden event would hide the change from a member, whose deadline would stand. Where the source ended and what met it in time alone keeps it open, the change does rest on that match, and goes to whoever sees it: else "undetermined" would hint at a hidden match. *Tradeoff:* the change doesn't name the match; the occurrence does.
 6. **A limit whose figure has several states is passed only where each state says so;** else `amount_unsettled`. `substrate/money` says of itself that it never tells which state counts, so there is no current one to take. *Tradeoff:* a limit that was corrected leaves the amounts between the two figures open until a member withdraws the wrong fact or states the limit again.
 7. **`heldAgainst` names the amounts and what adjusts them, not the limits,** which the trigger names.
 8. **A kind, phase or stage that is none is `arguments_malformed`,** not a word of its own; a stage that no amount of the kind or phase has is `condition_refused`.
 9. **What went for one ground stays where another takes its place** (out of force, then in force but outside): `discharged` stands once, with the first why.
 10. **An amount whose event is no occurrence for two different reasons to two readers is recorded an hour apart,** as a source's two grounds are already: a change's key has one row for each state and instant.
+
+11. **`standsOn` answers at once all that must be seen to be told the source's answer for some days, an occurrence's state, or that an event lies outside:** norms, documents, events and the calculation that counted. A money fact of a table and an item of a trigger source stand by their own ids, since their documents aren't told here. For unit 3's tables, which are shown to others later.
 
 ## Tradeoffs to know
 
@@ -32,7 +34,7 @@ It is in two steps to be read apart: the forms, the derivation and the reads; th
 
 ## Contract changes and who must act
 
-`docs/engineering/slices/port/owed/b13-condition.md`: `ui/subjects` (the page and the form; until then a condition is reached by the op alone) and `substrate/datasets` (unit 3). Nobody else. The refusal `condition_refused`, the reasons and the words are in `edge/words`.
+`docs/engineering/slices/port/owed/b13-condition.md`: `ui/subjects` (the page and the form; until then a condition is reached by the op alone) `substrate/datasets` (unit 3), `slice/question-reading` and `slice/case-evidence` (a leg on such an occurrence takes the amount in) and `slice/filings` (nothing is said to be withheld from whoever is told why an event lies outside). Nobody else. The refusal `condition_refused`, the reasons and the words are in `edge/words`.
 
 ## Canon
 
@@ -40,7 +42,7 @@ Nothing is asked: `gswtca`, `2pb6vf` and the rest stand as folded (item 1057).
 
 ## Checks
 
-`pnpm check` of `substrate/obligation-forms`, `substrate/obligations`, `slice/plans` and `edge/words`; the packages that read occurrences type-check. No case walks more than four projects, a limit's fact that is itself limited, a purge of an amount's document, or an adjustment through the store (its line of the table is tested): these were read in the code.
+`pnpm check` of `substrate/obligation-forms`, `substrate/obligations`, `slice/plans` and `edge/words`; the packages that read occurrences type-check. A second reader's mends ran `substrate/obligations` and `edge/words` once more. No case walks more than four projects, a limit's fact that is itself limited, a purge of an amount's document, or an adjustment through the store (its line of the table is tested): these were read in the code.
 
 **Notices closed:** `nqabaj7kx` (`gswtca`: `conditionStands`, `condition.cases.ts`), `nh6zfbtq2` (`2pb6vf`, for this package: `heldUses` by power, `powers.cases.ts`). `n9s40my49` stays for unit 8.
 

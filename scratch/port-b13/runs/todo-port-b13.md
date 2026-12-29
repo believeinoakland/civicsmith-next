@@ -37,3 +37,5 @@
 - JOINT branch claude/sm-b13-joint: main+binding+datasets+office-acts+condition(347bce1)+papers; merge condition's later commits, then main, then PR
 - 9a simpler rule BUILT cf009ad32f, third reading by a30140 going (read-3.md); joint pr.md by runs/join13.py -> p19/b13-joint
 - unit 3 code written 912b75dc4a untested; second builder took over; standsOn needs the event outside too (told reader of unit 2)
+- 9a SOUND after 3rd reading (5b4b0cc6ee), JOINED into sm-b13-joint; joint waits for unit 2's reader + standsOn, and 1208
+- screens BUILT a06cab9829, blind reader going; lands after joint, own PR; number to ask (next free 1222)
