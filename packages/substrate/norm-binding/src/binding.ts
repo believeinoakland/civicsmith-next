@@ -473,16 +473,16 @@ export const besideNorms = (state: BindingState): BesideNorms => ({
   },
   recordedOf: (ctx, document: Id<string>) => {
     state.serve();
-    const citing = (kind: "adoption" | "imposition") =>
+    // An office outside all of a body names no norm, under which alone a search could tell of it.
+    const citing = (kind: "adoption" | "imposition" | "reliance" | "outside") =>
       state
         .rows(
-          sql`SELECT t.*, c.position FROM ${TABLE_OF[kind]} t JOIN ${CHANGE} c ON c.subject = t.id AND c.did = 'recorded' WHERE instr(t.cites, ${document}) > 0 AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = t.id)`,
+          sql`SELECT t.*, c.position FROM ${TABLE_OF[kind]} t JOIN ${CHANGE} c ON c.subject = t.id AND c.did = 'recorded' WHERE t.norm IS NOT NULL AND instr(t.cites, ${document}) > 0 AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = t.id)`,
         )
-        .filter((row) => rowSeen(state, ctx, kind, row));
-    return [
-      ...citing("adoption").map((row) => ({ row, by: row.by })),
-      ...citing("imposition").map((row) => ({ row, by: row.author })),
-    ]
+        .filter((row) => rowSeen(state, ctx, kind, row))
+        .map((row) => ({ row, by: kind === "imposition" ? row.author : row.by }));
+    return (["adoption", "imposition", "reliance", "outside"] as const)
+      .flatMap(citing)
       .sort((a, b) => Number(a.row.position) - Number(b.row.position))
       .map(({ row, by }) => ({
         norm: text(row.norm) as NormId,

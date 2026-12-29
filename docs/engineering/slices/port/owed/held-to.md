@@ -119,4 +119,5 @@ export const editionsTellingOfPeople: (publication: Publication) => readonly Edi
 ## Must act
 
 - `substrate/norm-binding` `WhomItBinds`, `outsideOf`, `recordReliance`, `recordOutside` -> `ui/subjects`: show `reliances` and `outside` on a norm's page with what went of each (`reliancesRemoved`, `outsideRemoved`), and what an office is outside of on its own page, never saying on their account that a norm binds the office or doesn't; and offer the two acts, with `withdrawBinding`.
-- `substrate/norm-binding` * -> none: a change of either new kind is read as any other, and one of all of a body, which names no norm, moves no answer until unit 8.
+- `substrate/norm-binding` * -> none: a change of either new kind is read as any other. So a reliance on a norm, or an office outside that one norm, marks a determination of that office and norm as changed since the last look (`NormShown.changed`), and whoever follows the feed looks again, though until unit 8 it moves no answer. A record of all of a body names no norm and marks none.
+- `substrate/norms` `BesideNorms` -> none: `substrate/norm-binding` alone fills it, and "find in this" tells who recorded a reliance or an office outside at a passage as it does of an adoption.

@@ -23,7 +23,7 @@ const why = text("Why it is proposed.");
 export const modelUses = (forces: readonly string[]): Readonly<Record<string, ModelUse>> => ({
   read_norm: {
     purpose:
-      "Read a norm, such as a law, policy, standard or judgment: its portions, their force, whom it binds, and the days it was recorded as still in force. `adoptionsRemoved`, `impositionsRemoved`, `reliancesRemoved` and `outsideRemoved` name a document from which one of those was removed, and the day: say so.",
+      "Read a norm, such as a law, policy, standard or judgment: its portions, their force, whom it binds, and the days it was recorded as still in force. In `whom`, `reliances` are the offices that relied on it for a decision, and `outside` those recorded as outside it: neither says by itself that it binds the office, or that it doesn't. `adoptionsRemoved`, `impositionsRemoved`, `reliancesRemoved` and `outsideRemoved` name a document from which one of those was removed, and the day: say so.",
     args: record("The norm.", { norm }),
   },
   norm_binds_at: {
