@@ -51,6 +51,7 @@ import {
 } from "./support.ts";
 
 const EVER = { valid: { from: "2020-01-01", to: "2029-12-31", precision: "day", zone: ZONE } };
+const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
 const USES = { powers: null, office: null, from: null, to: null, classBy: null, focus: null };
 
 /** The rows of a table by their event, each its cells by column. */
@@ -81,7 +82,7 @@ const states = (w: World, of: object, says: object, words: string, document: str
 
 const REASON = { part: "reason" };
 
-/** A duty of an office on each award to it, or as given, due on the award's day; under a law in force from the day
+/** A duty of an office on each award to it, or as given, due on 28 February 2026; under a law in force from the day
  *  given. */
 async function dutyOn(w: World, office: EntityId, over: Record<string, unknown> = {}, from = "2020-01-01") {
   const document = captured(w);
@@ -106,7 +107,7 @@ async function dutyOn(w: World, office: EntityId, over: Record<string, unknown> 
     performance: { act: "post the award", moneyFacts: [], reaches: [] },
     source: { kind: "norm", norm: law.id, path: null },
     trigger: { kind: "event", eventKind: "award", entity: office, onlyWhere: null },
-    due: { basis: "dependency", lead: 0, why: "It is posted as it is awarded." },
+    due: { basis: "window", date: day("2026-02-28") },
     exceptions: [{ words: "an emergency", cites: page(document) }],
     ...over,
   };
@@ -134,7 +135,7 @@ async function overFifty(w: World, office: EntityId) {
   return { trigger: { kind: "event", eventKind: "award", entity: office, onlyWhere } };
 }
 
-const ASKED = { asOf: "2026-03-09T12:00:00Z", from: "2026-01-01", to: "2026-03-08", classBy: null, focus: null };
+const ASKED = { asOf: "2026-03-09T16:00:00Z", from: "2026-01-01", to: "2026-03-08", classBy: null, focus: null };
 
 /** The key of the occurrence that an event sets running. */
 async function occurrenceKey(w: World, obligation: string, of: string): Promise<string> {
@@ -280,7 +281,7 @@ export const Cases = casesObject({
       const cells = () =>
         s.storage.sql.exec(`SELECT count(*) AS held FROM "meaning__substrate_datasets__table_row"`).one().held;
       const before = Number(cells());
-      await expungeDocument(w, day4.document, "unlawful_to_hold" as never);
+      await expungeDocument(w, day4.document, UNLAWFUL);
       w.fakes.calculations.delete(calculation);
       for (const { key } of [met, worked]) assert.equal(await readBy(w, key, w.ctx.ann), "table_unknown");
       later(w, 1);
@@ -297,6 +298,7 @@ export const Cases = casesObject({
     await states(w, { power, event: events[0]?.id }, REASON, "Hardship.", letter);
     const { key } = (await wrote(w, freezeUses, USES)).table;
     later(w, 1);
+    await expungeDocument(w, follows, UNLAWFUL);
     await givesWay(w, letter, follows, "the letter without a passage");
     const noted = async () => (await looked(w, tablesRemoved, { document: letter })).removed.length;
     for (const _ of ["before what was read goes", "after it went"]) {
@@ -439,7 +441,10 @@ export const Cases = casesObject({
 
       const plain = await wrote(w, freezeUses, USES);
       const list = "permit,group\r\nV-100,Black\r\nV-200,White\r\nV-200,Black\r\n";
-      const columns = [column("permit", "string", { resolves: { space: "vendor" } }), column("group")];
+      const columns = [
+        column("permit", "string", { role: "entity_key", resolves: { space: "vendor" } }),
+        column("group"),
+      ];
       const groups = value(await table(w, list, columns)).written.key;
       const classBy = { by: "table", table: groups, column: "group", ofPeople: true };
       refusedWith(
