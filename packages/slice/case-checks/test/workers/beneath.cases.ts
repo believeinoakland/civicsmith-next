@@ -112,10 +112,7 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const columns = [column("vendor"), column("place"), column("day", "date", { role: "period" })];
-      const paid = await sheet(w, "paid.csv", columns, [
-        'Ruiz,"123 Elm Street, Oakland, CA 94607",2025-01-06',
-        "Acme,Pier 4,2025-01-14",
-      ]);
+      const paid = await sheet(w, "paid.csv", columns, ["Ruiz,123 Elm Street,2025-01-06", "Acme,Pier 4,2025-01-14"]);
       const calculation = await calculated(w, {
         inputs: [{ name: "a", ref: paid.ref }],
         terms: {
@@ -156,6 +153,37 @@ export const Cases = casesObject({
         made.files.filter((file) => "calculation" in file),
         [],
       );
+    },
+
+  // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+  "a house number covered in a cell of its own is told by no table and no quote, though the same stands beside in an age and in another row":
+    async (state, env) => {
+      const w = world(state, env);
+      const columns = [column("number"), column("pays"), column("age"), column("ward")];
+      const fees = await sheet(w, "fees.csv", columns, ["7,rent,47,1", "17,rent,47,21"]);
+      const cell = (range: string) => ({ kind: "sheet-range", ref: `csv!${range}`, sheet: "csv", range });
+      const marked = [{ what: "home_address", place: { at: "extent", extent: cell("A2:A2") } }] as never;
+      const steps = [{ as: "count", op: "count", from: "fees" }];
+      const recipe = { method: "bio-calc/2", inputs: [{ name: "fees", kind: "table" }], steps, output: "count" };
+      const calculation = await calculated(w, { inputs: [{ name: "fees", ref: fees.ref }], recipe });
+      const { one } = await statedOf(w, calculation, [fees.document], { marked });
+      assert.notEqual(one.inputs[0]?.carried, true);
+      // Nor is what is covered told because another row's word only begins with it.
+      const paid = await sheet(w, "paid.csv", columns.slice(0, 2), ["Smith,rent", "Smithson,rent"]);
+      const inputs = [{ name: "fees", ref: paid.ref }];
+      const smith = await statedOf(w, await calculated(w, { inputs, recipe }), [paid.document], { marked });
+      assert.equal(smith.made.evidence.facts.materials?.[0]?.travels.as, "covered_copy");
+      assert.notEqual(smith.one.inputs[0]?.carried, true);
+
+      const quoting = async (range: string) => {
+        const rests = [{ document: fees.document, place: cell(range) }] as never;
+        const made = await composed(w, await drafted(w, [await finding(w, rests)], [fees.document], { marked }));
+        const legs = made.evidence.facts.chain?.[0]?.legs ?? [];
+        return [wants(made).includes("cited_again"), legs.flatMap((leg) => ("passages" in leg ? leg.passages : []))];
+      };
+      assert.deepEqual(await quoting("A2:A2"), [true, []]);
+      const [isAgain, told] = await quoting("B2:D2");
+      assert.deepEqual([isAgain, (told as readonly { quoted: string }[]).length], [false, 1]);
     },
 
   // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file

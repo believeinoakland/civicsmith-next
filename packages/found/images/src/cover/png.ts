@@ -1,5 +1,5 @@
 // The PNG cover: the image data inflated and unfiltered a row at a time, the pixels an area touches set to the cover
-// colour, the row filtered again with its original filter type and deflated into a fresh file holding IHDR, the
+// colour, the row filtered again with its original filter type, but where that would tell of what is covered, and deflated into a fresh file holding IHDR, the
 // palette and transparency the pixels need, the orientation alone, the data and IEND. Only two rows are held at a
 // time.
 //
@@ -17,6 +17,9 @@ import { checkCount, checkPixels, checkStride, orientationTiff, rowSpans, stored
 
 const SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 const CHANNELS: Readonly<Record<number, number>> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
+
+/** The filter of a row in which something is covered, and of the row after one: each point by the one before it. */
+const COVERED_FILTER = 1;
 
 const u32 = (d: Uint8Array, p: number): number =>
   d[p]! * 0x1000000 + ((d[p + 1]! << 16) | (d[p + 2]! << 8) | d[p + 3]!);
@@ -223,14 +226,19 @@ export async function coverPng(
   let at = -1;
   let type = 0;
   let covered = 0;
+  let isAfterCovered = false;
   const finishRow = async (): Promise<void> => {
     unfilter(type, cur, prev, bpp);
     out.set(cur);
-    for (const [x0, x1] of spansOf(y)) {
+    const spans = spansOf(y);
+    for (const [x0, x1] of spans) {
       covered += x1 - x0;
       for (let x = x0; x < x1; x++) for (let k = 0; k < bpp; k++) out[x * bpp + k] = px[k]!;
     }
-    filter(type, out, outPrev, bpp, filtered);
+    // An encoder chooses a row's filter by what the row and the one above it show, so the choice made for one with
+    // something covered would tell of that: try a name in the same letters, and see whether it comes to the same.
+    filter(spans.length > 0 || isAfterCovered ? COVERED_FILTER : type, out, outPrev, bpp, filtered);
+    isAfterCovered = spans.length > 0;
     await dw.write(filtered.slice());
     [prev, cur] = [cur, prev];
     [outPrev, out] = [out, outPrev];
