@@ -144,7 +144,7 @@ export async function resumeRequest(
   if (stands(act)) return refuse("act_standing");
   const closed = closedOf(state, request);
   if (closed.length > 0) return addressesClosed(closed);
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   if (act.over !== null && isLimitedFrom(state, act.over, act.project)) return refuse("document_limited");
   keepBrowser(state.given.fetching, ctx);
   const again = { fields: null, version: null, from: null };

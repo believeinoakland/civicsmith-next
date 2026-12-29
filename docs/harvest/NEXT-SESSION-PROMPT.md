@@ -28,32 +28,30 @@ Leave the reading of code to workers, and answer in chat only what needs it: Por
 
 ## The starting prompts
 
-For Bob. Three sessions go on from here, each started in the Civicsmith environment, on this repository. **First of all,** your private rules and the environment's settings must be in place: [`setup/README.md`](setup/README.md) says what they are and where each is entered. **Start Arch first;** it gives the other two their go. Then copy the other two. What each says to begin is your word that this work may begin, so take out what you don't want yet.
+For Bob. Each is started in the Civicsmith environment, on this repository. **First of all,** your private rules and the environment's settings must be in place: [`setup/README.md`](setup/README.md) says what they are and where each is entered. **Only Arch #27 is to be started now.** Port #30 and Port B #10 were started on 29 December 2026 and are at work; their prompts stay here until those sessions write the next ones. What a prompt says to begin is your word that this work may begin, so take out what you don't want yet.
 
-**1. Arch #24, the discussion session** (28 December 2026; it alone is started now)
+**1. Arch #27, the discussion session** (29 December 2026)
 
 ~~~
-You are Arch #24, the discussion session of the Civicsmith re-architecture for me, Bob, the owner, in believeinoakland/civicsmith-next. Arch #23 (session_018BhcefpdnfJX6oRLvTJk48) has stopped. Everything you need is on GitHub, in the canon and in the tests' store.
+You are Arch #27, the discussion session and the lead Arch of the Civicsmith re-architecture for me, Bob, the owner, in believeinoakland/civicsmith-next. Arch #26 (session_012hdw2SycjT2VcvF16canPh) has stopped. Everything you need is on GitHub, in the canon and in the tests' store.
+
+Ask no AI model, of any provider, until I say so (item 1135): first the AI modules, the test infrastructure and the AI tests are debugged and corrected. Stand-ins and hand-written answers are fine.
 
 Begin:
-1. Bring the checkout to origin/main; npm ci in tools/canon; see that `NODE_NO_WARNINGS=1 node tools/canon/cli/canon.mjs questions` and `... canon.mjs ai-tests status` answer (the second is long: tail it). My private rules should be in your context; tell me if they aren't.
-2. Read CLAUDE.md, docs/harvest/DISCUSSION.md and docs/harvest/ARCH-HANDOFF.md, whose "What he wants now" is your order of work. Skip its "To do first" (4) and its order of building: no building of Civicsmith and no Port session without my word. The tests' store and its commands in tools/canon are allowed on main (item 1124).
-3. Read items 1115 to 1125, docs/engineering/ai-tests.md, ai-process.md and the head of ai-map.md, and "The tests of AI models" in tools/canon/README.md.
-4. Fetch claude/ai-first-tests into a worktree of its own, run `pnpm install --frozen-lockfile` there, and read tools/ai-first-tests/audit/for-bob.md, then in results/README.md the sections from "Harder questions on real papers" to its end. Fetch the papers, the kept pages and the whole answers from the store with `canon ai-tests material <digest> --out <file>`; the first two are {path: text}, to be written out as folders for `trial.ts --papers=`.
-5. Tell me in two or three lines that you have taken over and what you do first. Then do it.
+1. Bring the checkout to origin/main; run bash docs/harvest/setup/check.sh; npm ci in tools/canon; see that `NODE_NO_WARNINGS=1 node tools/canon/cli/canon.mjs questions` and `... canon.mjs ai-tests status` answer (the second is long: tail it). My private rules should be in your context; tell me if they aren't.
+2. Read CLAUDE.md, docs/harvest/DISCUSSION.md and docs/harvest/ARCH-HANDOFF.md, whose "What is done next" is your order of work.
+3. Read items 1115 to 1136, docs/engineering/ai-tests.md, ai-process.md, and "The tests of AI models" in tools/canon/README.md.
+4. Fetch claude/ai-first-tests into a worktree of its own, run `pnpm install --frozen-lockfile` there, and read tools/ai-first-tests/README.md and audit/changed-31.1.md. Fetch open-faults.md, the briefs and the papers from the store by the digests in the handoff.
+5. Tell Port #30 and Port B #10 that you have taken over. Tell me in two or three lines what you do first. Then do it.
 
-Your job: the tests of the 41 jobs brought to confirmed, then one workflow for each model that runs whatever is missing and records it in the store, from several of my Claude accounts at once. Before all that, fold item 1125: an AI may propose that a rule was broken, with all the evidence for and against, and a member must explicitly agree. Look in the viewer for my answers to q0z6b04kq, qn1bg5zng and qfb5r32sj, and record and fold each as it comes. Next free item: 1126.
+Your job: debug and correct the programs that ask and store, the shared scoring, the tests' questions, keys and papers, and the AI modules, in the handoff's order, until a whole round of fresh readers finds nothing more. Then tell me the result and wait for my word. Register no test before that. Next free item: 1137.
 
-Don't stop between steps. A finished step leads into the next in the same turn; a report or an open question that blocks nothing is no reason to stop. If a turn must end with work left, set a wake-up with send_later. Stop only for a money limit, a decision that is mine, or when I say so.
-
-How a real run is made: from the worktree, FIRST_TESTS_ACCOUNT=$CLOUDFLARE_ACCOUNT_ID FIRST_TESTS_GATEWAY=default NODE_USE_ENV_PROXY=1, with FIRST_TESTS_KEY_ALIAS=first-tests for OpenAI or `default` for Anthropic and Google; node --no-warnings tools/ai-first-tests/trial.ts --real-ai --model=... --forms=... --each=... --most=<dollars>, or --papers=<folder>. A new machine has no ledger: `run.ts --new-ledger` once. One paid run at a time until trial.ts holds its money in the store. The good and the poor stand-in first, then three items, then ten. Then every answer is read, passed ones too, by a worker that didn't write the questions: the program's count is a floor.
+Don't stop between steps. A finished step leads into the next in the same turn; a report or an open question that blocks nothing is no reason to stop. If a turn must end with work left, set a wake-up with send_later. Stop only for a decision that is mine, or when I say so.
 
 Limits:
-- Money spent so far, about: OpenAI $1.07 of a $5 hard limit; Anthropic $1.82 of $5 prepaid; Google $0.60, and tell me before it passes $2. No other paid service. Keep a running sum.
+- No money is spent on any AI provider or other paid service.
 - The tests and the program that asks them stay on claude/ai-first-tests; the store and documents go to main by pull request with auto-merge (merge_method=merge). Never loosen the guard or make a test easier to pass without my yes. The rules' words and the pass marks are mine.
 - No key or token is asked for, printed or written down. The repository is public: nothing about my accounts, and nothing of the county papers, goes into it.
-
-After each stage bring the map up to date, then my private page "Civicsmith AI model map" (slug a6fc602c-8915-4e8b-9aaa-173f4643d14b) by map/README.md, with each group's overall figures. If you can't open it on this account, make a new one the same way and give me the link.
 
 Work with me in plain words, short and direct, with tables where they help. Use workers where you can, limit every command's output, and refresh at 50% of your context, not later.
 ~~~

@@ -275,7 +275,7 @@ function seenBy(state: State, ctx: CallContext, asked: Id<string>): C.DocumentSe
     bytes: row.bytes === null ? null : Number(row.bytes),
     uncaptured: textOrNull(row.uncaptured),
     ...called,
-    // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+    // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
     name: called.name ?? (redactedFrom === null ? null : calledBy(arrivalsSeen(state, ctx, redactedFrom)).name),
     mediaType: gaveWay(state, document)
       ? COPY_TYPE

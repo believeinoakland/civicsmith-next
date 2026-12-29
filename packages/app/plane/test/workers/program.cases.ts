@@ -146,6 +146,26 @@ export const Cases = casesObject({
     );
     assert.equal(same, mark, "a browser stays known by what it holds");
 
+    // canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+    const asksLink = { op: "issue_reset_link", args: { member: "fay" }, password: PASSWORD };
+    const { link } = (
+      (await told(await post(asksLink, { cookie }))) as unknown as {
+        readonly value: Written<{ readonly link: string }>;
+      }
+    ).value.written;
+    const held = mark.split(";")[0] ?? "";
+    const reset = { op: "reset_password", args: { link, password: "short", browser: held.split("=")[1] } };
+    assert.deepEqual(
+      await refusal(await post(reset)),
+      [200, "reset_browser_unknown"],
+      "a page can't say what it holds",
+    );
+    assert.deepEqual(
+      await refusal(await post(reset, { cookie: held })),
+      [200, "password_weak"],
+      "the browser is known",
+    );
+
     // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
     const invite = { op: "invite_member", args: { cover: "Ann", capabilities: [] } };
     assert.deepEqual(await refusal(await post(invite, { cookie })), [200, "password_required"]);
@@ -222,7 +242,11 @@ export const Cases = casesObject({
       ),
     )) as unknown as { readonly value: { readonly totals: { readonly counts: object } } };
     const none = { signin: 0, rate: 0, handover: 0, through: 0 };
-    assert.deepEqual(period.value.totals.counts, { ...none, credential: 2, total: 2 }, "the token and the invitation");
+    assert.deepEqual(
+      period.value.totals.counts,
+      { ...none, signin: 1, credential: 2, total: 3 },
+      "the link, the token and the invitation",
+    );
 
     const operator = { authorization: `Bearer ${OPERATOR}` };
     const progress = await told(await post({ op: "restoration_progress", args: {} }, operator));

@@ -380,7 +380,7 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", readHypothesis, { hypothesis: plain, ...PAGE }), "accepted");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a document that others' hypotheses rest on is told of before it is limited": async (state, env) => {
     const w = world(state, env);
     const question = await opened(w, "Who was paid for the lease?");

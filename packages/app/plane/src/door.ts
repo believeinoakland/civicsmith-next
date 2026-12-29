@@ -3,7 +3,13 @@
 import { openOriginal, safeCopyBytes } from "@civicsmith/intake-file-safety";
 import { joinSourceSignIn } from "@civicsmith/intake-member-sign-ins";
 import { safeViewBytes, waitingViewBytes } from "@civicsmith/intake-safe-views";
-import { type CredentialUnknown, type ResolveCode, signIn, signOut } from "@civicsmith/kernel-credentials";
+import {
+  type CredentialUnknown,
+  type ResolveCode,
+  resetPassword,
+  signIn,
+  signOut,
+} from "@civicsmith/kernel-credentials";
 import { canonicalJson, type Id, type JsonValue, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { admitCaller, type BrowserHint, type CallContext, describeOp, offered, serve } from "@civicsmith/kernel-ops";
 import { writeCompleteEdition } from "@civicsmith/slice-case-document";
@@ -58,6 +64,9 @@ const PIECE = 4 * 1024 * 1024;
 
 const nameOf = (op: Parameters<typeof describeOp>[0]): string => describeOp(op).name;
 const [SIGN_IN, SIGN_OUT] = [nameOf(signIn), nameOf(signOut)];
+/** The calls that a browser's mark goes with, whatever the page says of one. */
+// canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+const TAKES_MARK: ReadonlySet<unknown> = new Set([SIGN_IN, nameOf(resetPassword)]);
 
 /** The calls of the package that puts a copy back, the only ones answered meanwhile. */
 const PUTTING_BACK: ReadonlySet<unknown> = new Set(
@@ -179,7 +188,8 @@ async function* rest(
 
 const COOKIE = "__Host-civicsmith";
 /** What the browser holds to be known by at a later sign-in (`kernel/credentials`' `BrowserMark`), for as long as a
- *  browser keeps a cookie. Kept from the page as the session is, and sent on with a sign-in alone. */
+ *  browser keeps a cookie. Kept from the page as the session is, and sent on with a sign-in and a reset link
+ *  alone. */
 const BROWSER_COOKIE = "__Host-civicsmith-browser";
 const DAY = 86_400;
 const cookieOf = (session: string, more = "", name = COOKIE): string =>
@@ -385,10 +395,10 @@ async function ask(instance: Instance, request: Request, asked: Loose): Promise<
   const { headers } = request;
   const from = (name: string) => headers.get(name) ?? undefined;
   const { credential } = presented(headers);
-  const isSigningIn = asked.op === SIGN_IN && isObject(asked.args);
+  const takesMark = TAKES_MARK.has(asked.op) && isObject(asked.args);
   const said = await serve(instance.ops, {
     op: asked.op,
-    args: isSigningIn ? { ...(asked.args as Loose), browser: cookieIn(headers, BROWSER_COOKIE) } : asked.args,
+    args: takesMark ? { ...(asked.args as Loose), browser: cookieIn(headers, BROWSER_COOKIE) } : asked.args,
     dryRun: asked.dryRun,
     target: asked.target,
     password: asked.password,

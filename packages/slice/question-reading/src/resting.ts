@@ -155,7 +155,7 @@ const tiedByMember = (question: HeldQuestion, document: Id<string>): boolean =>
     ({ subject, at }) =>
       "document" in subject && subject.document === document && (question.askedBy !== null || at !== question.at),
   );
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const restingReader: typeof C.restingReader = (reading) => {
   const state = State.of(reading);
   const { given } = state;

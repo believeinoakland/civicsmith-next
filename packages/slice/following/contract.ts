@@ -679,7 +679,7 @@ export const followWordsExpungedUnderHold: (
 // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
 // canon:v4vvtc — What is followed, and how each is read
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type PolicyWatch = {
   readonly watch: PolicyWatchId;
   readonly policy: NormId;

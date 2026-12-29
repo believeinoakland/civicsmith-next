@@ -1,4 +1,4 @@
-// Naming who gets in first once a copy is put back, and what every administrator is told of it. Who may be named, and
+// Letting an administrator in, once a copy is put back and at work, and what every administrator is told of it. Who may be named, and
 // the link itself, are `kernel/credentials`'.
 import assert from "node:assert/strict";
 import type { FirstEntry, ResetSecret } from "@civicsmith/kernel-credentials";
@@ -25,27 +25,25 @@ import {
 const LAPSES = "2026-12-29T09:30:00Z" as Instant;
 const REASON = "The founder can't be reached.";
 
-/** What lets an administrator in, over who administers and who got in as told, noting whom it let in: Fay is the
+/** What lets an administrator in, over who administers and when each got in as told, noting whom it let in: Fay is the
  *  founder. */
 function entry() {
   const told = {
     administrators: ["ann", "bo", "fay"] as unknown as readonly Actor[],
-    entered: {} as Record<string, Instant>,
+    entered: {} as Record<string, readonly Instant[]>,
   };
-  const isEntered = () => told.administrators.some((one) => told.entered[one] !== undefined);
   const asked: string[] = [];
   const firstEntry: FirstEntry = {
     choices: () => {
-      const may = isEntered() ? [] : told.administrators;
+      const may = told.administrators.filter((one) => told.entered[one] === undefined);
       return { founder: may.find((one) => one === "fay") ?? null, others: may.filter((one) => one !== "fay") };
     },
     letIn: (_tx, _ctx, member) => {
-      if (isEntered()) return { ok: false, code: "already_entered" };
       if (!told.administrators.includes(member)) return { ok: false, code: "administrator_absent" };
       asked.push(member);
       return { ok: true, value: { link: `link ${asked.length}` as ResetSecret, lapses: LAPSES } };
     },
-    entered: (member) => told.entered[member] ?? null,
+    entered: (member) => told.entered[member] ?? [],
   };
   return { told, asked, firstEntry };
 }
@@ -64,7 +62,6 @@ export const Cases = casesObject({
       const { told, asked, firstEntry } = entry();
       const clock = testClock();
       const w = await world(s, env, { name: "let-in-new", clock, firstEntry });
-      refusedWith(await name(w, "ann"), "restoration_unbegun");
       refusedWith(await act(w, firstInChoices), "restoration_unbegun");
       const giver = new Giver(copy, w);
       await giver.checked();
@@ -81,9 +78,6 @@ export const Cases = casesObject({
         refusedWith(await act(w, letFirstIn, wrong), "arguments_malformed");
       for (const reason of [" ", "x".repeat(1001)]) refusedWith(await name(w, "ann", reason), "reason_malformed");
       for (const nobody of ["", "mal"]) refusedWith(await name(w, nobody), "administrator_absent");
-      told.entered.fay = LAPSES;
-      refusedWith(await name(w, "ann"), "already_entered");
-      delete told.entered.fay;
       assert.deepEqual((await looked(w, letInNotices, {}, "admin")).notices, [], "nobody was named yet");
       assert.deepEqual(await wrote(w, letFirstIn, { member: "ann", reason: REASON }), {
         member: "ann",
@@ -94,7 +88,7 @@ export const Cases = casesObject({
       await wrote(w, letFirstIn, { member: "bo", reason: "Ann can't be reached." });
       assert.deepEqual(asked, ["ann", "bo"]);
       const entered = "2026-12-22T09:31:30Z" as Instant;
-      told.entered.bo = entered;
+      told.entered.bo = [entered];
       const each = { export: copy.manifest.export, by: "operator" };
       assert.deepEqual((await looked(w, letInNotices, {}, "admin")).notices, [
         {
@@ -107,18 +101,17 @@ export const Cases = casesObject({
         { ...each, member: "ann", at: "2026-12-22T09:30:00.000Z", reason: REASON, entered: null },
       ]);
       refusedWith(await act(w, letInNotices, {}, "member"), "not_an_administrator");
-      refusedWith(await name(w, "ann"), "already_entered");
-      // Bo steps down before anyone else has a password, and Ann, who gets in, is named after.
-      told.administrators = told.administrators.filter((one) => one !== "bo");
+      assert.deepEqual(await looked(w, firstInChoices), { founder: "fay", others: ["ann"] }, "who waits still");
       clock.advance(60_000);
-      await wrote(w, letFirstIn, { member: "ann", reason: "Bo stepped down." });
-      told.entered.ann = "2026-12-22T09:33:00Z" as Instant;
+      await wrote(w, letFirstIn, { member: "ann", reason: "She lost the first." });
+      const anns = "2026-12-22T09:33:00Z" as Instant;
+      told.entered.ann = [anns];
       const instants = async () =>
         (await looked(w, letInNotices, {}, "admin")).notices.map((notice) => [notice.member, notice.entered]);
       assert.deepEqual(
         await instants(),
         [
-          ["ann", told.entered.ann],
+          ["ann", anns],
           ["bo", entered],
           ["ann", null],
         ],
@@ -138,6 +131,37 @@ export const Cases = casesObject({
           ["ann", null],
         ],
         "a copy of that one tells who was named there",
+      );
+    },
+
+  // canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+  "in a team at work an administrator is let in too, as often as they need it, and every administrator is told each time":
+    async (s, env) => {
+      const { told, firstEntry } = entry();
+      const clock = testClock();
+      const w = await world(s, env, { name: "at-work", clock, firstEntry });
+      await wrote(w, letFirstIn, { member: "bo", reason: "He lost his telephone." });
+      const [first, second] = ["2026-12-22T09:30:30Z", "2026-12-23T09:31:00Z"] as Instant[] as [Instant, Instant];
+      clock.advance(86_400_000);
+      await wrote(w, letFirstIn, { member: "bo", reason: "He lost it again." });
+      told.entered.bo = [first, second];
+      assert.deepEqual(
+        (await looked(w, letInNotices, {}, "admin")).notices.map(({ export: id, reason, entered }) => [
+          id,
+          reason,
+          entered,
+        ]),
+        [
+          [null, "He lost it again.", second],
+          [null, "He lost his telephone.", first],
+        ],
+      );
+      assert.deepEqual(
+        (await queued(w, "admin")).map(({ kind, summary }) => [kind.name, summary.code, summary.values.member]),
+        [
+          ["first_in_named", "entered", "bo"],
+          ["first_in_named", "entered", "bo"],
+        ],
       );
     },
 
@@ -170,7 +194,7 @@ export const Cases = casesObject({
         [item?.summary, item?.detail, item?.addressed],
         [{ code: "named", values }, { code: "reason_given", values }, [{ to: "administrators" }]],
       );
-      told.entered.ann = "2026-12-22T09:31:00Z" as Instant;
+      told.entered.ann = ["2026-12-22T09:31:00Z" as Instant];
       const entered = [from, ["first_in_named", "entered", "ann"]];
       assert.deepEqual(await shown(), entered);
       assert.equal((await naming())?.id, item?.id, "it is the same item still");

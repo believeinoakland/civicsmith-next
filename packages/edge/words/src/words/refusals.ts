@@ -861,6 +861,10 @@ export const REFUSALS = {
   ],
   expertise_confirmed: ["You already confirmed this expertise.", "There is nothing more to do."],
   expertise_declared: ["You already declared this expertise.", "There is nothing more to do."],
+  founder_not_removable: [
+    "This member founded the team, and no vote removes its founder as an administrator.",
+    "The founder can step down themself. Whatever else has to be done is for whoever holds your team's hosting account.",
+  ],
   id_supplied: [
     "A project's number is given by Civicsmith, not chosen.",
     "This is a fault of the page, not of what you did. Reload it, and tell an administrator of your team if it happens again.",
@@ -894,9 +898,9 @@ export const REFUSALS = {
     "Ask for it again first. If it is still missing, say why the case relies on it.",
   ],
   not_an_owner: ["Only an owner of the project can do this.", "Ask one of the project's owners."],
-  own_removal_vote_open: [
-    "A vote to remove you is open, so you can't remove the reasons given in it.",
-    "If one of them may not be held, ask another who votes on it to remove it, or wait until the vote is over.",
+  removal_vote_open: [
+    "A vote to remove this member is open, and until it is over nobody can remove the reasons given in it.",
+    "Wait until the vote is over. If one of them may not be held, remove it then.",
   ],
   not_in_project: [
     "This member does not take part in the project, or is not one of its owners.",
@@ -942,7 +946,6 @@ export const REFUSALS = {
     "Go to your keys to see those that do, or make a new one.",
   ],
   ai_credential_used: ["This key has already been used for the one task it was made for.", "Make a new key."],
-  already_entered: ["An administrator already has a password here.", "Ask that administrator for a link to set yours."],
   context_absent: ["There is no such question or project that you can see.", "Choose one of those offered."],
   key_absent: ["That key is not registered.", "Go to the list of keys to see those that are."],
   key_held: [

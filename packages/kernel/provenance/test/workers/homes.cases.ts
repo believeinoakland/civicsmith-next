@@ -94,7 +94,7 @@ const withProjects = async (s: DurableObjectState) => {
 };
 
 export const Cases = casesObject({
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
   "the same bytes have a home for each sight and, where limited, each member, and none is told of to who may not see it":
     async (s) => {
@@ -113,7 +113,7 @@ export const Cases = casesObject({
     },
 
   // canon:ep3cxn — Registering held bytes under a second document is refused by name
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a second home of one sight is refused: of the same projects in any order and the same member, or of the team":
     async (s) => {
       const w = await withProjects(s);
@@ -131,7 +131,7 @@ export const Cases = casesObject({
       assert.throws(() => again(w, w.ctx.scheduler, [ANNS]), /the member who brought it in/);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a home opened to the team counts as open, stands beside one open already, and leaves room for a limited one": async (
     s,
   ) => {
@@ -149,7 +149,7 @@ export const Cases = casesObject({
     assert.deepEqual(live, { registered: "revision" });
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
   // canon:r6x1v0 — A capture may be published only with its route and authority stated
   "a home limited since it was registered is told of to who may see it now, and leaves room for an open one": async (
@@ -237,7 +237,7 @@ export const Cases = casesObject({
     },
 
   // canon:ep3cxn — Registering held bytes under a second document is refused by name
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:ta5ckm — A check is fed identical input wherever it runs
   "the gate refuses the team a second home of what is open to it, and never tells of what is limited": async (s) => {
     const w = await withProjects(s);
@@ -271,7 +271,7 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:wtjztg — The evidence stays shared, with named exceptions
   "a file cut from one home of an archive takes that home's giver, and never another's": async (s) => {
     const w = await withProjects(s);

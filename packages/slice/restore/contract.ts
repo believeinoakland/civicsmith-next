@@ -12,13 +12,7 @@
 // later.
 
 import type { SourceParts } from "@civicsmith/intake-source-parts";
-import type {
-  AdministratorAbsent,
-  AlreadyEntered,
-  FirstEntry,
-  FirstEntryChoices,
-  ResetIssued,
-} from "@civicsmith/kernel-credentials";
+import type { AdministratorAbsent, FirstEntry, FirstEntryChoices, ResetIssued } from "@civicsmith/kernel-credentials";
 import type { Branded, Instant, Outcome, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type { DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
@@ -115,7 +109,7 @@ export type Restoring = Branded<object, "Restoring">;
 
 /** What restore is given at startup: its store handle and ops hold; the one writer of every declared table, which the
  *  composition root names it for (`nameRestorer`); its hold on the catalog of items, bound with `RESTORE_ITEMS`; the
- *  team's captured, published and imported files; what lets the first administrator in (`firstEntry`); the handle of
+ *  team's captured, published and imported files; what lets an administrator in (`firstEntry`); the handle of
  *  `intake/source-parts`, which is told of each copy put back and keeps the parts of a complete one closed; and the
  *  clock. */
 export type RestoreStart = {
@@ -508,10 +502,11 @@ export const restorationProgress: Op<
   "look"
 > = restorationProgressImpl;
 
-// ---- who gets in first ----
+// ---- who is let in ----
 
-/** Takes nothing, and answers who may be named to get in first: the founder, to be named before any other, where they
- *  still administer the team; and the other administrators; none once one of them has a password. Only once the restoration is completed. */
+/** Takes nothing, and answers which administrators have no password in a copy put back, each to be let in by whoever put
+ *  it back: the founder, to be named before any other, where they still administer the team; and the others. Only once the
+ *  restoration is completed. */
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
 export const firstInChoices: Op<
   Record<never, never>,
@@ -520,29 +515,32 @@ export const firstInChoices: Op<
   "look"
 > = firstInChoicesImpl;
 
-/** Takes a member and a reason, and issues the one-time link with which that administrator chooses a new password, the
- *  first in a copy put back, where no password came; it is answered this once, to whoever put the copy back, who gives
- *  it to them, and it is the only way in: the administrator then makes a link for each other member. The founder is
- *  the one to name where they still administer the team; another may be named instead, and the reason then says why the
- *  founder was not. It may be asked again, for a link lost or lapsed or another administrator, which ends the link
- *  before; and is refused once an administrator has a password. Only once the restoration is completed. Every
- *  administrator is told, with the reason (`FIRST_IN_NAMED`, `letInNotices`). The act is reasoned, no rung being assigned it, so
- *  the founder is named with a reason too. */
+/** Takes a member and a reason, and issues the one-time link with which that administrator chooses a new password; it is
+ *  answered this once, to whoever holds the hosting account, who gives it to them, and it opens in any browser. In a copy
+ *  put back, where no password came and no browser is known, it is the only way in for an administrator: the first then
+ *  makes a link for each member who is none, and each other administrator is let in as the first was. The founder is the
+ *  one to name first where they still administer the team; another may be instead, and the reason then says why the
+ *  founder was not. In a team at work it is the way back for an administrator who lost their password, their recovery
+ *  codes and every browser they had signed in from. It may be asked again, which ends that member's link before; and is
+ *  refused while a copy is being put back (`step_other`). Every administrator is told each time, the one let in among
+ *  them, with the reason (`FIRST_IN_NAMED`, `letInNotices`). The act is reasoned, no rung being assigned it. */
 // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first
+// canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
 export const letFirstIn: Op<
   { readonly member: string; readonly reason: string },
   { readonly member: Actor } & ResetIssued,
-  ArgumentsMalformed | ReasonMalformed | RestorationUnbegun | StepOther | AdministratorAbsent | AlreadyEntered,
+  ArgumentsMalformed | ReasonMalformed | StepOther | AdministratorAbsent,
   "authored"
 > = letFirstInImpl;
 
-/** One naming of who gets in first, as every administrator is told of it: the export put back, the administrator named,
- *  when, the operator it is recorded as and the reason; and when they chose their password by the link, `null` while
- *  they have not, for one whose link another naming ended, and for one of a copy before this one. */
+/** One letting in, as every administrator is told of it: the export this copy was put back from, `null` in a team that
+ *  came from none; the administrator named, when, the operator it is recorded as and the reason; and when they chose
+ *  their password by the link, `null` while they have not, for one whose link another naming ended, and for one of a copy
+ *  before this one. */
 export type LetInNotice = {
-  readonly export: ExportId;
+  readonly export: ExportId | null;
   readonly member: Actor;
   readonly at: Instant;
   readonly by: Actor;
@@ -560,12 +558,13 @@ export const letInNotices: Op<
   "look"
 > = letInNoticesImpl;
 
-/** What an item about a naming says: who was named to get in first (`named`), or, once they chose a password by the link
+/** What an item about a naming says: who was given a link to get in (`named`), or, once they chose a password by the link
  *  of that naming, that they got in (`entered`); and in its detail the reason given (`reason_given`). Each comes with the
  *  values `member`, `by` (the operator it is recorded as), `at`, `reason` and `entered` (when, or `null`, as `LetInNotice` has it). */
 export type FirstInNamedCode = "named" | "entered" | "reason_given";
 
-/** An administrator was named to get in first, once a copy was put back: a Noticed item of the team's installation,
+/** An administrator was let in by whoever holds the hosting account, once a copy was put back or in a team at work: a
+ *  Noticed item of the team's installation,
  *  one a naming, told to the administrators, the founder among them where they still administer, and answered to them
  *  alone. It stays the same item once the one named has chosen a password. No project sets it aside. Every
  *  naming the log holds is told, those of a copy before this one too, each as `letInNotices` answers it. */
