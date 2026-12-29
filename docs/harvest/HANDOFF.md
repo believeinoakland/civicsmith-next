@@ -16,9 +16,8 @@ Each pull request: `gh api repos/believeinoakland/civicsmith-next/pulls/<number>
 
 | What you find | What to do |
 |---|---|
-| **1208,** `claude/br-people-1`: people in a published case, part 1. Last pushed `79c3e4933`, green, **and not to be merged so** | Three readers each found leaks, all of one cause: the copy's file and its text were made by two programs. A worker is changing that, so that the text is read from the copy's own file (`units/br-people-1/findings-3.md`, "The shape"). If the head is still `79c3e4933`, that change isn't pushed: have it made. Then a fresh blind reading over the **whole** path, by somebody new, and again by another until one finds nothing. Then merge; it closes the 14 of its `ids.txt` |
-| **1216,** `claude/br-thanks`: thanks name the rule and its part (notices unit 9). Item 1187 | Read whole; only `ci` was missing. `runs/merge26.sh 1216 <ids.txt>` |
-| **1217,** `claude/br-10f`: what came of an act, and the escalation (10f, first half). Item 1188 | The first reader's own mends, `eca6c9659` and `94b4da8a0`, are with a second reader; one of them moves the keyboard's place in `ui/shell`, so on every screen. Once they are read, merge. It closes no notice |
+| **1208,** `claude/br-people-1`: people in a published case, part 1. Head `0d8cefab1` | Three readers each found leaks in the copy's text, all of one cause: file and text were made by two programs. Now the text is read from the copy's own file (`825e5ceec`, `8e22fc7ab`; why: `units/br-people-1/findings-3.md`, "The shape"). A fresh reader has gone over the **whole** path since 17:12 UTC: what they found is in `units/br-people-1/` and at the end of `runs/todo-p31.md`. If nothing: merge, with the 14 notices of its `ids.txt`. If anything, or if you can't find that the reading ended: it is mended, and read whole again by somebody new, until one finds nothing |
+| **1217,** `claude/br-10f`: what came of an act, and the escalation (10f, first half). Head `578df570c`, item 1188 | Read twice, and being merged since 17:13 UTC. It closes no notice. If it is still open: `runs/merge26.sh 1217`. The keyboard's place moves with each form now, on every screen (`ui/shell`); that wasn't tried with a screen reader |
 | **`claude/br-route`,** `dde2e8fcd`: asked work, part 1: a request stands in the asker's own queue. No pull request. Item 1189 | A blind reading, starting with what `units/br-route/left.md` says to doubt first; then the pull request with its `body.md`. `np97jx0rb` stays open until part 2 |
 | **`claude/br-proposed`,** `f27833b10`: a member decides on Calculation what is proposed in analysis. No pull request, no number: ask Arch | A blind reading (`units/br-proposed/left.md`), then the pull request. Closes `nbdcscfsc`, `n6fgz3wrx` |
 
@@ -37,8 +36,9 @@ Unit 6b-2 of the rebuild came in with 1181 (item [1156](rulings/1156.md)) as thi
 | 1210 | lists that ask about words the law leaves open (`spirit.md`, part 1) | 1174 |
 | 1213 | a date and an analysis asked of the assistant | [1178](rulings/1178.md) |
 | 1215 | a law's end is asked only once a date's day is over | 1184 |
+| 1216 | thanks name the rule and its part | 1187 |
 
-Of the open notices 209 were closed as already met. 474 are open at 17:15 UTC.
+Of the open notices 209 were closed as already met. 471 are open at 17:20 UTC.
 
 **What a case can bear:** an installed copy gives one call 300 seconds of computing, so some 170 rules in one case, by reckoning and not tried. (This page said 16.)
 
@@ -83,7 +83,7 @@ Each opens the case's packages and changes the published form, which is free onl
 - **Some 100 notices are newer than the plan,** most of them from today's folds: a worker sorts them into these units. In none yet: `n398sbkkq` (`substrate/obligations`: a member who sees a part isn't told of a change), `nxm6pafvn` (`slice/norm-answers`: a list judged anew at every read, which costs time in every case).
 - **Found on the way:** nine acts that ask for work have no button (`asked-work.md` §3), and `wizard_script` stands in no row of `WORK_TAKEN`.
 
-Closed or met: notices units 1 to 8, 16, 17 and 18; of 9 only 1216 and `nmch2mazq`, which waits for the proposed determination. Why others stay open: `units/notices/plan-31.md`, D and E, and `units/notices/others.md`.
+Closed or met: notices units 1 to 8, 16, 17 and 18; of 9 only `nmch2mazq` is left, which waits for the proposed determination. Why others stay open: `units/notices/plan-31.md`, D and E, and `units/notices/others.md`.
 
 ### 3. The rest of the rebuild
 
@@ -167,7 +167,7 @@ The decisions of Ports #23 to #29 stand in the rulings up to [1082](rulings/1082
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Arch alone numbers them, from the pull requests' descriptions; the newest on `main` is 1185, with 1174, 1177 and 1184 still to come |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Arch alone numbers them, from the pull requests' descriptions; the newest on `main` is 1185, with 1174, 1177, 1184 and 1186 to 1189 still to come |
 | What is owed; the job of each open flaw | [`OWED.md`](../engineering/slices/port/OWED.md) and the pages in `port/owed/`; [`faults-now.md`](../engineering/slices/port/faults-now.md), section 8 |
 | How a contract, a package and a unit are made | [`RULES.md`](../engineering/slices/contracts/RULES.md); [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
 | **To take the runs over** | From `claude/p31-scratch`, never merged. (1) Under your own scratchpad `S`, put what stands in `scratch/p31/` into `S/p18`, but the contents of its `units/` straight into `S/p19`; so the units' notes stand in `S/p19/units/`. (2) In the `.json`, `.py`, `.md`, `.sh`, `.txt` and `.mjs` files, but not in the lists `todo-*.md`, replace with `sed` `/tmp/claude-0/s/392095094870/scratchpad` by `S`, and `session_012hdw2SoZ11CrgAyFpLQynM` by your session's id. (3) In `runs/save.sh` change p31 and "Port #31" to your number, and in `runs/worker.md` "Port #31"; begin your own list, `todo-p32.md`. (4) The first paragraph of `runs/later.md`, to which every worker is sent, is written for you: bring it up to `main` where that has moved |
