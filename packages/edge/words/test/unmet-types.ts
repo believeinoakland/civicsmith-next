@@ -1415,7 +1415,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/watches": {
     starting: ["MarkableKindTaken"],
     names: ["WatchesConsumer"],
-    between_packages: ["MarksRead"],
+    between_packages: ["LimitedLooker", "MarksRead"],
   },
   "slice/standing-acts": {
     starting: ["RegistrationRefused", "SlotFilled"],
