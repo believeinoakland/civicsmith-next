@@ -859,7 +859,11 @@ test("an AI's look through limited material is told to its holder alone, with bo
     looks: "on",
     read: { at: AT, by: [{ model: "Reader", version: "reader-1" }], whole: true },
     bears: [
-      { question: "INQ-1", words: "Who paid?", passages: [{ place, words: "The port paid.", why: "It says who." }] },
+      {
+        question: "INQ-1",
+        words: "Who paid?",
+        passages: [{ place, words: "The port paid.", machineRead: true, hidden: true, why: "It says who." }],
+      },
     ],
     not: [{ question: "INQ-2", words: "Since when?", named: "Harbor Co" }],
   };
@@ -867,6 +871,16 @@ test("an AI's look through limited material is told to its holder alone, with bo
   for (const words of ["Who paid?", "The port paid.", "It says who.", "Since when?", "Harbor Co"])
     assert.ok(read.text.includes(JSON.stringify(words)), words);
   assert.ok(read.keys.includes("mark.hint.name") && !told(read).includes("screen.document.looks-untested"));
+
+  // Words that a machine read, or that the file hides, are marked so, and none else are.
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  const plain = look.bears.map((one) => ({
+    ...one,
+    passages: one.passages.map((each) => ({ ...each, machineRead: false, hidden: false })),
+  }));
+  const unmarked = confided({}, {}, looked({ ...look, bears: plain }));
+  for (const key of ["machine-read", "hidden", "looks-check"].map((one) => `screen.document.${one}`))
+    assert.deepEqual([read.keys.includes(key), unmarked.keys.includes(key)], [true, false], key);
 
   // Whoever reads it and doesn't hold it is shown none of it, though an answer from before it was handed on still stood.
   assert.deepEqual(told(confided({ holder: "ben", mayOpen: false }, {}, looked(look))), []);

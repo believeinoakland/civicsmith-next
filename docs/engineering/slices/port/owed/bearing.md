@@ -37,12 +37,11 @@ The one question is built too: `limitedLooker` of `slice/assistant` puts it to o
 
 What the document's own words say of whoever gave it does go, such as the first lines of a mailbox kept as text, or of an e-mail saved as a PDF. An e-mail's own file (`.eml`) isn't read as text at all.
 
-**The holder's page** is built in `ui/document` (`src/looked.ts`), under "This copy": both lists, and the holder's own switch. It is asked for and drawn only where the member could share the document, and where nothing was read, or what was judged counts no more, one sentence says so, whatever the cause. While no AI is tested, that nothing is looked through stands beside the switch (`screen.document.looks-untested`).
+**The holder's page** is built in `ui/document` (`src/looked.ts`), under "This copy": both lists, and the holder's own switch. It is asked for and drawn only where the member could share the document, and where nothing was read, or what was judged counts no more, one sentence says so, whatever the cause. A passage that a machine read, or that the file hides, is marked so, as the text stands when it is shown. While no AI is tested, that nothing is looked through stands beside the switch (`screen.document.looks-untested`).
 
 **Left of item 1199:**
 
 - **With the test** (job 42): a part of its own in `found/ai-gate`, its rows in `fleet/agent`, `fleet/ai-tester`, `dist/*`, `slice/ai-catalog` and `ui/ai`; the job's words, which stand as a draft (`TOLD`, `src/looking.ts` of `slice/assistant`) and go to no AI until Bob has approved them (`mhtmea`); then `chooseToLook` judges by that part and not by `check`, `AiUseStart.looksTested` goes, `isTested` of `app/plane` (`src/limited-looks.ts`) answers by the catalog, and so do the sentences `screen.ai.looks-untested` of `ui/ai` and `screen.document.looks-untested` of `ui/document`.
-- **A passage that a machine read** isn't told apart by `limitedLook`, so the page says of all of them that a machine may have read them, and to check them against the page. The canon asks for the mark on the passage itself (`0xnnfv`): each of `bears[].passages` needs `machineRead`, and `hidden` for words that the file hides, both as `unitsNamed` of `intake/text` answers them; then `src/looked.ts` of `ui/document` marks them as the marked passages are.
 
 ## Part 2: by an AI, the rest
 

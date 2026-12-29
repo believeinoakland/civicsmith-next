@@ -4465,7 +4465,7 @@ export const SCREEN_WORDS = {
   "screen.document.looks-allow": { en: "Let an AI look by itself" },
   "screen.document.looks-bears": { en: "An AI thinks that it bears on these questions:" },
   "screen.document.looks-check": {
-    en: "The words of a passage are given as they were read, sometimes by a machine from a picture. Check them against the page before you rely on them.",
+    en: "A machine read some of these words from a picture. They are marked so. Check them against the page before you rely on them.",
   },
   "screen.document.looks-hint": { en: "An AI read the document beside each question by itself." },
   "screen.document.looks-left-out": {

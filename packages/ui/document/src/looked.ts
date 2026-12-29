@@ -21,6 +21,7 @@ import {
   state,
   strong,
   subsection,
+  tag,
   together,
   type View,
   written,
@@ -56,8 +57,9 @@ const readBy = ({ at, by, whole }: NonNullable<Look["read"]>): View =>
     line(joined(by.map(({ model, version }) => called(`${model} (${version})`))), moment(at)),
   );
 
-/** The questions that it bears on, each with the passages and why. A passage's words are what was read at its place,
- *  which may be a machine's reading of a picture, so whoever goes by them is sent to the page. */
+/** The questions that it bears on, each with the passages and why. Words that a machine read or that the file hides are
+ *  marked so, and whoever goes by a machine's reading is sent to the page. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 const bearing = (bears: Look["bears"]): View =>
   bears.length === 0
     ? paragraph(said("screen.document.looks-none"))
@@ -73,9 +75,14 @@ const bearing = (bears: Look["bears"]): View =>
                 passages.length === 0
                   ? said("screen.document.looks-no-passage")
                   : list(
-                      passages.map(({ place, words: own, why }) =>
+                      passages.map(({ place, words: own, machineRead, hidden, why }) =>
                         together(
-                          line(written(own), placeOf(place as Parameters<typeof placeOf>[0])),
+                          line(
+                            written(own),
+                            placeOf(place as Parameters<typeof placeOf>[0]),
+                            machineRead ? tag("screen.document.machine-read") : null,
+                            hidden ? said("screen.document.hidden") : null,
+                          ),
                           why === null ? null : layout("small", said("screen.document.looks-why"), space, written(why)),
                         ),
                       ),
@@ -83,7 +90,9 @@ const bearing = (bears: Look["bears"]): View =>
             }),
           ),
         ),
-        layout("note", said("screen.document.looks-check")),
+        bears.some(({ passages }) => passages.some(({ machineRead }) => machineRead))
+          ? layout("note", said("screen.document.looks-check"))
+          : null,
       );
 
 /** Those that it was judged not to bear on, of which no notice comes: a wrong "no" is seen here or nowhere. They can be

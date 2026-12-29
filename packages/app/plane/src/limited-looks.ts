@@ -96,7 +96,9 @@ export const limitedLooks = (reads: Reads): LimitedLooker => {
     },
     unit: (ctx, document, unit) => {
       const [one] = unitsNamed(text, ctx, [{ document, unit: unit as UnitNumber }]);
-      return one == null ? null : { place: one.place as JsonValue, text: one.text };
+      if (one == null) return null;
+      const { place, text: words, machineRead, hidden: isHidden } = one;
+      return { place: place as JsonValue, text: words, machineRead, hidden: isHidden };
     },
     look: async (ctx, { holder: member, document, units, questions }) =>
       limitedLooker(assistant, { text, holder, hidden, joined })(ctx, {

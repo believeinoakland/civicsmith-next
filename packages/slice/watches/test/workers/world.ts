@@ -746,12 +746,13 @@ export function world(state: DurableObjectState, env: CasesEnv) {
   value(registerGovernmentReader(watches, async (_, institution) => governments.has(institution)));
 
   /** What an AI's look finds and does here, as a case has it: whether an AI is tested; the units of each document's text,
-   *  a document without any having none read; the projects that say "no AI"; the changed questions, in order; and what the
+   *  a document without any having none read; whether a machine read them and whether the file hides them; the projects that say "no AI"; the changed questions, in order; and what the
    *  AI answers. Each asking is kept as it was sent. */
   type Asking = Parameters<LimitedLooker["look"]>[1];
   const ai = {
     tested: false,
     texts: new Map<string, readonly string[]>(),
+    marks: { machineRead: false, hidden: false },
     isWhole: true,
     noAi: new Set<string>(),
     changed: [] as Id<string>[],
@@ -793,7 +794,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
       },
       unit: (_, document, unit) => {
         const text = ai.texts.get(document)?.[unit];
-        return text === undefined ? null : { place: { kind: "pdf-page", page: unit }, text };
+        return text === undefined ? null : { place: { kind: "pdf-page", page: unit }, text, ...ai.marks };
       },
       look: async (_, asking) => {
         ai.askings.push(asking);

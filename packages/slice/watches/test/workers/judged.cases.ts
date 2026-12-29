@@ -124,11 +124,23 @@ export const Cases = casesObject({
           {
             question: BORNE,
             words: "Question b?",
-            passages: [{ place: { kind: "pdf-page", page: 2 }, words: PASSAGE, why: WHY }],
+            passages: [
+              { place: { kind: "pdf-page", page: 2 }, words: PASSAGE, machineRead: false, hidden: false, why: WHY },
+            ],
           },
         ],
         not: [{ question: NAMED, words: "Question a?", named: "City Clerk" }],
       });
+      // What marks its words is told as it stands when they are shown.
+      // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+      for (const marks of [
+        { machineRead: true, hidden: false },
+        { machineRead: false, hidden: true },
+      ]) {
+        w.ai.marks = marks;
+        const [passage] = (await lookOf(w, document))?.bears[0]?.passages ?? [];
+        assert.deepEqual({ machineRead: passage?.machineRead, hidden: passage?.hidden }, marks);
+      }
       const shares = await w.done("bo", limitedBearings, { document });
       assert.deepEqual(
         shares.map(({ question }) => question),

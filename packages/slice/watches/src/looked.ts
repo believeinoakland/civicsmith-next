@@ -9,8 +9,9 @@ import { Offers } from "./offers.ts";
 import { type State, sessionRefused } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
-/** The passages by which a document bears on a question, their words read from the document as they are shown; one that
- *  this call may not read is left out. */
+/** The passages by which a document bears on a question. Their words, and whether a machine read them or the file hides
+ *  them, are read from the document as they are shown, none of it being kept; one that this call may not read is left out. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 function passagesOf(
   state: State,
   ctx: CallContext,
@@ -19,9 +20,9 @@ function passagesOf(
 ): C.LimitedLook["bears"][number]["passages"] {
   return rows.flatMap(({ bears }) => {
     const unit = bears === null ? null : (state.looker?.unit(ctx, document, bears.unit) ?? null);
-    return bears === null || unit === null
-      ? []
-      : [{ place: unit.place, words: unit.text.slice(bears.from, bears.to), why: bears.why }];
+    if (bears === null || unit === null) return [];
+    const { place, text, machineRead, hidden } = unit;
+    return [{ place, words: text.slice(bears.from, bears.to), machineRead, hidden, why: bears.why }];
   });
 }
 

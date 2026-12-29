@@ -745,7 +745,8 @@ export type AskedElsewhere = {
  *  - `open`: the open questions, newest first. `asked`: one of them, or `null` where it isn't open, is kept to some
  *    projects, or is asked by no project that anybody may learn of.
  *  - `changed`: the questions that changed after a position (`null` for the start), with the next, which only increases.
- *  - `unit`: a unit's place and text as this call may read it, or `null`.
+ *  - `unit`: a unit's place and text as this call may read it, whether a machine read it from a picture and whether the
+ *    file hides it, all as it stands now; or `null`.
  *  - `look`: puts the one question to an AI in the scheduler's call, as `limitedLooker` of `slice/assistant` does, and
  *    judges by itself what may be sent. A question it doesn't answer wasn't judged, which is no no. */
 // canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
@@ -770,7 +771,12 @@ export type LimitedLooker = {
     ctx: CallContext,
     document: Id<string>,
     unit: number,
-  ) => { readonly place: JsonValue; readonly text: string } | null;
+  ) => {
+    readonly place: JsonValue;
+    readonly text: string;
+    readonly machineRead: boolean;
+    readonly hidden: boolean;
+  } | null;
   readonly look: (
     ctx: CallContext,
     asked: {
@@ -941,7 +947,8 @@ export type LooksSaid = "on" | "off" | "off_since_put_back";
 /** What an AI's look through a limited document came to, for its holder. `read`: when it was last read, by which AIs, and
  *  whether whole; `null` where none did or what one judged stands no longer, whatever the cause, and then the names in
  *  it decide. `bears`: the questions it was judged to bear on, each with its passages, word for word and with their
- *  places, and why, `null` where that can't be shown. `not`: those it was judged, read whole, not to bear on, each with
+ *  places, whether a machine read them from a picture (`machineRead`) and whether the file hides them (`hidden`), and why,
+ *  `null` where that can't be shown. `not`: those it was judged, read whole, not to bear on, each with
  *  a name in it that would else have told of the question, or `null`; of these no notice comes. A question read beside
  *  a part alone, or that the AI left out, is in neither. */
 export type LimitedLook = {
@@ -954,7 +961,13 @@ export type LimitedLook = {
   readonly bears: readonly {
     readonly question: QuestionListed["question"];
     readonly words: string;
-    readonly passages: readonly { readonly place: JsonValue; readonly words: string; readonly why: string | null }[];
+    readonly passages: readonly {
+      readonly place: JsonValue;
+      readonly words: string;
+      readonly machineRead: boolean;
+      readonly hidden: boolean;
+      readonly why: string | null;
+    }[];
   }[];
   readonly not: readonly {
     readonly question: QuestionListed["question"];
@@ -966,6 +979,7 @@ export type LimitedLook = {
  *  doesn't hold or couldn't share now. Admitted to a member's session, and to no assistant. */
 // canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
 // canon:m3nb22 — A count is a disclosure
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export const limitedLook: Op<
   { readonly document: string },
   LimitedLook | null,
