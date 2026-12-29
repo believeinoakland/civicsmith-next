@@ -40,6 +40,10 @@ const bytes = async (w: World, document: string, { digest }: CoveredCopy): Promi
 const textOf = async (w: World, document: string, copy: CoveredCopy) =>
   value(coveredText(w.renditions, await w.as("ann"), id(document), copy.digest));
 
+/** All of a cell of a table of separated values, as a member marks it. */
+const cellOf = (cell: string) =>
+  ({ at: "extent", extent: { kind: "sheet-cell", ref: `csv!${cell}`, sheet: "csv", cell } }) as const;
+
 const MINUTES = `The Port Board met on May 3.
 
 Ann Lee, of 12 Quay Street, Apt 4, Oakland 94607, spoke. Call her at (510) 555-0134.
@@ -230,8 +234,8 @@ export const Cases = casesObject({
     const rows = ["Where,Pays,Outcome", "Pier Cottage (510) 555-0142,rent,denied", "Clerk,,read aloud"];
     const document = await w.fetched("ann", "applicants.csv", `${rows.join("\n")}\n`, "text/csv");
     const found = allOf(await look(w, document));
-    const marked = found.map(({ place }): ToCover => ({ what: "home_address", place }));
-    const copy = value(await cover(w, document, [...found, ...marked]));
+    const marked: ToCover = { what: "home_address", place: cellOf("A2") };
+    const copy = value(await cover(w, document, [...found, marked]));
     assert.deepEqual(copy.covered, ["home_address", "phone_number"]);
     const file = new TextDecoder().decode(await bytes(w, document, copy));
     assert.doesNotMatch(file, /Pier|Cottage|0142/);
@@ -254,9 +258,10 @@ export const Cases = casesObject({
       const marked = found.map(({ what, place }): ToCover => ({ what, place }));
       const words = async (copy: CoveredCopy) =>
         (await textOf(w, document, copy)).units.map(({ text }) => text).join("\n");
-      // The cell goes whole, whichever of it was marked, and its text with it.
       const one = value(await cover(w, document, found));
-      assert.doesNotMatch(await words(one), /Jane|0142|0199/);
+      assert.match(await words(one), new RegExp(`Jane ${COVERED_MARK} or evenings 5550199\\trent`));
+      const all = value(await cover(w, document, [...found, { what: "phone_number", place: cellOf("A2") }]));
+      assert.doesNotMatch(await words(all), /Jane|0142|0199/);
       // Marked besides what was found, or where what was found is said to be nobody's.
       for (const places of [[...found, ...marked], marked]) {
         const other = value(await cover(w, document, places));

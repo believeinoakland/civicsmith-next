@@ -110,17 +110,24 @@ test("in a text, a document and a table each is found where it stands, and its p
   assert.ok(report.found.length > 0);
   assert.doesNotMatch(holds((await without(fixture("report.docx"), report)).bytes), /Maria/);
 
-  // A cell goes whole; what stands in two cells is found by its row.
+  // What else a cell says stays; what stands in two cells is found by its row, and goes from each.
   const as = { declaredType: "text/csv" };
-  const rows = utf8("name,number,street,note\nAnn,12,Quay Street,home: 12 Quay Street\nBo,3,Oak Lane,\n");
+  const rows = utf8('name,number,street,note\nAnn,12,"Quay Street, Oakland",home: 12 Quay Street\nBo,3,Oak Lane,\n');
   const table = await found(rows, ADDRESS, as);
   assert.deepEqual(refs(table), [
     ["csv!D2", "12 Quay Street"],
     ["csv!B2", "12 Quay Street"],
   ]);
   const left = Buffer.from((await without(rows, table, as)).bytes).toString();
-  assert.doesNotMatch(left, /Quay/);
-  assert.match(left, /Bo,3,Oak Lane/);
+  assert.equal(left, `name,number,street,note\nAnn,${MARK},"${MARK}, Oakland",home: ${MARK}\nBo,3,Oak Lane,\n`);
+  const cell = (...paragraphs: readonly string[]) =>
+    `<w:tc>${paragraphs.map((one) => `<w:p><w:r><w:t>${one}</w:t></w:r></w:p>`).join("")}</w:tc>`;
+  const homes = changed(fixture("report.docx"), {
+    "word/document.xml": (s) =>
+      s.replace("<w:sectPr", `<w:tbl><w:tr>${cell("Ann", "No. 12")}${cell("Quay Street", "Oakland")}</w:tr></w:tbl>$&`),
+  });
+  const now = await said((await without(homes, await found(homes))).bytes, "docx");
+  assert.match(now.join("|"), new RegExp(`Ann\\|No\\. ${MARK}\\|${MARK}\\|Oakland`));
 });
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it

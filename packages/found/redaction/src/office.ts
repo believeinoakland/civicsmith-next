@@ -14,7 +14,18 @@ import {
   type SheetRangeExtent,
 } from "@civicsmith/found-passages";
 import type { LeftOut } from "../contract.ts";
-import { type CellRange, cellsWithin, forgetUnused, readRange, readSheetsOf, removeCells, sheetsOf } from "./cells.ts";
+import {
+  type CellRange,
+  type Cuts,
+  cellsWithin,
+  forgetUnused,
+  keyOf,
+  lettersOf,
+  readRange,
+  readSheetsOf,
+  removeCells,
+  sheetsOf,
+} from "./cells.ts";
 import { Drawings, PICTURE_OR_DRAWING } from "./office-drawings.ts";
 import { dropParts, dropWritten, ownWords } from "./office-parts.ts";
 import {
@@ -595,7 +606,7 @@ export async function redactOffice(
   passages.within(whole);
   // What the copy is made with is let go of before it is proved.
   const made = await whole.within((room) => copyOf(bytes, format, asked, passages, leftOut, { whole, room }, yieldNow));
-  const { said, kinds, cutPieces, texts, cells, isKept } = made;
+  const { said, kinds, cutPieces, texts, cells, kept, isKept } = made;
   // The copy is read as any file is read, and every element of it held against the original's.
   const shownAt: Extent[] = [];
   const shown: Folded[] = [];
@@ -631,7 +642,7 @@ export async function redactOffice(
     throw unlike(e);
   });
   if (said.slice(next).some((one, i) => one !== null && !isGone(next + i))) throw unproven("copy_differs");
-  if (cells.length) await proveCells(made.bytes, bytes, cells);
+  if (cells.length) await proveCells(made.bytes, bytes, cells, kept);
   // Where a passage is shown and may not be, there is no copy whatever its cells state.
   const proof = { kinds: copied, shown: shownAt.length > 0 && !allow ? null : shown };
   await whole.within((room) => proveHidden(made.bytes, format, proof, passages, room, yieldNow));
@@ -655,6 +666,8 @@ interface Made {
   readonly cutPieces: ReadonlyMap<number, readonly Stretch[]>;
   readonly texts: ReadonlyMap<number, string>;
   readonly cells: readonly CellRange[];
+  /** What those of them say of which a part stays. */
+  readonly kept: Cuts;
   /** The hashes of the pictures that are now black. */
   readonly black: ReadonlySet<string>;
   /** Those of the rest, wherever in the package they stand: a reader lists those of its pictures' folder alone. */
@@ -750,8 +763,8 @@ async function copyOf(
       continue;
     }
     if (isOfCells(extent)) {
-      if (chars) throw noPlace("place_kind", index);
-      cells.push(readRange(extent, index));
+      if (chars && extent.kind !== "sheet-cell") throw noPlace("place_kind", index);
+      cells.push({ ...readRange(extent, index), ...(chars ? { chars } : {}) });
       continue;
     }
     if (extent.kind === "envelope") {
@@ -813,10 +826,12 @@ async function copyOf(
   const known = new Known(parts, words, told);
   await cutParts(parts, words, cut, told, cutWhole, leftOut);
 
+  let kept: Cuts = new Map();
   if (cells.length) {
     const sheets = await sheetsOf(format, parts);
-    for (const p of await cellsWithin(bytes, cells)) for (const text of p.texts) passages.add(p.place, text);
-    await removeCells(bytes, format, parts, sheets, cells, leftOut);
+    const { gone, cuts } = await cellsWithin(bytes, cells);
+    for (const p of gone) for (const text of p.texts) passages.add(p.place, text);
+    kept = await removeCells(bytes, format, parts, sheets, cells, cuts, leftOut);
   } else await forgetUnused(format, parts);
   await blackPictures(format, parts, black, marked);
   if ([...black].some((name) => !marked.has(name))) leftOut.add("drawings");
@@ -835,7 +850,7 @@ async function copyOf(
   );
   parts.release();
   const texts = await textsOf(bytes, format, cutPieces, named, whole, yieldNow);
-  return { bytes: out, kinds, said, isKept, cutPieces, texts, cells, black: hashes, others };
+  return { bytes: out, kinds, said, isKept, cutPieces, texts, cells, kept, black: hashes, others };
 }
 
 // The elements whose texts are cut, by their parts: a drawing's description stands in none of its forms.
@@ -1680,8 +1695,9 @@ async function proveHidden(
   await provePictures(parts, passages);
 }
 
-// Every cell of every sheet named, as the original had it, but for those removed.
-async function proveCells(copy: Uint8Array, bytes: Uint8Array, cells: readonly CellRange[]): Promise<void> {
+// Every cell of every sheet named, as the original had it, but for those removed, and those of which a part stays, which
+// say that and nothing else.
+async function proveCells(copy: Uint8Array, bytes: Uint8Array, cells: readonly CellRange[], kept: Cuts): Promise<void> {
   const names = [...new Set(cells.map((c) => c.sheet))];
   const asked = names.map((sheet) => ({ sheet, range: null }));
   const [was, now] = [await readSheets(bytes, asked), await readSheets(copy, asked)];
@@ -1700,7 +1716,8 @@ async function proveCells(copy: Uint8Array, bytes: Uint8Array, cells: readonly C
         const column = a.firstColumn + x;
         const left = after?.[column - b.firstColumn] ?? "";
         const removed = own.some((c) => row >= c.top && row <= c.bottom && column >= c.left && column <= c.right);
-        if (removed ? !left.startsWith(MARK) : left !== text) throw unproven("copy_differs");
+        const says = kept.get(keyOf(sheet, `${lettersOf(column)}${row}`)) ?? (removed ? null : text);
+        if (says === null ? !left.startsWith(MARK) : left !== says) throw unproven("copy_differs");
       });
     });
     if (filled(a) !== filled(b)) throw unproven("copy_differs");

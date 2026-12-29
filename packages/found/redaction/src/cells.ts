@@ -8,7 +8,7 @@ import { decoded, relsOf, targetOf } from "./office-parts.ts";
 import { widenFitted } from "./office-telling.ts";
 import type { OfficeFormat, Parts } from "./package.ts";
 import { noPlace, unproven, unreadable } from "./refusal.ts";
-import { type LeftOuts, MARK } from "./words.ts";
+import { type LeftOuts, MARK, withoutStretches } from "./words.ts";
 import { type Edits, type Element, escapeXml, expand, type Markup, textIn, valueOf } from "./xml.ts";
 
 /** A range of one sheet's cells, 1-based and inclusive, and the place that names it. */
@@ -19,7 +19,13 @@ export interface CellRange {
   readonly top: number;
   readonly right: number;
   readonly bottom: number;
+  /** Of one cell, the characters of its text that are to go; without them all of it goes. */
+  readonly chars?: readonly [from: number, to: number];
 }
+
+/** What cells of which only a part is to go are to say, by `keyOf` each. */
+export type Cuts = ReadonlyMap<string, string>;
+export const keyOf = (sheet: string, cell: string): string => `${sheet}\0${cell}`;
 
 /** Where each sheet stands, by its name: its part, and in an OpenDocument sheet the table in it. */
 export type Sheets = ReadonlyMap<string, { readonly part: string; readonly table: number | null }>;
@@ -46,29 +52,54 @@ export function readRange(extent: SheetCellExtent | SheetRangeExtent, place: num
   return { place, sheet: extent.sheet, ...b };
 }
 
+/** The characters of a cell's text that a place names, or a refusal where it has none of them. */
+export function charsIn(text: string, [from, to]: readonly [number, number], place: number): string {
+  if (to > text.length) throw noPlace("place_absent", place);
+  const says = text.slice(from, to);
+  if (says.trim() === "") throw noPlace("place_empty", place);
+  return says;
+}
+
 const has = (ranges: readonly CellRange[], sheet: string, row: number, column: number): boolean =>
   ranges.some((r) => r.sheet === sheet && row >= r.top && row <= r.bottom && column >= r.left && column <= r.right);
 
-/** What stands in the cells each range names: every text, and the number a date is stored as. */
+/** What goes of the cells each range names: every text, or the characters named, and the number a date is stored as; and
+ *  what each cell would say of which only characters are named. */
 export async function cellsWithin(
   bytes: Uint8Array,
   ranges: readonly CellRange[],
-): Promise<{ readonly place: number; readonly texts: readonly string[] }[]> {
+): Promise<{ readonly gone: { readonly place: number; readonly texts: readonly string[] }[]; readonly cuts: Cuts }> {
   const read = await readSheets(
     bytes,
     ranges.map((r) => ({ sheet: r.sheet, range: `${lettersOf(r.left)}${r.top}:${lettersOf(r.right)}${r.bottom}` })),
   );
-  return read.map((r, i) => {
-    const { place } = ranges[i]!;
+  const cut = new Map<string, { readonly text: string; readonly taken: (readonly [number, number])[] }>();
+  const gone = read.map((r, i) => {
+    const { place, chars, sheet, left, top } = ranges[i]!;
     if (!r.ok) {
       if (r.code === "sheet-absent" || r.code === "range-invalid") throw noPlace("place_absent", place);
       throw unproven("part_unread", place);
     }
     const texts = r.rows.flat().filter((t): t is string => t !== null);
     if (!texts.length && !r.undetermined.length) throw noPlace("place_empty", place);
-    return { place, texts: [...texts, ...r.typed.map((t) => t.stored)] };
+    const stored = r.typed.map((t) => t.stored);
+    if (!chars) return { place, texts: [...texts, ...stored] };
+    const text = texts[0] ?? "";
+    const says = charsIn(text, chars, place);
+    const key = keyOf(sheet, `${lettersOf(left)}${top}`);
+    const own = cut.get(key);
+    if (own) own.taken.push(chars);
+    else cut.set(key, { text, taken: [chars] });
+    return { place, texts: [says, ...stored] };
   });
+  return { gone, cuts: new Map([...cut].map(([key, { text, taken }]) => [key, withoutStretches(text, taken)])) };
 }
+
+/** What a workbook can write only by a code, or would read as one. */
+const BY_CODE = /_x[0-9a-f]{4}_|[\0-\x08\x0b-\x1f\ufffe\uffff]/i;
+
+/** Whether a cell says more than what is taken out of it. */
+const saysMore = (left: string): boolean => /[\p{L}\p{N}]/u.test(left);
 
 /** Where a workbook's sheets stand. */
 export async function sheetsOf(format: OfficeFormat, parts: Parts): Promise<Sheets> {
@@ -107,32 +138,50 @@ export async function readSheetsOf(format: OfficeFormat, parts: Parts): Promise<
   return (part) => read.has(decoded(part).toLowerCase());
 }
 
-/** Takes the cells out. */
+/** Takes the cells out, and answers what those say of which a part stays. A cell of which only characters are named goes
+ *  whole all the same where it holds no plain words of its own: a number, a date, a formula or what one gave, a table's
+ *  heading. */
 export async function removeCells(
   bytes: Uint8Array,
   format: OfficeFormat,
   parts: Parts,
   sheets: Sheets,
   ranges: readonly CellRange[],
+  cuts: Cuts,
   leftOut: LeftOuts,
-): Promise<void> {
+): Promise<Cuts> {
   // A pivot table's own copy of its data holds the cells again, in an order of its own.
   if (parts.names().some((n) => /pivotCache/i.test(n))) throw unproven("part_unread");
-  if (format === "ods") await removeOdsCells(parts, sheets, ranges, leftOut);
+  const named = new Set(ranges.map((r) => r.sheet));
+  const read = format === "ods" && cuts.size === 0 ? null : await readWorkbook(bytes);
+  if (read?.ok === false) throw unproven("part_unread");
+  const formulas = new Map(
+    (read?.formulas ?? []).filter((f) => named.has(f.sheet)).map((f) => [keyOf(f.sheet, f.cell), f.formula]),
+  );
+  const whole = ranges.filter((r) => !r.chars);
+  const kept = new Map<string, string>();
+  // What a cell is to say of which a part may stay, or null where it goes whole.
+  const leftIn: LeftIn = (sheet, row, column, isPlain) => {
+    const cell = `${lettersOf(column)}${row}`;
+    const key = keyOf(sheet, cell);
+    const left = cuts.get(key);
+    if (left === undefined || has(whole, sheet, row, column)) return null;
+    if (isPlain && !formulas.has(key) && !BY_CODE.test(left)) {
+      kept.set(key, left);
+      return left;
+    }
+    if (saysMore(left)) leftOut.add("whole_cells");
+    return null;
+  };
+  if (format === "ods") await removeOdsCells(parts, sheets, ranges, leftIn, leftOut);
   else {
-    const read = await readWorkbook(bytes);
-    if (!read.ok) throw unproven("part_unread");
-    const named = new Set(ranges.map((r) => r.sheet));
-    const formulas = new Map(
-      read.formulas.filter((f) => named.has(f.sheet)).map((f) => [`${f.sheet}\0${f.cell}`, f.formula]),
-    );
     for (const sheet of named) {
       const part = sheets.get(sheet)?.part ?? "";
       if (!parts.isMarkup(part)) throw unproven("part_unread");
       const heads = await tableHeads(parts, part, sheet, ranges, leftOut);
       await parts.read(part, async (m) => {
         const e = parts.edits();
-        withoutCells(m, sheet, ranges, formulas, heads, e);
+        withoutCells(m, sheet, ranges, formulas, heads, leftIn, e);
         withoutBeside(
           m,
           ranges.filter((r) => r.sheet === sheet),
@@ -145,12 +194,18 @@ export async function removeCells(
     await forgetUnused(format, parts);
   }
   await emptyCharts(parts, ranges, leftOut);
+  return kept;
 }
+
+/** Tells what of a cell stays, by whether it holds plain words and nothing else. */
+type LeftIn = (sheet: string, row: number, column: number, isPlain: boolean) => string | null;
 
 /** A cell of a sheet, where it is, and whether it is to go. */
 interface SheetCell {
   readonly el: Element;
   readonly at: string;
+  readonly row: number;
+  readonly column: number;
   readonly removed: boolean;
 }
 
@@ -165,7 +220,8 @@ function* cellsIn(m: Markup, sheet: string, ranges: readonly CellRange[]): Gener
     if (c.local !== "c" || c.parent?.local !== "row") continue;
     const stated = /^([A-Z]+)([0-9]+)$/.exec(valueOf(m, c, "r") ?? "");
     column = stated ? columnOf(stated[1]!) : column + 1;
-    yield { el: c, at: `${lettersOf(column)}${row}`, removed: has(ranges, sheet, row, column) && !c.isLeaf };
+    const removed = has(ranges, sheet, row, column) && !c.isLeaf;
+    yield { el: c, at: `${lettersOf(column)}${row}`, row, column, removed };
   }
 }
 
@@ -177,6 +233,7 @@ function withoutCells(
   ranges: readonly CellRange[],
   formulas: ReadonlyMap<string, string>,
   heads: ReadonlyMap<string, string>,
+  leftIn: LeftIn,
   e: Edits,
 ): void {
   const formulaOf = (el: Element): Element | undefined => el.child((x) => x.local === "f");
@@ -189,15 +246,20 @@ function withoutCells(
     const over = kind === "array" || kind === "dataTable" ? box(valueOf(m, f, "ref") ?? at) : null;
     if (over && ranges.some((r) => r.sheet === sheet && meets(r, over))) e.put(f.from, f.to, "");
   }
-  for (const { el, at, removed } of cellsIn(m, sheet, ranges)) {
+  for (const { el, at, row, column, removed } of cellsIn(m, sheet, ranges)) {
     if (removed) {
       const style = valueOf(m, el, "s");
       const p = el.name.slice(0, el.name.length - 1);
-      const text = heads.get(at) ?? MARK;
+      const head = heads.get(at);
+      const isWords = /^(?:s|inlineStr)$/.test(valueOf(m, el, "t") ?? "");
+      const isPlain = isWords && !formulaOf(el) && head === undefined;
+      const left = leftIn(sheet, row, column, isPlain);
+      const text = left === null ? (head ?? MARK) : escapeXml(left);
+      const space = left === null ? "" : ' xml:space="preserve"';
       e.put(
         el.from,
         el.to,
-        `<${p}c r="${at}"${style === null ? "" : ` s="${escapeXml(style)}"`} t="inlineStr"><${p}is><${p}t>${text}</${p}t></${p}is></${p}c>`,
+        `<${p}c r="${at}"${style === null ? "" : ` s="${escapeXml(style)}"`} t="inlineStr"><${p}is><${p}t${space}>${text}</${p}t></${p}is></${p}c>`,
       );
       continue;
     }
@@ -332,6 +394,7 @@ async function removeOdsCells(
   parts: Parts,
   sheets: Sheets,
   ranges: readonly CellRange[],
+  leftIn: LeftIn,
   leftOut: LeftOuts,
 ): Promise<void> {
   if (!parts.isMarkup("content.xml")) throw unproven("part_unread");
@@ -365,7 +428,9 @@ async function removeOdsCells(
         let any = false;
         let text = "";
         for (const [i, from] of edges.slice(0, -1).entries()) {
-          const cells = cellsOf(m, r, (column) => has(own, sheet, from, column), own);
+          const removed = (column: number, isPlain: boolean): Removed =>
+            has(own, sheet, from, column) && { left: leftIn(sheet, from, column, isPlain) };
+          const cells = cellsOf(m, r, removed, own, leftOut);
           const count = edges[i + 1]! - from;
           const tag = m.source.slice(r.from, r.open).replace(/\s[\w-]+:number-rows-repeated="\d+"/, "");
           const again = count > 1 ? ` ${r.name.split(":")[0]}:number-rows-repeated="${count}"` : "";
@@ -388,12 +453,28 @@ function* rowsOf(e: Element): Generator<Element> {
   }
 }
 
+/** Whether a cell is to go, and what stays of it, null where nothing does. */
+type Removed = false | { readonly left: string | null };
+
+/** Words as a cell of an OpenDocument sheet holds them: a paragraph for each line, blanks that count written out. */
+const inParagraphs = (says: string): string =>
+  says
+    .split("\n")
+    .map((line) => {
+      const written = escapeXml(line)
+        .replace(/^ | $| {2,}/g, (blanks) => `<text:s text:c="${blanks.length}"/>`)
+        .replaceAll("\t", "<text:tab/>");
+      return `<text:p>${written}</text:p>`;
+    })
+    .join("");
+
 // A row's cells with those `removed` marked, or null where it holds none with anything in it.
 function cellsOf(
   m: Markup,
   row: Element,
-  removed: (column: number) => boolean,
+  removed: (column: number, isPlain: boolean) => Removed,
   ranges: readonly CellRange[],
+  leftOut: LeftOuts,
 ): string | null {
   let out = "";
   let changed = false;
@@ -412,10 +493,12 @@ function cellsOf(
       column += n;
       continue;
     }
+    const isPlain = valueOf(m, c, "office:value-type") === "string" && valueOf(m, c, "table:formula") === null;
     for (let i = 0; i < n; i++, column++) {
       if (out.length > ROW_MOST) throw unreadable("too_large");
       const one = raw.replace(/\s[\w-]+:number-columns-repeated="\d+"/, "");
-      if (!removed(column)) {
+      const gone = removed(column, isPlain);
+      if (!gone) {
         out += one;
         continue;
       }
@@ -431,7 +514,8 @@ function cellsOf(
         .filter((x) => x.name !== "text:p" && x.local !== "detective")
         .map((x) => m.source.slice(x.from, x.to))
         .join("");
-      out += `<${c.name}${keep} office:value-type="string">${beside}<text:p>${MARK}</text:p></${c.name}>`;
+      if (gone.left !== null && /<text:a\b/.test(raw)) leftOut.add("links");
+      out += `<${c.name}${keep} office:value-type="string">${beside}${inParagraphs(gone.left ?? MARK)}</${c.name}>`;
     }
   }
   return changed ? out : null;

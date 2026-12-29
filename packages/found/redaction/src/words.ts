@@ -11,6 +11,17 @@ import { Refused, type Room } from "./refusal.ts";
 /** What stands where words were removed: of one length whatever stood there, so that it tells nothing. */
 export const MARK = "█████";
 
+/** What a text says without the stretches, a mark in the place of each; of those that touch or share a character, one. */
+export function withoutStretches(text: string, all: readonly (readonly [from: number, to: number])[]): string {
+  let out = "";
+  let at = -1;
+  for (const [from, to] of [...all].sort((a, b) => a[0] - b[0])) {
+    if (from > at) out += text.slice(Math.max(at, 0), from) + MARK;
+    at = Math.max(at, to);
+  }
+  return out + text.slice(Math.max(at, 0));
+}
+
 /** The fewest letters or digits a passage is looked for by; fewer are found anywhere by chance. */
 const LEAST = 4;
 /** The fewest in a script written without spaces, whose every character is a word or most of one. */

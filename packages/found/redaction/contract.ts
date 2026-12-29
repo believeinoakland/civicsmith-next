@@ -20,9 +20,13 @@ import { redactFile as redactFileImpl } from "./src/redact.ts";
  *   goes by its own extent; of a PDF it takes everything it covers. A rectangle of a page is held to be made to fit words,
  *   as `findPlaces` makes it: what was drawn to fit them too, as a line beneath, goes with them, and the black over them
  *   doesn't tell how wide they were: it goes along their line to the letter, picture, drawing or note that stays
- *   at either side, or to the page's edge, whatever words went. `chars`, for an extent that names one passage of text (never a page of a PDF or a range of
+ *   at either side, or to the page's edge, whatever words went. `chars`, for an extent that names one passage of text or one cell of a sheet (never a page of a PDF or a range of
  *   cells), narrows it to the characters `[from, to)` of that passage's text as `found/formats` reads it, so that a
  *   name goes and its sentence stays; of a slide's extent, those of the slide's own words, without its boxes and notes.
+ *   A cell of a workbook is cut so only where it holds plain words: a number, a date, a formula or what one gave, a
+ *   heading that its table names its column by, and words the format writes by codes go whole all the same, and
+ *   `whole_cells` tells it where more went than was named. What stays of a cell is written as plain words, in the look of
+ *   the cell.
  * - `area`: a rectangle `[x0, y0, x1, y1]` from the top left of a page of a PDF or of a picture, as it is shown (turned
  *   by its own rotation or orientation): in a picture's pixels, or in points of a PDF's page, 72 to the inch. Every
  *   letter, picture part and drawing in it goes, but for a straight rule, a ground or a shading that runs through it
@@ -96,6 +100,9 @@ export type LeftOut =
   | "links"
   /** Words deleted with changes tracked, in the paragraphs changed; the whole log of an OpenDocument workbook's. */
   | "tracked_changes"
+  /** What else stood in a workbook's cells of which only some characters were named, and which could only go whole: a
+   *  number, a date, a formula or what one gave, a table's heading. */
+  | "whole_cells"
   /** Values a chart kept of cells that were removed. */
   | "chart_values"
   /** Fonts carried in the file, where they would have told which letters were removed. */
@@ -372,8 +379,8 @@ export interface TableDown {
 export const tableDown: () => TableDown = tableDownImpl;
 
 /** One thing found: the stretch as `look` gave it; its words as the file has them; the part of the file it stands in; and
- *  the places that take it out, all of them together, as `redactFile` takes them. A cell goes whole, and so does a
- *  comment or a field on a page. `places` is empty where the thing is shown and no place names it: its letters' places on the page can't be
+ *  the places that take it out, all of them together, as `redactFile` takes them: of a cell, its characters, and of what
+ *  stands over several cells of a row those of each. A comment or a field on a page goes whole. `places` is empty where the thing is shown and no place names it: its letters' places on the page can't be
  *  told, or it stands in a web page's menus, header or footer, which are no passage of it. */
 export interface FoundPlace<T extends Stretch> {
   readonly of: T;

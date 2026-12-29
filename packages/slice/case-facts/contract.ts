@@ -751,6 +751,7 @@ export type LeftOutOfCopy =
   | "notes"
   | "links"
   | "tracked_changes"
+  | "whole_cells"
   | "chart_values"
   | "fonts"
   | "hidden_words";

@@ -630,6 +630,47 @@ test("cells go with their stored strings and what a chart kept of them, and ever
   }
 });
 
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+test("some characters of a workbook's cell of words go and the rest stays; of a number or a formula all goes, and the copy says so", async () => {
+  const inCell = (cell: string, ...chars: readonly [number, number]): Place => ({
+    at: "extent",
+    extent: { kind: "sheet-cell", ref: cell, sheet: "Payments", cell },
+    chars,
+  });
+  const words = "At 12 Quay Street,  Oakland & Alameda";
+  const [first, rest] = [words.slice(0, 9), words.slice(9).replace("&", "&amp;")];
+  for (const [name, format, part, own] of [
+    ["payments.xlsx", "xlsx", "xl/sharedStrings.xml", `<si><r><t>${first}</t></r><r><t>${rest}</t></r></si>`],
+    [
+      "payments.ods",
+      "ods",
+      "content.xml",
+      `<text:p>${first}<text:span>${rest.replace("  ", ' <text:s text:c="1"/>')}</text:span></text:p>`,
+    ],
+  ] as const) {
+    const file = changed(fixture(name), {
+      [part]: (s) => s.replace(/<(si|text:p)>(?:<t[^>]*>)?first(?:<\/t>)?<\/\1>/, own),
+    });
+    assert.equal((await row(file, format))[1], `Maria Gonzalez\t125000\t${words}`);
+    const r = copied(await redactFile(file, [inCell("C2", 3, 17)]));
+    assert.equal((await row(r.bytes, format))[1], `Maria Gonzalez\t125000\tAt ${MARK},  Oakland & Alameda`);
+    assert.doesNotMatch(holds(r.bytes), /Quay|reet/);
+    assert.ok(!r.leftOut.includes("whole_cells"));
+    const number = copied(await redactFile(file, [inCell("B2", 0, 4)]));
+    assert.equal((await row(number.bytes, format))[1], `Maria Gonzalez\t${MARK}\t${words}`);
+    assert.ok(number.leftOut.includes("whole_cells"));
+    const formula = changed(file, {
+      [format === "xlsx" ? "xl/worksheets/sheet1.xml" : "content.xml"]: (s) =>
+        format === "xlsx"
+          ? s.replace(/<c r="C2".*?<\/c>/, `<c r="C2" t="str"><f>A9</f><v>${words.replace("&", "&amp;")}</v></c>`)
+          : s.replace(/<table:table-cell([^>]*)>(?=<text:p>At 12)/, '<table:table-cell$1 table:formula="of:=[.A9]">'),
+    });
+    const given = copied(await redactFile(formula, [inCell("C2", 3, 17)]));
+    assert.equal((await row(given.bytes, format))[1], `Maria Gonzalez\t125000\t${MARK}`);
+    assert.ok(given.leftOut.includes("whole_cells"));
+  }
+});
+
 test("a number that stands in another sheet is still shown there, by its sheet", async () => {
   for (const file of ["payments.xlsx", "payments.ods"]) {
     const no = await redactFile(fixture(file), [cells("Payments", "B3")]);
