@@ -56,4 +56,9 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
       confidence: orNull(text("The confidence, a decimal such as 0.95; null for 0.95.")),
     }),
   },
+  frozen_stands: {
+    purpose:
+      "Ask whether a frozen table of what offices did would read the same if it were frozen again now. It writes nothing; freezing anew is a member's.",
+    args: record("The table.", { table: text("The frozen table's key.") }),
+  },
 };

@@ -16,6 +16,9 @@
       "path": "../../found/formats"
     },
     {
+      "path": "../../found/id-spaces"
+    },
+    {
       "path": "../../found/jurisdictions"
     },
     {
@@ -64,10 +67,19 @@
       "path": "../money"
     },
     {
+      "path": "../obligation-forms"
+    },
+    {
       "path": "../obligations"
     },
     {
+      "path": "../office-acts"
+    },
+    {
       "path": "../organisations"
+    },
+    {
+      "path": "../people"
     },
     {
       "path": "../time"

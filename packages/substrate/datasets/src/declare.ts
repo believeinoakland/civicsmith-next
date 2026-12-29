@@ -296,9 +296,28 @@ export const parseSpotCheck = parser<Args<typeof C.spotCheck>>({ draw: "text", c
 export const spotCheck: typeof C.spotCheck = lookOp("spot_check", parseSpotCheck);
 
 export const parseFreezeUses = parser<Args<typeof C.freezeUses>>({
+  powers: "any",
   office: "text?",
   from: "text?",
   to: "text?",
+  classBy: "any",
   focus: "text?",
 });
 export const freezeUses: typeof C.freezeUses = authoredOp("freeze_uses", parseFreezeUses, OBSERVATION);
+
+export const parseFreezeOccurrences = parser<Args<typeof C.freezeOccurrences>>({
+  obligation: "text",
+  asOf: "text",
+  from: "text",
+  to: "text",
+  classBy: "any",
+  focus: "text?",
+});
+export const freezeOccurrences: typeof C.freezeOccurrences = authoredOp(
+  "freeze_occurrences",
+  parseFreezeOccurrences,
+  OBSERVATION,
+);
+
+export const parseFrozenStands = parser<Args<typeof C.frozenStands>>({ table: "text" });
+export const frozenStands: typeof C.frozenStands = lookOp("frozen_stands", parseFrozenStands);

@@ -29,8 +29,12 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
+import type { Entities } from "@civicsmith/substrate-entities";
 import type { Money } from "@civicsmith/substrate-money";
 import type { Obligations } from "@civicsmith/substrate-obligations";
+import type { OfficeActs } from "@civicsmith/substrate-office-acts";
+import type { Organisations } from "@civicsmith/substrate-organisations";
+import type { People } from "@civicsmith/substrate-people";
 import type { Time } from "@civicsmith/substrate-time";
 import type { CaptureReader, DatasetsStart, HypothesisTest, KeptReader } from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
@@ -44,6 +48,10 @@ export class DatasetsState {
   readonly money: Money;
   readonly time: Time;
   readonly obligations: Obligations;
+  readonly officeActs: OfficeActs;
+  readonly entities: Entities;
+  readonly organisations: Organisations;
+  readonly people: People;
   readonly #jurisdiction: () => Jurisdiction;
   readonly position: PositionReader;
   readonly fence: ProjectFence;
@@ -64,6 +72,10 @@ export class DatasetsState {
     this.money = given.money;
     this.time = given.time;
     this.obligations = given.obligations;
+    this.officeActs = given.officeActs;
+    this.entities = given.entities;
+    this.organisations = given.organisations;
+    this.people = given.people;
     this.#jurisdiction = given.jurisdiction;
     this.position = given.position;
     this.fence = given.fence;

@@ -1,21 +1,72 @@
-// The contract of `substrate/dataset-forms`: what the parts of a table are. By what key it is known and where in a capture
-// it was read from; what a column is, with its role, how its values resolve and how its figures are written; its version;
-// a row, and why a cell is undetermined; what was left out of its cells; and what a member says, and is told, of its
-// data: how settled its source calls it, its natural resolution and its source's date. It holds types alone: it does
-// nothing, keeps no table and has no handle. Whether a table is held or may be seen, how its cells are read, and which of
-// two tables is the later, are `substrate/datasets`' alone to say.
+// The contract of `substrate/dataset-forms`: what the parts of a table are. By what key it is known and where in a
+// capture it was read from; what a column is, with its role, how its values resolve and how its figures are written;
+// its version; a row, and why a cell is undetermined; what was left out of its cells; what a member says, and is told,
+// of its data: how settled its source calls it, its natural resolution and its source's date; and what a frozen table
+// of acts tells and was asked for. It holds types alone: it does nothing, keeps no table and has no handle. Whether a
+// table is held or may be seen, how its cells are read, and which of two tables is the later, are `substrate/datasets`'
+// alone to say.
 //
 // Where a comment tells how a table is read, told or seen, "here" is `substrate/datasets`, whose behavior it is: whoever
-// changes it there changes the comment in the same pull request. A rule that a comment names stands at the head of its
+// changes it there changes the comment in the same pull request. A rule that a comment names stands below or at the head of its
 // contract, and a name that this contract doesn't declare is an item of its, but where the comment names another package.
 //
 // `substrate/datasets` passes on every item of this contract; other packages take them from there.
+//
+// Rule: what a frozen table of acts tells. A member freezes one, of the uses of powers or of the acts that one duty or
+// prohibition covers, one row per act, and never both in one: what an office decided and how a duty stands never share
+// a column. Its columns are:
+//
+// | Column | Holds | Empty where |
+// |---|---|---|
+// | `event`, `act` | the event and its kind | never |
+// | `provision` | the source of each power used, or of the duty, at its version: its id, with the portion's path | never |
+// | `covered` | how the provision stood to the act, by the next rule | never |
+// | `decider`, `subject` | the id of whoever the act states took part so; with no decider stated, the office of the power or the duty | none is stated |
+// | `subject_class` | the class picked (`ClassBy`), or `NOT_STATED` where nothing held states one | no class was picked, or what is held doesn't agree |
+// | `relationship` | the kinds of line held between a subject and a decider, or the office, that day, or `NONE_HELD` | it can't be told whether a line held that day, and no other did |
+// | `date`, `month`, `year` | the act's day, or a date less exact as the record states it, undetermined; the month and the year that lies whole in | not known |
+// | `reason_said` | of the office's reason: `stated` in a document of its own, `reported` by another's alone, `none_stated` or `not_looked_for` | `covered` is `no`, of a duty's act; or two offices differ |
+// | `reason` | its words, each once: the office's own, or, where it is `reported`, those of whoever tells it | none is stated, nobody looked, or two offices differ |
+// | `decision_said`, of uses alone | of the decision, the same four | two offices differ |
+// | `decision`, of uses alone | what the office decided, by the codes of `substrate/office-acts` | nobody looked, none is stated, or two statements or offices differ |
+// | `state`, of a duty's acts alone | the occurrence's own (`OccurrenceState`) | `covered` is `no` |
+//
+// Several values in one cell stand each once, in the order of their text, joined by `; `, and are one value: what two
+// decided together is not counted with what either decided alone. Of an act that used powers of several offices, what
+// is said of it is asked of each, and a cell of the reason or the decision is filled only where it is the same of all:
+// what one said is never another's. Whoever counts reasons or decisions counts the reported ones apart, as
+// `substrate/office-acts` asks. An act with no known day, and one canceled, is no row, and is told beside (`FrozenOf`).
+// A member's declared tie is never told, nor who a source is. Nothing is left out of these cells, whose words are
+// quotations: what a reason or a class says of a person's race, health or home stands inside the team, and is judged
+// where it leaves (`Column.ofPeople`). What was frozen stays as it was, and `frozenStands` says whether it would read
+// otherwise now. No column has the name of an axis of money (`sumRule` of `found/calc`), so counts over one can be
+// added.
+// canon:xp48ts — What an office decided in a case is never told as whether a rule was followed
+// canon:0qkhff — That an office stated no reason is a member's word on a document they read
+//
+// Rule: how the provision stood to an act, `covered`. The first line that holds, by what `substrate/obligations`
+// answers for the act's day, or for a duty the day that sets it off:
+//
+// | Of a use | Of a duty's act | `covered` | `state` |
+// |---|---|---|---|
+// | the power's source is known not to have been in force | the same, so that it gives no occurrence (`notOwed` of `occurrenceAt`) | `no` | none |
+// | whether it was isn't known | the same (`sourceInForce`), or whether the act lies within the duty's condition isn't (`heldAgainst`) | `not_told` | its own |
+// | | the source ended before the act was due (`sourceEnded`), so that nothing was owed any more | `ended` | its own, `discharged` |
+// | anything else, a source that is no norm or order and so has no days among it | the same | `yes` | its own |
+//
+// Of several powers, one `yes` is enough, and else one `not_told`. Neither `state` nor `covered` says whether a rule
+// was followed: a match is a member's, and the other is how the source stood. So an act that the duty asked nothing of,
+// or no more, is never counted with one that an exception freed, whose `covered` is `yes`.
+// canon:af60xm — A table of a duty's occurrences gives their states, and never says whether the duty was followed
+// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
 
 import type { FieldType, FigureStanding, PeriodOver } from "@civicsmith/found-calc";
 import type { CivilPeriod, DateTime, Validity } from "@civicsmith/found-civil-time";
-import type { Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { AsJson, CitedPassage, Unchecked } from "@civicsmith/substrate-entities";
+import type { ObligationId } from "@civicsmith/substrate-obligations";
 
 // ---- where a table is read from ----
 
@@ -79,11 +130,12 @@ export type Resolves = { readonly space: string } | { readonly crosswalk: TableK
 export type FigureLocale = "decimal_point" | "decimal_comma";
 
 /** A column as declared: its name, its type, its role (`null` for none), how its values resolve (`null` unless its role
- *  names an entity), its unit or currency where it holds figures (`null` otherwise), whether a value composed in it
- *  is a combined measure, and the locale its figures are written in (`null` for none stated, so a figure two locales
- *  read differently is undetermined). `contacts` is there only where a member says that the telephone numbers and
- *  addresses in the column and its heading are those of offices, organizations or places, and none a person's: they are then kept
- *  (rule: what is left out of a table's cells). */
+ *  names an entity), its unit or currency where it holds figures (`null` otherwise), whether a value composed in it is
+ *  a combined measure, and the locale its figures are written in (`null` for none stated, so a figure two locales read
+ *  differently is undetermined). `contacts` is there only where a member says that the telephone numbers and addresses
+ *  in the column and its heading are those of offices, organizations or places, and none a person's: they are then kept
+ *  (rule: what is left out of a table's cells). `ofPeople` is there only in a frozen table of acts: on `subject_class`,
+ *  where that says of people their race, ethnicity, sex, age or the like, and on `reason`, whose words may. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export type Column = {
   readonly name: string;
@@ -94,6 +146,7 @@ export type Column = {
   readonly combinedMeasure: boolean;
   readonly locale: FigureLocale | null;
   readonly contacts?: "not_personal";
+  readonly ofPeople?: true;
 };
 
 /** The period for which this version of a dataset is the valid one: the vintage's key (shared by the versions of one
@@ -106,11 +159,13 @@ export type TableRow = { readonly row: number; readonly cells: readonly (string 
 
 /** Why a cell is undetermined, a closed list the interface words: it does not parse as its column's declared type, two
  *  locales would read its figure differently and no locale is stated, `found/formats` could not read its text (an
- *  undecodable byte, a shared string not held, a formula with no cached value), or, in a frozen table of uses alone,
- *  nothing was looked up for it (`FrozenUses`). A cell that something was left out of has none of these (rule: what is
- *  left out of a table's cells). */
+ *  undecodable byte, a shared string not held, a formula with no cached value); or, in a frozen table of acts alone,
+ *  nobody looked for it, a member read that the document states none, what is held doesn't agree or can't tell it, or
+ *  the duty asked nothing, its source not having been in force. A cell that something was left out of has none of these
+ *  (rule: what is left out of a table's cells). */
 // canon:8ghvb1 — Undetermined is a first-class answer
-export type CellWhy = "type_mismatch" | "locale_ambiguous" | "unreadable" | "not_looked_for";
+export type CellWhy =
+  "type_mismatch" | "locale_ambiguous" | "unreadable" | "not_looked_for" | "none_stated" | "not_settled" | "not_owed";
 
 /** A cell left undetermined: its row (as its sheet numbered it), its column and why. */
 // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
@@ -210,3 +265,54 @@ export type TableSaid = {
     | null;
   readonly sourceDate: { readonly date: AsJson<DateTime>; readonly reason: string } | "undetermined" | null;
 };
+
+// ---- frozen tables of acts ----
+
+/** By what the subjects of a table's acts are classed: by the kind of entity; by the sector an organization is held
+ *  under when it is frozen, which has no days; by the town, the postal code or the neighborhood that a person fact
+ *  states for that day; or by a column of a declared table that says it of each subject, whose rows name the subject in
+ *  a column that `Resolves`, never by name alone. Such a row says of no day. Where
+ *  that table was declared in a project alone, it gives a class only to a table frozen with that project as its focus. In `ofPeople` the member says whether that
+ *  column gives people's race, ethnicity, sex, age or the like, which is never read from a name, a face or where
+ *  somebody lives. A "no" isn't taken where a subject so classed is a person, since what leaves the team hangs on it. A
+ *  subject whom several of its rows class otherwise is undetermined. Where one act has several subjects, the cell has
+ *  the class of each. */
+// canon:1q03pn — People may be compared by race, ethnicity, sex, age or the like, inside the team
+// canon:7cyfr6 — The group a person belongs to is taken from a cited document, never guessed
+export type ClassBy =
+  | { readonly by: "kind" | "sector" | "locality" }
+  | { readonly by: "table"; readonly table: TableKey; readonly column: string; readonly ofPeople: boolean };
+
+/** What a frozen table of acts was asked for, which is part of what its key is made of: two askings whose acts read alike
+ *  are two tables. Of uses: the powers (`null` for every one the member saw), the office and
+ *  the days. Of a duty: its id, the version read, the instant it was read as of, and the days; which acts lie within
+ *  its condition, and which powers an act used, are told by what stood as it was frozen. And apart from the rows, each
+ *  act once, by the first of these that holds: of a duty, how many lie outside its condition (`outside`), of the days
+ *  asked or of no known day; how many were canceled (`canceled`); and how many have no known day, so that they may lie
+ *  in the days asked or not (`undated`). Of uses besides, how many acts of a kind that uses a power, of these days and
+ *  by the office asked for, or else by one whose powers these are, are linked to no power the member saw (`unlinked`):
+ *  who linked only denials would have a table of denials. */
+// canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
+export type FrozenOf = {
+  readonly classBy: ClassBy | null;
+  readonly undated: number;
+  readonly canceled: number;
+} & (
+  | {
+      readonly of: "uses";
+      readonly powers: readonly ObligationId[] | null;
+      readonly office: Id<string> | null;
+      readonly from: string | null;
+      readonly to: string | null;
+      readonly unlinked: number;
+    }
+  | {
+      readonly of: "occurrences";
+      readonly obligation: ObligationId;
+      readonly version: number;
+      readonly asOf: Instant;
+      readonly from: string;
+      readonly to: string;
+      readonly outside: number;
+    }
+);

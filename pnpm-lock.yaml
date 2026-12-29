@@ -15957,6 +15957,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../entities
+      '@civicsmith/substrate-obligations':
+        specifier: workspace:*
+        version: link:../obligations
     devDependencies:
       typescript:
         specifier: 7.1.2
@@ -15973,6 +15976,9 @@ importers:
       '@civicsmith/found-formats':
         specifier: workspace:*
         version: link:../../found/formats
+      '@civicsmith/found-id-spaces':
+        specifier: workspace:*
+        version: link:../../found/id-spaces
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
@@ -16021,12 +16027,21 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../money
+      '@civicsmith/substrate-obligation-forms':
+        specifier: workspace:*
+        version: link:../obligation-forms
       '@civicsmith/substrate-obligations':
         specifier: workspace:*
         version: link:../obligations
+      '@civicsmith/substrate-office-acts':
+        specifier: workspace:*
+        version: link:../office-acts
       '@civicsmith/substrate-organisations':
         specifier: workspace:*
         version: link:../organisations
+      '@civicsmith/substrate-people':
+        specifier: workspace:*
+        version: link:../people
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../time

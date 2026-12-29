@@ -1,0 +1,245 @@
+// Frozen tables of the acts that one duty or prohibition covers: every dated event that sets it running, with how the
+// duty stood to it, as obligations derives that, and never whether the duty was followed.
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { bundlesGaveWay, originalsGone } from "@civicsmith/kernel-record";
+import { occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
+import {
+  type ObligationId,
+  type Occurrence,
+  type OccurrenceKey,
+  occurrenceAt,
+  occurrencesFor,
+  standsOn,
+} from "@civicsmith/substrate-obligations";
+import type { ActHeld } from "@civicsmith/substrate-office-acts";
+import { dateGiven, EVENTS_CONCERNING_MAX, type Event, eventsConcerning } from "@civicsmith/substrate-time";
+import type { ClassBy, FrozenOf, FrozenUses } from "../contract.ts";
+import { focusAllowed } from "./acts.ts";
+import {
+  ACTS_MAX,
+  type Cells,
+  type Composed,
+  daysOf,
+  eventCells,
+  holdActs,
+  provisionOf,
+  saidReader,
+} from "./acts-table.ts";
+import { classAsked, classesOf, relationships } from "./class-of.ts";
+import type { Place } from "./datasets.ts";
+import { parseFreezeOccurrences } from "./declare.ts";
+import { accept, refuse } from "./outcome.ts";
+import { about, over } from "./refusals.ts";
+import { idText } from "./shapes.ts";
+import { type DatasetsState, isMember } from "./state.ts";
+import { powersRest, restsSeen, Stated } from "./stated.ts";
+import { obligationReader } from "./uses.ts";
+
+export type OccurrencesAsked = {
+  readonly obligation: string;
+  readonly asOf: string;
+  readonly from: string;
+  readonly to: string;
+  readonly classBy: ClassBy | null;
+};
+
+type Code =
+  | "arguments_malformed"
+  | "obligation_unknown"
+  | "duty_without_acts"
+  | "occurrences_unread"
+  | "date_malformed"
+  | "table_unknown"
+  | "class_refused"
+  | "table_over";
+
+/** How a duty stood to an act, by the first line that holds: the table at the head of `substrate/dataset-forms`. */
+// canon:af60xm — A table of a duty's occurrences gives their states, and never says whether the duty was followed
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+export function coveredOf(occurrence: Pick<Occurrence, "derivation"> | null): "yes" | "no" | "not_told" | "ended" {
+  if (occurrence === null) return "no";
+  const { sourceInForce, heldAgainst, sourceEnded } = occurrence.derivation;
+  if ("answer" in sourceInForce && sourceInForce.answer.answer === "undetermined") return "not_told";
+  if (heldAgainst?.lies === "undetermined") return "not_told";
+  return sourceEnded === undefined ? "yes" : "ended";
+}
+
+/** The source that reads the changes recorded, which no state here goes by. */
+const RECORDED = "transitions";
+
+/** How often a table is worked out again because something went while it was waited for. */
+const TRIES = 3;
+
+/** Works out the table of a duty's acts. What obligations derives is waited for first; everything else is read in one
+ *  turn after it. Where something that a cell rests on went meanwhile, or a file gave way, it is all worked out again. */
+export async function composeOccurrences(
+  state: DatasetsState,
+  ctx: CallContext,
+  asked: OccurrencesAsked,
+  focus: string | null,
+): Promise<Outcome<Composed, Code, OffendingItems>> {
+  const filesGone = () =>
+    [...bundlesGaveWay(state.record, ctx)].reduce((sum, one) => sum + originalsGone(state.record, one).length + 1, 0);
+  for (let tried = 0; tried < TRIES; tried += 1) {
+    const before = filesGone();
+    const waited = await derived(state, ctx, asked);
+    if (!waited.ok) return waited;
+    const composed = composedNow(state, ctx, asked, focus, waited.value);
+    if (!composed.ok) return composed;
+    if (composed.value === null || filesGone() !== before) continue;
+    if (restsSeen(state, ctx, composed.value.stated.all(), state.nowOf([]))) return accept(composed.value);
+  }
+  return refuse("occurrences_unread");
+}
+
+type Derived = {
+  readonly version: number;
+  readonly asOf: Instant;
+  readonly occurrences: readonly Occurrence[];
+  readonly outside: ReadonlySet<string>;
+  readonly notOwed: ReadonlySet<string>;
+  /** Every event that sets the duty running, by id: of the days asked, and with no known day. */
+  readonly events: ReadonlySet<string>;
+};
+
+/** The events that set a duty running, as the call sees them now, or why they can't be read. */
+function eventsOf(state: DatasetsState, ctx: CallContext, asked: OccurrencesAsked) {
+  const read = obligationReader(state, ctx)(asked.obligation, state.now().slice(0, 10));
+  if (read === null) return refuse("obligation_unknown");
+  const { modality, trigger } = read.fields;
+  if (modality === "power" || trigger.kind !== "event") return refuse("duty_without_acts");
+  const of = (window: { from: string; to: string } | { undated: true }) =>
+    eventsConcerning(state.time, ctx, trigger.entity, [trigger.eventKind], EVENTS_CONCERNING_MAX, window);
+  const [dated, undated] = [of({ from: asked.from, to: asked.to }), of({ undated: true })];
+  if (!dated.ok) return refuse(dated.code === "date_malformed" ? "date_malformed" : "occurrences_unread");
+  if (!undated.ok) return refuse("occurrences_unread");
+  if (dated.value.truncated || undated.value.truncated) return over("table_over", null, ACTS_MAX);
+  const events = [...new Map([...dated.value.events, ...undated.value.events].map((one) => [one.id, one])).values()];
+  if (events.length > ACTS_MAX) return over("table_over", events.length, ACTS_MAX);
+  return accept({ duty: read, events });
+}
+
+/** What obligations derives of the acts: their occurrences; and which events lie outside its condition, or set off none
+ *  for their day. */
+async function derived(
+  state: DatasetsState,
+  ctx: CallContext,
+  asked: OccurrencesAsked,
+): Promise<Outcome<Derived, Code, OffendingItems>> {
+  const { obligation, asOf, from, to } = asked;
+  const first = eventsOf(state, ctx, asked);
+  if (!first.ok) return first;
+  const read = await occurrencesFor(state.obligations, ctx, { obligation, asOf, from, to });
+  if (!read.ok) return refuse(read.code);
+  const { version, occurrences, undated, unread } = read.value;
+  if (unread.some(({ source }) => source !== RECORDED)) return refuse("occurrences_unread");
+  const outside = new Set(read.value.outside.map(({ trigger }) => trigger.ref));
+  const notOwed = new Set<string>();
+  const known = new Set([...occurrences, ...undated].map(({ trigger }) => trigger.ref));
+  for (const { id } of first.value.events) {
+    if (known.has(id) || outside.has(id)) continue;
+    const occurrence = occurrenceKeyOf(obligation as ObligationId, "event", id);
+    const one = await occurrenceAt(state.obligations, ctx, { obligation, occurrence, asOf });
+    if (one.ok) continue;
+    if (one.code === "occurrence_unread") return refuse("occurrences_unread");
+    if (one.outside !== undefined) outside.add(id);
+    else if (one.notOwed !== undefined) notOwed.add(id);
+  }
+  const events = new Set<string>(first.value.events.map(({ id }) => id));
+  return accept({ version, asOf: read.value.asOf, occurrences, outside, notOwed, events });
+}
+
+/** The table by what was derived, read in one turn; `null` where the events are others than when it was derived. */
+function composedNow(
+  state: DatasetsState,
+  ctx: CallContext,
+  asked: OccurrencesAsked,
+  focus: string | null,
+  { version, asOf, occurrences, outside, notOwed, events }: Derived,
+): Outcome<Composed | null, Code, OffendingItems> {
+  const now = eventsOf(state, ctx, asked);
+  if (!now.ok) return now;
+  const { duty } = now.value;
+  if (duty.version !== version) return accept(null);
+  if (now.value.events.length !== events.size || now.value.events.some(({ id }) => !events.has(id)))
+    return accept(null);
+  const obligation = duty.id;
+  const [stated, places] = [new Stated(state, ctx), [] as Place[]];
+  stated.by(obligation);
+  const classes = classesOf(state, ctx, asked.classBy, focus, stated, places);
+  if ("ok" in classes) return classes;
+  const byEvent = new Map(occurrences.map((one) => [one.trigger.ref, one]));
+  const count = { outside: 0, canceled: 0, undated: 0 };
+  const acts: { readonly event: Event; readonly occurrence: Occurrence | null }[] = [];
+  const isDated = (event: Event) => dateGiven(event) !== null;
+  const order = (event: Event) => daysOf(event).earliest ?? "";
+  const sorted = [...now.value.events].sort((a, b) =>
+    order(a) === order(b) ? (a.id < b.id ? -1 : 1) : order(a) < order(b) ? -1 : 1,
+  );
+  for (const event of sorted) {
+    const occurrence = byEvent.get(event.id) ?? null;
+    const lies = outside.has(event.id);
+    if (!lies && isDated(event)) {
+      if (occurrence !== null || notOwed.has(event.id)) acts.push({ event, occurrence });
+      continue;
+    }
+    // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
+    stated.beside(event);
+    if (lies) stated.byAll(standsOn(state.obligations, ctx, { obligation, days: daysOf(event), occurrence: null }).on);
+    count[lies ? "outside" : event.status === "canceled" ? "canceled" : "undated"] += 1;
+  }
+  const askings: readonly ActHeld[] = acts.map(({ event, occurrence }) => ({
+    obligation,
+    occurrence: occurrence?.key ?? (occurrenceKeyOf(obligation, "event", event.id) as OccurrenceKey),
+    startedBy: event.id,
+  }));
+  const said = saidReader(state, ctx, askings, stated, places);
+  const between = relationships(state, ctx, stated);
+  const office = duty.fields.obligor;
+  const rows = acts.map(({ event, occurrence }, i) => {
+    const { deciders, subjects, cells } = eventCells(event, [office], stated);
+    stated.byAll(standsOn(state.obligations, ctx, { obligation, days: daysOf(event), occurrence }).on);
+    const more: Cells = {
+      provision: provisionOf(obligation, duty.fields.source),
+      covered: coveredOf(occurrence),
+      subject_class: classes.of(event, subjects),
+      relationship: between(event, subjects, [...deciders, office]),
+      state: occurrence === null ? { why: "not_owed" } : occurrence.state,
+      // A reason is held of an occurrence, and there is none.
+      ...(occurrence === null ? { reason_said: { why: "not_owed" }, reason: { why: "not_owed" } } : said([i], false)),
+    };
+    return { event, cells: { ...cells, ...more } };
+  });
+  if (classes.metPerson()) return about("class_refused", "class_people");
+  const frozen = { of: "occurrences", obligation, version, asOf, from: asked.from, to: asked.to } as const;
+  return accept({
+    frozen: { ...frozen, classBy: asked.classBy, ...count } as FrozenOf,
+    acts: rows,
+    stated,
+    places,
+    powers: powersRest(state, ctx, [obligation]),
+  });
+}
+
+/** Freezes the acts that a duty covers into a table. A machine never freezes one. */
+// canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+// canon:4ahvgz — Every read of occurrences names the date it is read as of
+export async function freezeOccurrencesRun(
+  state: DatasetsState,
+  ctx: CallContext,
+  given: unknown,
+): Promise<Outcome<FrozenUses, Code | "not_a_member" | "focus_refused", OffendingItems>> {
+  const args = parseFreezeOccurrences(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const { obligation, asOf, from, to, focus } = args.value;
+  const isAllowed = () => focus === null || (idText(focus) !== null && focusAllowed(state, ctx, focus));
+  if (!isAllowed()) return refuse("focus_refused");
+  const classBy = classAsked(args.value.classBy);
+  if (classBy === undefined) return refuse("arguments_malformed");
+  const composed = await composeOccurrences(state, ctx, { obligation, asOf, from, to, classBy }, focus);
+  if (!composed.ok) return composed;
+  if (!isAllowed()) return refuse("focus_refused");
+  return accept(holdActs(state, ctx, composed.value, focus));
+}
