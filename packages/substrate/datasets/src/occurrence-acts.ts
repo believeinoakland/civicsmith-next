@@ -157,7 +157,7 @@ async function derived(
     if (event === undefined) return;
     const occurrence = typeof as === "string" ? null : as;
     const ask = { obligation: first.value.duty.id, days: daysOf(event), occurrence };
-    const { on } = standsOn(state.obligations, ctx, as === "outside" ? { ...ask, event: event.id } : ask);
+    const { on } = standsOn(state.obligations, ctx, occurrence === null ? { ...ask, event: event.id } : ask);
     stood.set(id, { as, on });
   };
   for (const { trigger } of read.value.outside) stands(trigger.ref, "outside");
@@ -173,6 +173,7 @@ async function derived(
       obligation: duty,
       days: daysOf(event),
       occurrence: null,
+      event: event.id,
     });
     // One of the days asked would have been answered as outside, if it were.
     if (sourceInForce !== null && forceOf(sourceInForce) === "no" && mayLieIn(event, from, to)) {

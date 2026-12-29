@@ -16,6 +16,6 @@ Unit 3 of [`like-cases.md`](like-cases.md) (item 1221), on the cut of item 1220.
 - `substrate/datasets` `CellWhy`, `RefusedPart` -> none: `edge/words` has their words here, and the screens take them from there.
 - `substrate/dataset-forms` `CellWhy`, `ClassBy`, `Column`, `FrozenOf` -> none: `substrate/datasets` alone takes them from there, and follows here.
 - `substrate/datasets` `bindingResolver`, `CountedFacts`, `CountedGradeWhy`, `datasetsResting`, `FrozenUses`, `recordDraw`, `RecordedDraw`, `tablesHeld`, `TableSourcesReader`, `tablesRemoved`, `TableTaking`, `TableUnknown` -> none: comments.
-- `substrate/obligations` `standsOn` -> none: it answers how the source stood on those days too (`sourceInForce`), which `substrate/datasets` takes here.
+- `substrate/obligations` `standsOn` -> none: it answers how the source stood on those days too (`sourceInForce`), and of an event that sets nothing running what tells that; `substrate/datasets` takes both here.
 - `substrate/analysis` `gradeFactsOf`, `InputDocuments` -> none: comments.
 - `substrate/people` `localitiesFor` -> none: new.

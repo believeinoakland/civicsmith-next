@@ -9,7 +9,7 @@ import { attestedIn, daysFrom, factIn } from "./behind.ts";
 import { liesOf } from "./condition-read.ts";
 import { type Days, forceBehind, forceReader } from "./force.ts";
 import { fieldsOf, seenHeld } from "./held.ts";
-import { countedOf, eventRests, eventTrigger, matchDate, setOffOn } from "./occurrences.ts";
+import { countedOf, dueOf, eventRests, eventTrigger, matchDate, setOffOn } from "./occurrences.ts";
 import type { DatedBy } from "./rests.ts";
 import type { ObligationsState } from "./state.ts";
 
@@ -62,7 +62,11 @@ export function standsOnRead(
   if (ref !== null) take([ref]);
   if (event?.ok) {
     takeDated({ event: event.value.id, governing, putOffBy: event.value.statusBy });
-    takeFacts(liesOf(state, ctx, fields, eventTrigger(event.value), resting)?.by ?? []);
+    const setOff = eventTrigger(event.value);
+    takeFacts(liesOf(state, ctx, fields, setOff, resting)?.by ?? []);
+    // Of one that sets none running, that it doesn't may be told by the day its due date would have been.
+    const setOn = occurrence === null ? setOffOn(setOff, dueOf(state, ctx, fields, setOff, resting).due) : null;
+    if (setOn !== null) takeAnswer(forceReader(state, ctx, fields)(setOn).read, setOn, false);
   }
   if (occurrence !== null) {
     const { trigger, derivation, match, evidence } = occurrence;
