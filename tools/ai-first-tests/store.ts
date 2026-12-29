@@ -7,13 +7,13 @@ import { join } from "node:path";
 import { inDollars, type Provider } from "./settings.ts";
 
 /** Each provider by its name in the store. */
-const NAMED: { readonly [P in Provider]: string } = { openai: "openai", anthropic: "anthropic", "google-ai-studio": "google" };
+export const NAMED: { readonly [P in Provider]: string } = { openai: "openai", anthropic: "anthropic", "google-ai-studio": "google" };
 const COMMAND_MS = 60_000;
 /** How long calls under way are waited for once a run is stopped. After that they count as all they could cost. */
 const LAST_CALLS_MS = 5_000;
 const AT_ONCE = 8;
 
-type Told = { readonly code: number; readonly out: string; readonly why: string };
+export type Told = { readonly code: number; readonly out: string; readonly why: string };
 type Test = { readonly name: string; readonly version: number; readonly state: string; readonly digest: string };
 export type Whole = {
   readonly form: string;
@@ -24,6 +24,18 @@ export type Whole = {
   readonly ms: number;
   readonly whole: string;
 };
+/** One `canon ai-tests` command, by the path of `canon.mjs`. */
+export const commandOf = (canon: string) => (...args: string[]): Promise<Told> =>
+  new Promise((resolve) => {
+    // In a group of its own, so that a stop by the keyboard doesn't cut off what settles the hold.
+    const child = spawn(process.execPath, ["--no-warnings", canon, "ai-tests", ...args], { detached: true, timeout: COMMAND_MS, stdio: ["ignore", "pipe", "pipe"] });
+    const [out, err]: [Buffer[], Buffer[]] = [[], []];
+    child.stdout.on("data", (some) => out.push(some));
+    child.stderr.on("data", (some) => err.push(some));
+    const over = (code: number, why: string) => resolve({ code, out: Buffer.concat(out).toString(), why: why.trim().slice(0, 300) });
+    child.on("error", (failure) => over(1, failure.message));
+    child.on("close", (code) => over(code ?? 1, Buffer.concat(err).toString() || `it ended with ${code ?? "no answer in time"}`));
+  });
 export type Store = ReturnType<typeof storeAt>;
 
 export function storeAt({ canon, provider, model, protocol, run, isPractice, folder }: {
@@ -38,17 +50,7 @@ export function storeAt({ canon, provider, model, protocol, run, isPractice, fol
   /** Where an answer is kept until the store has it. */
   readonly folder: string;
 }) {
-  const command = (...args: string[]): Promise<Told> =>
-    new Promise((resolve) => {
-      // In a group of its own, so that a stop by the keyboard doesn't cut off what settles the hold.
-      const child = spawn(process.execPath, ["--no-warnings", canon, "ai-tests", ...args], { detached: true, timeout: COMMAND_MS, stdio: ["ignore", "pipe", "pipe"] });
-      const [out, err]: [Buffer[], Buffer[]] = [[], []];
-      child.stdout.on("data", (some) => out.push(some));
-      child.stderr.on("data", (some) => err.push(some));
-      const over = (code: number, why: string) => resolve({ code, out: Buffer.concat(out).toString(), why: why.trim().slice(0, 300) });
-      child.on("error", (failure) => over(1, failure.message));
-      child.on("close", (code) => over(code ?? 1, Buffer.concat(err).toString() || `it ended with ${code ?? "no answer in time"}`));
-    });
+  const command = commandOf(canon);
   const needed = async (...args: string[]): Promise<string> => {
     const { code, out, why } = await command(...args);
     if (code !== 0) throw new Error(`the store: ${args[0]}: ${why}`);

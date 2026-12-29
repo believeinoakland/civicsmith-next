@@ -22,9 +22,12 @@ import { storeAt } from "./store.ts";
 import { inventedForms, paperForms } from "./test-file.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
+// Begun by `model.ts`, it goes on no longer than that does.
+process.on("disconnect", () => process.kill(process.pid, "SIGTERM"));
+process.channel?.unref();
 const given = process.argv.slice(2);
 // One misspelt would be passed over, and more asked than was meant.
-const unknown = given.find((one) => !/^--(real-ai|poor|practice|(each|pace|most|model|part|forms|protocol|draw|print|papers|store)=.+)$/.test(one));
+const unknown = given.find((one) => !/^--(real-ai|poor|practice|(each|pace|most|model|part|forms|protocol|draw|print|papers|store|items)=.+)$/.test(one));
 if (unknown !== undefined) throw new Error(`there is no option ${unknown}`);
 const names = given.map((one) => one.split("=")[0]);
 const twice = names.find((name, at) => names.indexOf(name) !== at);
@@ -70,7 +73,11 @@ const expects = (item: Item) => answers.expects[item.id] ?? [];
 const [forms, part] = [option("forms")?.split(","), option("part")];
 for (const form of forms ?? []) if (!set.items.some((item) => item.form === form)) throw new Error(`there is no form ${form}`);
 if (part !== undefined && !(AI_PARTS as readonly string[]).includes(part)) throw new Error(`there is no part ${part}`);
-const isChosen = (item: Item): boolean => (forms?.includes(item.form) ?? true) && (part === undefined || item.part === part);
+/** `--items=<0,4>`: of every form only the items with these numbers, counted from 0. What a model still lacks is asked by it. */
+const only = option("items")?.split(",");
+for (const n of only ?? []) if (!set.items.some((item) => item.id === `${item.form}-${n}` && (forms?.includes(item.form) ?? true))) throw new Error(`there is no item ${n}`);
+const isChosen = (item: Item): boolean =>
+  (forms?.includes(item.form) ?? true) && (part === undefined || item.part === part) && (only?.some((n) => item.id === `${item.form}-${n}`) ?? true);
 const chosen = set.items.filter(isChosen);
 if (chosen.length === 0) throw new Error("the part has none of the forms");
 const isWhole = chosen.length === set.items.length;
