@@ -35,7 +35,9 @@ test("a value with a number from one to nine is told together with others, and b
     ["B 4 5, W 40 50, C 30 30", "W 40 50 | B<+C 34 35"],
     ["W 40 50, C 30 30, B 4 5", "W 40 50 | B<+C 34 35"],
     // Two alike: the first by its text.
-    ["B 4 5, D 30 30, C 30 30, W 40 50", "D 30 30, W 40 50 | B<+C 34 35"],
+    ["B 2 2, D 30 30, C 30 30, W 40 50", "D 30 30, W 40 50 | B<+C 32 32"],
+    // That C and not D was joined, as large, would tell that B is 9.
+    ["B 4 5, D 30 30, C 30 30, W 40 50", "W 40 50 | B<+C+D 64 65"],
     // B and C are 9 each, since 18 is all that two of fewer than ten can be: one more is joined.
     ["B 9 0, C 9 0, D 30 20, E 40 30, W 90 90", "E 40 30, W 90 90 | B<+C<+D 48 20"],
     // Of B and E alone, B can be more things than one, but the smallest told by itself has 11: one more is joined.

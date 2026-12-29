@@ -326,7 +326,8 @@ export type UseStated = {
  *    states, with that figure; and always "There may be others that this count doesn't have."
  *  - Each column: "By “district”: “District 7”: followed in 2, not followed in 5, can't be told of 1.", those joined after
  *    the others, and of one not given that it isn't, and why.
- *  - Of what is public already, by its case and number, after a column that the same numbers stand there, and before one that those there are wrong.
+ *  - Of what is public already, by its case and number: after a column that the same numbers stand there, and before one
+ *    that those there are wrong.
  *
  *  Of each number that is none, but followed and not followed, nothing is said. The names of the policy, the office, a
  *  column and a value, and a figure in the policy's words, stand in quotation marks that nothing in them can end, as

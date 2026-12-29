@@ -114,7 +114,10 @@ test("outside the team one column of people is told, the first that can be, also
   ]);
   const [first, second, ...rest] = PEOPLE;
   assert.ok(first && second);
-  assert.deepEqual(given([first, { ...second, values: first.values }, ...rest], race), ["tells_of_one"]);
+  assert.deepEqual(given([first, { ...second, values: first.values }, ...rest], race, sex), [
+    "tells_of_one",
+    "tells_of_one",
+  ]);
 });
 
 const ID = "NORM-2026-0001" as UseStated["policy"]["norm"];

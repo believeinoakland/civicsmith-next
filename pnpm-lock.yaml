@@ -1216,6 +1216,9 @@ importers:
       '@civicsmith/slice-understanding':
         specifier: workspace:*
         version: link:../../slice/understanding
+      '@civicsmith/slice-use-counts':
+        specifier: workspace:*
+        version: link:../../slice/use-counts
       '@civicsmith/slice-wizard-scripts':
         specifier: workspace:*
         version: link:../../slice/wizard-scripts

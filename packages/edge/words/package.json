@@ -195,6 +195,7 @@
     "@civicsmith/slice-projects": "workspace:*",
     "@civicsmith/slice-success-records": "workspace:*",
     "@civicsmith/slice-understanding": "workspace:*",
+    "@civicsmith/slice-use-counts": "workspace:*",
     "@civicsmith/slice-wizard-scripts": "workspace:*",
     "@civicsmith/substrate-patterns": "workspace:*",
     "@types/node": "^22",
