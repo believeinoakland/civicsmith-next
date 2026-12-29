@@ -249,7 +249,11 @@ export const THINGS: Readonly<Record<string, (args: Readonly<Record<string, unkn
         ? null
         : event === "EVT-3"
           ? { value: "2024-03-13T02:00", precision: "minute", zone: "UTC" }
-          : { value: "2024-03-12", precision: "day", zone: "America/Los_Angeles" },
+          : {
+              value: event === "EVT-9" ? "2024-03-11" : event === "EVT-5" ? "2024-05" : "2024-03-12",
+              precision: "day",
+              zone: "America/Los_Angeles",
+            },
     putOff: false,
     status: event === "EVT-4" ? "canceled" : "held",
     attestations: [{ id: "a1", by: { datedFact: "DF-1", passage: null } }],

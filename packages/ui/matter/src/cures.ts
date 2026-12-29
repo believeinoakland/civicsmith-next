@@ -19,12 +19,24 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { choosingPiece, chosenRow, offeredRows } from "./choosing.ts";
-import { dateShown } from "./dates.ts";
+import { dateShown, daysOf } from "./dates.ts";
 import { leavingForm } from "./laying.ts";
 import { fieldOf, openForm, remakeOf } from "./laying-seen.ts";
 import { type Judged, type Known, type MatterView, wording } from "./matter-seen.ts";
 import { OPS } from "./ops.ts";
-import { asked, byWhom, choosingAtOnce, courtBefore, line, matterAt, small, space, wordsOf } from "./parts.ts";
+import {
+  asked,
+  byWhom,
+  choosingAtOnce,
+  courtBefore,
+  dateOf,
+  line,
+  matterAt,
+  small,
+  space,
+  untold,
+  wordsOf,
+} from "./parts.ts";
 import { followsAll, type Rule, ruleKey } from "./rule-seen.ts";
 import { speaksOf } from "./standing.ts";
 import { type CureMade, curePlace, namedByLater } from "./telling-seen.ts";
@@ -97,10 +109,11 @@ export function cureShown({ things }: Known, cure: Cure, takesPart: boolean): Vi
 }
 
 /** Linking what cured it: the press, or the form where that is open. `may`, whether a cure may be linked now. */
-export function cureForm(view: MatterView, { judged }: Known, one: Rule, may: boolean): View | null {
+export function cureForm(view: MatterView, known: Known, one: Rule, may: boolean): View | null {
+  const { judged } = known;
   const { open } = view.memory;
   const place = curePlace(one);
-  if (open?.does === "cure" && open.place === place) return linking(view, open, judged, one);
+  if (open?.does === "cure" && open.place === place) return linking(view, open, known, one);
   if (!may || curesOf(judged, one).some(({ stands }) => stands)) return null;
   return layout(
     "acts",
@@ -124,7 +137,7 @@ export function cureForm(view: MatterView, { judged }: Known, one: Rule, may: bo
   );
 }
 
-function linking(view: MatterView, made: CureMade, { act: done }: Judged, one: Rule): View {
+function linking(view: MatterView, made: CureMade, known: Known, one: Rule): View {
   const remake = remakeOf(view, made);
   const court = courtBefore(view.readings.court, "link_cure");
   const why = fieldOf(made, "cure-why");
@@ -142,7 +155,7 @@ function linking(view: MatterView, made: CureMade, { act: done }: Judged, one: R
         stands: made.by,
         choose: (value) => remake({ by: value === "undone" ? "undone" : "followed", looking: null }),
       }),
-      made.by === "followed" ? laterToChoose(view, made, done.event, one) : null,
+      made.by === "followed" ? laterToChoose(view, made, known, one) : null,
       made.by === "undone" ? undoneToChoose(view, made) : null,
       made.by === null
         ? null
@@ -172,10 +185,18 @@ function linking(view: MatterView, made: CureMade, { act: done }: Judged, one: R
     ),
   );
 }
+/** The first and the last day of an event, `null` where they aren't known for certain. */
+function daysOn(things: Things, event: Judged["act"]["event"]): ReturnType<typeof daysOf> {
+  const read = event === null ? null : things.read("event", String(event));
+  const date = read?.is !== "read" || read.value.putOff || read.value.when === null ? null : dateOf(read.value.when);
+  return date === null || /[?~%]/.test(date) ? null : daysOf(date);
+}
 /** The other acts of the same office that the evidence shows to have followed the rule on all of it that wasn't followed
- *  by this one, each with the part that this speaks of. */
+ *  by this one, each with the part that this speaks of: the earliest first, those without a certain day last, and none
+ *  that surely came before this one, which cures nothing. */
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
-function laterToChoose(view: MatterView, made: CureMade, own: Judged["act"]["event"], rule: Rule): View {
+function laterToChoose(view: MatterView, made: CureMade, known: Known, rule: Rule): View {
+  const own = known.judged.act.event;
   const remake = remakeOf(view, made);
   if (made.later !== null) return chosenRow("later", made.later.shown, () => remake({ later: null }));
   return layout(
@@ -184,10 +205,17 @@ function laterToChoose(view: MatterView, made: CureMade, own: Judged["act"]["eve
     state(asked(view.readings.later), (read) => {
       const things = thingsOf(read, namedByLater);
       const { items, next } = read.given;
+      const waits = items
+        .flatMap(({ act: { event } }) => (event === null ? [] : [things.read("event", String(event))]))
+        .find(({ is }) => is === "waiting");
+      if (waits !== undefined) return untold(waits);
+      const began = daysOn(known.things, own)?.first ?? "";
       const all = items.flatMap(({ determination, act: { event }, norms }) => {
         const one = norms.find((each) => ruleKey(each) === ruleKey(rule) && each.reads === "followed");
         const isOwn = String(determination) === made.determination || (event !== null && event === own);
         if (one === undefined || isOwn || !followsAll(rule, one.part)) return [];
+        const days = daysOn(things, event);
+        if (days !== null && days.last < began) return [];
         const held = event === null ? null : things.read("event", String(event));
         const shown = line(
           event === null ? said("screen.queue.an-event") : eventNamed(things, String(event)),
@@ -196,6 +224,7 @@ function laterToChoose(view: MatterView, made: CureMade, own: Judged["act"]["eve
         return [
           {
             key: String(determination),
+            from: days?.first ?? ((held?.is === "read" && !held.value.putOff && held.value.when?.value) || "undated"),
             shown,
             says: speaksOf(one.part),
             take: () => remake({ later: { id: String(determination), shown } }),
@@ -205,7 +234,10 @@ function laterToChoose(view: MatterView, made: CureMade, own: Judged["act"]["eve
       return together(
         all.length === 0
           ? small(said(next === null ? "screen.matter.cure-no-act" : "screen.matter.cure-no-act-so-far"))
-          : offeredRows("later", all),
+          : offeredRows(
+              "later",
+              all.toSorted((one, other) => (one.from < other.from ? -1 : one.from > other.from ? 1 : 0)),
+            ),
         next === null || all.length === 0 ? null : small(said("screen.find.look-more")),
       );
     }),

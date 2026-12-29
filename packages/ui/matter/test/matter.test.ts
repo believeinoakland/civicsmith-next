@@ -33,6 +33,7 @@ import { matter } from "../src/matter.ts";
 import { alsoKnown, keepingOpened, type Memory, namedByHarm, namedByJudged } from "../src/matter-seen.ts";
 import { OPS } from "../src/ops.ts";
 import { namedByEscalation } from "../src/pursued-seen.ts";
+import { namedByLater } from "../src/telling-seen.ts";
 import { drawn, foldedUnder, givenTo, whole } from "./drawn.ts";
 import {
   AT,
@@ -854,11 +855,13 @@ const pursuit = (
     stands = of === null ? "neither" : "escalated",
     declines = [],
     history = [],
+    back = NO,
   }: {
     readonly refusedFor?: readonly string[];
     readonly stands?: string;
     readonly declines?: readonly object[];
     readonly history?: readonly object[];
+    readonly back?: object;
   } = {},
 ) => ({
   whether: yes({ stands, declines }),
@@ -871,6 +874,8 @@ const pursuit = (
         : [
             yes({ of: "it", is: readingOf(whole({ escalation: of }, namedByEscalation)) }),
             yes({ of: "history", is: { items: history, next: null } }),
+            yes({ of: "left", is: { given: null, each: [] } }),
+            yes({ of: "back", is: { given: null, each: [back] } }),
           ],
   }),
 });
@@ -898,6 +903,28 @@ test("a cure says which of the two it is, and an act that the office undid is no
   const gone = matterOn({ curedBy: [cure(UNDONE, { stands: false, because: "document_gone" })] });
   assert.ok(gone.says("screen.matter.cure-stands-no-more"));
   assert.ok(gone.says("screen.matter.link-cure"));
+});
+
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+test("the acts offered as a cure stand in the order of their days, and none that came before this one is among them", () => {
+  const acted = (event: string) => ({
+    determination: `DETR-${event}`,
+    act: { event, office: "ENT-1" },
+    norms: [{ norm: "STD-1", portion: "7.2", reads: "followed", part: null }],
+  });
+  const open = { ...opened({}), does: "cure", place: "cure harm STD-1 7.2", determination: "DETR-1", by: "followed" };
+  const offered = (...events: readonly string[]) =>
+    matterOn({}, OWN, { open: { ...open, later: null, passage: null } }, HARM, {
+      later: whole({ items: events.map(acted), next: null }, namedByLater),
+    });
+  const { text } = offered("EVT-2", "EVT-5", "EVT-9", "EVT-3");
+  const at = ["EVT-3", "EVT-5", "EVT-2"].map((event) => text.indexOf(`"later-DETR-${event}"`));
+  assert.ok(
+    at.every((one, nth) => one > (at[nth - 1] ?? 0)),
+    String(at),
+  );
+  assert.ok(!text.includes("DETR-EVT-9"));
+  assert.ok(offered("EVT-9").says("screen.matter.cure-no-act"));
 });
 
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
@@ -1030,6 +1057,23 @@ test("harm is added only while the rule wasn't followed, stays after, and can th
     });
   assert.ok(replaced([norm("not_followed")]).says("screen.matter.harm-elsewhere"));
   assert.ok(replaced([norm("followed", { norm: "STD-2" })]).says("screen.matter.tell-harm"));
+  // What an escalation pursues and its determination, replaced twice, leaves out leads to the one that names it.
+  const others = [norm("not_followed", { norm: "STD-2" })];
+  const before = (id: string, supersedes: string | null, norms: readonly object[], each: readonly object[]) =>
+    yes({
+      given: {
+        determination: determination({
+          determination: id,
+          norms,
+          supersedes: supersedes === null ? null : { determination: supersedes, why: null },
+        }),
+      },
+      each,
+    });
+  const first = before("DETR-A", null, [norm("not_followed")], []);
+  const back = before("DETR-1", "DETR-B", others, [before("DETR-B", "DETR-A", others, [first])]);
+  const led = matterOn({ norms: others }, OWN, {}, HARM, pursuit(escalation(), { back }));
+  assert.ok(led.says("screen.matter.recorded-earlier") && led.text.includes("/DETR-A"));
   const unsettled = matterOn(
     { norms: [norm("undetermined")] },
     OWN,

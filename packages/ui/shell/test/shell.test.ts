@@ -138,6 +138,10 @@ test("the assistant is absent where no account serves the member, and docks besi
   await tab.run(act("screen.shell.dock-wider"));
   await tab.until("document.querySelector('.cs-dock').getBoundingClientRect().width > 400");
   assert.ok((await tab.run<number>("document.querySelector('.cs-main').getBoundingClientRect().width")) > 300);
+  // Closed by keyboard, it gives the focus back to what opened it.
+  await tab.run(act("screen.shell.close").replace(/\.click\(\)$/, ".focus()"));
+  await tab.run("document.activeElement.click()");
+  await tab.until(`${q(".cs-dock")} === null && document.activeElement === ${opens}`);
   await done(tab);
 });
 
@@ -1046,5 +1050,40 @@ test("boxes that stand ticked in the record begin ticked, and what is sent is wh
   await tab.run(press(button("create_entity")));
   await tab.until(q(".cs-state[data-state=done]"));
   assert.deepEqual(sent("create_entity")[0]?.args, { name: "two three" });
+  await done(tab);
+});
+
+// canon:n7xh77 — Every member screen, and the published case as page, print and file, meets WCAG 2.2 at level AA
+test("the keyboard stays where the member is as what held it opens, closes, moves or goes", async () => {
+  const tab = await opened("/app/moving");
+  const at = "document.activeElement";
+  const label = word("screen.shell.pick");
+  /** Presses the button of a row, or of the page where none is named, that is the first of such as stand there. */
+  const pressed = (within: string, which = 0): Promise<unknown> =>
+    tab.run(
+      `(() => { const one = [...document.querySelectorAll(${JSON.stringify(`${within} button`)})].filter((all) => all.innerText === ${JSON.stringify(label)}).at(${which}); one.focus(); one.click(); })()`,
+    );
+  await tab.until(q("#field-of-d"));
+  // A form comes in the place of what opened it, and what opened it in the place of the form.
+  await pressed("main", 6);
+  await tab.until(`${at}.id === "field-words"`);
+  await pressed("form");
+  await tab.until(`${q("form")} === null`);
+  assert.equal(await tab.run(`[...document.querySelectorAll("main button")].indexOf(${at})`), 6);
+  // A row goes: the next is at hand.
+  await pressed("main", 2);
+  await tab.until(`${q("#field-of-b")} === null && ${at}.id === "field-of-c"`);
+  // The list is drawn anew around a field while it is written in: rows go before it, and it comes to stand elsewhere.
+  await tab.run(type("#field-of-c", "half a word"));
+  await tab.run(`${at}.setSelectionRange(4, 4); window.left = 0; ${at}.addEventListener("blur", () => window.left++)`);
+  await tab.run("window.move({ rows: ['c', 'd'] })");
+  await tab.until(`${q("#field-of-a")} === null`);
+  assert.deepEqual(await tab.run(`[${at}.id, ${at}.selectionStart, window.left]`), ["field-of-c", 4, 0]);
+  await tab.run("window.move({ rows: ['d', 'e', 'c'] })");
+  await tab.until(q("#field-of-e"));
+  assert.deepEqual(await tab.run(`[${at}.id, ${at}.value, ${at}.selectionStart]`), ["field-of-c", "half a word", 4]);
+  await tab.run("window.move({ rows: [] })");
+  await tab.until(`${q("#field-of-c")} === null`);
+  assert.equal(await tab.run(`${at}.innerText`), label);
   await done(tab);
 });

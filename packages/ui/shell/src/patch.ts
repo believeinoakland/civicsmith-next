@@ -20,6 +20,9 @@ const HELD = new WeakMap<Element, Held>();
 /** What an element of the page explains of itself, or `null`. */
 export const tipOf = (element: Element): Drawn["tip"] => HELD.get(element)?.tip ?? null;
 
+/** The key an element was drawn with, by which it is the same among those beside it. */
+export const keyOf = (element: Element): string | undefined => HELD.get(element)?.key;
+
 /** Attributes that say how an element begins, and are the member's from then on. */
 const BEGINS = new Set(["data-opens"]);
 
@@ -105,19 +108,23 @@ export function patch(document: Document, parent: Element, drawn: readonly (Draw
       typeof one === "string" ? at.nodeType === 3 : at.nodeType === 1 && (at as Element).localName === one.tag;
     return fits && (typeof one === "string" || HELD.get(at as Element)?.key === undefined) ? at : null;
   };
-  let before: ChildNode | null = parent.firstChild;
-  for (const one of drawn) {
+  // What leaves goes first, so that nothing that stays is moved for it: moving a node takes the focus from what is in it.
+  const stays = drawn.map((one) => {
     const same = reused(one);
+    if (same !== null) taken.add(same);
+    return same;
+  });
+  for (const child of [...parent.childNodes]) if (!taken.has(child)) child.remove();
+  let before: ChildNode | null = parent.firstChild;
+  for (const [index, one] of drawn.entries()) {
+    const same = stays[index] ?? null;
     let node: ChildNode;
     if (typeof one === "string") {
       node = same ?? document.createTextNode("");
       if (node.nodeValue !== one) node.nodeValue = one;
     } else node = same ?? make(document, one);
-    taken.add(node);
-    // A node already in its place is not moved: moving one takes the focus from what is in it.
     if (node === before) before = node.nextSibling;
     else parent.insertBefore(node, before);
     if (typeof one !== "string") update(document, node as Element, one);
   }
-  for (const child of [...parent.childNodes]) if (!taken.has(child)) child.remove();
 }

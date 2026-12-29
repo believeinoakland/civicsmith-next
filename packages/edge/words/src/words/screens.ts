@@ -13523,7 +13523,7 @@ export const SCREEN_WORDS = {
   "screen.matter.cure-acts": { en: "Acts of this office that the evidence shows to have followed this rule" },
   "screen.matter.cure-act-needed": { en: "Choose the later act." },
   "screen.matter.cure-no-act": {
-    en: "No other act of this office is recorded that the evidence shows to have followed this rule, on all of it that wasn't followed here. Set the later act beside the rule first.",
+    en: "No later act of this office is recorded that the evidence shows to have followed this rule, on all of it that wasn't followed here. Set the later act beside the rule first.",
   },
   "screen.matter.cure-no-act-so-far": {
     en: "None was found among the newest acts of this office. There are more, which aren't listed here.",

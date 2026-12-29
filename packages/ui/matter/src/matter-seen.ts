@@ -21,6 +21,7 @@ import {
   askBefore,
   askEscalations,
   askWhether,
+  type Back,
   type BeforeIt,
   type Escalation,
   type Escalations,
@@ -291,9 +292,12 @@ export function pursuitOn(view: MatterView): {
   readonly history: Reading<Answer<"escalationHistory">>;
   readonly others: readonly Answer<"escalations">["items"][number][];
   readonly left: readonly Answer<"readNormAnswers">["norm"][];
+  /** Its determination, with those before it. */
+  readonly back: Reading<Back> | undefined;
 } {
   const all = readOf(view, "escalations");
-  const [it, history, left] = valueIn(all)?.each ?? [];
+  const [it, history, left, back] = valueIn(all)?.each ?? [];
+  const before = valueIn(back);
   const leftOut = valueIn(left);
   const whole = valueIn(it);
   const isThere = all.is === "read" && all.value.each.length > 0;
@@ -306,6 +310,7 @@ export function pursuitOn(view: MatterView): {
     others: (valueIn(all)?.given.items ?? []).filter(
       (one) => escalation !== null && String(one.escalation) !== String(escalation.escalation),
     ),
+    back: before?.of === "back" ? before.is.each[0] : undefined,
     left:
       leftOut?.of !== "left"
         ? []

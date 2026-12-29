@@ -21,7 +21,7 @@ import { cureSaid } from "./cures.ts";
 import { type Known, type MatterView, pursuitOn } from "./matter-seen.ts";
 import { OPS } from "./ops.ts";
 import { asText, byWhom, courtBefore, line, matterAt, small, space, wordsOf } from "./parts.ts";
-import { type Escalation, isLeftOut } from "./pursued-seen.ts";
+import { type Escalation, isLeftOut, namedBefore } from "./pursued-seen.ts";
 import { type Rule, ruleKey } from "./rule-seen.ts";
 import { outcomeWord, ruleOf } from "./standing.ts";
 import { documentNamed, type Things } from "./things.ts";
@@ -86,7 +86,7 @@ const settledShown = (
 /** The rules pursued, each with what settled it, and whether what came of them was put right. One that the last
  *  determination leaves out is pursued still, and what came of it is recorded where it was named. */
 export function pursuedShown(view: MatterView, { judged }: Known, { exit, state, determination }: Escalation): View {
-  const { things, left } = pursuitOn(view);
+  const { things, left, back } = pursuitOn(view);
   const asksOf =
     (one: Pick<Rule, "norm" | "portion">) =>
     (question: string): string | null =>
@@ -94,22 +94,20 @@ export function pursuedShown(view: MatterView, { judged }: Known, { exit, state,
         .filter((each) => ruleKey(each) === ruleKey(one))
         .flatMap(({ answers }) => answers)
         .find((each) => each.question === question)?.asks ?? null;
-  const earlier = determination === judged.determination ? (judged.supersedes?.determination ?? null) : null;
+  const isOfThis = determination === judged.determination;
+  const earlierOf = (one: Pursued): View | null => {
+    const named = isOfThis && isLeftOut(judged.norms, one) ? namedBefore(back, one) : null;
+    return named === null
+      ? null
+      : small(said("screen.matter.recorded-earlier"), link(matterAt(named), said("screen.matter.see-earlier")));
+  };
   return layout(
     "sheet",
     ...exit.norms.map((one) =>
       row({
         key: `pursued ${String(one.norm)} ${String(one.portion)}`,
         words: ruleOf(things, one),
-        says: together(
-          settledShown(state === "ended", things, asksOf(one), one),
-          earlier !== null && isLeftOut(judged.norms, one)
-            ? small(
-                said("screen.matter.recorded-earlier"),
-                link(matterAt(String(earlier)), said("screen.matter.see-earlier")),
-              )
-            : null,
-        ),
+        says: together(settledShown(state === "ended", things, asksOf(one), one), earlierOf(one)),
       }),
     ),
     exit.consequences === null

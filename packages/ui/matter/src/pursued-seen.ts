@@ -22,11 +22,15 @@ type LeftOut = {
 /** Whether a determination leaves out a rule. */
 export const isLeftOut = (norms: readonly Pick<Rule, "norm" | "portion">[], one: Pick<Rule, "norm" | "portion">) =>
   !norms.some((each) => ruleKey(each) === ruleKey(one));
-/** One escalation, what was done to it, and the rules of it that its determination leaves out. */
+/** A determination and the one it took the place of, with the one that this took the place of. */
+export type Back = { readonly given: Answer<"readDetermination">; readonly each: readonly Reading<Back>[] };
+/** One escalation, what was done to it, and the rules of it that its determination leaves out, with
+ *  those before that one. */
 type OfEscalation =
   | { readonly of: "it"; readonly is: With<Answer<"readEscalation">> }
   | { readonly of: "history"; readonly is: Answer<"escalationHistory"> }
-  | { readonly of: "left"; readonly is: LeftOut };
+  | { readonly of: "left"; readonly is: LeftOut }
+  | { readonly of: "back"; readonly is: { readonly each: readonly Reading<Back>[] } };
 /** Those of the determination, the newest first; and of the newest, all that is read. */
 export type Escalations = {
   readonly given: Answer<"escalations">;
@@ -72,6 +76,18 @@ const askLeftOut = (escalation: string): Ask<LeftOut> =>
               ),
     ),
   ]);
+/** A determination and those before it, as far back as the one that names every one of these rules. */
+const askBack = (determination: string, rules: readonly Pick<Pursued, "norm" | "portion">[]): Ask<Back> =>
+  each(look(OPS.readDetermination, { determination }), ({ determination: { norms, supersedes } }) => {
+    const left = rules.filter((one) => isLeftOut(norms, one));
+    return left.length === 0 || supersedes === null ? [] : [askBack(String(supersedes.determination), left)];
+  });
+/** The nearest determination before the last that names a rule, `null` where none that can be read does. */
+export function namedBefore(back: Reading<Back> | undefined, one: Pick<Rule, "norm" | "portion">): string | null {
+  if (back?.is !== "read") return null;
+  const { determination, norms } = back.value.given.determination;
+  return isLeftOut(norms, one) ? namedBefore(back.value.each[0], one) : String(determination);
+}
 /** One escalation, whole; with the acts on it, and the rules that its determination leaves out. */
 export const askEscalation = (escalation: string): readonly Ask<OfEscalation>[] => [
   taken(
@@ -83,6 +99,12 @@ export const askEscalation = (escalation: string): readonly Ask<OfEscalation>[] 
     (is): OfEscalation => ({ of: "history", is }),
   ),
   taken(askLeftOut(escalation), (is): OfEscalation => ({ of: "left", is })),
+  taken(
+    each(look(OPS.readEscalation, { escalation }), ({ escalation: { determination, exit } }) => [
+      askBack(String(determination), exit.norms),
+    ]),
+    (is): OfEscalation => ({ of: "back", is }),
+  ),
 ];
 const listOf = (determination: string): Ask<Answer<"escalations">> =>
   look(OPS.escalations, { project: null, determination, stage: null, state: null, after: null, limit: LISTED });
