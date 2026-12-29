@@ -150,7 +150,9 @@ export const Cases = casesObject({
     assert.deepEqual([moved(), moved()], [true, false]);
     await placedAt(w, its.act, "2024-06-04");
     assert.deepEqual([moved(), moved()], [true, false]);
-    assert.deepEqual(await days(), [["2024-06-04"], false]);
+    // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+    // A member's word of another day than its papers give says no day in a case.
+    assert.deepEqual(await days(), [[undefined], false]);
 
     // The later act is judged on a finding of another case, so that only the cure brings it into this one.
     const other = await foundPublished(w, "Was the vote recorded?");
@@ -162,10 +164,10 @@ export const Cases = casesObject({
     assert.deepEqual([moved(), moved()], [true, false]);
     await placedAt(w, later, "2024-09-11");
     assert.deepEqual([moved(), moved()], [true, false]);
-    assert.deepEqual(await days(), [["2024-06-04", "2024-09-11"], false]);
+    assert.deepEqual(await days(), [[undefined, undefined], false]);
 
-    // canon:8ghvb1 — Undetermined is a first-class answer
-    // Whoever may not see what says the day is given no other day: something is withheld from them.
+    // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+    // A paper that gives another day says it while it counts here, and nothing once another project alone holds it.
     const { document } = await bring(w, "The lease was signed on 5 June 2024.");
     const passage = { document, extent: paragraph(0) };
     const dated = { passage, kind: "meeting", value: day("2024-06-05"), method: "read" };
@@ -173,9 +175,10 @@ export const Cases = casesObject({
     const act = await event(w, day("2024-06-03"));
     await its.determined("compliant", act);
     await governs(w, act, { datedFact, passage });
+    assert.deepEqual(await days(), [[undefined, "2024-06-05", undefined], false]);
     await limit(w, document, [DUES]);
-    assert.deepEqual(await days(), [["2024-06-04", "2024-06-05", "2024-09-11"], false]);
-    assert.deepEqual(await days("bo"), [["2024-06-04", "2024-09-11"], true]);
+    const without = [[undefined, "2024-06-03", undefined], false];
+    assert.deepEqual([await days(), await days("bo")], [without, without]);
   },
 
   "a success is told of whenever anything under a question that shows it moved": async (state, env) => {

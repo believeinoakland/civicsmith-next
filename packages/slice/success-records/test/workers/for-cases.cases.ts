@@ -28,6 +28,7 @@ import {
   foundPublished,
   governs,
   harm,
+  laidIn,
   piece,
   putRight,
   recorded,
@@ -232,6 +233,8 @@ export const Cases = casesObject({
       }),
     };
     given.moved();
+    await w.settle();
+    assert.equal(given.moved(), false, "that an outcome was noted after the case asked is no move");
     assert.equal(given.slot.restsOn(TIPS, [{ determination: "DTM-none" as Id<string> }])[0], null);
     const held = await its.determined("noncompliant", await event(w, day("2024-07-01")), [
       { from: "held", preparation, finding: its.found.question },
@@ -323,7 +326,9 @@ export const Cases = casesObject({
     const { documents, adopting } = its.shown;
     const norms = [its.norm, adopting].map((norm) => JSON.stringify({ kind: "standard", norm, portion: null }));
     const found = JSON.stringify({ kind: "published_case", ...edition, finding: question });
-    const broken = [...documents, ...norms, found].sort();
+    const laid = (id: string) => laidIn(w, id).map(({ document }) => String(document));
+    const all = (...of: readonly string[]) => [...new Set(of)].sort();
+    const broken = all(...documents, ...laid(its.id), ...norms, found);
     assert.deepEqual(rests({ determination: its.id as Id<string> }), [broken]);
 
     const shown = await piece(w, "The minutes: the lease was put to a vote.");
@@ -331,7 +336,8 @@ export const Cases = casesObject({
     const part = await harm(w, its);
     await putRight(w, its, part);
     const later = await event(w, day("2024-09-10"));
-    const cure = await cured(w, its, await its.determined("compliant", later));
+    const by = await its.determined("compliant", later);
+    const cure = await cured(w, its, by);
     const carried: { carried: string }[] = [];
     for (const what of [{ success }, { addressed: part }, { cure }])
       carried.push({ carried: (await w.done("ann", carryOutcome, carrying(what, its))).carried.carried });
@@ -341,9 +347,9 @@ export const Cases = casesObject({
     const dated = { passage: on, kind: "meeting", value: day("2024-06-05"), method: "read" };
     const { id: datedFact } = await w.done("ann", askForDate, dated);
     await governs(w, its.act, { datedFact, passage: on });
-    const now = [...broken, document as string].sort();
+    const now = all(...broken, document);
     assert.deepEqual(rests({ determination: its.id as Id<string> }), [now]);
-    const both = [...now, ...its.dating(later)].sort();
+    const both = all(...now, ...its.dating(later), ...laid(by));
     assert.deepEqual(rests(...carried), [[shown.document], now, both]);
     assert.deepEqual(slot.restsOn("PROJ-none" as Id<string>, carried), [null, null, null]);
     // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -371,7 +377,8 @@ export const Cases = casesObject({
 
   // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  "what says when a norm was in force is among what a determination rests on, and is told to nobody who may not see it":
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "what says when a norm was in force is among what a determination rests on, and counts for nothing once another project alone holds it":
     async (state, env) => {
       const w = world(state, env);
       const { document: gazette } = await bring(w, "The gazette: the rule is in force from 2000 to 2030.");
@@ -379,13 +386,16 @@ export const Cases = casesObject({
       const { slot, read, offices } = caseOf(w, its.found);
       const named = [{ determination: its.id as Id<string> }];
       const bo = await w.as("bo");
-      assert.ok(slot.restsOn(TIPS, named)[0]?.some((one) => "document" in one && one.document === gazette));
-      assert.deepEqual(slot.sees(bo, TIPS, named), [true]);
+      const rests = () => slot.restsOn(TIPS, named)[0]?.some((one) => "document" in one && one.document === gazette);
+      const stood = (given: Awaited<ReturnType<typeof read>>) => given?.determinations[0]?.rules?.[0]?.inForce;
+      assert.equal(rests(), true);
+      assert.equal(stood(await read("bo"))?.answer, "in_force");
       await limit(w, gazette, [DUES]);
       const given = await read("bo");
-      assert.deepEqual([given?.determinations.length, given?.unseen, slot.sees(bo, TIPS, named)], [0, true, [false]]);
-      assert.deepEqual([(await offices("bo"))?.length, (await offices("ann"))?.length], [0, 1]);
-      assert.deepEqual(slot.sees(await w.as("ann"), TIPS, named), [true]);
+      assert.deepEqual([given?.unseen, given?.determinations.length, rests()], [false, 1, false]);
+      assert.deepEqual(stood(given), { answer: "undetermined", because: "What this case carries doesn't show it." });
+      assert.deepEqual(given, await read("ann"), "one who may read it is given the same case, and told no more");
+      assert.deepEqual([slot.sees(bo, TIPS, named), (await offices("bo"))?.length], [[true], 1]);
     },
 
   "an outcome rests on what showed its cure, though a later judgment of that act finds otherwise": async (

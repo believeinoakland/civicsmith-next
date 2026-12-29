@@ -402,6 +402,7 @@ export const Cases = casesObject({
       };
       const [yes, no] = [{ reads: "yes" }, { reads: "not_known", why: "not_recorded" }];
       assert.deepEqual(stood().rests, [adoption, paper, text].sort());
+      assert.deepEqual(stood().lacks, { unread: [paper], held: [] });
       const other = await adopts(DUES);
       assert.deepEqual(stood(adoption).reads, [yes, no], "another project's adoption is as none");
       const mine = await adopts(TIPS);

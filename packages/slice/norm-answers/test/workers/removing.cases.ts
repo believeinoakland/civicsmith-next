@@ -15,6 +15,7 @@ import {
   normNamed,
   normStatement,
   normsHeld,
+  stoodFor,
 } from "../../contract.ts";
 import {
   begun,
@@ -91,6 +92,15 @@ export const Cases = casesObject({
     const { document: copy } = await bring(w, `${contract("£48,000")} `.replace("Signed on 3", "Signed on  3"));
     const { norm } = await laid(w, of, "over_limit", await price(w, copy));
     assert.deepEqual(whyOf(norm, "over_limit"), ["evidence_removed"]);
+    // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+    // One was removed for good; the other was only limited, which gave the act's day and was laid before no other question.
+    const lacks = stoodFor(answersOf(w), of, null, null)?.lacks;
+    assert.deepEqual(lacks?.held, [
+      { question: "", gone: false },
+      { question: "over_limit", gone: true },
+      { question: "with_public_body", gone: false },
+    ]);
+    assert.equal(JSON.stringify(lacks).includes(String(paper)), false);
   },
 
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it

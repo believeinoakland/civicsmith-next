@@ -220,7 +220,7 @@ And after "It asks `foreseeEdition` for the preparer": "A list or a profile it n
 // | another rule overrode it that the list doesn't name | that, with its words beside what was done, where what may go shows the same of what overrode it (`overriddenBy` of `stoodFor`); else none, `held_back` |
 // | `statementOf`, with what may go in this case, gives none | none, for a reason |
 // | a reason for leaving something out has no words any more | none, `removed` |
-// | words read in a document can't be given as they travel, or what travels comes to another outcome than `statementOf` | none, `held_back`, and `settles` holds the documents back |
+// | words read in a document can't be given as they travel, or a copy covers a day that is stated beside them (of the act, of a document or of a list), or what travels comes to another outcome than `statementOf` | none, `held_back`, and `settles` holds the documents back |
 // | otherwise | what `stateRule` returns; where that is `null`, none, `held_back` |
 //
 // Which reason is given where several hold, one place says (`src/unstated.ts`; §15, 3), by what counts in the project.
@@ -260,7 +260,7 @@ And after "It asks `foreseeEdition` for the preparer": "A list or a profile it n
 | `src/ruling.ts` | rows for a rule without a list: each row whose `requires` the case may give; none left, the row of §1, 16. `before` and `otherwise`, by §13 |
 | `src/for-cases.ts` | `rules`, `settles`, `couldBring`, `shownNoMore`, `unstated`, `unmentioned`, `unbroken`, `causeless`; a breach is a rule that reads `not_followed` in the case as stated, and an outcome that names any other, or a cure whose later act doesn't read `followed` there, is `unbroken`, never `ended`; `#began` too where a thing laid that stands has a mark (`LaidShown.drafted`), if the statement of a rule with an outcome names it |
 | `src/rests.ts` | the documents of `Statement` and of what was left out; `forceRests` stays, and §1, 6 goes by it |
-| `src/moved.ts` | `TELLS` gains `restated` and `cause`. `answered` is not added: it tells of questions asked too, and what it tells of an answer is in the mark |
+| `src/moved.ts` | `TELLS` gains `cause`. `answered` is not added: it tells of questions asked too, and what it tells of an answer is in the mark. Nor is `restated`: the mark is another for good once an outcome moved, though it is put back, and the feed tells of it only at the next firing, by which a case prepared before that would be void for nothing |
 | `src/said.ts` | `ASKED`, `DONE`, `COMPUTED` stay for rows; `UNTOLD_HERE`; `ACT` goes, an act being called by `actCalled` of `slice/determinations`, which writes the day: so it is given the event as the case tells it (§14, 2), and never as it is read |
 | `src/outcomes.ts` | `outcomeRefused` by `reads`; an undone cure until 6c |
 

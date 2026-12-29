@@ -825,7 +825,10 @@ export const normsHeld: (
  *  of the act is known, so that its ground can be put into words; `overriddenBy`, how each rule is cited that overrode it
  *  then and that its list doesn't name, `null` where it has no list or that can't be told; and, whether they may go or not, the documents that
  *  count there by which that is told, those of the act's days among them (`rests`), and those of every line `part_of` of
- *  the office that count there, one that no longer held among them, by which its list is found or isn't (`partOf`); or
+ *  the office that count there, one that no longer held among them, by which its list is found or isn't (`partOf`); and
+ *  what `lacks` there by all that counts, none for a norm without a list: the documents tied to the act that were neither
+ *  laid nor left out (`unread`), and each question that a removal holds, `""` standing for the act's days and how the rule
+ *  stood, with whether something that holds it was removed for good (`gone`) or is only out of use or limited since; or
  *  `null` where the event, the office or the norm isn't held. What doesn't count there it doesn't say. Internal: it applies
  *  no sight. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
@@ -842,6 +845,10 @@ export const stoodFor: (
       readonly overriddenBy: readonly string[] | null;
       readonly rests: readonly Id<string>[];
       readonly partOf: readonly Id<string>[];
+      readonly lacks: {
+        readonly unread: readonly Id<string>[];
+        readonly held: readonly { readonly question: string; readonly gone: boolean }[];
+      };
     })
   | null = above.stoodFor;
 

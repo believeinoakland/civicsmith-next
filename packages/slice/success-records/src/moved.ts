@@ -89,12 +89,13 @@ const isOnHeld = (state: State, { of }: Carried): boolean =>
 
 /** What of a determination changes what a case says of it. That it was made, that another took its place and what was
  *  said of its harm is in how things stand, as are words of it that no case states. That something was laid, left out or
- *  asked for, and no outcome changed, isn't told by the feed: what bears on an outcome is in the mark. */
+ *  asked for, or that an outcome came to be another (`restated`), isn't told by the feed: what bears on an outcome is in
+ *  the mark, which is another also where it was put back; and the feed tells of it only at the next firing, by which a
+ *  case prepared in between would be void for nothing. */
 const TELLS: ReadonlySet<DeterminationsChanged["did"]> = new Set<DeterminationsChanged["did"]>([
   "unsettled",
   "settled",
   "republished",
-  "restated",
   "cause",
   "cause_expunged",
 ]);

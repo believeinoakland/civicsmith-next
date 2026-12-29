@@ -197,10 +197,10 @@ export function ruled(
   const reasonsGone = statement.leftOut.flatMap(({ question, says }) => (says.words === null ? [question] : []));
   if (reasonsGone.length > 0) return unstated({ reasonsGone: [...new Set(reasonsGone)] });
 
-  const walk = new Walk(can);
+  const walk = new Walk(can, statement.from.by.place);
   const from = walk.asked(statement.from);
-  const actShownBy = statement.actShownBy.map(walk.read);
-  const dated = statement.datedBy.map(({ document, read: one }) => ({ document, read: walk.read(one) }));
+  const actShownBy = statement.actShownBy.map(walk.dated);
+  const dated = statement.datedBy.map(({ document, read: one }) => ({ document, read: walk.dated(one) }));
   if (walk.lost.size > 0) return unstated({ holdBack: [...walk.lost].sort() });
   const comes = statement.worked.states.is;
   const does = { statement, reads: comes, brings: broughtBy(state, norm, statement) };

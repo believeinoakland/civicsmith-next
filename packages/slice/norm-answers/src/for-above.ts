@@ -9,7 +9,7 @@ import { type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { actHeld } from "./act.ts";
-import { allCount, tellsProject } from "./counts.ts";
+import { allCount, isGone, tellsProject } from "./counts.ts";
 import {
   boundOn,
   forceOn,
@@ -25,8 +25,9 @@ import { named } from "./named.ts";
 import { markOf, note } from "./noted.ts";
 import { eachNotedOf, notedOf } from "./noted-row.ts";
 import { onceHeld } from "./once.ts";
-import { outcomeOf, workingOf } from "./outcome.ts";
+import { ACT_DAYS, outcomeOf, RULE, type Working, workingOf } from "./outcome.ts";
 import { bearingOnAny, normShown } from "./reading.ts";
+import { isOpen } from "./removed.ts";
 import { type Pair, pairNamed, pairNow, spellingsOf } from "./spelling.ts";
 import { idOf, State } from "./state.ts";
 import { HAD } from "./tables.ts";
@@ -138,6 +139,21 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
   return of.map((one) => onceHeld(state, `norm ${canonicalJson(one as unknown as JsonValue)}`, () => held(one)));
 };
 
+/** What of a norm that has a list nobody laid or left out, and what a removal holds. */
+// canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+function lacking(state: State, working: Working): NonNullable<ReturnType<typeof C.stoodFor>>["lacks"] {
+  const parts = "none" in working ? [] : [...working.parts.values()];
+  const held = new Map<string, boolean>();
+  for (const { key, lost } of parts.filter((one) => one.held)) {
+    const question = key === ACT_DAYS || key === RULE ? "" : key;
+    const isForGood = lost.some((one) => isOpen(one) && isGone(state, one.document));
+    held.set(question, held.get(question) === true || isForGood);
+  }
+  return {
+    unread: [...new Set(parts.flatMap(({ unread }) => unread))].sort().map(idOf),
+    held: [...held].map(([question, gone]) => ({ question, gone })),
+  };
+}
 /** It is read by the days that what may go gives of the act, in the zone of the list's place where the norm has a list, and
  *  so as a statement's own is. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
@@ -164,5 +180,6 @@ export const stoodFor: typeof C.stoodFor = (handle, of, mayGo, within) => {
     overriddenBy: over?.flatMap(({ law, citation }) => (law === null ? [citation] : [])) ?? null,
     rests: [...new Set([...rests, ...(all?.documents ?? [])])].sort().map(idOf),
     partOf: partOfDocuments(state, within, pair).map(idOf),
+    lacks: lacking(state, workingOf(state, within, pair)),
   };
 };

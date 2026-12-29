@@ -5,7 +5,12 @@ import { type Id, type Instant, type Outcome, parseId } from "@civicsmith/kernel
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { consequenceOf, cureOf, outcomeStands } from "@civicsmith/slice-breach-effects";
-import { type DeterminationActId, determinationOf, type Evidence } from "@civicsmith/slice-determinations";
+import {
+  type CureShown,
+  type DeterminationActId,
+  determinationOf,
+  type Evidence,
+} from "@civicsmith/slice-determinations";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { CASE_KIND, editionsOf, isPublished, publishedEdition } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
@@ -165,13 +170,20 @@ export function outcomeRefused(
   const isShown = outcomeShownBy(state, of).length > 0;
   return same && (now.stands ?? standsOnHeld(state, of)) && isShown ? null : refuse("nothing_to_carry");
 }
+/** Why a cure stands no more, where it is for the later act alone; `null` where it stands. */
+const OF_THE_ACT: ReadonlySet<CureShown["because"]> = new Set(["act_reads_otherwise", null] as const);
 /** Whether an outcome is over for that alone, that nothing held shows it any more. */
 // canon:tnxf4b — The removal of cited material is never silent
 export function isShownNoMore(state: State, of: Subject): boolean {
   if (outcomeShownBy(state, of).length > 0) return false;
   if (of.kind === "success") return replacedBy(state, of.id) === null;
-  const now = outcomeStands(state.given.effects, of.id as Id<"HARM"> | DeterminationActId);
-  return now?.stands === true && (of.kind === "cure" || (now.statement !== null && now.statement === of.statement));
+  if (of.kind === "cure") {
+    const cure = cureOf(state.given.effects, state.given.whole(), of.id);
+    // With the papers of the later act goes that it followed the rule, so that is over for no other reason.
+    return cure.ok && "followed" in cure.value.by && cure.value.ended === null && OF_THE_ACT.has(cure.value.because);
+  }
+  const now = outcomeStands(state.given.effects, of.id as Id<"HARM">);
+  return now?.stands === true && now.statement !== null && now.statement === of.statement;
 }
 
 // ---- reading what waits ----

@@ -234,6 +234,9 @@ export const Cases = casesObject({
     assert.deepEqual(await why({ figures: [figure] }), ["fact_unknown"]);
     assert.deepEqual(await why({ cause }), ["cause_own_act_only"]);
     assert.deepEqual(await why({ replaces: { success: "GAIN-nothing", why: "Anew." } }), ["success_unknown"]);
+    // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+    const drafted = { success: "GAIN-nothing", why: says("Anew.") } as unknown as SuccessAsked["replaces"];
+    assert.deepEqual(await why({ replaces: drafted }), ["arguments_malformed"], "a reason takes no draft's mark");
     assert.deepEqual(await why({}, "cy"), ["not_a_participant"]);
     assert.deepEqual(await why({ project: MINE }, "bo"), ["project_absent"]);
     assert.equal(await why({}), "accepted");

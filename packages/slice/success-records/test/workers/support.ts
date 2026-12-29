@@ -1,9 +1,10 @@
 // What the cases do again and again: a piece that shows something, an answered question, a success as a member states
 // one, and a breach of a rule with its harm and its cure.
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { linkCure, recordConsequence, stateAddressed } from "@civicsmith/slice-breach-effects";
 import { concludeQuestion } from "@civicsmith/slice-citing";
-import type { NormOutcome } from "@civicsmith/slice-determinations";
+import { determinationOf, type NormOutcome } from "@civicsmith/slice-determinations";
 import { readQuestion } from "@civicsmith/slice-question-reading";
 import { createCalculation } from "@civicsmith/substrate-analysis";
 import { recordFact } from "@civicsmith/substrate-money";
@@ -15,6 +16,7 @@ import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { accepted, concluded } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { timeOf } from "@civicsmith/world/substrate-time";
+import { determinationsOf } from "@civicsmith/world-determinations";
 import { type Judged, judged, officeOf, ruleOf } from "@civicsmith/world-determinations/cases";
 import { type OutcomeCarriedAsked, recordSuccess, type SuccessAsked } from "../../contract.ts";
 
@@ -150,6 +152,20 @@ export async function foundPublished(w: World, words = "Was the lease put to a v
   const about = { project: TIPS, question: its.question as string, papers: [paper], claim: its.claim } as const;
   const publish = (of?: Parameters<typeof published>[2]) => published(w, about, of);
   return { question: its.question as string, document: paper.document as string, publish, edition: await publish() };
+}
+
+/** What stands laid before the questions of a determination's rule: each document, and the kind it was laid as. */
+export const laidIn = (w: World, determination: string) =>
+  value(determinationOf(determinationsOf(w), w.whole(), determination)).norms.flatMap((norm) =>
+    norm.answers.flatMap(({ laid }) =>
+      laid.flatMap((one) => (one.is === "stands" ? one.documents.map(({ document, as }) => ({ document, as })) : [])),
+    ),
+  );
+/** Removes a document for good, and lets whatever rests on it hear so. */
+export async function purge(w: World, document: string): Promise<void> {
+  const ground = { ground: "unlawful_to_hold" } as const;
+  await w.done("ann", expungeDocument, { document, ground, reason: "It may not be held." } as never);
+  await w.settle();
 }
 
 type More = Pick<Judged, "shownBy" | "did" | "asks" | "cause" | "inPlaceOf">;
