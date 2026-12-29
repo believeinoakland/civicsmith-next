@@ -15,7 +15,7 @@ import {
 import type * as C from "../contract.ts";
 import type { ArgsOf } from "./declare.ts";
 import { actRefused, isEarlier, isLegHeld, onQuestion, runIn, State } from "./state.ts";
-import { forgetOrigins, lineOf, type Suggested, takenSince } from "./suggested.ts";
+import { forgetOrigins, keptSince, lineOf, type Suggested } from "./suggested.ts";
 import { PAIRED, SUGGESTED, TO_INTERPRET, UNDER_HOLD } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 import { versionNamed } from "./versions.ts";
@@ -103,10 +103,10 @@ export async function expungeRun(state: State, ctx: CallContext, args: ArgsOf<ty
         before.id,
         versions.map(({ name }) => name),
       );
-    // What is kept of one taken up after it was set aside says again what the version said, or a note, and why it was set
+    // What is still kept of one of which a version was made says again what the version said, or a note, and why it was set
     // aside may quote either.
     const notes = held.flatMap((place) => (place.at === "note" ? [String(place.leg)] : []));
-    for (const one of takenSince(tx, before.id)) {
+    for (const one of keptSince(tx, before)) {
       const isOfVersion = versions.some(({ suggested }) => suggested?.proposal === one.proposal);
       if (!isOfVersion && !one.legs.some(({ leg, note }) => note !== null && notes.includes(leg))) continue;
       const kept = goes(tx, one.proposal, before.id, hold);

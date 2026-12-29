@@ -17,6 +17,7 @@ import {
   findsAgainst,
   limitedLooker,
   measuredFalseAlarms,
+  proposalsRead,
   readRun,
   runInstructions,
   runMember,
@@ -34,7 +35,7 @@ import * as moved from "../../src/moves.ts";
 import { rest } from "../../src/read.ts";
 import { STANDING_DAYS } from "../../src/standing.ts";
 import { runIn } from "../../src/state.ts";
-import { CAPTURE, RUN, WORDS } from "../../src/tables.ts";
+import { CAPTURE, PROPOSAL, RUN, WORDS } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
 import { call, composed, driver, NOTES, PAID, PLAN, quote, READS } from "./driver.ts";
 import { letterOf } from "./made.ts";
@@ -425,11 +426,25 @@ export const Cases = casesObject({
       const against = async (who: "ann" | "bo") => findsAgainst(w.assistant)(await w.as(who), [question as never]);
       const one = { find: id1, question, found: document, how: `"${PAID}"`, cut: false, at: aside.at };
       assert.deepEqual(await against("bo"), [{ ...one, read: [document], aside: aside.setAside }]);
+      // The same of what it proposed, which may tell of anything its run had read.
+      const sentAt = own.instant();
+      own.transact(null, (tx) => {
+        runIn(
+          tx,
+          sql`INSERT INTO ${PROPOSAL} (n, answer, id, op, state, held_as, held_id, at) VALUES (${kept(run).n}, 1, 'sent-1', 'suggest_version', 'held', 'proposal', 'WPROP-1', ${sentAt})`,
+        );
+        return accept(true);
+      });
+      const hadRead = async (who: "ann" | "bo") => proposalsRead(w.assistant)(await w.as(who), ["WPROP-1", "WPROP-2"]);
+      const unknown = { read: [], cut: true };
+      assert.deepEqual(await hadRead("bo"), [{ read: [document], cut: false }, unknown]);
       const secret = (await bring(w, "Told in confidence.")).document;
       await limit(w, secret, [MINE]);
       const of = { documents: [id(secret)], things: [], work: [] };
       own.transact(null, (tx) => accept(rest(tx, kept(run), 1, { role: "found", id: id1 }, of, own.instant())));
       assert.deepEqual(await against("bo"), [], "its AI had read what bo may not see");
+      own.transact(null, (tx) => accept(rest(tx, kept(run), 1, { role: "read", id: "use-2" }, of, sentAt)));
+      assert.deepEqual(await hadRead("bo"), [null, unknown]);
       assert.deepEqual(
         (await against("ann")).map(({ read }) => new Set(read)),
         [new Set([document, secret])],

@@ -28,7 +28,8 @@ const table = (
  *  run, and the project that was over; `held_to` is 1 where that project alone sees it; who sent it, and whether that was
  *  the assistant; `sent`, what was proposed; and `account`, as JSON, what was made of it, its legs in the form
  *  `slice/question-keeping` holds one in. A row goes as the account is taken up, since the question then holds it; one that
- *  had been set aside stays, with who took it up and when, and counts for nothing but the telling of both. */
+ *  had been set aside stays, with who took it up and when, and counts for nothing but the telling of both. One taken up
+ *  without something that it said cuts against stays as it stood, open or set aside. */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export const SUGGESTED = table(
   "suggested",

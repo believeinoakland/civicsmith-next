@@ -32,7 +32,7 @@ import {
 } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { markCarried, saidJudged, versionMade, versionNow, versionRefused } from "./accounts.ts";
-import { documentsGone, documentsIn } from "./against.ts";
+import { documentsGone, documentsIn, leavesAgainst } from "./against.ts";
 import { carry, type Placed } from "./carry.ts";
 import { type ArgsOf, LEGS_MAX, VERSION_WORK, VERSIONS_MAX } from "./declare.ts";
 import { isRegrouped } from "./forms.ts";
@@ -336,7 +336,8 @@ async function takeUp(
           did: "suggestion_taken_up",
           said: { version: name, reason: why },
           also: () => {
-            takeSuggested(tx, proposal as WorkProposalId, ctx.caller, at);
+            // Taken up without what it said cuts against, it stands as it stood, until that is decided on too.
+            if (!leavesAgainst(before, legs, one)) takeSuggested(tx, proposal as WorkProposalId, ctx.caller, at);
             for (const leg of legs) owe(tx, before.id, leg.target, at);
           },
           more: name,

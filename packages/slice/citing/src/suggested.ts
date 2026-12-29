@@ -130,9 +130,14 @@ export const suggestedFor = (state: State, ctx: CallContext, question: string): 
       .map(suggestedOf),
   );
 
-/** The rows of accounts taken up after they were set aside, which tell both acts and nothing else. */
-export const takenSince = (tx: Transaction, question: QuestionId): readonly Suggested[] =>
-  runIn(tx, sql`SELECT * FROM ${SUGGESTED} WHERE question = ${question} AND taken_by IS NOT NULL`).map(suggestedOf);
+/** The rows kept of accounts of which a version was made: those taken up after they were set aside, which tell both acts
+ *  and nothing else, and those taken up without what they said cuts against, which stand as they stood. */
+export const keptSince = (tx: Transaction, { id, versions }: HeldQuestion): readonly Suggested[] =>
+  runIn(tx, sql`SELECT * FROM ${SUGGESTED} WHERE question = ${id}`)
+    .map(suggestedOf)
+    .filter(
+      ({ taken, proposal }) => taken !== null || versions.some(({ suggested }) => suggested?.proposal === proposal),
+    );
 
 /** An account that nobody took up, by its proposal's id, with its question, where the call sees both. */
 export function suggestedBy(state: State, ctx: CallContext, proposal: string): ReturnType<typeof keptBy> {

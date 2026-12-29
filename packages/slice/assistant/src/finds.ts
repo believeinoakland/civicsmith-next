@@ -19,7 +19,7 @@ import { parseFinds, parseSetAside } from "./parsing.ts";
 import { type Rests, rest, restsOf, seeing } from "./read.ts";
 import { inSession, runAt } from "./runs.ts";
 import { orderAfter, positionAt, runIn, State } from "./state.ts";
-import { FIND, FIND_WORDS, RESTS, RUN } from "./tables.ts";
+import { FIND, FIND_WORDS, PROPOSAL, RESTS, RUN } from "./tables.ts";
 import {
   accept,
   asText,
@@ -248,13 +248,22 @@ export async function setsAside(
   return row === null ? refuse("find_absent") : accept(await findFrom(state, ctx, row));
 }
 
+/** Whether a project's work that was read is open to the context's own sight, which may be a project's and not its
+ *  caller's. */
+function isWorkOpen({ sight: { projects } }: CallContext, { work }: Rests): boolean {
+  return work.every(({ project }) => projects === "all" || (projects as readonly string[]).includes(project));
+}
+const idsRead = ({ documents, things, work }: Rests): readonly Id<string>[] => [
+  ...documents,
+  ...things,
+  ...work.map(({ what }) => what as Id<string>),
+];
+
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 // canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
 export const findsAgainst: typeof C.findsAgainst = (assistant) => {
   const state = State.of(assistant);
   return (ctx, questions) => {
-    const { projects } = ctx.sight;
-    const sees = (project: string) => projects === "all" || (projects as readonly string[]).includes(project);
     const rows = state.rows(
       sql`SELECT * FROM ${FIND} WHERE question IN (SELECT value FROM json_each(${JSON.stringify(questions)})) AND bears = 'cuts_against' ORDER BY n`,
     );
@@ -262,22 +271,47 @@ export const findsAgainst: typeof C.findsAgainst = (assistant) => {
       const find = asText(row.find) as C.FindId;
       if (findSeen(state, ctx, find) === null) return [];
       const rests = restsFor(state, ctx, find);
-      // The context may be of a project's own sight, which isn't its caller's, so a project's work is judged by that too.
-      if (rests !== null && !(rests.seen && rests.of.work.every(({ project }) => sees(project)))) return [];
+      if (rests !== null && !(rests.seen && isWorkOpen(ctx, rests.of))) return [];
       const { how, why } = wordsTold(state, ctx, find, rests);
-      const { documents = [], things = [], work = [] } = rests?.of ?? {};
       return [
         {
           find,
           question: asText(row.question) as QuestionId,
           found: asText(row.found) as Id<string>,
           how,
-          read: [...documents, ...things, ...work.map(({ what }) => what as Id<string>)],
+          read: rests === null ? [] : idsRead(rests.of),
           cut: how === null,
           at: asText(row.at) as Instant,
           aside: asideOf(row, why),
         },
       ];
+    });
+  };
+};
+
+/** What a run read once a proposal had gone out, its words can't tell of. */
+// canon:gkb9v6 — A check's or detector's result is answered only to a viewer who may see every input it cites
+export const proposalsRead: typeof C.proposalsRead = (assistant) => {
+  const state = State.of(assistant);
+  return (ctx, proposals) => {
+    const sent = new Map(
+      state
+        .rows(
+          sql`SELECT n, answer, held_id, at FROM ${PROPOSAL} WHERE state = 'held' AND held_as = 'proposal' AND held_id IN (SELECT value FROM json_each(${JSON.stringify(proposals)}))`,
+        )
+        .map((row) => [asText(row.held_id), row]),
+    );
+    return proposals.map((proposal) => {
+      const row = sent.get(proposal);
+      const run = row === undefined ? null : runAt(state, Number(row.n));
+      if (row === undefined || run === null) return { read: [], cut: true };
+      const sees = seeing(state, ctx, run);
+      const had = [...restsOf(state, run, Number(row.answer), "read").values()].filter(
+        ({ read }) => Date.parse(read) <= Date.parse(asText(row.at)),
+      );
+      return had.every((of) => sees(of) && isWorkOpen(ctx, of))
+        ? { read: [...new Set(had.flatMap(idsRead))], cut: had.some(({ old }) => old) }
+        : null;
     });
   };
 };

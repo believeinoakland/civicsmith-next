@@ -552,7 +552,8 @@ export const Cases = casesObject({
       const suggest = async (who: "ai" | "ai in mine" | "ann", name: string, ...legs: ReturnType<typeof leg>[]) =>
         (await w.done(who, suggestVersion, proposed(question, legs, { name }))).proposal ?? assert.fail("none");
       const both = await suggest("ai", "Both", leg(document, 0, "cuts_against"), leg(document, 1, "supports"));
-      await suggest("ai", "For it", leg(document, 1, "supports"));
+      w.hadRead.set(both, [other]);
+      const contrary = await suggest("ai", "For it", leg(document, 1, "supports"));
       const own = await suggest("ann", "Own", leg(document, 2, "cuts_against"));
       const limited = await suggest(
         "ai",
@@ -561,6 +562,8 @@ export const Cases = casesObject({
         leg(document, 1, "supports"),
       );
       const mine = await suggest("ai in mine", "Mine", leg(document, 2, "cuts_against"));
+      const quoting = await suggest("ai", "Quoting", leg(document, 2, "cuts_against"));
+      w.hadRead.set(quoting, [secret]);
       const at = (await w.read(question)).at;
       const find = { find: "AFIND-1", question: question as never, how: "It has two.", at, cut: false, aside: null };
       w.found.push({ ...find, found: other, read: [document] });
@@ -571,7 +574,7 @@ export const Cases = casesObject({
       };
       const none = { suggested_version: 0, exploring: 0 };
       assert.deepEqual(await told("bo"), [["AFIND-1", both].toSorted(), none, false]);
-      assert.deepEqual(await told("ann"), [["AFIND-1", both, limited, mine].toSorted(), none, false]);
+      assert.deepEqual(await told("ann"), [["AFIND-1", both, limited, mine, quoting].toSorted(), none, false]);
       const [first] =
         (await w.done("bo", suggestedAgainst, { questions: [question] }))[0]?.open.filter(({ id }) => id === both) ??
         [];
@@ -583,6 +586,8 @@ export const Cases = casesObject({
         ...{ from: "suggested_version", id: both, opens: document, place: address[0] },
         ...{ claim, note: "Of 0.", at: null, cut: false },
       });
+      const { others } = (await w.done("bo", suggestedAgainst, { questions: [question] }))[0] ?? {};
+      assert.deepEqual([others?.items.map((one) => [one.id, one.claim]), others?.more], [[[contrary, claim]], false]);
       for (const questions of [[], Array.from({ length: 21 }, () => question)])
         assert.equal(await w.refused("bo", suggestedAgainst, { questions }), "arguments_malformed");
 
@@ -597,16 +602,23 @@ export const Cases = casesObject({
       const before = await whole();
       assert.deepEqual(before.suggestions.map(({ id }) => id).toSorted(), ["AFIND-1", both].toSorted());
       assert.deepEqual(await undecided(), [true, true]);
+      const without = async (proposal: typeof both, name: string) =>
+        w.done("ann", acceptSuggestedVersion, {
+          proposal,
+          taken: { uptake: "edited", content: proposed(question, [leg(document, 1, "supports")], { name }).proposal },
+        });
+      await without(both, "Without it");
+      assert.deepEqual(await told("bo"), [["AFIND-1", both].toSorted(), none, false], "nobody decided on that leg");
       await w.done("bo", setAsideSuggestedVersion, { proposal: both, reason: REASON });
       await w.done("bo", setAsideSuggestedVersion, { proposal: own, reason: null });
       const aside = await whole();
       const it = aside.suggestions.find(({ id }) => id === both);
-      assert.deepEqual([it?.aside?.reason, it?.machine, it?.names, it?.cut], [REASON, true, [document], false]);
+      assert.deepEqual([it?.aside?.reason, it?.machine, it?.names, it?.cut], [REASON, true, [document, other], false]);
       assert.deepEqual(
         it?.legs.map(({ role, place, note, connected }) => [role, place, note, connected]),
         [
           ["cuts_against", address[0], "Of 0.", false],
-          ["supports", address[1], "Of 1.", false],
+          ["supports", address[1], "Of 1.", true],
         ],
         "it is told whole, with what it said on both sides",
       );
@@ -627,6 +639,16 @@ export const Cases = casesObject({
       const marks = [before, aside, connected, taken].map(({ mark }) => mark);
       assert.equal(new Set(marks).size, 4);
       assert.equal((await whole()).mark, taken.mark);
+
+      // What such a one says goes with the version that was made of it.
+      const late = await suggest("ai", "Late", leg(document, 1, "cuts_against"));
+      await without(late, "Late, without it");
+      assert.deepEqual(await told("bo"), [[late], { suggested_version: 1, exploring: 0 }, false]);
+      const places = [{ at: "version", version: "Late, without it" }] as const;
+      const ground = { ground: "confidential" } as const;
+      const { seen } = await w.read(question);
+      await w.done("ann", expungeFromQuestion, { question, seen, places, ground, reason: REASON });
+      assert.ok(!JSON.stringify(w.rows(SUGGESTED)).includes(late));
 
       const hidden = await asked(w, "Who told ann?", { project: MINE });
       assert.deepEqual(await w.done("bo", suggestedAgainst, { questions: [hidden, "INQ-none"] }), []);

@@ -90,7 +90,8 @@ export type Carried = keyof typeof CARRY;
 
 /** What an account the assistant suggested goes through, by what is done. `suggested` and `set_aside` are rows of
  *  `SUGGESTED`; `taken_up` is a version of the question, and the row stays beside it where it had been set aside, to tell both
- *  acts alone; `gone` is nowhere. */
+ *  acts alone; `gone` is nowhere. One taken up without something that it said cuts against moves nowhere: a version is
+ *  made, and the row stands as it stood. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export const SUGGESTION = Object.freeze({
   suggested: { taken: "taken_up", set_aside: "set_aside", expunged: "gone" },
