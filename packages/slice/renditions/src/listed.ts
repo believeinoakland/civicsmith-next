@@ -1,5 +1,7 @@
 // The tables of a document as a member is shown them, and what goes of one that lists private persons: its columns, unless
 // a member said that one stays, and the names that stand in the rest of the document.
+
+import { type DocumentFormat, openDocument } from "@civicsmith/found-formats";
 import { languageWords, type PersonHeading, personHeading, type View } from "@civicsmith/found-jurisdictions";
 import { canonicalExtent, type Extent } from "@civicsmith/found-passages";
 import {
@@ -162,6 +164,8 @@ export type ListedPlaces = {
   readonly elsewhere: C.CoveredCopy["elsewhere"];
   readonly elsewhereMore: number;
   readonly namesIn: (text: string) => readonly Stretch[];
+  /** The links that stay in a row of which something goes, by the copy itself. */
+  readonly linksIn: (copy: Uint8Array, format: C.CoveredCopy["format"]) => Promise<readonly LinkTold[] | null>;
   /** Where a whole name stands that no place takes out. */
   readonly unplaced: readonly Extent[];
 };
@@ -222,7 +226,8 @@ class Ranges {
     const runs = this.#runs.get(column) ?? [];
     this.#runs.set(column, runs);
     const last = runs.at(-1);
-    if (last === undefined || this.#broken.delete(column))
+    const isApart = this.#broken.delete(column);
+    if (last === undefined || isApart)
       runs.push({ sheet: at.sheet, letters, top: Number(row), bottom: Number(row), kinds });
     else last.bottom = Number(row);
   }
@@ -241,6 +246,7 @@ class Ranges {
   }
 }
 
+type LinkTold = NonNullable<C.CoveredCopy["links"]>[number];
 type Told = { readonly words: string; readonly covered: boolean; readonly at: Extent[]; times: number };
 /** The words that stand elsewhere, each once with the first of its places. */
 class Elsewhere {
@@ -261,6 +267,30 @@ class Elsewhere {
       elsewhereMore: Math.max(0, all.length - TOLD_MOST),
     };
   }
+}
+
+/** The rows a place is in, each by its table; of a web page, whose rows are a passage each, the passage. */
+function* rowsOf(at: Extent): Generator<string> {
+  if (at.kind === "sheet-cell" || (at.kind === "sheet-range" && at.run === undefined)) {
+    const rows = [...(at.kind === "sheet-cell" ? at.cell : at.range).matchAll(/\d+/g)].map(([row]) => Number(row));
+    const [top = 0, bottom = top] = rows;
+    for (let row = top; row <= bottom; row++) yield `${at.sheet}\n${row}`;
+  } else if (at.kind === "doc-table" && at.cell !== undefined) yield `${at.table} ${at.cell.replace(/^[A-Z]+/i, "")}`;
+  else yield canonicalExtent(at);
+}
+/** An address as it is told: whole, but for one longer than anybody reads. */
+const URL_CHARS = 200;
+/** The addresses that a document's links lead to, each with the place it stands at, `null` where they can't be read. A
+ *  text and a delimited file have none but in their words. */
+async function linksOf(file: Uint8Array, format: C.CoveredCopy["format"]): Promise<readonly LinkTold[] | null> {
+  if (!["docx", "xlsx", "pptx", "odt", "ods", "odp", "html"].includes(format)) return [];
+  const opened = await openDocument(file, format as DocumentFormat, { charset: null });
+  if (!opened.ok) return null;
+  const read = await opened.structure();
+  if (!read.ok || read.links === null) return null;
+  return read.links.flatMap((one): readonly LinkTold[] =>
+    one.from !== null && "url" in one ? [{ at: one.from as never, to: one.url.slice(0, URL_CHARS) }] : [],
+  );
 }
 
 /** Everything of a list that goes from a file, by what a member said of its tables and by words. `pictures` are the
@@ -372,22 +402,30 @@ export async function listedPlaces(
     return found.filter(({ from, to }) => !left.some((one) => one.from < to && one.to > from));
   };
   const elsewhere = new Elsewhere();
-  type Named = Stretch & { readonly words: string };
+  /** The addresses written out in cells that stay. */
+  const spelled: LinkTold[] = [];
+  /** `words` is `null` for what is no name to be told of. */
+  type Named = Stretch & { readonly words: string | null };
   const named = await findPlaces(
     file,
     (text, of, _beside, at, cell): readonly Named[] => {
       meet(text);
       const goes = of === "row" ? null : fateOf(text, cell);
-      if (goes !== null && goes.kinds.length > 0) return [];
+      // A name in a cell that goes is told where it can be, so that it isn't taken for one that a page's menus show.
+      if (goes !== null && goes.kinds.length > 0)
+        return isOfSheet(at) ? [] : namesIn(text).map(({ from, to }) => ({ from, to, words: null }));
+      if (isInList(going, cell))
+        for (const [to] of text.matchAll(/(?:https?:\/\/|www\.)\S+/gi))
+          spelled.push({ at: at as never, to: to.slice(0, URL_CHARS) });
       const found = namesIn(text);
       // A cell that gives both a name and a fact goes whole where no name in it is told.
       const isBare = goes !== null && found.length === 0 && !isLeft(visible, text) && at.kind !== "document";
       const whole = isBare ? [{ from: 0, to: text.length }] : found;
-      if (of !== "row" && !isMaterial(going, cell))
+      if (of !== "row" && at.kind !== "document" && !isInList(going, cell))
         for (const one of singles.in(text))
           if (!whole.some(({ from, to }) => from < one.to && to > one.from))
             elsewhere.add(text.slice(one.from, one.to), at, false);
-      return whole.map(({ from, to }) => ({ from, to, words: text.slice(from, to) }));
+      return whole.map(({ from, to }) => ({ from, to, words: isBare ? null : text.slice(from, to) }));
     },
     { declaredType },
   );
@@ -396,7 +434,7 @@ export async function listedPlaces(
   for (const { of, at, places: its } of named.found as readonly FoundPlace<Named>[]) {
     if (its.length > 0 && its.every(isGone)) continue;
     if (its.length === 0) unplaced.push(at);
-    else elsewhere.add(of.words, at, true);
+    else if (of.words !== null) elsewhere.add(of.words, at, true);
     for (const place of its) places.push({ what: "listed_person", place: place as RemovalPlace });
   }
   for (const { at, text } of pictures) {
@@ -414,8 +452,16 @@ export async function listedPlaces(
     const index = given[field].unmet;
     if (index !== null) return { by: "list", code: "list_unknown", field, index };
   }
-  return { places, ...elsewhere.told(), namesIn, unplaced };
+  const linksIn = async (copy: Uint8Array, format: C.CoveredCopy["format"]) => {
+    const links = await linksOf(copy, format);
+    const rows = new Set(
+      places.flatMap(({ place }) => (place.at === "extent" ? [...rowsOf(place.extent as unknown as Extent)] : [])),
+    );
+    const isBeside = ({ at }: LinkTold): boolean => [...rowsOf(at as unknown as Extent)].some((row) => rows.has(row));
+    return links && [...links, ...spelled].filter(isBeside);
+  };
+  return { places, ...elsewhere.told(), namesIn, linksIn, unplaced };
 }
-/** Whether a cell is of a column that stays in one of the lists: what is material may be a word of somebody's name. */
-const isMaterial = (going: ReadonlyMap<number, OfTable>, cell: CellPlace | null): boolean =>
+/** Whether a cell is of one of the lists. What stays there, as a race may, is no sign of somebody's name. */
+const isInList = (going: ReadonlyMap<number, OfTable>, cell: CellPlace | null): boolean =>
   cell !== null && going.has(cell.table);

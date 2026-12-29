@@ -395,7 +395,7 @@ export const Cases = casesObject({
       `<table>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("")}</table>`;
     const list = table([
       ["Last", "First", "Zip", "Name/Race"],
-      ["Doe", "Jane", "94601", "Jane Doe / Black"],
+      ["Doe", "Jane", "<a href='https://city.example/permits/4521'>94601</a>", "Jane Doe / Black"],
       ["Lee", "James", "94607", "nobody known"],
     ]);
     const page = `<!doctype html><html><body><main><h1>Permits refused in May</h1>${list}<p>The clerk wrote to Doe, Jane A. in June, and Doe did not answer; she had lost sleep. Black mold was found.</p></main></body></html>`;
@@ -406,14 +406,14 @@ export const Cases = casesObject({
       one.columns.map(({ says }) => says),
       ["who", "who", null, "both"],
     );
-    const copy = value(await coverList(w, web, { tables: [said(one, { "Name/Race": "material" })] }));
+    const copy = value(await coverList(w, web, { tables: [said(one, { "Name/Race": "material", Zip: "stays" })] }));
     const text = (await textOf(w, web, copy)).units.map((unit) => unit.text.replaceAll(COVERED_MARK, "x"));
     assert.deepEqual(text, [
       "Permits refused in May",
       "Last\tFirst\tZip\tName/Race",
       // The race stays where its name was found, and a cell in which none was goes whole.
-      "x\tx\tx\tx / Black",
-      "x\tx\tx\tx",
+      "x\tx\t94601\tx / Black",
+      "x\tx\t94607\tx",
       "The clerk wrote to x in June, and Doe did not answer; she had lost sleep. Black mold was found.",
     ]);
     assert.deepEqual(
@@ -423,6 +423,11 @@ export const Cases = casesObject({
         ["Jane Doe", true],
         ["Doe, Jane A.", true],
       ],
+    );
+    // A link in a cell that stays may lead to whoever the row is of.
+    assert.deepEqual(
+      copy.links?.map(({ to }) => to),
+      ["https://city.example/permits/4521"],
     );
 
     const type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";

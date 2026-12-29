@@ -378,6 +378,7 @@ async function makeCover(
       },
     };
   const { format, leftOut, unread } = made;
+  const links = list === null ? [] : await list.linksIn(made.bytes, format);
   // The letters of a telephone number are all as wide.
   const followed = made.followed.flatMap(({ place, rest }) => (all[place]?.what === "phone_number" ? [] : [rest]));
   const copy = {
@@ -390,6 +391,8 @@ async function makeCover(
     elsewhereMore: list?.elsewhereMore ?? 0,
     followed: followed.slice(0, TOLD_MOST) as unknown as C.CoveredCopy["followed"],
     followedMore: Math.max(0, followed.length - TOLD_MOST),
+    links: links && links.slice(0, TOLD_MOST),
+    linksMore: Math.max(0, (links?.length ?? 0) - TOLD_MOST),
   };
   if (toClean === null) return { ...copy, file: made.bytes };
   const cleaned = await cleanDocument(made.bytes, { openPdf, flavours: officeFlavours });
@@ -551,8 +554,8 @@ async function coverOnce(
   const text = await readBack(file, usable, made, places, byHand, list);
   if (!inUse(state, ctx, document).ok || isChanged()) return null;
   if ("why" in text) return refuse("cover_refused", text);
-  const { file: bytes, elsewhere, elsewhereMore, followed, followedMore, ...said } = made;
-  const beside = { elsewhere, elsewhereMore, followed, followedMore };
+  const { file: bytes, elsewhere, elsewhereMore, followed, followedMore, links, linksMore, ...said } = made;
+  const beside = { elsewhere, elsewhereMore, followed, followedMore, links, linksMore };
   const digest = sha256(bytes);
   if (!(await keepFile(state, digest, bytes))) return refuse("files_unavailable", {});
   if (!inUse(state, ctx, document).ok || isChanged() || copyOf(state, document, { covering: of }) !== null) return null;

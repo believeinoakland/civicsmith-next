@@ -137,7 +137,9 @@ export type LeftOut =
  * Not proved, since no reading of the copy can tell: that a person cannot work out what was removed from what is left,
  * such as a total beside the other figures, a sentence about it, the place of a row in a list sorted by it, or, on a
  * page of a PDF, the width of the gap before a letter that stays (`followed` says where) and of a column as wide as its longest cell. Where no
- * letter follows, the page says nothing of how many went, where each stood or how far they reached. Nor do the fonts
+ * letter follows, the page says nothing of how many went, where each stood or how far they reached; nor does the black over
+ * a place told by a rectangle of a `pdf-page`, which was made to fit some words: it is at least two inches wide, ends at whole
+ * inches of the page, and stops at the letters that stay beside it. Nor do the fonts
  * tell which letters went, or in which order they first came; nor a PNG's rows, by how they are written, what they
  * showed; nor an office file, by its runs, the marks of its spelling checker and of languages, the widths that a program
  * fits to a cell or a box, a column's filter, and where a removed cell's link leads.

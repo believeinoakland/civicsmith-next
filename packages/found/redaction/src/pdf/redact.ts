@@ -13,7 +13,7 @@ import { pause } from "../reading.ts";
 import { noPlace, Room, unproven, unreadable } from "../refusal.ts";
 import { type Copy, type Elsewhere, type LeftOuts, type Passages, shownOr } from "../words.ts";
 import { type Area, boxOf, type Matrix, meets, type Rect, Shown, START, times, Walk, walkContent } from "./content.ts";
-import { followedOn } from "./followed.ts";
+import { gapsOn } from "./followed.ts";
 import { cutFonts } from "./font-cut.ts";
 import {
   compressed,
@@ -100,6 +100,8 @@ function onSheet({ box: [bx0, by0, bx1, by1], turn, unit }: Sheet, b: readonly n
 interface PageCut {
   readonly areas: Area[];
   readonly seen: Area[];
+  /** The black drawn over each area. */
+  boxes: readonly Rect[];
   whole: number | null;
   isCleared: boolean;
 }
@@ -137,7 +139,7 @@ function cutsOf(
       rect = onSheet(sheet, place.box);
       if (!meets(rect, sheet.box)) throw noPlace("place_absent", index);
     }
-    const cut = cuts.get(page) ?? { areas: [], seen: [], whole: null, isCleared: false };
+    const cut = cuts.get(page) ?? { areas: [], seen: [], boxes: [], whole: null, isCleared: false };
     cuts.set(page, cut);
     if (rect) {
       cut.areas.push({ rect, place: index });
@@ -323,7 +325,11 @@ export async function redactPdf(
     }
     if (cut.whole !== null) await cutWhole(walk, g, page, cut.whole, passages, { gone, parted }, leftOut);
     else {
-      followed.push(...(await followedOn(g, page, i, sheetOf(g, page).turn, cut.areas)));
+      const fitted = asked.filter(({ place: one }) => one.at === "extent" && one.extent.kind === "pdf-page");
+      const isFitted = new Set(fitted.map(({ index }) => index));
+      const gaps = await gapsOn(g, page, i, sheetOf(g, page), cut.areas, (at) => isFitted.has(at));
+      followed.push(...gaps.followed);
+      cut.boxes = gaps.boxes;
       await cutAreas(walk, g, page, cut, passages, { gone, parted }, leftOut);
     }
     // A page's own words are let go once it is known what to look for of them.
@@ -417,7 +423,7 @@ async function cutAreas(
   const left = await dropAnnotations(walk, g, page, areas, passages, out, leftOut, cut.isCleared);
   const content = await g.addStream(
     copyOf({}),
-    concat([bytesOf("q\n"), again!.bytes, bytesOf("Q\n"), ...areas.map((a) => bytesOf(black(a.rect)))]),
+    concat([bytesOf("q\n"), again!.bytes, bytesOf("Q\n"), ...cut.boxes.map((box) => bytesOf(black(box)))]),
   );
   setPage(g, page, (d) => {
     d.Contents = ref(content);
@@ -769,7 +775,7 @@ async function provePdf(
     }
     // The boxes drawn over the areas are this copy's own, and stand last.
     const plain = latin1((await contentOf(g, page)) ?? new Uint8Array(0));
-    const boxes = cut.areas.map((a) => black(a.rect)).join("");
+    const boxes = cut.boxes.map(black).join("");
     if (!plain.trimEnd().endsWith(boxes.trimEnd())) throw unproven("copy_differs");
     const content = bytesOf(plain.slice(0, plain.lastIndexOf(boxes.trimEnd())));
     await walkContent(check, content, g.inherited(page, "Resources"), SAME, cut.areas, new Shown());

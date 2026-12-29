@@ -1184,6 +1184,19 @@ test("a name with words after it on its line is told with the rest of that line,
     (await texts(closed.bytes))[0]!.split("\n").map((one) => one.trim()),
     ["The council met in May to hear", "that", "the matter in June."],
   );
+  // The black over a name is as wide whichever name it is, up to the words that stay.
+  const boxes = async (name: string, more = "") => {
+    const file = pages([{ content: `${line(100, 700, name)}${more}` }]);
+    const all = await findPlaces(file, (text) => (text.startsWith(name) ? [{ from: 0, to: name.length }] : []));
+    assert.ok(all.ok);
+    const places = all.found.flatMap(({ places: some }) => some);
+    return holds(copied(await redactFile(file, places)).bytes).match(/[\d.]+ [\d.]+ [\d.]+ [\d.]+ re f/g);
+  };
+  const long = await boxes("Bartholomew Lee");
+  assert.deepEqual([long?.length, await boxes("Al Po")], [1, long]);
+  const beside = line(190, 700, "Black");
+  const stopped = await boxes("Al Po", beside);
+  assert.deepEqual([stopped?.[0]?.startsWith("72 "), await boxes("Jane Marie Doe", beside)], [true, stopped]);
   // Its column ends where the next begins, however near.
   const row = (y: number, name: string) => line(100, y, name) + line(147, y, "Black");
   const listed = await jane(row(712, "Al Roe"), row(700, "Jane Doe"), row(688, "Lee Po"));

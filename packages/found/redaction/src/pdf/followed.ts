@@ -1,5 +1,5 @@
-// Where, on a line of a PDF's page, letters stay right after what an area takes out: the gap between them shows how wide
-// that was. Told of the page before it is written again.
+// What a line of a PDF's page tells of how wide the words were that an area took out: by the letters that stay right after
+// them, which is told, and by the black drawn over them, which is made wider. Asked of the page before it is written again.
 import type { Followed } from "../../contract.ts";
 import { type Area, type Rect, Shown, Walk, walkContent } from "./content.ts";
 import type { Graph } from "./graph.ts";
@@ -60,19 +60,38 @@ const widthOf = ({ letters }: Line): number => {
   return widths[Math.floor(widths.length / 2)] ?? 0;
 };
 
+/** The steps that the ends of a black box stand at, in points, and the least it is wide: an inch and two. */
+const STEP = 72;
+const LEAST = 2 * STEP;
+/** The black drawn over an area: from one step to another, so that it doesn't tell where a name began or ended, but no
+ *  further than the letters that stay at either side of it. */
+function widened(cut: Letter, stay: readonly Letter[], page: Letter): Letter {
+  const beside = stay.filter((one) => isOnLine(cut, one));
+  const before = beside.filter(({ from }) => from < cut.from).map(({ to }) => to);
+  const after = beside.filter(({ to }) => to > cut.to).map(({ from }) => from);
+  const from = Math.max(Math.floor(cut.from / STEP) * STEP, page.from, ...before);
+  const to = Math.min(Math.max(Math.ceil(cut.to / STEP) * STEP, from + LEAST), page.to, ...after);
+  // What a letter beside it reaches into it stays as it is.
+  return { ...cut, from: Math.min(from, cut.from), to: Math.max(to, cut.to) };
+}
+
+/** What `gapsOn` tells: `followed`, and the black to draw over each of the areas, in their order. */
+export type Gaps = { readonly followed: readonly Followed[]; readonly boxes: readonly Rect[] };
 /** The places among `areas` after which letters of the same line stay close by, each with the rest of that line; but not
- *  where those begin as a column of the lines beside it does, since the gap then ends where the column begins. */
-export async function followedOn(
+ *  where those begin as a column of the lines beside it does, since the gap then ends where the column begins. And the
+ *  black over each area: wider where it was made to fit some words (`isFitted`), and as it is where somebody drew it. */
+export async function gapsOn(
   g: Graph,
   page: number,
   number: number,
-  turn: number,
+  { box: sheet, turn }: { readonly box: Rect; readonly turn: number },
   areas: readonly Area[],
-): Promise<readonly Followed[]> {
+  isFitted: (place: number) => boolean,
+): Promise<Gaps> {
   const shown = new Shown(true);
   const plain = await contentOf(g, page);
   const way = TURNED[turn] ?? TURNED[0];
-  if (plain === null || way === undefined) return [];
+  if (plain === null || way === undefined) return { followed: [], boxes: areas.map(({ rect }) => rect) };
   await walkContent(new Walk(g, null), plain, g.inherited(page, "Resources"), SAME, [], shown);
   const letters = (shown.placed ?? []).flatMap(({ from, to, box }) =>
     box === null || shown.text.slice(from, to).trim() === "" ? [] : [way.along(box)],
@@ -119,5 +138,10 @@ export async function followedOn(
       });
     }
   }
-  return found;
+  const kept = letters.filter((one) => !isCut(one));
+  const boxes = cuts.map((cut, n) => {
+    const own = (areas[n] as Area).rect;
+    return isFitted(cut.place) ? way.rect(widened(cut, kept, way.along(sheet))) : own;
+  });
+  return { followed: found, boxes };
 }

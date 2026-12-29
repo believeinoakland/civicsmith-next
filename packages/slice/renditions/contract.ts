@@ -947,7 +947,8 @@ export type ListedCover = {
  *  the first five places and how many times: names covered there too, and single words of names that stand still. And
  *  `followed` gives, of a PDF, the rest of each line that goes on right after what is covered, where the gap shows how
  *  wide the words were, so that somebody with a list of names could find which it was; given as places too, those go.
- *  Of each the first 100, with a count of the rest. It is
+ *  `links` gives the addresses that a row leads to of which something is covered, by a link or written out, since what they
+ *  lead to may tell who it is; `null` where the links can't be read. Of each the first 100, with a count of the rest. It is
  *  a file of its own, never a capture, never graded or cited, and of a document a member supplied it is cleaned too.
  *  The document itself stays as it is. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
@@ -969,6 +970,8 @@ export type CoveredCopy = {
   readonly elsewhereMore: number;
   readonly followed: readonly AsData<Extent>[];
   readonly followedMore: number;
+  readonly links: readonly { readonly at: AsData<Extent>; readonly to: string }[] | null;
+  readonly linksMore: number;
 };
 
 /** Why no covered copy can be made: `found/redaction`'s refusal, with the place it concerns, and where what was to be
