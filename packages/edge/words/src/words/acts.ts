@@ -665,7 +665,10 @@ export const ACTS = {
   ],
   cite_row: ["Cite this row", "It is cited as it stands in the file your team keeps."],
   correct_register: ["Correct", "What was said of the register before stays readable."],
-  decline_for_registers: ["Decline", "The proposal is set aside for good, with your reason if you give one."],
+  decline_for_registers: [
+    "Decline",
+    "The proposal is set aside, with your reason if you give one. It can still be taken up later.",
+  ],
   disconnect_register_alerts: [
     "Disconnect",
     "The key is destroyed, and the alerts wait until a member connects it again.",
@@ -719,6 +722,10 @@ export const ACTS = {
   use_wizard_script: ["Put this version in use", "Members are offered it in place of the version that was in use."],
   write_guide: ["Write a guide", "It is your own, and you can use it at once."],
   accept_suggested_version: ["Accept", "The version stands as accepted by you."],
+  set_aside_recommendation: [
+    "Set aside",
+    "The recommendation is kept apart and counts for nothing. A respect can still be taken from it later.",
+  ],
   set_response_aside: [
     "Set aside",
     "The suggestion is kept apart, marked as set aside. It can still be taken up later.",
@@ -1034,7 +1041,10 @@ export const ACTS = {
     "Decline",
     "The proposal is set aside, with your reason if you give one. It can still be taken up later.",
   ],
-  decline_watch: ["Don't watch this", "It is not proposed to this project again."],
+  decline_watch: [
+    "Don't watch this",
+    "It is not proposed to this project again. It is kept apart with your reason, and can still be watched.",
+  ],
   draft_sweep: ["Write a regular search", "Nothing is fetched until an owner of the project puts it in force."],
   pause_fetching: [
     "Pause all fetching",
@@ -1786,7 +1796,6 @@ export const WARNED_ACTS = {
     "Answer the other project",
     "They see what you choose to share, and nothing else of your project. This can never be undone.",
   ],
-  set_aside_recommendation: ["Set aside", "The recommendation is never taken up. This can never be undone."],
   begin_export: [
     "Take a copy of the record",
     "Your team's record leaves its Civicsmith with whoever takes the copy. A reduced copy leaves out who your sources are, what is held of them, and words that may name who gave something. A complete one holds all of that locked, but for what nobody who may see it chose a passphrase for. Every administrator is told.",
