@@ -381,7 +381,7 @@ export type NoneStated = {
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:0qkhff — That an office stated no reason is a member's word on a document they read
 export type PartRead<P extends ActPart = ActPart> =
-  | { readonly is: "stated"; readonly statements: readonly Extract<Statement, { readonly part: P }>[] }
+  | { readonly is: "stated"; readonly statements: readonly (Statement & { readonly part: P })[] }
   | { readonly is: "none_stated"; readonly read: readonly NoneStated[] }
   | { readonly is: "not_looked_for" };
 

@@ -48,6 +48,11 @@ export class ActsState {
     return instantAt(this.given.clock.now(), "millisecond");
   }
 
+  /** The present to the second, as `substrate/obligations` takes the instant that something is read as of. */
+  asOf(): Instant {
+    return instantAt(this.given.clock.now(), "second");
+  }
+
   /** The present, for what is read of a document as it stands now: later than the last time a file of it gave way, since
    *  what is read up to that instant counts as read in that file (`readBefore`). */
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged

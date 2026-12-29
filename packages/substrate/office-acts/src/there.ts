@@ -80,7 +80,8 @@ async function occurrenceThere(
   asked: Extract<ActAsked, { readonly occurrence: unknown }>,
   eventAt: (id: string) => Event | null,
 ): Promise<Act | NotThere> {
-  const read = await occurrenceAt(state.given.obligations, ctx, { ...asked, asOf: state.now() });
+  const read = await occurrenceAt(state.given.obligations, ctx, { ...asked, asOf: state.asOf() });
+  if (!read.ok && read.code === "date_malformed") throw new TypeError("office-acts: the present was refused as a date");
   if (!read.ok) return read.code === "occurrence_unread" ? "act_unread" : "act_unknown";
   const { key, trigger } = read.value.occurrence;
   const event = trigger.kind === "event" ? eventAt(trigger.ref) : null;
@@ -145,7 +146,7 @@ async function startsOne(
   const on = eventAt(event);
   const when = on === null ? null : dateGiven(on);
   const days = when === null ? { from: null, to: null } : dayBand(when);
-  const read = await occurrencesFor(state.given.obligations, ctx, { obligation, asOf: state.now(), ...days });
+  const read = await occurrencesFor(state.given.obligations, ctx, { obligation, asOf: state.asOf(), ...days });
   if (!read.ok) return false;
   return [...read.value.occurrences, ...read.value.undated].some(
     ({ trigger }) => trigger.kind === "event" && eventAt(trigger.ref)?.id === event,

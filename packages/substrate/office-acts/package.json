@@ -25,8 +25,16 @@
     "@civicsmith/substrate-time": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/found-jurisdictions": "workspace:*",
+    "@civicsmith/kernel-dimension": "workspace:*",
+    "@civicsmith/substrate-calendar": "workspace:*",
+    "@civicsmith/substrate-contracts": "workspace:*",
+    "@civicsmith/substrate-money": "workspace:*",
+    "@civicsmith/substrate-norms": "workspace:*",
+    "@civicsmith/substrate-organisations": "workspace:*",
+    "@civicsmith/substrate-traverse": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
-    "@civicsmith/world": "workspace:*",
+    "@civicsmith/world-norms": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",
     "@types/node": "^22",
     "typescript": "7.1.2"
