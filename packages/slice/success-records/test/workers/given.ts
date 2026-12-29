@@ -94,7 +94,8 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
     credit: (member) => ({ level: "name", name: member }),
     moment: (at) => at,
   };
-  const states = (one: QuestionId, digest: string) => (one === question && digest === text ? "chosen" : null);
+  const states = (one: QuestionId, digest: string): "chosen" | "beneath" | null =>
+    one === question && digest === text ? "chosen" : null;
   /** What its rules need of it, once all that they could bring is carried; and then it carries what they bring. */
   const settle = (project: D = TIPS) => {
     const could = slot.couldBring(w.whole(), project, of);
@@ -108,11 +109,15 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
   const read = async (who: Who = "ann", project: D = TIPS) => {
     await rested();
     settle(project);
+    await rested();
     return slot.read(await w.as(who), project, of, stated);
   };
   /** Whose acts these are, and on which findings: the same determinations as `read` states. */
-  const offices = async (who: Who = "ann", beneath: readonly string[] = []) =>
-    slot.offices(await w.as(who), TIPS, of, (one, digest) => (beneath.includes(one) ? "beneath" : states(one, digest)));
+  const offices = async (who: Who = "ann", beneath: readonly string[] = []) => {
+    await rested();
+    const isBeneath: typeof states = (one, digest) => (beneath.includes(one) ? "beneath" : states(one, digest));
+    return slot.offices(await w.as(who), TIPS, of, isBeneath);
+  };
   /** What the case's own checks find in what it is given, stated in its next edition. */
   const faults = ({ determinations, outcomes, leftOut = null }: Facts) => {
     const materials = [...brought].map((one) => ({ ...paper, sha256: digestOf(one) }));

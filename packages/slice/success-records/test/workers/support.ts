@@ -28,17 +28,18 @@ export const says = (words: string) => ({ words, drafted: null });
  *  half a minute for the end of one event. */
 export const rested = () => new Promise<void>((done) => setTimeout(done, 0));
 
-export const event = async (w: World, date: JsonValue) =>
-  (
-    await w.done("ann", holdEvent, {
-      kind: "award",
-      status: "scheduled",
-      attestation: { testimony: { basis: "I was there.", date } },
-      where: null,
-      concerns: [],
-      within: null,
-    })
-  ).id as string;
+export const event = async (w: World, date: JsonValue) => {
+  await rested();
+  const held = await w.done("ann", holdEvent, {
+    kind: "award",
+    status: "scheduled",
+    attestation: { testimony: { basis: "I was there.", date } },
+    where: null,
+    concerns: [],
+    within: null,
+  });
+  return held.id as string;
+};
 
 /** Places an event at another day, which a member says governs. */
 export async function placedAt(w: World, its: string, date: string): Promise<void> {
@@ -46,6 +47,7 @@ export async function placedAt(w: World, its: string, date: string): Promise<voi
 }
 /** Has an event dated by one attestation more, which a member says governs. */
 export async function governs(w: World, its: string, attestation: JsonValue): Promise<void> {
+  await rested();
   const before = (await w.done("ann", readEvent, { event: its })).attestations.map(({ id }) => id);
   const held = await w.done("ann", attest, { event: its, attestation });
   const added = held.attestations.find(({ id }) => !before.includes(id));
@@ -229,9 +231,17 @@ export const putRight = (w: World, its: Breach, consequence: string, addressed =
     why: says("They were paid."),
     shownBy: [{ piece: its.minutes }],
   });
-export const cured = async (w: World, its: Breach, by: string, broken = its.id) =>
-  (await w.done("ann", linkCure, { breach: broken, norm: its.norm, portion: null, cure: { by }, why: null })).cure
-    .cure as string;
+export const cured = async (w: World, its: Breach, by: string, broken = its.id) => {
+  await rested();
+  const linked = await w.done("ann", linkCure, {
+    breach: broken,
+    norm: its.norm,
+    portion: null,
+    cure: { by },
+    why: null,
+  });
+  return linked.cure.cure as string;
+};
 
 export const carrying = (what: OutcomeCarriedAsked, its: { readonly case: string }) => ({
   what,

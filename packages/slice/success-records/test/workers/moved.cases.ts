@@ -27,13 +27,16 @@ import {
   placedAt,
   putRight,
   recorded,
+  rested,
   says,
   stating,
 } from "./support.ts";
 import { ownActsOf, preparedOf, world } from "./world.ts";
 
-const carry = async (w: World, its: { readonly case: string }, what: OutcomeCarriedAsked) =>
-  (await w.done("ann", carryOutcome, carrying(what, its))).carried.carried;
+const carry = async (w: World, its: { readonly case: string }, what: OutcomeCarriedAsked) => {
+  await rested();
+  return (await w.done("ann", carryOutcome, carrying(what, its))).carried.carried;
+};
 
 const reopened = async (w: World, question: string) => {
   const { seen } = await w.done("ann", readQuestion, { question });
