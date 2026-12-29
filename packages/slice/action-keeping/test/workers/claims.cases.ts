@@ -1,6 +1,7 @@
 // What an action rests on, and what that says of it: whether its claim is carried, what is disclosed, and what moved.
 import assert from "node:assert/strict";
 import { recordGiver } from "@civicsmith/intake-sources";
+import type { DeterminationId } from "@civicsmith/slice-determinations";
 import { readNormAnswers } from "@civicsmith/slice-norm-answers";
 import { recordKnownThrough } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -309,8 +310,8 @@ export const Cases = casesObject({
       const w = world(state, env);
       const one = await oneOfEach(w);
       const later = await followedLater(w, one);
-      const thanks = async (...on: string[]) => {
-        const rests = on.map((determination) => ({ on: { determination }, as: "rests_on" })) as ActionSays["rests"];
+      const thanks = async (...on: DeterminationId[]) => {
+        const rests = on.map((determination) => ({ on: { determination }, as: "rests_on" }) as const);
         return (await shown(w, await opened(w, one.office, { kind: "recognition_letter" as never, rests }))).thanksFor;
       };
       const followed = { determination: later, norm: one.norm, portion: null, part: PART };
