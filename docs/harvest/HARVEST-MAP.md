@@ -2022,6 +2022,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1156** [A case states the rules that its owners put there, each whole, and names one left out that points the other way](rulings/1156.md). 29 December, a session, under Bob's delegation
 - **1157** [A case says exactly which act it speaks of](rulings/1157.md). 29 December, Bob
 - **1158** [A case may describe a law's ambiguity, and suggest that an office isn't following the law's spirit](rulings/1158.md). 29 December, Bob
+- **1159** [Whoever is asked to agree to a new administrator is told where an administrator's link was used on that member's account in the last 90 days](rulings/1159.md). 29 December, Bob
 
 ### Leaning, not yet firm
 
