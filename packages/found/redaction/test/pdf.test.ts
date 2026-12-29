@@ -1307,11 +1307,20 @@ test("words that show on such a page stay, and those of which it can't be told r
 });
 
 /** A copy of a page without the words `gone`, found as a program finds them. */
-async function without(gone: string, content: string, resources = "", more: Parameters<typeof pages>[1] = {}) {
-  const file = pages([{ content, resources }], more);
+async function without(
+  gone: string,
+  content: string,
+  resources = "",
+  more: Parameters<typeof pages>[1] = {},
+  extra = "",
+  also = "",
+) {
+  const file = pages([{ content, resources, extra }], more);
   const all = await findPlaces(file, (words) => {
-    const from = words.indexOf(gone);
-    return from < 0 ? [] : [{ from, to: from + gone.length }];
+    return [gone, also].flatMap((one) => {
+      const from = one === "" ? -1 : words.indexOf(one);
+      return from < 0 ? [] : [{ from, to: from + one.length }];
+    });
   });
   assert.ok(all.ok);
   return copied(
@@ -1393,13 +1402,21 @@ q 50 694 ${across + 52} 18 re W n ${line(60, 700, "At")}${line(100, 700, words)}
   assert.match(holds(one.bytes), /At/);
 });
 
-test("words whose width the page still tells otherwise are told of: on a slanted line, before a drawing, or read upside down", async () => {
+test("words whose width the page still tells otherwise are told of: on a slanted line, before a drawing, a comment or a number that goes too, or read upside down", async () => {
   const told = async (content: string) => (await without("4 Elm St", content)).followed;
   const set = (matrix: string, words: string) => `BT /F1 10 Tf ${matrix} Tm (${words}) Tj ET\n`;
   assert.deepEqual(await told(set("0.9994 0.0349 -0.0349 0.9994 100 700", "4 Elm St")), [0]);
   assert.deepEqual(await told(`${line(100, 700, "4 Elm St")}142 700 6 6 re f\n`), [0]);
   // A line to write on, drawn from the words' end to the margin.
   assert.deepEqual(await told(`${line(100, 700, "4 Elm St")}140 698 300 0.5 re f\n`), [0]);
+  // A comment set where the words end.
+  const noted = "/Annots [<</Type /Annot /Subtype /Text /Rect [142 698 160 716] /Contents (Seen)>>]";
+  assert.deepEqual((await without("4 Elm St", line(100, 700, "4 Elm St"), "", {}, noted)).followed, [0]);
+  // A number that goes too leaves one gap with them, which what stays behind it ends.
+  const both = async (words: string) =>
+    (await without("4 Elm St", line(100, 700, words), "", {}, "", "510 555 0134")).followed;
+  assert.deepEqual(await both("4 Elm St 510 555 0134 by day"), [0, 1]);
+  assert.deepEqual(await both("4 Elm St 510 555 0134"), []);
   // Upside down, the words before stand to the right and those after to the left.
   assert.deepEqual(await told(set("-1 0 0 -1 300 700", "4 Elm St, Oakland")), [0]);
   assert.deepEqual(await told(set("-1 0 0 -1 300 700", "Seen at 4 Elm St")), []);
