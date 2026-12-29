@@ -1,27 +1,32 @@
-// Work asked for through `kernel/work`, kept for the member who asked: the member's route, which takes each request; what
-// is still to do of them; giving one to the assistant; and how one goes, by a purge or an expunging of something it names, or of its own words. How
-// one is marked done is every to-do's (`marks.ts`), and what each names the composition root tells (`AskedReader`).
-import { canonicalJson, type Id, type Instant, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
+// Work asked for through `kernel/work`: the member's route, which takes each request; giving one to the assistant; and how
+// one goes, by a purge or an expunging of something it names, or of its own words. Whose one is stands in
+// `asked-whose.ts`; how one is marked done is every to-do's (`marks.ts`), and what each names the composition root tells
+// (`AskedReader`).
+import { canonicalJson, type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { ReadItem } from "@civicsmith/kernel-notice";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { despiteHold, whenExpunged } from "@civicsmith/kernel-passages";
 import { expungedAt } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import {
-  type Actor,
-  askHold,
-  type ExpungeGround,
-  expunge,
-  type Row,
-  sql,
-  type Transaction,
-} from "@civicsmith/kernel-store";
-import type { WorkKindName, WorkRequest, WorkRequestId } from "@civicsmith/kernel-work";
+import { askHold, type ExpungeGround, expunge, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { WorkRequestId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
+import {
+  DAY,
+  heldOf,
+  ITEM,
+  isAskedAlready,
+  isNamed,
+  requestOf,
+  runOf,
+  stillSo,
+  toldOf,
+  writeLine,
+} from "./asked-whose.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { isSession, keep, runIn, State } from "./state.ts";
-import { ASKED, ASKED_HANDED, ASKED_OF, ASKED_WHAT, DONE, EXPUNGED } from "./tables.ts";
-import { accept, must, refuse, textOrNull } from "./values.ts";
+import { ASKED, ASKED_HANDED, ASKED_LINE, ASKED_OF, ASKED_WHAT, EXPUNGED } from "./tables.ts";
+import { accept, must, refuse } from "./values.ts";
 
 export const ASKED_SAYS = [
   "next_step",
@@ -70,51 +75,10 @@ export const RUN_SAYS = [
   "run_broke_off",
 ] as const satisfies readonly C.AskedRunSays[];
 
-/** How long one marked done can be brought back, as long as `recently_resolved` tells of it. */
-const DAY = 86_400_000;
-const BACK = 14 * DAY;
 /** The most requests one run of the consumer removes. */
 const BATCH = 200;
-/** An item's id, as `kernel/notice` makes it of the kind's id and the item's key. */
-const ITEM = "feed-10:";
 
 // ---- taking one ----
-
-/** A request as it is held. */
-export type Held = {
-  readonly request: WorkRequestId;
-  readonly kind: WorkKindName;
-  readonly ask: JsonValue;
-  readonly subject: Id<string> | null;
-  readonly at: Instant;
-  readonly receiver: WorkRequest["receiver"];
-  /** Whether it was given to the assistant, or was being given as the program stopped. */
-  readonly handed: boolean;
-  readonly done: boolean;
-};
-
-type Kept = Held & { readonly what: string; readonly mark: { readonly did: string; readonly at: number } | null };
-
-/** A member's requests all of whose things still have their row, each with the latest mark on its item. */
-const ofAsker = (asker: Actor) =>
-  sql`SELECT a.*, w.ask, w.subject, EXISTS (SELECT 1 FROM ${ASKED_HANDED} h WHERE h.request = a.request) AS handed, (SELECT d.did || ' ' || d.at FROM ${DONE} d WHERE d.item = ${ITEM} || a.request ORDER BY d.write_order DESC LIMIT 1) AS mark FROM ${ASKED} a JOIN ${ASKED_WHAT} w ON w.request = a.request WHERE a.asker = ${asker} AND a.names = (SELECT count(*) FROM ${ASKED_OF} o WHERE o.request = a.request) ORDER BY a.n`;
-function keptOf(row: Row): Kept {
-  const [did, at] = (textOrNull(row.mark) ?? "").split(" ");
-  const what = String(row.ask);
-  const mark = did && at ? { did, at: Date.parse(at) } : null;
-  return {
-    request: String(row.request) as WorkRequestId,
-    kind: String(row.kind) as WorkKindName,
-    ask: JSON.parse(what) as JsonValue,
-    subject: textOrNull(row.subject) as Id<string> | null,
-    at: String(row.at) as Instant,
-    receiver: String(row.receiver) as Held["receiver"],
-    handed: row.handed === 1,
-    what,
-    mark,
-    done: mark?.did === "done",
-  };
-}
 
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export const memberRoute: typeof C.memberRoute = (feed) => {
@@ -134,10 +98,8 @@ export const memberRoute: typeof C.memberRoute = (feed) => {
         // One expunged while the call waited was passed by the consumer that removes what names it.
         if (names.some((one) => expungedAt(state.given.record, one as Id<string>) !== null))
           return refuse("asked_unknown" satisfies C.AskedUnknown as never);
-        const isOpen = runIn(tx, ofAsker(ctx.caller))
-          .map(keptOf)
-          .some((one) => !one.done && one.kind === kind && one.what === what && one.subject === subject);
-        if (isOpen) return refuse("asked_already" satisfies C.AskedAlready as never);
+        if (isAskedAlready(state, tx, ctx.caller, { kind, ask, subject }))
+          return refuse("asked_already" satisfies C.AskedAlready as never);
         runIn(
           tx,
           sql`INSERT INTO ${ASKED} (request, kind, receiver, asker, at, names) VALUES (${id}, ${kind}, ${receiver}, ${ctx.caller}, ${state.instant()}, ${names.length})`,
@@ -150,31 +112,7 @@ export const memberRoute: typeof C.memberRoute = (feed) => {
   };
 };
 
-/** A request of the caller's own, whether or not they may see all it names. */
-const ownOf = (state: State, ctx: CallContext, item: string): Kept | null =>
-  state
-    .rows(ofAsker(ctx.caller))
-    .map(keptOf)
-    .find(({ request }) => `${ITEM}${request}` === item) ?? null;
-
-/** A member's requests that are to do, and those they marked done so lately that they may bring them back, which the feed
- *  leaves out of the list by the mark. */
-export const askedBy = (state: State, asker: Actor): readonly Held[] =>
-  state
-    .rows(ofAsker(asker))
-    .map(keptOf)
-    .filter((one) => !one.done || (one.mark?.at ?? 0) >= state.given.clock.now() - BACK);
-
 // ---- giving one to the assistant ----
-
-/** The run that a request has, `null` for none. Only one that was given to the assistant is asked about, or one whose
- *  run a reply may have begun, since each is a look for each reading of the queue. */
-export const runOf = async (
-  state: State,
-  ctx: CallContext,
-  { request, handed }: Held,
-  says: C.AskedSays,
-): Promise<C.AskedRun | null> => (handed || says === "plan_options_reply" ? await state.given.run(ctx, request) : null);
 
 /** A to-do about a run, which the assistant raises while one waits for its member. */
 const isOfRun = ({ kind, subject }: ReadItem): boolean => kind.class === "to_do" && subject.kind === "run";
@@ -194,54 +132,65 @@ export async function eachOnce(
   return items.filter((one) => !isOfRun(one) || !runs.has(one.subject.id));
 }
 
-/** Gives a request to the assistant in the call of the member whose it is. It is noted first, so that a run begun just as
- *  the program stopped is found by the next look; where the assistant refuses, the note goes, and the request is as it was.
- *  Pressed again it has the run it has. */
+/** Gives a request to the assistant in the call of the member who has it, who takes it with that, so that no other does
+ *  while it is at work. Both are noted first, so that a run begun just as the program stopped is found by the next look;
+ *  where the assistant refuses, the notes go, and the request is as it was. Pressed again it has the run it has, until that
+ *  has ended; then another begins. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
 export async function startAssistantRun(state: State, ctx: CallContext, { item }: { readonly item: string }) {
   if (!isSession(ctx)) return refuse("not_a_session");
-  const held = ownOf(state, ctx, item);
-  const asked = held === null || held.done ? null : await state.given.asked(ctx, held);
-  if (held === null || asked === null) return refuse("asked_unknown");
-  const has = await runOf(state, ctx, held, asked.says);
-  if (has !== null) return has.stands === "ended" ? refuse("asked_run_ended") : accept({ item });
+  const told = await toldOf(state, ctx, heldOf(state, item));
+  if (told === null || told.held.done || told.has !== ctx.caller) return refuse("asked_unknown");
+  const { held, asked, isTaken } = told;
+  const last = await runOf(state, ctx, held, asked.says);
+  if (last !== null && last.stands !== "ended") return accept({ item });
   if (asked.over !== null) return refuse("asked_over");
-  if (!(await state.given.assists(ctx)(held))) return refuse("not_for_assistant");
-  const { request: id, kind, receiver, ask, subject } = held;
+  if (!(await state.given.assists(ctx)(requestOf(held)))) return refuse("not_for_assistant");
+  const { request: id } = held;
   const mark = state.drawn();
   const noted = state.transact(ctx, (tx) => {
-    // It may have gone, or been marked done, while the call waited.
-    const now = runIn(tx, ofAsker(ctx.caller))
-      .map(keptOf)
-      .find(({ request }) => request === id);
-    if (now === undefined || now.done) return refuse("asked_unknown");
+    // It may have gone, been marked done or been taken, while the call waited.
+    const now = stillSo(state, ctx, tx, told);
+    if (!now.ok) return refuse("asked_unknown");
+    // What was noted of a run that has ended stands again where this one is refused.
+    const [before] =
+      last === null
+        ? []
+        : runIn(tx, sql`SELECT at, mark FROM ${ASKED_HANDED} WHERE request = ${id} AND by_actor = ${ctx.caller}`);
     runIn(
       tx,
-      sql`INSERT INTO ${ASKED_HANDED} (request, by_actor, at, mark) VALUES (${id}, ${ctx.caller}, ${state.instant()}, ${mark}) ON CONFLICT (request) DO UPDATE SET by_actor = excluded.by_actor, at = excluded.at, mark = excluded.mark`,
+      sql`INSERT INTO ${ASKED_HANDED} (request, by_actor, at, mark) VALUES (${id}, ${ctx.caller}, ${state.instant()}, ${mark}) ON CONFLICT (request, by_actor) DO UPDATE SET at = excluded.at, mark = excluded.mark`,
     );
-    return accept(true as const);
+    return accept({ before, line: isTaken ? null : writeLine(state, tx, now.value, ctx, "taken", ctx.caller) });
   });
   if (!noted.ok) return noted;
   if (state.handOver === null) throw new TypeError("feed: the member's route was not registered");
-  const taken = await state.handOver(ctx, { id, kind, receiver, ask, subject });
+  const taken = await state.handOver(ctx, requestOf(held));
   if (!taken.ok) {
-    state.transact(ctx, (tx) =>
-      accept(runIn(tx, sql`DELETE FROM ${ASKED_HANDED} WHERE request = ${id} AND mark = ${mark}`).length),
-    );
+    state.transact(ctx, (tx) => {
+      const { before, line } = noted.value;
+      const gone = runIn(
+        tx,
+        before === undefined
+          ? sql`DELETE FROM ${ASKED_HANDED} WHERE request = ${id} AND by_actor = ${ctx.caller} AND mark = ${mark} RETURNING request`
+          : sql`UPDATE ${ASKED_HANDED} SET at = ${String(before.at)}, mark = ${String(before.mark)} WHERE request = ${id} AND by_actor = ${ctx.caller} AND mark = ${mark} RETURNING request`,
+      );
+      // Another press of theirs may have come to a run meanwhile, for which it is theirs.
+      if (gone.length > 0) runIn(tx, sql`DELETE FROM ${ASKED_LINE} WHERE request = ${id} AND line = ${line}`);
+      return accept(true);
+    });
     // No other route is offered it, and only a member's own session comes this far.
     return refuse(taken.code as ForeignCode);
   }
-  // A run whose time was over before it did anything is kept too, and answered by nothing.
-  const run = await state.given.run(ctx, id);
-  return run === null || run.stands === "ended" ? refuse("asked_run_ended") : accept({ item });
+  return accept({ item });
 }
 
 // ---- how one goes ----
 
 function remove(tx: Transaction, requests: readonly string[]): void {
   const named = JSON.stringify(requests);
-  for (const table of [ASKED_WHAT, ASKED_OF, ASKED_HANDED, ASKED])
+  for (const table of [ASKED_WHAT, ASKED_OF, ASKED_HANDED, ASKED_LINE, ASKED])
     runIn(tx, sql`DELETE FROM ${table} WHERE request IN (SELECT value FROM json_each(${named}))`);
 }
 const naming = (tx: Transaction, id: string): readonly string[] =>
@@ -304,8 +253,11 @@ export const askedConsumer = (state: State): ConsumerSpec => {
   };
 };
 
-/** Removes the words of a request of the caller's own, and the request with them. They belong to no document or project
- *  by which a hold could be asked of them alone. */
+/** Removes the words of a request that the caller asked, whoever has it, and the request with them: they are the asker's
+ *  own, and nobody else's to remove. They belong to no document or project by which a hold could be asked of them alone.
+ *  Another member's run, which holds a copy, is that member's to clear, so who they are is told, where they are named to
+ *  the caller at all: one who had it by a hidden project that the caller isn't in is left out. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export async function expungeAskedRun(
@@ -314,9 +266,9 @@ export async function expungeAskedRun(
   { item, ground }: { readonly item: string; readonly ground: ExpungeGround },
 ) {
   if (!isSession(ctx)) return refuse("not_a_session");
-  const held = ownOf(state, ctx, item);
-  const asked = held === null ? null : await state.given.asked(ctx, held);
-  if (held === null || asked === null) return refuse("asked_unknown");
+  const told = await toldOf(state, ctx, heldOf(state, item));
+  if (told === null || told.held.asker !== ctx.caller) return refuse("asked_unknown");
+  const { held, asked } = told;
   if (ground.ground === "lawful_demand" && !state.given.demandKnown(ground.demandKind))
     return refuse("demand_kind_unlisted");
   const { request } = held;
@@ -332,7 +284,8 @@ export async function expungeAskedRun(
         return refuse(code);
       }
       remove(tx, [request]);
-      return accept({ item, expunged: true as const, run: run?.run ?? null });
+      const others = held.handedBy.filter((member) => member !== ctx.caller && isNamed(state, ctx, told, member));
+      return accept({ item, expunged: true as const, run: run?.run ?? null, others });
     }),
   );
 }

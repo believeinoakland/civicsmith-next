@@ -4,6 +4,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
+  askedHere,
   called,
   empty,
   event,
@@ -753,6 +754,7 @@ export function readings(view: QuestionView, question: Naming<Question>, shown: 
       isWorked(given)
         ? layout("acts", act(OPS.askForVersions, { tone: "quiet", args: () => ({ question: given.question }) }))
         : null,
+      askedHere(view, ["versions"]),
     ),
     { means: "screen.question.readings-means" },
   );

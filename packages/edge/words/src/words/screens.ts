@@ -5422,10 +5422,6 @@ export const SCREEN_WORDS = {
   "screen.bias.all-sets": { en: "All sets" },
   "screen.bias.all-sets-means": { en: "Goes back to the list of sets." },
   "screen.bias.ask-others": { en: "Put reading it in your queue" },
-  "screen.bias.asked": { en: "It is in your queue." },
-  "screen.bias.asked-says": {
-    en: "Write what you find in the policy as a set of statements, then mark it done in your queue.",
-  },
   "screen.bias.back-to-draft": { en: "Take it back to a draft" },
   "screen.bias.bars-says": {
     en: "These sentences of the policy say how strong support must be. They are left out: a project sets its bar itself.",
@@ -10413,6 +10409,28 @@ export const SCREEN_WORDS = {
   "screen.home.you-decide": { en: "These are the places it can go. You decide which, and nothing is started for you." },
   "screen.more.purpose": { en: "The other places in Civicsmith." },
   "screen.more.says": { en: "The places that the tabs at the foot of a phone don't hold." },
+  "screen.shell.asked-anothers": { en: "Another member has it." },
+  "screen.shell.asked-besides": { en: "Work asked for about this" },
+  "screen.shell.asked-copies": {
+    en: "As far as you can be told, the assistant's work for these members holds a copy: {members}.",
+  },
+  "screen.shell.asked-copy": {
+    en: "The assistant's work on it holds a copy of what you asked. It goes a day after that work ends. To remove it now:",
+  },
+  "screen.shell.asked-copy-others": {
+    en: "If another member gave it to the assistant, that work holds a copy too. It goes a day after the work ends, and only that member can remove it sooner.",
+  },
+  "screen.shell.asked-gone": { en: "What you asked was removed for good." },
+  "screen.shell.asked-handed": { en: "They gave it to the assistant." },
+  "screen.shell.asked-nobodys": { en: "Nobody has it now." },
+  "screen.shell.asked-remove": { en: "Remove what you asked for good" },
+  "screen.shell.asked-something": { en: "Work was asked for." },
+  "screen.shell.asked-theirs": { en: "{member} has it." },
+  "screen.shell.asked-until": { en: "{member} has it until somebody takes it on." },
+  "screen.shell.asked-works": { en: "The assistant is working on it." },
+  "screen.shell.asked-yours": { en: "It is in your queue." },
+  "screen.shell.open-assistant": { en: "Open the assistant" },
+  "screen.shell.open-assistant-means": { en: "It opens beside the page, and shows its work there." },
   "screen.queue.a-calculation": { en: "a calculation" },
   "screen.queue.a-case": { en: "a case" },
   "screen.queue.a-contradiction": { en: "a contradiction" },
@@ -13489,7 +13507,7 @@ export const SCREEN_WORDS = {
   "screen.matter.leave-form-means": { en: "Closes the form without recording anything." },
   "screen.matter.have-compared": { en: "Have the act compared with these rules first" },
   "screen.matter.have-compared-says": {
-    en: "A comparison sets out what each rule asks beside what was done, finds passages for its questions, and names what is still unanswered. It never says whether a rule was followed. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one.",
+    en: "A comparison sets out what each rule asks beside what was done, finds passages for its questions, and names what is still unanswered. It never says whether a rule was followed. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one. The project's other members see it too, and one of them may take it.",
   },
   "screen.matter.from-contradiction": { en: "The two that disagree" },
   "screen.matter.from-contradiction-says": {
@@ -13734,6 +13752,10 @@ export const SCREEN_WORDS = {
   "screen.matter.date-uncertain": { en: "because the law leaves the day open:" },
   "screen.matter.law-last-day": { en: "The last day that law was in force:" },
   "screen.matter.law-last-day-latest": { en: "The latest day that law may have been in force:" },
+  "screen.matter.part-last-day": { en: "The last day that provision {path} of that law was in force:" },
+  "screen.matter.part-last-day-latest": {
+    en: "The latest day that provision {path} of that law may have been in force:",
+  },
   "screen.matter.its-replies": { en: "What came back" },
   "screen.matter.replies-wait": { en: "Replies that wait to be judged: {count}" },
   "screen.matter.replies-judged": { en: "replies judged: {count}" },

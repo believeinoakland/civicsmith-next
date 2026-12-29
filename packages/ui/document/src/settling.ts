@@ -9,6 +9,7 @@ import type { TargetLimited } from "@civicsmith/slice-question-reading";
 import {
   type Arguments,
   act,
+  askedHere,
   type Choice,
   called,
   type FieldOptions,
@@ -291,6 +292,7 @@ function sayDiffer(view: TensionView, one: Candidate): View {
         }),
       ),
       one.recommended.length === 0 ? act(OPS.askForRespects, { tone: "quiet", args: () => ({ candidate }) }) : null,
+      askedHere(view, ["respects"]),
     ),
     { means: "screen.contradiction.differ-means" },
   );
@@ -894,13 +896,17 @@ function mayReopen({ state: stands, resolved, saidToConflict, weight, a, b }: Ca
   return stands === "open" && (saidToConflict !== null || (weight === "duty" && oneQuestion));
 }
 
+const isUndecided = ({ state: stands }: Candidate): boolean => stands === "open" || stands === "explained";
+/** Whether the page asks how the two differ, and so has the button that asks for help with it. */
+export const asksToDiffer = (one: Candidate): boolean => isUndecided(one) && one.weight !== "lead";
+
 /** The acts that belong where the matter stands, for a member who sees both sides. */
 // canon:m71rfn — A candidate a member takes up becomes an inquiry, with every obligation of a conclusion
 export function acts(view: TensionView, one: Candidate): View {
   const { candidate, weight, state: stands, takenUp, asking: projects } = one;
-  const undecided = stands === "open" || stands === "explained";
+  const undecided = isUndecided(one);
   return together(
-    undecided && weight !== "lead" ? sayDiffer(view, one) : null,
+    asksToDiffer(one) ? sayDiffer(view, one) : null,
     undecided && weight === "duty" ? sayWrong(one) : null,
     undecided && weight === "plurality" ? nothingExplains(one) : null,
     undecided && weight === "lead" ? dismissing(one) : null,

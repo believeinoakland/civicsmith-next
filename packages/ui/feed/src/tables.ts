@@ -185,14 +185,24 @@ export const ASKED_WHAT = table(
   (t) => [sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, ask TEXT NOT NULL, subject TEXT)`],
   { key: ["request"] },
 );
-/** Each request that a member gave to the assistant, by the latest press: `mark` is that press's own, by which one that
+/** Whose a request is: a line for each time somebody took it, let it go or passed it on, of which the last stands. One
+ *  with no line, or let go, is its asker's until another takes it. */
+export const ASKED_LINE = table(
+  "asked_line",
+  (t) => [
+    sql`CREATE TABLE ${t} (request TEXT NOT NULL, line INTEGER NOT NULL, did TEXT NOT NULL, by_actor TEXT NOT NULL, to_actor TEXT, at TEXT NOT NULL, PRIMARY KEY (request, line))`,
+    sql`CREATE INDEX ${t}_by_actor ON ${t} (by_actor, did)`,
+  ],
+  { key: ["request", "line"] },
+);
+/** Each request that a member gave to the assistant, by their latest press: `mark` is that press's own, by which one that
  *  was refused takes back its own note alone. How the run stands is its owner's to say, and never here. */
 export const ASKED_HANDED = table(
   "asked_handed",
   (t) => [
-    sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, by_actor TEXT NOT NULL, at TEXT NOT NULL, mark TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (request TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, mark TEXT NOT NULL, PRIMARY KEY (request, by_actor))`,
   ],
-  { key: ["request"] },
+  { key: ["request", "by_actor"] },
 );
 /** By which what is held of a document goes once it is expunged. */
 export const EXPUNGED = declareExpungedTables();
@@ -239,6 +249,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ASKED,
   ASKED_OF,
   ASKED_WHAT,
+  ASKED_LINE,
   ASKED_HANDED,
   EXPUNGED.read,
   EXPUNGED.gone,
