@@ -71,6 +71,7 @@ import {
 } from "@civicsmith/world-standing-acts";
 import {
   type PlanReader,
+  registerGovernmentReader,
   registerPlanReader,
   registerStandingQuestions,
   registerSubjectsReader,
@@ -738,6 +739,10 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     ),
   );
 
+  /** The institutions that are governments. */
+  const governments = new Set<string>();
+  value(registerGovernmentReader(watches, async (_, institution) => governments.has(institution)));
+
   /** What the packages here do over their tables once a team's copy is put back, each after those it is made from. */
   const rebuilds = (): readonly OwnerRebuild[] => [
     recordRebuild(k.scopes, everyProject, randomness),
@@ -761,6 +766,7 @@ export function world(state: DurableObjectState, env: CasesEnv) {
     asked,
     names,
     looked,
+    governments,
     following,
     operating,
     acts,
