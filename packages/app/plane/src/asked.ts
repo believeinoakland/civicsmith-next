@@ -87,8 +87,14 @@ type Row<Q> = {
   /** Whether it stays with whoever asked, whatever it concerns: a search of the public registers, and what rests on a
    *  setting of their own; and options for a plan that a recorded reply began. */
   readonly alone?: true | ((ask: Q) => boolean);
-  /** What it names besides, that only a look tells of. */
-  readonly behind?: (reads: Reads, ctx: CallContext, ask: Q) => Promise<readonly Thing[]>;
+  /** What it names besides, that only a look tells of; `null` where that can't tell who else may see it, so that it stays
+   *  with whoever asked. */
+  readonly behind?: (
+    reads: Reads,
+    ctx: CallContext,
+    ask: Q,
+    project: Id<string> | null,
+  ) => Promise<readonly Thing[] | null>;
   /** Whether a member may see what is judged where the row says whether it can still be done. */
   readonly seen?: (reads: Reads, ctx: CallContext, ask: Q) => boolean;
   /** Whether it can still be done, once all it names is seen; `hidden` where that shows that it is not. */
@@ -233,9 +239,12 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
     says: "respects",
     names: ({ candidate }) => [as("judged")(candidate)],
     about: { kind: "contradiction" },
-    behind: async ({ ops }, ctx, { candidate }) => {
+    // One that only a hidden project's members see yet is seen by its sides alone where that project is named.
+    // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
+    behind: async ({ ops }, ctx, { candidate }, project) => {
       const read = await told(ops, ctx, readCandidate, { candidate });
-      return read.ok ? [...ofShown(read.value.a), ...ofShown(read.value.b)] : [];
+      if (!read.ok || (read.value.firstActOpens && project === null)) return null;
+      return [...ofShown(read.value.a), ...ofShown(read.value.b)];
     },
     over: async ({ ops }, ctx, { candidate }) => {
       const read = await told(ops, ctx, readCandidate, { candidate });
@@ -449,7 +458,9 @@ export const mayBeAskedReader =
     if (!admitted.ok) return false;
     const theirs = admitted.value;
     const row = rowOf(request.kind);
-    const things = [...namedBy(reads, ctx, request), ...((await row.behind?.(reads, ctx, request.ask)) ?? [])];
+    const besides = row.behind === undefined ? [] : await row.behind(reads, ctx, request.ask, request.subject);
+    if (besides === null) return false;
+    const things = [...namedBy(reads, ctx, request), ...besides];
     for (const { is, id } of things) if (!(await SEES[is](reads, theirs, id))) return false;
     return row.seen?.(reads, theirs, request.ask) ?? true;
   };
@@ -475,7 +486,7 @@ export const askedReader =
     const over = (await row.over?.(reads, ctx, ask, subject)) ?? null;
     if (over === "hidden") return null;
     const isAlone = typeof row.alone === "function" ? row.alone(ask) : row.alone === true;
-    const besides = isAlone ? [] : ((await row.behind?.(reads, ctx, ask)) ?? []);
+    const besides = isAlone ? null : row.behind === undefined ? [] : await row.behind(reads, ctx, ask, subject);
     // Last, once nothing more is waited for but another package's look at a script.
     for (const { is, id } of things) if (!(await SEES[is](reads, ctx, id))) return null;
     const words = row.words?.(ask) ?? "";
@@ -494,7 +505,7 @@ export const askedReader =
         const documents = things.flatMap((one) => behind(reads, ctx, one));
         return [...things.map(({ id }) => id), ...documents, ...(action == null ? [] : [action])];
       },
-      sharedWith: isAlone ? "asker" : projectsOf(reads, ctx, [...things, ...besides], within),
+      sharedWith: besides === null ? "asker" : projectsOf(reads, ctx, [...things, ...besides], within),
       over: project !== null && activeProject(project as Id<string>) === false ? "project_closed" : over,
     };
 
