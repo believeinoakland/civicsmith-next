@@ -6,6 +6,7 @@ import { sql, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { putBack, takeCopy } from "@civicsmith/workers-test/copies";
 import {
+  administratorLinksUsed,
   CREDENTIALS_PACKAGE,
   type FirstEntryChoices,
   firstEntry,
@@ -77,6 +78,12 @@ export const Cases = casesObject({
       await w.signedIn("bea");
       await w.done(undefined, resetPassword, { link: anns.link, password: PASSWORD });
       assert.deepEqual(choices(), { founder: null, others: [] });
+      const told = await w.look(fay, administratorLinksUsed, { member: null });
+      assert.deepEqual(
+        told,
+        [{ member: "bea", by: "fay", at: "2026-12-21T09:31:00.000Z" }],
+        "none that let in by the hosting account",
+      );
     },
 
   // canon:9w0rm1 — After a team's copy is put back, one of its present administrators gets in first

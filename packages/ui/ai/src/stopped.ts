@@ -523,7 +523,9 @@ function momentOf(wait: Wait, at: AtWait, estimate: () => void): Moment {
     case "login":
       return {
         says: [
-          small(said("screen.assistant.login-at"), space, linkBeside(wait.address, identifier(wait.address))),
+          wait.address === null
+            ? small(said("screen.assistant.login-address-gone"))
+            : small(said("screen.assistant.login-at"), space, linkBeside(wait.address, identifier(wait.address))),
           small(said("screen.assistant.login-says")),
         ],
         acts: [
