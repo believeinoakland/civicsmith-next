@@ -138,7 +138,7 @@ const reply = async (w: World, action: string, who: Who = "ann") =>
 export const Cases = casesObject({
   // canon:peqeqq — A suggestion is kept apart and labeled as the machine's, and becomes an option only when a member adopts it
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-  "a proposal is held apart, and is adopted or set aside once": async (state, env) => {
+  "a proposal is held apart, and is adopted once, set aside before or not, both acts kept": async (state, env) => {
     const { w } = world(state, env);
     const one = await oneOfEach(w);
     const on = await planOn(w, one.question);
@@ -209,8 +209,20 @@ export const Cases = casesObject({
         ["Tell the neighbours", "set_aside"],
       ],
     );
+    const kept = { by: "bo", at: aside.at, reason: "They know." };
+    assert.deepEqual([after.proposals[0]?.aside, after.proposals[1]?.aside], [undefined, kept]);
+    assert.equal(
+      await w.refused("ann", setOptionProposalAside, { proposal: second, reason: null }),
+      "proposal_unknown",
+    );
+    const taken = { uptake: "as_proposed" } as const;
+    const { option: late } = await w.done("ann", adoptOption, { proposal: second, taken, reasons: NO_REASONS });
+    const [, now] = (await w.done("bo", optionProposals, { plan: on.plan, run: "RUN-1" })).proposals;
+    assert.deepEqual(
+      [now?.became, now?.aside, now?.taken?.by, now?.states?.states.summary],
+      [{ option: late.option }, kept, "ann", "Tell the neighbours"],
+    );
     for (const decided of [first, second]) {
-      const taken = { uptake: "as_proposed" } as const;
       assert.equal(
         await w.refused("ann", adoptOption, { proposal: decided, taken, reasons: NO_REASONS }),
         "proposal_unknown",
