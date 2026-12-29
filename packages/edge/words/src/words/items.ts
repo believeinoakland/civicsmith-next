@@ -693,12 +693,16 @@ export const ITEMS = {
     },
   },
   plan_source_ended: {
-    name: "A law or an order that a plan waits on has ended",
+    name: "A law or an order that a plan waits on, or a part of one, has ended",
     says: {
       source_ended:
         "{source} has ended: its last day in force was {day}. Phases of this plan that wait for what is therefore owed no more: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
       source_ended_by:
         "{source} has ended: its last day in force was {day} at the latest. Phases of this plan that wait for what is therefore owed no more: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
+      portion_ended:
+        "Provision {portion} of {source} has ended: its last day in force was {day}. Phases of this plan that wait for what is therefore owed no more: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
+      portion_ended_by:
+        "Provision {portion} of {source} has ended: its last day in force was {day} at the latest. Phases of this plan that wait for what is therefore owed no more: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
     },
   },
   determination_undetermined: {

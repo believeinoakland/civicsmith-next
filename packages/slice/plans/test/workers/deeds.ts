@@ -23,13 +23,14 @@ import {
   openEscalation,
   type PursuitChange,
 } from "@civicsmith/slice-escalation";
-import { declareNorm } from "@civicsmith/substrate-norms";
+import { declareNorm, holdPortion, normOf, roleKinds, writeRelation } from "@civicsmith/substrate-norms";
 import { declareObligation, matchOccurrence, occurrencesOf } from "@civicsmith/substrate-obligations";
 import { askForDate, attest, chooseGoverning, holdEvent } from "@civicsmith/substrate-time";
 import { id, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { arrivedAt, bring } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { stateInCase } from "@civicsmith/world/stated-cases";
+import { lawsOf, normsOf } from "@civicsmith/world/substrate-policies";
 import { determinationsOf } from "@civicsmith/world-actions";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import { canceled, type Judged, judged, type Rule, ruleOf } from "@civicsmith/world-determinations/cases";
@@ -257,6 +258,29 @@ export async function underRule(w: World, office: string, until: Until, set: str
   const window = { obligation, asOf: "2026-12-22T20:00:00Z", from: null, to: null };
   const occurrence = (await w.done("ann", occurrencesOf, window)).occurrences[0]?.key;
   return { obligation, occurrence: String(occurrence) };
+}
+/** A duty under a provision of a rule in force for years, that provision alone being repealed from a day. */
+export async function underPortion(w: World, office: string, path: string, repealed: string, due: string) {
+  const [norm, by] = [await ruled(w, office, { until: "2030-12-31" }), await ruled(w, office, {})];
+  const textOf = async (id: string) => {
+    const { held } = value(normOf(normsOf(w), await w.as("ann"), id as never));
+    if (held.state !== "text" || held.text[0] === undefined) throw new TypeError("the rule holds no text");
+    return held.text[0];
+  };
+  await w.done("ann", holdPortion, { norm, path, passage: await textOf(norm), requires: [] });
+  value(
+    await writeRelation(lawsOf(w), await w.as("ann"), {
+      ...{ kind: roleKinds(normsOf(w)).repeals, from: { norm: by, path: null }, to: { norm, path } },
+      ...{
+        cites: await textOf(by),
+        effective: { date: repealed },
+        detail: null,
+        reason: "As it says.",
+        proposal: null,
+      },
+    } as never),
+  );
+  return { norm, obligation: await duty(w, office, repealed, due, undefined, { kind: "norm", norm, path }) };
 }
 /** A duty of an office due on 10 January is met on the 11th, as a document tells that only one project sees. */
 export async function metLate(w: World, obligation: string, office: string): Promise<void> {

@@ -24,8 +24,10 @@ import { yours as yoursImpl } from "./src/yours.ts";
  *  the order they are used, each with its status, its health and how its plan is listed; and every AI there is, by
  *  provider and plan, with a way to connect each; and what binds them: limits and what was used, the checks required,
  *  which AIs members may use, the team's material kept away from AI, the search engine, and every change. An
- *  administrator sets all of it here. Any other member reads what is theirs to read, with no act on it. */
+ *  administrator sets all of it here. Any other member reads what is theirs to read, with no act on it. Of each part that
+ *  no AI in use passed the test for it says why, and which AIs can do it, those not allowed apart. */
 // canon:a77h97 — AI providers
+// canon:bw5c8w — A team whose AI isn't capable of a job is told which job and which AIs are, and nothing pushes it off its provider
 export const aiProviders: AnyScreen = defineScreen(providersImpl);
 
 // ---- a project's AI ----
@@ -33,8 +35,10 @@ export const aiProviders: AnyScreen = defineScreen(providersImpl);
 /** A project's AI, at `/app/project-ai/<project>`: which of the team's AIs its work uses, fewer than the team's and never
  *  more; its limits, on its own accounts; the accounts that pay for its work, in order; the checks it requires beside the
  *  team's; and keeping what is its own away from AI. Any one of its owners sets all of it. Whoever has joined it reads the
- *  same, with who decides, and may add a team's account that is opened to projects. */
+ *  same, with who decides, and may add a team's account that is opened to projects. What the AIs on its list can't do is
+ *  told as on the team's page. */
 // canon:s8y8kv — AI for this project
+// canon:bw5c8w — A team whose AI isn't capable of a job is told which job and which AIs are, and nothing pushes it off its provider
 export const aiForProject: AnyScreen = defineScreen(forProjectImpl);
 
 // ---- connecting an AI ----
@@ -60,12 +64,13 @@ export const aiConnected: AnyScreen = defineScreen(backImpl);
 // ---- a member's own AI ----
 
 /** A member's own page, at `/app/your-ai`: which accounts pay for their work and in what order, for work in no project or
- *  in one they have joined; which AI does each part of it, or why none does; choosing among the AIs the team allows;
+ *  in one they have joined; which AI does each part of it, or why none does and which AIs can; choosing among the AIs the team allows;
  *  what is left of their budgets on others' accounts; their own accounts, with all that is set on them, their limits,
  *  and lending one to a project; the checks in force for them, those the team requires locked; suggestions; the search
  *  engine that serves them; their use and cost; and which providers they were told of. Where no account reaches them,
  *  one line says so, and of the rest only what is about accounts of their own stands. */
 // canon:62q7rj — Your AI
+// canon:bw5c8w — A team whose AI isn't capable of a job is told which job and which AIs are, and nothing pushes it off its provider
 export const yourAi: AnyScreen = defineScreen(yoursImpl);
 
 // ---- AIs that aren't listed, and what teams' tests found ----
@@ -109,7 +114,8 @@ export const aiResults: AnyScreen = defineScreen(resultsImpl);
  *  When the AI can't go on it says so at once, one moment at a time: whose account it is and what stopped it, who could
  *  change that, by name, and each way on. Of work that waits or ended it names the one account that stopped it, or says
  *  that its owner isn't named to them; and of a limit that the provider sets itself, that nobody here can change it.
- *  Where no account serves the member's asking at all, it names who sets each that may pay. Another owner's account
+ *  Where no AI of theirs may do the work it names those that can. Where no account serves the member's asking at all, it
+ *  names who sets each that may pay. Another owner's account
  *  that would pay, whoever is still to be told of, and going to another account while a provider is down are each the
  *  member's own choice, with what it would add; once they have waited, by itself only where nothing more is
  *  to be asked of them: to an account of their own, or of an owner who may pay already; a move among
@@ -126,6 +132,7 @@ export const aiResults: AnyScreen = defineScreen(resultsImpl);
  *  kept, and the team's copy goes when it would have gone. */
 // canon:jyarfw — The assistant panel
 // canon:7h7gk4 — When the AI can't go on
+// canon:bw5c8w — A team whose AI isn't capable of a job is told which job and which AIs are, and nothing pushes it off its provider
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another

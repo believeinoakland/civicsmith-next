@@ -75,7 +75,7 @@ const ENDED: ItemKind<C.PlanSourceEndedCode> = must(
   declareItemKind<C.PlanSourceEndedCode>({
     ...KIND,
     ...{ name: "plan_source_ended", id: "plans-4", class: "status" },
-    says: ["source_ended", "source_ended_by"],
+    says: ["source_ended", "source_ended_by", "portion_ended", "portion_ended_by"],
   }),
   "the kind of item for a source that ended",
 );
@@ -324,10 +324,12 @@ type Waiting = { readonly scenario: ScenarioHeld; readonly stood: PhaseStood };
 type Over = Pick<Item, "key"> & {
   readonly ended: NonNullable<PhaseStood["ended"]>;
   readonly norm: string;
+  /** The portion that the duties waited on rest on, `null` for the whole. */
+  readonly portion: string | null;
   readonly source: string;
   readonly phases: readonly Waiting[];
 };
-/** The norms and orders that ended before what phases of a plan wait for was due, as the call sees it, each with those
+/** The norms and orders, or portions of them, that ended before what phases of a plan wait for was due, as the call sees it, each with those
  *  phases: `substrate/obligations` alone says that one ended. */
 async function endedUnder(door: Door): Promise<readonly Over[]> {
   const { rows, eyes } = door;
@@ -338,13 +340,14 @@ async function endedUnder(door: Door): Promise<readonly Over[]> {
     for (const stood of await phasesOf(door, scenario)) {
       const { ended, phase } = stood;
       if (ended === null || phase.starts.on !== "occurrence") continue;
-      const norm = normBehind(eyes, phase.starts.obligation);
-      const law = norm === null ? null : normOf(state.given.norms, ctx, norm);
-      if (norm === null || !law?.ok) continue;
+      const source = normBehind(eyes, phase.starts.obligation);
+      const law = source === null ? null : normOf(state.given.norms, ctx, source.norm);
+      if (source === null || !law?.ok) continue;
+      const { norm, path: portion } = source;
       // Found to have ended on another day, it is another item, since what was told wasn't so.
-      const key = keyOf(rows.plan, norm, ended.lastDay);
+      const key = keyOf(rows.plan, norm, ...(portion === null ? [] : [portion]), ended.lastDay);
       const phases = [...(found.get(key)?.phases ?? []), { scenario, stood }];
-      found.set(key, { key, ended, norm, source: law.value.citation, phases });
+      found.set(key, { key, ended, norm, portion, source: law.value.citation, phases });
     }
   }
   return [...found.values()];
@@ -362,9 +365,12 @@ function answering(door: Door, { norm, phases }: Over): Addressed {
   return one === undefined ? "all_who_see" : [one, ...others];
 }
 function endedItem(door: Door, over: Over): Item<C.PlanSourceEndedCode> {
-  const { key, ended, norm, source, phases } = over;
-  const code = ended.exact ? "source_ended" : "source_ended_by";
-  const says = { code, values: { source, day: ended.lastDay, phases: phases.length } } as const;
+  const { key, ended, norm, portion, source, phases } = over;
+  const code = `${portion === null ? "source" : "portion"}_ended${ended.exact ? "" : "_by"}` as const;
+  const says = {
+    code,
+    values: { source, ...(portion === null ? {} : { portion }), day: ended.lastDay, phases: phases.length },
+  } as const;
   const on = planRef(door);
   return {
     kind: ENDED,
