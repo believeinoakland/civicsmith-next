@@ -110,7 +110,7 @@ export const Cases = casesObject({
     assert.deepEqual([left.norm.reads, questionOf(left.norm, "over_limit")?.unread], ["undetermined", [other]]);
   },
 
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   "an item of the minutes left out on a member's word is told though another item of them is laid": async (
     state,
     env,

@@ -1995,6 +1995,11 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1128** [An AI counts no days itself: a function of the program does, and an AI may call it](rulings/1128.md). 29 December, Bob
 - **1129** [Eight answer keys of the AI tests are mended, although each mend lets some answers pass that failed](rulings/1129.md). 29 December, Bob
 - **1130** [Eight more places in the AI tests are mended, although each mend lets some answers pass that failed](rulings/1130.md). 29 December, Bob
+- **1131** [Five more places in the AI tests are mended, although each mend lets some answers pass that failed](rulings/1131.md). 29 December, Bob
+- **1132** [Seven more kinds of places in 22 AI tests are mended, although each mend lets some answers pass that failed](rulings/1132.md). 29 December, Bob
+- **1133** [The limits for the AI tests are raised, to $8 for Anthropic and $7 for OpenAI](rulings/1133.md). 29 December, Bob
+- **1134** [Arch #26 is the lead Arch, and gives out the numbers of items](rulings/1134.md). 29 December, Bob
+- **1135** [No AI model is tested until the AI tests have themselves been tested, debugged and corrected](rulings/1135.md). 29 December, Bob
 
 ### Leaning, not yet firm
 
