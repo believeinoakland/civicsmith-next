@@ -608,7 +608,7 @@ class Answering {
         return made !== null && isMade(made) && of !== null && readsIn(made, of)?.waits === true;
       });
       if (isStated === true)
-        for (const of of [named.breach, named.curedBy]) if (of !== null) this.#toState.add(of.determination);
+        for (const its of [named.breach, named.curedBy]) if (its !== null) this.#toState.add(its.determination);
       if (isStated === true && isWaiting) this.#speaksOf(one);
       if (isStated !== true || isWaiting) return;
     }

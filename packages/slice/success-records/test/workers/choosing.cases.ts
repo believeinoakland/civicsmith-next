@@ -327,6 +327,13 @@ export const Cases = casesObject({
       const same = await given.read("bo");
       assert.deepEqual([same?.unseen, readsOf(same)], [false, [["held_back"]]]);
       assert.deepEqual(same?.determinations, (await given.read())?.determinations);
+      // Once it is prepared he may see it still: nothing tells him that a paper out of his sight stands behind it, though a
+      // sentence that cites the determination says all of it.
+      const seen = async (had: Parameters<typeof given.slot.sees>[3]) =>
+        given.slot.sees(await w.as("bo"), TIPS, [{ determination: partly as Id<string> }], had);
+      const had = { rules: given.of.rules, rows: [], causes: [] };
+      assert.deepEqual([await seen(had), await seen(null)], [[true], [false]]);
+      assert.deepEqual(await seen({ ...had, causes: [partly as Id<string>] }), [false]);
       const offices = await given.offices("bo");
       assert.deepEqual([offices?.length, offices], [1, await given.offices()]);
       given.kept.clear();

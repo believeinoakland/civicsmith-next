@@ -199,6 +199,14 @@ function detail(view: CeremonyView, one: CaseNotice): View | null {
           one.publisherRemoved ? said("screen.publish.theirs-removed") : null,
         ),
       );
+    // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+    case "rule_not_stated":
+      return layout(
+        "stack",
+        small(identifier(one.norm)),
+        // One that another rule took the place of points to no source, and is never among these.
+        one.none === "overridden" ? null : small(said(`screen.published.rule-none-${one.none}`)),
+      );
     // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
     case "left_out_against":
       return layout("stack", small(identifier(one.norm)), partSaid(one.part));
