@@ -589,7 +589,10 @@ export const Cases = casesObject({
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
-  "limiting or opening what a public detail was learned from is told of all its source gave": async (state, env) => {
+  "limiting, sharing or opening what a public detail was learned from is told of all its source gave": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     const letter = await w.bring("ann", "a letter");
     const one = (await w.given("ann", letter, "someone_new")) ?? "";
@@ -608,6 +611,11 @@ export const Cases = casesObject({
     };
     assert.equal((await w.attribution(memo)).rests, "named");
     assert.deepEqual(await since(() => w.limited("ann", letter, [TIPS])), [letter, memo].sort());
+    assert.equal((await w.attribution(memo)).rests, "withheld");
+    await since(() => w.limited("ann", memo, [TIPS]));
+    assert.equal((await w.attribution(memo)).rests, "named");
+    // More may see the memo then than the letter.
+    assert.deepEqual(await since(() => w.shared("ann", memo, [DUES])), [memo]);
     assert.equal((await w.attribution(memo)).rests, "withheld");
     assert.deepEqual(await since(() => w.opened("ann", letter)), [letter, memo].sort());
     assert.equal((await w.attribution(memo)).rests, "named");

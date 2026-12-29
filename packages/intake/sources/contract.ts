@@ -293,7 +293,7 @@ export type SourceRung = "unknown" | "same_knocker" | "partly_known" | "known_to
  *
  *  An entry is seen by the member who recorded it, by its readers, and by whoever may see everything the source had
  *  given that its recorder could see then, where they could see any of it: as each thing given is seen now, so that an
- *  entry follows its material when that is opened to the team or limited afterward. So what was learned from material
+ *  entry follows its material when that is limited, shared with more projects or opened to the team afterward. So what was learned from material
  *  limited to projects stays with those who may see that material, though the source knocks again or is named as the
  *  giver of an open document; and what was learned from open material is not hidden by material its recorder never saw.
  *  A mistake is seen by whoever sees the entry it is about. A link is absent for whoever may not see the other source,
@@ -1256,7 +1256,7 @@ export const withdrawnOf: (
  *  what `attributionOf` answers may have changed, each time it may have, in order, with the position to read on from,
  *  for the packages that keep a case still to be published. It says neither what changed nor which source. What follows
  *  from an item pulled, a source's answer that came or what became of one, that two presented the same secret, what a part of a team's copy brought, from
- *  another arrival of bytes held already, from limiting or opening a document that a detail was learned from, and what
+ *  another arrival of bytes held already, from limiting, sharing or opening a document that a detail was learned from, and what
  *  a change of one, or its expunging, makes of the documents made from it, is said at the consumer's next run
  *  (`sources-tell`), so `attributionOf` is asked again before a case is signed or published. Internal: it applies no
  *  sight. */

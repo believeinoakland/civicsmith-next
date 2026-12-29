@@ -12,17 +12,19 @@ import {
   expungeDocument,
   handOver,
   heldInConfidence,
+  heldInProject,
   limitedDocuments,
   limitToProjects,
   openToTeam,
   type RestingReader,
   redactDocument,
   registerRestingReader,
+  shareWithProjects,
   whoMayOpen,
 } from "../../contract.ts";
 import { zip } from "./archive.ts";
 import { NAME, nameIn, redactorOf } from "./redactor.ts";
-import { actor, bytesOf, codeOf, DUES, stream, TIPS, value, type Who, type World, world } from "./world.ts";
+import { actor, bytesOf, codeOf, DUES, HIDDEN, stream, TIPS, value, type Who, type World, world } from "./world.ts";
 
 const REASON = "It was told me in confidence.";
 const PLAN = `The plan is by ${NAME}.`;
@@ -32,12 +34,19 @@ const limit = (w: World, who: Who, documents: readonly string[], projects: reado
   w.ask(who, limitToProjects, { documents, projects, reason: REASON });
 const open = (w: World, who: Who, ...documents: readonly string[]) =>
   w.done(who, openToTeam, { documents, reason: "They let me." });
+const share = (w: World, who: Who, projects: readonly string[], ...documents: readonly string[]) =>
+  w.ask(who, shareWithProjects, { documents, projects, reason: "It bears on their question." });
 const hand = (w: World, who: Who, to: string, ...documents: readonly string[]) =>
   w.done(who, handOver, { documents, to: actor(to), reason: "I am leaving." });
 const codes = (answers: readonly { readonly outcome: { readonly ok: boolean; readonly code?: string } }[]) =>
   answers.map(({ outcome }) => codeOf(outcome) ?? "done");
 const mayOpen = async (w: World, who: Who, document: Id<string>) =>
   value(whoMayOpen(w.withholding, await w.as(who), document));
+/** What a member is told of the limited documents, or of those they hold: each with the projects told. */
+const listed = async (w: World, who: Who, mine = false) => {
+  const { items } = await w.done(who, limitedDocuments, { document: null, mine, after: null, limit: 10 });
+  return items.map(({ document, limitedTo, mayOpen }) => [document, limitedTo, mayOpen]);
+};
 const held = (w: World, who: string) => heldInConfidence(w.withholding)(actor(who));
 /** The documents an archive's files are held as, by their names. */
 async function files(w: World, archive: string): Promise<Readonly<Record<string, InformationId>>> {
@@ -58,7 +67,7 @@ async function covered(w: World, who: Who, document: string, copyTo: "team" | "a
 }
 
 export const Cases = casesObject({
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "an archive is limited with its files and their open copies, whoever made them, and opened with its files": async (
     state,
     env,
@@ -78,7 +87,7 @@ export const Cases = casesObject({
     assert.deepEqual([[...done.limited].sort(), done.othersMayHaveRead], [[...all].sort(), true]);
     for (const one of all) assert.deepEqual([limitedTo(w, one), holder(w, one)], [[TIPS], "ann"]);
     // canon:wtjztg — The evidence stays shared, with named exceptions
-    const list = { after: null, limit: 10 };
+    const list = { document: null, mine: false, after: null, limit: 10 };
     assert.deepEqual(await w.done("cy", limitedDocuments, list), { items: [], next: null });
     assert.deepEqual(
       (await w.done("bo", limitedDocuments, list)).items.map((one) => [one.mayOpen, one.receivedBy, one.holder]),
@@ -147,6 +156,72 @@ export const Cases = casesObject({
       assert.equal(codeOf(await w.ask("ann", openToTeam, { documents: [archive], reason })), "words_malformed");
   },
 
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+  // canon:m3nb22 — A count is a disclosure
+  "an archive is shared with its files and their copies, each beside its own projects, and its holder alone is told all":
+    async (state, env) => {
+      const w = await world(state, env, { redactor: redactorOf().redactor });
+      const inside = { name: "a.zip", limitedTo: [TIPS] };
+      const archive = await w.bring("bo", zip({ "plan.txt": PLAN, "other.txt": "others" }), inside);
+      await w.settle();
+      const { "plan.txt": plan, "other.txt": other } = await files(w, archive);
+      assert.ok(plan && other);
+      const copy = await covered(w, "bo", plan, "as_original");
+
+      // Bo is not in the project, which anybody may learn of. A file goes alone.
+      assert.deepEqual(codes(value(await share(w, "bo", [DUES], other))), ["done"]);
+      assert.deepEqual([limitedTo(w, other), limitedTo(w, archive)], [[TIPS, DUES], [TIPS]]);
+      assert.deepEqual(await listed(w, "cy"), [[other, [DUES], false]]);
+      const inEach = [TIPS, DUES].map((one) => heldInProject(w.withholding)(one, actor("bo")));
+      assert.deepEqual(inEach, [2, 1], "in the first the archive and the copy, in the other the file");
+
+      const [whole] = value(await share(w, "bo", [TIPS, DUES], archive));
+      assert.ok(whole?.outcome.ok);
+      assert.deepEqual([...whole.outcome.value.shared].sort(), [archive, plan, copy].sort());
+      const all = [archive, plan, other, copy];
+      for (const one of all) assert.deepEqual([limitedTo(w, one), holder(w, one)], [[TIPS, DUES], "bo"]);
+      assert.equal((await listed(w, "cy")).length, all.length);
+      assert.deepEqual(codes(value(await share(w, "bo", [DUES], archive))), ["shared_already"]);
+      assert.equal(await held(w, "bo"), 2, "the archive and the copy, as before");
+
+      const anns = await w.bring("ann", "from ann", { limitedTo: [TIPS] });
+      assert.deepEqual(codes(value(await share(w, "ann", [DUES], anns))), ["done"]);
+      const told = await listed(w, "bo");
+      assert.deepEqual(told[0], [anns, [TIPS], false], "a reader is not told that there is another project");
+      assert.deepEqual(told.slice(1), await listed(w, "bo", true));
+      assert.ok(told.slice(1).every(([, projects, may]) => String(projects) === String([TIPS, DUES]) && may));
+    },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "what cannot be shared is refused, and a hidden project alike to an id of nothing": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.bring("ann", "in confidence", { limitedTo: [TIPS] });
+    const code = async (projects: readonly string[], who: Who = "ann", ...more: readonly string[]) =>
+      codeOf(await share(w, who, projects, document, ...more));
+    for (const projects of [[], [DUES, DUES], [" "]]) assert.equal(await code(projects), "restriction_malformed");
+    for (const unseen of [HIDDEN, "PROJ-2026-0000000000000000"])
+      assert.deepEqual(await share(w, "ann", [DUES, unseen], document, "INFO-2026-0000000000000000"), {
+        ok: false,
+        code: "restriction_unseen",
+      });
+    assert.equal(await code([DUES], "assistant"), "assistant_fenced");
+    const bad = { documents: [document], projects: [DUES], reason: "https://db.example.com/?q=jane+doe" };
+    assert.equal(codeOf(await w.ask("ann", shareWithProjects, bad)), "words_malformed");
+    assert.deepEqual(limitedTo(w, document), [TIPS], "nothing was shared");
+
+    const open_ = await w.bring("ann", "for all");
+    const answers = value(await share(w, "bo", [DUES], document, open_, "INFO-2026-0000000000000000"));
+    assert.deepEqual(codes(answers), ["not_the_receiver", "not_limited", "document_unknown"]);
+
+    // Whoever it is handed to stands in the giver's place.
+    assert.deepEqual(codes(await hand(w, "ann", "bo", document)), ["done"]);
+    assert.deepEqual(codes(value(await share(w, "ann", [DUES], document))), ["not_the_receiver"]);
+    assert.deepEqual(codes(value(await share(w, "bo", [DUES], document))), ["done"]);
+    assert.deepEqual(codes(await hand(w, "bo", "cy", document)), ["cannot_hold"], "nor is it told that Cy is in it");
+    assert.deepEqual(codes(await open(w, "bo", document)), ["done"]);
+  },
+
   "opening tells all that stands beside a document, and nothing that doesn't": async (state, env) => {
     const w = await world(state, env, { redactor: redactorOf().redactor });
     const made: Partial<FileStated> = {
@@ -164,8 +239,9 @@ export const Cases = casesObject({
     const archive = await w.bring("ann", zip({ "x.txt": "x" }), { name: "a.zip", limitedTo: [TIPS] });
     await w.settle();
     const told = async (who: Who, document: string) => {
-      const { items } = await w.done(who, limitedDocuments, { after: null, limit: 10 });
-      const one = items.find((item) => item.document === document) ?? assert.fail("not listed");
+      const { items } = await w.done(who, limitedDocuments, { document, mine: false, after: null, limit: 10 });
+      const [one] = items;
+      assert.ok(one && items.length === 1);
       return [one.limitedTo, [...one.tells].sort()];
     };
     assert.deepEqual(await told("bo", photo), [[TIPS], ["custody", "receiver", "releases", "setting"]]);
@@ -206,7 +282,12 @@ export const Cases = casesObject({
       } as const;
       const sent = value(await w.inOne("ann", (tx, ctx) => admitPulled(w.gathering, tx, ctx, pulled))).document;
       const told = async (of: World) => {
-        const { items } = await of.done("bo", limitedDocuments, { after: null, limit: 10 });
+        const { items } = await of.done("bo", limitedDocuments, {
+          document: null,
+          mine: false,
+          after: null,
+          limit: 10,
+        });
         return [handed, copy, sent].map((document) => {
           const { tells } = items.find((item) => item.document === document) ?? assert.fail("not listed");
           return tells.filter((one) => ["giver", "custody", "note"].includes(one));
@@ -222,7 +303,7 @@ export const Cases = casesObject({
       assert.deepEqual(await told(back), before);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "what is public, another's, or held openly elsewhere is not limited, and nothing is changed": async (state, env) => {
     const w = await world(state, env);
     const mine = await w.bring("ann", "mine alone");
@@ -359,6 +440,9 @@ export const Cases = casesObject({
       const forBo = await limit(w, "bo", [byBo]);
       assert.deepEqual(forBo, { ok: false, code: "rests_elsewhere" });
       assert.deepEqual(await rests(), [hidden]);
+      const both = await w.bring("ann", "for both", { limitedTo: [TIPS, DUES] });
+      answer = () => [both];
+      assert.deepEqual(await limit(w, "bo", [byBo]), forBo, "to Bo it is limited to these projects alone");
 
       answer = () => [];
       const reading = await w.citing(document);
