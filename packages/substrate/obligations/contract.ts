@@ -118,6 +118,7 @@ import {
   changeSeen as changeSeenImpl,
   commitmentsReader as commitmentsReaderImpl,
   dutiesEnded as dutiesEndedImpl,
+  dutyEnded as dutyEndedImpl,
   everyDutyMet as everyDutyMetImpl,
   heldUses as heldUsesImpl,
   liveDeadlines as liveDeadlinesImpl,
@@ -982,6 +983,19 @@ export const normEnded: (
   due: string,
   today: string,
 ) => SourceEnded | null = normEndedImpl;
+
+/** Takes the handle, the call's context, an obligation and a local day (YYYY-MM-DD), and answers at once whether the norm or
+ *  order it rests on, or the portion alone where it names one, was over by that day, as `Derivation.sourceEnded` has it, for
+ *  one with no occurrence to say so; or `null` where it was not, that can't be told, the obligation rests on no norm or is
+ *  withdrawn, or the call may not see it. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const dutyEnded: (
+  obligations: Obligations,
+  ctx: CallContext,
+  obligation: string,
+  today: string,
+) => SourceEnded | null = dutyEndedImpl;
 
 /** Takes the handle, the call's context, the name a trigger source is registered under, and a local day (YYYY-MM-DD), and
  *  answers at once the obligations the call may see, not withdrawn, whose current version that source sets running and

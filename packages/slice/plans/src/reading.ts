@@ -30,7 +30,7 @@ export async function whereRun(
   { plan }: ArgsOf<typeof C.whereItStands>,
 ): Promise<Outcome<C.WhereItStands, C.PlanUnknown>> {
   const door = doorOf(state, ctx, plan);
-  return door === null ? refuse("plan_unknown", naming(plan)) : accept(standsTold(door, await gathered(door)));
+  return door === null ? refuse("plan_unknown", naming(plan)) : accept(await standsTold(door, await gathered(door)));
 }
 
 /** Whether a plan is about a thing, as the call sees it: by an id it may not see it is about nothing. */

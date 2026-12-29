@@ -15,6 +15,7 @@ import type {
   OccurrenceRead,
   OccurrenceTrigger,
   OccurrenceUnread,
+  SourceEnded,
   SourceUnread,
   StartedOccurrences,
 } from "../contract.ts";
@@ -145,6 +146,20 @@ const setRunningBy = (state: ObligationsState, source: string) =>
     sql`SELECT o.id AS id FROM ${OBLIGATION} o JOIN ${VERSION} v ON v.obligation = o.id AND v.version = o.version WHERE json_extract(v.fields, '$.trigger.kind') = 'source' AND json_extract(v.fields, '$.trigger.source') = ${source} ORDER BY o.id`,
   );
 
+/** Whether what a held obligation rests on was over by a day, the portion alone where it names one; nothing of one withdrawn. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+const endedOf = (state: ObligationsState, ctx: CallContext, held: Held, today: string): SourceEnded | null =>
+  textOrNull(held.row.withdrawn_at) !== null ? null : forceReader(state, ctx, fieldsOf(held)).ended(today, today);
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function dutyEndedRead(
+  state: ObligationsState,
+  ctx: CallContext,
+  obligation: string,
+  today: string,
+): SourceEnded | null {
+  const held = seenHeld(state, ctx, obligation);
+  return held === null ? null : endedOf(state, ctx, held, today);
+}
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
 export const dutiesEndedRead = (
   state: ObligationsState,
@@ -154,8 +169,7 @@ export const dutiesEndedRead = (
 ): readonly ObligationId[] =>
   setRunningBy(state, source).flatMap((row) => {
     const held = seenHeld(state, ctx, row.id);
-    if (held === null || textOrNull(held.row.withdrawn_at) !== null) return [];
-    return forceReader(state, ctx, fieldsOf(held)).ended(today, today) === null ? [] : [text(row.id) as ObligationId];
+    return held === null || endedOf(state, ctx, held, today) === null ? [] : [text(row.id) as ObligationId];
   });
 
 /** Takes a trigger source's name, one item of it and the instant, and answers the occurrence it started of each
