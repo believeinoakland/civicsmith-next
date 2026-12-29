@@ -826,6 +826,14 @@ test("false alarms of several askings come to the same whichever came first, and
       [0, 2],
     ],
   );
+  // One that raises nothing, or gives no answer, has none right, though all it raised was.
+  const unanswered: Fault = { answer: () => ({}) };
+  for (const silent of [raising(false, 0), unanswered])
+    for (const [other, came] of [
+      [raising(true, 0), [0, 0]],
+      [raising(true, 2), [0, 2]],
+    ] as const)
+      assert.deepEqual([alarms(silent, other), alarms(other, silent)], [came, came]);
 });
 
 test("a reason is left to a member and not to the evidence, and what was asked is left to neither", () => {

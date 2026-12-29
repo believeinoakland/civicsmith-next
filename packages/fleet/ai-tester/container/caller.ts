@@ -8,7 +8,7 @@ import type { AdapterName } from "../src/adapters.ts";
 import { addressOf, callsTo } from "../src/asked.ts";
 import { type Fields, isFields, KEY_SAYS, type KeySays } from "../src/wire.ts";
 import type { Purse, Usage } from "./money.ts";
-import { errorIn, meaningOf, type Refusal } from "./refusal.ts";
+import { errorIn, isMiswritten, isUnexplained, meaningOf, type Refusal } from "./refusal.ts";
 
 export type Sender = (
   url: string,
@@ -28,6 +28,8 @@ const WRITES = [16_384, 8_192, 4_096, 2_048] as const;
  *  counting many times what others do. */
 const PICTURE = 30_000;
 const TRIES = 8;
+/** How often a call is made that is refused with nothing said of why, where the AI answered before. */
+const TRIES_UNEXPLAINED = 4;
 const CALL_MS = 10 * 60_000;
 const WAIT_MOST_MS = 5 * 60_000;
 const ANSWER_MOST_BYTES = 8 * 1024 * 1024;
@@ -65,7 +67,8 @@ type Tried =
   | "ceiling"
   | "closed"
   | { readonly answered: Answered; readonly ms: number }
-  | { readonly refused: Refusal; readonly wait: number | null }
+  | { readonly miswritten: true; readonly ms: number }
+  | { readonly refused: Refusal; readonly wait: number | null; readonly isUnexplained?: boolean }
   | { readonly key: KeySays };
 /** What a request asks of the AI beside the conversation, which its refusals may change. */
 type Manner = { readonly writes: number; readonly limit: number; readonly isStoreNamed: boolean };
@@ -165,6 +168,10 @@ function jsonOf(text: string | null): unknown {
   }
 }
 
+/** The error that ended a stream because of what the AI wrote, or `null`. */
+const streamedError = (text: string | null): unknown =>
+  jsonOf(/^data:(.*"failed_generation".*)$/m.exec(text ?? "")?.[1] ?? null);
+
 export type CallerDeps = {
   readonly send: Sender;
   readonly now: () => number;
@@ -213,7 +220,11 @@ export class Caller {
 
   /** Says the next thing in a conversation, which grows by it and by what is answered. */
   async say(talk: Conversation, messages: readonly Message[]): Promise<Called> {
-    talk.history.push({ from: "us", messages });
+    // The provider kept the call it could not take, so what is said to that one goes as words.
+    const said = messages.map((one) =>
+      one.kind === "result" && one.call === MISWRITTEN.id ? ({ kind: "words", text: one.text } as const) : one,
+    );
+    talk.history.push({ from: "us", messages: said });
     let manner: Manner = { writes: this.#writes, limit: this.#limit, isStoreNamed: this.#isStoreNamed };
     for (let tries = 0; ; ) {
       const { writes, limit, isStoreNamed } = manner;
@@ -225,6 +236,10 @@ export class Caller {
         const { kept } = got.answered;
         if (kept.length > 0) talk.history.push({ from: "ai", kept });
         return { ok: true, reply: this.#replyOf(got.answered, got.ms), isFiltered: false };
+      }
+      if ("miswritten" in got) {
+        this.#answered = true;
+        return { ok: true, reply: { ...SILENT, calls: [MISWRITTEN], stopped: "calls", ms: got.ms }, isFiltered: false };
       }
       if ("key" in got) {
         if (got.key === "absent") return { ok: false, why: "key_absent" };
@@ -240,6 +255,10 @@ export class Caller {
         continue;
       }
       const { refused } = got;
+      if (got.isUnexplained && ++tries < TRIES_UNEXPLAINED) {
+        await this.#deps.pause(got.wait || 1000 * 2 ** tries, this.#deps.closing);
+        continue;
+      }
       const lower = WRITES.find((most) => most < writes);
       switch (refused) {
         case "filtered":
@@ -339,6 +358,12 @@ export class Caller {
         if (read.model !== null) this.answeredAs.add(read.model);
         return { answered: read, ms: Math.max(0, Math.round(now() - began)) };
       }
+      const error = errorIn(given ?? streamedError(text));
+      if (isMiswritten(status, error)) {
+        // The AI wrote, and what that took nobody says.
+        this.#purse.settle(held, "unknown");
+        return { miswritten: true, ms: Math.max(0, Math.round(now() - began)) };
+      }
       // An answer that failed or could not be read may have been charged, and so may one that a gateway lost. A server
       // that states an error of its own did not answer.
       const isCharged = status === 200 || GATEWAY.has(status) || (status >= 500 && !isStated);
@@ -346,10 +371,13 @@ export class Caller {
       const isMore = this.#answered && (tools.length > 0 || pictures > 0);
       // A redirect says that the address is not the form's.
       const refused =
-        status >= 300 && status < 400
-          ? "model_unknown"
-          : this.#meant(status, meaningOf(status, errorIn(given), isMore), read);
-      return { refused, wait: waitOf(headers, now()) };
+        status >= 300 && status < 400 ? "model_unknown" : this.#meant(status, meaningOf(status, error, isMore), read);
+      const isEnding = refused === "model_unknown" || refused === "key_refused" || refused === "form_refused";
+      return {
+        refused,
+        wait: waitOf(headers, now()),
+        isUnexplained: this.#answered && isEnding && isUnexplained(status, error),
+      };
     } catch (failure) {
       const cause = failure instanceof Error ? (failure.cause as Fields | undefined) : undefined;
       this.#purse.settle(held, UNSENT.has(String(cause?.code)) ? "not_charged" : "unknown");
@@ -392,6 +420,9 @@ export class Caller {
   }
 }
 
+/** A call that the AI wrote so that its provider could not take it: as one whose arguments cannot be read, which is what
+ *  other providers hand over in its place, so that it counts alike. */
+const MISWRITTEN: Reply["calls"][number] = { id: "miswritten", tool: "", takes: null };
 const SILENT: Reply = { text: "", calls: [], stopped: "finished", model: null, input: null, output: null, ms: null };
 
 /** How many pictures a request holds, and the most tokens it can be counted at: a token is a byte at least, but for a

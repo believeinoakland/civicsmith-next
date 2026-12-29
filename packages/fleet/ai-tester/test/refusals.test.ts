@@ -281,6 +281,91 @@ test("one asking refused in words nobody knows leaves the rest of its part as it
   assert.ok((got.measure.parts.ask?.unfinished ?? 0) < (got.measure.parts.ask?.asked ?? 0));
 });
 
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+test("a call the AI wrote so that its provider refuses it is its own slip, charged, and loses no other answer", async () => {
+  const written = {
+    message: "Failed to call a function. Please adjust your prompt. See 'failed_generation' for more details.",
+    type: "invalid_request_error",
+    code: "tool_use_failed",
+    failed_generation: '<function=search{"words": "the contract"</function>',
+  };
+  const stream = `event: error\ndata: ${JSON.stringify({ error: written })}\n\n`;
+  const slips = [
+    () => refusal(400, written),
+    () => refusal(400, { ...written, failed_generation: "" }),
+    () => new Response(stream, { headers: { "content-type": "text/event-stream" } }),
+  ];
+  for (const slip of slips) {
+    let at = 0;
+    const { found, heard, pauses } = trying(
+      (one, call) => {
+        if (at > 0 || one.tools.length === 0) return plain(one, call);
+        at = call;
+        return slip();
+      },
+      "openai-chat",
+      "ask",
+    );
+    const { holds, measure, spent } = await found();
+    const calls = holds?.runs.flatMap(({ replies }) => replies.flatMap((reply) => reply.calls)) ?? [];
+    // As a call whose arguments can't be read, which no part of the score takes for one that fits.
+    assert.equal(calls.filter(({ takes }) => takes === null).length, 1);
+    assert.deepEqual([measure.parts.ask?.unfinished, holds?.leftOut, pauses], [0, [], []]);
+    assert.deepEqual([spent.calls, spent.callsWithoutMoney], [heard.length, 1]);
+    // What the gate says to it goes as words, since the provider knows of no call.
+    const after = heard.filter(({ said }) => said.some((text) => text.startsWith("Refused: no such tool")));
+    assert.ok(after.length > 0 && after[0]?.results === 0);
+  }
+});
+
+test("a refusal that holds nothing the AI wrote is not taken for a slip of its own", async () => {
+  for (const [status, error] of [
+    [400, { code: "invalid_request_error", message: "No.", failed_generation: null }],
+    [400, { code: "invalid_request_error", message: "No.", failed_generation: "" }],
+    [503, { message: "Overloaded", failed_generation: "x" }],
+  ] as const) {
+    const { over } = trying((one, call) => (call === 0 ? plain(one, call) : refusal(status, error)));
+    assert.equal((await over())?.state, "failed");
+  }
+});
+
+test("a refusal with nothing said of why, where the AI answered before, is asked again before it ends anything", async () => {
+  const page = (status: number) => () => new Response("<html>", { status });
+  const strays = [
+    page(404),
+    page(403),
+    () => refusal(404, { message: "Not Found" }),
+    () => new Response(null, { status: 307, headers: { location: "https://elsewhere.example/" } }),
+  ];
+  for (const stray of strays)
+    for (const at of [2, 5]) {
+      const { found, pauses } = trying(
+        (one, call) => (call === at ? stray() : plain(one, call)),
+        "openai-chat",
+        "ask",
+        "case_account",
+      );
+      const { measure, endedEarly } = await found();
+      assert.deepEqual([endedEarly, pauses], [null, [2_000]]);
+      assert.deepEqual([measure.parts.ask?.unfinished, measure.parts.case_account?.unfinished], [0, 0]);
+    }
+  // One that stays ends the test for what it is.
+  const stays = trying((one, call) => (call < 5 ? plain(one, call) : page(403)()));
+  const ended = await stays.over();
+  assert.ok(ended?.state === "failed" && ended.because === "key_refused");
+  assert.ok(stays.heard.length <= 5 + 4 * AT_ONCE, String(stays.heard.length));
+  // One that names what it refuses ends it at once.
+  for (const [status, message, because] of [
+    [404, "The model `model-1` does not exist", "model_unknown"],
+    [403, "This key has no access", "key_refused"],
+  ] as const) {
+    const named = trying((one, call) => (call < 5 ? plain(one, call) : refusal(status, { message })));
+    const state = await named.over();
+    assert.ok(state?.state === "failed");
+    assert.deepEqual([state.because, named.pauses], [because, []]);
+  }
+});
+
 test("a page not found for pictures, or for tools, leaves out those parts alone", async () => {
   for (const message of ["No endpoints found that support image input", "Not here"]) {
     const { found } = trying(

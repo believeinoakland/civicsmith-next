@@ -40,6 +40,9 @@ const TAKES_NONE =
   /\bsupport(s|ing)?\b.{0,30}\b(image|vision|picture|multimodal|tool|function)|\b(image|vision|tool|function).{0,30}\bnot supported/i;
 const MODEL = /model_not_found|(model|deployment)\b.{0,200}\b(not (exist|found)|does not exist|unknown)/i;
 
+/** The names of a model, a key or the account in a refusal. */
+const NAMES_ONE = /model|deployment|key|token|credential|permission|auth|account|organi[sz]ation|project|billing/i;
+
 /** The error in a provider's answer, wherever it stands. */
 export const errorIn = (came: unknown): Fields => {
   // Google gives its error in a list.
@@ -47,6 +50,21 @@ export const errorIn = (came: unknown): Fields => {
   if (!isFields(given)) return {};
   return isFields(given.error) ? given.error : given;
 };
+
+/** Whether an error says that the AI wrote a call its provider could not take, and nothing of the request: some then refuse
+ *  the call to the provider by status 400, or by an error within the stream, with what the AI wrote in `failed_generation`.
+ *  Read on 29 December 2026: the field in `ErrorObject` of Groq's own `groq-sdk` 1.6.0; the status and the code only in
+ *  what people report at https://community.groq.com/t/tool-calling-errors-on-both-gpt-oss-models/406, since its page
+ *  https://console.groq.com/docs/errors could not be reached. */
+export const isMiswritten = (status: number, { code, failed_generation: written }: Fields): boolean =>
+  [200, 400, 422].includes(status) && isText(written) && (written.trim() !== "" || code === "tool_use_failed");
+
+/** Whether a refusal that would end a test, or lose a part, names nothing that is refused, as a gateway's own page does. */
+export function isUnexplained(status: number, error: Fields): boolean {
+  if (status !== 403 && status !== 404 && (status < 300 || status >= 400)) return false;
+  const words = [error.code, error.type, error.message, error.error].filter(isText).join("\n");
+  return !NAMES_ONE.test(words) && !TAKES_NONE.test(words);
+}
 
 /** Takes a refusal, and whether the model answered before while this request held more than words. */
 export function meaningOf(status: number, error: Fields, isMore: boolean): Refusal {
