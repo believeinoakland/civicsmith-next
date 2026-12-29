@@ -136,7 +136,7 @@ export function membersRemoved(state: TiesState, ctx: CallContext, theme: string
   const letters = gaveWayIn(state, ctx);
   if (letters === null) return [];
   const rows = state.rows(
-    sql`SELECT document, standing, project, placed_at, proposed_at FROM ${PLACEMENT} WHERE theme = ${theme} AND document IN (SELECT value FROM json_each(${letters})) AND (standing = 'member' OR ended = 'rejected')`,
+    sql`SELECT document, standing, project, placed_at, proposed_at FROM ${PLACEMENT} WHERE theme = ${theme} AND document IN (SELECT value FROM json_each(${letters})) AND (standing = 'member' OR ended = 'rejected' OR aside IS NOT NULL)`,
   );
   const rests = rows.map(placementRead);
   return removedNotes(keeps(state), ctx, membersNoted(theme), { holds: "several", rests, about: "other" });
@@ -144,6 +144,6 @@ export function membersRemoved(state: TiesState, ctx: CallContext, theme: string
 
 /** Marks that a placement goes, given its row; a hunch that nobody took up or rejected was missed by nobody. */
 export function keepMemberNote(state: TiesState, tx: Transaction, row: Row): void {
-  if (row.standing === "member" || row.ended === "rejected")
+  if (row.standing === "member" || row.ended === "rejected" || row.aside !== null)
     keepRemovedNote(tx, keeps(state), membersNoted(row.theme), [placementRead(row)]);
 }

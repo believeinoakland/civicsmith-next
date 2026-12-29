@@ -13,6 +13,7 @@ import {
   readProposal,
   recordAdoption,
   recordImposition,
+  setAsideNormsProposal,
   whomItBinds,
   withdrawBinding,
 } from "../../contract.ts";
@@ -97,6 +98,7 @@ export const Cases = casesObject({
       };
       const open = await proposed(page(doc, 8), "Clause 88 says so.");
       const taken = await proposed(page(doc, 8), "Clause 88 says so.");
+      value(await act(w, setAsideNormsProposal, { proposal: taken, reason: "It binds the harbor alone." }));
       const accepting = { proposal: taken, taken: { uptake: "as_proposed" }, declaration: null, reason: "It is so." };
       const { made } = value(await act(w, acceptNormsProposal, accepting)).written;
 
@@ -105,7 +107,7 @@ export const Cases = casesObject({
           .map(({ name }) => String(name))
           .filter((name) => name.includes("substrate_norm_binding"))
           .filter((name) => JSON.stringify([...s.storage.sql.exec(`SELECT * FROM "${name}"`)]).includes(words));
-      const words = ["page 7", "page 8", "page 9", "2025-03-04", "1987", "Clause 88"];
+      const words = ["page 7", "page 8", "page 9", "2025-03-04", "1987", "Clause 88", "harbor alone"];
       const reads = async () => ({
         binds: value(binds(w.bindings, w.ctx.ann, { norm: code.id, body: board, date: "2026-06-01" })).answer,
         whom: value(await act(w, whomItBinds, { norm: code.id })),

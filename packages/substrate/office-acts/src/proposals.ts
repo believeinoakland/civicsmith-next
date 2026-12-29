@@ -10,9 +10,10 @@ import {
   type OpenProposal,
   type ProposalSetAside,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
+  type SetAside,
   type WorkProposalId,
 } from "@civicsmith/kernel-work";
 import type { Page } from "@civicsmith/substrate-entities";
@@ -26,7 +27,7 @@ import { type ActsState, isMember, runIn, seesProject } from "./state.ts";
 import { partBarred, stated } from "./stating.ts";
 import { PROPOSAL } from "./tables.ts";
 import { actsThere } from "./there.ts";
-import { isOpen } from "./uptake.ts";
+import { isOpen, isUntaken } from "./uptake.ts";
 
 type Answer<T, Codes extends string> = Promise<Outcome<T, Codes, OffendingItems>>;
 
@@ -84,23 +85,45 @@ function proposedIn(ctx: CallContext, sight: Sight, row: Row | undefined): C.Sta
   return isShown ? proposal : null;
 }
 
-/** The open proposal held under an id, where the call may see all it names, its act among it; else `null`. */
-async function openProposal(state: ActsState, ctx: CallContext, id: string): Promise<C.StatementProposal | null> {
+/** The proposal held under an id and as an act needs it, where the call may see all it names, its act among it; else
+ *  `null`. */
+async function proposalAs(
+  state: ActsState,
+  ctx: CallContext,
+  id: string,
+  isSo: (row: Row | undefined) => row is Row,
+): Promise<C.StatementProposal | null> {
   const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id}`);
-  const proposal = isOpen(row) ? proposedIn(ctx, sightOf(state, ctx), row) : null;
+  const proposal = isSo(row) ? proposedIn(ctx, sightOf(state, ctx), row) : null;
   if (proposal === null) return null;
   return typeof (await actsThere(state, ctx)(proposal.act)) === "string" ? null : proposal;
 }
 
+/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
+ *  did. */
+const asideOf = (row: Row): Pick<OpenProposal<C.StatementProposal>, "aside" | "taken"> => ({
+  aside: {
+    by: row.aside_by as SetAside["by"],
+    at: text(row.aside_at) as Instant,
+    reason: textOrNull(row.aside_reason),
+  },
+  ...(row.taken_as === null
+    ? {}
+    : { taken: { by: row.taken_by as SetAside["by"], at: text(row.taken_at) as Instant } }),
+});
+
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export async function openRun(
   state: ActsState,
   ctx: CallContext,
   input: unknown,
 ): Answer<Page<OpenProposal<C.StatementProposal>>, "arguments_malformed" | "position_malformed"> {
-  const args = parseOpenProposalsAsked(input);
+  const args = parseProposalsAsked(input);
   if (!args.ok) return args;
-  const { request, after, limit } = args.value;
+  const { request, after, limit, aside, about } = args.value;
+  // Nothing is proposed on a question here, so an id that is no project the call sees finds nothing.
+  const projects = about?.filter((id) => seesProject(ctx, id)) ?? null;
   const sight = sightOf(state, ctx);
   let position = 0;
   if (after !== null) {
@@ -111,8 +134,9 @@ export async function openRun(
   const there = actsThere(state, ctx);
   const items: OpenProposal<C.StatementProposal>[] = [];
   for (const row of state.rows(
-    sql`SELECT * FROM ${PROPOSAL} WHERE seq > ${position} AND taken_as IS NULL AND aside_by IS NULL AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
+    sql`SELECT * FROM ${PROPOSAL} WHERE seq > ${position} AND iif(${aside ? 1 : 0}, aside_by IS NOT NULL, taken_as IS NULL AND aside_by IS NULL) AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
   )) {
+    if (projects !== null && !projects.includes(String(row.project))) continue;
     const proposal = proposedIn(ctx, sight, row);
     if (proposal === null || typeof (await there(proposal.act)) === "string") continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
@@ -123,6 +147,7 @@ export async function openRun(
       by: row.proposer as CallContext["caller"],
       machine: Number(row.machine) === 1,
       at: text(row.made_at) as Instant,
+      ...(aside ? asideOf(row) : {}),
     });
   }
   return accept({ items, next: null });
@@ -137,7 +162,7 @@ export async function acceptRun(
   const args = parseAcceptance<C.StatementProposal>(input);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
-  const held = await openProposal(state, ctx, args.value.proposal);
+  const held = await proposalAs(state, ctx, args.value.proposal, isUntaken);
   if (held === null) return refuse("proposal_unknown");
   const uptake = judgeUptake(OFFICE_ACTS_WORK_KIND, args.value.taken);
   if (!uptake.ok) throw new TypeError(`office-acts: an uptake was refused (${uptake.code})`);
@@ -166,7 +191,7 @@ export async function setAsideRun(
   const { proposal, reason } = args.value;
   const why = reason === null ? null : memberReason(reason);
   if (why !== null && !why.ok) return why;
-  if ((await openProposal(state, ctx, proposal)) === null) return refuse("proposal_unknown");
+  if ((await proposalAs(state, ctx, proposal, isOpen)) === null) return refuse("proposal_unknown");
   return state.transact(ctx, (tx) => {
     const [row] = runIn(tx, sql`SELECT * FROM ${PROPOSAL} WHERE id = ${proposal}`);
     if (!isOpen(row)) return refuse("proposal_unknown");

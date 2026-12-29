@@ -13,7 +13,7 @@ import { PROPOSAL } from "./tables.ts";
 export type Taking = { readonly id: WorkProposalId; readonly uptake: Uptake<JsonValue> };
 
 /** Marks the proposal taken up as what the act made, by the caller, now, in the act's own transaction; or refuses one
- *  already taken up or set aside, and the refusal, returned from the transaction, undoes the act with it. */
+ *  already taken up, and the refusal, returned from the transaction, undoes the act with it. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 export function takeUp(
   state: ObligationsState,
@@ -24,7 +24,7 @@ export function takeUp(
 ): Outcome<true, "proposal_unknown"> {
   const marked = runIn(
     tx,
-    sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${state.nowOf(documentsIn(taking.uptake))}, made = ${made} WHERE id = ${taking.id} AND uptake IS NULL AND aside_by IS NULL RETURNING id`,
+    sql`UPDATE ${PROPOSAL} SET uptake = ${canonicalJson(taking.uptake)}, taken_by = ${ctx.caller}, taken_at = ${state.nowOf(documentsIn(taking.uptake))}, made = ${made} WHERE id = ${taking.id} AND uptake IS NULL RETURNING id`,
   );
   return marked.length === 1 ? accept(true) : refuse("proposal_unknown");
 }

@@ -35,6 +35,7 @@ import {
   sectorRemoved,
   sectorRemovedFor,
   sectorsOf,
+  setAsideOrganisationsProposal,
   setSector,
   staffingAt,
   structureAt,
@@ -155,9 +156,10 @@ export const Cases = casesObject({
         (await looked(w, proposeToOrganisations, { request: null, proposal }, w.ctx.assistant)).proposal;
       await propose(stated(gone, 6));
       const decided = await propose(stated(gone, 7));
+      await wrote(w, setAsideOrganisationsProposal, { proposal: decided, reason: "It names another clerk." });
       const taken = { uptake: "edited", content: stated(stays, 8) };
       await wrote(w, acceptOrganisationsProposal, { proposal: decided, taken });
-      const texts = ["Acting Clerk", ...[3, 4, 5, 6, 7].map((page) => `page ${page}`)];
+      const texts = ["Acting Clerk", ...[3, 4, 5, 6, 7].map((page) => `page ${page}`), "another clerk"];
       const standing = (of: readonly string[]) => of.filter((text) => heldIn(s, text).length > 0);
       assert.deepEqual(standing(texts), texts);
       const marks = () => [linesMark(w.organisations), linesAboveMark(w.organisations, bureau)];
@@ -195,7 +197,8 @@ export const Cases = casesObject({
       assert.deepEqual([by?.held, by?.purged], [false, true], "and what it hid stays hidden");
       assert.equal(await sector(), "company", "an act that rested on the document is shown to nobody");
       const open = { request: null, after: null, limit: 10 };
-      assert.deepEqual((await looked(w, openOrganisationsProposals, open)).items, []);
+      for (const aside of [false, true])
+        assert.deepEqual((await looked(w, openOrganisationsProposals, { ...open, aside })).items, []);
       refusedWith(await act(w, openOrganisationsProposals, { ...open, after: decided }), "position_malformed");
 
       await line(w, pat, office, from(other, 9));

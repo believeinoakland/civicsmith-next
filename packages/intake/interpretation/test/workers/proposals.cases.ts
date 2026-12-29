@@ -315,41 +315,61 @@ export const Cases = casesObject({
     assert.deepEqual([part?.part, reason.for, reason.from], [line(2), TIP, { proposal, uptake: "as_proposed" }]);
   },
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-  "a proposal set aside is open no more and never taken up, also while its document is out of use": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env, { text: true });
-    const document = await read(w);
-    const [first, second] = [await propose(w, document, names(trust)), await propose(w, document, names(contract))];
-    w.clock.advance(MINUTE);
-    await w.alter(document);
-    assert.deepEqual(await open(w, "ann"), []);
-    const accepting = (proposal: WorkProposalId) => w.ask("ann", acceptReading, { proposal, taken: AS_PROPOSED });
-    assert.deepEqual(await accepting(second), {
-      ok: false,
-      code: "document_not_in_use",
-      items: [document],
-      heldFor: "file_altered",
-    });
-    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-    const paid = { proposal: first, reason: "https://records.example/search?q=trust" };
-    assert.deepEqual(told(await w.ask("ann", declineReading, paid)), ["words_malformed", {}]);
-    const aside = await w.done("ann", declineReading, { proposal: first, reason: "It is another trust." });
-    assert.deepEqual([aside.proposal, aside.by, aside.reason], [first, "ann", "It is another trust."]);
-    await w.mend(document);
-    assert.deepEqual(await open(w, "ann"), [], "what was quoted of altered bytes waits for a new reading");
-    assert.equal(told(await accepting(second))[0], "text_waiting");
-    await w.read(document, "text", TEXT);
-    assert.deepEqual(
-      (await open(w, "ann")).map(({ id }) => id),
-      [second],
-    );
-    assert.deepEqual(told(await accepting(first)), ["proposal_unknown", {}]);
-    const again = await w.ask("ann", declineReading, { proposal: first, reason: null });
-    assert.deepEqual(told(again), ["proposal_unknown", {}]);
-    assert.equal(stated(await w.done("ann", acceptReading, { proposal: second, taken: AS_PROPOSED })).by, "ann");
-  },
+  "a proposal set aside is open no more, stands apart and may be taken up later, also set aside while its document is out of use":
+    async (state, env) => {
+      const w = await world(state, env, { text: true });
+      const document = await read(w);
+      const [first, second] = [await propose(w, document, names(trust)), await propose(w, document, names(contract))];
+      w.clock.advance(MINUTE);
+      await w.alter(document);
+      assert.deepEqual(await open(w, "ann"), []);
+      const accepting = (proposal: WorkProposalId) => w.ask("ann", acceptReading, { proposal, taken: AS_PROPOSED });
+      assert.deepEqual(await accepting(second), {
+        ok: false,
+        code: "document_not_in_use",
+        items: [document],
+        heldFor: "file_altered",
+      });
+      // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+      const paid = { proposal: first, reason: "https://records.example/search?q=trust" };
+      assert.deepEqual(told(await w.ask("ann", declineReading, paid)), ["words_malformed", {}]);
+      const aside = await w.done("ann", declineReading, { proposal: first, reason: "It is another trust." });
+      assert.deepEqual([aside.proposal, aside.by, aside.reason], [first, "ann", "It is another trust."]);
+      await w.mend(document);
+      assert.deepEqual(await open(w, "ann"), [], "what was quoted of altered bytes waits for a new reading");
+      assert.equal(told(await accepting(second))[0], "text_waiting");
+      await w.read(document, "text", TEXT);
+      assert.deepEqual(
+        (await open(w, "ann")).map(({ id }) => id),
+        [second],
+      );
+      const again = await w.ask("ann", declineReading, { proposal: first, reason: null });
+      assert.deepEqual(told(again), ["proposal_unknown", {}]);
+      assert.equal(stated(await w.done("ann", acceptReading, { proposal: second, taken: AS_PROPOSED })).by, "ann");
+
+      // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+      const apart = async (who: Who, about: readonly string[] | null = null) =>
+        (
+          await w.done(who, openReadingProposals, {
+            request: null,
+            document,
+            after: null,
+            limit: 9,
+            aside: true,
+            about,
+          })
+        ).items.map((one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by]);
+      assert.deepEqual(await apart("bo"), [[first, "ann", "It is another trust.", undefined]]);
+      await w.done("bo", acceptReading, { proposal: first, taken: AS_PROPOSED });
+      assert.deepEqual(told(await accepting(first)), ["proposal_unknown", {}]);
+      const ofFirst = [first, "ann", "It is another trust.", "bo"];
+      assert.deepEqual([await apart("ann"), await open(w, "ann")], [[ofFirst], []]);
+      const parts = { of: "parts", for: TIP, parts: [{ part: line(2), quote: "Street paving" }] } as const;
+      const tip = await propose(w, document, parts, "ann");
+      await w.done("ann", declineReading, { proposal: tip, reason: null });
+      assert.deepEqual(await apart("bo", [TIPS]), [[tip, "ann", null, undefined]]);
+      assert.deepEqual([await apart("cy", [TIPS]), await apart("cy")], [[], [ofFirst]], "nothing of a hidden project");
+    },
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team

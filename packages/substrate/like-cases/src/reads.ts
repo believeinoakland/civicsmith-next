@@ -1,4 +1,4 @@
-// The three looks, and the measure behind a calculation for a package that prints one.
+// The four looks, and the measure behind a calculation for a package that prints one.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { CalculationId } from "@civicsmith/substrate-analysis";
@@ -10,14 +10,16 @@ import type {
   MeasureRead,
   MeasureRefused,
   NotAMeasure,
+  ToldBy,
 } from "../contract.ts";
 import { columnsAt, endedBy, overAsked, overCalculation, periodOf, tableAt } from "./asked.ts";
 import { readOver } from "./behind.ts";
-import { parseColumns, parseCompose, parseRead } from "./declare.ts";
+import { parseColumns, parseCompose, parseRead, parseTells } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { made } from "./recipes.ts";
 import { measureRefused } from "./refusals.ts";
 import { LikeCasesState } from "./state.ts";
+import { toldBy } from "./what-it-tells.ts";
 
 type Refusing = "arguments_malformed" | "table_unknown" | "not_a_session" | MeasureRefused;
 
@@ -76,6 +78,18 @@ export async function columnsRun(
   if (at.value.whole.membersOnly === true) return refuse("not_a_session");
   const { of } = at.value;
   return of === null ? measureRefused({ reason: "not_acts" }) : accept({ by: endedBy(of), columns: columnsAt(of) });
+}
+
+export async function tellsRun(
+  state: LikeCasesState,
+  ctx: CallContext,
+  given: unknown,
+): Promise<Outcome<ToldBy, "arguments_malformed" | "calculation_unknown" | "not_a_session", OffendingItems>> {
+  const args = parseTells(given);
+  if (!args.ok) return args;
+  const read = toldBy(state, ctx, args.value.calculation);
+  if (!read.ok) return read;
+  return read.value.kept ? refuse("not_a_session") : accept(read.value.told);
 }
 
 export function measureFor(

@@ -15,10 +15,10 @@ import type { MeaningScope, PackageDeclaration } from "@civicsmith/kernel-store"
 import {
   declareWorkKind,
   type OpenProposal,
-  type OpenProposalsAsked,
+  type ProposalsAsked,
   type Proposed,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   type WorkKind,
@@ -134,7 +134,7 @@ export const proposeToAnalysis: typeof C.proposeToAnalysis = must(
 
 export const openAnalysisProposals: typeof C.openAnalysisProposals = must(
   declareOp<
-    OpenProposalsAsked,
+    ProposalsAsked,
     "one",
     Page<OpenProposal<C.AnalysisProposal>>,
     ArgumentsMalformed | PositionMalformed,
@@ -147,7 +147,7 @@ export const openAnalysisProposals: typeof C.openAnalysisProposals = must(
     target: null,
     dryRun: false,
     nature: "look",
-    parse: parseOpenProposalsAsked,
+    parse: parseProposalsAsked,
     model: MODEL_USES.open_analysis_proposals,
   }),
   "the op open_analysis_proposals",

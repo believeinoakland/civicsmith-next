@@ -319,8 +319,9 @@ export const RUN = table(
 
 /** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it
  *  aside: the request it answers (`null` for none), the proposal (as JSON), who proposed it, whether as machine work,
- *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why. It holds what
- *  the line made of it says, so it goes when that line is expunged. A match names its fields alone. */
+ *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why; or both; and
+ *  the project that the assistant's run was over, which alone is told of it, `null` for any other. It holds what the
+ *  line made of it says, so it goes when that line is expunged. A match names its fields alone. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
@@ -336,6 +337,7 @@ export const PROPOSAL = table(
       sql`UPDATE ${t} SET proposal = json_set(proposal, '$.match.candidate.fields', json((SELECT json_group_array(value ->> 'field') FROM json_each(proposal, '$.match.candidate.fields') WHERE value ->> 'field' IN ('identifiers', 'names', 'posts', 'dates')))) WHERE json_type(proposal, '$.match') IS NOT NULL`,
       sql`UPDATE ${t} SET uptake = json_set(uptake, '$.content.match.candidate.fields', json((SELECT json_group_array(value ->> 'field') FROM json_each(uptake, '$.content.match.candidate.fields') WHERE value ->> 'field' IN ('identifiers', 'names', 'posts', 'dates')))) WHERE json_type(uptake, '$.content.match') IS NOT NULL`,
     ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN project TEXT`],
   ),
 );
 

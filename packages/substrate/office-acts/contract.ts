@@ -118,8 +118,8 @@ import type {
 import type {
   Acceptance,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkHold,
@@ -601,24 +601,27 @@ export const proposeToOfficeActs: Op<
 > = proposeToOfficeActsImpl;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
- *  of the proposals not yet decided, oldest first, each labeled with who proposed it and whether it is machine work; one
- *  whose act or document the call may not see, or whose words are kept from it, is neither listed nor counted. */
+ *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
+ *  it and whether it is machine work; one whose act or document the call may not see, or whose words are kept from it,
+ *  is neither listed nor counted. By `about`, those alone of runs over projects named. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export const openOfficeActsProposals: Op<
-  OpenProposalsAsked,
+  ProposalsAsked,
   Page<OpenProposal<StatementProposal>>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = openOfficeActsProposalsImpl;
 
-/** No proposal of that id is held, it is already taken up or set aside, or it names something the caller may not see. */
+/** No proposal of that id is held, it is already taken up, or set aside where the act is to set it aside, or it names
+ *  something the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes the acceptance of a proposal (as proposed, edited, or in the member's own words), and holds the statement as the
- *  member's own, judged and refused as `stateOfAct` does, at most once, the proposal and how it was taken up kept beside
- *  it. An edit that names another act or another part is `arguments_malformed`: that is another statement. Never routed to the machine.
- *  Rung: reversible, by `withdrawStatement`. */
+/** Takes the acceptance of a proposal, set aside or not (as proposed, edited, or in the member's own words), and holds
+ *  the statement as the member's own, judged and refused as `stateOfAct` does, at most once, the proposal and how it
+ *  was taken up kept beside it. An edit that names another act or another part is `arguments_malformed`: that is
+ *  another statement. Never routed to the machine. Rung: reversible, by `withdrawStatement`. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const acceptOfficeActsProposal: Op<
@@ -628,10 +631,11 @@ export const acceptOfficeActsProposal: Op<
   "authored"
 > = acceptOfficeActsProposalImpl;
 
-/** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes nothing
- *  the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept with who set
- *  it aside, when and why. It doesn't say that the document states nothing: that is `stateNoneOfAct`. A reason that
- *  begins with a web address is `text_malformed`; any other that isn't taken is `arguments_malformed`. */
+/** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
+ *  nothing the proposal proposes, the proposal is no longer among those open, and it is kept with who set it aside,
+ *  when and why, apart, until a member takes it up. It doesn't say that the document states nothing: that is
+ *  `stateNoneOfAct`. A reason that begins with a web address is `text_malformed`; any other that isn't taken is
+ *  `arguments_malformed`. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const setAsideOfficeActsProposal: Op<
