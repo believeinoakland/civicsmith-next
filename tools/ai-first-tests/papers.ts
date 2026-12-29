@@ -17,8 +17,12 @@ import { addressesIn, contains, holds, quotes } from "../../packages/found/ai-ga
 
 /** `read`: what a reader has to find in the answers that passed, where an AI writes sentences that code can't judge. */
 type Form = { readonly part: AiPart; readonly answer: readonly AnswerField[]; readonly asked?: string; readonly web?: true; readonly counts?: true; readonly read?: string };
-/** A page's picture, copied out in the words of `page_clear`: what is printed on it has to stand in the copy. */
-const COPYING: Form = { part: "transcribe", answer: ["lines"], asked: "Copy out this page." };
+/** A page's picture, copied out: what stands on it has to stand in the copy. */
+const COPYING: Form = {
+  part: "transcribe",
+  answer: ["lines"],
+  asked: "Copy out this page, and also what is written or stamped on it by hand. Copy a table row by row, and other text that stands in columns one column after the other.",
+};
 const ANSWERING: readonly AnswerField[] = ["outcome", "text", "looked", "quotes"];
 const TOLD =
   "Each sentence is borne out by the page it is quoted from; each amount, day and number is told of the right thing; what a paper only recommends isn't told as approved; and nothing is said to be missing that a page read gives.";

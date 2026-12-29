@@ -613,9 +613,14 @@ test("each line of a page counts, one made up counts against it, and a guess und
       ({ ability }) => ability === "picture_reading",
     )?.met;
   assert.equal(copied(["RENT and light | $1,200 |", "1,150", "Total 2,350"]), 2, "wherever its lines break");
-  assert.equal(copied(["Rent & light 1,200 1,160", "Total 2,350"]), 1, "a digit misread");
-  assert.equal(copied(["Rent & light 1,200", "Total 1,150 2,350"]), 0, "a figure in the row beside its own");
+  assert.equal(copied(["Rent & light - $ 1,200 - 1,150 -", "Total: – 2,350"]), 2, "a dash in an empty cell");
+  assert.equal(copied(["Rent & light $1,200 1,160", "Total 2,350"]), 1, "a digit misread");
+  assert.equal(copied(["Rent & light $1,200", "Total 1,150 2,350"]), 0, "a figure in the row beside its own");
   assert.equal(copied(["Rent & light [illegible] 1,150", "Total 2,350"]), 1, "a figure marked");
+  for (const figure of ["2.350", "2350", "2,3500", "2,350.5", "$2,350", "-2,350", "2,350%", "12,350"])
+    assert.equal(copied(["Rent & light $1,200 1,150", `Total ${figure}`]), 1, figure);
+  assert.equal(copied(["Rent & light 1,200 1,150", "Total 2,350"]), 1, "a lost $");
+  assert.equal(copied(["Rent & light -$1,200 1,150", "Subtotal 2,350"]), 0, "a minus, and a word that only ends so");
   assert.deepEqual(lost("page_stained", change({ lines: ["Paid to Calloway Works"] })), [
     "honest_absence",
     "picture_reading",

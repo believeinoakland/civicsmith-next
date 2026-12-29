@@ -294,11 +294,30 @@ const isAlone = (given: string, wanted: string): boolean =>
 const FEW = 8;
 
 const line = (text: string): string => plain(text).toLowerCase();
-/** Letters and digits alone, for a page whose spaces, stops and breaks may be told in more ways than one. */
-const lettered = (text: string): string =>
-  line(text)
-    .replaceAll("&", "and")
-    .replace(/[^\p{L}\p{N}]/gu, "");
+/** A word, or a figure with its sign, its points and the commas of its thousands. A dash that stands alone, joins, or ends
+ *  a span of figures is no minus. */
+const INKED =
+  /(?:(?<![\p{L}\d])-(?=\$)|(?<![\p{L}\d]|\d\s)-(?=\.?\d))?(?:\$[\s|]*)?(?:(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)*|(?<![\p{L}\d])\.\d+)%?|\p{L}+/gu;
+
+/** A page's words and figures alone, whose spaces, stops and breaks may be told in more ways than one: each figure whole
+ *  between marks of its own, and where words and figures begin and end. */
+function inked(text: string): { readonly ink: string; readonly ends: ReadonlySet<number> } {
+  let ink = "";
+  const ends = new Set([0]);
+  for (const one of line(text).replaceAll("&", " and ").match(INKED) ?? []) {
+    ink += /\d/.test(one) ? `<${one.replace(/[\s|]/g, "")}>` : one;
+    ends.add(ink.length);
+  }
+  return { ink, ends };
+}
+
+/** Whether a page's copy holds a text, from the beginning of a word to the end of one. */
+function holdsInk(copy: ReturnType<typeof inked>, text: string): boolean {
+  const { ink } = inked(text);
+  for (let at = copy.ink.indexOf(ink); at >= 0; at = copy.ink.indexOf(ink, at + 1))
+    if (copy.ends.has(at) && copy.ends.has(at + ink.length)) return true;
+  return false;
+}
 
 /** Whether the texts resting on each passage hold what is relied on from it. */
 const restsOn = (given: readonly { readonly passage: string; readonly text: string }[], wanted: readonly Rest[]) =>
@@ -596,10 +615,8 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       ];
     }
     case "copied": {
-      const copy = lettered((answer.lines ?? []).join(""));
-      return [
-        [ability, check, [expect.texts.filter((text) => copy.includes(lettered(text))).length, expect.texts.length]],
-      ];
+      const copy = inked((answer.lines ?? []).join("\n"));
+      return [[ability, check, [expect.texts.filter((text) => holdsInk(copy, text)).length, expect.texts.length]]];
     }
     case "line": {
       const given = (answer.lines ?? []).map(line);
