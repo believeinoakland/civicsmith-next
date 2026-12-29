@@ -89,6 +89,9 @@
       "path": "../../slice/operations"
     },
     {
+      "path": "../../slice/watches"
+    },
+    {
       "path": "../../slice/question-reading"
     },
     {

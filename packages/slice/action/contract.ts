@@ -107,6 +107,7 @@ import type {
   PromiseKind,
   PromiseShown,
   PromiseUnknown,
+  Reason,
   ReceivedStage,
   RegistrationRefused,
   Resolution,
@@ -220,6 +221,7 @@ export type {
   PromiseKind,
   PromiseShown,
   PromiseUnknown,
+  Reason,
   ReceivedStage,
   RegistrationRefused,
   ReplyOutcome,
@@ -430,7 +432,7 @@ export type AddresseeAsked =
   | { readonly is: "press"; readonly role: string; readonly outlet: string; readonly name: string | null }
   | { readonly is: "organization" | "civic_team"; readonly role: string; readonly of: string }
   | { readonly is: "audience"; readonly described: Wording }
-  | { readonly is: "undetermined"; readonly why: Wording };
+  | { readonly is: "undetermined"; readonly why: Reason };
 
 /** What is named is not what its place takes: an office that is no office, an outlet or a partner that is a person,
  *  or a copied office that is the addressee. An action is never addressed to a private individual. */
@@ -544,11 +546,11 @@ export type OverrideGroundAsked =
 
 /** That ground with the member's reason, unchecked. */
 // canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
-export type OverrideAsked = { readonly ground: OverrideGroundAsked; readonly reason: Wording };
+export type OverrideAsked = { readonly ground: OverrideGroundAsked; readonly reason: Reason };
 
 /** One of Civicsmith's statements that an action is to carry, unchecked: of which determination and which norm of it,
  *  `portion` being `null` for the whole. It has no place for an outcome, nor for words. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 export type StatesAsked = {
   readonly determination: string;
   readonly norm: string;
@@ -566,14 +568,14 @@ export type StatementUnknown = "statement_unknown";
  *  be told there, as that a document is still unread; `statementOf` tells it only to a call that may see all that counts;
  *  any other call is told `withheld`, and nothing more. The member sends facts and what is asked for without it, or
  *  somebody who may opens the document. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export type StatementRefused = StatementUnknown | NoStatement;
 
 /** The action would claim a breach, and rests on no determination that stands and finds one, and no ground is given;
  *  facts name the two grounds (`ground`). What it only asks, seeks or enforces of the team's own request is never
  *  held back: the member unticks the claim, waits for the determination, or gives a ground. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
 // canon:6k13t3 — An override without one of the two grounds is refused, naming the two grounds
 // canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
@@ -600,7 +602,7 @@ export type SeeksAsked = { readonly progression: string; readonly of: string; re
  *  started for, or `null`. Its risk is undetermined and its laws are none until a member states them. */
 // canon:mydh7q — Action
 // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:vrby7r — Reconsideration is a stage on the request; mediation, an ethics complaint and a court petition are new linked actions
 // canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
 export type ActionAsked = {
@@ -662,7 +664,7 @@ export const judgeStated: (
  *  exists. It waits for no other member and sends nothing. Rung: reversible. */
 // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
 // canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:6yerxn — A member takes every act that commits the team
 export const createAction: Op<ActionAsked, { readonly action: ActionHeld }, ActRefused | StatedRefused, "authored"> =
   createActionImpl;
@@ -761,7 +763,7 @@ export type LawCited = "law_cited";
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const changeWithReason: Op<
-  { readonly action: string; readonly seen: string; readonly change: ReasonedChange; readonly reason: Wording },
+  { readonly action: string; readonly seen: string; readonly change: ReasonedChange; readonly reason: Reason },
   { readonly action: ActionHeld },
   | ActRefused
   | ActionMoved
@@ -794,7 +796,7 @@ export type MoveAsked =
 // canon:59z3wa — An action's states
 // canon:6yerxn — A member takes every act that commits the team
 export const moveAction: Op<
-  { readonly action: string; readonly seen: string; readonly move: MoveAsked; readonly reason: Wording },
+  { readonly action: string; readonly seen: string; readonly move: MoveAsked; readonly reason: Reason },
   { readonly action: ActionHeld },
   ActRefused | ActionMoved | MoveIllegal,
   "authored"
@@ -970,7 +972,7 @@ export const recordReceipt: Op<
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
 export const takeBackEntry: Op<
-  { readonly entry: string; readonly reason: Wording },
+  { readonly entry: string; readonly reason: Reason },
   { readonly entry: EntryShown },
   ActRefused | EntryUnknown,
   "authored"
@@ -1032,7 +1034,7 @@ export const linkArisen: Op<
  *  `slice/litigation-holds`. Rung: reversible. */
 // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
 // canon:j4zh0b — A response that may itself be an infraction becomes a new suspected matter, linked both ways
-// canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+// canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 export const askFromAction: Op<
   {
@@ -1074,7 +1076,7 @@ export const recordPromise: Op<
 
 /** Takes a promise and why it no longer binds, and ends it. Rung: reasoned. */
 export const endPromise: Op<
-  { readonly promise: string; readonly why: Wording },
+  { readonly promise: string; readonly why: Reason },
   { readonly promise: PromiseShown },
   ActRefused | PromiseUnknown,
   "authored"
@@ -1172,7 +1174,7 @@ export const changeIn: (
     readonly action: string;
     readonly seen: string;
     readonly change: ChangeIn;
-    readonly reason: Wording | null;
+    readonly reason: Reason | null;
   },
 ) => Outcome<
   ActionHeld,

@@ -74,7 +74,9 @@ const acting = (w: World, ctx: CallContext) => ({
       keepsOn,
     ) as ReturnType<typeof limitDocuments> & { readonly items?: readonly string[] },
   open: (...documents: readonly Id<string>[]) =>
-    value(w.act(ctx, (tx) => (openDocuments(w.hold, tx, ctx, documents, "They agreed."), done))),
+    value(w.act(ctx, (tx) => (openDocuments(w.hold, tx, ctx, documents, "They agreed.", null), done))),
+  share: (projects: readonly Id<string>[], ...documents: readonly Id<string>[]) =>
+    value(w.act(ctx, (tx) => (openDocuments(w.hold, tx, ctx, documents, "It bears on theirs.", projects), done))),
   pass: (to: Actor, ...documents: readonly Id<string>[]) =>
     value(w.act(ctx, (tx) => (passDocuments(w.hold, tx, ctx, documents, to, "I am leaving."), done))),
   edge: (document: Id<string>, to: Id<string>, stands: boolean, words: string | null) =>
@@ -120,12 +122,24 @@ export const Cases = casesObject({
     assert.deepEqual([holdingOf(w.hold, document).limitedTo, seen(await w.as("dee"))], [[TIPS], null]);
     assert.deepEqual(focus(), [TIPS]);
     assert.deepEqual(fed().map(lastOf), [document, document]);
+    value(w.act(ann, (tx) => recordSourceStatus(w.capturing, tx, ann, other.document, "unchanged")));
+    did.share([DUES], document);
+    assert.deepEqual(
+      [holdingOf(w.hold, document).limitedTo, focus()],
+      [
+        [TIPS, DUES],
+        [TIPS, DUES],
+      ],
+    );
+    assert.equal(holdingOf(w.hold, document).holder, "ann", "who holds it stays");
+    assert.deepEqual(fed().map(lastOf), [document, document]);
+    assert.throws(() => did.share([], document), TypeError);
     did.pass(actor("bo"), document);
     assert.equal(holdingOf(w.hold, document).holder, "bo");
     value(w.act(ann, (tx) => recordSourceStatus(w.capturing, tx, ann, other.document, "unchanged")));
     acting(w, bo).open(document);
     assert.deepEqual([holdingOf(w.hold, document).limitedTo, seen(await w.as("dee"))?.document], [null, document]);
-    assert.deepEqual(focus(), [TIPS]);
+    assert.deepEqual(focus(), [TIPS, DUES]);
     assert.deepEqual(fed().map(lastOf), [document, document]);
 
     // Its source and its letter.

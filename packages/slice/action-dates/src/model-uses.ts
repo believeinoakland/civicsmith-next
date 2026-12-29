@@ -14,6 +14,7 @@ const DRAFTED = or(
   }),
 );
 const words = (what: string) => record(what, { words: said("The words."), drafted: DRAFTED });
+const why = record("Why.", { words: said("The words."), drafted: { type: "null" } });
 const DATE = record("A day.", {
   value: said("The day, YYYY-MM-DD."),
   precision: word("How exact it is.", ["day"]),
@@ -46,7 +47,7 @@ export const ACTION_ASKED = record("What the action would state.", {
         of: said("The organization's id."),
       }),
       record("An audience.", { is: word("An audience.", ["audience"]), described: words("Who they are.") }),
-      record("Nobody yet.", { is: word("Undetermined.", ["undetermined"]), why: words("Why.") }),
+      record("Nobody yet.", { is: word("Undetermined.", ["undetermined"]), why }),
     ]),
     rests: list("What it rests on or advances.", one("One thing.", RESTS)),
     states: list(
@@ -72,7 +73,7 @@ export const ACTION_ASKED = record("What the action would state.", {
             when: words("When."),
           }),
         ]),
-        reason: words("Why."),
+        reason: why,
       }),
     ),
     replyOwed: or(flag("Whether whoever it speaks to owes a reply, or null where nobody says.")),

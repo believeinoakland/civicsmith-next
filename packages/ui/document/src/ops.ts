@@ -11,6 +11,7 @@ import type * as sources from "@civicsmith/intake-sources";
 import type * as text from "@civicsmith/intake-text";
 import type * as withholding from "@civicsmith/intake-withholding";
 import type * as authority from "@civicsmith/kernel-authority";
+import type * as members from "@civicsmith/kernel-members";
 import type * as provenance from "@civicsmith/kernel-provenance";
 import type * as aiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as aiUse from "@civicsmith/slice-ai-use";
@@ -23,6 +24,7 @@ import type * as inquiry from "@civicsmith/slice-inquiry";
 import type * as operations from "@civicsmith/slice-operations";
 import type * as questionReading from "@civicsmith/slice-question-reading";
 import type * as renditions from "@civicsmith/slice-renditions";
+import type * as watches from "@civicsmith/slice-watches";
 import type * as datasets from "@civicsmith/substrate-datasets";
 import type * as entities from "@civicsmith/substrate-entities";
 import type * as money from "@civicsmith/substrate-money";
@@ -66,18 +68,22 @@ type Owned = Pick<
     typeof withholding,
     | "approveRedaction"
     | "expungeDocument"
+    | "handOver"
+    | "limitedDocuments"
     | "limitToProjects"
     | "openToTeam"
     | "passOverCandidates"
     | "redactDocument"
     | "redactionsOf"
+    | "shareWithProjects"
   > &
   Pick<typeof gathering, "fileOnItsOwn" | "partsOf"> &
   Pick<typeof capture, "observationsOf"> &
   Pick<typeof attestations, "archiveSaving" | "requestArchiveSave" | "requestTimestamp"> &
   Pick<typeof sources, "markPaidResult" | "recordGiver" | "shownGenuineStated" | "sourcesOf"> &
   Pick<typeof sourceParts, "sourcePartStanding"> &
-  Pick<typeof authority, "projectStanding"> &
+  Pick<typeof authority, "directory" | "ownProjects" | "projectStanding"> &
+  Pick<typeof members, "membersByHandle"> &
   Pick<typeof provenance, "determineAuthority"> &
   Pick<typeof aiCatalog, "aiCatalog"> &
   Pick<typeof aiUse, "myAi"> &
@@ -119,6 +125,7 @@ type Owned = Pick<
   Pick<typeof inquiry, "personsNamed"> &
   Pick<typeof questionReading, "questions" | "readQuestion" | "restingOn"> &
   Pick<typeof operations, "checkNow" | "watchDocument" | "watches"> &
+  Pick<typeof watches, "limitedBearings"> &
   Pick<typeof datasets, "tablesRemoved"> &
   Pick<
     typeof entities,
@@ -169,6 +176,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   declareOrigin: opRef("declare_origin"),
   declineReading: opRef("decline_reading"),
   determineAuthority: opRef("determine_authority"),
+  directory: opRef("directory"),
   dismissLead: opRef("dismiss_lead"),
   documentsNaming: opRef("find_documents_naming"),
   exploreRespect: opRef("explore_respect"),
@@ -177,11 +185,14 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   fileOnItsOwn: opRef("file_on_its_own"),
   flagCandidate: opRef("flag_candidate"),
   giveReasonBroughtIn: opRef("give_reason_brought_in"),
+  handOver: opRef("hand_over_material"),
   heldAt: opRef("held_at"),
   heldDocument: opRef("held_document"),
   interpretPart: opRef("interpret_part"),
   keepCited: opRef("keep_cited"),
   labelsOf: opRef("labels_of"),
+  limitedBearings: opRef("limited_bearings"),
+  limitedDocuments: opRef("limited_documents"),
   limitToProjects: opRef("limit_to_projects"),
   linksOf: opRef("links_of"),
   linkVerdicts: opRef("link_verdicts"),
@@ -190,12 +201,14 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   markPhoto: opRef("mark_photo"),
   marksOn: opRef("marks_on"),
   matchesRecorded: opRef("matches_recorded"),
+  membersByHandle: opRef("members_by_handle"),
   myAi: opRef("my_ai"),
   newerCopiesNoticed: opRef("newer_copies_noticed"),
   newerCopiesOf: opRef("newer_copies_of"),
   observationsOf: opRef("observations_of"),
   openReadingProposals: opRef("open_reading_proposals"),
   openToTeam: opRef("open_to_team"),
+  ownProjects: opRef("own_projects"),
   pagesOf: opRef("pages_of"),
   partsOf: opRef("parts_of"),
   passOverCandidates: opRef("pass_over_candidates"),
@@ -233,6 +246,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   sayOneIsWrong: opRef("say_one_is_wrong"),
   search: opRef("search"),
   setAsideRecommendation: opRef("set_aside_recommendation"),
+  shareWithProjects: opRef("share_with_projects"),
   shownGenuineStated: opRef("shown_genuine_stated"),
   sourcePartStanding: opRef("source_part_standing"),
   sourcesOf: opRef("sources_of"),

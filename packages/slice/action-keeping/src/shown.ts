@@ -50,7 +50,7 @@ function basisShown(eyes: Eyes, { on, as }: C.BasisKept): C.BasisShown | null {
 
 /** One of Civicsmith's statements that an action carries, as the call may see it: left out whole where its determination or
  *  its norm is withheld, and with neither the outcome nor how it stands where that norm's answers are. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 function statementShown(eyes: Eyes, one: C.StatementKept): C.StatementShown | null {
   const { determination, norm, portion } = one;
   const judged = eyes.determination(determination);

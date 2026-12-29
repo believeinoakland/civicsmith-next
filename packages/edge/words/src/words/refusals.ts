@@ -490,6 +490,7 @@ export const REFUSALS = {
     "Capture the copy at its public address first, then link the two.",
   ],
   not_the_capturer: ["You did not capture this document.", "Ask the member who did."],
+  shared_already: ["Members of these projects can see it already.", "Pick another project, or leave it as it is."],
   not_the_receiver: [
     "You are not the member who holds this in confidence.",
     "Ask the member who brought it in, or who has it now.",
@@ -3929,7 +3930,7 @@ export const REFUSALS = {
   until_malformed: ["That is not a day, or not a time.", "Choose a day from the calendar."],
   until_passed: ["That day has begun already, or that time has passed.", "Choose a later day."],
   cannot_hold: [
-    "That member can't be given this document: it is you, or they are not active, or have joined none of the projects that it, or something that goes with it, is limited to.",
+    "That member can't be given this document: it is you, or they are not active, or have joined no project that you can see into and that it, or something that goes with it, is limited to.",
     "Choose another member. What is limited to another project is handed on first, by itself.",
   ],
   no_ocr_worker: [
@@ -4402,6 +4403,11 @@ export const OWNERS_REFUSALS = {
     not_asked: ["You are not being asked about that any more.", "There is nothing more to do."],
   },
   withholding: {
+    not_limited: ["The whole team can already see this document.", "There is nothing more to do."],
+    not_the_receiver: [
+      "You are not the member who holds this in confidence, or another member holds a file in it.",
+      "Ask the member who brought it in, or who has it now.",
+    ],
     words_malformed: [
       "The text is empty, longer than fits here, has more than one line where one line is kept, or is a reason that begins with a web address.",
       "Write something, shorten it, put it on a single line, or say why before you give the address.",

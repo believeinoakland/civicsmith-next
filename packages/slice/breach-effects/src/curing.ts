@@ -26,7 +26,7 @@ import {
 import { idOf, runIn, type State } from "./state.ts";
 import { CURE } from "./tables.ts";
 import { canBeRead, isDatedAfter, madeOn, orderSeen, ownBy } from "./undoing.ts";
-import { accept, because, either, orNull, parser, piece, refuse, shape, text, wording } from "./values.ts";
+import { accept, because, either, orNull, parser, piece, reasonGiven, refuse, shape, text } from "./values.ts";
 import { type Slot, type Text, textOf } from "./words.ts";
 
 type Judged<T, K extends string> = Outcome<T, K, OffendingItems>;
@@ -37,9 +37,9 @@ export const PARSE = {
     norm: text,
     portion: orNull(text),
     cure: either(shape({ by: text }), shape({ undone: piece })),
-    why: orNull(wording),
+    why: orNull(reasonGiven),
   }),
-  end: parser<ArgsOf<typeof C.endCure>>({ cure: text, why: wording }),
+  end: parser<ArgsOf<typeof C.endCure>>({ cure: text, why: reasonGiven }),
 };
 export const linkCure: typeof C.linkCure = act("link_cure", PARSE.link, "reversible");
 export const endCure: typeof C.endCure = act("end_cure", PARSE.end, "reasoned");

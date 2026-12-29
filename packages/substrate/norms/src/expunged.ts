@@ -30,6 +30,7 @@ import type * as C from "../contract.ts";
 import { PACKAGE_NAME, PRODUCED_BY } from "./declare.ts";
 import { type FactKind, namedBy, TABLE_OF } from "./facts.ts";
 import { tell } from "./feed.ts";
+import { materialConsumer } from "./follow-material.ts";
 import { marksConsumer } from "./marks.ts";
 import { factIndex } from "./norms.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -389,8 +390,10 @@ export function normsFollowExpunged(
   scheduler: SchedulerHold,
 ): Outcome<true, C.RegistrationRefused, { readonly kernelCode?: string }> {
   const state = NormsState.of(norms);
-  const marking = registerConsumer(scheduler, marksConsumer(state));
-  if (!marking.ok) return refuse("registration_refused", { kernelCode: marking.code });
+  for (const consumer of [marksConsumer(state), materialConsumer(state)]) {
+    const marking = registerConsumer(scheduler, consumer);
+    if (!marking.ok) return refuse("registration_refused", { kernelCode: marking.code });
+  }
   const registered = registerConsumer(
     scheduler,
     whenExpunged({
