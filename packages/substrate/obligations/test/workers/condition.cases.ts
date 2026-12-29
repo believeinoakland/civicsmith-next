@@ -262,7 +262,8 @@ export const Cases = casesObject({
         start: { stated: true, date: day("2020-01-01"), cites },
         end: { stated: true, date: day("2026-05-31"), cites },
       };
-      const law = await norm(w, { period });
+      // Of a citation of its own, or it would be a version of the other law here, which has no end.
+      const law = await norm(w, { period, citation: "P.E.B.L. § 13" });
       const { id, awards } = await overFifty(w, { source: { kind: "norm", norm: law.id, path: null } });
       await awards("2026-02-05");
       await awards("2026-02-06");

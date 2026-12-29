@@ -35,7 +35,7 @@ From which a port builds it (harvest map §6 item [954](../../../../harvest/ruli
 ## Units, in order
 
 1. **What was said and decided:** `substrate/office-acts`, `edge/words`, `app/plane`.
-2. **Which acts a provision covers:** `substrate/obligation-forms`, `substrate/obligations`, `edge/words`, and `ui/subjects` where a duty is stated.
+2. **Which acts a provision covers:** `substrate/obligation-forms`, `substrate/obligations`, `edge/words`, and `ui/subjects` where a duty is stated. **Built** but for the screen: [`b13-condition.md`](b13-condition.md).
 3. **The tables:** `substrate/datasets`, `edge/words`, `app/plane`. Closes `n33c4cax9`.
 4. **The measures:** `substrate/like-cases`, `edge/words`, `app/plane`.
 5. **The screens:** `ui/subjects`, `ui/interface`, `edge/words`.
