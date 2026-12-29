@@ -32,3 +32,12 @@ Tue Dec 29 21:25:01 UTC 2026
 - 1264 act-named IN (c3c964f53). Y = 1266, then our 1221. After the reader of sm-b14-reads: writer af22293689ca5fef2 adds determinationsOfActs
 - 12mkqr = the list's screen (ui/projects); legs both sides told whole (asked.md, for 2a)
 - 1239 = owners decide on each untaken suggestion before signing: 2a's read for case-checks gives the open ones too (asked.md). Next free by Arch: ask
+- sm-b14-reads READ sound f4c230951; writer af22293689ca5fef2 reads that commit and builds determinationsOfActs; then it needs a short read of that commit
+- unit 4 BUILT d1b035023 (item 1231), blind reader going (it also fills ITEM in owed/b14-measures.md)
+- 8a READ sound 303233a75 (act-named in); 5bb941c25 read by me next. Plan: JOIN tables + parts (+ reads, + measures if ready) into one PR after 1266, since time/obligations are low: branch claude/sm-b14-joint
+- JOINT branch claude/sm-b14-joint = tables + parts + main; pr.md by join14.py; opens when Y (1266) is in. Asked Port: 8b now? ui/subjects for unit 5? unit 5 paper being drawn (p19/b14-screens)
+- Port #33, 22:11 UTC: BUILD 8b NOW on one branch: norm-answers, determinations, success-records, ui/matter free; case-checks LAST, on main with material-trait + photos in. Port #34 has the slices' part read before it merges. ui/subjects is OURS (unit 5). NEXT free slot: 8b on claude/sm-b14-binds, from sm-b14-joint + sm-b14-reads
+- reads 7ea6f0074 read by me sound, JOINED into sm-b14-joint (3 parts, 8 ids). 8b builder on claude/sm-b14-binds (from joint), p19/b14-binds; item number to ask (1240?)
+- aside part 1: 9 of 11 packages built untested; second builder going (merges joint in, finishes, reads the nine). After it: a reader for its commits
+- 8b = item 1240 (for ITEM in p19/b14-binds/pr.md); next free 1241; Arch fine with the joint PR after 1266
+- unit 4 READ sound 632709b25 (read by me), JOINED: joint = 1221+1230+1231+1238. 2a (signing reads + notice at the reason) building on claude/sm-b14-signing (from sm-b14-aside), p19/b14-signing

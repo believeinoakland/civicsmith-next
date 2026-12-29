@@ -20,6 +20,8 @@ On claude/sm-b13-papers. No test was run; type-checked with the diff applied to 
 - `other_body` for some acts and a list for others: those without one are `not_told`.
 - One member's table that others may not see turns the count into `withheld` for them; `countBy` with no columns mends it. Say so on the page.
 - g8fs3a says "by the office itself": an event that names the office only as the one it was done to sets the duty running too, and is counted; `useSays` says "names this office". Left so.
+- Of the reads as built (claude/sm-b14-reads): an act that only a member's testimony says is canceled gives `off: false` in `actsHere`, since a member's own account is no paper; so read `event.status` too. But where the status is attested by a paper, go by `off` alone: `event.status` comes from the whole record, and a paper limited to another project would move the count. `documentsCount` says yes of a list of no documents: a fact that rests on none has to be asked of otherwise.
+- `determinationsOfActs` answers `standing: null` for one that rests on a finding not yet known to be published.
 ## For 10b
 `row` is the place in the frozen table; the case writes its own table with these rows alone. A table's kept words (`membersOnly`) and what its cells rest on are for 10b to ask.
 **Port #33 to agree:** `determinationsOfActs` (slice/determinations), `actsHere` and `documentsCount` (slice/norm-answers), which take the place of `eventsCount`: some 40 lines, no caller changes. **For Arch:** `9fvt29` stands; to `g8fs3a` might be added that a period holds no act of a day on which the portion didn't stand, unless determined.

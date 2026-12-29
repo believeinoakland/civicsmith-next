@@ -1,3 +1,2 @@
-- `determinationsOfActs` of slice/determinations is not built: claude/br-act-named (1602a0a83) was not on main when all else was done (main at 8ece75bdb), and it changes the same contract.ts. To build it in src/for-above.ts, by the contract in policy-use.diff: match by `eventNow`, `officeNow` and `normKey` of src/spelling.ts; leave out where `supersededBy` is not null; `standing` null where `isPending`, else as determinationsOnFindings; order by `n`. One case: another project's determination of the same act is not given.
 - n05fth6ej (edge/words) is not in ids.txt: its other half, the two stale titles of vkn739 and the words on what is covered, is changed on claude/br-public. The sentence `screen.registers.never-contacts` is mended here.
-- Item number for the registers ruling: ITEM in pr.md.
+- Nothing else is left.
