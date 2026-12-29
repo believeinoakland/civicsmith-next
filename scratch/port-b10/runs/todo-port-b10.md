@@ -29,3 +29,5 @@
 - reader B: SOUND, f872a5ac6 to be read by me; A still at it
 - f872a5ac6 READ by me, sound. After reader A: pnpm check of changed packages, land 1160 with 20 notices of pr.md
 - 7a all commits READ by me; 1160 LANDS (land-1160.log). 7b builder to merge sharing in
+- 7b built a540ec539, PR opened; reader STARTED -> p19/b10-offers/read.md. Handover worker STARTED (sm-b10-paper)
+- handover written dc80f7b58 (sm-b10-paper), corrected and landed last
