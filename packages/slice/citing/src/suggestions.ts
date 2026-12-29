@@ -11,6 +11,7 @@ import {
   type Proposed,
   type SettingAside,
   type Uptake,
+  type WorkProposalId,
 } from "@civicsmith/kernel-work";
 import {
   armQuestions,
@@ -31,6 +32,7 @@ import {
 } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { markCarried, saidJudged, versionMade, versionNow, versionRefused } from "./accounts.ts";
+import { documentsGone, documentsIn } from "./against.ts";
 import { carry, type Placed } from "./carry.ts";
 import { type ArgsOf, LEGS_MAX, VERSION_WORK, VERSIONS_MAX } from "./declare.ts";
 import { isRegrouped } from "./forms.ts";
@@ -39,7 +41,6 @@ import { actRefused, course, isEarlier, owe, type State } from "./state.ts";
 import { SUGGESTION } from "./states.ts";
 import {
   authorOf,
-  dropSuggested,
   isFewerSee,
   keepSuggested,
   lineOf,
@@ -48,6 +49,7 @@ import {
   setSuggestedAside,
   suggestedBy,
   suggestedFor,
+  takeSuggested,
 } from "./suggested.ts";
 import { accept, atPlace, must, refuse, refuseOver } from "./values.ts";
 import { isShortOf } from "./versions.ts";
@@ -177,15 +179,23 @@ export async function suggestRun(
   });
 }
 
-export async function openRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.openSuggestedVersions>) {
+export async function openRun(
+  state: State,
+  ctx: CallContext,
+  { aside: isAside = false, about = null, ...asked }: ArgsOf<typeof C.openSuggestedVersions>,
+) {
+  const args = { ...asked, aside: isAside, about };
   if (args.question !== null) {
     const question = heldQuestion(state.given.held, ctx, args.question);
     if (!question.ok) return question;
   }
   const open = [];
   for (const one of openAfter(state, ctx, args)) {
-    const { proposal: id, request, sent: proposal, by, machine, at } = one;
-    open.push({ id, request, proposal, by, machine, at });
+    const { proposal: id, request, sent: proposal, by, machine, at, aside, taken } = one;
+    // Once a document that one set aside names is expunged, nobody can take it up, nor is it told.
+    if (aside !== null && documentsGone(state, documentsIn(one.legs)).size > 0) continue;
+    const decided = { ...(aside !== null && { aside }), ...(taken !== null && { taken }) };
+    open.push({ id, request, proposal, by, machine, at, ...decided });
     if (open.length === args.limit) break;
   }
   return accept(open);
@@ -326,7 +336,7 @@ async function takeUp(
           did: "suggestion_taken_up",
           said: { version: name, reason: why },
           also: () => {
-            dropSuggested(tx, proposal);
+            takeSuggested(tx, proposal as WorkProposalId, ctx.caller, at);
             for (const leg of legs) owe(tx, before.id, leg.target, at);
           },
           more: name,

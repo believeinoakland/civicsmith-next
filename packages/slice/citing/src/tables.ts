@@ -8,6 +8,7 @@ const table = (
   name: string,
   create: (table: Creating) => readonly Statement[],
   more: Partial<Parameters<typeof declareTable>[0]> = {},
+  since: ((table: Creating) => readonly Statement[]) | null = null,
 ): TableDeclaration =>
   must(
     declareTable({
@@ -17,7 +18,7 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: "question",
-      migrations: [{ step: 1, statements: create }],
+      migrations: [{ step: 1, statements: create }, ...(since === null ? [] : [{ step: 2, statements: since }])],
       ...more,
     }),
     `the table ${name}`,
@@ -26,7 +27,8 @@ const table = (
 /** The accounts the assistant suggested, until a member takes one up, and those set aside: the request it answers; the
  *  run, and the project that was over; `held_to` is 1 where that project alone sees it; who sent it, and whether that was
  *  the assistant; `sent`, what was proposed; and `account`, as JSON, what was made of it, its legs in the form
- *  `slice/question-keeping` holds one in. A row goes as the account is taken up, since the question then holds it. */
+ *  `slice/question-keeping` holds one in. A row goes as the account is taken up, since the question then holds it; one that
+ *  had been set aside stays, with who took it up and when, and counts for nothing but the telling of both. */
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export const SUGGESTED = table(
   "suggested",
@@ -35,6 +37,7 @@ export const SUGGESTED = table(
     sql`CREATE INDEX ${t}_by_question ON ${t} (question, n)`,
   ],
   { key: ["proposal"] },
+  (t) => [sql`ALTER TABLE ${t} ADD COLUMN taken_by TEXT`, sql`ALTER TABLE ${t} ADD COLUMN taken_at TEXT`],
 );
 /** The pairings of a leg and a newer copy of its document, or its own document read again or cleared: one for each leg,
  *  by its key, and document, whatever versions hold the leg. `state` is one of `PAIRING` (`states.ts`), `said` the

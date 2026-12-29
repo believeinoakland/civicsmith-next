@@ -201,6 +201,8 @@ export function startQuestionFamily(given: QuestionFamilyGiven): QuestionFamily 
     startCiting({
       ...rest,
       ...holds(CITING.of),
+      // A world has no assistant, so nothing was found.
+      finds: () => [],
       work: workOf(CITING.of, CITING.kinds),
       items: itemsOf(CITING.of, CITING.items),
       held,

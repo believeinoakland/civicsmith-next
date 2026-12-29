@@ -168,6 +168,7 @@ import {
   CITING_ITEMS,
   CITING_PACKAGE,
   citingRebuild,
+  type FindAgainst,
   startCiting,
   VERSION_WORK,
 } from "../../contract.ts";
@@ -400,6 +401,8 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
   // The registries the documents' package leans on: entities, ties and time, over the dimensions they declare.
   const aboveRecord = value(bindRecordPackage(record, scopes.meaning, ABOVE, []));
   const jurisdiction = () => jurisdictionNow;
+  /** What exploring found, as the package above would tell it. */
+  const found: FindAgainst[] = [];
   const sees = (ctx: CallContext, document: string) => heldAndVisible(aboveRecord, ctx, document as Id<string>).ok;
   const entities = value(
     startEntities(
@@ -952,6 +955,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
       clock,
       randomness,
       whole: wholeNow,
+      finds: (ctx, questions) => found.filter((one) => questions.includes(one.question) && sees(ctx, one.found)),
     }),
   );
 
@@ -1153,6 +1157,7 @@ export async function world(state: DurableObjectState, env: CasesEnv) {
     held,
     reading,
     citing,
+    found,
     contents,
     bias,
     as,
