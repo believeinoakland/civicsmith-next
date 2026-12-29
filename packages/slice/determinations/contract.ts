@@ -1407,7 +1407,7 @@ export const registerBreachEffects: (
 ) => Outcome<true, EffectsRegistered> = beneath.registerBreachEffects;
 
 /** One determination of a line. Of each norm: how it reads now for the project, whatever the determination stands, and
- *  the `part` of it that this speaks of, `null` for all of it; each part on which it reads as broken, or did when that part was last read; and how it
+ *  the `part` of it that this speaks of, `null` for all of it; each part on which it reads as broken, or did and was not shown followed since; and how it
  *  read when it was noted last, by which a change is told that its history doesn't have yet, with what its outcome and its
  *  earlier ones rest on (`NormHeld`). */
 export type DeterminationInLine = Pick<DeterminationListed, "determination" | "project"> & {
