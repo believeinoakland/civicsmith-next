@@ -640,7 +640,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         .map(({ determination }) => determination),
     );
     for (const { material } of reading.documentsOf(
-      (one, place) => outcomes.has(place) || ownFindings(one).some((key) => keys.has(key)),
+      (one, place) => outcomes.has(place) || ownFindings(doc, one).some((key) => keys.has(key)),
     )) {
       const named = lists.materials.get(material);
       if (named !== undefined) materials.add(named);
@@ -1006,7 +1006,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
     const ofRules = reading
       .documentsOf(
-        (one) => !ownFindings(one).some((key) => [...reached].some((finding) => finding.key === key)),
+        (one) => !ownFindings(doc, one).some((key) => [...reached].some((finding) => finding.key === key)),
         ({ words, heldIn }) => new Set(blank(words ?? "") ? [] : heldIn.map(({ document }) => document)),
       )
       .filter(({ material }) => paid.has(material));
@@ -1100,7 +1100,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     const relied = new Set([
       ...eachOnce(reliedOn).flatMap(({ leg }) => materialsOf(lists, leg)),
       ...reading
-        .documentsOf((one) => ownFindings(one).some((key) => keys.has(key)))
+        .documentsOf((one) => ownFindings(doc, one).some((key) => keys.has(key)))
         .map(({ material }) => lists.materials.get(material)),
     ]);
     return doc.materials

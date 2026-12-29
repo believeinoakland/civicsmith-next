@@ -151,7 +151,8 @@ export type DocumentCheck =
   | "chain_incomplete"
   /** A finding of the chain, a document or observation, or a calculation is in the document and nothing that a finding
    *  of the case is or comes to rest on reaches it. Being an item's source in the timeline is no reason by itself.
-   *  A document is reached too by a determination that rests on a finding of the case, or that an outcome names: one laid
+   *  A document is reached too by a determination that rests on a finding of the case, in its words here or in those that an
+   *  earlier edition gave the same question, or that an outcome names: one laid
    *  before a question, left out as being about another act, giving a day, or holding the rule's words. */
   // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
   // canon:md8pv8 — Nothing crosses to the public outside a signed case

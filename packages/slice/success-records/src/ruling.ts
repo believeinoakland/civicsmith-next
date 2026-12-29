@@ -186,7 +186,9 @@ export function asking(state: State, held: DeterminationHeld, norm: NormShown, c
     asked.add(document);
     return can.mayGo(document, of);
   };
-  const stated = statementOf(determinations, whole(), held.determination, norm, goes);
+  // Of an act that its papers date by a month or a year alone the case says what they show: nothing that turns on the day
+  // is known, and it isn't said that something can't be published.
+  const stated = statementOf(determinations, whole(), held.determination, norm, goes, "undated");
   return { of, norm, asked, goes, statement: stated.ok ? stated.value : null };
 }
 /** What is stated by a working: the outcome, with what is missing of it, why the rule asked nothing, the judgments that it

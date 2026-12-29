@@ -27,7 +27,6 @@ import {
 } from "@civicsmith/slice-determinations";
 import { type QuestionPosition, questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import { type ProjectPosition, projectChangedAfter } from "@civicsmith/slice-project-stances";
-import { eventOf } from "@civicsmith/substrate-time";
 import { thingOf } from "./eyes.ts";
 import { type Carried, carriedHeld, evidenceOf, outcomeShownBy, waitingFor } from "./outcomes.ts";
 import { restsNow, showsOtherwise } from "./own-acts.ts";
@@ -121,19 +120,16 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
   const actOf = ({ event, office }: { readonly event: string; readonly office: string }) =>
     JSON.stringify([event, office]);
   const acts = new Set(all.flatMap((one) => (chosen.has(one.determination) ? [actOf(one)] : [])));
-  // Of one that only an outcome brings in, or whose place another took, the event is asked, as it is read today.
-  const events = new Set(
-    [...chosen].flatMap((id) => {
-      if (all.some((one) => one.determination === id)) return [];
-      const its = determinationLine(determinations, id as Id<string>).find((one) => one.determination === id);
-      const read = its === undefined ? null : eventOf(state.given.time, state.given.whole(), its.event);
-      return read?.ok ? [read.value.id] : [];
-    }),
-  );
+  // One that only an outcome brings in, or whose place another took, is asked for its act by itself.
+  for (const id of chosen) {
+    if (all.some((one) => one.determination === id)) continue;
+    const its = determinationLine(determinations, id as Id<string>).find((one) => one.determination === id);
+    if (its !== undefined) acts.add(actOf(its));
+  }
   for (const one of all) {
     const { determination, standing, mark } = one;
     if (standing === null) continue;
-    if (!(chosen.has(determination) || acts.has(actOf(one)) || events.has(one.event))) continue;
+    if (!chosen.has(determination) && !acts.has(actOf(one))) continue;
     told.add(determination);
     // Of one that isn't live a case is given its id and no more, so what else it reads counts for nothing.
     stands.push([determination, standing.is, standing.is === "live" ? mark : null]);

@@ -223,7 +223,8 @@ function workedNow(state: State, within: CallContext | null, pair: Pair, trial: 
   const rows = trial(rowsOf(state, pair));
   const list = listOf(state, within, pair);
   if ("none" in list) return { pair, none: list.none, rows };
-  const act = actHeld(state, within, pair, list.zone);
+  const dated = actHeld(state, within, pair, list.zone);
+  const act: ActHeld = state.isUndated ? { ...dated, days: null, shownBy: [] } : dated;
   const tied = tiedTo(state, pair, list, act);
   const { questions } = list.list;
   // What is left is worked out first as though nothing held it, since that is what is compared with what was noted.

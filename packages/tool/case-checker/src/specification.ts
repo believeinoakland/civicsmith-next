@@ -359,7 +359,7 @@ These are judged from the case document alone. The sentence checks read English.
 | \`finding_below_bar\` | a relied-on finding does not reach the bar on an axis the bar sets |
 | \`strength_differs\` | a finding's stated strength is not what its facts give |
 | \`chain_incomplete\` | a finding of the case, a finding or a calculation that a leg rests on is not there, or a question has two findings |
-| \`evidence_unreached\` | a finding, a document or a calculation is there that no finding of the case comes to rest on, nor a determination that rests on one, by what its rules name, or that an outcome names |
+| \`evidence_unreached\` | a finding, a document or a calculation is there that no finding of the case comes to rest on, nor a determination that rests on one, or on what an earlier edition of the case found on the question of one, by what its rules name, or that an outcome names |
 | \`grounds_malformed\` | a leg names a set of reasons not declared, or cuts against the claim while in one; or a set is declared twice or holds no supporting leg |
 | \`finding_text_differs\` | a finding's stated digest is not that of its text |
 | \`hunch_uncleared\` | a leg is a hunch |

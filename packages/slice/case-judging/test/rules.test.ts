@@ -77,6 +77,21 @@ test("a case that states a rule truly has no fault, as often as it is asked", ()
   assert.deepEqual(checkCaseDocument(doc), []);
 });
 
+// canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+test("a rule set beside an act on an earlier edition's finding brings its papers where this edition answers the question", () => {
+  const doc = ruled();
+  const [first] = doc.chain;
+  assert.ok(first);
+  const published = { manifest: digest("m"), address: "https://team.example/1", strength: doc.findings[0]?.strength };
+  const on = (finding: string) => {
+    const rests = [{ from: "published", case: doc.case, edition: 1, finding, claim: "As it was", published }];
+    return checkCaseDocument({ ...ruled([STATED], { rests } as never), edition: 2 }).map(({ check }) => check);
+  };
+  const unreached = (checks: readonly string[]) => checks.filter((one) => /unreached|self_attested/.test(one));
+  assert.deepEqual(unreached(on(first.inquiry)), []);
+  assert.ok(unreached(on("INQ-2026-another")).includes("evidence_unreached"));
+});
+
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
 test("whatever is stated otherwise than from its answers is found", () => {
   const [first, ...rest] = told.answers;

@@ -944,7 +944,9 @@ export type NoNormStatement = "not_stated" | "withheld" | "not_publishable";
  *    and whether one that makes no difference is shown two ways, may differ: what is kept back and changes no outcome
  *    silences none;
  *  - the act's first and last day, as those documents give them, stand in the words that do, as `daysIn` finds them: a
- *    month alone is read within the team, and no reader finds its days;
+ *    month alone is read within the team, and no reader finds its days. With `undated`, as a case asks that has to say
+ *    something true of each rule put into it, what lacks these words alone is stated all the same, as of an act whose day
+ *    no document gives (`from.by.act` is `null`): what turns on the day isn't known then, and the outcome says so;
  *  - nothing before a question is unread, and no removal holds one or the act's days;
  *  - each document left out on the member's word alone (`LeftOut.checked`) may go, and the words of its reason are
  *    there. One that was removed since holds the statement back until what would end the holding of its question is so
@@ -961,6 +963,7 @@ export const normStatement: (
   ctx: CallContext,
   of: ActAndNorm,
   mayGo: ((document: Id<string>) => boolean) | null,
+  undated?: "undated",
 ) => Outcome<{ readonly states: NormStatement; readonly mark: AnswersMark }, PairRefused | NoNormStatement> =
   statementImpl;
 

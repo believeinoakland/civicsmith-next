@@ -18,7 +18,7 @@ const sealedBy = (state: State, { norm, portion }: Pick<NormKept, "norm" | "port
   state.sealed("statement", on, normKey(norm, portion), mark);
 
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
-export const statementOf: typeof C.statementOf = (handle, ctx, id, of, mayGo) => {
+export const statementOf: typeof C.statementOf = (handle, ctx, id, of, mayGo, undated) => {
   const state = State.of(handle);
   const seen = determinationSeen(state, ctx, id);
   if (seen === null) return refuse("determination_unknown");
@@ -27,7 +27,7 @@ export const statementOf: typeof C.statementOf = (handle, ctx, id, of, mayGo) =>
   // One that isn't among its norms, or that the call may not see, has no statement, and nothing says which.
   if (norm === undefined || !eyes.sees(norm.norm)) return refuse("no_statement", because("not_stated"));
   if (standingOf(state, kept).is !== "live") return refuse("no_statement", because("not_live"));
-  const stated = normStatement(state.given.answers, ctx, pairOf(kept, norm), mayGo);
+  const stated = normStatement(state.given.answers, ctx, pairOf(kept, norm), mayGo, undated);
   if (!stated.ok) {
     const why = ["withheld", "not_publishable"].find((one) => one === stated.code) ?? "not_stated";
     return refuse("no_statement", because(why));

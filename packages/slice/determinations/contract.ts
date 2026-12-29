@@ -1239,6 +1239,7 @@ export const statementOf: (
   determination: unknown,
   of: { readonly norm: NormId; readonly portion: PortionPath | null },
   mayGo: ((document: Id<string>) => boolean) | null,
+  undated?: "undated",
 ) => Outcome<Statement, DeterminationUnknown | NoStatement, OffendingItems> = stating.statementOf;
 /** Takes the handle and a mark, and returns whether the statement is still what it was: `same`; `moved`, it would read
  *  otherwise now or rests on something else; or `gone`, there is none. Which documents may go where it stands isn't asked:
@@ -1408,7 +1409,7 @@ export const registerBreachEffects: (
   effects: EffectsOfBreach,
 ) => Outcome<true, EffectsRegistered> = beneath.registerBreachEffects;
 
-/** One determination of a line. Of each norm: how it reads now for the project, whatever the determination stands, and
+/** One determination of a line, with the event and the office of its act as they are read now. Of each norm: how it reads now for the project, whatever the determination stands, and
  *  the `part` of it that this speaks of, `null` for all of it; each part that it reads or ever read as broken; and how it
  *  read when it was noted last, by which a change is told that its history doesn't have yet, with what its outcome and its
  *  earlier ones rest on (`NormHeld`). */

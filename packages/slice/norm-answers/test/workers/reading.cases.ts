@@ -160,6 +160,14 @@ export const Cases = casesObject({
       const ann = await w.as("ann");
       const stated = normStatement(answersOf(w), ann, of, () => true);
       assert.equal(stated.ok ? "stated" : stated.code, "not_publishable");
+      // canon:8ghvb1 — Undetermined is a first-class answer
+      // A case, which has to say something true of the rule, says that a document which gives the day is missing.
+      const undated = (mayGo: () => boolean) => normStatement(answersOf(w), ann, of, mayGo, "undated");
+      const said = undated(() => true);
+      const from = said.ok ? said.value.states : assert.fail(said.code);
+      assert.deepEqual([from.worked.states.is, from.from.by.act, from.actShownBy], ["undetermined", null, []]);
+      const kept = undated(() => false);
+      assert.equal(kept.ok ? "stated" : kept.code, "not_publishable");
       assert.equal(normStatement(answersOf(w), ann, of, null).ok, true);
       assert.equal(normNamed(answersOf(w), ann, of).ok, true);
     },

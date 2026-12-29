@@ -169,7 +169,7 @@ function isHeldBack(state: State, all: WorkedOut, outs: readonly Out[], mayGo: (
   return parts.some(({ held, unread }) => held || unread.length > 0) || isSilent || barred.length > 0;
 }
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
-export const normStatement: typeof C.normStatement = (handle, ctx, of, mayGo) => {
+export const normStatement: typeof C.normStatement = (handle, ctx, of, mayGo, undated) => {
   const state = State.of(handle).during(ctx);
   const read = named(state, ctx, of);
   if (!read.ok) return read;
@@ -185,7 +185,12 @@ export const normStatement: typeof C.normStatement = (handle, ctx, of, mayGo) =>
   if (isHeldBack(state, all, outs, mayGo)) return refuse("not_publishable");
   const narrowed = state.narrowed(mayGo);
   const may = workingOf(narrowed, null, pair);
-  if ("none" in may || !isActShown(may) || may.worked === null || statesOf(may) !== statesOf(all))
-    return refuse("not_publishable");
-  return accept({ states: stated(narrowed, eyes, may, outs), mark });
+  if ("none" in may || may.worked === null || statesOf(may) !== statesOf(all)) return refuse("not_publishable");
+  if (isActShown(may)) return accept({ states: stated(narrowed, eyes, may, outs), mark });
+  // Everything may go, and only no reader finds the day in it: then none is given, and the evidence says so.
+  const dayless = narrowed.undated();
+  const its = undated === undefined ? may : workingOf(dayless, null, pair);
+  return undated === undefined || "none" in its || its.worked === null
+    ? refuse("not_publishable")
+    : accept({ states: stated(dayless, eyes, its, outs), mark });
 };

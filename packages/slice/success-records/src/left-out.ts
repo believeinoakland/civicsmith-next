@@ -63,7 +63,7 @@ export function leftOutIn(
       // The case lists none of its papers, and gives none of its words.
       const listed = (document: Id<string>) => can.listed(document)?.sha256 ?? sha256(document);
       const one = ruled(state, held, asking(state, held, norm, can), can, its.act, listed);
-      if (one !== null) found.push({ at, held, one, isNamed: !("none" in one.rule) });
+      if (one !== null) found.push({ at, held, one, isNamed: !("none" in one.rule) && one.reads === norm.reads });
     }
   }
   const order = ({ rule }: Ruled) => `${rule.citedAs} ${rule.portion ?? ""}`;

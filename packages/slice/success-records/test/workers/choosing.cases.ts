@@ -2,13 +2,14 @@
 // without an outcome gives one of four reasons; and what an earlier edition stated is held beside what this one does.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { type NormOutcome, statementOf } from "@civicsmith/slice-determinations";
+import { beginDetermination, determinationOf, type NormOutcome, statementOf } from "@civicsmith/slice-determinations";
+import { lay } from "@civicsmith/slice-norm-answers";
 import { askForDate, attest } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, MINE, TIPS, type World } from "@civicsmith/world";
+import { DUES, MINE, TIPS, value, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring } from "@civicsmith/world/intake-capture";
-import { paragraph } from "@civicsmith/world/slice-content";
+import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { concluded } from "@civicsmith/world/slice-inquiry";
 import { determinationsOf } from "@civicsmith/world-determinations";
 import { judged, ruleOf } from "@civicsmith/world-determinations/cases";
@@ -42,6 +43,12 @@ async function passedOver(w: World, act: string) {
   await w.done("ann", attest, { event: act, attestation: { datedFact, passage } });
   return document;
 }
+
+/** The part of its first rule that a determination speaks of. */
+const partOf = (w: World, id: string) => {
+  const [norm] = value(determinationOf(determinationsOf(w), w.whole(), id)).norms;
+  return norm === undefined || "none" in norm.shows ? null : norm.shows.part;
+};
 
 export const Cases = casesObject({
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
@@ -158,12 +165,15 @@ export const Cases = casesObject({
         return [read?.leftOut, read?.against];
       };
       const { citation } = board.rule;
-      const named = { at: 0, norm: board.rule.norm, title: citation, citedAs: citation, portion: null, part: null };
-      const whole = [{ named: [named], others: false }, [{ ...left, part: null, named: true }]];
+      // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+      const part = partOf(w, board.id);
+      assert.ok(part);
+      const named = { at: 0, norm: board.rule.norm, title: citation, citedAs: citation, portion: null, part };
+      const whole = [{ named: [named], others: false }, [{ ...left, part, named: true }]];
       assert.deepEqual([await told(), await told("bo")], [whole, whole]);
 
       const others = { named: [], others: true };
-      const behind = [others, [{ ...left, part: null, named: false }]];
+      const behind = [others, [{ ...left, part, named: false }]];
       given.covers.set(minutes, "approved");
       assert.deepEqual(await told(), behind, "to name it would tell what the copy covers");
       given.covers.clear();
@@ -239,6 +249,49 @@ export const Cases = casesObject({
       assert.deepEqual(await told(), ["words_unread", { is: "words_unread" }]);
     },
 
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+  "of an act that its papers date by a month alone a rule is undetermined in a case, and nothing is said to be held back":
+    async (state, env) => {
+      const w = world(state, env);
+      const its = await breach(w);
+      const given = caseOf(w, its.found);
+      const words = "Signed in June 2024.\n\nThe total price is £48,000.\n\nThe Supplier is a private company.";
+      const { document } = await bring(w, words);
+      const month = { value: "2024-06", precision: "edtf", zone: "America/Halifax" };
+      const act = await event(w, month);
+      const at = (para: number) => ({ document, extent: paragraph(para) });
+      const dated = { passage: at(0), kind: "meeting", value: month, method: "read" };
+      const { id: datedFact } = await w.done("ann", askForDate, dated);
+      await w.done("ann", attest, { event: act, attestation: { datedFact, passage: at(0) } });
+      const signed = await passage(w, document, 0);
+      const of = { project: TIPS, event: act, office: its.office, norm: its.norm, portion: null };
+      for (const [question, para] of [
+        ["over_limit", 1],
+        ["with_public_body", 2],
+      ] as const)
+        await w.done("ann", lay, {
+          ...{ ...of, question, drafted: null },
+          lays: {
+            lays: "passage",
+            of: { document, as: "signed_contract", marks: [signed], dated: null },
+            ...{ shows: await passage(w, document, para), day: null, votes: null },
+          },
+        });
+      const { document: law } = await ruleOf(w, "contracts", its.office);
+      const requires = await passage(w, law, 0);
+      const norms = [{ norm: its.norm, portion: null, rows: [{ requires, did: { piece: signed }, note: null }] }];
+      const { determination } = await w.done("ann", beginDetermination, {
+        ...{ project: TIPS, act: { event: act, office: its.office, shownBy: [signed] } },
+        ...{ findings: its.findings, norms, cause: null, comparison: null },
+      } as never);
+      given.chosen.rules = rulesOf(w, determination);
+      const read = await given.read();
+      assert.deepEqual([readsOf(read), read?.unstated], [[["undetermined"]], []]);
+      assert.equal(read?.determinations[0]?.act.what, "An award of 2024-06");
+      assert.deepEqual(given.faults(read as never), []);
+    },
+
   // canon:kjhgd2 — Every edition after the first states what changed in it, and why
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
   "what the last edition stated of a rule is held beside what this one does, and told to the owners where it states nothing":
@@ -281,12 +334,13 @@ export const Cases = casesObject({
       const anew = await its.determined("compliant", its.act, on, { inPlaceOf: partly });
       const [now] = rulesOf(w, anew);
       const told = { edition: last.edition, at: { determination: 0, norm: 0 }, reads: "not_followed" };
-      const otherwise = { ...now, part: null, last, read: "not_followed", reads: "followed" };
+      const part = partOf(w, its.id);
+      const otherwise = { ...now, part, last, read: "not_followed", reads: "followed" };
       assert.deepEqual(await before(), [told, [otherwise]]);
 
       // Left out, the page says nothing of it.
       given.chosen.rules = [];
-      assert.deepEqual(await before(), [null, [{ ...rule, part: null, last, read: "not_followed", reads: null }]]);
+      assert.deepEqual(await before(), [null, [{ ...rule, part, last, read: "not_followed", reads: null }]]);
     },
 
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
