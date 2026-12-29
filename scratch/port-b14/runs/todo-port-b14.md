@@ -11,3 +11,13 @@ Tue Dec 29 21:25:01 UTC 2026
 - design of 1229 started: claude/sm-b14-aside, p19/b14-setaside
 - 8a READY after mends 3801373f3: builder on claude/sm-b14-parts, p19/b14-parts; 8b sound on paper. asked Arch for 8a's item number. told Port of partOfHeld (norm-answers)
 - 8a = item 1230 (put it for ITEM in p19/b14-parts/pr.md); next free 1231
+- units 4 + 9b READ, ready (0ed186686, daf6ebca1). Builder of 4 on claude/sm-b14-measures (from sm-b13-tables), p19/b14-measures. 9b waits for 3, 8b, three reads of Port. NEXT free slot: fresh worker reads the rest of vkn739/72p2gr
+- unit 3 SOUND: a62e5a27c, ed04f3937 read by me, sound. READY; waits only for Port's word that br-act-named + br-public are in; then merge main by hand, push, open13.sh tables, bg.sh. Unit 4's number asked (1231?). Notices' rest being verified (a0bd93d65db82f9cb -> verified.md)
+- unit 4 = item 1231; next free 1232. Arch folds the two clauses (rh116q, g8fs3a)
+- Port #33 ALLOWS us the three reads of 9b: slice/norm-answers open NOW (mend there too partOfHeld: a corrected office's part_of lines, its notice on normsRead); slice/determinations only after act-named is on main. NEXT free slot: branch claude/sm-b14-reads
+- Bob answered readings 1 and 2 of 1228 (asked.md); 3-6 wait
+- 1229 DESIGN stands fb6450d27 (sm-b14-aside; owed/set-aside.md; p19/b14-setaside/design.md); blind reader going -> p19/b14-setaside/read.md; Arch+Port told. NEXT free slot: claude/sm-b14-reads
+- Port agrees to suggestedAgainst; act-named + br-public in their last runs, its word comes as each merges
+- Arch answered on 1229 (asked.md): list yes; held documents + declined watches covered; finds that cut against count at signing; money drops the reason. Passed to the reader afdf7b9f2ac0e7702, who draws it in; the additions need another's eyes
+- Bob answered 3-6 (asked.md): 4 = the case NAMES each with reason; 6 = a theme placement proposed again only when test or document changed. ALL of 1229 free. Items 1232-1237; next free 1238
+- Port asks a second read for slice/case-checks (asked.md, end); both forms go to it before building
