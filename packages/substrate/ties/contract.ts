@@ -838,10 +838,11 @@ export type Placement = {
 } & Unchecked;
 
 /** A placement that was taken out of a theme, and stands in it no more: the placement as it stood; whether it was
- *  `withdrawn`, a membership its placer took out, or `rejected`, a hunch that a member rejected or set aside; the handle
- *  of whoever did it, when, and why, `null` where a hunch was set aside with no reason given. A hunch that a member took
- *  up and placed elsewhere was not taken out, and is none. One rejected or set aside may be taken up later, by the
- *  proposal it names: it is then still told as it was, with `taken`, by whom and when, and counts as taken out no more. */
+ *  `withdrawn`, a membership its placer took out, or `rejected`, a hunch that a member rejected or set aside; the
+ *  handle of whoever did it, when, and why, `null` where a hunch was set aside with no reason given. A hunch that a
+ *  member took up and placed elsewhere was not taken out, and is none. One rejected or set aside may be taken up later,
+ *  by the proposal it names: it is then still told as it was, with `taken`, by whom and when, and counts as taken out
+ *  no more. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
@@ -916,14 +917,15 @@ export const proposeForTheme: Op<
  *  tells whether it has. */
 export type ProposalAside = "proposal_set_aside";
 
-/** No proposal of that id is held, or it was taken up; or it was set aside or rejected, where the act is to set it aside;
- *  or a membership stands at its target, or another hunch, which is taken up in its stead; or it is of something the
- *  caller may not see, or be told of. */
+/** No proposal of that id is held, or it was taken up; or it was set aside or rejected, where the act is to set it
+ *  aside; or a membership stands at its target, or another hunch, which is taken up in its stead; or it is of something
+ *  the caller may not see, or be told of. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes the acceptance of a proposed placement, set aside or rejected or not, and places its content as the member's act, the uptake kept: the hunch
- *  becomes the membership or, where the member's content names another target, ends, taken up. A membership standing at
- *  that target already is answered as it is. Rung: reversible, by `withdrawFromTheme`. */
+/** Takes the acceptance of a proposed placement, set aside or rejected or not, and places its content as the member's
+ *  act, the uptake kept: the hunch becomes the membership or, where the member's content names another target, ends,
+ *  taken up. A membership standing at that target already is answered as it is. Rung: reversible, by
+ *  `withdrawFromTheme`. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const acceptThemeProposal: Op<

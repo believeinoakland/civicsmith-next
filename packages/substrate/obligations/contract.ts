@@ -1474,8 +1474,8 @@ export type ObligationsProposal = {
   readonly why: string;
 };
 
-/** An obligations proposal as it is held: what a read of proposals says of every one, and those of the passages it cites or
- *  was read from that the record could not place when it was sent (none where it could place every one). */
+/** An obligations proposal as it is held: what a read of proposals says of every one, and those of the passages it
+ *  cites or was read from that the record could not place when it was sent (none where it could place every one). */
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 export type OpenObligationsProposal = OpenProposal<ObligationsProposal> & {
   readonly passagesUndetermined: readonly PassageUndetermined[];
@@ -1511,8 +1511,8 @@ export const proposeToObligations: Op<
 > = proposeToObligationsImpl;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
- *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed it
- *  and whether it is machine work; one that names anything the call may not see is neither listed nor counted. By
+ *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
+ *  it and whether it is machine work; one that names anything the call may not see is neither listed nor counted. By
  *  `about`, those alone of runs over projects named. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
@@ -1529,12 +1529,13 @@ export const openObligationsProposals: Op<
  *  something the caller may not see. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes the acceptance of a proposal, set aside or not (as proposed, edited, or in the member's own words), and adopts the obligation as
- *  the member's own, checked as `declareObligation` checks it and refused with its codes, `passage_unknown` where the
- *  passage named in an edit is not one the member may see, the proposal kept beside it; the uptake is judged by
- *  `kernel/work`'s `judgeUptake`. A reason that begins with a web address, why it was proposed or why something is a
- *  dependency, is taken where it stands as it was proposed, and is `text_malformed` where the member wrote it in an edit
- *  or in their own words. Adoption is never routed to the machine. Rung: reversible, by `withdrawObligation`. */
+/** Takes the acceptance of a proposal, set aside or not (as proposed, edited, or in the member's own words), and adopts
+ *  the obligation as the member's own, checked as `declareObligation` checks it and refused with its codes,
+ *  `passage_unknown` where the passage named in an edit is not one the member may see, the proposal kept beside it; the
+ *  uptake is judged by `kernel/work`'s `judgeUptake`. A reason that begins with a web address, why it was proposed or
+ *  why something is a dependency, is taken where it stands as it was proposed, and is `text_malformed` where the member
+ *  wrote it in an edit or in their own words. Adoption is never routed to the machine. Rung: reversible, by
+ *  `withdrawObligation`. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
 export const acceptObligationsProposal: Op<
@@ -1572,10 +1573,10 @@ export const acceptObligationsProposal: Op<
 > = acceptObligationsProposalImpl;
 
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
- *  nothing the proposal proposes, the proposal is no longer among those open, and it is kept apart with who set
- *  it aside, when and why, until a member takes it up. Refused, as its acceptance is, where it is not held, is already taken up or set
- *  aside, or names something the caller may not see. A reason that begins with a web address is `text_malformed`; any
- *  other that isn't taken is `arguments_malformed`. */
+ *  nothing the proposal proposes, the proposal is no longer among those open, and it is kept apart with who set it
+ *  aside, when and why, until a member takes it up. Refused, as its acceptance is, where it is not held, is already
+ *  taken up or set aside, or names something the caller may not see. A reason that begins with a web address is
+ *  `text_malformed`; any other that isn't taken is `arguments_malformed`. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const setAsideObligationsProposal: Op<

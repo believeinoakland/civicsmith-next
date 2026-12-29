@@ -7,7 +7,8 @@ import type { TextMarkReader } from "@civicsmith/substrate-ties";
 /** About how much of a text goes into one step of its digest, so that a long one is never held whole. */
 const STEP = 1 << 18;
 
-/** Of the text as it is read now, whoever may read which of it; none while it is first read, or where none of it was. */
+/** Of the text as it is read now, whoever may read which of it; none while it is first read, or where none of it was.
+ *  */
 // canon:y3drm9 — `kernel/work`: how a package asks for work that returns a proposal
 export const textMarkReader =
   (text: TextKeeping): TextMarkReader =>

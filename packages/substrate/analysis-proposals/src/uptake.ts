@@ -1,6 +1,6 @@
 // How a proposal is decided, marked in the transaction of the act that decides it: taken up, so the act and the marking
-// commit together or not at all, or set aside. One set aside may be taken up later, and
-// its row keeps both.
+// commit together or not at all, or set aside. One set aside may be taken up later, and its row keeps
+// both.
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";

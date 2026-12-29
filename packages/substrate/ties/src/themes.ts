@@ -128,8 +128,8 @@ const takenOutOf = (row: Row): TakenOut => ({
   reason: textOrNull(row.ended_reason),
 });
 
-/** A hunch that a member rejected or set aside and one took up since, as it stood, with both acts; `null` for any other.
- *  Where its content was placed elsewhere the hunch ended with that act, and else became the membership. */
+/** A hunch that a member rejected or set aside and one took up since, as it stood, with both acts; `null` for any
+ *  other. Where its content was placed elsewhere the hunch ended with that act, and else became the membership. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 function asideOf(row: Row): TakenOut | null {
   if (row.aside === null) return null;
@@ -212,8 +212,8 @@ export async function declareThemeRun(
 }
 
 /** Places the target in the theme as the member's act, in the transaction: a hunch standing there becomes membership,
- *  keeping who proposed it, and how it was taken up where the act is the acceptance of its proposal, which `taken` gives,
- *  with the hunch's row, set aside before or not; a membership standing there is answered as it is. */
+ *  keeping who proposed it, and how it was taken up where the act is the acceptance of its proposal, which `taken`
+ *  gives, with the hunch's row, set aside before or not; a membership standing there is answered as it is. */
 function placeIn(
   tx: Transaction,
   state: TiesState,
@@ -280,12 +280,12 @@ function proposalOf(value: unknown): ThemeProposal | null {
   return note === null ? null : { theme: value.theme, target, note };
 }
 
-/** Holds a proposal as a hunch at its target, apart from membership: a membership standing there is answered as it
- *  is and never demoted; a hunch standing there is answered as it is, under the proposal that made it, so one target
- *  never shows two placements; one a member set aside there is not held again while the text is the same, nor in another
- *  document of that text. The assistant's is of the project its run is over, since its note may tell of that project, and
- *  what the call may not be told of there, standing or set aside, is as if it were not; and one set aside in a project
- *  bars that project's runs alone. */
+/** Holds a proposal as a hunch at its target, apart from membership: a membership standing there is answered as it is
+ *  and never demoted; a hunch standing there is answered as it is, under the proposal that made it, so one target never
+ *  shows two placements; one a member set aside there is not held again while the text is the same, nor in another
+ *  document of that text. The assistant's is of the project its run is over, since its note may tell of that project,
+ *  and what the call may not be told of there, standing or set aside, is as if it were not; and one set aside in a
+ *  project bars that project's runs alone. */
 // canon:y3drm9 — `kernel/work`: how a package asks for work that returns a proposal
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:yw3b6b — A hidden project answers as an id that names nothing
@@ -352,8 +352,9 @@ const markOf = async (state: TiesState, ctx: CallContext, document: string): Pro
   (await state.textMark?.(ctx, document as DocumentId)) ?? null;
 
 /** The hunch of a proposal that a call may decide, or `null`: it may see the document, and be told of the hunch, whose
- *  target stands there now, with no membership and no earlier hunch before it. With `untaken` also one that a member set
- *  aside or rejected, where nothing stands at its target now: it gives way to one that does, taken up in its stead. */
+ *  target stands there now, with no membership and no earlier hunch before it. With `untaken` also one that a member
+ *  set aside or rejected, where nothing stands at its target now: it gives way to one that does, taken up in its stead.
+ *  */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 function hunchOf(state: TiesState, ctx: CallContext, proposal: string, which: "open" | "untaken"): Row | null {
   const rows: Reads = (statement) => state.rows(statement);
@@ -526,9 +527,9 @@ export async function themesRun(
   return accept({ items, next: rows.length > args.limit && last !== undefined ? last.id : null });
 }
 
-/** A theme with its memberships, its hunches and what was taken out apart, each list at most the limit, the first two in
- *  the order placed and the last newest first, one taken up since among it, every placement in a document the call cannot
- *  see, and every hunch it may not be told of, left out uncounted. */
+/** A theme with its memberships, its hunches and what was taken out apart, each list at most the limit, the first two
+ *  in the order placed and the last newest first, one taken up since among it, every placement in a document the call
+ *  cannot see, and every hunch it may not be told of, left out uncounted. */
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export async function readThemeRun(

@@ -209,7 +209,8 @@ function proposalTold(state: MoneyState, ctx: CallContext, proposal: MoneyPropos
   return { fact: { ...fact, figure, standing, membersOnly: true } };
 }
 
-/** A page of the proposals not yet decided, or of those set aside, oldest first, each only where the call may see all it names. */
+/** A page of the proposals not yet decided, or of those set aside, oldest first, each only where the call may see all
+ *  it names. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export async function openMoneyProposalsRun(
@@ -251,7 +252,8 @@ export async function openMoneyProposalsRun(
   return accept({ items, next: null });
 }
 
-/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody did. */
+/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
+ *  did. */
 const asideOf = (row: Row): Pick<OpenProposal<MoneyProposal>, "aside" | "taken"> => ({
   aside: {
     by: text(row.aside_by) as SetAside["by"],

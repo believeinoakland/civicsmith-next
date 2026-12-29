@@ -1672,8 +1672,8 @@ export const proposeToTime: Op<
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
  *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
- *  it, whether it is machine work and the bound its passage was `unchecked` at when it was made; one that names anything
- *  the call may not see is neither listed nor counted. By `about`, those alone of runs over projects named. */
+ *  it, whether it is machine work and the bound its passage was `unchecked` at when it was made; one that names
+ *  anything the call may not see is neither listed nor counted. By `about`, those alone of runs over projects named. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
@@ -1716,8 +1716,8 @@ export const acceptTimeProposal: Op<
 
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
  *  nothing the proposal proposes, and the proposal is kept apart from those open, with who set it aside, when and why,
- *  until a member takes it up. A reason that begins with a web address is `text_malformed`; any other that isn't taken is
- *  `arguments_malformed`. */
+ *  until a member takes it up. A reason that begins with a web address is `text_malformed`; any other that isn't taken
+ *  is `arguments_malformed`. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const setAsideTimeProposal: Op<

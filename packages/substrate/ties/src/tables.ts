@@ -124,11 +124,11 @@ export const THEME = table(
  *  proposal it was held as a hunch under with the request that answered (both `null` where there was none) and how it
  *  was taken up, and how it ended (withdrawn, rejected, or, for a hunch whose content a member placed elsewhere, taken
  *  up) with who, when and, for the first two, why, or `null` where a hunch was set aside with no reason given; and the
- *  project that the assistant's run was over, which alone is told of the hunch, `null` for any other. Of a hunch that was
- *  rejected: `place_key`, the key of its target but for the document, and `text_mark`, the digest of the document's text
- *  as it was then, `null` where none was told, as of one rejected before these were kept; and once it is taken up, how it
- *  ended before (`aside`, as JSON: by whom, when and why). At most one
- *  membership stands per theme and target, and one hunch of each project, or of none (`placed.ts`). */
+ *  project that the assistant's run was over, which alone is told of the hunch, `null` for any other. Of a hunch that
+ *  was rejected: `place_key`, the key of its target but for the document, and `text_mark`, the digest of the document's
+ *  text as it was then, `null` where none was told, as of one rejected before these were kept; and once it is taken up,
+ *  how it ended before (`aside`, as JSON: by whom, when and why). At most one membership stands per theme and target,
+ *  and one hunch of each project, or of none (`placed.ts`). */
 // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const PLACEMENT = table(

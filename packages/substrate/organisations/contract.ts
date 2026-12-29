@@ -1226,8 +1226,8 @@ export const linesListed: (
 
 /** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
  *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
- *  sent twice is held twice. The assistant's is told only to a call that sees the project its run is over. Members' ties, source links and a hidden project's rows are never in what the assistant
- *  reads. */
+ *  sent twice is held twice. The assistant's is told only to a call that sees the project its run is over. Members'
+ *  ties, source links and a hidden project's rows are never in what the assistant reads. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
 export const proposeToOrganisations: Op<
@@ -1252,12 +1252,12 @@ export const openOrganisationsProposals: Op<
   "look"
 > = openOrganisationsProposalsImpl;
 
-/** Takes the acceptance of a proposal, set aside or not, and performs the act it proposes as the member's own, the uptake kept, after
- *  `kernel/work`'s `judgeUptake`: a person through `substrate/entities`' `createEntity`, a line through `recordLine`,
- *  each refusing as that act does; a match becomes an identity claim only with the member's basis and grade, in
- *  `substrate/people`'s `claimIdentity`, so accepting it makes nothing. It weighs as the heaviest of the acts it
- *  performs, `createEntity`, though a line can be withdrawn by `withdrawLine`: it carries no rung, on the ground of
- *  an observation. */
+/** Takes the acceptance of a proposal, set aside or not, and performs the act it proposes as the member's own, the
+ *  uptake kept, after `kernel/work`'s `judgeUptake`: a person through `substrate/entities`' `createEntity`, a line
+ *  through `recordLine`, each refusing as that act does; a match becomes an identity claim only with the member's basis
+ *  and grade, in `substrate/people`'s `claimIdentity`, so accepting it makes nothing. It weighs as the heaviest of the
+ *  acts it performs, `createEntity`, though a line can be withdrawn by `withdrawLine`: it carries no rung, on the
+ *  ground of an observation. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const acceptOrganisationsProposal: Op<
   Acceptance<OrganisationsProposal>,
@@ -1280,10 +1280,10 @@ export const acceptOrganisationsProposal: Op<
 > = acceptOrganisationsProposalImpl;
 
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
- *  nothing the proposal proposes, the proposal is no longer among those open, and it is kept apart with who set
- *  it aside, when and why, until a member takes it up. Refused, as its acceptance is, where it is not held, is already taken up or set
- *  aside, or names something the caller may not see. A reason that begins with a web address is `text_malformed`; any
- *  other that isn't taken is `arguments_malformed`. */
+ *  nothing the proposal proposes, the proposal is no longer among those open, and it is kept apart with who set it
+ *  aside, when and why, until a member takes it up. Refused, as its acceptance is, where it is not held, is already
+ *  taken up or set aside, or names something the caller may not see. A reason that begins with a web address is
+ *  `text_malformed`; any other that isn't taken is `arguments_malformed`. */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const setAsideOrganisationsProposal: Op<

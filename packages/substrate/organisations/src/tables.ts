@@ -319,8 +319,9 @@ export const RUN = table(
 
 /** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it
  *  aside: the request it answers (`null` for none), the proposal (as JSON), who proposed it, whether as machine work,
- *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why; or both; and the
- *  project that the assistant's run was over, which alone is told of it, `null` for any other. It holds what the line made of it says, so it goes when that line is expunged. A match names its fields alone. */
+ *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why; or both; and
+ *  the project that the assistant's run was over, which alone is told of it, `null` for any other. It holds what the
+ *  line made of it says, so it goes when that line is expunged. A match names its fields alone. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table(
   "proposal",
