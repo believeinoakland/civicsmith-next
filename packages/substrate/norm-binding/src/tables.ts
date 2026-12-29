@@ -61,8 +61,9 @@ export const RELIANCE = table(
   ]),
 );
 
-/** Offices outside a norm, or outside all that a body issues, passes and adopts: `norm` or `all_of`, the other `null`;
- *  and the days it is so, each `null` where none is stated. */
+/** Offices outside a norm, or outside all that a body issues, passes and adopts: `norm` or `all_of`, the other `null`,
+ *  and with `all_of` the kinds of norm as JSON, `null` for every one; and the days it is so, each `null` where the
+ *  passage states none, and `{}` once what it states was taken out, which is no "every day". */
 // canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
 export const OUTSIDE = table(
   "outside",
@@ -70,7 +71,7 @@ export const OUTSIDE = table(
   "append-only",
   ["id"],
   created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT NOT NULL, norm TEXT, all_of TEXT, body TEXT NOT NULL, cites TEXT NOT NULL, first_day TEXT, last_day TEXT, by TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (id TEXT NOT NULL, norm TEXT, all_of TEXT, kinds TEXT, body TEXT NOT NULL, cites TEXT NOT NULL, first_day TEXT, last_day TEXT, by TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_norm ON ${t} (norm, body)`,
     sql`CREATE INDEX ${t}_by_all_of ON ${t} (all_of, body)`,
   ]),

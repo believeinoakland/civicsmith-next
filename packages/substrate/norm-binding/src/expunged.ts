@@ -104,7 +104,7 @@ function takeFacts(tx: Transaction, went: ExpungedDocument): void {
         cites,
         ...(start && { start: "{}" }),
         ...(kind === "adoption" && { detail: "null" }),
-        ...(kind === "outside" && { first_day: null, last_day: null }),
+        ...(kind === "outside" && { first_day: "{}", last_day: "{}" }),
       } as Row);
     }
   for (const { subject, passages } of untold) {

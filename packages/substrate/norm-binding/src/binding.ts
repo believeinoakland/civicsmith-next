@@ -26,7 +26,7 @@ import { adoptionFrom, benchmarkFrom, impositionFrom, outsideFrom, relianceFrom,
 import type { FactKind } from "./feed.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { proposalRow } from "./proposal-sight.ts";
-import { bindingRemoved, held, heldOutside, listRemoved, oneEach, type Whose } from "./removed.ts";
+import { bindingRemoved, held, listRemoved, oneEach, outsideHeldAt, outsideHeldOf, type Whose } from "./removed.ts";
 import { calendarDate, dayBand, json, text } from "./shapes.ts";
 import { BindingState } from "./state.ts";
 import { CHANGE, TABLE_OF, WITHDRAWAL } from "./tables.ts";
@@ -385,11 +385,11 @@ export function whomOf(state: BindingState, ctx: CallContext, norm: NormId): C.W
     if (read.ok) commitmentsRemoved = read.value.removed;
   }
   const adoptions = standing(state, ctx, "adoption", norm, null);
-  const issuer = state.norm(ctx, norm)?.issuer;
+  const its = state.norm(ctx, norm);
   const from = new Set(adoptions.map((row) => text(row.body)));
-  if (issuer !== undefined && "entity" in issuer) from.add(issuer.entity);
+  if (its !== null && "entity" in its.issuer) from.add(its.issuer.entity);
   const isFrom = [...from].map((body) => state.isBody(body));
-  const outside = heldOutside(state, norm, (body) => isFrom.some((is) => is(body)));
+  const outside = its === null ? [] : outsideHeldAt(state, its, (body) => isFrom.some((is) => is(body)));
   const removed = (kind: "adoption" | "imposition" | "reliance") =>
     listRemoved(state, ctx, kind, { of: norm, about: "other" }, () => held(state, kind, norm, null));
   return {
@@ -434,7 +434,7 @@ export async function outsideOfRun(
   if (!args.ok) return args;
   const body = state.body(ctx, args.value.body);
   if (body === null) return refuse("entity_unknown");
-  const rows = heldOutside(state, null, state.isBody(body));
+  const rows = outsideHeldOf(state, state.isBody(body));
   return accept({
     outside: rows.filter((row) => rowSeen(state, ctx, "outside", row)).map((row) => outsideFrom(state, ctx, row)),
     removed: listRemoved(state, ctx, "outside", { of: body, about: "party" }, () => rows),

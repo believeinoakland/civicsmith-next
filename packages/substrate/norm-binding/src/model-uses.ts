@@ -42,7 +42,7 @@ export const modelUses = (forces: readonly string[]): Readonly<Record<string, Mo
   },
   what_office_is_outside: {
     purpose:
-      "Find what an office is recorded as outside of: a norm, or all that a body issues, passes and adopts. It doesn't say by itself that a norm doesn't bind the office. `removed` names a document from which one of those was removed, and the day: say so.",
+      "Find what an office is recorded as outside of: a norm, or all, or all of the kinds named, that a body issues, passes and adopts. It doesn't say by itself that a norm doesn't bind the office. `removed` names a document from which one of those was removed, and the day: say so.",
     args: record("The office.", { body: text("The office's entity id.") }),
   },
   read_norm_proposal: {

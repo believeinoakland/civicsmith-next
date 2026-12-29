@@ -10,7 +10,7 @@ From which a port builds items [957](../../../../harvest/rulings/957.md), [961](
 
 | Package | Where | Bytes now, then |
 |---|---|---|
-| `substrate/norm-binding` | [unit 7](../../contracts/held-to/norm-binding-unit-7.diff), [unit 8](../../contracts/held-to/norm-binding-unit-8.diff) on top of it | 49,007, 54,551, 61,518 |
+| `substrate/norm-binding` | unit 7 is built; [unit 8](../../contracts/held-to/norm-binding-unit-8.diff) goes on top of it | 49,007, 54,551, 61,518 |
 | `substrate/standards` | [diff](../../contracts/held-to/standards.diff) | 16,449, 17,013 |
 | `slice/use-counts`, new, pure | [contract](../../../../../packages/slice/use-counts/contract.ts) | 21,939 |
 | `slice/policy-use`, new | [contract](../../../../../packages/slice/policy-use/contract.ts) | 23,832 |
@@ -29,7 +29,8 @@ The diffs are against `main`; each builder takes them over onto what `main` is t
 
 1. **An office is part of a body on a day only where the record shows it.** The line's own days say so; or it is shown on both sides of that day, by a day on which a line begins or ends or by the own date of the document it was read in, and nothing between says that it began or ended. A line with no end recorded and nothing later is `part_undetermined`; so is one beside another that begins later, since an office may leave and come back. *Why:* another team may hold the end, and the two cases would contradict each other (991). *Cost:* for each department one later document with a date of its own, such as a list of departments, once; until then nothing is stated against it by the city's policy.
 2. **Outside wins only over what comes from above,** and then says "not binding on", of a law too: the record shows it. What the office itself adopted or relied on still binds it. Such a policy or law is never what the office is compared with in a finding, unless others took the policy on (15).
-3. **Reliance is of policies and commitments,** for that very version, before the decision and after. A text that names an office which is no part of the issuer binds it by reliance or adoption alone. *Cost:* such an office is not held to it until one is recorded.
+   A record of all of a body names the kinds of norm that its passage does (`kinds`), or none for every one, so that a passage on policies alone never frees an office from a law. Unit 8 goes by them, and tells `slice/determinations` of such a record by `allOf`, since it names no norm.
+3. **Reliance is of policies and commitments,** for that very version, before the decision and after, and for a dated decision whose record names the office. A text that names an office which is no part of the issuer binds it by reliance or adoption alone. *Cost:* such an office is not held to it until one is recorded.
 4. **The lines are walked in one place,** `bodiesAbove`. `substrate/norm-binding` is given them (`partsOf`) and never imports `substrate/organisations`, as unit 3c does for corrected offices.
 5. **Where a body and one above it adopted different editions, two decide.** *Cost:* undetermined until one is withdrawn or an office is recorded outside.
 6. **The assistant doesn't propose the two records** at first. *Cost:* a member types them.
@@ -70,7 +71,7 @@ For Arch; the other seven of the ten rules are on [the other page](like-cases.md
 
 | Unit | Packages | Waits for |
 |---|---|---|
-| **7. The two records** | `substrate/norm-binding` (`Reliance`, `Outside`, their ops, the lists, the feed), `edge/words` | nothing. What `ui/subjects` shows and asks waits for whoever has that package; until unit 8 `binds` goes by neither record, and its contract says so |
+| **7. The two records** | `substrate/norm-binding` (`Reliance`, `Outside`, their ops, the lists, the feed), `edge/words` | **Built (1212).** What `ui/subjects` shows and asks waits for whoever has that package; until unit 8 `binds` goes by neither record, and its contract says so |
 | **8. What they do** | `substrate/norm-binding` (the rest of its diff), `substrate/standards`, `slice/norm-answers`, `slice/determinations`, `slice/case-checks`, `slice/success-records`, `substrate/analysis`, `edge/words`, `app/plane`: all at once, since each reads `BindingBasis` by name. Closes `n72a0thfv`. Before unit 6 | 7 |
 | **9a. The counting** | `slice/use-counts` | nothing |
 | **9b. The count** | `slice/policy-use`, `slice/determinations` (one read), `ui/question`, `edge/words`, `app/plane` | 9a; units 2 and 3 of like cases for the acts' condition and the columns |
@@ -114,3 +115,8 @@ export const determinationsOfActs: (
 // canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both
 export const editionsTellingOfPeople: (publication: Publication) => readonly EditionRef[] = editionsTellingOfPeopleImpl;
 ```
+
+## Must act
+
+- `substrate/norm-binding` `WhomItBinds`, `outsideOf`, `recordReliance`, `recordOutside` -> `ui/subjects`: show `reliances` and `outside` on a norm's page with what went of each (`reliancesRemoved`, `outsideRemoved`), and what an office is outside of on its own page, never saying on their account that a norm binds the office or doesn't; and offer the two acts, with `withdrawBinding`.
+- `substrate/norm-binding` * -> none: a change of either new kind is read as any other, and one of all of a body, which names no norm, moves no answer until unit 8.

@@ -7,12 +7,12 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type KeepsNotes, type ReadThen, type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { NormId } from "@civicsmith/substrate-norms";
+import type { Norm, NormId } from "@civicsmith/substrate-norms";
 import { eventAttestedOnce, eventsRemoved } from "@civicsmith/substrate-time";
 import { namedBy, rowSeen } from "./facts.ts";
 import type { FactKind } from "./feed.ts";
-import { text } from "./shapes.ts";
-import type { BindingState } from "./state.ts";
+import { json, text } from "./shapes.ts";
+import { type BindingState, isDecision } from "./state.ts";
 import { EXPUNGED, TABLE_OF, WITHDRAWAL } from "./tables.ts";
 
 /** The kinds of fact that are read in a document. */
@@ -35,19 +35,30 @@ export function held(state: BindingState, kind: FactKind, norm: string, isBody: 
   return isBody === null ? rows : rows.filter((row) => isBody(text(row.body)));
 }
 
-/** The rows of offices recorded as outside, but those withdrawn, oldest first: of a norm, or of all of one of the bodies
- *  meant; or, with no norm, every one for the office meant. */
-export function heldOutside(
-  state: BindingState,
-  norm: string | null,
-  isMeant: (body: string) => boolean,
-): readonly Row[] {
-  return state
+/** The rows that say what an office is outside of, but those withdrawn, oldest first. */
+export const outsideHeldOf = (state: BindingState, isOffice: (body: string) => boolean): readonly Row[] =>
+  state
     .rows(
-      sql`SELECT t.* FROM ${TABLE_OF.outside} t WHERE (${norm} IS NULL OR t.norm = ${norm} OR t.all_of IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = t.id) ORDER BY t.write_order`,
+      sql`SELECT t.* FROM ${TABLE_OF.outside} t WHERE NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = t.id) ORDER BY t.write_order`,
     )
-    .filter((row) => (norm === null ? isMeant(text(row.body)) : row.all_of === null || isMeant(text(row.all_of))));
-}
+    .filter((row) => isOffice(text(row.body)));
+
+/** The rows of the offices outside a norm, or outside all, of its kind, of one of the bodies meant, but those withdrawn,
+ *  oldest first. */
+export const outsideHeldAt = (
+  state: BindingState,
+  { id, kind }: Pick<Norm, "id" | "kind">,
+  isMeant: (body: string) => boolean,
+): readonly Row[] =>
+  state
+    .rows(
+      sql`SELECT t.* FROM ${TABLE_OF.outside} t WHERE (t.norm = ${id} OR t.all_of IS NOT NULL) AND NOT EXISTS (SELECT 1 FROM ${WITHDRAWAL} w WHERE w.fact = t.id) ORDER BY t.write_order`,
+    )
+    .filter((row) => {
+      if (row.all_of === null) return true;
+      const isOfKind = row.kinds === null ? !isDecision(kind) : json<readonly string[]>(row.kinds).includes(kind);
+      return isOfKind && isMeant(text(row.all_of));
+    });
 
 /** What a fact was read in, and what else it takes to see it, as `rowSeen` judges: each norm and event that it names. */
 function readThen(kind: CitingKind, row: Row): ReadThen {

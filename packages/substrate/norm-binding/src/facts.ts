@@ -22,6 +22,7 @@ import {
   judgeAdoptionDetail,
   kindHeld,
   type NormId,
+  type NormKind,
   type NormUnknown,
   type NotAMember,
   type PassageUnknown,
@@ -47,7 +48,7 @@ import {
 import { type FactKind, factKind, tell } from "./feed.ts";
 import { accept, refuse } from "./outcome.ts";
 import { proposalRow } from "./proposal-sight.ts";
-import { relianceRefused, textRefused, toldPart } from "./refusals.ts";
+import { outsideRefused, relianceRefused, textRefused, toldPart } from "./refusals.ts";
 import type { Sees } from "./seen-once.ts";
 import {
   calendarDate,
@@ -62,7 +63,7 @@ import {
   textOrNull,
   within,
 } from "./shapes.ts";
-import { appendRow, type BindingState, isMember, runIn } from "./state.ts";
+import { appendRow, type BindingState, isDecision, isMember, runIn } from "./state.ts";
 import { ADOPTION, BENCHMARK, IMPOSITION, OUTSIDE, RELIANCE, TABLE_OF, WITHDRAWAL } from "./tables.ts";
 import { holdUndetermined, undeterminedOf } from "./undetermined.ts";
 import { acted, type ProposalClosed, type Taking, takeUp } from "./uptake.ts";
@@ -367,8 +368,8 @@ type RelianceJudgedCodes =
   | PassageUnknown
   | C.RelianceRefused;
 
-/** Records that an office relied on a policy or a commitment to justify a decision, citing a passage of a document that
- *  attests the decision. */
+/** Records that an office relied on a policy or a commitment to justify a decision of its own, one with a date in which
+ *  the record names it, citing a passage of a document that attests the decision. */
 // canon:eznhp2 — An office that relied on a policy for one decision is held to it in its others
 export async function recordRelianceRun(
   state: BindingState,
@@ -398,9 +399,12 @@ function relianceJudged(
   const event = eventOf(state.given.time, ctx, a.decision);
   if (!event.ok) return refuse("event_unknown");
   if (!state.sees(ctx, cites.document)) return refuse("passage_unknown");
-  if (row.kind !== "policy" && row.kind !== "commitment") return relianceRefused("not_a_policy");
+  if (row.kind !== "policy" && row.kind !== "commitment") return relianceRefused("kind");
+  if (state.whenOf(ctx, a.decision) === null) return relianceRefused("decision");
+  const named = [...event.value.participants.map(({ entity }) => entity), ...event.value.concerns];
+  if (!named.some(state.isBody(body))) return relianceRefused("office");
   const documents = eventDocuments(state.given.time, ctx, a.decision);
-  if (!documents.ok || !documents.value.includes(cites.document)) return relianceRefused("outside_the_decision");
+  if (!documents.ok || !documents.value.includes(cites.document)) return relianceRefused("passage");
   const norm = row.id;
   const decision = event.value.id;
   return accept({
@@ -423,7 +427,13 @@ export function outsideFrom(state: BindingState, ctx: CallContext, row: Row): C.
   const id = text(row.id);
   return {
     id: id as C.BindingFactId,
-    of: row.norm === null ? { allOf: text(row.all_of) as C.Outside["body"] } : { norm: text(row.norm) as NormId },
+    of:
+      row.norm === null
+        ? {
+            allOf: text(row.all_of) as C.Outside["body"],
+            kinds: row.kinds === null ? null : json<readonly NormKind[]>(row.kinds),
+          }
+        : { norm: text(row.norm) as NormId },
     body: text(row.body) as C.Outside["body"],
     cites: json(row.cites),
     from: textOrNull(row.first_day),
@@ -434,6 +444,15 @@ export function outsideFrom(state: BindingState, ctx: CallContext, row: Row): C.
     placeUndetermined: undeterminedOf(state, ctx, id),
     withdrawn: withdrawalOf(state, id),
   };
+}
+
+/** The kinds of norm given, each once, at least one and each that a layer registered; `null` for every kind; or
+ *  `undefined` for anything else. */
+function kindsGiven(state: BindingState, given: unknown): readonly NormKind[] | null | undefined {
+  if (given === null) return null;
+  if (!Array.isArray(given) || given.length === 0 || new Set(given).size < given.length) return undefined;
+  const isKind = (one: unknown) => typeof one === "string" && kindHeld(state.given.norms, one) !== null;
+  return given.every(isKind) ? (given as readonly NormKind[]) : undefined;
 }
 
 type OutsideJudgedCodes =
@@ -471,7 +490,10 @@ function outsideJudged(
   const cites = passage(cited);
   if (cites === null || !isObject(of)) return refuse("arguments_malformed");
   const ofNorm = keysAre(of, ["norm"]) && typeof of.norm === "string";
-  if (!ofNorm && !(keysAre(of, ["allOf"]) && typeof of.allOf === "string")) return refuse("arguments_malformed");
+  if (!ofNorm && !(keysAre(of, ["allOf", "kinds"]) && typeof of.allOf === "string"))
+    return refuse("arguments_malformed");
+  const kinds = ofNorm ? null : kindsGiven(state, of.kinds);
+  if (kinds === undefined) return refuse("arguments_malformed");
   if ([from, to].some((day) => day !== null && !calendarDate(day))) return refuse("date_malformed");
   if (from !== null && to !== null && to < from) return refuse("period_inverted");
   const reason = memberReason(words);
@@ -483,11 +505,9 @@ function outsideJudged(
   if (body === null || (!ofNorm && allOf === null)) return refuse("entity_unknown");
   if (!state.sees(ctx, cites.document)) return refuse("passage_unknown");
   const isOffice = state.isBody(body);
-  if (norm !== null) {
-    if (norm.kind === "court" || norm.kind === "agency") return refuse("outside_refused");
-    if ("entity" in norm.issuer && isOffice(norm.issuer.entity)) return refuse("outside_refused");
-  }
-  if (allOf !== null && isOffice(allOf)) return refuse("outside_refused");
+  if ((norm === null ? (kinds ?? []) : [norm.kind]).some(isDecision)) return outsideRefused("court");
+  if (norm !== null && "entity" in norm.issuer && isOffice(norm.issuer.entity)) return outsideRefused("own_issue");
+  if (allOf !== null && isOffice(allOf)) return outsideRefused("one_body");
   return accept({
     cites: [cites],
     write: (undetermined) =>
@@ -498,6 +518,7 @@ function outsideJudged(
           id,
           norm: norm?.id ?? null,
           all_of: allOf,
+          kinds: kinds === null ? null : canonical(kinds),
           body,
           cites: canonical(cites),
           first_day: from,
