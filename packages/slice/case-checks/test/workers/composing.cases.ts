@@ -132,7 +132,10 @@ export const Cases = casesObject({
       [true, false, false],
     );
     // A photo has no words to be read, so what is typed stands for all of it, and is told by nothing.
-    const { again, told, facts } = await composedOf(await typed(photo.document, whole, "Jane Doe, 9 Elm Row, denied"), []);
+    const { again, told, facts } = await composedOf(
+      await typed(photo.document, whole, "Jane Doe, 9 Elm Row, denied"),
+      [],
+    );
     assert.deepEqual([again, told.includes("Jane Doe")], [false, false]);
     const [leg] = facts.chain?.[0]?.legs ?? [];
     const own = contentAddress(facts.materials?.[0]?.sha256 as never, whole as never, null, sha256);
