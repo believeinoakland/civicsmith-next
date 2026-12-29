@@ -10,6 +10,7 @@ import type { LiveDeadline } from "@civicsmith/substrate-calendar";
 import type { Page } from "@civicsmith/substrate-entities";
 import type { Norm } from "@civicsmith/substrate-norms";
 import { dueAsked, isOccurrenceKey, occurrenceKeyOf } from "@civicsmith/substrate-obligation-forms";
+import { eventOf } from "@civicsmith/substrate-time";
 import type {
   ChangeLimits,
   ObligationId,
@@ -60,8 +61,9 @@ const PART = 200;
 /** How long after a pass ends the next is due while any obligation is held, so an occurrence's due date passing is
  *  recorded within this interval: an hour. */
 const INTERVAL_MS = 3_600_000;
-/** The consumer's phase: after the packages whose facts it reads. */
-const PHASE = 40;
+/** The consumer's phase: after the packages whose facts it reads, time's rebuild of the days that a purge left stale (40)
+ *  among them. */
+const PHASE = 41;
 /** The most transitions `overdueNoticed` answers at once. */
 const NOTICED_MAX = 500;
 
@@ -115,6 +117,23 @@ function markUnread(tx: Transaction, obligation: string, unread: Pick<SourceUnre
     tx,
     sql`INSERT INTO ${EVENTS_UNREAD} (obligation, why, code, as_of) VALUES (${obligation}, ${unread.why}, ${unread.code}, ${asOf}) ON CONFLICT (obligation) DO UPDATE SET why = CASE WHEN why = 'refused' THEN why ELSE excluded.why END, code = CASE WHEN why = 'refused' THEN code ELSE excluded.code END, as_of = excluded.as_of`,
   );
+}
+
+/** Whether the days of an event that these recorded changes turned on are being worked out again, as between a purge and
+ *  time's rebuild: one that their source, where it is the one given, was in force or ended by, or that dated what met them.
+ *  Beneath, such an event reads as one that nobody sees, so that an end that stands would read as none. */
+// canon:rxzg3q — An event's "when" is derived from its governing attestation, rebuilt with every change to its attestations, and refused when stale
+function turnsOnStale(state: ObligationsState, ctx: CallContext, source: unknown, changes: readonly Row[]): boolean {
+  const named = changes.flatMap((row) => {
+    const { force = null, dated = [], match } = json<Rests>(row.rests);
+    const isOfSource = force !== null && canonical(force.source) === canonical(source);
+    return [...(isOfSource ? [...force.by, ...force.events] : []), ...dated, match?.event ?? ""];
+  });
+  const events = new Set(named.map((one) => (typeof one === "string" ? one : one.event)));
+  return [...events].some((id) => {
+    const event = id.startsWith("EVT-") ? eventOf(state.time, ctx, id) : null;
+    return event !== null && !event.ok && event.code === "when_stale";
+  });
 }
 
 /** Orders triggers as their dates are written, those placed nowhere last. */
@@ -188,7 +207,10 @@ function markAnswered(state: ObligationsState, ctx: CallContext, id: string, hel
  *  (`ForceRests.told`), one row for each state they come to. So nothing is told twice, and no deadline or notice is lost, or
  *  hints at something, by what somebody can't see. A firing repeated appends nothing more. A withdrawn obligation is no
  *  longer adopted, so nothing more is recorded for it.
- *  Occurrences whose trigger source could not be read are not derived, so nothing is recorded for them.
+ *  Occurrences whose trigger source could not be read are not derived, so nothing is recorded for them. Nor is anything
+ *  recorded of the part while the days of an event that its changes turned on are being worked out again
+ *  (`turnsOnStale`): the obligation is marked so, with no code, since not everybody may see that event, and the next pass
+ *  goes through it again.
  *  Until an event trigger's events are read to the last, and where one could not be read, the obligation is marked so. A
  *  contract's period is read beside a clause's obligation. Answers how many instances it went through, and the last where
  *  more are to come. */
@@ -239,19 +261,22 @@ async function recordPart(
     .map(({ trigger, resting }) =>
       deriveOccurrence(state, ctx, id, Number(held.row.version), fields, trigger, asOf, force, resting),
     );
-  const refused = instances.unread ?? read.flatMap((one) => ("unread" in one ? [one.unread] : []))[0];
+  const changes = new Map(derived.map(({ occurrence: { key } }) => [key, recordedOf(state, held, key)]));
+  const isStale = turnsOnStale(state, ctx, source, [...changes.values()].flat());
+  const missed = instances.unread ?? read.flatMap((one) => ("unread" in one ? [one.unread] : []))[0];
+  const refused = missed ?? (isStale ? { why: "refused" as const, code: null } : undefined);
   const texts = json<readonly Behind[]>(held.row.behind ?? "[]").map(({ document }) => document);
   inTransaction(state, ctx, (tx) => {
     if (after === "") runIn(tx, sql`DELETE FROM ${EVENTS_UNREAD} WHERE obligation = ${id}`);
     if (refused !== undefined) markUnread(tx, id, refused, asOf);
     if (next === null) runIn(tx, sql`DELETE FROM ${EVENTS_UNREAD} WHERE obligation = ${id} AND why = 'truncated'`);
     else markUnread(tx, id, { why: "truncated", code: null }, asOf);
-    for (const { occurrence, stands, endBy, rests: read } of derived) {
+    for (const { occurrence, stands, endBy, rests: read } of isStale ? [] : derived) {
       const { key } = occurrence;
       // What an exception had excused already is changed by no end, so none is recorded of it.
       const { sourceEnded: _, ...own } = occurrence.derivation;
       const force = read.force ?? null;
-      const recorded = recordedOf(state, held, key);
+      const recorded = changes.get(key) ?? [];
       const { sets, ...among } = readingsBy(
         state,
         force === null ? [] : limits,

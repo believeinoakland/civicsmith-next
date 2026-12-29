@@ -249,8 +249,9 @@ export type RegistrationRefused = "registration_refused";
  *  one stated by itself from two years before its trigger, and each once recorded for as long as the obligation gives
  *  it, and appends a transition only where the state differs from the last recorded, idempotently, going through at
  *  most 200 instances of their triggers a firing, within its budget, and on from there at the next, so that a pass over
- *  any number of events is whole and no firing is long; an event it has not come to yet, or could not read, gets no
- *  transition, no "Noticed" and no live deadline until it does, while members' reads still derive it, and
+ *  any number of events is whole and no firing is long; while the days of an event that changes recorded turned on are
+ *  being worked out again, as after a purge, nothing more is recorded beside them until the next pass; an event it has not
+ *  come to yet, or could not read, gets no transition, no "Noticed" and no live deadline until it does, while members' reads still derive it, and
  *  `occurrencesOf` says so as `transitions` unread) and `obligations-expunged` (once a document is expunged, it takes
  *  out what was read from it, which nobody is shown by then: of an obligation that cites it, by a passage or its
  *  matter, all but who did what to it, when and why; and each recorded change with a day read there. The same goes, and
@@ -798,7 +799,7 @@ export const obligationKinds: (obligations: Obligations) => {
 
 /** What a trigger or evidence source could not answer while occurrences were derived: its name and why. The source
  *  `transitions` is the consumer's pass, `truncated` while it has gone through a part of the obligation's events alone
- *  and `refused` where one could not be read, stated where the call derives an event's occurrence with no recorded
+ *  and `refused` where one could not be read, or, with no code, one that its recorded changes turned on, stated where the call derives an event's occurrence with no recorded
  *  change it may see. */
 export type SourceUnread = {
   readonly source: string;

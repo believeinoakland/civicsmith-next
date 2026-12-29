@@ -33,6 +33,7 @@ import {
   PROJECT_A,
   PROJECT_B,
   page,
+  staleWhen,
   value,
   type World,
   world,
@@ -100,7 +101,7 @@ async function readBy(w: World) {
     }
     return out;
   };
-  return { id, governs, after, tellings, told, readers };
+  return { id, clerk, repeal, governs, after, tellings, told, readers };
 }
 
 /** Has all read an end, one project's document give the duty back, and the other's end it again. */
@@ -369,6 +370,37 @@ export const Cases = casesObject({
       inNeither: [`${p} ${d}`, 0, 0],
       inBoth: [`${p} ${d} ${p} ${o}`, 1, 1],
     });
+  },
+
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "while the days of the event that ended a law are worked out again nothing is recorded, and it is afterwards": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const { id, clerk, repeal, governs, after } = await readBy(w);
+    await after(NOW);
+    await governs("2026-01-15", false);
+    const document = await governs("2026-01-16", true);
+    const all = (told: string) => ({
+      inA: [told, 0, 0],
+      inB: [told, 0, 0],
+      inNeither: [told, 0, 0],
+      inBoth: [told, 0, 0],
+    });
+    assert.deepEqual(await after("2026-06-20T12:00:00Z"), all(`${p} ${d}`));
+    await event(w, "meeting", "2026-01-10", [clerk]);
+    const unread = async () =>
+      (await looked(w, occurrencesOf, { obligation: id, asOf: "2026-06-20T14:00:00Z", from: null, to: null })).unread;
+    // As between a purge and the rebuild, for a firing that comes to this consumer first.
+    const putBack = staleWhen(s, repeal.id);
+    assert.deepEqual(await after("2026-06-20T14:00:00Z"), all(`${p} ${d}`));
+    assert.deepEqual(await unread(), [{ source: "transitions", why: "refused", code: null }]);
+    putBack();
+    assert.deepEqual(await after("2026-06-20T16:00:00Z"), all(`${p} ${d} ${d}`));
+    assert.deepEqual(await unread(), []);
+    value(await purge(w.store, value(parseStoreName("ellery-team")), { form: "bundle", bundle: document }));
+    assert.deepEqual(await after("2026-06-20T18:00:00Z"), all(`${p} ${d} ${d}`), "a purge at the hour of the pass");
   },
 
   // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
