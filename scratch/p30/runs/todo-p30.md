@@ -56,3 +56,4 @@
 - 11:26 HANDOFF = PR 1180 (470f2c5f2, read by me), merge26 runs. Waiting for 6b-2's PR.
 - 11:47 6b-2 = PR 1181 (56c90e6cc; join read by me). ncq6jgtag closed: no fault, an installed copy gives a call 300 s (cpuMilliseconds of app/plane), some 170 rules. merge26 runs with close.txt.
 - 12:00 1181 MERGED (6b-2), its 85 notices closed by the script. (a) to (d) done, (e) but for 9b-3. PORT #30 HAS NOTHING RUNNING, starts Port #31 and stops. The handoff's bound of 16 rules is wrong: some 170 (see above). C2 to E's notes: units/br-6b2/.
+- 12:01 Port #31 is NOT started yet: the step waits for Bob in Port #30's session. The next session begins with 9b-3 (6b-2 is on main, its notices closed).
