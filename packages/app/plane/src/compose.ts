@@ -2594,7 +2594,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
 
   const runWeb = kept(startRunWeb({ ...holds(RUN_WEB_PACKAGE), search, fetching, looks, capturing, sources, stances }));
   const read = {
-    ...{ record: own, whole: common.whole, position, capturing, withholding, filings, clock },
+    ...{ record: own, whole: common.whole, position, capturing, datasets, withholding, filings, clock },
     ...{ actions: actionKeeping.held, determinations: determining },
   };
   const assistant = kept(
@@ -2632,7 +2632,9 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       },
       demandKinds: profiles.demandKnown,
       concerns: requestConcerns(read),
-      mayHandOver: handOverJudge(contradictionActs, read.record, keepAwayReader(aiCatalog)),
+      mayHandOver: handOverJudge(
+        ...([contradictionActs, read.record, keepAwayReader(aiCatalog), suggestionsReader(aiAccounts)] as const),
+      ),
     }),
   );
   for (const register of assistantReaders(assistant, {
