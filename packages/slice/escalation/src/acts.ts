@@ -4,14 +4,13 @@ import type { CapabilityMissing, NotASession, PositionCode } from "@civicsmith/k
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
-import type { Wording } from "@civicsmith/slice-action";
 import type * as C from "../contract.ts";
 import { type Did, EFFECTS } from "./effects.ts";
 import { escalationSeen, type Reader, type Seen } from "./eyes.ts";
 import { readsStill } from "./standing.ts";
 import { runIn, type State } from "./state.ts";
 import { ACT, LAST, WORDS } from "./tables.ts";
-import { accept, refuse, wordingOf, written } from "./values.ts";
+import { accept, refuse, wordingOf } from "./values.ts";
 import { seenNow, whole } from "./whole.ts";
 
 /** Why a call may not make a member's act: ops admit the class, and the package judges the session and capability. */
@@ -26,9 +25,9 @@ export const placeRefused = ({ acts }: Reader): NotASession | PositionCode | nul
 type Asked<S extends string | null = string | null> = {
   readonly escalation: string;
   readonly seen: S;
-  readonly reason: Wording | null;
+  readonly reason: C.Reason | null;
 };
-type Judged = Seen & { readonly reason: Wording | null };
+type Judged = Seen & { readonly reason: C.Reason | null };
 type JudgeRefused = NotASession | CapabilityMissing | PositionCode | C.EscalationUnknown | "text_malformed";
 /** An act that says nothing of how it read is refused by nothing that moved since. */
 type Moved<S> = S extends string ? C.EscalationMoved : never;
@@ -99,10 +98,9 @@ export function keepAct(
     tx,
     sql`INSERT INTO ${LAST} (of, n) VALUES ('act', 1) ON CONFLICT (of) DO UPDATE SET n = n + 1 RETURNING n`,
   );
-  const drafted = why?.drafted ? written(why.drafted) : null;
   runIn(
     tx,
-    sql`INSERT INTO ${ACT} (n, act, did, over_bundle, project, by_actor, at, drafted) VALUES (${Number(last?.n)}, ${act}, ${did}, ${over}, ${project}, ${ctx.caller}, ${state.instant()}, ${drafted})`,
+    sql`INSERT INTO ${ACT} (n, act, did, over_bundle, project, by_actor, at, drafted) VALUES (${Number(last?.n)}, ${act}, ${did}, ${over}, ${project}, ${ctx.caller}, ${state.instant()}, NULL)`,
   );
   if ((EFFECTS[did].why === "removable") !== (why !== null))
     throw new TypeError(`escalation: an act (${did}) is kept with a reason or without, against its table`);
@@ -115,5 +113,5 @@ type Kept = {
   /** The escalation; or, for a decline to escalate, the determination. */
   readonly over: string;
   readonly project: string;
-  readonly why: Wording | null;
+  readonly why: C.Reason | null;
 };

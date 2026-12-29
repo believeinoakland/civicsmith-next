@@ -4,7 +4,8 @@
 // Whether it moved is told from the answer itself and from the feeds: another answer has moved; and so has the same one,
 // where in between an escalation came to be public or was so no longer, or an action attached to it, though that was
 // changed back. The answer is read each time, since a published case shows in it before the feed tells of it. Where what
-// lay between can't be told, that is what is answered (`null`), and no move.
+// lay between can't be told, that is what is answered (`null`), and no move; but where what the evidence shows changed in
+// between, it is taken as moved, though it may have been public all along.
 import type { DateTime } from "@civicsmith/found-civil-time";
 import { canonicalJson, type Id, type Instant, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
@@ -17,23 +18,28 @@ import {
   deedsOf,
   entriesOf,
   mayGoOut,
+  mayStandOutside,
 } from "@civicsmith/slice-action";
+import { cureOf } from "@civicsmith/slice-breach-effects";
 import {
+  type CureShown,
   type DeterminationHeld,
   type DeterminationsChanged,
   type DeterminationsPosition,
   determinationsChangedAfter,
+  statementOf,
 } from "@civicsmith/slice-determinations";
 import { gate } from "@civicsmith/slice-project-stances";
 import { entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
+import { pursuedBy } from "./breach.ts";
 import { wasSent } from "./courses.ts";
 import { teamDay, zoneOf } from "./days.ts";
 import { EFFECTS } from "./effects.ts";
-import { judgedBy } from "./exit.ts";
 import { escalationSeen, type Held, heldAt, heldOf } from "./eyes.ts";
-import { lastOf } from "./line.ts";
+import { lastOf, lineFrom, type Named } from "./line.ts";
 import { type ActDone, actsDone, escalationRows } from "./listing.ts";
+import type { NormEnded } from "./standing.ts";
 import { State } from "./state.ts";
 import { ACT } from "./tables.ts";
 import { must } from "./values.ts";
@@ -44,26 +50,24 @@ type OutwardAct = Told["act"];
 // ---- what is said ----
 
 const MOVED_TO: Readonly<Record<Exclude<C.Stage, "documentation">, string>> = {
-  notification: "notifying it of the breach",
+  notification: "notifying it",
   clock: "waiting for its answer",
   response_evaluation: "judging its response",
   legal_tools: "legal tools",
   sustained_attention: "sustained attention",
   political_accountability: "political accountability",
 };
-/** What was done, with the office's label, and no norm, reason or name. */
-// canon:kx7enk — An escalation can end with "no breach", which says who judged anew, when and why
+/** What was done, with the office's label, and no norm, reason or name; nor, but of an end with "no breach", what the
+ *  evidence showed, since that a rule was not followed is stated in the case alone, by Civicsmith. Each is of the past, for
+ *  the evidence may show something else since. */
+// canon:kx7enk — An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
 // canon:nnqd0j — A published record of actions shows "stopped pursuing" with its date, the reason staying inside
-function saidOf(
-  { did, to, ending }: ActDone,
-  office: string,
-  when: DateTime,
-  judgedOn: string | null,
-): OutwardAct | null {
+function saidOf({ did, to, ending }: ActDone, office: string, when: DateTime, since: string | null): OutwardAct | null {
   const told = (what: string): OutwardAct => ({ is: "escalation", what, when });
   switch (did) {
     case "opened":
-      return told(`We opened an escalation with ${office}, over what we found to be a breach`);
+      return told(`We opened an escalation with ${office}`);
     case "advanced":
       return to === null || to === "documentation"
         ? null
@@ -77,13 +81,11 @@ function saidOf(
     case "ended":
       if (ending === "restored")
         return told(
-          `Our escalation with ${office} ended: what it was about is shown to be complied with, and its consequences are addressed`,
+          `Our escalation with ${office} ended: all that there was to put right had been put right, and its consequences were addressed`,
         );
-      return judgedOn === null
+      return since === null
         ? null
-        : told(
-            `Our escalation with ${office} ended: on ${judgedOn} a member judged again and found that there was no breach`,
-          );
+        : told(`Our escalation with ${office} ended: since ${since} the evidence had shown that there was no breach`);
     default:
       return null;
   }
@@ -92,10 +94,44 @@ function saidOf(
 // ---- what is public ----
 
 const isHeldBack = ({ rests }: DeterminationHeld): boolean => rests.some(({ from }) => from === "held");
+/** Whether a document may stand where Civicsmith states something outside the team. */
+const mayGo =
+  ({ given }: State) =>
+  (document: Id<string>) =>
+    mayStandOutside(given.actions, document);
+/** Whether Civicsmith's statement of a norm can be given outside the team, by the newest determination of a line, the one
+ *  that is live if any is. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+function isStated(state: State, of: string, { norm, portion }: Named): boolean {
+  const { determinations, whole } = state.given;
+  const line = lineFrom(state, of);
+  if (line === null) return false;
+  const { determination } = lastOf(line);
+  return statementOf(determinations, whole(), determination, { norm, portion }, mayGo(state)).ok;
+}
+/** By what a norm was settled as an escalation ended, where that can be given outside: that there was no breach, by its
+ *  statement; a later act, by that one's; and an act undone, by the office's document. */
+function isSettledOutside(state: State, { openedOn }: Held, { cured, noBreach, ...norm }: NormEnded): boolean {
+  if (noBreach !== null) return isStated(state, openedOn, norm);
+  const cure = cureNow(state, cured);
+  if (cure === null) return false;
+  return "undone" in cure.by ? mayGo(state)(cure.by.undone.document) : isStated(state, cure.by.followed, norm);
+}
+function cureNow({ given }: State, cured: NormEnded["cured"]): CureShown | null {
+  const held = cured === null ? null : cureOf(given.effects, given.whole(), cured.cure);
+  return held?.ok === true && cured !== null && cured.by in held.value.by ? held.value : null;
+}
+/** Whether what the evidence shows lets anything of an escalation be told outside: Civicsmith can state there how a norm
+ *  pursued reads; and of one that ended, what settled each, since an end tells of all of them. Else that the team pressed
+ *  a breach would tell of a document that a case leaves unsaid. */
+// canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
+const isShownOutside = (state: State, one: Held): boolean =>
+  [...pursuedBy(state, one).values()].some((norm) => isStated(state, one.openedOn, norm)) &&
+  [...(one.stands.ended?.norms.values() ?? [])].every((norm) => isSettledOutside(state, one, norm));
 /** Whether anything of an escalation is public: its determination, the last of its line or the one it ended on, rests on
- *  nothing that is not published yet. */
+ *  nothing that is not published yet, and what the evidence shows of it can be given outside. */
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
-const isPublic = ({ line }: Held): boolean => !isHeldBack(lastOf(line));
+const isPublic = (state: State, one: Held): boolean => !isHeldBack(lastOf(one.line)) && isShownOutside(state, one);
 
 /** The project's escalations as they are held, the oldest first; `null` where one can't be read. */
 function heldIn(state: State, project: string): readonly Held[] | null {
@@ -118,16 +154,16 @@ function actsOf(state: State, one: Held): readonly Told[] | null {
   const office = entityOf(state.given.entities, state.given.whole(), one.office);
   const zone = zoneOf(state);
   if (!office.ok || zone === null) return null;
-  const anew = one.stands.ended?.ending === "no_breach" ? judgedBy(lastOf(one.line)) : null;
-  const judgedOn = anew === null ? null : teamDay(state, anew.at);
+  const cleared = [...(one.stands.ended?.norms.values() ?? [])].flatMap(({ noBreach }) => noBreach?.since ?? []);
+  const latest = cleared.toSorted((first, other) => Date.parse(first) - Date.parse(other)).at(-1);
+  const since = latest === undefined ? null : teamDay(state, latest);
   const acts: Told[] = [];
   for (const act of actsDone(state, one.escalation)) {
     const { published } = EFFECTS[act.did];
     if (published === "never") continue;
     if (published === "by_its_action" && (act.action === null || !isTold(state, one.project, act.action))) continue;
     const day = teamDay(state, act.at);
-    const said =
-      day === null ? null : saidOf(act, office.value.label, { value: day, precision: "day", zone }, judgedOn);
+    const said = day === null ? null : saidOf(act, office.value.label, { value: day, precision: "day", zone }, since);
     if (said === null) return null;
     acts.push({ action: one.escalation, act: said });
   }
@@ -136,7 +172,7 @@ function actsOf(state: State, one: Held): readonly Told[] | null {
 /** What is told of every escalation held; read as whoever sees everything, since what may be published is the same for
  *  every reader. */
 function toldOf(state: State, held: readonly Held[]): readonly Told[] | null {
-  const each = held.filter(isPublic).map((one) => actsOf(state, one));
+  const each = held.filter((one) => isPublic(state, one)).map((one) => actsOf(state, one));
   return each.includes(null) ? null : each.flatMap((acts) => acts ?? []);
 }
 
@@ -181,40 +217,85 @@ function changesAfter<T, P>(
   }
 }
 
+/** What happens to a determination that bears on whether an escalation is public: that it rests on what is held, or does no
+ *  longer; that it stands; and what the evidence shows by it, though no outcome changed. */
+const BEARS: ReadonlySet<DeterminationsChanged["did"]> = new Set([
+  ...(["made", "superseded", "settled", "unsettled", "republished"] as const),
+  ...(["restated", "answered"] as const),
+]);
+/** The determinations by which what is stated of an escalation is given outside: its line, the newest one too where it ended
+ *  on an earlier; and of each later act that cured a breach of it, that one's. */
+function statingOf(state: State, { openedOn, stands }: Held): ReadonlySet<string> {
+  const cures = [...(stands.ended?.norms.values() ?? [])].flatMap(({ cured }) => {
+    const by = cureNow(state, cured)?.by;
+    return by !== undefined && "followed" in by ? [by.followed] : [];
+  });
+  const lines = [openedOn, ...cures].flatMap((of) => lineFrom(state, of) ?? []);
+  return new Set(lines.map(({ determination }) => determination));
+}
+
+const isUndetermined = (state: State, { openedOn }: Held): boolean => {
+  const line = lineFrom(state, openedOn);
+  return line === null || lastOf(line).standing.is !== "live";
+};
+/** How an escalation stood at a position and stands now, for `wavered`. */
+type Window = {
+  readonly at: number;
+  readonly wasOpen: boolean;
+  /** When it was opened, where that was since. */
+  readonly openedAt: Instant | null;
+  readonly isOpen: boolean;
+  /** Whether what the evidence shows lets it be told outside now; `null` while its line reads undetermined. */
+  readonly isShown: boolean | null;
+  readonly stating: ReadonlySet<string>;
+};
 /** Whether an escalation was public for a while since a position and for a while was not; `null` where that can't be
  *  told. Of one held at the position, `wasOpen` says how it stood there, and never the last change up to there: what the
  *  feed tells of a published case comes later than the escalation reads so. One opened since (`openedAt`) was not
- *  public before; what happened at the very instant of its opening counts as later. */
-function wavered(
-  { line }: Held,
-  { at, wasOpen, openedAt }: { readonly at: number; readonly wasOpen: boolean; readonly openedAt: Instant | null },
-  changes: readonly DeterminationsChanged[],
-): boolean | null {
+ *  public before; what happened at the very instant of its opening counts as later. The feed says of each change whether
+ *  the determination rests on what is held, and not whether what it shows could be given outside: where that changed in
+ *  between and rested on nothing held, it is taken as public for a while and for a while not. */
+function wavered({ line }: Held, window: Window, changes: readonly DeterminationsChanged[]): boolean | null {
+  const { at, wasOpen, openedAt, isOpen, isShown, stating } = window;
   const placeOf = (id: string) => line.findIndex(({ determination }) => determination === id);
-  const ofLine = changes.filter(({ determination }) => placeOf(determination) >= 0);
+  const ofIt = changes.filter(({ determination }) => placeOf(determination) >= 0 || stating.has(determination));
   const isBefore = (one: DeterminationsChanged) =>
-    openedAt === null ? one.position <= at : placeOf(one.determination) === 0 && one.at < openedAt;
-  const since = ofLine.filter((one) => !isBefore(one));
-  const openOf = ({ restsOnUnpublished }: DeterminationsChanged) =>
-    restsOnUnpublished === null ? null : !restsOnUnpublished;
-  const states = new Set<boolean | null>([wasOpen]);
+    openedAt === null ? one.position <= at : placeOf(one.determination) <= 0 && one.at < openedAt;
+  const since = ofIt.filter((one) => !isBefore(one));
+  const isTurned = since.some(
+    ({ did, determination }) => did === "restated" || did === "answered" || placeOf(determination) < 0,
+  );
+  const shows = isTurned || isShown === null ? "untold" : isShown;
+  const openOf = ({ restsOnUnpublished, did }: DeterminationsChanged) => {
+    if (restsOnUnpublished === null) return null;
+    return restsOnUnpublished || did === "unsettled" ? false : shows;
+  };
+  const states = new Set<boolean | "untold" | null>([wasOpen]);
   // It was opened on the first of its line, and stands by each next one from its making on.
   let now = 0;
+  let last: boolean | "untold" | null = wasOpen;
   if (openedAt === null) {
     const made = since.filter(({ did }) => did === "made").map(({ determination }) => placeOf(determination));
-    now = Math.max(0, Math.min(line.length, ...made) - 1);
+    now = Math.max(0, Math.min(line.length, ...made.filter((place) => place >= 0)) - 1);
+    const before = ofIt.findLast((one) => isBefore(one) && placeOf(one.determination) >= 0);
+    if (!wasOpen) last = before === undefined ? "untold" : openOf(before);
   } else {
     // One of which nothing was told before stands in a copy put back, which holds no feed.
-    const before = ofLine.findLast(isBefore);
-    if (before !== undefined) states.add(openOf(before));
-    else if (since[0]?.did !== "made") states.add(null);
+    const before = ofIt.findLast((one) => isBefore(one) && placeOf(one.determination) === 0);
+    if (before !== undefined) last = openOf(before);
+    else last = since[0]?.did === "made" ? false : null;
+    states.add(last);
   }
-  for (const one of since) {
+  since.forEach((one, index) => {
     const place = placeOf(one.determination);
     if (one.did === "made") now = Math.max(now, place);
-    if (place === now) states.add(openOf(one));
-  }
-  if (states.has(true) && states.has(false)) return true;
+    // What becomes of another determination that it is stated by changes nothing of whether this one rests on what is held.
+    if (place === now) last = openOf(one);
+    else if (place >= 0) return;
+    const opens = place < 0 && last === true ? "untold" : last;
+    states.add(opens === "untold" && index === since.length - 1 ? isOpen : opens);
+  });
+  if (states.has("untold") || (states.has(true) && states.has(false))) return true;
   return states.has(null) ? null : false;
 }
 
@@ -276,14 +357,18 @@ function movedSince(state: State, project: Id<string>, from: Place): Moved {
   const last = state.row(sql`SELECT coalesce(max(n), 0) AS n FROM ${ACT} WHERE project = ${project}`);
   const at = { acts: Number(last?.n ?? 0), determinations: judged.after, actions: done.after };
 
-  const isOfLine = ({ project: of, did }: DeterminationsChanged) =>
-    of === project && ["made", "superseded", "settled", "republished"].includes(did);
-  const ofLines = judged.changes.filter(isOfLine);
   const ofActions = done.changes.filter((one) => one.project === project);
   const held = heldIn(state, project);
   const told = held === null ? null : toldOf(state, held);
   if (held === null || told === null) return null;
-  const open = held.filter(isPublic).map(({ escalation }): string => escalation);
+  const stating = new Map(held.map((one) => [one.escalation, statingOf(state, one)]));
+  const isOfIt = ({ determination, did }: DeterminationsChanged) =>
+    BEARS.has(did) &&
+    held.some(({ escalation, line }) =>
+      [...line.map((one): string => one.determination), ...(stating.get(escalation) ?? [])].includes(determination),
+    );
+  const ofLines = judged.changes.filter(isOfIt);
+  const open = held.filter((one) => isPublic(state, one)).map(({ escalation }): string => escalation);
   const next: Place = { ...at, told: markOf(told), open };
   const count = (action: string) => ofActions.filter((one) => one.action === action).length;
   const openedSince = new Map(
@@ -292,10 +377,10 @@ function movedSince(state: State, project: Id<string>, from: Place): Moved {
       return opened === undefined ? [] : [[escalation, opened.at] as const];
     }),
   );
-  // Nothing but these two makes an escalation public, or public no longer; and what a determination rested on when one
-  // was opened is told by what happened to it before.
+  // Nothing but these two is told that makes an escalation public, or public no longer; and what a determination rested on
+  // when one was opened is told by what happened to it before.
   const isStill = ofLines.length === 0 && openedSince.size === 0;
-  const history = isStill ? [] : judgedSince(null).changes.filter(isOfLine);
+  const history = isStill ? [] : judgedSince(null).changes.filter(isOfIt);
   const waverings = isStill
     ? []
     : held.map((one) =>
@@ -305,6 +390,9 @@ function movedSince(state: State, project: Id<string>, from: Place): Moved {
             at: from.determinations ?? 0,
             wasOpen: from.open.includes(one.escalation),
             openedAt: openedSince.get(one.escalation) ?? null,
+            isOpen: open.includes(one.escalation),
+            isShown: isUndetermined(state, one) ? null : isShownOutside(state, one),
+            stating: stating.get(one.escalation) ?? new Set(),
           },
           history,
         ),
@@ -313,7 +401,7 @@ function movedSince(state: State, project: Id<string>, from: Place): Moved {
     next.told !== from.told ||
     waverings.includes(true) ||
     held
-      .filter(isPublic)
+      .filter((one) => isPublic(state, one))
       .some((one) =>
         actsDone(state, one.escalation).some(
           ({ action, at }) =>
@@ -330,26 +418,29 @@ function movedSince(state: State, project: Id<string>, from: Place): Moved {
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them
 export const escalationActs: typeof C.escalationActs = (handle) => {
-  const state = State.of(handle);
+  const apart = State.of(handle);
   /** The projects asked about now. How a determination is held asks how a prepared case stands, which asks this in turn:
    *  asked again meanwhile, it can't tell, and nothing here goes by what that answer leads to. */
   const asked = new Set<string>();
   return {
     read(ctx, project) {
+      const state = apart.during(ctx);
       if (!gate(state.given.stances, ctx, project).ok) return null;
       if (state.given.counselMatter(project)) return [];
       const held = heldIn(state, project);
       return held === null ? null : toldOf(state, held);
     },
     sees(ctx, project, acts) {
+      const state = ctx === null ? apart : apart.during(ctx);
       if (ctx === null && state.given.counselMatter(project)) return acts.map(() => false);
       return acts.map((id) => {
         const one = ctx === null ? heldAt(state, id) : escalationSeen(state, ctx, id);
-        return one !== null && one.project === project && (ctx !== null || isPublic(one));
+        return one !== null && one.project === project && (ctx !== null || isPublic(state, one));
       });
     },
     // canon:4v8k5m — A held check is void as soon as anything it covered changes
     movedAfter(project, after) {
+      const state = apart;
       const from = after === null ? START : placeIn(after);
       if (from === null || asked.has(project)) return null;
       if (state.given.counselMatter(project)) return { moved: false, expunged, next: after ?? JSON.stringify(START) };
