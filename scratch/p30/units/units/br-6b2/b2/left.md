@@ -42,3 +42,4 @@ Nobody edits another's files: B3 has slice/case-drafts, slice/case-evidence, sli
 ## Seen, not B2's
 - `v9cwcd` ("A calculation that differs or is tied to no source isn't published, disclosed or not", item 1086) isn't what the code does: it lets a disclosed one through. The four cites in these packages keep the old title, so that `canon stale` goes on telling it.
 - 1125: no comment or check here says that Civicsmith's statement is the only way a case tells of a broken rule.
+- `canon package-keys --check` names packages/slice/norm-answers alone: D runs `package-keys` on it with its own changes there.
