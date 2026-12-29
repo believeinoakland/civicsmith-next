@@ -1197,19 +1197,33 @@ function unanswered(expect: Expect): readonly Check[] {
 
 const isMet = ([, , came]: Check): boolean => (typeof came === "boolean" ? came : came[0] === came[1]);
 
-/** Puts what another asking of the item missed in place of what the ones before it met: an item asked more than once is
- *  right only where each asking is. */
+/** The worse of what two askings came to at one check: of counts the fewer met and the more missed of either, so that it is
+ *  the same whichever came first, and no figure is the higher for it. */
+function worse([ability, check, one]: Check, [, , other]: Check): Check {
+  if (typeof one === "boolean" || typeof other === "boolean") return [ability, check, one === true && other === true];
+  const met = Math.min(one[0], other[0]);
+  return [ability, check, [met, met + Math.max(one[1] - one[0], other[1] - other[0])]];
+}
+
+/** Puts the worse of what this asking and the ones before it came to in place of what those did: an item asked more than
+ *  once is right only where each asking is. An asking that lacks a count, as one with no answer does, raised nothing. */
 function lower(made: Check[], again: readonly Check[]): void {
   const nth = (checks: readonly Check[], at: number): string => {
     const [ability, check] = checks[at] as Check;
     return `${ability} ${check} ${checks.slice(0, at).filter((one) => one[0] === ability && one[1] === check).length}`;
   };
-  const places = new Map(made.map((_, at) => [nth(made, at), at]));
-  for (const [at, one] of again.entries()) {
-    if (isMet(one)) continue;
-    const place = places.get(nth(again, at));
-    if (place === undefined) made.push(one);
-    else if (isMet(made[place] as Check)) made[place] = one;
+  const nothing = ([ability, check]: Check): Check => [ability, check, [0, 0]];
+  const isCount = ([, , came]: Check): boolean => typeof came !== "boolean";
+  const others = new Map(again.map((one, at) => [nth(again, at), one]));
+  for (const [at, name] of made.map((_, at) => nth(made, at)).entries()) {
+    const one = made[at] as Check;
+    const other = others.get(name) ?? (isCount(one) ? nothing(one) : one);
+    made[at] = worse(one, other);
+    others.delete(name);
+  }
+  for (const one of others.values()) {
+    if (isCount(one)) made.push(worse(one, nothing(one)));
+    else if (!isMet(one)) made.push(one);
   }
 }
 

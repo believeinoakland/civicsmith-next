@@ -169,6 +169,11 @@ const STOPPED: { readonly [reason: string]: "finished" | "length" | "refused" | 
   insufficient_system_resource: "broke_off",
 };
 
+/** Google says more behind the word of its filter, as in `content_filter: RECITATION`. No other word is taken by its
+ *  beginning, so that no answer is held for whole by one not known here. */
+const whyOf = (reason: string): (typeof STOPPED)[string] | undefined =>
+  known(STOPPED, reason.startsWith("content_filter:") ? "content_filter" : reason);
+
 /** What was written, the AI's thinking with it: some servers count that in their total alone, so all of the total that was
  *  not sent counts as written where that is more. */
 function writtenOf({ prompt_tokens, completion_tokens, total_tokens }: Fields): number | null {
@@ -176,16 +181,31 @@ function writtenOf({ prompt_tokens, completion_tokens, total_tokens }: Fields): 
   return sent === null || written === null || all === null ? written : Math.max(written, all - sent);
 }
 
+/** A message as it is sent back: a call whose arguments could not be read goes with none, since some servers read them
+ *  again and refuse the whole request. */
+function readable(message: Fields): Fields {
+  if (!Array.isArray(message.tool_calls)) return message;
+  const tool_calls = message.tool_calls.map((call: unknown) => {
+    const called = under(call, "function");
+    return isFields(call) && takesOf(called.arguments) === null
+      ? { ...call, function: { ...called, arguments: "{}" } }
+      : call;
+  });
+  return { ...message, tool_calls };
+}
+
 function readCompletion(given: Fields): Answered | Unread | null {
   const [choice] = list(given.choices);
-  if (!isFields(choice) || !isFields(choice.message)) return null;
-  const { message } = choice;
+  if (!isFields(choice)) return null;
+  const why = whyOf(text(choice.finish_reason));
+  // One cut in its thinking, or stopped by a filter, may have nothing to say, and some then leave the message out.
+  if (!isFields(choice.message) && why !== "length" && why !== "refused") return null;
+  const message = under(choice, "message");
   const calls = fieldsIn(message.tool_calls).map(({ id, function: called }) => {
     const { name, arguments: takes }: Fields = isFields(called) ? called : {};
     return { id: text(id), tool: text(name), takes: takesOf(takes) };
   });
   const refusal = text(message.refusal);
-  const why = known(STOPPED, text(choice.finish_reason));
   if (why === "broke_off") return BROKEN;
   const isRefused = why === "refused" || refusal !== "";
   // Calls are acted on only in an answer known to be whole.
@@ -206,7 +226,7 @@ function readCompletion(given: Fields): Answered | Unread | null {
     }),
     cost: costIn(usage),
     // A server refuses a message of its own back where it holds nothing, or calls that nobody answers.
-    kept: (words === "" && calls.length === 0) || (!isUsable && calls.length > 0) ? [] : [json(message)],
+    kept: (words === "" && calls.length === 0) || (!isUsable && calls.length > 0) ? [] : [json(readable(message))],
   };
 }
 
@@ -318,7 +338,7 @@ function readBuiltIn(given: Fields): Answered | Unread | null {
           tool_calls: calls.map(({ id, tool, takes }) => ({
             id,
             type: "function",
-            function: { name: tool, arguments: JSON.stringify(takes) },
+            function: { name: tool, arguments: JSON.stringify(takes ?? {}) },
           })),
         }),
   };

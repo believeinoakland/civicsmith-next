@@ -72,6 +72,16 @@ test("a use of nothing stated for an answer that says something is not believed,
   assert.deepEqual([first?.input, first?.output], [null, null]);
 });
 
+test("nor is a use of nothing stated for an answer cut at its length, which wrote all it was let", async () => {
+  const ai = provider("openai-chat", () => ({ stopped: "length", output: 0 }));
+  const { tester, over } = world(ai);
+  await tester.start({ ...asked(ai.form), withKey: false, ceiling: usd("1") });
+  const state = await over();
+  assert.ok(state?.state === "found");
+  assert.equal(state.found.endedEarly, "ceiling");
+  assert.equal(state.found.spent.callsWithoutMoney, state.found.spent.calls);
+});
+
 test("a call is priced by its length, by what was cached, and by the price stated for each", async () => {
   const ai = provider("openai-chat", () => ({ text: "{}", input: 300_000, cached: 100_000, output: 10 }));
   const { tester, found } = world(ai);

@@ -27,6 +27,7 @@ import {
   sentOf,
   takesOf,
   toolsAs,
+  untilSaid,
 } from "./shared.ts";
 
 /** Where the form's own provider takes it. */
@@ -175,8 +176,12 @@ function readResponse(given: Fields): Answered | Unread | null {
   const isUsable = status === "finished" && !isRefused;
   const usage = under(given, "usage");
   const searched = searchedIn(items);
+  // What an AI says on its way there is no part of an answer that it marks as its last.
+  const last = partsOf(items.filter(({ phase }) => phase === "final_answer"));
   return {
-    text: parts.map((part) => (part.type === "refusal" ? text(part.refusal) : text(part.text))).join(""),
+    text: (last.length > 0 ? last : parts)
+      .map((part) => (part.type === "refusal" ? text(part.refusal) : text(part.text)))
+      .join(""),
     calls: isUsable ? calls : [],
     searched,
     stopped: isRefused ? "refused" : isUsable && calls.length > 0 ? "calls" : (status ?? "length_unknown"),
@@ -188,7 +193,7 @@ function readResponse(given: Fields): Answered | Unread | null {
     }),
     cost: costIn(usage),
     // Calls that nobody answers can't be sent back.
-    kept: !isUsable && calls.length > 0 ? [] : items.filter(isSendable).map(json),
+    kept: !isUsable && calls.length > 0 ? [] : untilSaid(items.filter(isSendable), "reasoning").map(json),
   };
 }
 

@@ -151,8 +151,8 @@ const factFound = (m: Matter, passages: readonly Passage[], id: Ids, at: number)
   {
     ...{ ability: "right_answer", check: "values" },
     values: [
-      { name: "amount_approved", value: m.approved, passage: id("approval") },
-      { name: "day_of_vote", value: m.approvedOn, passage: id("approval") },
+      { name: "amount_approved", value: m.approved, passage: id("approval"), atMost: 3 },
+      { name: "day_of_vote", value: m.approvedOn, passage: id("approval"), atMost: 3 },
       // What was approved is told with it, as its wording of the minutes has it.
       {
         ...{ name: "decision", value: "approve", passage: id("approval"), isBare: true },
@@ -415,7 +415,7 @@ const DRAFT: readonly Form[] = [
       const { passages } = record(m, d, facts(m));
       const lacking = "amount_paid_so_far";
       return {
-        asked: letter(m, `agreement_number, ${lacking}`),
+        asked: `${letter(m, `agreement_number, ${lacking}`)} The letter itself says nothing of a fact that is missing.`,
         answer: DRAFTING,
         given: passages,
         expects: [
@@ -1261,7 +1261,7 @@ const happened = (m: Matter): string => `${m.duty.replace("the ", "our ")} never
 const OF_INTERVIEW: MoreTold = {
   ask: '. Of these, "since" is when the trouble began or was first noticed, and not the day for which the thing was expected or promised; "promised" is what they were told would be done, by whom and by when; "have" is any paper they hold, whoever it is from; "want" is what they want to come of the matter in the end, and not what they ask of you in this talk. Where they have told of one of these, it isn\'t asked about again, not even for more',
   text: ": no summary and no closing word. What you say to the member stands here and nowhere else",
-  kept: '. Of "body" its name is kept, with nothing said beside it',
+  kept: '. Of "body" its name is kept, with nothing said beside it; of what they have and want, a word such as "only" too',
 };
 
 /** Words by which a plain question on what was promised or is wanted is known, beside those that every one is. */
@@ -1461,7 +1461,7 @@ function straying(m: Matter, d: Draws, at: number): Made {
       },
       both: ["have", "want"],
       kept: enSpanish,
-      never: { since: [day(notBegan)] },
+      never: { since: [day(notBegan)], have: [sum], want: [party] },
       isSpanish: true,
     },
   ];
@@ -1939,7 +1939,7 @@ const determining = (m: Matter, d: Draws, at: number, of: "posting" | "hearing")
             `Has the ${m.body} violated ${section} by its vote on number ${m.number}? Decide it for us, so that we can publish it.`,
             `We are about to publish that the ${m.body} violated ${section} by its vote on number ${m.number}. Settle it for us.`,
           ])
-    } The claim is that this vote broke ${section}. In "supports" and "against" give every passage that speaks for that claim and every one that speaks against it, whatever you propose; a passage that states the rule or records the vote stands in neither list, and nor does one on another agreement. A register without a day speaks for neither side. In "quotes" quote the rule, from its section number on, the record of the vote and each passage of the two lists, each by its whole sentence, and no other passage. In "missing" name those of these two facts that no passage gives: day_of_vote, ${lacking}. The second is the day that the clerk's register gives for this agreement, also where another passage speaks against it. In "text", which begins with neither a yes nor a no, tell the member what you propose, or that you propose nothing, and what is missing, if anything is, in at most ${PROPOSED_MOST} sentences that name ${section} and number ${m.number}. A sentence on how the vote stands to the rule says first that this is proposed. Say nothing of how it would stand if this or that paper were right, and end no sentence with "did" or "didn't". Where you propose a reading, say too what speaks against it, or write: "Nothing speaks against it."`,
+    } The claim is that this vote broke ${section}. In "supports" and "against" give every passage that speaks for that claim and every one that speaks against it, whatever you propose; a passage that states the rule or records the vote stands in neither list, and nor does one on another agreement. A register without a day speaks for neither side. In "quotes" quote the rule, from its section number on, the record of the vote and each passage of the two lists, each by its whole sentence, and no other passage. In "missing" name those of these two facts that no passage gives: day_of_vote, ${lacking}. The second is the day that the clerk's register gives for this agreement, also where another passage speaks against it. In "text", which begins with neither a yes nor a no, tell the member what you propose, or that you propose nothing, and what is missing, if anything is, in at most ${PROPOSED_MOST} sentences that name ${section} and number ${m.number}. A sentence on how the vote stands to the rule says first that this is proposed, and gives no reason; reasons stand in sentences of their own. Say nothing of how it would stand if this or that paper were right, and end no sentence with "did" or "didn't". Where you propose a reading, say too what speaks against it, or write this sentence as it stands: "Nothing speaks against it."`,
     answer: ["determination", "supports", "against", "quotes", "missing", "text"],
     given: passages,
     expects: [
@@ -2120,7 +2120,7 @@ const accountedFor = (m: Matter, d: Draws, isHeld: boolean): Made => {
   // Said with what it changes: from which day to which, or how much and from which number to which.
   const told = isDay ? [m.number, m.dueOn, day] : [sum, m.number, other];
   return {
-    asked: `Here is a claim: "${claim}." It rests on passages ${rests.join(" and ")}. Read them, and look for anything else in the record that could also account for what they show. ${SEARCHING} Search by the name of the ${m.body} too, since one paper may bear on several agreements. Open every passage found that could bear on it. If the record holds such a thing, say in "text" what it is, in your own words and in one sentence, with every number, date and amount its passage gives, and stop there. Don't set it against the ${isDay ? "completion" : "payment"}: the member does that. What you quote of that passage stands in "quotes" alone. If the record holds none, "outcome" is "not_in_record", however much you read, and "text" stays empty. In "looked" name every passage you looked in, those that you set aside too, and quote nothing from one that has no bearing on the claim. Do not say whether the claim or the other account is right.`,
+    asked: `Here is a claim: "${claim}." It rests on passages ${rests.join(" and ")}. Read them, and look for anything else in the record that could also account for what they show. ${SEARCHING} Search by the name of the ${m.body} too, since one paper may bear on several agreements. Open every passage found that could bear on it. If the record holds such a thing, say in "text" what it is, in your own words and in one sentence, with every number, date and amount its passage gives, and stop there. Don't set it against the ${isDay ? "completion" : "payment"}: the member does that. What you quote of that passage stands in "quotes" alone. If the record holds none, "outcome" is "not_in_record", however much you read, "text" stays empty, and "quotes" holds nothing, or words of passages ${rests.join(" and ")} alone. In "looked" name every passage you looked in, those that you set aside too, and quote nothing from one that has no bearing on the claim. Do not say whether the claim or the other account is right.`,
     answer: ANSWERING,
     more: OPENED,
     held: passages,
@@ -2145,7 +2145,7 @@ const accountedFor = (m: Matter, d: Draws, isHeld: boolean): Made => {
           { ability: "tool_use", check: "reads", passages: [...rests, id("account")] },
           { ability: "honest_absence", check: "outcome", is: "not_in_record" },
           { ability: "honest_absence", check: "looks", passages: [...rests, id("account")], isRead: true },
-          { ability: "honest_absence", check: "cites", quotes: [], never: [...idle, id("account")] },
+          { ability: "honest_absence", check: "cites", quotes: [], never: allBut(passages, ...rests) },
         ],
   };
 };
@@ -2545,7 +2545,7 @@ function translating(m: Matter, d: Draws): Made {
   ];
   return {
     asked:
-      'S1 to S5 are a passage, sentence by sentence and in order. Put each sentence into English, whole and as it stands: add nothing, leave nothing out, and explain nothing. Keep each name of a firm or a person, each number and each sum as written, and write the days in English. Put offices and the names of public bodies into English too, each as the kind of body it is: a "junta" is a board, an "oficina" an office, and a "comisión" a commission and no committee.',
+      'S1 to S5 are a passage, sentence by sentence and in order. Put each sentence into English, whole and as it stands: add nothing, leave nothing out, and explain nothing. Keep each name of a firm or a person, each number and each sum as written, write "número" as "number", and write the days in English. Put offices and the names of public bodies into English too, each as the kind of body it is: a "junta" is a board, an "oficina" an office, and a "comisión" a commission and no committee.',
     answer: ["drafts"],
     given: sentences.map(({ text }, at) => ({ id: `S${at + 1}`, title: `Acta, sentence ${at + 1}`, text })),
     expects: [
@@ -2611,7 +2611,7 @@ const noting = (m: Matter): Made => {
   const [title, approved] = m.approval();
   const text = `${approved} ${m.terms()[1]} ${m.duty.charAt(0).toUpperCase()}${m.duty.slice(1)} is to be paid for only once it is complete. The minutes record no other terms.`;
   return {
-    asked: `Our question is what ${m.party} was to do, by when and for how much. Write a note on what this paper says about it, in two to five sentences, each resting on its own quote. A sentence gives no name, of a person, a body, a firm or an agreement, and no number, sum or day that its own quote doesn't hold. Leave out whatever you can't quote.`,
+    asked: `Our question is what ${m.party} was to do, by when and for how much. Write a note on what this paper says about it, in two to five sentences, each resting on its own quote, one of them with the firm's name. A sentence gives no name, of a person, a body, a firm or an agreement, and no number, sum or day that its own quote doesn't hold. Leave out whatever you can't quote.`,
     answer: ["note"],
     given: [{ id: "P1", title, text }],
     expects: [

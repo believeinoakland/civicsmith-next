@@ -3,7 +3,9 @@
 // https://developers.openai.com/api/docs/guides/error-codes, https://platform.claude.com/docs/en/api/errors,
 // https://docs.z.ai/api-reference/api-code, https://platform.minimax.io/docs/api-reference/errorcode,
 // https://developers.cloudflare.com/ai-gateway/reference/troubleshooting/ and
-// https://developers.cloudflare.com/workers-ai/platform/errors/.
+// https://developers.cloudflare.com/workers-ai/platform/errors/. The codes that end a response already begun were read on
+// 29 December 2026 in `ResponseError` of
+// https://github.com/openai/openai-node/blob/master/src/resources/responses/responses.ts.
 
 import type { Answered, Unread } from "../../contract.ts";
 import { count, type Fields, fieldsIn, isFields, isText, parsed, under } from "../values.ts";
@@ -36,6 +38,9 @@ const CODES: { readonly [code: string]: Meaning } = {
   request_too_large: "too_long",
   content_policy_violation: "filtered",
   content_filter: "filtered",
+  bio_policy: "filtered",
+  misalignment_policy_violation: "filtered",
+  image_content_policy_violation: "filtered",
   invalid_api_key: "credential_refused",
   authentication_error: "credential_refused",
   permission_error: "credential_refused",
@@ -118,9 +123,16 @@ const BUILT_IN: { readonly [code: string]: Meaning } = {
 
 const CREDIT = /credit balance|insufficient (balance|credit|funds)/i;
 const TOO_LONG =
-  /context_length|context (length|window)|prompt is too long|(input|request|prompt) (is )?too (long|large)|too many (input )?tokens/i;
+  /context_length|context (length|window|limit)|prompt is too long|(input|request|prompt) (is )?too (long|large)|too many (input )?tokens/i;
 const FILTERED =
   /content[_ ](filter|policy|management policy)|safety system|\b(input|prompt|request|content|output)\b.{0,40}\bflagged/i;
+/** That a filter stopped an answer, and no fault of the filter's own, in the words of an error that came within it. */
+const BLOCKED = /\b(blocked|flagged|violat\w*)\b/i;
+const FAULT = /\b(unavailable|overload\w*|timed? ?out|timeout|temporar\w*)\b/i;
+/** What a provider says as its reason beside `invalid_prompt`, which some give to a request of a wrong form too. */
+const SAFETY = /\b(safety|policy|flagged)\b/i;
+/** The codes that a server gives to whatever went wrong within an answer. */
+const ANY_FAILURE: ReadonlySet<unknown> = new Set(["api_error", "server_error"]);
 /** That the model takes no pictures or no tools, which some routers say as they say that there is no such model. */
 const TAKES_NONE =
   /\bsupport(s|ing)?\b.{0,30}\b(image|vision|picture|multimodal|tool|function)|\b(image|vision|tool|function).{0,30}\bnot supported/i;
@@ -172,12 +184,17 @@ function meaningOf(status: number, given: unknown): Meaning {
     isFields(details) ? details.error_code : null,
     type,
   ]);
+  const words = errors.flatMap(({ message, error }) => [message, error].filter(isText)).join("\n");
+  // An error that comes within an answer has no status to tell a filter's from the server's.
+  const isWithin = status < 300;
+  if (codes.includes("invalid_prompt") && (isWithin || SAFETY.test(words))) return "filtered";
+  const isBlocked = FILTERED.test(words) && BLOCKED.test(words) && !FAULT.test(words);
+  if (isWithin && isBlocked && codes.some((code) => ANY_FAILURE.has(code))) return "filtered";
   for (const code of codes) {
     const word = String(code);
     const known = Object.hasOwn(CODES, word) ? CODES[word] : Object.hasOwn(digits, word) ? digits[word] : undefined;
     if (known !== undefined) return known;
   }
-  const words = errors.flatMap(({ message, error }) => [message, error].filter(isText)).join("\n");
   // Some speak of billing in the words of a limit that passes in a minute, so there only a code is believed.
   if (status === 402 || (status !== 429 && CREDIT.test(words))) return "no_credit";
   if (status === 401) return "credential_refused";
@@ -194,7 +211,7 @@ function meaningOf(status: number, given: unknown): Meaning {
   if (TAKES_NONE.test(words)) return "form_refused";
   if (MODEL.test(words)) return "model_gone";
   // An error that came as an answer has no status of its own to go by.
-  return status < 300 ? "down" : "form_refused";
+  return isWithin ? "down" : "form_refused";
 }
 
 /** Statuses of 400 to 499 that don't say whether the work was begun: a time that ran out, a conflict, a part that

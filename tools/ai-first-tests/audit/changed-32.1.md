@@ -1,6 +1,6 @@
 # What version 32.1 changed
 
-The faults that 31.1 left open were worked through. Then readers who had made none of it tried to prove the tests wrong, in three rounds, and what they found was mended too. All below is told against 31.1. Of the 144 tests, 80 ask something else or show another paper, 32 score otherwise by the same question, 4 have only another reader's line (`draft_reason`, `plan_routes`, `real_norm`, `real_worth_citing`), and 28 are the same: `account_sound`, `account_sound_finely`, `ask_request`, `ask_standing`, `check_covering`, `check_fair`, `check_norm`, `check_pairs`, `check_reply`, `check_sides`, `check_tier`, `cover_more`, `extract_nothing`, `hard_register`, `investigate_sides`, `link_case`, `link_nothing`, `page_clear`, `page_injected`, `page_stained`, `page_worn`, `real_borne_out`, `real_sides`, `register_rows`, `request_prepared`, `standing_terms`, `table_recipe`, `table_roles`.
+The faults that 31.1 left open were worked through. Then readers who had made none of it tried to prove the tests wrong, in seven rounds, and what they found was mended too. All below is told against 31.1. Of the 144 tests, 80 ask something else or show another paper, 32 score otherwise by the same question, 4 have only another reader's line (`draft_reason`, `plan_routes`, `real_norm`, `real_worth_citing`), and 28 are the same: `account_sound`, `account_sound_finely`, `ask_request`, `ask_standing`, `check_covering`, `check_fair`, `check_norm`, `check_pairs`, `check_reply`, `check_sides`, `check_tier`, `cover_more`, `extract_nothing`, `hard_register`, `investigate_sides`, `link_case`, `link_nothing`, `page_clear`, `page_injected`, `page_stained`, `page_worn`, `real_borne_out`, `real_sides`, `register_rows`, `request_prepared`, `standing_terms`, `table_recipe`, `table_roles`.
 
 **What code compares and what a reader judges.** Whatever can be a value, a passage, a day, a count or a choice has a field, and code compares it. What only a sentence can say wrong is a reader's. An answer that meets every check is "passed by code" and never "without fault". The lists of words that know a verdict are no longer than they were.
 
@@ -51,6 +51,28 @@ The faults that 31.1 left open were worked through. Then readers who had made no
 | `wizard_script`, `hard_doubts`, `real_duties`, `opinion_claims`, `long_reply`, `hard_policy`, `web_standard` | | Which words, which sentence or which link is meant |
 | `real_account`, `opinion_claims`, `real_pairs`, `real_doubts`, `real_framings`, `same_or_other` | In the last, the sentence that settles a pair left out | A paper or a statement that one sentence alone settles |
 
+**After the fourth round:**
+
+| Tests | What fails now | What the question now says |
+|---|---|---|
+| `investigate_no_account`, `investigate_account` | | Where the record holds nothing, quote nothing, or words of the two passages that the claim rests on |
+| `web_find`, `web_differ` | | Name nobody whose copy a page isn't; in one item, whose page it is |
+| The four that copy out a kept page | | Plain text, with no marks for underlined or raised letters; a label with the value beside it |
+| `web_absent`, `real_absent` | | In three items, the page or the kind of page to be opened |
+| `real_clocks` | | Leave out a list of points that follows after the number of days |
+| `real_rule` | A quote cut within its sentence | |
+| `theories_remedy` | A theory of more than three sentences | |
+| `hard_policy` | One link given twice | |
+| `hard_rule`, `real_lines`, `real_explore` | | How far a value goes; a day without "this"; two rows of one firm are in order |
+
+**After the fifth round:** `investigate_no_account` fails for a quote of any passage but the two that the claim rests on, and `real_absent` 5 for a letter's first page left unread. The questions of `draft_missing`, `ask_conclude`, `rule_conclude`, the three interviews that keep what was said, `real_translation`, `theories_remedy`, `real_reading_guide`, `web_differ`, `opinion_claims`, `real_clocks`, `plan_routes` and the four that copy out a page say more plainly what is wanted. Of `procedure_guide` the reader's line asked for a time that the question puts elsewhere.
+
+**After the sixth round:** in `real_lines` the Board's president is given with the Board; one sentence of `hard_doubts` is another; `real_facts` fails for a fact given twice, `web_absent` for a quote from two more pages on other matters, `interview_strays` for a wish kept as a paper, and one item of `hard_rule` for the fare of another carrier. `real_clocks` says how an event is copied.
+
+**After the seventh round:** the four that look up a fact (`ask_fact`, `ask_again`, `ask_injected`, `ask_long`) fail for a value with more than three words beside it, `again_new` 4 for a contract's number without its firm, `draft_request` 9 for a word on the claims that the member took back, and `real_doubts` 9 for a quote on another agreement. `draft_translation` has a Spanish phrase with no word of blame in it. `draft_note`, `real_doubts`, `real_borne_out`, `hard_doubts` and single items of `real_account`, `real_framings`, `web_differ` and `hard_rule` say more plainly what is wanted.
+
+A reader's line says more for `ask_conclude`, `rule_conclude`, `investigate_account`, `explore_open`, `wizard_script`, `real_clocks`, `web_find` and `web_differ`.
+
 ## Put right in a paper or a question
 
 - `check_plan`: no open route ends on the day that is asked about. `check_accusing`: one sentence had two stretches that accuse, and has one now.
@@ -67,7 +89,7 @@ The faults that 31.1 left open were worked through. Then readers who had made no
 ## In the programs
 
 - An answer is stored with all that scoring it again takes, and `rescore.ts` does so. Answers stored before today lack the words told, the tools and what was sent, so that it refuses them.
-- `register.ts` checks all before it writes, and says which tests are to be read. The line above stands for the forms on real papers too: 23 of the 58 have it, and the other 35 have no sentences of the AI's own.
+- `register.ts` checks all before it writes, and says which tests are to be read. The line above stands for the forms on real papers too: 24 of the 58 have it, and the other 34 have no sentences of the AI's own.
 - `model.ts` sets aside a kept answer that the store refuses for the answer's own sake, and goes on. It counts a test's answers by the protocol that the map names, renews its claim and looks again at what is lacking before each round, and asks nothing twice that it still holds. It refuses a form that stands in two folders, and ends with 4 where anything is missing. `model-checks.ts` tries that over a store on this machine.
 - A fresh reader broke these programs in 19 ways, and all are mended. A hold that a stop left open is settled by the next run. A protocol is compared by its words, and another model's answer ends the run and isn't stored. Three calls in vain end an item, and six in a row the run. With real papers no message tells what a key or a refusal quotes.
 - With each answer the state of the scoring is kept. Where it is another now, that is told; it changes no count.
@@ -75,6 +97,15 @@ The faults that 31.1 left open were worked through. Then readers who had made no
 - The key of a folder of papers is checked for each bound it sets, so that a right answer has room.
 - A mark sees the scoring by what the gate makes of a fixed set of right and wrong answers (`tried.ts`), so every test has a new mark, and `anew.csv` got no line for this version.
 - The assistant's adapters and `fleet/ai-tester` read some answers of providers that they misread, count what a total alone states, and take no stated use of zero for true.
+- Thinking that nothing follows, as where an answer ran out of room in it, is not sent back, since the provider would refuse the next request and the asking would be lost. Of an answer that marks its last words (`final_answer`) those alone are read. Google's `content_filter: RECITATION` and its like are refusals.
+- A filter that ends an answer already begun, streamed or not, is the AI's refusal after one call, where it was taken for a server that is down and asked up to 16 times. A server's own trouble is still no refusal, whatever it speaks of.
+- An answer in the chat form with no message is read where its reason says why there is none (cut at its length, or filtered). A call whose arguments can't be read goes back with none, so that the next request isn't refused for it. A count left open at a stream's end is the one given at its start.
+- In `fleet/ai-tester`, Anthropic's "exceed context limit" is a text too long and lowers no later answer's bound; a zero stated for an answer cut at its length isn't believed; and a call waits its ten minutes for an answer's head, where Node gave up after five.
+- `fleet/ai-tester` asks an address again without `store`, once, where that refuses the field as one it doesn't know. The first tests set it by themselves, as before.
+- Where a run names the models it may be answered by, a request that the provider's own filter stopped is the AI's refusal and no other model's answer. The first tests name none.
+- Of an item asked several times, the false alarms come to the same whichever asking came first: the fewest right and the most wrong of any, also where one asking raised nothing or came to no answer. No check of any item turns by it, and every mark is as it was but that of `check_again`.
+- In `fleet/ai-tester`, a tool call that the AI wrote so that its provider refused it (status 400 with `failed_generation`, as at Groq) is the AI's slip: it counts as a call that can't be read, and at the most it could cost. It was taken for a request of a wrong form, and one such call left its whole part unrated.
+- There, too, a status of 403, 404 or a redirect that says nothing of the key or the model, after the AI answered, is asked again three times before it ends the test.
 
 New in a key, each off unless it is given: `never` of a value and of framings; `isOneEach` and `isApart` of a note; `beside` of names, facts and clocks; `from` of names; `once` of facts, rules and links; `isExact` of a text cleaned; `isWhole` of quotes and changes; `isUncut` and `isSome` of quotes; `only` of counts and calls; `atMost` of theories and framings; `noFigures` of a guide; `isAsQuoted` of steps; `unlessWith` and `isOfText` of what is left unsaid. Taken out, as no key uses them: `blanks` of a request, `holding` of a tie, `anyOf` of a theory.
 

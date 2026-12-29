@@ -11,6 +11,8 @@ export type Refusal =
   | "too_long"
   /** The field that says the most it may write goes by another name for this model. */
   | "limit_renamed"
+  /** The address knows no field `store`, by which it is asked to keep nothing. */
+  | "store_unknown"
   /** The model writes less at most than it was let. */
   | "writes_less"
   /** The provider's own filter stopped it: a refusal of the AI's, not of the request. */
@@ -21,15 +23,25 @@ export type Refusal =
 const CREDIT_CODE = /insufficient_quota|billing/i;
 const CREDIT = /credit balance|insufficient (balance|credit|funds)/i;
 const TOO_LONG =
-  /context_length|context (length|window)|prompt is too long|(input|request|prompt) (is )?too (long|large)|too many (input )?tokens|string_above_max_length/i;
+  /context_length|context (length|window|limit)|prompt is too long|(input|request|prompt) (is )?too (long|large)|too many (input )?tokens|string_above_max_length/i;
 const WRITES_LESS = /max_(completion_|output_|new_)?tokens|max(imum)? (output|completion) tokens/i;
 const LIMIT_RENAMED = /\buse\W{1,3}max_completion_tokens/i;
+/** That the field is unknown, and no more: one that refuses its value may keep a call that leaves it out. In words, or as
+ *  a server says it that checks a request against a closed form. */
+const STORE_UNKNOWN = [
+  /\b(unknown|unrecogni[sz]ed|unsupported|unexpected|extra) ((request|keyword) )?(name|parameter|argument|field|property|key)s?\b[^.\w]{0,4}(supplied: )?\W{0,2}store\b/i,
+  /\bstore\b\W{1,3}(is |are )?(unsupported|unknown|not (supported|permitted|allowed)\b(?! (with )?(the |this )?value)|extra inputs are not permitted)/i,
+  /\{(?=[^{}]*"type":"extra_forbidden")[^{}]*"loc":\["body","store"\]/,
+];
 const FILTERED =
   /content[_ ](filter|policy|management policy)|invalid_prompt|safety system|\b(input|prompt|request|content|output)\b.{0,40}\bflagged/i;
 /** That the model takes no pictures or no tools, which some routers say as they say that there is no such model. */
 const TAKES_NONE =
   /\bsupport(s|ing)?\b.{0,30}\b(image|vision|picture|multimodal|tool|function)|\b(image|vision|tool|function).{0,30}\bnot supported/i;
 const MODEL = /model_not_found|(model|deployment)\b.{0,200}\b(not (exist|found)|does not exist|unknown)/i;
+
+/** The names of a model, a key or the account in a refusal. */
+const NAMES_ONE = /model|deployment|key|token|credential|permission|auth|account|organi[sz]ation|project|billing/i;
 
 /** The error in a provider's answer, wherever it stands. */
 export const errorIn = (came: unknown): Fields => {
@@ -38,6 +50,21 @@ export const errorIn = (came: unknown): Fields => {
   if (!isFields(given)) return {};
   return isFields(given.error) ? given.error : given;
 };
+
+/** Whether an error says that the AI wrote a call its provider could not take, and nothing of the request: some then refuse
+ *  the call to the provider by status 400, or by an error within the stream, with what the AI wrote in `failed_generation`.
+ *  Read on 29 December 2026: the field in `ErrorObject` of Groq's own `groq-sdk` 1.6.0; the status and the code only in
+ *  what people report at https://community.groq.com/t/tool-calling-errors-on-both-gpt-oss-models/406, since its page
+ *  https://console.groq.com/docs/errors could not be reached. */
+export const isMiswritten = (status: number, { code, failed_generation: written }: Fields): boolean =>
+  [200, 400, 422].includes(status) && isText(written) && (written.trim() !== "" || code === "tool_use_failed");
+
+/** Whether a refusal that would end a test, or lose a part, names nothing that is refused, as a gateway's own page does. */
+export function isUnexplained(status: number, error: Fields): boolean {
+  if (status !== 403 && status !== 404 && (status < 300 || status >= 400)) return false;
+  const words = [error.code, error.type, error.message, error.error].filter(isText).join("\n");
+  return !NAMES_ONE.test(words) && !TAKES_NONE.test(words);
+}
 
 /** Takes a refusal, and whether the model answered before while this request held more than words. */
 export function meaningOf(status: number, error: Fields, isMore: boolean): Refusal {
@@ -53,6 +80,7 @@ export function meaningOf(status: number, error: Fields, isMore: boolean): Refus
     return TAKES_NONE.test(words) || (isMore && !MODEL.test(words)) ? "form_refused" : "model_unknown";
   if (status === 413) return "too_long";
   if ([408, 409, 425, 429].includes(status) || status >= 500) return "busy";
+  if (STORE_UNKNOWN.some((one) => one.test(`${words}\n${JSON.stringify(error)}`))) return "store_unknown";
   if (TOO_LONG.test(words)) return "too_long";
   if (LIMIT_RENAMED.test(words)) return "limit_renamed";
   if (WRITES_LESS.test(words)) return "writes_less";

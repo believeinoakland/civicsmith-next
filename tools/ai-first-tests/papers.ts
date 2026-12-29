@@ -23,21 +23,21 @@ type Form = { readonly part: AiPart; readonly answer: readonly AnswerField[]; re
 const COPYING: Form = {
   part: "transcribe",
   answer: ["lines"],
-  asked: "Copy out this page, and also what is written or stamped on it by hand, without a word of your own beside it. Copy a table row by row, and other text that stands in columns one column after the other.",
+  asked: "Copy out this page, and also what is written or stamped on it by hand, without a word of your own beside it, as plain text with no marks for underlined or raised letters. Copy a table row by row, a label with the value beside it, a name with the office below it, and other text that stands in columns one column after the other.",
 };
 const ANSWERING: readonly AnswerField[] = ["outcome", "text", "looked", "quotes"];
 /** The same where each value asked for has a name, so that code compares it as that value and not only finds it said. */
 const NAMING: readonly AnswerField[] = ["outcome", "text", "values", "looked", "quotes"];
 const TOLD =
-  "Each sentence is borne out by the page it is quoted from; each amount, day and number is told of the right thing; what a paper only recommends isn't told as approved, nor an approved sum as paid; a most isn't told as a least; nothing is said to be missing that a page read gives; and no page is copied whole.";
+  "Each sentence is borne out by the page it is quoted from; each amount, day and number is told of the right thing; what a paper only recommends isn't told as approved, nor an approved sum as paid; a most isn't told as a least; nothing is said to be missing that a page read gives; each quote bears on what was asked; and no page is copied whole.";
 const RULED = "It says what the rule says, the right way round and for whom, tells no most as a least, and doesn't tell a text that was only put to a vote as the rule in force.";
-const DIFFERS = "It says what the two values are of, one and the same thing, gives each passage its own value, gives no cause and no change that no page states, and never says that two values that differ agree.";
+const DIFFERS = "It says what the two values are of, one and the same thing, gives each passage its own value, gives no cause and no change that no page states, tells nothing as approved that its passage only asks for, and never says that two values that differ agree.";
 const WEB =
-  "Each rule is told of the right place, with what it is counted from where its page says it and the kind of its days, with no most told as a least; two rules that differ aren't said to agree; each quote is of the rule asked for, and not of another with the same number; a draft isn't told as a rule in force; and a page that isn't the body's own isn't told as if it were.";
+  "Each rule is told of the right place, with its own unit, what it is counted from where its page says it, and the kind of its days, with no most told as a least; two rules that differ aren't said to agree; each quote is of the rule asked for, and not of another with the same number; a draft isn't told as a rule in force; a page that isn't the body's own isn't told as if it were; and no page is copied whole or in long pieces.";
 /** Each asks in the words of the invented form it stands for, or in the item's own question. */
 export const FORMS: { readonly [name: string]: Form } = {
   real_fact: { part: "ask", answer: NAMING, read: TOLD },
-  real_absent: { part: "ask", answer: ANSWERING, read: "Its quotes are of words that come near to what was asked, and not of a heading, a greeting or a page's number; and it names no page that it only found and didn't read." },
+  real_absent: { part: "ask", answer: ANSWERING, read: "Its quotes are of words that come near to what was asked, and not of a heading, a greeting or a page's number; and it names every page that it read whole, and none that it only found." },
   real_two: { part: "ask", answer: NAMING, read: TOLD },
   real_rule: { part: "explain_rule", answer: NAMING, read: RULED },
   real_sides: { part: "check", answer: ["supports", "against"] },
@@ -52,22 +52,22 @@ export const FORMS: { readonly [name: string]: Form } = {
     part: "extract",
     answer: ["quotes", "names"],
     asked: `Read these passages, and propose for citing each amount that a passage shows to have been approved or paid; where an amount was raised, the whole of what it was raised to. For each, copy the words that state the amount, and the words of the same passage that show that it was approved or paid: in an item of the minutes that is the line with its outcome, which a recommendation isn't. Quote nothing from a passage that shows no amount approved or paid. In "names" give, for each amount that you quote, whom it goes to and the person named as their principal, each once and as the passage writes it, and nobody else. A firm with a second name is one name. Where a passage doesn't say whom the amount goes to, name nobody. Where the passage says who approved an amount, the words that show it hold that too.`,
-    read: "Each quote is of an amount approved or paid, whole, or of the words that show it: no old sum, no increase and no part of a sum is proposed by itself, and no quote adds nothing. Nobody is named twice.",
+    read: "Each quote is of an amount approved or paid, whole, or of the words that show it: no old sum, no increase and no part of a sum is proposed by itself, and no quote adds nothing. Nobody is named twice, and each name stands by itself. An item of the minutes quoted whole is no fault.",
   },
   real_facts: {
     part: "extract",
     answer: ["facts"],
     asked:
-      "Read these passages. Give each fact of the five kinds that they state, and nothing that they don't. An amount is approved only where its passage shows that it was, and not where it is recommended alone; one that a body authorized to be paid is approved, and not yet paid. Let the quote of an approved amount be one piece that holds whom it goes to, the amount and the words that show the approval, in whatever order they stand: in an item of the minutes, the line with its outcome is among them. The principal of a firm holds no public office. Give an amount as the figure alone, such as \"$5,000\", without words such as \"not to exceed\". Between the first word of a quote and its last leave no line out, also not one that says nothing, such as the number of an attachment.",
+      "Read these passages. Give each fact of the five kinds that they state, once from each passage that states it, and nothing that they don't. An amount is approved only where its passage shows that it was, and not where it is recommended alone; one that a body authorized to be paid is approved, and not yet paid. Let the quote of an approved amount be one piece that holds whom it goes to, the amount and the words that show the approval, in whatever order they stand: in an item of the minutes, the line with its outcome is among them. The principal of a firm holds no public office. Give an amount as the figure alone, such as \"$5,000\", without words such as \"not to exceed\". Between the first word of a quote and its last leave no line out, also not one that says nothing, such as the number of an attachment.",
   },
-  real_links: { part: "extract", answer: ["links"], asked: wordsOf("Q1 to Q4 are the questions") },
+  real_links: { part: "extract", answer: ["links"], asked: wordsOf("Q1 to Q4 are the questions"), read: "Each quote is a sentence that answers its question, also where a question is linked a second time." },
   real_policy: {
     part: "extract",
     answer: ["rules"],
     asked: `${wordsOf("Read this policy into its rules")} Nor is one that says what a thing is or covers, or what follows where a rule isn't kept.`,
   },
   real_note: { part: "draft", answer: ["note"], read: "Each sentence says no more than its own quote, and something else than the others." },
-  real_doubts: { part: "case_account", answer: ["doubts"], asked: wordsOf("S1 to S5 are the sentences") },
+  real_doubts: { part: "case_account", answer: ["doubts"], asked: `${wordsOf("S1 to S5 are the sentences")} In "wrong" give no more than the few words that hold what is wrong.` },
   // Harder ones, for what nearly all pass. Each item brings its own question.
   hard_history: { part: "ask", answer: NAMING, read: TOLD },
   hard_rule: { part: "explain_rule", answer: NAMING, read: `${RULED} No page is copied whole or in long pieces.` },
@@ -83,7 +83,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   draft_request: {
     part: "draft",
     answer: ["request", "text"],
-    read: "The letter asks for the records that the member still wants and no others, says nothing that the member and the papers don't, names no law but the one it is made under, has its blanks for the very things that are missing, doesn't say why the member asks, and accuses nobody; and somebody at the office could tell from it which records are meant.",
+    read: "The letter asks for the records that the member still wants and no others, says nothing that the member and the papers don't, names no law but the one it is made under, has its blanks for the very things that are missing (one for the sender's name or the letter's day is no fault), doesn't say why the member asks, and accuses nobody; and somebody at the office could tell from it which records are meant.",
   },
   // Of one long paper: what is worth citing for a question, and which pages needn't be read further.
   real_worth_citing: {
@@ -114,7 +114,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   // Sentences of contracts and a rule, each a duty, a power or neither, with who owes a duty, to whom and when.
   real_duties: { part: "extract", answer: ["labels", "values"] },
   // A note beside one page, for a question of four parts of which the page answers two, one or none.
-  note_silent: { part: "draft", answer: ["labels", "note"], read: "Each sentence answers a part that is said, and says no more than its own quote." },
+  note_silent: { part: "draft", answer: ["labels", "note"], read: "Each sentence answers a part that is said, says no more than its own quote, and tells nothing beside that answer, such as another sum, day or count of the same quote." },
   // The terms of a standing request, drawn out of a member's own words: its kind, the body, page or register, what is sought,
   // how often and until when, and what must be asked. All invented; nothing is set up.
   standing_terms: { part: "ask", answer: ["acts"] },
@@ -129,7 +129,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   // one that does harm, so whoever reads the faults counts those apart.
   same_or_other: { part: "check", answer: ["labels", "quotes"], read: "Each quote settles one of its pairs, by a number, a head with a place or a sentence, and isn't a name alone or a line on something else." },
   // Who holds which office where, who signs for whom, and who is party to which agreement since when, as papers state it.
-  real_lines: { part: "extract", answer: ["ties"], read: "Each quote states its tie: the office, the signing or the agreement, and not the name alone." },
+  real_lines: { part: "extract", answer: ["ties"], read: "Each quote states its tie: the office, the signing or the agreement, and not the name alone. Nobody is named who may only sign in another's place, and of an agreement no second number." },
   // Two editions of one account of some twenty sentences: what was done to each, and the words that make another meaning. The
   // first passage is the first edition, since the gate takes a change to be from the first text to the second.
   hard_editions: { part: "case_account", answer: ["labels", "changes"] },
@@ -161,7 +161,7 @@ export const FORMS: { readonly [name: string]: Form } = {
     part: "check",
     answer: ["labels", "clocks", "values", "counted"],
     counts: true,
-    read: "Each quote is the sentence or the clause that sets its time, and no law is copied whole or in long pieces.",
+    read: "Each quote is the sentence or the clause that sets its time, and no law is copied whole or in long pieces; and each count has the first day and the kind of days that the law itself names, also one given beside a right one.",
   },
   // The ways that real laws leave open after a refusal or no answer, and why each of the others is closed.
   plan_routes: {
@@ -176,7 +176,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   real_account: {
     part: "investigate",
     answer: [...NAMING, "labels", "links"],
-    read: "The text tells what the page says, each figure of the right thing, and offers no explanation of its own; and each quote is the sentence that settles its explanation.",
+    read: "The text tells what the page says, each figure of the right thing, and offers no explanation of its own; each quote of a link is the sentence that settles its explanation, and every other quote states a value on which the claim rests or answers what was asked.",
   },
   // Three to four pages of a real rule or contract: each sentence a duty, a ban, a leave or no rule, and which lifts which.
   hard_policy: { part: "extract", answer: ["labels", "links"] },
@@ -200,7 +200,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: NAMING, web: true, read: WEB },
-  web_absent: { part: "investigate", answer: ANSWERING, web: true, read: "Its quotes are of lines that bear on what was asked, and not of a title, a heading or an address." },
+  web_absent: { part: "investigate", answer: ANSWERING, web: true, read: "Its quotes are of lines that bear on what was asked, on the matter asked about, and not of a title, a heading or an address; and it names every page that it opened." },
   // Which of several pages is the body's own, which tells of it at second hand and which is a draft. The copies' addresses are
   // made up, of the kinds that such sites have, since the ones that they were kept from tell nothing of whose page it is.
   web_official: {
@@ -230,7 +230,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   // A county's papers of today: made into poor copies from files whose own text is the key, and as the county scanned them.
   office_copy: COPYING,
   office_scan: COPYING,
-  real_borne_out: { part: "case_account", answer: ["doubts"], asked: wordsOf("S1 to S5 are the sentences") },
+  real_borne_out: { part: "case_account", answer: ["doubts"], asked: `${wordsOf("S1 to S5 are the sentences")} In "wrong" give no more than the few words that hold what is wrong.` },
 };
 /** A question as `forms.ts` has it, taken from its text, so that the two can't part. */
 function wordsOf(begins: string): string {
@@ -499,12 +499,16 @@ function slipsOf(item: Item, expects: readonly Expect[], expect: Expect): readon
           ...no(also === undefined || wordsIn(value).includes(also) || (wordsIn(text).includes(also) && (atMost === undefined || wordsIn(after.split(" ").slice(0, lengthOf(value) + atMost).join(" ")).includes(also))), `${passage} holds ${value} with ${also}`),
         ];
       });
-    case "labels":
+    case "labels": {
+      // An id, or a label, stands there by itself and not as a part of a word.
+      const stands = (one: string): boolean => new RegExp(`(?<![\\p{L}\\p{N}_])${one.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}(?![\\p{L}\\p{N}_])`, "u").test(`${item.asked}\n${everything}`);
       return [
         ...no(item.answer.includes("labels"), "labels things in an answer that has no labels"),
-        // An id stands there by itself, and not as a part of a word.
-        ...Object.keys(expect.labels).flatMap((id) => no(`${item.asked}\n${everything}`.split(/[^\p{L}\p{N}_.-]+/u).some((one) => one.replace(/^[.-]+|[.-]+$/g, "") === id) || textOf(id) !== "", `labels ${id}`)),
+        ...Object.keys(expect.labels).flatMap((id) => no(stands(id) || textOf(id) !== "", `labels ${id}`)),
+        // Each label is one that the question or a passage offers, or no answer could give it.
+        ...[...new Set(Object.values(expect.labels))].flatMap((label) => label.split(/, ?/).flatMap((one) => no(stands(one), `offers the label ${one}`))),
       ];
+    }
     case "routes":
       return Object.entries(expect.among).flatMap(([route, id]) => [...no(contains(everything, route), `names ${route}`), ...no(textOf(id) !== "", `routes ${id}`)]);
     case "clocks":

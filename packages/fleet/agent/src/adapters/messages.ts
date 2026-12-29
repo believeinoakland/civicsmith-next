@@ -21,6 +21,7 @@ import {
   takesOf,
   toldWithForm,
   toolsAs,
+  untilSaid,
 } from "./shared.ts";
 
 /** Where the form's own provider takes it. */
@@ -172,8 +173,15 @@ function readMessage(given: Fields, turns: readonly Turn[]): Answered | null {
   const isUnfit = reason === UNFIT;
   // Calls are acted on only where the answer stopped for them, and one with calls nobody answers can't be sent back.
   const isUsable = reason === "tool_use";
-  // The provider refuses a text of nothing, though it may answer with one.
-  const sendable = blocks.filter((block) => block.type !== "text" || text(block.text).trim() !== "");
+  // The provider refuses a text of nothing, though it may answer with one, an answer that ends in its thinking, and a
+  // call whose arguments are no object, as where they could not be read.
+  const sendable = untilSaid(
+    blocks
+      .filter((block) => block.type !== "text" || text(block.text).trim() !== "")
+      .map((block) => (block.type === "tool_use" && !isFields(block.input) ? { ...block, input: {} } : block)),
+    "thinking",
+    "redacted_thinking",
+  );
   const isSendable = !isUnfit && sendable.length > 0 && (isUsable || calls.length === 0);
   return {
     text: isUnfit
@@ -226,7 +234,13 @@ function wholeOf(body: string): unknown {
         if (delta.type === "input_json_delta") inputs.set(block, (inputs.get(block) ?? "") + text(delta.partial_json));
         break;
       case "message_delta":
-        Object.assign(message, delta, { usage: { ...under(message, "usage"), ...under(event, "usage") } });
+        // A count it leaves open is the one given at the start.
+        Object.assign(message, delta, {
+          usage: {
+            ...under(message, "usage"),
+            ...Object.fromEntries(Object.entries(under(event, "usage")).filter(([, value]) => value !== null)),
+          },
+        });
         break;
       case "message_stop":
         isEnded = true;

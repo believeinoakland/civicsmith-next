@@ -90,7 +90,8 @@ function slips(): void {
     [{ form: "real_sides", expects: [{ ability, check: "sides", supports: ["P1"], against: ["P1"] }] }, /sides P1 once/],
     [shaped([{ ability, check: "cites", quotes: [], never: ["P9"] }]), /never cites P9/],
     [shaped([{ ability, check: "labels", labels: { P1: "for" } }]), /an answer that has no labels/],
-    [{ form: "real_norm", expects: [{ ability, check: "labels", labels: { pool: "x", poo: "x" } }] }, /key is wrong: labels poo$/],
+    [{ form: "real_norm", expects: [{ ability, check: "labels", labels: { pool: "fee", poo: "fee" } }] }, /key is wrong: labels poo$/],
+    [{ form: "real_norm", expects: [{ ability, check: "labels", labels: { pool: "fe" } }] }, /offers the label fe$/],
   ] as const) assert.match(slipOf(item), slip);
   // Its words may name people, so they are told only where they are asked for.
   assert.match(slipOf(says({}, ["4,300"]), false), /^real_fact-0: the key is wrong in what it says for says \(/);
