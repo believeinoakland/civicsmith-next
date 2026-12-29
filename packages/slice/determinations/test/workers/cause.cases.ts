@@ -161,7 +161,10 @@ export const Cases = casesObject({
   // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
   "a reason takes no mark of a machine's draft, and a cause does": async (state, env) => {
     const w = world(state, env);
-    const { id: determination, stating, asked, cause } = await broken(w);
+    const { id: determination, stating, contracted, certified, asked, cause } = await broken(w);
+    await contracted();
+    await certified();
+    await w.settle();
     const marked = (words: string) => ({ words: words, drafted: { draft: newDraftId(w.randomness), edited: true } });
     const reason = marked("The clerk said so.") as never;
     const refused = [
