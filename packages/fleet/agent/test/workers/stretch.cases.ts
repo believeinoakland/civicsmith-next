@@ -546,9 +546,9 @@ export const Cases = casesObject({
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
   "the statement goes out first, whole and in a call of its own, and what the AI says to it is told": async (state) => {
     const statement = "This account was connected by one member, for that member's use.";
-    const reply = async (said: string) => {
+    const reply = async (said: string, more?: object) => {
       await state.storage.deleteAll();
-      const { ai, heard } = gateway((_, n) => says(n === 0 ? said : DONE));
+      const { ai, heard } = gateway((_, n) => (n === 0 ? says(said, more) : says(DONE)));
       let isOpen = true;
       const { as, asked } = desk([order({ tools: [] })], {
         leave: async () => ({ ...LEAVE, opening: isOpen ? { for: "one_member", statement } : null }),
@@ -582,6 +582,11 @@ export const Cases = casesObject({
       reply: "I would rather not.",
       objected: true,
     });
+    // A remark on its way to an answer that never came reaches nobody, and is no agreement.
+    const content = [{ type: "output_text", text: "I will think about it." }];
+    const remark = { output: [{ type: "message", phase: "commentary", content }] };
+    for (const status of ["completed", "incomplete"])
+      assert.deepEqual(await reply("", { ...remark, status }), { for: "one_member", reply: null, objected: true });
   },
 
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant

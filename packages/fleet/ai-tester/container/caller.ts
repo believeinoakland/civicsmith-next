@@ -97,11 +97,12 @@ const toolOf = ({ name, does, takes }: Item["tools"][number]) => ({
 
 /** What an answer took. One that says something took something, and so did one cut at its length, if only to think; so a
  *  zero stated for it is taken for not stated. */
-function usageOf({ metered, text, calls, stopped }: Answered): Usage {
+function usageOf({ metered, text, calls, stopped, kept }: Answered): Usage {
   const { input, output, cache_read, cache_write, cache_write_long } = metered;
   const cacheRead = cache_read ?? 0;
   const cacheWrite = (cache_write ?? 0) + (cache_write_long ?? 0);
-  const isWritten = text !== "" || calls.length > 0 || stopped === "length";
+  // A remark is written too: it is in what goes back, and not in the answer's words.
+  const isWritten = text !== "" || calls.length > 0 || kept.length > 0 || stopped === "length";
   return {
     input: isWritten && input === 0 && cacheRead + cacheWrite === 0 ? null : input,
     cacheRead,

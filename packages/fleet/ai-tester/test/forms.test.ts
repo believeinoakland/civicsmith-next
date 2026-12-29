@@ -115,6 +115,33 @@ test("an answer that comes as a stream is read, and one that broke off is asked 
   assert.equal(spent.callsWithoutTokens, 1);
 });
 
+test("a remark that the provider marks is no part of an answer, alone it is none, and a stated use of nothing isn't believed for it", async () => {
+  const message = (text: string, phase: string) => ({
+    type: "message",
+    role: "assistant",
+    phase,
+    content: [{ type: "output_text", text }],
+  });
+  const remark = message('{"remark":"I will look."}', "commentary");
+  const ai = provider("openai-responses", ({ said }) =>
+    Response.json({
+      status: "completed",
+      model: "model-1",
+      output: said.length === 1 ? [remark] : [remark, message("{}", "final_answer")],
+      usage: { input_tokens: 100, output_tokens: 0 },
+    }),
+  );
+  const { tester, found } = world(ai);
+  await tester.start({ ...asked(ai.form), withKey: false, own: small() });
+  const { holds, spent } = await found();
+  const [alone, answered] = holds?.runs[0]?.replies ?? [];
+  assert.deepEqual([alone?.text, alone?.stopped, alone?.output], ["", "length", null]);
+  assert.equal(answered?.text, "{}");
+  assert.equal(spent.callsWithoutTokens, spent.calls);
+  // What it was asked next holds the remark and its mark, whole.
+  assert.deepEqual(ai.heard.find(({ said }) => said.length === 2)?.body.input[1], remark);
+});
+
 test("an address that names the form's own path is used as it is, with what it asks for", async () => {
   const ai = provider("openai-chat");
   const { tester, found } = world(ai);

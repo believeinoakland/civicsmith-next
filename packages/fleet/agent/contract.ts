@@ -177,7 +177,8 @@ export type OwnSearch = OwnSearchMade & {
   readonly results: readonly { readonly address: string; readonly title: string; readonly says: string }[] | null;
 };
 
-/** An AI's answer, in the one form all providers' are read into: its words; the tools it calls, a call's `takes` being
+/** An AI's answer, in the one form all providers' are read into: its words, which are those of its final answer alone
+ *  where the provider marks one, and never a remark that the provider marks as such; the tools it calls, a call's `takes` being
  *  `null` where what it sent could not be read; the searches it made of its own; why it stopped; the model its provider
  *  says answered; what was metered; the cost its provider stated, or `null`; and its own turn, to be sent back. That is
  *  as it came but for what a provider may refuse in the next request: a call that could not be read has no arguments in
@@ -186,7 +187,8 @@ export type OwnSearch = OwnSearchMade & {
  *  its provider gave none, or gave the same to two. One that
  *  stopped for `calls` and has none is not done with the provider's own tools: it goes on once its own turn is sent back
  *  with nothing after it. An answer cut at its length is never taken for a whole one, and one whose provider or program
- *  does not say why it stopped, or says it in a word not known here, is `length_unknown` and has no calls. */
+ *  does not say why it stopped, or says it in a word not known here, is `length_unknown` and has no calls;
+ *  so is one of marked remarks alone, whose words are none. */
 export type Answered = {
   readonly text: string;
   readonly calls: readonly { readonly id: string; readonly tool: string; readonly takes: JsonValue }[];

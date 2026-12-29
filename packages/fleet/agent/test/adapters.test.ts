@@ -872,18 +872,37 @@ test("thinking that nothing follows, as in an answer cut within it, is not sent 
   for (const form of ["openai-chat", "workers-ai"] as const) assert.deepEqual(answered(form, cut).kept, [], form);
 });
 
-test("where an AI marks its last answer, its words are those alone, and all it said is sent back", () => {
+// canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
+test("where a provider marks the final answer, it alone is the answer, and all that was said is sent back", () => {
   const message = (text: string, phase?: string) => ({
     type: "message",
     ...(phase === undefined ? {} : { phase }),
     content: [{ type: "output_text", text }],
   });
-  const got = (...output: readonly object[]) => answered("openai-responses", { status: "completed", output });
+  const came = (status: string, ...output: readonly object[]) => answered("openai-responses", { status, output });
+  const got = (...output: readonly object[]) => came("completed", ...output);
   const output = [message("I have what I need.", "commentary"), message("{}", "final_answer")];
   assert.equal(got(...output).text, "{}");
   assert.deepEqual(got(...output).kept, output);
   assert.equal(got(message("Hel"), message("lo.")).text, "Hello.");
-  assert.equal(got(message("Hello.", "commentary")).text, "Hello.");
+  const remark = message("I will look at the letter.", "commentary");
+  const unmarked = got(remark, message("Hello."));
+  assert.deepEqual([unmarked.text, unmarked.stopped], ["Hello.", "finished"]);
+  // Remarks alone are no answer: none of their words, not known to be whole, and sent back as they came.
+  assert.deepEqual(got(remark), { ...got(remark), text: "", stopped: "length_unknown", kept: [remark] });
+  const cut = came("incomplete", remark);
+  assert.deepEqual([cut.text, cut.stopped, cut.kept], ["", "length", [remark]]);
+  const call = { type: "function_call", call_id: "c1", name: "find_documents", arguments: "{}" };
+  const called = got(remark, call);
+  assert.deepEqual([called.text, called.stopped, called.kept], ["", "calls", [remark, call]]);
+  for (const form of ["openai-responses", "openai-chatgpt"] as const) {
+    const events = [
+      ...output.map((item) => ({ type: "response.output_item.done", item })),
+      { type: "response.completed", response: { output: [] } },
+    ];
+    const streamed = answered(form, stream(events), STREAMED);
+    assert.deepEqual([streamed.text, streamed.stopped, streamed.kept], ["{}", "finished", output]);
+  }
 });
 
 test("Together's word for an answer that came to its end of itself is one, and its calls are taken", () => {

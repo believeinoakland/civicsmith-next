@@ -4,7 +4,9 @@
 // .../structured-outputs, .../streaming-responses and .../tools-web-search;
 // https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations;
 // https://docs.grok.com/developers/tools/web-search; https://platform.kimi.ai/docs/api/responses; and
-// https://docs.perplexity.ai/docs/agent-api/tools/web-search, whose searches come as items of another name.
+// https://docs.perplexity.ai/docs/agent-api/tools/web-search, whose searches come as items of another name. The marks on an
+// answer's messages (`phase`) stand in OpenAI's package `openai` 7.82.1 (`ResponseOutputMessage`), read on 29 December
+// 2026; Mistral's own has them in this form too. No other form has any in the packages of their providers.
 
 import type { JsonValue, Message } from "@civicsmith/found-ai-gate";
 import type { Adapter, Answered, Asking, OwnSearch, Turn, Unread } from "../../contract.ts";
@@ -202,15 +204,17 @@ function readResponse(given: Fields, turns: readonly Turn[]): Answered | Unread 
   const isUsable = status === "finished" && !isRefused;
   const usage = under(given, "usage");
   const searched = searchedIn(items);
-  // What an AI says on its way there is no part of an answer that it marks as its last.
-  const last = partsOf(items.filter(({ phase }) => phase === "final_answer"));
+  // Where the provider marks the final answer, only that is the answer. A remark so marked is never part of one, so that
+  // an answer of remarks alone has no words, and isn't known to be whole.
+  const final = partsOf(items.filter(({ phase }) => phase === "final_answer"));
+  const answer = final.length > 0 ? final : partsOf(items.filter(({ phase }) => phase !== "commentary"));
+  const isRemark = parts.length > 0 && answer.length === 0;
+  const ended = status === "finished" && isRemark ? undefined : status;
   return {
-    text: (last.length > 0 ? last : parts)
-      .map((part) => (part.type === "refusal" ? text(part.refusal) : text(part.text)))
-      .join(""),
+    text: answer.map((part) => (part.type === "refusal" ? text(part.refusal) : text(part.text))).join(""),
     calls: isUsable ? calls : [],
     searched,
-    stopped: isRefused ? "refused" : isUsable && calls.length > 0 ? "calls" : (status ?? "length_unknown"),
+    stopped: isRefused ? "refused" : isUsable && calls.length > 0 ? "calls" : (ended ?? "length_unknown"),
     model: modelOf(given),
     metered: metered({
       ...sentOf(usage.input_tokens, under(usage, "input_tokens_details")),
