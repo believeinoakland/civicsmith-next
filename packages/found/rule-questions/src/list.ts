@@ -427,16 +427,34 @@ function checkWorked(l: RuleList, place: Jurisdiction, say: Say): void {
       for (const b of out.states.because) if (typeof b === "object") comes.add(`excepted ${b.excepted}`);
   }
   if (![...reachable(l)].every((o) => comes.has(o))) say("examples", "example_missing");
-  // Taken as if what the rule gives no measure for could be answered, so that only what the list leaves open is told.
   // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
-  const measured = l.questions.map((q) => ({
-    question: q.question,
-    takes: { kind: q.takes.kind === "judgment" ? ("named" as const) : q.takes.kind },
-  }));
-  const either = reachable({ ...l, questions: measured });
-  if (either.has("followed") !== either.has("not_followed")) say("kept", "one_way");
+  // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
+  const asked = new Set(turnNames(l.kept, "kept").map((n) => n.key));
+  const taken = (unanswered: (key: string) => boolean, turns: Pick<RuleList, "covers" | "kept" | "excepted"> = l) =>
+    reachable({
+      ...turns,
+      questions: l.questions.map(({ question, takes: { kind } }) => ({
+        question,
+        takes: { kind: kind === "judgment" && !unanswered(question) ? ("named" as const) : kind },
+      })),
+    });
+  // Taken as if what the rule gives no measure for could be answered, so that only what the list leaves open is told.
+  const either = taken(() => false);
+  // And with such words in what is asked taken as nobody answers them, so that those are told which stand there beside
+  // what can be checked. In `covers` or an exception they are let stand: what a law excuses isn't left out.
+  const open = taken((key) => asked.has(key));
+  if (either.has("followed") !== either.has("not_followed") || (open.has("not_followed") && !open.has("followed")))
+    say("kept", "one_way");
+  // An exception that such words alone keep from ever being seen to hold, its own or the rule's, has no example of it.
+  const holds = (e: RuleList["excepted"][number], unanswered: () => boolean) =>
+    taken(unanswered, {
+      covers: null,
+      kept: l.covers ? { any: [l.kept, { not: l.covers }] } : l.kept,
+      excepted: [e],
+    }).has("asked_nothing");
   for (const [i, e] of l.excepted.entries())
-    if (!comes.has(`excepted ${e.exception}`)) say(`excepted[${i}]`, "example_missing");
+    if (!comes.has(`excepted ${e.exception}`) && (holds(e, () => true) || !holds(e, () => false)))
+      say(`excepted[${i}]`, "example_missing");
 }
 
 function checkReaders(l: RuleList, say: Say): void {
