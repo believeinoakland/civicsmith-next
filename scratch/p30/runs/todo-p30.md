@@ -16,3 +16,5 @@
 - 04:07 8b WRITTEN AND MENDED (1b00cb25f); reader and lander STARTED.
 - 04:15 B3 WRITTEN (8c8bf3c57, 71002c0c6, af6d3bbb4 unread). STARTED: C3 on claude/br-6b2 (reads them first). Running: D second half, P1, 8b's reader. NEXT: P2 after P1; the draft's marks.
 - 04:23 P1 WRITTEN (25c8e6a45). STARTED: P2 (reads P1 first). one_way: 0bwqpp allows 'no measure'; no question for Bob. Four run: P2, C3, D, 8b's reader. 9b must compare outcomes with the part (action-keeping judged.ts); E: success-records showed.ts.
+- 04:28 8b READ (2a0895005 by me): PR 1157, merge26 runs. STARTED: the draft's marks (d) on claude/br-marks, on br-8b.
+- 04:30 1157's ci failed on formatting of escalation/CLAUDE.md alone; mended 7ab80f084, merge26 runs again.

@@ -1,18 +1,18 @@
-# 8b: left (Port #30's worker, 29 December 2026)
+# 8b: left (reader and lander, Port #30, 29 December 2026)
 
-**Head:** `claude/br-8b`, see account.md for the commits; pushed, tree clean, main merged in. No pull request.
+Read blind and mended; the pull request is open (see its number in body.md's last line). Left: ci, the merge by the coordinator, closing the notices body.md names.
 
-**Left, in order**
-1. A reader who didn't write them reads the four commits after `abfe1f96b`: 5838d5be4 (merge), 34810101c (the mends), b5cfd629a (a test), 1b00cb25f (merge of main with the day of an act: src/reading.ts and CLAUDE.md of slice/norm-answers). The rest of the branch was read blind on 29 December by the worker who wrote these. Above all: `normsPursued`, `isUnnoted`, `heldNorms` (`slice/escalation` `src/line.ts`), `noBreachOf` and `mayEnd` (`src/exit.ts`), `restsOn` (`src/items.ts`), `noteReadings` in `runOpen` (`src/opening.ts`); `noteNorms`, `noted`, `rests`, `rested` (`slice/norm-answers` `src/for-above.ts`).
-2. Merge origin/main if it moved, `canon package-keys --check --since origin/main`, open the pull request with body.md.
-3. The part of a rule (1114) is not here: `claude/br-6b2-part`.
+Read by nobody but its writer: the reader's own mend 2a0895005 (slice/norm-answers src/reading.ts `documentsUnnoted`, `documentsHad`, `hadOf`; its case in test/workers/reading.cases.ts; three sentences of contracts).
 
-**Joining (tried with `git merge-tree`)**
-- The day unit is on main and merged in here.
-- `claude/br-6b2-d`: `slice/norm-answers` CLAUDE.md alone (the list of ops: keep both names).
+## What each branch must do as it takes main in (tried with `git merge-tree`)
+**claude/br-6b2-d**: conflicts in slice/norm-answers alone.
+- `CLAUDE.md`, the list of ops: keep both (`noteNorms` here, its own new names there).
+- `src/for-above.ts`: imports (both), and `normsHeld`: its `isPairHeld` in place of the inline test, with this branch's `noted`, `rests`, `rested` in the answer. `documentsHad` takes the working, not the pair.
+- Nothing else here reads differently for it, but `NormRead.withheld`: it is told before a change is noted too.
 
-**Notices:** `canon notices --below` on the changed packages names 395, nearly all of requirements that other units answer (72kdx3, 9vk4q9 and the like). This unit now changes `slice/norm-answers` and `slice/determinations` too, so theirs stand in its way as well. Which of them hold a merge is the coordinator's to say, as for the other units.
+**claude/br-6b2-part**: conflicts in slice/norm-answers (`contract.ts` NormHeld, `src/for-above.ts`, `answers.cases.ts`) and slice/determinations (`contract.ts` DeterminationInLine, `src/beneath.ts`). slice/breach-effects joins by itself.
+- `DeterminationInLine` takes `noted`, `rests`, `rested` of `NormHeld` and its `part`; `wasBroken` goes from it. `NormHeld.wasBroken` has no reader outside its package then: take it away with its function and the two tests' lines.
+- It notes an outcome as another where the part alone changed (`isAlike` in `note`). Three places compare the outcome alone and must compare the part too: `documentsUnnoted` (slice/norm-answers src/reading.ts), `noted` of `NormHeld` (it holds outcomes; give the part with each), `isUnnoted` (slice/escalation src/line.ts).
+- `noBreachOf` and the rule "how a norm pursued is settled" (slice/escalation): "no breach" where a list now speaks of another part than the one that was broken clears nothing by itself (vs0tsj, item 1114). `n9bpncw7h` stays open for that and is this branch's to close.
 
-**Seen, not mended**
-- `NormHeld.wasBroken` has no reader outside its package any more. Kept so that the change stays small for the two branches; it can go once they are in.
-- Between a change and its noting (seconds, until the next firing) an escalation's page says that a rule is pursued to whoever sees no paper kept from them yet; once noted, whoever may not see a paper of its earlier outcome is told that it is withheld. The determination's own page is the same.
+**claude/br-6b2**: joins without a conflict (its slice/norm-answers is main's).
