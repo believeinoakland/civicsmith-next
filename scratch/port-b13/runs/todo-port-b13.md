@@ -12,3 +12,9 @@
 - 1244 = pieces 3+4 of 1199, bg.sh runs; 10 notices closed by 1238; Arch+Port #32 have the sort. NEXT: ns5wn875m on sm-b13-row-key; then 9a (sm-b13-use-counts)
 - ns5wn875m: Port #32's act-named settled it otherwise and has it: worker stopped, sm-b13-row-key abandoned (nothing of it used). Port #33 takes njgrz556e and the 15 closables; ui/document goes to asked work part 3 after 1244: TELL #33 when 1244 is in
 - quoting (nbe4qx0x0,nmqpcgr8j) BUILT, read by me: sound. Lands together with 9a (use-counts) or alone if 9a takes long; tell Port #33: sentLetters of slice/filings is used by nobody now
+- like cases PAPERS on claude/sm-b13-like (76f0a47f6), units p19/b13-like/unit-<n>.md. Building: 9a claude/sm-b13-use-counts (1211), 7 claude/sm-b13-binding (1212), 2 claude/sm-b13-condition (1213); a blind reader of the contracts -> p19/b13-like-read. Then 1 (1214) on 2's branch. Decided: 9a stricter than 1109's ten (reading of "only where nobody can be singled out"). Later: datasets cut before 3; 8 to be agreed with Port #33
+- Arch: 1245 (AI modules) first; 1244 waits behind it by after6.sh; then 1242, 1244, 1239 as ready
+- 1245 in. quoting JOINED into 1244 (ids 7), pushed, bg.sh runs again. use-counts contract being mended by blind reader's 7 findings
+- units 2,7,9a,1 READ on paper (p19/b13-like-read/*.md); findings passed to builders of 2,7,9a; unit 1's findings wait for its builder (5, all agreed)
+- unit 1 (1214) started on claude/sm-b13-office-acts, merges condition's first step when pushed
+- Port #33 = session_012hdw2ScGbbMhxLZdVMPTka, told of all; tell it when 1244 is in

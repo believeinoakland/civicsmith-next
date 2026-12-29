@@ -1,0 +1,27 @@
+# Unit 7, a reliance and an office outside: read on paper, 29 December 2026
+Read: contracts/held-to/norm-binding-unit-7.diff (and 8's, for what rests on it) against `substrate/norm-binding` and its src. Nothing was run.
+
+**What holds.** A member alone records; the assistant can't propose either (as decided). Neither record says that a rule was broken: "relied on it to justify" and "is outside it" are facts with a passage, and neither an outcome nor a breach can be picked. That `binds` goes by neither yet is said plainly. Withdrawal, the head's rule on what the call may not see, and the notes of what went cover both. The free reason is the member's own, as with an adoption, and goes nowhere outside.
+
+## Heavy
+**1. "Outside all that a body issues, passes and adopts" is all or nothing** (`Outside.of`). The commonest passage says less: "The City Auditor is not subject to the City Administrator's administrative policies". To record it the member must enter each policy apart, or claim that no ordinance and no adopted standard binds the Auditor either. In unit 8 Civicsmith then states "not binding on" of a law, on the strength of a passage that never said so; another team that records it policy by policy gets another answer (991). `3va9ag` speaks of "a policy, a law or an adopted standard ... or all of them", and 957's reading 1 of "all of a body's policies".
+*Mend, cheapest now since it is a column:* `{ readonly allOf: EntityId; readonly kinds: readonly NormKind[] | null }`, `null` for every kind, else each once and at least one; `arguments_malformed` otherwise. `whomItBinds` lists it at a norm of these kinds alone. The comment: "of the kinds the passage names".
+
+**2. A decision that isn't the office's can be cited** (`RelianceRefused`). `eznhp2`: "to justify one of **its** decisions". Refused today: a wrong kind of norm, a passage in no document of the event. So the council's vote, with a staff report in its file, makes the police department one that "relied on" a policy, and unit 8 then binds it. Nor is a decision that was canceled, was put off or has no date refused, as the adopting act is (`AdoptingActRefused`).
+*Mend:* two more grounds of `reliance_refused`: the event names the office (`readAs`) neither among its participants nor among what it concerns; the event has no date, or was put off or canceled. *Cost:* the member records first that the office took part, with the passage. Not judged, and to be said in the comment: that the words are the office's own. A page shows the passage beside it.
+
+## Middle
+**3. An office outside all of a body falls out of the look before a document is limited** (`bindingResting`). `src/resting.ts` adds `norms[0]` and skips a fact with no norm. A record of all of a body has none, so whoever limits the document that shows it isn't told that it goes for everybody else, and after unit 8 a department is bound again for them. The diff leaves that contract item's words as they are ("a standing adoption or imposition").
+*Mend:* it rests at each norm it is listed at (those the body issued or adopted, of its kinds); the comment names all four.
+
+**4. Expunging must take the days of an office outside, and must not leave "always" behind.** `Outside.from` and `to` were read in the passage, as an adoption's start was, and `bindingsFollowExpunged`'s comment (untouched by the diff) lists only that. Take them out as `null` and the row says "every day". Nobody is shown it, but an export carries the table, and a reader of rows can't tell it from a real one.
+*Mend:* a mark of its own where they stood (as `start: "{}"` for an adoption); the comment: "the days an office's being outside states there". `CITING`, `heldOf`, `untoldIn` and `bindingsExpungedUnderHold` name each table by hand: four places, both tables. The comments of `startNormBinding` and of the feed's `bindingsChangedAfter` go along.
+
+**5. The list at a norm must go by what the call sees twice over.** A record of all of body A stands at norm N because A adopted N. Whoever may see the record and not that adoption would learn of the adoption from it. *Mend:* list it only where the call sees the issue or a **standing** adoption by A; one sentence in the comment of `WhomItBinds`, and one of the tests.
+
+## Light
+**6.** "`null` where the passage states none, and then every day on that side counts": a passage often says "since 2019". Only a plain day is taken, and nobody says which. Add: "of a year or a month, the first day of all that it surely holds: its last for `from`, its first for `to`", so the record claims no day that the passage doesn't.
+**7.** Say in the comment and as the tradeoff in pr.md that `null` on both sides reaches back and forward without end, from one document of one day, though being *part of* a body asks for both sides (`bze10j`). It favors the office, and `3va9ag` ("once") asks for it.
+**8.** `outsideOf`: "what it is **standing** recorded as outside of"; else a withdrawn one may be listed there and not at the norm.
+**9.** Both refusals have several grounds and "the refusal tells which", but no word says how. Name the facts in the comment (`kind`, `passage`, `decision`, `office`; `court`, `own_issue`, `one_body`), since edge/words words them.
+**10.** `slice/determinations` gets a record of all of a body with no norm (`about` gives the fact's id alone) and works nothing out for it: harmless now; unit 8 must feed it by `allOf`, or an outcome stands wrongly.
