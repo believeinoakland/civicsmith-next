@@ -118,6 +118,7 @@ import {
   changeSeen as changeSeenImpl,
   commitmentsReader as commitmentsReaderImpl,
   dutiesEnded as dutiesEndedImpl,
+  dutyEnded as dutyEndedImpl,
   everyDutyMet as everyDutyMetImpl,
   heldUses as heldUsesImpl,
   liveDeadlines as liveDeadlinesImpl,
@@ -248,8 +249,9 @@ export type RegistrationRefused = "registration_refused";
  *  one stated by itself from two years before its trigger, and each once recorded for as long as the obligation gives
  *  it, and appends a transition only where the state differs from the last recorded, idempotently, going through at
  *  most 200 instances of their triggers a firing, within its budget, and on from there at the next, so that a pass over
- *  any number of events is whole and no firing is long; an event it has not come to yet, or could not read, gets no
- *  transition, no "Noticed" and no live deadline until it does, while members' reads still derive it, and
+ *  any number of events is whole and no firing is long; while the days of an event that changes recorded turned on are
+ *  being worked out again, as after a purge, nothing more is recorded beside them until the next pass; an event it has not
+ *  come to yet, or could not read, gets no transition, no "Noticed" and no live deadline until it does, while members' reads still derive it, and
  *  `occurrencesOf` says so as `transitions` unread) and `obligations-expunged` (once a document is expunged, it takes
  *  out what was read from it, which nobody is shown by then: of an obligation that cites it, by a passage or its
  *  matter, all but who did what to it, when and why; and each recorded change with a day read there. The same goes, and
@@ -797,7 +799,7 @@ export const obligationKinds: (obligations: Obligations) => {
 
 /** What a trigger or evidence source could not answer while occurrences were derived: its name and why. The source
  *  `transitions` is the consumer's pass, `truncated` while it has gone through a part of the obligation's events alone
- *  and `refused` where one could not be read, stated where the call derives an event's occurrence with no recorded
+ *  and `refused` where one could not be read, or, with no code, one that its recorded changes turned on, stated where the call derives an event's occurrence with no recorded
  *  change it may see. */
 export type SourceUnread = {
   readonly source: string;
@@ -983,6 +985,19 @@ export const normEnded: (
   today: string,
 ) => SourceEnded | null = normEndedImpl;
 
+/** Takes the handle, the call's context, an obligation and a local day (YYYY-MM-DD), and answers at once whether the norm or
+ *  order it rests on, or the portion alone where it names one, was over by that day, as `Derivation.sourceEnded` has it, for
+ *  one with no occurrence to say so; or `null` where it was not, that can't be told, the obligation rests on no norm or is
+ *  withdrawn, or the call may not see it. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const dutyEnded: (
+  obligations: Obligations,
+  ctx: CallContext,
+  obligation: string,
+  today: string,
+) => SourceEnded | null = dutyEndedImpl;
+
 /** Takes the handle, the call's context, the name a trigger source is registered under, and a local day (YYYY-MM-DD), and
  *  answers at once the obligations the call may see, not withdrawn, whose current version that source sets running and
  *  whose norm or order was over by that day: those of which alone an occurrence of `startedBy` can say `sourceEnded`. It
@@ -1042,11 +1057,12 @@ export const matchOccurrence: Op<
  *  that dated it or say that its event is put off or canceled, the measured evidence that counted, and the clauses a
  *  contract's period beside it cites; the consumer derives with every project in sight, and what rests on confidential material or a project's own thinking is withheld, never a
  *  public document because a hidden project captured it. Whether its source was in force
- *  then has two answers, as all of the record says and as everybody reads it, of no project; where they part, whoever sees all
- *  that the first turns on is told each change that it gives, and everybody else each that the other gives, and neither
- *  that the other is told anything, nor the same again when the answers agree once more. One who saw a part of what had
- *  parted them, and not the rest, is told what both give only where what they read of the source themselves gives it, and
- *  keeps until then what they were told last. Whoever may not see what an answer
+ *  then is answered for each caller by the documents that they see, of the projects they are in, and each is told the
+ *  changes that this gives, once each, and nothing of what others are told. Who is told a change is settled as it is
+ *  recorded: no later correction of the source takes it from them, and whoever comes to be in other projects is told
+ *  what those in them were. One that was told to some alone goes from each whose answer turned on a document purged since.
+ *  Where the documents are limited to more than four projects, whoever is in some of them and not in all goes by the
+ *  first four alone, and may so be told less than they see. Whoever may not see what an answer
  *  turned on is told beside the change what they read of the source themselves, though by that nothing were owed. The same holds for `stateKnownOn`, `overdueNoticed`,
  *  `liveDeadlines` and an occurrence's `transitions`. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -1122,7 +1138,8 @@ export type ChangeLimits = { readonly limitedTo: LimitedTo; readonly item: Id<st
  *  who may see it, for a package that chooses whom something goes to: shown to nobody. It never names as let in who may
  *  not see it, that `item` aside, and may leave out who may: an event counts as limited by each of its
  *  attestations, and a change that rests on measured evidence or on a money fact of a table, whose days were recorded
- *  without where they were read, or that isn't recorded, as seen by nobody. A matter's proceeding limits nobody: it is an
+ *  without where they were read, that isn't told to everybody who sees more than one it is told to, or that isn't
+ *  recorded, as seen by nobody. A matter's proceeding limits nobody: it is an
  *  entity, which every member sees. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const changeLimits: (

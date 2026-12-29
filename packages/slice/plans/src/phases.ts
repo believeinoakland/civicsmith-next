@@ -4,9 +4,9 @@
 // What has to be waited for is asked first (`waitFor`), so that an act judges a phase again inside its transaction.
 import { compareInstants, type Instant } from "@civicsmith/kernel-grammar";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
-import type { NormId } from "@civicsmith/substrate-norms";
 import {
-  normEnded,
+  dutyEnded,
+  type ObligationFields,
   type Occurrence,
   obligationOf,
   occurrenceAt,
@@ -295,11 +295,15 @@ function changedTo({ occurrences, whole }: DutyRead, state: string): Pick<Came, 
 const changeId = (one: OccurrenceKnown, { state, asOf }: OccurrenceKnown["changes"][number]): Named => ({
   ...{ kind: "change", id: JSON.stringify([...one.which, state, asOf]) },
 });
-/** The norm or order that a duty which stands rests on, `null` where it rests on none or the call sees none. */
-export function normBehind({ state, ctx }: Eyes, obligation: string): NormId | null {
+/** The norm or order that a duty which stands rests on, with the portion it names, `null` where it rests on none or the call
+ *  sees none. */
+export function normBehind(
+  { state, ctx }: Eyes,
+  obligation: string,
+): Extract<ObligationFields["source"], { readonly norm: unknown }> | null {
   const duty = obligationOf(state.given.obligations, ctx, obligation, state.today() ?? "");
   if (!duty.ok || duty.value.withdrawn !== null || !("norm" in duty.value.fields.source)) return null;
-  return duty.value.fields.source.norm;
+  return duty.value.fields.source;
 }
 /** That the source of the duty waited on ended: before the occurrence was due; or, where one waits for the first and there
  *  is none, before anything set one running, so that none comes. */
@@ -316,9 +320,8 @@ function endOf(
     return { ended, endedBy: change === undefined ? null : changeId(one, change) };
   }
   const today = eyes.state.today();
-  const norm = whole && occurrence === null ? normBehind(eyes, obligation) : null;
-  if (today === null || norm === null) return {};
-  return { ended: normEnded(eyes.state.given.obligations, eyes.ctx, norm, today, today) };
+  if (today === null || !whole || occurrence !== null) return {};
+  return { ended: dutyEnded(eyes.state.given.obligations, eyes.ctx, obligation, today) };
 }
 
 /** The contract's table: by what each kind of start comes. */
@@ -419,6 +422,12 @@ export function standing(door: Door, scenario: ScenarioHeld, waited: Waited): re
     return made;
   };
   return scenario.phases.map(({ key }) => find(key));
+}
+/** Whether a phase waits for what a source's end took away, itself or by a phase before it: of all of its scenario. */
+export function isOver(all: readonly PhaseStood[], { ended, phase: { starts } }: PhaseStood): boolean {
+  if (ended !== null) return true;
+  const before = "phase" in starts ? all.find(({ phase }) => phase.key === starts.phase) : undefined;
+  return before !== undefined && isOver(all, before);
 }
 // canon:ztvdcy — Scenario
 // canon:8ghvb1 — Undetermined is a first-class answer

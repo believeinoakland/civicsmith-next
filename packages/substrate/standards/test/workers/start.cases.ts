@@ -38,9 +38,7 @@ export const Cases = casesObject({
         value(
           registerLayer(norms, {
             layer: pkg("substrate-impostor"),
-            kinds: [
-              { kind: "standard", unbound: "benchmark", imposes: false, restrictable: false, textKeptInTeam: null },
-            ],
+            kinds: [{ kind: "standard", imposes: false, restrictable: false, textKeptInTeam: null }],
             roles: [],
             own: [],
             detail: {},

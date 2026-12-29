@@ -24,9 +24,14 @@ type Answer = Extract<InForceRead, { readonly source: "norm" | "court" }>["answe
 const FIRST_DAY = "0001-01-01";
 
 /** The norms that say whether a source has ended, as the call sees them: itself, the versions of its instrument, and those
- *  that supersede any of these. */
+ *  that supersede any of these. `listed` keeps the norms of a kind as the call sees them, for one who asks of many. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-export function endingNorms(state: ObligationsState, ctx: CallContext, source: NormId): ReadonlyMap<NormId, Norm> {
+export function endingNorms(
+  state: ObligationsState,
+  ctx: CallContext,
+  source: NormId,
+  listed = new Map<string, readonly Norm[]>(),
+): ReadonlyMap<NormId, Norm> {
   const found = new Map<NormId, Norm>();
   const take = (id: NormId | null): void => {
     const norm = id === null || found.has(id) ? null : normOf(state.norms, ctx, id);
@@ -38,12 +43,19 @@ export function endingNorms(state: ObligationsState, ctx: CallContext, source: N
   const own = found.get(source);
   if (own === undefined || !("key" in own.instrument)) return found;
   const key = canonical(own.instrument.key);
+  const all = listed.get(own.kind) ?? normsOfKind(state, ctx, own.kind);
+  listed.set(own.kind, all);
+  for (const { id, instrument } of all) if ("key" in instrument && canonical(instrument.key) === key) take(id);
+  return found;
+}
+
+function normsOfKind(state: ObligationsState, ctx: CallContext, kind: Norm["kind"]): readonly Norm[] {
+  const all: Norm[] = [];
   for (let after: NormId | null = null; ; ) {
-    const page = normsOfKinds(state.norms, ctx, { kinds: [own.kind], after, limit: LIST_MAX });
-    if (!page.ok) return found;
-    for (const { id, instrument } of page.value.items)
-      if ("key" in instrument && canonical(instrument.key) === key) take(id);
-    if (page.value.next === null) return found;
+    const page = normsOfKinds(state.norms, ctx, { kinds: [kind], after, limit: LIST_MAX });
+    if (!page.ok) return all;
+    all.push(...page.value.items);
+    if (page.value.next === null) return all;
     after = page.value.next as NormId;
   }
 }

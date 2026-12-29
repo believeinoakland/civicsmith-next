@@ -155,7 +155,6 @@ import { actor, at, CALLERS, type CallerName, DUES, MINE, PROJECTS, run, SIGHTS,
 
 const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {}): KindRegistration => ({
   kind: k,
-  unbound: "undetermined",
   imposes: false,
   restrictable: false,
   textKeptInTeam: null,

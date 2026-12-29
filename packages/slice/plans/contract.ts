@@ -6,10 +6,9 @@
 //
 // A plan decides nothing and does nothing by itself. Choosing, starting, judging and closing are members' acts; what an
 // option starts is `slice/action`'s, and a plan never moves an escalation. No act here takes an outcome: whether a norm
-// was followed is what the evidence shows, read anew each time, and a member says of a suspected matter alone whether it
-// may be an infraction. The machine marks an option whose premise or
-// date changed, and no more. Nothing here holds a cost, an assignee, hours, a priority or a score, and nothing here is
-// ever published or filed on a docket. It lives in the meaning scope.
+// was followed is what the evidence shows, read anew each time; of a suspected matter alone a member says whether it may
+// be an infraction. The machine marks an option whose premise or date changed, and no more. Nothing here holds a cost, an
+// assignee, hours, a priority or a score, nor is published or filed on a docket. It lives in the meaning scope.
 //
 // Rule: who sees a plan. A plan may name a project as its focus. `gate` of `slice/project-stances` alone says who reads
 // that project's thinking, how far a published case opened it, and who may act in it.
@@ -20,14 +19,13 @@
 // | `opened` | looks alone, none at a reminder, and none of a counsel matter's; what would tell of a source is withheld (`tellsOfSource`, asked of each act whose words would be shown, by its id, and of each thing named) |
 // | a refusal | nothing: it answers exactly as one that does not exist, and no list, count, place on a page, item or refusal turns on it |
 //
-// Rule: what is withheld. A matter is seen by whoever sees its plan and the question it is about, or the determination
-// with its norm. One
-// the call may not see is left out whole, with each comment, mark, act, check and day on it, and its id wherever it
-// would stand. Anything else named that the call may not see is left out of a list, or reads `null`. The answer then
+// Rule: what is withheld. A matter is seen by whoever sees its plan and its question, or its determination and norm.
+// One the call may not see is left out whole, with each comment, mark, act, check and day on it, and its id everywhere.
+// Anything else named that the call may not see is left out of a list, or reads `null`. The answer then
 // says that something is withheld (`withheld`), and not what or how many. A word that turns on what is withheld, or
 // can't be read, reads `undetermined` unless what is seen decides it. A cure that the call may not
-// see (`cureOf` of `slice/breach-effects`) is alone as none, in the history and the closing copy too, and nothing tells of it: every word reads as without
-// it, and a phase that started by it, with all after it, as not started and never judged.
+// see (`cureOf` of `slice/breach-effects`) is alone as none, everywhere, and nothing tells of it: every word reads as without it, and a phase that started by it,
+// with all after it, as not started and never judged.
 //
 // Who sees a determination may not be told how a norm of it reads (`NormShown.withheld`). The matter is shown to them, and
 // says that this is withheld. While they aren't told how it reads now, its support and where it stands read
@@ -100,18 +98,18 @@
 // Rule: whose words. What a member wrote is held once, under the act that wrote it (`Written`): the reason in a
 // dependency's basis too, and the text of a proposal beside the option adopted from it. Items, the history and the
 // closing copy name the act and hold no words; what a search finds stands in the plan's document in the record too, each
-// text by its act, and goes from there with it; words of another package are read where they are held.
+// text by its act, and goes from there with it; another package's words are read from that package.
 //
-// Rule: acts that meet. An act reads and judges, waiting for what must be waited for, and in the transaction that
-// writes reads again, without waiting, all it judged by. So of two plans of a project that take one matter the second
+// Rule: acts that meet. An act judges, waiting for what it must, and in the transaction that writes reads
+// again, without waiting, all it judged by. So of two plans of a project that take one matter the second
 // is `matter_planned`, of two acts over one reading the second `plan_moved`, and an act on a plan closed meanwhile
 // `plan_closed`; an option is started once, and what refuses its action leaves it as it was; and nothing writes back
 // words expunged meanwhile.
 //
 // Rule: what a refusal tells. What it concerns stands in its items by its id, and anything else as a fact
 // (`RefusalFact` of `kernel/ops`): the `field` at fault, a `size` and its `bound`, the `state` in the way, a `phase` or
-// a `date` by its key. What a package beneath told of its own refusal is passed on whole. A thing hidden from the
-// caller is refused as one not held, and nothing tells of it.
+// a `date` by its key. What a package beneath told of its own refusal is passed on whole. A thing hidden is refused as one
+// not held.
 
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { ListPart } from "@civicsmith/found-rule-questions";
@@ -1247,8 +1245,8 @@ export const planNotes: Op<
  *
  *  The copy kept at closing holds what whoever closed the plan could see. Each word is kept with what it turned on,
  *  and reads `undetermined` to who may not see that, but for a cure (rule: what is withheld); a date is kept by its
- *  id and its day, its basis being read anew; and one that whoever closed the plan saw owed no more, its law having ended,
- *  is told to those alone who may not see that end. */
+ *  id and its day, its basis being read anew. A date owed no more to who closed the plan, its law having ended, and a
+ *  checkpoint that waited for such, are told to who sees no such end as they read them. */
 // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
 // canon:06k47v — A closed plan keeps its reason, a frozen closing summary and an optional note
 // canon:pdvwdd — No ending is rated, and a matter's progress is a plain state
@@ -1601,9 +1599,10 @@ export type OptionReminderCode = "reminder";
  *  project. */
 export type PlanMemberLeftCode = "plan_days_of_one_who_left" | "milestones_of_one_who_left";
 /** What an item about a source that ended says: `source`, the citation of the norm or order; `day`, its last day in
- *  force, or with `_by` the latest that may be; and `phases`, how many wait for what is owed no more. */
+ *  force, or with `_by` the latest that may be; and `phases`, how many wait for what is owed no more. `portion_` where the
+ *  duty rests on a portion alone, which `portion` names by its path. */
 // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
-export type PlanSourceEndedCode = "source_ended" | "source_ended_by";
+export type PlanSourceEndedCode = "source_ended" | "source_ended_by" | "portion_ended" | "portion_ended_by";
 /** The kinds of item plans puts before members, for the composition root to bind to the catalog. One about a plan is
  *  seen only by who may see it and what the item is on, and nothing is sent outside the queue.
  *
@@ -1621,7 +1620,7 @@ export type PlanSourceEndedCode = "source_ended" | "source_ended_by";
  *  goes to the administrators, when the member has left the team. It names those days that the owner may see. Dates
  *  under actions are `slice/action-dates`' to tell of.
  *
- *  A Status, once for a plan not closed, a source and the day it ended, where a phase waits for what is owed no more by
+ *  A Status, once for a plan not closed, a source or its portion and the day it ended, where a phase waits for what is owed no more by
  *  that (`sourceEnded`), as the reader sees it: to whom their checkpoints go, if known to see it, else to all who do. */
 // canon:2r91pg — A paused plan carries a reason and an optional date to look again, and what it set running continues
 // canon:xenz0n — One date gives one reminder

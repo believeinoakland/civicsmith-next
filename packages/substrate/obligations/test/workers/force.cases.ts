@@ -6,6 +6,7 @@ import { roleKinds, writeRelation } from "@civicsmith/substrate-norms";
 import { attest, chooseGoverning, datedFactOf, type Event, eventOf } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  dutyEnded,
   everyDutyMet,
   liveDeadlines,
   matchOccurrence,
@@ -36,10 +37,12 @@ import {
   firePass,
   heldFact,
   hiddenFact,
+  inForceNorm,
   looked,
   norm,
   PROJECT_B,
   page,
+  portion,
   refusedWith,
   value,
   type World,
@@ -210,7 +213,23 @@ export const Cases = casesObject({
         const alone = (due: string) => normEnded(w.obligations, w.ctx.ann, sources[name] as never, due, "2026-06-01");
         assert.deepEqual(alone("2026-04-20"), one?.derivation.sourceEnded ?? null, name);
         assert.equal(alone("2026-03-31"), null, "due while it was in force");
+        assert.deepEqual(dutyEnded(w.obligations, w.ctx.ann, id, "2026-06-01"), alone("2026-06-01"), "by its duty");
       }
+      // Of a duty that rests on a portion, the portion's end is told, though the rest of the norm goes on.
+      const part = await inForceNorm(w, { citation: "By-law 10" });
+      await portion(w, part, "3");
+      value(
+        await writeRelation(w.laws, w.ctx.ann, {
+          ...{ kind: roleKinds(w.norms).repeals as never, from: { norm: by.id, path: null } },
+          ...{ to: { norm: part.id, path: "3" as never }, cites: page(text) as never },
+          ...{ effective: { date: "2026-04-01" }, detail: null, reason: "As the by-law says.", proposal: null },
+        }),
+      );
+      const source = { kind: "norm", norm: part.id, path: "3" };
+      const onPart = await declared(w, fields(await entity(w), part, { source }));
+      const partEnded = dutyEnded(w.obligations, w.ctx.ann, onPart, "2026-06-01");
+      assert.deepEqual(partEnded, { lastDay: "2026-03-31", exact: true });
+      assert.equal(normEnded(w.obligations, w.ctx.ann, part.id, "2026-06-01", "2026-06-01"), null);
       assert.deepEqual(told, {
         unsure: { lastDay: "2026-03-31", exact: false },
         renewed: "overdue",
