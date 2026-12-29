@@ -1,6 +1,7 @@
 // The walk of what a page paints. It follows each letter, picture and shape to its place on the page, reads the page's
 // text and which codes of each font show, and, where areas are given, writes the content again without what is in them:
-// a letter goes and those after it stay where they were; a picture is cut (`pictures.ts`); a shape goes whole.
+// a letter goes and those after it stay where they were, how far it reached told only by them; a picture is cut
+// (`pictures.ts`); a shape goes whole.
 
 import { type PdfValue, pdfWeight } from "@civicsmith/found-formats-pdf";
 import { bytesOf } from "../platform.ts";
@@ -278,6 +279,8 @@ interface State {
   leading: number;
   rise: number;
   mode: number;
+  /** The scale, the two spacings and the leading that the copy was last told of. */
+  told: readonly [scale: number, spacing: number, wordSpacing: number, leading: number];
   /** What it is seen by, for a walk that is asked. */
   look: Look | null;
 }
@@ -292,6 +295,7 @@ export const START: Omit<State, "ctm"> = {
   leading: 0,
   rise: 0,
   mode: 0,
+  told: [1, 0, 0, 0],
   look: null,
 };
 
@@ -416,6 +420,9 @@ class Content {
   private pen: Matrix = [1, 0, 0, 1, 0, 0];
   // Whether the pen's place is known: a letter of unknown width loses it until it is set again.
   private placed = true;
+  // Whether the copy's pen stands elsewhere than this one; and whether the last letter met was taken out.
+  private isMoved = false;
+  private isGone = false;
   private shapes: Shape[] = [];
   private clip: string | null = null;
   private readonly own: Dict;
@@ -546,6 +553,7 @@ class Content {
       case "BT":
         this.line = this.pen = [1, 0, 0, 1, 0, 0];
         this.placed = true;
+        this.isMoved = false;
         return this.keep(o);
       case "Tf":
         await this.setFont(await this.walk.font(this.resource("Font", o.args[0])));
@@ -553,16 +561,16 @@ class Content {
         return this.keep(o);
       case "Tc":
         s.spacing = n(0);
-        return this.keep(o);
+        return this.hold(o);
       case "Tw":
         s.wordSpacing = n(0);
-        return this.keep(o);
+        return this.hold(o);
       case "Tz":
         s.scale = n(0) / 100;
-        return this.keep(o);
+        return this.hold(o);
       case "TL":
         s.leading = n(0);
-        return this.keep(o);
+        return this.hold(o);
       case "Ts":
         s.rise = n(0);
         return this.keep(o);
@@ -572,31 +580,31 @@ class Content {
       case "TD":
         s.leading = -n(1);
         this.move(n(0), n(1));
-        return this.keep(o);
+        return this.hold(o);
       case "Td":
         this.move(n(0), n(1));
-        return this.keep(o);
+        return this.hold(o);
       case "T*":
         this.move(0, -s.leading);
-        return this.keep(o);
+        return this.hold(o);
       case "Tm":
         this.line = this.pen = [n(0), n(1), n(2), n(3), n(4), n(5)];
-        this.placed = true;
-        return this.keep(o);
+        this.placed = this.isMoved = true;
+        return this.hold(o);
       case "Tj":
-        return this.show(o, [o.args[0] ?? null], "");
+        return this.show(o, [o.args[0] ?? null]);
       case "TJ": {
         const items = this.walk.graph.array(o.args[0]) ?? [];
-        return this.show(o, items, "");
+        return this.show(o, items);
       }
       case "'":
         this.move(0, -s.leading);
-        return this.show(o, [o.args[0] ?? null], "T*\n");
+        return this.show(o, [o.args[0] ?? null], true);
       case '"':
         s.wordSpacing = n(0);
         s.spacing = n(1);
         this.move(0, -s.leading);
-        return this.show(o, [o.args[2] ?? null], `${numberText(n(0))} Tw ${numberText(n(1))} Tc T*\n`);
+        return this.show(o, [o.args[2] ?? null], true);
       case "Do":
         return this.object(o);
       case "BI":
@@ -623,12 +631,31 @@ class Content {
 
   private move(x: number, y: number): void {
     this.line = this.pen = times([1, 0, 0, 1, x, y], this.line);
-    this.placed = true;
+    this.placed = this.isMoved = true;
+  }
+
+  /** Notes an operation that only says how or where the letters after it are written. The copy says it before the next
+   *  that stay, and never of those that went: how far they reached tells a name about as well as its letters do. */
+  private hold(o: Operation): void {
+    if (this.areas.length) this.isDrawn = true;
+    else this.keep(o);
+  }
+
+  // Tells the copy how letters are written now, where it was last told otherwise.
+  private tell(): void {
+    const { state: s } = this;
+    const [scale, spacing, wordSpacing, leading] = s.told;
+    if (s.scale !== scale) this.put(`${numberText(s.scale * 100)} Tz`);
+    if (s.spacing !== spacing) this.put(`${numberText(s.spacing)} Tc`);
+    if (s.wordSpacing !== wordSpacing) this.put(`${numberText(s.wordSpacing)} Tw`);
+    if (s.leading !== leading) this.put(`${numberText(s.leading)} TL`);
+    s.told = [s.scale, s.spacing, s.wordSpacing, s.leading];
   }
 
   // ---- text ----
 
-  private show(o: Operation, items: readonly PdfValue[], before: string): void {
+  /** Shows letters, `onNext` for an operator that goes to the next line first. */
+  private show(o: Operation, items: readonly PdfValue[], onNext = false): void {
     const { state: s } = this;
     const { font: held } = s;
     if (!held) {
@@ -636,16 +663,22 @@ class Content {
       if (this.areas.length && items.some((x) => x !== null && typeof x === "object"))
         throw unproven("letters_unplaced");
       for (const x of items) this.shown.say(textOf(this.walk.graph.get(x)) ?? "");
-      return this.keep(o);
+      return this.hold(o);
     }
     const { font, use } = held;
-    // What stays of it, its bytes and how far the pen slides between them, where it is written again.
+    // What stays of it, its bytes and how far the pen slides between them, where it is written again; where the first of
+    // them stands; and how much of it there was at the last letter that shows.
     const kept: (number[] | number)[] = [];
+    const from = this.pen;
+    let first: Matrix | null = null;
+    let last: { readonly items: number; readonly bytes: number } | null = null;
     let cut = false;
+    let isGone = false;
+    const blanks: number[] = [];
     const slide = (by: number): void => {
-      if (!this.areas.length) return;
-      const last = kept.at(-1);
-      if (typeof last === "number") kept[kept.length - 1] = last + by;
+      if (!kept.length) return;
+      const own = kept.at(-1);
+      if (typeof own === "number") kept[kept.length - 1] = own + by;
       else kept.push(by);
     };
     for (const item of items) {
@@ -670,28 +703,53 @@ class Content {
         if (hit.length && c.letters?.trim() !== "") this.mark(hit);
         if (hit.length || isUnseen) {
           for (const a of hit) this.said(a.place, c.letters ?? UNKNOWN, em, width);
-          cut = true;
+          cut = isGone = true;
           slide(s.size === 0 ? 0 : -(width * 1000 + ((s.spacing + wordSpace) * 1000) / s.size));
         } else {
           // Letters no reader sees and no search here can read would leave a passage unfound.
           if (c.letters === null && s.mode === 3 && this.walk.cut) throw unproven("letters_unknown");
-          use.after.add(c.code);
+          // One that shows nothing stays only with a letter after it, or with none taken out before.
+          blanks.push(c.code);
+          if (!this.areas.length || c.letters?.trim() !== "") for (const one of blanks.splice(0)) use.after.add(one);
           const within = this.shown.placed !== null && sure ? boxOf(em, [0, 0, Math.max(width, 0.05), CAPITAL]) : null;
           this.shown.add(c.letters ?? UNKNOWN, box, at(em, 0, 0), at(em, width, 0), within);
-          const last = kept.at(-1);
-          if (Array.isArray(last)) last.push(...c.raw);
-          else if (this.areas.length) kept.push([...c.raw]);
+          if (this.areas.length) {
+            first ??= this.pen;
+            const own = kept.at(-1);
+            const bytes = Array.isArray(own) ? own : [];
+            if (bytes !== own) kept.push(bytes);
+            bytes.push(...c.raw);
+            if (c.letters?.trim() !== "") {
+              last = { items: kept.length, bytes: bytes.length };
+              isGone = false;
+            }
+          }
         }
         if (c.width === null) this.placed = false;
         this.pen = times([1, 0, 0, 1, (width * s.size + s.spacing + wordSpace) * s.scale, 0], this.pen);
       }
     }
-    if (!cut) return this.keep(o);
-    this.changed = true;
+    if (!this.areas.length) return this.keep(o);
+    this.changed ||= cut;
+    // A blank after letters that went stands where they ended, and goes with them.
+    if (last === null && (cut || this.isGone)) {
+      this.changed = this.isMoved = this.isGone = true;
+      return;
+    }
+    if (last !== null && isGone) {
+      kept.length = last.items;
+      (kept[last.items - 1] as number[]).length = last.bytes;
+    } else for (const one of blanks) use.after.add(one);
+    this.tell();
+    const isAnew = cut || onNext;
+    const to = isAnew ? (first ?? from) : from;
+    if (this.isMoved || to !== from) this.put(`${to.map(numberText).join(" ")} Tm`);
+    this.isMoved = this.isGone = isGone;
+    if (!isAnew) return this.keep(o);
     const written = kept.map((k) =>
       typeof k === "number" ? numberText(Math.round(k * 100) / 100) : stringText(Uint8Array.from(k)),
     );
-    this.put(`${before}[${written.join(" ")}] TJ`);
+    this.put(`[${written.join(" ")}] TJ`);
   }
 
   private said(place: number, letters: string, em: Matrix, width: number): void {
@@ -752,6 +810,7 @@ class Content {
     }
     const m = graph.numbers(x.dict.Matrix);
     const ctm = m?.length === 6 ? times(m as unknown as Matrix, this.state.ctm) : this.state.ctm;
+    this.tell();
     const { ctm: _, ...text } = this.state;
     const { sight } = this;
     if (sight && look) text.look = sight.within(look, x.dict, ctm);

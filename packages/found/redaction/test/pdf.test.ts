@@ -71,6 +71,26 @@ test("a name goes however the page writes it: letter by letter, by lines, turned
   }
 });
 
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+test("how wide a name was is told by nothing where no letter follows it: the copy is the same whatever name stood there", async () => {
+  const ends = "BT /F1 10 Tf 12 TL 1 0 0 1 300 700 Tm (Black) Tj (denied) ' ET";
+  const written: Record<string, (first: string, last: string, to: number) => string> = {
+    "in one text": (a, b) => `BT /F1 10 Tf 133 700 Td (${a} ${b}) Tj ET`,
+    "word by word, each stretched to its place": (a, b, to) =>
+      `BT /F1 10 Tf ${to} Tz 133 700 Td (${a}) Tj ${to / 4} 0 Td 0.${to} Tc (${b}) Tj 100 Tz 0 Tc ET`,
+    "with a blank after it at a place of its own": (a, b, to) =>
+      `BT /F1 10 Tf 1 0 0 1 133 700 Tm [(${a}) ${to} ( ${b})] TJ ET BT 1 0 0 1 ${133 + to / 2} 700 Tm ( ) Tj ET`,
+    "after a word that stays": (a, b) => `BT /F1 10 Tf 100 700 Td (No.) Tj 33 0 Td (${a} ${b} ) Tj ( ) Tj ET`,
+  };
+  for (const [how, by] of Object.entries(written)) {
+    const copyOf = async (...name: [string, string, number]) =>
+      copied(await redactFile(pages([{ content: `${by(...name)}\n${ends}` }]), [NAME])).bytes;
+    const [one, other] = [await copyOf("Maria", "Gonzalez", 97), await copyOf("Jo", "Li", 45)];
+    assert.equal(holds(one), holds(other), how);
+    assert.match((await texts(one))[0]!, /Black\s+denied$/, how);
+  }
+});
+
 test("a group drawn on two pages is cut on the one marked, and what it shows on the other refuses the copy", async () => {
   const form = {
     100: { dict: "/Type /XObject /Subtype /Form /BBox [0 0 600 800] /Resources <</Font <</F1 90 0 R>>>>", data: NAMED },

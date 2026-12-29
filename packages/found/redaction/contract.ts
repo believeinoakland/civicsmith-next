@@ -126,7 +126,8 @@ export type LeftOut =
  * with their sounds between them (ruby).
  *
  * Not proved, since no reading of the copy can tell: that a person cannot work out what was removed from what is left,
- * such as a total beside the other figures, a sentence about it, or the width of the gap it left in a line of a PDF.
+ * such as a total beside the other figures, a sentence about it, or, in a line of a PDF, the width of the gap before a
+ * letter that stays. Where none follows, the page's text operators say nothing of how far the removed letters reached.
  */
 export interface Redacted {
   readonly ok: true;
