@@ -2,7 +2,7 @@
 
 As of 29 December 2026, 09:45 UTC, by Port #30 (`session_012hdw2TyovgHuAsG25wkDvf`, depth 24), for **Port #31**. **This is one page, replaced whole each time;** never add a second "Now" section. It carries where the work stands and the queue, and no rule of process (488).
 
-**Bob's word for the work,** typed to Port #30 on 29 December 2026, 02:27 UTC: "continue Civicsmith development, including the porting process and addressing the many notices that have built up since the last Port session ran." He is away since then (item [1138](rulings/1138.md)): questions wait in the viewer, and the work that doesn't hang on one goes on.
+**Bob's word for the work,** typed to Port #30 on 29 December 2026, 02:27 UTC: "continue Civicsmith development, including the porting process and addressing the many notices that have built up since the last Port session ran." He is away since later that morning (item [1138](rulings/1138.md)): questions wait in the viewer, and the work that doesn't hang on one goes on.
 
 **Everything needed is on GitHub:** the branches named here, and the notes on `claude/p30-scratch`: `runs/` below is its folder `scratch/p30/runs/`, `units/` is `scratch/p30/units/units/`. What happened, newest last: `runs/todo-p30.md` (hours UTC); where it is newer than this page it governs. Read each head again with `git ls-remote origin 'refs/heads/claude/*'`. A path under `/home/user` or `/tmp` in the notes is of a container you can't see.
 
