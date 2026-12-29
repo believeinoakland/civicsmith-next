@@ -67,7 +67,7 @@ Port #33 (`session_012hdw2ScGbbMhxLZdVMPTka`) has the main chain; Port B #13 (`s
 | when ready | Port B: the tables of [like cases](../engineering/slices/port/owed/like-cases.md), its unit 3 (`claude/sm-b13-tables`) | 1221 |
 | after 1204 | Port #33: photos that were public, shown as they are | 1217 |
 
-**Next free item: 1227.** 1226 is Port #33's: in `found/redaction`, a table cell with a covered address keeps its town. 1205 is stopped, with no code. Of the numbers given out, those not named here are recorded.
+**Next free item: 1228.** 1226 is Port #33's: in `found/redaction`, a table cell with a covered address keeps its town. 1205 is stopped, with no code. Of the numbers given out, those not named here are recorded.
 
 **The plan goes on in its order,** with no further word from Bob (item 1160, readings 2 and 3): `ui/action`, the rest of `ui/matter`, `ui/wizards` and the installer, once the open notices are worked off; like cases and what a government is held to come before the trial installation (Bob, item [954](rulings/954.md)), and he is told before that. The trial installation (item [454](rulings/454.md)) now puts up nine helpers and four images, more than its item says. The proposed determination (items 1125, 1127, 1158) and AI readings of poor pages and tables (1120, 1122) come after the installer.
 
@@ -78,7 +78,7 @@ Port #33 (`session_012hdw2ScGbbMhxLZdVMPTka`) has the main chain; Port B #13 (`s
 ## To do first
 
 1. `bash docs/harvest/setup/check.sh`; `npm ci` in `tools/canon`, and see that the canon answers. If Bob's private rules or the environment's settings ([`setup/README.md`](setup/README.md)) are missing, tell him, and ask for no value in chat.
-2. Look for new answers: `canon questions answered --json`, by `answered_at`. Recorded: all of his in the viewer up to `qwxnxsvcd`, 29 December, 19:24 UTC (`qdc4d3b34` and `qpaheapwz` stay in that list, since nothing was to fold), and in chat to Arch #31 up to about 20:21 UTC (items 1191, 1218, 1222).
+2. Look for new answers: `canon questions answered --json`, by `answered_at`. Recorded: all of his in the viewer up to `qh1pyjqna`, 29 December, 21:00 UTC (`qdc4d3b34` and `qpaheapwz` stay in that list, since nothing was to fold), and in chat to Arch #31 up to about 20:21 UTC (items 1191, 1218, 1222).
 3. Look on GitHub which pull requests are open.
 4. Tell Arch #31, Port #33 and Port B #13, or the one that followed, in one short message each that you have taken over, and the two builders the next free item.
 
@@ -92,7 +92,7 @@ Port #33 (`session_012hdw2ScGbbMhxLZdVMPTka`) has the main chain; Port B #13 (`s
 
 ## Folds
 
-Every contract is folded. Without code on `main`: the installer. **Waiting for their code:** what items 995, 1014, 1015, 1017, 1018 and 1023 say of units 6c and 12; what items 973, 1057 and 1058 say of units 3 to 6 and 8 to 13 of like cases and held to; and `6mfsp9`, with item 1204. When its code lands, "Not built yet" goes from `s94rp3` and `rh116q` (unit 4), `3va9ag` (unit 8) and `9fvt29` (unit 9b). Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`. **To fold:** with `ui/wizards`, `1zf3sf`'s acts (item [972](rulings/972.md)). `q0306b` asks the same of evidence as `1vvs96` now does of a determination left out; nobody builds that yet.
+Every contract is folded. Without code on `main`: the installer. **Waiting for their code:** what items 995, 1014, 1015, 1017, 1018 and 1023 say of units 6c and 12; what items 973, 1057 and 1058 say of units 3 to 6 and 8 to 13 of like cases and held to; and `6mfsp9`, with item 1204. When its code lands, "Not built yet" goes from `s94rp3` and `rh116q` (unit 4), `3va9ag` (unit 8) and `9fvt29` (unit 9b). Still true as worded, "not built": `8fe7av`, `wp95fe`, `1a76ee`, `nj9e72`. **To fold:** with `ui/wizards`, `1zf3sf`'s acts (item [972](rulings/972.md)). `q0306b` asks the same of evidence as `1vvs96` now does of a determination left out; nobody builds that yet, nor that the owners are shown before they sign what only the AI has suggested speaks against a claim (item [1227](rulings/1227.md): `slice/case-checks`, `slice/case-check-forms`, `ui/case`).
 
 **To make one:** read each entry again first (`show <key> --full`), since a fold sets its whole text; `canon fold <file> --as architect --by "<session>"`; `canon applied <question> <change> --as architect`.
 
@@ -104,7 +104,7 @@ Every contract is folded. Without code on `main`: the installer. **Waiting for t
 
 **The evidence decides whether a rule was broken** (item [995](rulings/995.md)); Civicsmith states what it shows. Never write "Civicsmith decides", nor that a member does.
 
-**Open in the viewer:** nothing, at 21:05 UTC. `qh1pyjqna` (on `2jr8tk`, whether a case names what only the AI suggested speaks against a claim; raised by Port #33, 20:48 UTC, 29 December) was answered at 21:00 UTC, "As recommended."; **not recorded or folded yet**. **Only he can do:** put his private rules into the environment; allow the two hosts `www.calhr.ca.gov` and `grandjury.acgov.org` in its network settings (item [1104](rulings/1104.md)). Not settled with him: whether civicsmith.dev, which he named for fault reports (item [1113](rulings/1113.md)), is the civicsmith.org of the canon.
+**Open in the viewer:** nothing, at 21:05 UTC. `qh1pyjqna` was answered at 21:00 UTC, 29 December, "As recommended.", and is recorded and folded (item [1227](rulings/1227.md)); its four readings aren't told to him yet. **Only he can do:** put his private rules into the environment; allow the two hosts `www.calhr.ca.gov` and `grandjury.acgov.org` in its network settings (item [1104](rulings/1104.md)). Not settled with him: whether civicsmith.dev, which he named for fault reports (item [1113](rulings/1113.md)), is the civicsmith.org of the canon.
 
 **Told to him, and not answered:** that a member may draw up a proposed determination by hand (item [1127](rulings/1127.md)); that "I cannot agree" no longer counts as agreeing; who reads the Spanish, which no native speaker has judged.
 
