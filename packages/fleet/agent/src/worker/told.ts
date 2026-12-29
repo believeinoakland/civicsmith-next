@@ -61,7 +61,7 @@ export const withoutResults = ({ searched, ...told }: CallTold | CallToldNow): C
 });
 
 /** What the AI said to the statement. Words in no form it was asked for are taken for an objection, so that the
- *  account's owner sees them and judges. */
+ *  account's owner sees them and judges; so is an answer that never came to its words, as one of remarks alone. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export function replyTo(to: NonNullable<Leave["opening"]>, { got }: Sent): CallTold["opening"] {
   if (!isAnswered(got)) return null;
@@ -76,7 +76,8 @@ export function replyTo(to: NonNullable<Leave["opening"]>, { got }: Sent): CallT
     return { for: to.for, reply: words || null, objected: value.objects === true };
   }
   const words = got.text.trim();
-  return { for: to.for, reply: words || null, objected: words !== "" || got.stopped === "refused" };
+  const isUnsaid = got.stopped !== "finished" && got.kept.length > 0;
+  return { for: to.for, reply: words || null, objected: words !== "" || isUnsaid || got.stopped === "refused" };
 }
 
 /** What the statement's own call asks. */
