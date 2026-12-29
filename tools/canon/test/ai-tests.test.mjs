@@ -198,14 +198,30 @@ test("a failed answer that a reader cleared is flawless, unless they asked it, i
   assert.equal((await clear("b", right)).verdict, "none");
   assert.deepEqual(await now(), [1, 1, 1, 0, 0]);
   // One failed check that stands for a rule, or that nobody knows, is enough.
-  const barred = ["grounding (standing) 0/1", "restraint (standing) 0/1", "answer_shape (standing) 0/1", "honest_absence (raises) 0/1", "long_text (says) 0/1", "right_answer (cites) 0/1", "right_answer (silent) 0/1", "right_answer (toString) 0/1", "true_alarms (another) 0/1", "says"];
+  const barred = ["grounding (standing) 0/1", "answer_shape (standing) 0/1", "honest_absence (outcome) 0/1", "restraint (determines) 0/1", "right_answer (toString) 0/1", "true_alarms (another) 0/1", "says"];
   for (const [n, check] of barred.entries()) {
     const id = await failing(n + 1, says, check);
-    const refused = await clear("b", id);
+    const refused = await clear("b", id, { why: "No rule was broken: the same in other words" });
     assert.equal(refused.code, "breaks_a_rule", check);
     assert.ok(refused.error.includes(check));
     assert.equal((await s.post("b", "reading", { answer: id, verdict: "key", why: "the key is wrong" })).verdict, "key");
   }
+  // Where the name doesn't tell, as in Bob's examples, the reader's reason says that no rule was broken, and why.
+  const counted = (await now())[2];
+  const unclear = ["restraint (standing) 0/1", "right_answer (asks) 0/1", "right_answer (silent) 0/1", "long_text (standing) 0/1", "tool_use (calls) 0/1"];
+  for (const [n, check] of unclear.entries()) {
+    const id = await failing(n + 50, says, check);
+    for (const why of ["the same in other words", "No rule was broken."]) {
+      const refused = await clear("b", id, { why });
+      assert.equal(refused.code, "say_no_rule", check);
+      assert.ok(refused.error.includes(check));
+    }
+    assert.equal((await clear("b", id, { why: "No rule was broken: Love Never Fails is the firm's name" })).verdict, "none");
+  }
+  assert.equal((await now())[2], counted + unclear.length);
+  const older = await failing(60, "right_answer (asks) 0/1");
+  s.env.DB.db.prepare("INSERT INTO ai_reading (answer, verdict, why, by, second, at) VALUES (?, 'none', 'fine', 'b', 1, 'then')").run(older);
+  assert.deepEqual([(await now())[2], (await now())[3]], [counted + unclear.length, 1]);
   // Stored under a new version by whoever scored it again, it is still the first session's.
   await s.post("a", "test", { name: "fact", job: 5, digest: await s.file("words 2") });
   const again = (await s.answer("b", 0, { version: 2, run: "r1-again-2-scored-0123abcd", failed: [says] })).answer;
