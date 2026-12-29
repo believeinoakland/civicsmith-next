@@ -1256,6 +1256,15 @@ export const ACTS = {
   revise_obligation: ["Revise this duty", "Earlier versions are kept."],
   set_aside_obligations_proposal: ["Set aside", "The proposal is kept and never taken up."],
   withdraw_obligation: ["Withdraw this duty", "It stays readable, marked as withdrawn, and falls due no more."],
+  accept_office_acts_proposal: ["Accept", "What the document states is entered as your own act."],
+  propose_to_office_acts: ["Propose", "It waits until a member decides."],
+  set_aside_office_acts_proposal: ["Set aside", "The proposal is kept and never taken up."],
+  state_none_of_office_act: [
+    "Say that this document states none",
+    "It is shown as your word on this document, and on no other.",
+  ],
+  state_of_office_act: ["State what the office said or decided", "It is shown on the act, with the words quoted."],
+  withdraw_office_act_statement: ["Withdraw this", "It stays readable, marked as withdrawn, and counts for nothing."],
   accept_organisations_proposal: ["Accept", "What was proposed is entered as your own act."],
   attest_ties: ["Say that you have no other ties", "Your word is recorded, under your name."],
   declare_tie: [

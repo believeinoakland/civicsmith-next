@@ -60,6 +60,7 @@ import { moneySumsExpungedUnderHold } from "@civicsmith/substrate-money-sums";
 import { bindingsExpungedUnderHold } from "@civicsmith/substrate-norm-binding";
 import { normsExpungedUnderHold } from "@civicsmith/substrate-norms";
 import { obligationsExpungedUnderHold } from "@civicsmith/substrate-obligations";
+import { officeActsExpungedUnderHold } from "@civicsmith/substrate-office-acts";
 import { linesExpungedUnderHold } from "@civicsmith/substrate-organisations";
 import { peopleExpungedUnderHold } from "@civicsmith/substrate-people";
 import { tiesExpungedUnderHold } from "@civicsmith/substrate-ties";
@@ -184,6 +185,7 @@ export type HoldFeedsGiven = {
   readonly time: First<typeof timeExpungedUnderHold>;
   readonly bindings: First<typeof bindingsExpungedUnderHold>;
   readonly obligations: First<typeof obligationsExpungedUnderHold>;
+  readonly officeActs: First<typeof officeActsExpungedUnderHold>;
   readonly moneySums: First<typeof moneySumsExpungedUnderHold>;
   readonly datasets: First<typeof datasetsExpungedUnderHold>;
   readonly analysis: First<typeof analysisExpungedUnderHold>;
@@ -251,6 +253,7 @@ export const holdFeeds = (given: HoldFeedsGiven): Readonly<Record<string, Remove
   "substrate/time": source(timeExpungedUnderHold, given.time),
   "substrate/norm-binding": source(bindingsExpungedUnderHold, given.bindings),
   "substrate/obligations": source(obligationsExpungedUnderHold, given.obligations),
+  "substrate/office-acts": source(officeActsExpungedUnderHold, given.officeActs),
   "substrate/money-sums": source(moneySumsExpungedUnderHold, given.moneySums),
   "substrate/datasets": source(datasetsExpungedUnderHold, given.datasets),
   "substrate/analysis": source(analysisExpungedUnderHold, given.analysis),
