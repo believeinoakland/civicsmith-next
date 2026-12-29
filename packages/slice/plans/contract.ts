@@ -535,7 +535,8 @@ export type StandingOffer =
  *  is shown; whether anything of how it reads, or once read, is withheld from the call; how the determination stands;
  *  and the question it was suspected by, or `null`. Then its support; whether it may be an infraction, on which what
  *  is offered turns: of a suspected one, what a member said; of a determined one, that it may, unless the evidence shows
- *  that the norm was followed or asked nothing, on every part that once read as not followed. Then whether it is still one to
+ *  that the norm was followed or asked nothing, on every part that once read as not followed, and nothing of how it reads is
+ *  withheld from the call. Then whether it is still one to
  *  plan for; what the team wants of it, or `null`; where it stands; what is offered; its escalation (rule: what was
  *  done about a matter), `null` for none that the call may see, with which ending it was, `null` for one that hasn't ended
  *  (`state`) and where the call may not be told that; the reply it arose from, likewise; and who added it. */
