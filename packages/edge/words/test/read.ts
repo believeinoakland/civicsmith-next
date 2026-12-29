@@ -301,7 +301,7 @@ export const READ_AS: Readonly<
     refusal: ["ActMovedOn", "AddressClosed", "ProjectUnknown"],
   },
   "slice/plans": {
-    plans: ["MatterShown", "PlanListed"],
+    plans: ["PlanListed"],
     "action-keeping": ["OptionTo", "PutByAct"],
   },
   "slice/project-journal": {
