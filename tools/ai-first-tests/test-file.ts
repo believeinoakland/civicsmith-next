@@ -4,33 +4,55 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
-import { drawSet, type Expect, GATE_VERSION, type Item, READ_FORMS } from "../../packages/found/ai-gate/contract.ts";
+import { type Expect, GATE_VERSION, type Item, READ_FORMS } from "../../packages/found/ai-gate/contract.ts";
+import { redrawSet } from "../../packages/found/ai-gate/src/set.ts";
 import { FORMS, papersIn } from "./papers.ts";
 
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
-/** How many examples of an invented form its file shows. */
-const EXAMPLES = 3;
-/** Its mark changes with the gate's version, its words, its items and what they must hold. */
-export type FormAsked = { readonly form: string; readonly mark: string; readonly items: readonly { readonly item: Item; readonly expects: readonly Expect[] }[] };
+/** How many examples of an invented form its file shows, and how many of its items its mark is made of: enough that each
+ *  subject, and each kind of item that a form draws among, is there. */
+const [EXAMPLES, MARKED] = [3, 20];
+/** The items are drawn as if by this version of the gate, whatever its own is, since a draw hangs on the version too. */
+const DRAWN_AS = "store.0";
+type Asked = { readonly item: Item; readonly expects: readonly Expect[] };
+/** `read`: the reader's note, where the form has one. */
+export type FormAsked = { readonly form: string; readonly mark: string; readonly read: string | undefined; readonly items: readonly Asked[] };
 
-function byForm(items: readonly Item[], expects: { readonly [item: string]: readonly Expect[] }): ReadonlyMap<string, FormAsked> {
+/** The marks made anew by hand, a line for each time: the form, and why. */
+export const ANEW = new URL("anew.csv", import.meta.url);
+function timesAnew(form: string): number {
+  return readFileSync(ANEW, "utf8")
+    .split("\n")
+    .slice(1)
+    .filter((line) => line.split(",")[0] === form).length;
+}
+
+/** A form's mark is of the form alone: its items and what they must hold, its reader's note, and how often it was made anew
+ *  by hand. A field that an item leaves empty isn't in it, so that a new one, made for another form, changes nothing here. */
+function markOf(form: string, items: readonly Asked[], read: string | undefined): string {
+  const own = items.map(({ item, expects }) => [Object.entries(item).filter(([, value]) => value !== null).sort(([a], [b]) => (a < b ? -1 : 1)), expects]);
+  return sha256(JSON.stringify([form, own, read ?? null, timesAnew(form)]));
+}
+
+function byForm(items: readonly Item[], expects: { readonly [item: string]: readonly Expect[] }, readOf: (form: string) => string | undefined): ReadonlyMap<string, FormAsked> {
   return new Map(
     [...new Set(items.map(({ form }) => form))].map((form) => {
       const own = items.filter((item) => item.form === form).map((item) => ({ item, expects: expects[item.id] ?? [] }));
-      return [form, { form, mark: sha256(JSON.stringify([GATE_VERSION, own])), items: own }];
+      const read = readOf(form);
+      return [form, { form, mark: markOf(form, own, read), read, items: own }];
     }),
   );
 }
-/** The invented forms, by the same few items every time. A model is asked others, drawn anew. */
+/** The invented forms, by the same items every time. A model is asked others, drawn anew. */
 export function inventedForms(): ReadonlyMap<string, FormAsked> {
-  const drawn = drawSet(sha256("the examples that the store shows"), EXAMPLES, sha256, instructionsFor);
+  const drawn = redrawSet(DRAWN_AS, sha256("the examples that the store shows"), MARKED, sha256, instructionsFor, [DRAWN_AS]);
   if (!drawn.ok) throw new Error(`no set was drawn: ${drawn.code}`);
-  return byForm(drawn.set.items, drawn.answers.expects);
+  return byForm(drawn.set.items, drawn.answers.expects, (form) => READ_FORMS[form]);
 }
 /** The forms of a folder of real papers, by every item it holds. */
 export function paperForms(folder: string): ReadonlyMap<string, FormAsked> {
   const { set, answers } = papersIn(folder, GATE_VERSION, Number.POSITIVE_INFINITY);
-  return byForm(set.items, answers.expects);
+  return byForm(set.items, answers.expects, (form) => FORMS[form]?.read);
 }
 
 /** What each check looks for, as the gate's contract says it, taken from its text so that the two can't part. */
@@ -62,22 +84,21 @@ const example = ({ item, expects }: FormAsked["items"][number], n: number): read
 
 /** The file for `ai-tests test`. Real papers name people, and so do the questions on them: of such a form the file has the
  *  description alone, and names the store's material that holds the rest. */
-export function testFile({ form, mark, items }: FormAsked, job: string, material: string | null): string {
+export function testFile({ form, mark, read, items }: FormAsked, job: string, material: string | null): string {
   const [first] = items;
   if (first === undefined) throw new Error(`${form} has no item`);
   const { item } = first;
   const fields = items.map(({ item }) => item.answer).reduce((all, one) => (all.length >= one.length ? all : one));
   const checks = [...new Set(items.flatMap(({ expects }) => expects.map(({ check }) => check)))];
   const abilities = [...new Set(items.flatMap(({ expects }) => expects.map(({ ability }) => ability)))];
-  const read = material === null ? READ_FORMS[form] : FORMS[form]?.read;
   const own = FORMS[form]?.asked;
   return [
     `# ${form}`,
     "",
-    `Job ${job}; part ${item.part}; the gate's version ${GATE_VERSION}.`,
+    `Job ${job}; part ${item.part}; the gate's version when this was written: ${GATE_VERSION}.`,
     `The mark of its question and scoring: ${mark}`,
     material === null
-      ? `Its items are invented, and drawn anew for every run (packages/found/ai-gate/src/forms.ts). ${items.length} examples stand below.`
+      ? `Its items are invented, and drawn anew for every run (packages/found/ai-gate/src/forms.ts). ${EXAMPLES} examples stand below.`
       : `Its ${items.length} items are on real papers or kept pages, the same for every model. They name people, so they stand in the store's material ${material} alone: passages.json, and those of items.json with the form ${form}.`,
     "",
     "## What is asked",
@@ -97,6 +118,6 @@ export function testFile({ form, mark, items }: FormAsked, job: string, material
     "",
     read === undefined ? (material === null ? "It is not one of READ_FORMS." : "The AI writes no sentences here that code can't judge.") : `${material === null ? "It is one of READ_FORMS, whose sentences code can't judge." : "The AI writes sentences here that code can't judge."} A reader has to find in the answers that passed: ${read}`,
     "",
-    ...(material === null ? items.flatMap(example) : []),
+    ...(material === null ? items.slice(0, EXAMPLES).flatMap(example) : []),
   ].join("\n");
 }

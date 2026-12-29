@@ -1,30 +1,68 @@
 // Writes for each form the file by which the tests' store takes it as a test, and prints the commands that would store them.
 // It stores nothing itself:
 //   node --no-warnings tools/ai-first-tests/register.ts --to=<folder outside the repository> [--forms=<name,name>]
-//     [--papers=<folder> --material=<digest of that folder in the store>]
-import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+//     [--papers=<folder> --material=<digest of that folder in the store>] [--anew=<name,name> --why=<reason>]
+// `--anew` gives these forms a new mark by hand, by a line for each in `anew.csv`, which is to be committed; without
+// `--forms` it writes the files of these alone.
+import { appendFileSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { inventedForms, paperForms, testFile } from "./test-file.ts";
+import { ANEW, inventedForms, paperForms, testFile } from "./test-file.ts";
 
 const given = process.argv.slice(2);
-const unknown = given.find((one) => !/^--(to|forms|papers|material)=.+$/.test(one));
+const unknown = given.find((one) => !/^--(to|forms|papers|material|anew|why)=.+$/.test(one));
 if (unknown !== undefined) throw new Error(`there is no option ${unknown}`);
 const option = (name: string): string | undefined => given.find((one) => one.startsWith(`--${name}=`))?.slice(name.length + 3);
-const [to, papers, material, wanted] = [option("to"), option("papers"), option("material"), option("forms")?.split(",")];
+const [to, papers, material, anew, why] = [option("to"), option("papers"), option("material"), option("anew")?.split(","), option("why")];
+const wanted = option("forms")?.split(",") ?? anew;
 if (to === undefined) throw new Error("give the folder to write to: --to=<folder>");
 if ((papers === undefined) !== (material === undefined)) throw new Error("--papers and --material go together: the file names where the store holds the papers");
 if (material !== undefined && !/^[0-9a-f]{64}$/.test(material)) throw new Error("--material is to be a digest, as canon ai-tests material shows it");
+if ((anew === undefined) !== (why === undefined)) throw new Error("--anew and --why go together: the reason is kept beside the form");
+if (why?.includes("\n")) throw new Error("--why is to be one line");
 
 mkdirSync(to, { recursive: true });
 const folder = realpathSync(to);
 if (!relative(realpathSync(new URL("../..", import.meta.url).pathname), folder).startsWith("..")) throw new Error("the folder is to be outside the repository");
 
-/** The jobs of forms that no model was asked yet, which the map has no row for. */
+/** The jobs of forms that the map may have no row for yet, since no model was asked them, those still to be written among
+ *  them. Once the map has a form, it holds. */
 const NOT_ASKED = [
+  ["real_norm", "25"],
+  ["propose_determination", "25"],
+  ["real_worth_citing", "8"],
   ["ask_partly", "1"],
-  ["again_new", "4"],
-  ["cover_more", "14"],
   ["draft_request", "31"],
+  ["real_trail", "15"],
+  ["cover_more", "14"],
+  ["hard_sides", "16"],
+  ["again_new", "4"],
+  ["hard_accusing", "29"],
+  ["real_framings", "34"],
+  ["real_clocks", "27"],
+  ["plan_routes", "26"],
+  ["long_reply", "28"],
+  ["real_duties", "9"],
+  ["note_silent", "33"],
+  ["request_prepared", "2"],
+  ["interview_strays", "6"],
+  ["web_official", "18"],
+  ["real_pairs", "24"],
+  ["opinion_claims", "35"],
+  ["link_case", "10"],
+  ["real_translation", "37"],
+  ["real_account", "17"],
+  ["hard_policy", "11"],
+  ["table_recipe", "12"],
+  ["standing_terms", "3"],
+  ["same_or_other", "21"],
+  ["real_lines", "9"],
+  ["speech_text", "41"],
+  ["hard_editions", "36"],
+  ["help_fields", "32"],
+  ["web_standard", "20"],
+  ["real_explore", "22"],
+  ["real_reading_guide", "39"],
+  ["theories_remedy", "30"],
 ] as const;
 /** Each form's job, as the map has it. Neither of the two columns is ever quoted. */
 const jobs = new Map<string, string>([
@@ -35,8 +73,13 @@ const jobs = new Map<string, string>([
     .map((line) => line.split(","))
     .map(([job = "", form = ""]) => [form, job] as const),
 ]);
-const forms = papers === undefined ? inventedForms() : paperForms(papers);
-for (const form of wanted ?? []) if (!forms.has(form)) throw new Error(`there is no form ${form}`);
+const found = () => (papers === undefined ? inventedForms() : paperForms(papers));
+let forms = found();
+for (const form of [...(wanted ?? []), ...(anew ?? [])]) if (!forms.has(form)) throw new Error(`there is no form ${form}`);
+if (anew !== undefined) {
+  appendFileSync(ANEW, anew.map((form) => `${form},"${why?.replaceAll('"', '""')}"\n`).join(""));
+  forms = found();
+}
 const without: string[] = [];
 for (const [form, asked] of forms) {
   if (wanted !== undefined && !wanted.includes(form)) continue;
