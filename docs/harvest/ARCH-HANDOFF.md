@@ -55,7 +55,7 @@ The papers' folders a, b and h of `papers-2` each need a link `text` to `../text
 
 **The building:** Port #30 (`session_012hdw2TyovgHuAsG25wkDvf`) has closed at half its context, with 6b-2 on `main` (1181, item [1156](rulings/1156.md)). Port #31 (`session_012hdw2SoZ11CrgAyFpLQynM`) is at work since 13:42 UTC. Next in the main chain is 9b-3 ([`HANDOFF.md`](HANDOFF.md)). Port B #11 goes on from Port B #10, with `slice/plans` first (item [1160](rulings/1160.md)).
 
-The work goes on through the whole plan, in its order (item [1160](rulings/1160.md), readings 2 and 3). About a thousand notices are open, most of them from folds. **Next free item: 1162** (1151 was given out and not used). Every merged pull request of the building with code has its item, up to 1181.
+The work goes on through the whole plan, in its order (item [1160](rulings/1160.md), readings 2 and 3). About a thousand notices are open, most of them from folds. **Next free item: 1164** (1151 was given out and not used; 1163 is kept for pull request 1191). Every merged pull request of the building with code has its item, up to 1181, and so has 1192 (item [1162](rulings/1162.md)).
 
 ## To do first
 

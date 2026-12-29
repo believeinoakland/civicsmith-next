@@ -69,7 +69,7 @@ It can begin the moment 6b-2 is on `main`. `app/plane` gives `cases` (`CasesStat
 | **6,** an AI account's matters in the queue | `nw7g5vgd9`, by `runs/notes/design-nw7g5vgd9.md`, its point 2 alone. After 6b-2, since both change `app/plane` |
 | **15,** a timestamp held over an archive | `n7jbxzpjs`. A design first; it stands in the main line, anywhere among 10 to 14 |
 
-**The second session's:** notices units 1, 2, 3, 4 and 7, `close-now.md`, and Port B's repairs, all on `main`; what it left is in [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md). Unit 5 came in with 1162. **What that page leaves to us:** a case can say "Fell due" of a duty that ended with its law (notices of 1152 on `slice/case-checks`, `slice/action-dates`, `ui/subjects`); `nbxh6a7e9` (`ui/subjects` has no button for the assistant's work in analysis). **In no unit:** `n7bb45kqx` (`substrate/calendar`), `nfzahd6gp` (`substrate/obligations`), `ng2cn4z21` (`slice/norm-answers`), `n25qmzy15` (`slice/success-records`; look whether 6b-2 met it).
+**The second session's:** notices units 1, 2, 3, 4 and 7, `close-now.md`, and Port B's repairs, all on `main`; what it left is in [`PORT-B-HANDOVER.md`](PORT-B-HANDOVER.md). Unit 5 came in with 1162. **What that page leaves to us:** the notices of 1152 on `slice/action-dates` (those on `slice/case-checks` and `ui/subjects` are closed by 1192, item [1162](rulings/1162.md)); `nbxh6a7e9` (`ui/subjects` has no button for the assistant's work in analysis). **In no unit:** `n7bb45kqx` (`substrate/calendar`), `nfzahd6gp` (`substrate/obligations`), `ng2cn4z21` (`slice/norm-answers`), `n25qmzy15` (`slice/success-records`; look whether 6b-2 met it).
 
 **Some 150 are newer than the plan** (02:45 UTC) and in none of its pages. A worker sorts them beside the first unit, into these units or units of their own, as `units/notices/plan.md` did the rest. Why others stay open: `units/notices/others.md`.
 
@@ -153,7 +153,7 @@ Open in the viewer: `NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Arch alone numbers them, from the pull requests' descriptions; the newest on `main` is 1155 |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Arch alone numbers them, from the pull requests' descriptions; the newest on `main` is 1162 |
 | What is owed; the job of each open flaw | [`OWED.md`](../engineering/slices/port/OWED.md) and the pages in `port/owed/`; [`faults-now.md`](../engineering/slices/port/faults-now.md), section 8 |
 | How a contract, a package and a unit are made | [`RULES.md`](../engineering/slices/contracts/RULES.md); [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
 | **To take the runs over** | From `claude/p30-scratch`, never merged. (1) Under your own scratchpad `S`, put what stands in `scratch/p30/` into `S/p18`, but the contents of its `units/` straight into `S/p19`; so the units' notes stand in `S/p19/units/`. (2) In the `.json`, `.py`, `.md`, `.sh`, `.txt` and `.mjs` files, but not in the lists `todo-*.md`, replace with `sed` `/tmp/claude-0/s/588362464076/scratchpad` by `S`, and `session_012hdw2TyovgHuAsG25wkDvf` by your session's id. (3) In `runs/save.sh` change p30 and "Port #30" to your number, and in `runs/worker.md` "Port #30"; begin your own list, `todo-p31.md`. (4) Bring the first paragraph of `runs/later.md` up to `main`: every worker is sent to it |
