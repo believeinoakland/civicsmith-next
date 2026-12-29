@@ -41,16 +41,16 @@ function eventsFor(state: ActsState, ctx: CallContext): (id: string) => Event | 
 
 type Uses = { readonly uses: ReadonlyMap<EventId, HeldUse>; readonly more: boolean };
 
-/** The uses of some power, or of an office's powers, that the call sees, on the days that an event may fall on or on any. */
-function usesOf(
-  state: ActsState,
-  ctx: CallContext,
-  of: { readonly office: HeldUse["office"] | null; readonly powers?: readonly ObligationId[] },
-  event: Event | null,
-): Uses {
+/** The local days that an event may fall on, or any where it has none. */
+function daysOf(event: Event | null): ReturnType<typeof dayBand> {
   const when = event === null ? null : dateGiven(event);
-  const days = when === null ? { from: null, to: null } : dayBand(when);
-  const found = heldUses(state.given.obligations, ctx, { ...of, ...days, limit: USES_MAX });
+  return when === null ? { from: null, to: null } : dayBand(when);
+}
+
+/** The uses of a power that the call sees, on the days that an event may fall on or on any. */
+function usesOf(state: ActsState, ctx: CallContext, power: ObligationId, event: Event | null): Uses {
+  const asked = { office: null, powers: [power], ...daysOf(event), limit: USES_MAX };
+  const found = heldUses(state.given.obligations, ctx, asked);
   if (!found.ok) return { uses: new Map(), more: false };
   return { uses: new Map(found.value.uses.map((one) => [one.event, one])), more: found.value.more };
 }
@@ -63,11 +63,10 @@ export function actsThere(state: ActsState, ctx: CallContext): (asked: ActAsked)
     if ("occurrence" in asked) return occurrenceThere(state, ctx, asked, eventAt);
     const event = eventAt(asked.event);
     if (event === null) return "act_unknown";
-    const all = ofPower.get(asked.power) ?? usesOf(state, ctx, { office: null, powers: [asked.power] }, null);
+    const all = ofPower.get(asked.power) ?? usesOf(state, ctx, asked.power, null);
     ofPower.set(asked.power, all);
     // Of a power with more uses than are answered at once, those of the event's own days are asked for.
-    const some =
-      all.uses.has(event.id) || !all.more ? all : usesOf(state, ctx, { office: null, powers: [asked.power] }, event);
+    const some = all.uses.has(event.id) || !all.more ? all : usesOf(state, ctx, asked.power, event);
     const use = some.uses.get(event.id);
     if (use === undefined) return some.more ? "act_unread" : "act_unknown";
     return { held: { event: event.id, office: use.office }, events: idsOf(event), kind: use.kind };
@@ -117,16 +116,19 @@ export function actsHeld(state: ActsState, ctx: CallContext): (held: ActHeld) =>
   };
 }
 
-/** Whether the act that something is held of is there for the call: a use, of any power of its office. */
+/** Whether the act that something is held of is there for the call: a use, of any power of an office that is read as its
+ *  own, since what was said is answered by each. */
 export async function isThere(state: ActsState, ctx: CallContext, held: ActHeld): Promise<Act | null> {
   const act = actsHeld(state, ctx)(held);
   if (act === null) return null;
   if ("office" in act.held) {
     const { office, event } = act.held;
     const on = eventOf(state.given.time, ctx, event);
-    const offices = new Set([office, state.given.readAs(office)]);
-    const isUse = on.ok && [...offices].some((one) => usesOf(state, ctx, { office: one }, on.value).uses.has(event));
-    return isUse ? act : null;
+    if (!on.ok) return null;
+    const asked = { office: null, ...daysOf(on.value), limit: USES_MAX };
+    const found = heldUses(state.given.obligations, ctx, asked);
+    const isSame = state.sameOffice();
+    return found.ok && found.value.uses.some((one) => one.event === event && isSame(one.office, office)) ? act : null;
   }
   const { obligation, occurrence, startedBy } = act.held;
   const found = await actsThere(state, ctx)({ obligation, occurrence });
@@ -143,10 +145,8 @@ async function startsOne(
   event: EventId,
 ): Promise<boolean> {
   const eventAt = eventsFor(state, ctx);
-  const on = eventAt(event);
-  const when = on === null ? null : dateGiven(on);
-  const days = when === null ? { from: null, to: null } : dayBand(when);
-  const read = await occurrencesFor(state.given.obligations, ctx, { obligation, asOf: state.asOf(), ...days });
+  const asked = { obligation, asOf: state.asOf(), ...daysOf(eventAt(event)) };
+  const read = await occurrencesFor(state.given.obligations, ctx, asked);
   if (!read.ok) return false;
   return [...read.value.occurrences, ...read.value.undated].some(
     ({ trigger }) => trigger.kind === "event" && eventAt(trigger.ref)?.id === event,

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { occurrencesOf } from "@civicsmith/substrate-obligations";
-import { mergeEvents } from "@civicsmith/substrate-time";
+import { mergeEvents, splitEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type ActRead,
@@ -82,6 +82,15 @@ export const Cases = casesObject({
     refusedWith(there, "stated_there");
     assert.deepEqual("items" in there && there.items, [id]);
     refusedWith(await none({ part: "scope" }), "not_a_waiver");
+    // One that attests the event no more, once it was split, says nothing of the act that is left.
+    const minutes = captured(w);
+    const other = await attested(w, minutes);
+    const [by] = other.attestations;
+    await wrote(w, mergeEvents, { keep: of.event, absorb: other.id, reason: "One act." });
+    await wrote(w, stateNoneOfAct, { act: of, part: "decision", document: minutes });
+    assert.equal((await read(w, of)).decision?.is, "none_stated");
+    await wrote(w, splitEvent, { event: of.event, attestations: [by?.id], reason: "They are two acts." });
+    assert.equal((await read(w, of)).decision?.is, "not_looked_for");
   },
 
   // canon:xp48ts — What an office decided in a case is never told as whether a rule was followed

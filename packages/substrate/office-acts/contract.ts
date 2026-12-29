@@ -44,7 +44,8 @@
 // | neither | `not_looked_for`: nobody has said that they looked, and it is no finding that none was stated |
 //
 // `none_stated` is of the documents named and no others: it never says that the office gave none anywhere. Of a use, each
-// is a document that an attestation of its event cites, so that it has to do with the act; of an occurrence nothing can
+// is a document that an attestation of its event cites, so that it has to do with the act, and is left out while none
+// does, as after a split that moved the attestation to another event; of an occurrence nothing can
 // say that, since what set it off isn't what the office did about it, and the document named is all that vouches for it. Where the
 // same document has a statement of the part standing, what was said of it before is left out. A reason that the office
 // gave only later, as in answer to a complaint, is `stated` like any other: when it was said is its document's own date,
@@ -387,7 +388,8 @@ export type PartRead<P extends ActPart = ActPart> =
 
 /** What an office said and decided on an act, as the call may see it. The reason. The decision, `null` for an occurrence,
  *  which has none; its `decided` is the one that every statement of it gives, a reported one too, `differ` where two give
- *  another, which is undetermined and never settled here, and `null` where none is stated. A waiver's terms, `null` for any other act, but
+ *  another, which is undetermined and never settled here, and `null` where none is stated; whoever counts decisions looks
+ *  at each statement's `said`, since `decided` doesn't tell a reported one apart. A waiver's terms, `null` for any other act, but
  *  for a use that has one stated since its event was held as a waiver. What was withdrawn, latest first. And `removed`,
  *  what the call is told went with a letter's old file, or with a document that is gone (`removedNotes` of
  *  `kernel/passages`): that something said of the act was read there, and the day, and not what it was nor of which part;

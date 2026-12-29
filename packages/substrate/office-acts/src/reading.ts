@@ -8,6 +8,7 @@ import { type RemovedNote, removedNotes } from "@civicsmith/kernel-passages";
 import { bundlesGaveWay } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { CitedPassage, Unchecked } from "@civicsmith/substrate-entities";
+import { eventDocuments } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { parseRead } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -145,11 +146,22 @@ export function decidedBy(read: C.PartRead<"decision">): C.Decided | "differ" | 
   return first === undefined ? null : others.length > 0 ? "differ" : first;
 }
 
+/** Leaves out that a document states none of a use's part where no attestation of its event cites it any longer, as after
+ *  a split that moved it to another event: nothing says then that it has to do with this act. */
+// canon:0qkhff — That an office stated no reason is a member's word on a document they read
+function ofTheAct(state: ActsState, ctx: CallContext, held: C.ActHeld, rows: readonly Row[]): readonly Row[] {
+  if (!("office" in held) || !rows.some(({ says }) => says === "none")) return rows;
+  const attesting = eventDocuments(state.given.time, ctx, held.event);
+  const cited = new Set<unknown>(attesting.ok ? attesting.value : []);
+  return rows.filter(({ says, document }) => says !== "none" || cited.has(document));
+}
+
 /** What was said of an act, as the call may see it. */
 function actRead(state: ActsState, ctx: CallContext, sight: Sight, act: Act, rows: readonly Row[]): C.ActRead {
   const { held, kind } = act;
   const shown = rows.filter((row) => isShown(sight, row));
-  const standing = shown.filter((row) => row.withdrawn_at === null).map((row) => saidFrom(ctx, sight, held, row));
+  const stands = shown.filter((row) => row.withdrawn_at === null);
+  const standing = ofTheAct(state, ctx, held, stands).map((row) => saidFrom(ctx, sight, held, row));
   const withdrawn = shown
     .filter((row) => row.withdrawn_at !== null)
     .sort(

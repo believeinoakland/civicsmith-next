@@ -17,6 +17,7 @@ import {
   captured,
   expunged,
   fireOnce,
+  givesWay,
   later,
   looked,
   PROJECT_A,
@@ -77,6 +78,26 @@ export const Cases = casesObject({
     await fireOnce(w);
     assert.deepEqual([await gone(w.ctx.ann), await gone(w.ctx.bo)], expected, "once the words are taken out");
     assert.deepEqual(resting(), []);
+  },
+
+  // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+  "words of a file that gives way while a member takes them up are not held as if read since": async (s) => {
+    const w = await world(s);
+    const { act: of } = await used(w);
+    const [letter, attached] = [captured(w), captured(w)];
+    const sent = { request: null, proposal: { ...said(of, letter), why: "It says why." } };
+    const made = await act(w, proposeToOfficeActs, sent, w.ctx.assistant);
+    assert.ok(made.ok);
+    later(w, 1);
+    await expunged(w, attached);
+    w.fakes.texts = async () => {
+      w.fakes.texts = () => false;
+      await givesWay(w, letter, attached);
+      return true;
+    };
+    const taking = { proposal: made.value.proposal, taken: { uptake: "as_proposed" } };
+    refusedWith(await act(w, acceptOfficeActsProposal, taking), "proposal_unknown");
+    assert.equal((await read(w, of)).reason.is, "not_looked_for");
   },
 
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team

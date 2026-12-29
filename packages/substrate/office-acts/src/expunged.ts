@@ -57,7 +57,10 @@ function take(tx: Transaction, went: Went): void {
     tx,
     sql`DELETE FROM ${PROPOSAL} WHERE taken_as IS NULL AND aside_by IS NULL AND id IN (SELECT value FROM json_each(${ids(proposed)}))`,
   );
-  runIn(tx, sql`UPDATE ${PROPOSAL} SET proposal = 'null' WHERE id IN (SELECT value FROM json_each(${ids(proposed)}))`);
+  runIn(
+    tx,
+    sql`UPDATE ${PROPOSAL} SET proposal = 'null', aside_reason = NULL WHERE id IN (SELECT value FROM json_each(${ids(proposed)}))`,
+  );
   runIn(
     tx,
     sql`UPDATE ${PROPOSAL} SET uptake = json_remove(uptake, '$.content') WHERE id IN (SELECT value FROM json_each(${ids(taken)}))`,
