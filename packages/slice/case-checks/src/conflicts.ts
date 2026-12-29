@@ -21,7 +21,7 @@ import type { ChainMade } from "./chain.ts";
 import { type Making, thingKey } from "./making.ts";
 import type { FindingPin } from "./pins.ts";
 import { asCarried } from "./quoted.ts";
-import { COVERED_SIDE, WORDLESS } from "./said.ts";
+import { COVERED_SIDE, LISTED_SIDE, WORDLESS } from "./said.ts";
 import { standingOf } from "./standing.ts";
 
 type AnySide = SideShown["side"] | Side;
@@ -135,7 +135,7 @@ function conflictStated(making: Making, pin: FindingPin, one: ToDisclose): CopyC
     held.leg === null
       ? { to: "finding", finding: pin.key }
       : (making.places.get(JSON.stringify(["leg", pin.question, held.leg])) ?? null);
-  const says = wordsCarried(making, held.side) ?? (isCovered(making, held.side) ? COVERED_SIDE : null);
+  const says = wordsCarried(making, held.side) ?? unquoted(making, held.side);
   if (at === null || says === null) return null;
   const own: CarriedSide = { at, says };
   const alike = {
@@ -151,7 +151,13 @@ const publisherSays = (making: Making, candidate: string): string | null =>
   making.asked.draft.parts.disclosures.words?.find(({ of }) => "contradiction" in of && of.contradiction === candidate)
     ?.says ?? null;
 
-/** Whether something is covered in the document a side stands in. */
+/** Why nothing is quoted of the document a side stands in, in the case's voice; `null` where that isn't known. */
+function unquoted(making: Making, side: SideShown): string | null {
+  if (!isCovered(making, side)) return null;
+  const isList = side.document !== null && making.stated(side.document.id)?.travels.as === "private_list";
+  return isList ? LISTED_SIDE : COVERED_SIDE;
+}
+/** Whether something is covered in the document a side stands in, or nothing of it may be told. */
 function isCovered(making: Making, { document }: Pick<SideShown, "document">): boolean {
   const travels = document === null ? undefined : making.stated(document.id)?.travels;
   return (

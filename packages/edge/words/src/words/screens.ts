@@ -8,7 +8,7 @@
 import { OUTSIDE_SCREEN_WORDS, type ScreenWord } from "./outside/screens.ts";
 
 // canon:9xztmx — A screen's sentence is protected when it warns before an outward, signed or irreversible act, is the court notice, or says who can see something
-export const SCREEN_WORDS = {
+const INSIDE_SCREEN_WORDS = {
   "screen.assistant.a-determination": { en: "what Civicsmith states of an act" },
   "screen.assistant.a-duty": { en: "a duty" },
   "screen.assistant.a-proposal": { en: "A proposal" },
@@ -7987,6 +7987,22 @@ export const SCREEN_WORDS = {
   "screen.person.other-end": { en: "Whom or what it is with" },
   "screen.person.other-end-help": { en: "Somebody or something your team's record follows." },
   "screen.person.other-end-needed": { en: "Choose whom or what it is with first." },
+  "screen.person.outside": { en: "What it is outside of" },
+  "screen.person.outside-body": { en: "The rules that a body makes and adopts" },
+  "screen.person.outside-body-help": {
+    en: "The body whose rules do not cover this office, such as the city that an elected auditor belongs to.",
+  },
+  "screen.person.outside-kinds": { en: "Which of its rules does the passage name?" },
+  "screen.person.outside-kinds-needed": { en: "Say which kinds of rule the passage names." },
+  "screen.person.outside-named": { en: "Only some kinds of rule" },
+  "screen.person.outside-needed": { en: "Say what it is outside of: one rule, or the rules of a body." },
+  "screen.person.outside-rule": { en: "One rule" },
+  "screen.person.outside-says": {
+    en: "Each is recorded once, with the passage that shows it. It doesn't change yet what is said here of whether a rule binds this office or body.",
+  },
+  "screen.person.outside-what": { en: "What is it outside of?" },
+  "screen.person.outside-which": { en: "The rule" },
+  "screen.person.outside-which-kinds": { en: "The kinds that the passage names" },
   "screen.person.positions": { en: "Positions" },
   "screen.person.positions-none": { en: "No position is recorded yet." },
   "screen.person.post-title": { en: "The title" },
@@ -7994,6 +8010,7 @@ export const SCREEN_WORDS = {
     en: "What your team's record holds of one person, organization, office or other thing, each statement dated and with its source.",
   },
   "screen.person.read-it": { en: "Read it there" },
+  "screen.person.record-outside": { en: "Record what it is outside of" },
   "screen.person.recorded-by": { en: "recorded by {member} on" },
   "screen.person.relationship": { en: "The relationship" },
   "screen.person.remove": { en: "Remove a fact where the law requires it" },
@@ -8728,6 +8745,15 @@ export const SCREEN_WORDS = {
   },
   "screen.calculation.worked-out": { en: "worked out" },
   "screen.due-date.amended": { en: "The rule changes on a day that falls while the time runs. By its later text" },
+  "screen.due-date.amount": { en: "The amount that decides" },
+  "screen.due-date.amount-none": { en: "because no amount that decides it is recorded that you can see" },
+  "screen.due-date.amounts-untold": { en: "Acts whose amount doesn't settle it" },
+  "screen.due-date.amounts-untold-say": {
+    en: "It can't be told yet whether these set the duty running, whatever a member matched to them. Nothing warns of them until it can.",
+  },
+  "screen.due-date.any-kind": { en: "Any kind of money" },
+  "screen.due-date.any-phase": { en: "Any of these" },
+  "screen.due-date.any-stage": { en: "Any stage" },
   "screen.due-date.basis": { en: "The rule:" },
   "screen.due-date.basis-needed": { en: "Choose what sets the date first." },
   "screen.due-date.because-unworded": {
@@ -8820,6 +8846,49 @@ export const SCREEN_WORDS = {
   "screen.due-date.lapses": { en: "Confirmed until" },
   "screen.due-date.lead": { en: "How many days before the event" },
   "screen.due-date.lead-needed": { en: "Write how many days before the event, as a whole number." },
+  "screen.due-date.lies-untold": { en: "Whether it lies within the limits can't be told" },
+  "screen.due-date.limit-any": { en: "Any amount recorded of the act" },
+  "screen.due-date.limit-exact": { en: "Does an amount of exactly this count?" },
+  "screen.due-date.limit-exact-least": { en: "Yes, as in “this much or more”" },
+  "screen.due-date.limit-exact-most": { en: "Yes, as in “up to this much”" },
+  "screen.due-date.limit-exact-needed": { en: "Say whether an amount of exactly the limit counts." },
+  "screen.due-date.limit-exact-over": { en: "No, as in “more than this”" },
+  "screen.due-date.limit-exact-under": { en: "No, as in “less than this”" },
+  "screen.due-date.limit-figure": { en: "Which figure is the limit?" },
+  "screen.due-date.limit-figure-needed": { en: "Choose which figure is the limit." },
+  "screen.due-date.limit-figures-none": {
+    en: "No figure read there is recorded that you can see. Choose the whole document instead of a passage, or read the figure in on the Money trail first.",
+  },
+  "screen.due-date.limit-least": { en: "At least" },
+  "screen.due-date.limit-most": { en: "At most" },
+  "screen.due-date.limit-needed": { en: "Give a lower limit, an upper one, or both." },
+  "screen.due-date.limit-of": { en: "Which amount counts" },
+  "screen.due-date.limit-of-help": {
+    en: "Which amount of an act is held against the limits, as the source has it: an award's adopted amount, and not what was paid under it since.",
+  },
+  "screen.due-date.limit-of-needed": { en: "Say which amount of an act counts." },
+  "screen.due-date.limit-over": { en: "More than" },
+  "screen.due-date.limit-source-from": { en: "Where the lower limit is stated, if there is one" },
+  "screen.due-date.limit-source-up-to": { en: "Where the upper limit is stated, if there is one" },
+  "screen.due-date.limit-under": { en: "Less than" },
+  "screen.due-date.limit-unseen": { en: "because this figure isn't recorded, or isn't yours to see" },
+  "screen.due-date.limits": { en: "Which acts this duty covers" },
+  "screen.due-date.limits-do": { en: "State these limits" },
+  "screen.due-date.limits-gone": {
+    en: "Something else starts this duty now, so it can't have limits. Open this page again to see what.",
+  },
+  "screen.due-date.limits-help": {
+    en: "Give the limits as the source states them, such as “every contract over $50,000”. Whether an act lies within them is worked out from its recorded amount.",
+  },
+  "screen.due-date.limits-none": {
+    en: "No limit of an amount is stated, so it covers such acts whatever their amount.",
+  },
+  "screen.due-date.limits-off": { en: "Take the limits away" },
+  "screen.due-date.limits-replace": {
+    en: "What you state here takes the place of both limits above. The earlier version of the duty is kept.",
+  },
+  "screen.due-date.limits-say": { en: "It covers only acts whose amount lies within these limits." },
+  "screen.due-date.limits-state": { en: "State limits for an amount" },
   "screen.due-date.looked-in": { en: "Where what met it was looked for" },
   "screen.due-date.met-on": { en: "Met on" },
   "screen.due-date.moved": { en: "The last day was a closed one, so it moved:" },
@@ -8843,6 +8912,11 @@ export const SCREEN_WORDS = {
   "screen.due-date.one-hour": { en: "1 hour" },
   "screen.due-date.one-month": { en: "1 month" },
   "screen.due-date.one-year": { en: "1 year" },
+  "screen.due-date.outside": { en: "Outside the limits" },
+  "screen.due-date.outside-match": { en: "A member had matched something to it:" },
+  "screen.due-date.outside-says": {
+    en: "By the amounts that you can see, these lie outside what the duty covers, so it asks nothing of them. What was recorded of them is kept, and counts again if the amount turns out to lie within.",
+  },
   "screen.due-date.own-day": { en: "The day your team sets" },
   "screen.due-date.part-named": { en: "The part that says so" },
   "screen.due-date.purpose": { en: "Where a due date comes from, and how its days were counted." },
@@ -9691,6 +9765,11 @@ export const SCREEN_WORDS = {
   "screen.standard.an-act": { en: "An act of an office" },
   "screen.standard.another": { en: "another rule" },
   "screen.standard.answered-in": { en: "Answered in" },
+  "screen.standard.apart": { en: "Who relied on it, and who is outside it" },
+  "screen.standard.apart-none": { en: "None is recorded that you can see." },
+  "screen.standard.apart-says": {
+    en: "Each is recorded with the passage that shows it. Neither changes yet what is said here of whether this rule binds an office.",
+  },
   "screen.standard.asked-by": { en: "Asked for by the request" },
   "screen.standard.before-start": { en: "It had not begun yet." },
   "screen.standard.began": { en: "It began" },
@@ -9731,6 +9810,7 @@ export const SCREEN_WORDS = {
   "screen.standard.day-needed": { en: "Choose the day." },
   "screen.standard.day-of": { en: "Of which provision?" },
   "screen.standard.day-of-help": { en: "Leave this out to ask of the whole rule." },
+  "screen.standard.decision-needed": { en: "Choose the decision." },
   "screen.standard.declare": { en: "Hold this rule" },
   "screen.standard.declare-says": {
     en: "Give what its source says. A rule is never changed once it is entered: a correction is a new one that replaces it.",
@@ -9815,6 +9895,23 @@ export const SCREEN_WORDS = {
   "screen.standard.not-yet": { en: "It is no rule of your team's until a member adopts it." },
   "screen.standard.on-day": { en: "On" },
   "screen.standard.other": { en: "The other rule" },
+  "screen.standard.outside": { en: "Recorded as outside it:" },
+  "screen.standard.outside-all": { en: "Outside the rules made or adopted by" },
+  "screen.standard.outside-every": { en: "Every kind of rule, but not decisions of courts or agencies" },
+  "screen.standard.outside-first": { en: "The first day it is outside" },
+  "screen.standard.outside-first-help": {
+    en: "Only where the passage states one. Where it states a month or a year, give that one's last day.",
+  },
+  "screen.standard.outside-last": { en: "The last day it is outside" },
+  "screen.standard.outside-last-help": {
+    en: "Only where the passage states one. Where it states a month or a year, give that one's first day.",
+  },
+  "screen.standard.outside-no-days": { en: "no first or last day stated" },
+  "screen.standard.outside-office-help": {
+    en: "The office or public body that this rule doesn't cover, though it is part of the body that made or adopted it.",
+  },
+  "screen.standard.outside-only": { en: "Only these kinds of rule" },
+  "screen.standard.outside-source": { en: "The passage that shows it is outside" },
   "screen.standard.overridden-by": { en: "Overridden by" },
   "screen.standard.party-none": { en: "who it commits isn't recorded" },
   "screen.standard.past-current": { en: "because the copy says what was in force only up to" },
@@ -9837,6 +9934,8 @@ export const SCREEN_WORDS = {
   "screen.standard.record-adoption": { en: "Record that a body adopted it" },
   "screen.standard.record-benchmark": { en: "Hold it only as a benchmark for a body" },
   "screen.standard.record-imposition": { en: "Record a law that makes it binding" },
+  "screen.standard.record-outside": { en: "Record that an office is outside it" },
+  "screen.standard.record-reliance": { en: "Record a decision in which an office relied on it" },
   "screen.standard.record-through": { en: "Record a day it was still in force" },
   "screen.standard.recorded-by": { en: "recorded by {member}" },
   "screen.standard.relate": { en: "Relate to a law" },
@@ -9852,6 +9951,22 @@ export const SCREEN_WORDS = {
   "screen.standard.relations-none": { en: "No link to another rule is recorded." },
   "screen.standard.relations-referential": { en: "What refers to what" },
   "screen.standard.relations-temporal": { en: "What changed what" },
+  "screen.standard.relied": { en: "Relied on by" },
+  "screen.standard.relied-for": { en: "For its decision:" },
+  "screen.standard.rely-decision": { en: "The decision" },
+  "screen.standard.rely-decision-help": {
+    en: "One that has a date and names the office. It is recorded first on the Timeline.",
+  },
+  "screen.standard.rely-no-decision": {
+    en: "No event that you can see is recorded for this office. Record its decision on the Timeline first.",
+  },
+  "screen.standard.rely-office": { en: "The office that relied on it" },
+  "screen.standard.rely-office-help": {
+    en: "The office or public body whose own decision it was, whether or not it is part of the body that made the rule.",
+  },
+  "screen.standard.rely-source": {
+    en: "The passage in which it relies on this, in a document that shows the decision",
+  },
   "screen.standard.replaced-by": { en: "Replaced by" },
   "screen.standard.replaces": { en: "Replaces" },
   "screen.standard.request": { en: "The request that asked for it" },
@@ -11944,7 +12059,9 @@ export const SCREEN_WORDS = {
     en: "Civicsmith doesn't know this document to have been public. If anybody can get it, say where, and the case carries it as it is, with all that it says of people. That can't be taken back.",
   },
   "screen.case.home-public-at": { en: "The web address where anybody can open it without signing in" },
-  "screen.case.home-public-at-help": { en: "Not a private link, which opens only for those who were given it." },
+  "screen.case.home-public-at-help": {
+    en: "A link that was only sent to you doesn't count. One that stands on a public page does.",
+  },
   "screen.case.home-public-office": { en: "Or the office that gives it to anybody who asks" },
   "screen.case.home-public-office-help": {
     en: "If you leave both empty, it counts as not public, and the next question needs an answer.",
@@ -14325,5 +14442,11 @@ export const SCREEN_WORDS = {
   "screen.matter.waits-for": { en: "Waits for the next edition of" },
   "screen.matter.waits-no-more": { en: "No case can state this as things stand now." },
   "screen.matter.waits-unread": { en: "Whether it waits for a case can't be told:" },
+} as const satisfies Record<string, ScreenWord> & { readonly [K in keyof typeof OUTSIDE_SCREEN_WORDS]?: never };
+
+/** Every sentence of a screen. Its type names the two lists apart, since one type that spells out all the words is longer
+ *  than the compiler writes down. */
+export const SCREEN_WORDS: typeof INSIDE_SCREEN_WORDS & typeof OUTSIDE_SCREEN_WORDS = {
+  ...INSIDE_SCREEN_WORDS,
   ...OUTSIDE_SCREEN_WORDS,
-} as const satisfies Record<string, ScreenWord>;
+};

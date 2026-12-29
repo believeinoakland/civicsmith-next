@@ -65,11 +65,11 @@ export async function coveredTold(
   );
   if (copies.length === 0) return [];
   const told: Partial<Where>[] = [];
-  const ask = (texts: readonly Pick<TextAt, "text" | "at">[]): void => {
+  const ask = (texts: readonly Pick<TextAt, "text" | "at">[], of = copies): void => {
     const all = texts.flatMap(({ text, at }) => readings(text).map((read) => ({ read, at })));
     tellsCovered(
       state.given.renditions,
-      copies,
+      of,
       all.map(({ read }) => read),
     ).forEach((tells, place) => {
       const at = all[place]?.at;
@@ -85,6 +85,11 @@ export async function coveredTold(
   );
   const isPublic = (stated: unknown): boolean => publics.has(stated);
   ask(textsOf(withoutPublic(document, isPublic)));
+  // What a member marked in one that was public isn't told by what the case gives of that very one either.
+  for (const copy of copies) {
+    const own = making.stated(copy.document)?.stated;
+    if (isPublic(own)) ask(textsOf(withoutPublic(document, (stated) => stated !== own && isPublic(stated))), [copy]);
+  }
   const seen = new Set<Sha256Hex>();
   for (const file of making.files) {
     if (!WORDED.has(file.is) || seen.has(file.sha256)) continue;

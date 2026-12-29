@@ -8,15 +8,39 @@ import type { EntityKind, Page } from "@civicsmith/substrate-entities";
 import type { HeldProposal, NormRead } from "@civicsmith/substrate-norm-binding";
 import type { InForceAnswer, Norm, Relation } from "@civicsmith/substrate-norms";
 import type { Event } from "@civicsmith/substrate-time";
-import { called, type ScreenView, type View } from "@civicsmith/ui-shell";
+import {
+  type Ask,
+  called,
+  link,
+  look,
+  moment,
+  type Reading,
+  type ScreenView,
+  said,
+  taken,
+  together,
+  type View,
+  type ViewPart,
+} from "@civicsmith/ui-shell";
 import { type Law, type Looking, NOWHERE, type Source, type Whom } from "./choosing.ts";
-import { type Bundle, entityNamed, type Named, type Names, type Turned, type Words } from "./parts.ts";
+import { OPS } from "./ops.ts";
+import {
+  type Bundle,
+  entityNamed,
+  gapless,
+  type Named,
+  type Names,
+  standardAt,
+  type Turned,
+  timelineOf,
+  type Words,
+} from "./parts.ts";
 import type { ActsRead } from "./standard-acts.ts";
-import type { EventsRead } from "./timeline-page.ts";
+import { type EventsRead, eventSaid } from "./timeline-page.ts";
 
 /** The places of the page where a passage, somebody, or another rule is chosen: one for each form. */
-export type SourceKey = "through" | "adopt" | "impose" | "relate" | "declare";
-export type WhomKey = "adopt" | "impose" | "benchmark" | "issuer" | "proceeding";
+export type SourceKey = "through" | "adopt" | "impose" | "relate" | "declare" | "rely" | "outside";
+export type WhomKey = "adopt" | "impose" | "benchmark" | "issuer" | "proceeding" | "rely" | "outside";
 export type LawKey = "adopt" | "impose" | "relate" | "supersedes";
 export type FormKey = SourceKey | "benchmark" | "day";
 export type Memory = {
@@ -48,12 +72,30 @@ export type Memory = {
   readonly turnedReferential: Turned;
   /** The pages turned to of the acts set beside the rule. */
   readonly turnedActs: Turned;
+  /** The pages turned to of what each office took part in, by the office, to find its decision that relied on the rule. */
+  readonly turnedDecisions: Readonly<Record<string, Turned>>;
 };
 export const BEGUN: Memory = {
-  source: { through: NOWHERE, adopt: NOWHERE, impose: NOWHERE, relate: NOWHERE, declare: NOWHERE },
-  whom: { adopt: NOWHERE, impose: NOWHERE, benchmark: NOWHERE, issuer: NOWHERE, proceeding: NOWHERE },
+  source: {
+    through: NOWHERE,
+    adopt: NOWHERE,
+    impose: NOWHERE,
+    relate: NOWHERE,
+    declare: NOWHERE,
+    rely: NOWHERE,
+    outside: NOWHERE,
+  },
+  whom: {
+    adopt: NOWHERE,
+    impose: NOWHERE,
+    benchmark: NOWHERE,
+    issuer: NOWHERE,
+    proceeding: NOWHERE,
+    rely: NOWHERE,
+    outside: NOWHERE,
+  },
   law: { adopt: NOWHERE, impose: NOWHERE, relate: NOWHERE, supersedes: NOWHERE },
-  made: { through: 0, adopt: 0, impose: 0, relate: 0, declare: 0, benchmark: 0, day: 0 },
+  made: { through: 0, adopt: 0, impose: 0, relate: 0, declare: 0, benchmark: 0, day: 0, rely: 0, outside: 0 },
   day: "",
   path: "",
   adoptedBy: "",
@@ -68,6 +110,7 @@ export const BEGUN: Memory = {
   turnedTemporal: [],
   turnedReferential: [],
   turnedActs: [],
+  turnedDecisions: {},
 };
 /** What the page remembers once a form was sent: nothing chosen or written for the next. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
@@ -85,6 +128,7 @@ export const sent = (memory: Memory, form: FormKey): Partial<Memory> => ({
     ...(form === "declare" && { supersedes: NOWHERE }),
   },
   ...(form === "adopt" && { adoptedBy: "" }),
+  ...(form === "rely" && { turnedDecisions: {} }),
   ...(form === "declare" && { kind: "", held: "", proposal: "" }),
 });
 
@@ -102,6 +146,8 @@ export type Reads = {
   readonly versions?: Bundle<NormRead, { readonly all: readonly Norm[] }>;
   readonly inForce?: Bundle<InForceAnswer, Beside>;
   readonly events?: EventsRead;
+  /** What happened that an office took part in, among which is its decision that relied on the rule. */
+  readonly decisions?: EventsRead;
   readonly acts?: ActsRead;
   readonly zone?: string | null;
   readonly list?: Named<Page<Norm>>;
@@ -130,3 +176,43 @@ export const isKind = (kind: string): kind is Norm["kind"] => kind in KINDS;
 
 export const issuerSaid = ({ issuer }: Pick<Norm, "issuer">, names: Names | null): View | null =>
   "name" in issuer ? called(issuer.name) : names === null ? null : entityNamed(names, issuer.entity);
+
+// ---- what a rule and an office's page name alike ----
+
+export const askNorm = (norm: string): Ask<NormRead> => look(OPS.readNorm, { norm });
+export const citations = (ids: readonly string[]): Readonly<Record<string, Ask<Norm>>> =>
+  Object.fromEntries([...new Set(ids)].map((id) => [id, taken(askNorm(id), ({ norm }) => norm)]));
+export const provision = (path: string | null): ViewPart =>
+  path === null ? null : said({ key: "screen.standard.provision", values: { path } });
+/** A rule named by this one as it was read; `null` where it wasn't. */
+export const citedIn = (
+  cited: Reading<Bundled> | undefined,
+  id: string,
+): Pick<Norm, "citation" | "corrects"> | null => {
+  const one = cited?.is === "read" ? cited.value.more[id] : cited;
+  return one?.is === "read" && typeof one.value === "object" && one.value !== null && "citation" in one.value
+    ? (one.value as Norm)
+    : null;
+};
+export const normIn = (cited: Reading<Bundled> | undefined, id: string): View => {
+  const one = citedIn(cited, id);
+  return link(standardAt(id), one === null ? said("screen.standard.another") : called(one.citation));
+};
+export type Bundled = { readonly more: Readonly<Record<string, Reading<unknown>>> };
+export const eventNamed = (names: Names, id: string): View => {
+  const event = names.event(id);
+  return link(
+    timelineOf([id]),
+    typeof event === "string" ? said("screen.explore.an-event") : eventSaid({ event, names }),
+  );
+};
+/** How the withdrawal of a fact recorded beside a rule is offered, by the act of the package that holds it. */
+export const asWithdrawal = (fact: string) =>
+  ({
+    key: fact,
+    label: "screen.standard.withdraw",
+    tone: "quiet",
+    args: ({ reason }: { readonly reason: string }) => ({ fact, reason }),
+  }) as const;
+export const recordedBy = (by: string, at: string): View =>
+  together(said({ key: "screen.standard.recorded-by", values: { member: by } }), gapless, moment(at));

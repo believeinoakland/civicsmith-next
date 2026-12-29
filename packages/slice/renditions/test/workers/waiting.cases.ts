@@ -10,6 +10,7 @@ import {
   markPhoto,
   photoMarks,
   printedDetails,
+  privateSite,
   registerTranslator,
   type ToCover,
   translateContent,
@@ -126,6 +127,13 @@ export const Cases = casesObject({
       assert.equal(is(letter), true);
       for (const path of ["one.txt?access_token=x1", "two.txt?X-Amz-Signature=x2", "three.txt?v=1&sig=x3"])
         assert.equal(is(await w.fetched("ann", path, `It is at ${path}\n`)), false, path);
+      const shares = [
+        "drive.usercontent.google.com/download?id=1",
+        "dl.dropboxusercontent.com/s/1",
+        "city.box.com/s/1",
+      ];
+      for (const one of shares) assert.equal(privateSite(`https://${one}`), `https://${one.split("/")[0]}`);
+      assert.equal(privateSite("https://city.example.org/mailbox.com?ID=4"), null);
       assert.equal(is(await w.fetched("ann", "four.txt?ID=4&GUID=8F-2", "The fourth.\n")), true);
 
       // Each arrival counts by its own address and its own way.

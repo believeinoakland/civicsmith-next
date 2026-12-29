@@ -210,7 +210,8 @@ export function lookOf(state: State, draft: C.DraftHere, document: Id<string>): 
     act: Number(row.act),
     by: String(row.by_actor) as Actor,
     at: String(row.at) as Instant,
-    lists: row.lists === null ? null : Number(row.lists) === 1,
+    // What was said of it counts no more once it is known to have been public.
+    lists: isPublic || row.lists === null ? null : Number(row.lists) === 1,
     publicAt,
     ...said,
     covers: isPublic || publicAt !== null ? said.marked : fromJson(row.covers),

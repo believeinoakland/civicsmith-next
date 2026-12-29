@@ -110,6 +110,7 @@ import {
   withdrawMark as withdrawMarkImpl,
 } from "./src/declare.ts";
 import { forgetRenditions as forgetRenditionsImpl } from "./src/forget.ts";
+import { privateSite as privateSiteImpl } from "./src/kinds.ts";
 import { pictureOf as pictureOfImpl } from "./src/pictures.ts";
 import { RENDITIONS_READINGS as RENDITIONS_READINGSImpl } from "./src/readings.ts";
 import { originalSeal as originalSealImpl } from "./src/sealing.ts";
@@ -767,6 +768,13 @@ export const carry: (
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 export const wasPublic: (renditions: Renditions, document: Id<string>) => boolean = wasPublicImpl;
+
+/** Takes a web address, and returns the site it stands on where it is a private link: one that holds a key or a
+ *  signature, or by which somebody shares a file of theirs (`wasPublic`); `null` for any other. Whoever is given such a
+ *  link opens the file, so a publication that leaves something of a document out gives the site alone. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+// canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+export const privateSite: (address: string) => string | null = privateSiteImpl;
 
 /** One document as a prepared case states that it travels: the copy, `null` for one carried whole; and the archive that
  *  travels with it, `null` for none. */

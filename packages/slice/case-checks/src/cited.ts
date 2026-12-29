@@ -28,7 +28,7 @@ import { dateGiven, eventListed } from "@civicsmith/substrate-time";
 import { boundAs } from "./bound.ts";
 import type { At } from "./legs.ts";
 import type { Making, Stated } from "./making.ts";
-import { asCarried } from "./quoted.ts";
+import { addressGiven, asCarried } from "./quoted.ts";
 import {
   BINDING_NOW,
   BODIES_SEVERAL,
@@ -417,5 +417,7 @@ export async function titleOf(making: Making, document: Id<string>): Promise<str
   const read = await call(making.state.given.ops, making.ctx, heldDocument, { document });
   if (one === null || !read.ok) return null;
   const { rests, withheld } = one.source;
-  return read.value.name ?? (rests === "no_source" && !withheld ? read.value.address : null) ?? one.stated;
+  const { name, address } = read.value;
+  const at = rests === "no_source" && !withheld && address !== null ? addressGiven(one, address) : null;
+  return name ?? at ?? one.stated;
 }

@@ -58,6 +58,7 @@ export async function occurrencesRun(
     to,
     occurrences: derived.occurrences.filter((one) => !undated(one)),
     undated: derived.occurrences.filter(undated),
+    outside: derived.outside,
     notOwed: derived.notOwed,
     unread: [...derived.unread, ...consumerUnread(state, text(held.row.id), derived.occurrences)],
     removed: occurrencesRemoved(state, ctx, held),

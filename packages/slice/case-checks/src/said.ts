@@ -126,6 +126,10 @@ export const WORDLESS: Readonly<Record<WordsAbsent, string>> = {
 };
 /** The same of a side whose words may not be quoted, since something is covered in its document. */
 export const COVERED_SIDE = "What it says isn't given here, since something is covered in its document.";
+/** The same of one whose document isn't carried, being a list of private persons that wasn't public. */
+export const LISTED_SIDE = "What it says isn't given here, since nothing is quoted from its document.";
+/** What stands in the place of a private link to a document that the case doesn't show whole. */
+export const linkKept = (site: string): string => `${site} (a private link, which isn't given here)`;
 
 /** What happened, by the record's kind of event, and how it stands where that isn't as it was set. */
 export const EVENTS: Readonly<Record<EventKind, string>> = {

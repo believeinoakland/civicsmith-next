@@ -73,6 +73,16 @@ test("a cause is cut where nothing tells whether what shows it was looked throug
   };
   const read = [{ key: "F-1", claim: "", legs: [{ leg: 1 }] }];
   assert.deepEqual([saidWith(null), saidWith(read)], [false, true]);
+  // Whom a connection or a duty names was read there.
+  const named = { from: HIDDEN, to: HIDDEN, relationship: HIDDEN, asserted: { by: HIDDEN, says: HIDDEN } };
+  const owed = { duty: HIDDEN, owedBy: HIDDEN, owedTo: HIDDEN, due: { value: HIDDEN } };
+  const legsHeldIn = (document: string) => [
+    { connection: { ...named, heldIn: [document] } },
+    { occurrence: { ...owed, heldIn: [document] } },
+  ];
+  const silent = { ...one, cause: null } as never;
+  const saysOf = (document: string) => saidWith([{ key: "F-1", claim: "", legs: legsHeldIn(document) }], silent);
+  assert.deepEqual([saysOf(MINUTES), saysOf(CONTRACT)], [false, true]);
   // What the case doesn't carry nobody is asked to look through, though all that it does carry was.
   const uncarried = { ...one, cause: { ...cause, shownBy: [{ notCarried: true }] } };
   assert.equal(saidWith(read, uncarried as never, { ...making, reach: { materials: [] } }), false);

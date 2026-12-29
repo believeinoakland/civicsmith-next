@@ -200,9 +200,9 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
       return by.lane === "they_did" && (facts.timeline === null || names(facts.timeline.theyDid[by.item]?.source));
     return by.to === "material" && isUnlooked(by.material);
   };
-  /** Whether a side stands in such a document itself. */
-  const isOfIt = (by: Cite | { readonly notCarried: true }): boolean =>
-    !("notCarried" in by) && ((by.to === "material" && isUnlooked(by.material)) || by.to === "leg");
+  /** Whether a side that `shows` says is of such a document gives what stands there, or what was worked out from it, and
+   *  not a member's own words on it. */
+  const isOfIt = (by: Cite | { readonly notCarried: true }): boolean => !("notCarried" in by) && by.to !== "finding";
   const chain =
     facts.chain?.map((finding) => ({
       ...finding,
@@ -237,6 +237,20 @@ function legCut(leg: Leg, unlooked: ReadonlySet<string>): Leg {
     const { text, heldIn } = leg.standard;
     const isCut = text !== null && heldIn.some((document) => unlooked.has(String(document)));
     return isCut ? { ...leg, standard: { ...leg.standard, text: NOTHING_GIVEN } } : leg;
+  }
+  // Whom and what these name was read there.
+  if ("occurrence" in leg) {
+    const { owedTo, heldIn } = leg.occurrence;
+    if (!heldIn.some((document) => unlooked.has(String(document)))) return leg;
+    const none = { duty: NOTHING_GIVEN, owedBy: NOTHING_GIVEN, owedTo: owedTo === null ? null : NOTHING_GIVEN };
+    return { ...leg, occurrence: { ...none, due: null, heldIn } };
+  }
+  if ("connection" in leg) {
+    const { heldIn } = leg.connection;
+    if (!heldIn.some((document) => unlooked.has(String(document)))) return leg;
+    const asserted = { by: NOTHING_GIVEN, says: NOTHING_GIVEN };
+    const none = { from: NOTHING_GIVEN, to: NOTHING_GIVEN, relationship: NOTHING_GIVEN, asserted };
+    return { ...leg, connection: { ...none, heldIn } };
   }
   if (!("passages" in leg)) return leg;
   const kept = leg.passages.find(({ capture }) => unlooked.has(String(capture)));

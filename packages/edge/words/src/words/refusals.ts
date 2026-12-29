@@ -108,6 +108,7 @@ import type * as MoneySums from "@civicsmith/substrate-money-sums";
 import type * as NormBinding from "@civicsmith/substrate-norm-binding";
 import type * as Norms from "@civicsmith/substrate-norms";
 import type * as Obligations from "@civicsmith/substrate-obligations";
+import type * as OfficeActs from "@civicsmith/substrate-office-acts";
 import type * as Organisations from "@civicsmith/substrate-organisations";
 import type * as Patterns from "@civicsmith/substrate-patterns";
 import type * as People from "@civicsmith/substrate-people";
@@ -229,6 +230,7 @@ type OfOps =
   | RefusedBy<typeof NormBinding>
   | RefusedBy<typeof Norms>
   | RefusedBy<typeof Obligations>
+  | RefusedBy<typeof OfficeActs>
   | RefusedBy<typeof Organisations>
   | RefusedBy<typeof Patterns>
   | RefusedBy<typeof People>
@@ -3337,6 +3339,14 @@ export const REFUSALS = {
     "That rule can't impose this, or its text is not held.",
     "Choose a law, an order or a contract whose text your team holds.",
   ],
+  outside_refused: [
+    "An office can't be recorded as outside this. What is wrong is named here.",
+    "Choose a policy, a law or a standard of the body that the office is part of, or that body.",
+  ],
+  reliance_refused: [
+    "This can't be recorded as something the office relied on. What is wrong is named here.",
+    "Choose a policy or a commitment and a decision of this office's, and mark the passage in a document that shows the decision.",
+  ],
   portion_held: ["This rule already has a part of that name.", "Open it."],
   portion_not_in_text: [
     "That passage is not in the text of this rule, or not in the part of it named.",
@@ -3790,6 +3800,36 @@ export const REFUSALS = {
     "Choose two files of one part of the register and one period.",
   ],
   no_difference: ["This row doesn't differ between the two files.", "Cite the row itself, or choose other files."],
+
+  // What offices said and decided on their acts.
+  act_unread: [
+    "It can't be told whether this act is there, because not everything it rests on could be read.",
+    "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
+  ],
+  acts_over: ["There are too many acts in one request.", "Choose fewer, up to 200."],
+  already_said: [
+    "This is held already, from the same words or document.",
+    "Open it. If it is wrong, withdraw it first.",
+  ],
+  not_a_waiver: [
+    "This use of a power is not a waiver, so it has no scope, conditions or end.",
+    "State the reason or what the office decided.",
+  ],
+  not_of_the_act: [
+    "Nothing says that this document has to do with this act.",
+    "Say first that the document attests the event, if it does.",
+  ],
+  part_not_of_occurrence: [
+    "Of what a rule asked, only the reason the office gave is stated.",
+    "What an office decided is stated of a use of its power.",
+  ],
+  statement_withdrawn: ["This is withdrawn already.", "There is nothing more to do."],
+  stated_there: [
+    "This document is held to state something of this already.",
+    "Open that statement. If it is wrong, withdraw it first.",
+  ],
+  words_not_there: ["The document's text doesn't hold these words.", "Copy them exactly as the document has them."],
+
   // canon:2x4bv8 — Why the evidence is shared and the thinking is not
   difference_untold: [
     "This difference can't be cited yet: one of the two files was read only for a project that not everyone could see then.",
@@ -4458,8 +4498,21 @@ export const OWNERS_REFUSALS = {
     text_malformed: NORM_TEXT_MALFORMED,
   },
   obligations: {
+    condition_refused: [
+      "Whether an amount lies within this limit can't be told.",
+      "Cite figures that a source states exactly, both in one currency and the lower first, and ask for an amount that can be held.",
+    ],
     matter_unknown: ["There is no such proceeding or document that you can see.", "Choose it again."],
     text_malformed: REASON_TEXT_MALFORMED,
+  },
+  "office-acts": {
+    act_unknown: ["There is no such act that you can see.", "Open the power or the duty to see its acts."],
+    statement_unknown: ["There is no such statement that you can see.", "Open the act to see what is held of it."],
+    text_malformed: REASON_TEXT_MALFORMED,
+    texts_unreadable: [
+      "Whether the document holds these words can't be told, because its text hasn't been read whole.",
+      "A member who has read the page may state them.",
+    ],
   },
   organisations: {
     line_unknown: [
@@ -4627,6 +4680,7 @@ export const OWNERS_REFUSALS = {
   "norm-binding": OwnRefusals<typeof NormBinding>;
   norms: OwnRefusals<typeof Norms>;
   obligations: OwnRefusals<typeof Obligations>;
+  "office-acts": OwnRefusals<typeof OfficeActs>;
   organisations: OwnRefusals<typeof Organisations>;
   people: OwnRefusals<typeof People>;
   policies: OwnRefusals<typeof Policies>;
