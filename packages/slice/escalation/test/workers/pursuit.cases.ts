@@ -158,7 +158,7 @@ export const Cases = casesObject({
       // that was broken, whether or not its history has that yet.
       const other = JSON.stringify({ key: "another", speaksOf: "another part", notLookedAt: ["the rest"] });
       for (const [kept, outcome] of [
-        ["answers_had", "not_followed"],
+        ["answers_outcome_had", "not_followed"],
         ["answers_noted", "followed"],
       ] as const) {
         const [at] = state.storage.sql.exec<{ name: string }>(
@@ -226,11 +226,13 @@ export const Cases = casesObject({
       assert.equal(await w.refused("bo", endEscalation, ending(theirs, "restored")), "compliance_not_restored");
       assert.equal(await w.refused("ann", endEscalation, ending(theirs, "no_breach")), "breach_not_cleared");
       const over = await ended(w, theirs, "restored");
+      const on = over.exit.norms[0]?.part;
+      assert.equal(on?.key, "approval");
       assert.deepEqual(
         [settled(over).get(one.norm), settled(over).get(one.vote)],
         [
-          { cured: { cure: cures[0], by: { followed: later } } },
-          { cured: { cure, by: { undone: piece, on: "2026-08-04" } } },
+          { cured: { cure: cures[0], part: on, by: { followed: later } } },
+          { cured: { cure, part: on, by: { undone: piece, on: "2026-08-04" } } },
         ],
       );
       assert.deepEqual([over.exit.consequences, over.breach], ["addressed", "live"]);
