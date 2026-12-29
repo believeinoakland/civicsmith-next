@@ -165,7 +165,10 @@ type Owned = Pick<
     | "stateTableData"
     | "tablesHeld"
   > &
-  Pick<typeof analysisProposals, "askForAnalysis"> &
+  Pick<
+    typeof analysisProposals,
+    "acceptAnalysisProposal" | "askForAnalysis" | "openAnalysisProposals" | "setAsideAnalysisProposal"
+  > &
   Pick<
     typeof analysis,
     | "acceptCalculation"
@@ -205,6 +208,7 @@ type Owned = Pick<
 
 /** An op under each name its owner's contract has it by. */
 export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
+  acceptAnalysisProposal: opRef("accept_analysis_proposal"),
   acceptCalculation: opRef("accept_calculation"),
   acceptMoneyProposal: opRef("accept_money_proposal"),
   acceptNormsProposal: opRef("accept_norms_proposal"),
@@ -280,6 +284,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   noteLint: opRef("note_lint"),
   occurrencesOf: opRef("occurrences_of"),
   officesAsHeld: opRef("offices_as_held"),
+  openAnalysisProposals: opRef("open_analysis_proposals"),
   ownProjects: opRef("own_projects"),
   personAt: opRef("person_at"),
   personFactsOf: opRef("person_facts_of"),
@@ -332,6 +337,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   sayWhetherSame: opRef("say_whether_money_is_same"),
   search: opRef("search"),
   sequence: opRef("event_sequence"),
+  setAsideAnalysisProposal: opRef("set_aside_analysis_proposal"),
   setAsideMoneyProposal: opRef("set_aside_money_proposal"),
   setAsideNormsProposal: opRef("set_aside_norms_proposal"),
   setsOf: opRef("money_sets_of"),

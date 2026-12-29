@@ -412,7 +412,8 @@ export type TargetKind = Branded<string, "TargetKind">;
 export type Target = { readonly kind: TargetKind; readonly id: Id<string> };
 
 /** The shape of one argument, or of all of them, as data a model is told: a subset of JSON Schema. A `description` says
- *  what the value is, in plain English, to the model; no member reads it. */
+ *  what the value is, in plain English, to the model; no member reads it. Of one that may be `null` (`orNull` of
+ *  `shapes`) it stands once, on the choice, and the shape within has none, though its type here asks for one. */
 export type ArgumentShape =
   | { readonly type: "string"; readonly description: string; readonly enum?: readonly string[] }
   | {

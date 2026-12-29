@@ -2,7 +2,7 @@
 // it worked out; and handing in a spreadsheet of their own.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { Calculation, Input, ResolutionSuggested, Trial } from "@civicsmith/substrate-analysis";
+import type { Calculation, FiguresChosen, Input, ResolutionSuggested, Trial } from "@civicsmith/substrate-analysis";
 import type { Column, Table } from "@civicsmith/substrate-datasets";
 import type { MoneySet } from "@civicsmith/substrate-money";
 import {
@@ -39,8 +39,18 @@ import {
   figuresGiven,
   inputsSaid,
   triedOn,
+  UNCHOSEN,
 } from "./calculation-figures.ts";
-import { type CalculationView, cleared, isRead, type Memory, type Of, type Tried, TYPES } from "./calculation-page.ts";
+import {
+  type CalculationView,
+  cleared,
+  type Held,
+  isRead,
+  type Memory,
+  type Of,
+  type Tried,
+  TYPES,
+} from "./calculation-page.ts";
 import { chooseTable } from "./calculation-tables.ts";
 import type { FactLabels } from "./money-page.ts";
 import { OPS } from "./ops.ts";
@@ -48,6 +58,8 @@ import {
   atTimes,
   bundled,
   calculationAt,
+  dateShown,
+  gapless,
   menu,
   menuAtOnce,
   type Names,
@@ -68,15 +80,23 @@ export const fileOf = (
   return held.capture === null ? { missing: "screen.calculation.document-no-file" } : { capture: held.capture };
 };
 /** The span it is worked out for. */
-const periodFields = (view: CalculationView): View =>
+const periodFields = (view: CalculationView, stands: Calculation["period"] | null = null): View =>
   together(
+    stands === null
+      ? null
+      : layout("note", said("screen.calculation.period-proposed"), gapless, dateShown(stands.value)),
     line(view, "from", "screen.calculation.from", "screen.subject.date-help"),
     line(view, "to", "screen.calculation.to", "screen.subject.date-help"),
   );
-const periodGiven = (view: CalculationView, { typed }: Given): { period: object } | { missing: Phrase } => {
+const periodGiven = (
+  view: CalculationView,
+  { typed }: Given,
+  stands: Calculation["period"] | null = null,
+): { period: object } | { missing: Phrase } => {
+  const [from, to] = [typed(at(view, "from")).trim(), typed(at(view, "to")).trim()];
+  if (from === "" && to === "" && stands !== null) return { period: stands };
   const zone = zoneIn(atTimes(view.readings.zone));
   if (!("zone" in zone)) return zone;
-  const [from, to] = [typed(at(view, "from")).trim(), typed(at(view, "to")).trim()];
   if (from === "" && to === "") return { missing: "screen.calculation.period-needed" };
   const period = spanGiven(from, to, zone.zone);
   return period === null ? { missing: "screen.subject.date-form" } : { period };
@@ -197,8 +217,32 @@ export function aTable(view: CalculationView): View {
 
 // ---- working it out ----
 
-/** What it can be worked out from here: a table's rows, a trail's figures, or what a calculation was worked out from. */
-export type From = { readonly table: Table } | { readonly money: readonly string[] } | { readonly again: Calculation };
+/** What it can be worked out from here: a table's rows, a trail's figures, what a calculation was worked out from, or a
+ *  recipe that was proposed, which the member takes up with changes. */
+export type From =
+  | { readonly table: Table }
+  | { readonly money: readonly string[] }
+  | { readonly again: Calculation }
+  | { readonly proposed: ProposedRecipe };
+export type ProposedRecipe = Extract<Held["proposal"], { readonly recipe: unknown }>["recipe"];
+/** What stands already of what is worked out: of a calculation, or of a recipe proposed, which has no limit, is evidence
+ *  of nothing and names no project. */
+type Standing = Pick<Calculation, "period" | "recipe" | "terms" | "kind" | "threshold" | "evidenceOf" | "focus"> & {
+  readonly inputs: readonly Pick<Input, "name" | "ref">[];
+};
+export const figuresIn = ({ terms: { figures } }: ProposedRecipe): FiguresChosen => ({
+  resolution: figures?.resolution ?? UNCHOSEN.resolution,
+  combining: figures?.combining ?? null,
+  states: figures?.states ?? null,
+  named: figures?.named ?? [],
+});
+const standingOf = (from: From): Standing | null => {
+  if ("again" in from) return from.again;
+  if (!("proposed" in from)) return null;
+  const { proposed } = from;
+  const terms = { ...proposed.terms, figures: figuresIn(proposed) };
+  return { ...proposed, terms, threshold: null, evidenceOf: [], focus: null };
+};
 const KINDS = ["count", "total", "share"] as const;
 const TESTS = {
   eq: "screen.calculation.test-eq",
@@ -330,15 +374,20 @@ export function recipeOf(
 
 /** What a form is worked out from, by its name in the recipe. */
 const inputsOf = (from: From): readonly Pick<Input, "name" | "ref">[] =>
-  "again" in from
-    ? from.again.inputs
-    : [
-        {
-          name: INPUT,
-          ref: ("table" in from ? { table: from.table.key } : { moneyFacts: from.money }) as Input["ref"],
-        },
-      ];
+  standingOf(from)?.inputs ?? [
+    {
+      name: INPUT,
+      ref: ("table" in from
+        ? { table: from.table.key }
+        : "money" in from
+          ? { moneyFacts: from.money }
+          : {}) as Input["ref"],
+    },
+  ];
 
+/** Asks what is suggested for the figures of what is named: the very inputs that a proposed recipe has. */
+export const askSuggestedFor = (inputs: readonly Pick<Input, "name" | "ref">[]): Ask<Reading<ResolutionSuggested>> =>
+  taken(look(OPS.suggestResolution, { inputs }), (value) => ({ is: "read", value }));
 /** Asks what is suggested for the figures that a form is over, once it is known which they are. */
 // canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
 export function askSuggested(of: Of): Ask<Reading<ResolutionSuggested> | null> | null {
@@ -377,16 +426,25 @@ export const askTrial = ({ tried }: Memory): Ask<Tried> | null =>
 
 const NOBODY: Names = { entity: () => null, document: () => "waiting", event: () => "waiting" };
 
+/** What the form comes to, as `create_calculation` takes it. */
+type Asked = Pick<
+  Calculation,
+  "question" | "terms" | "recipe" | "threshold" | "methodNote" | "evidenceOf" | "focus"
+> & {
+  readonly period: object;
+  readonly kind: string;
+  readonly inputs: Standing["inputs"];
+};
 /** What the form asks for, as the act takes it; or what is missing of it. */
-function askedFor(view: CalculationView, from: From, given: Given) {
+export function askedFor(view: CalculationView, from: From, given: Given): Asked | { readonly missing: Phrase } {
   const { kind, about, test } = view.memory;
   const table = "table" in from ? from.table : null;
-  const again = "again" in from ? from.again : null;
+  const again = standingOf(from);
   const typed = (name: string): string => given.typed(at(view, name)).trim();
   const chosen = (name: string): string | null => given.chosen(at(view, name)) || null;
   if (typed("question") === "") return { missing: "screen.calculation.question-needed" } as const;
   if (typed("counts") === "") return { missing: "screen.calculation.counts-needed" } as const;
-  const when = periodGiven(view, given);
+  const when = periodGiven(view, given, "proposed" in from ? from.proposed.period : null);
   if ("missing" in when) return when;
   if (table !== null && kind === "") return { missing: "screen.calculation.kind-needed" } as const;
   const steps =
@@ -441,42 +499,49 @@ function askedFor(view: CalculationView, from: From, given: Given) {
   };
 }
 /** What a trial takes of it: all but what is only written beside a result. */
-const trialOf = ({ methodNote: _, evidenceOf: __, focus: ___, ...args }: Readonly<Record<string, unknown>>): object =>
-  args;
+export const trialOf = ({
+  methodNote: _,
+  evidenceOf: __,
+  focus: ___,
+  ...args
+}: Readonly<Record<string, unknown>>): object => args;
 /** What can be combined of what a form is over: a trail's figures are added up, as its default recipe has it. */
 function combinesIn(from: From, kind: string): Combines {
-  if ("again" in from && from.again.recipe !== null) return combinesOf(from.again.recipe);
+  const recipe = standingOf(from)?.recipe ?? null;
+  if (recipe !== null) return combinesOf(recipe);
   if ("table" in from) return { figures: kind === "total", periods: kind === "total" || kind === "count" };
   return { figures: true, periods: true };
 }
 
 /** Working it out: what is asked, for when, and what of it counts, each of which the result is shown with. */
 // canon:07x2fv — The member works it out, with the method shown and the share with its denominator
-export function workOut(view: CalculationView, from: From | null, names: Names = NOBODY): View {
-  const { memory, remember, go } = view;
+export function workOut(
+  view: CalculationView,
+  from: From | null,
+  names: Names = NOBODY,
+  /** What is done with it in place of creating the calculation, with what goes with that. */
+  instead: View | null = null,
+): View {
+  const { memory, remember } = view;
   const { kind, about, test } = memory;
   if (from === null) return note("screen.calculation.from-nothing");
   const table = "table" in from ? from.table : null;
-  const again = "again" in from ? from.again : null;
+  const again = standingOf(from);
+  const proposed = "proposed" in from ? from.proposed : null;
   const held = again?.terms.figures ?? null;
   const inputs = inputsOf(from);
-  const options = {
-    label: "screen.calculation.work",
-    tone: "primary",
-    then: ({ written: { id } }: { readonly written: { readonly id: string } }) => {
-      remember({ ...cleared(memory), form: "" });
-      go(calculationAt(id));
-    },
-  } as const;
   return form(
-    line(view, "question", "screen.calculation.question", "screen.calculation.question-help", true),
-    periodFields(view),
+    line(view, "question", "screen.calculation.question", "screen.calculation.question-help", true, proposed?.question),
+    periodFields(view, proposed?.period),
     // canon:xx49fh — Checking a claim: terms and period first, a table, a recipe, a result with its denominator, then acceptance
-    line(view, "counts", "screen.calculation.counts", "screen.calculation.counts-help", true),
+    line(view, "counts", "screen.calculation.counts", "screen.calculation.counts-help", true, proposed?.terms.counts),
     table === null
       ? again === null
         ? note("screen.calculation.from-money")
-        : together(note("screen.calculation.from-same"), ownTerms(again))
+        : together(
+            note(proposed === null ? "screen.calculation.from-same" : "screen.calculation.from-proposed"),
+            ownTerms(again),
+          )
       : together(
           menuAtOnce(
             at(view, "kind"),
@@ -542,6 +607,21 @@ export function workOut(view: CalculationView, from: From | null, names: Names =
       }),
     ),
     triedOn(view, held, inputs, names),
+    ...(instead !== null ? [instead] : creating(view, from)),
+  );
+}
+/** Creating the calculation that the form comes to, with how the member worked it out. */
+function creating(view: CalculationView, from: From): readonly View[] {
+  const { memory, remember, go } = view;
+  const options = {
+    label: "screen.calculation.work",
+    tone: "primary",
+    then: ({ written: { id } }: { readonly written: { readonly id: string } }) => {
+      remember({ ...cleared(memory), form: "" });
+      go(calculationAt(id));
+    },
+  } as const;
+  return [
     field({
       name: at(view, "note"),
       label: "screen.calculation.note",
@@ -556,21 +636,25 @@ export function workOut(view: CalculationView, from: From | null, names: Names =
         // The op takes no reason: the question and what counts say why.
         reason: "none",
         args: (given) => askedFor(view, from, given) as never,
-        // Tried as it is sent: where the sources differ it is refused, and their figures then stand here to choose among.
-        // canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
         first: async (sent) => {
-          const args = trialOf(sent);
-          const { tried } = memory;
-          const isTried = tried !== null && "args" in tried && JSON.stringify(tried.args) === JSON.stringify(args);
-          if (!isTried) remember({ tried: { args, sent: true } });
+          tryAsSent(view, sent);
           return sent;
         },
       }),
     ),
-  );
+  ];
+}
+/** Tries what is sent, as it is sent: where the sources differ it is refused, and their figures then stand in the form to
+ *  choose among. */
+// canon:dk2vmd — Where sources differ and the member hasn't chosen, a list leads with the latest, and a calculation shows them all and waits
+export function tryAsSent({ memory, remember }: CalculationView, asked: Readonly<Record<string, unknown>>): void {
+  const args = trialOf(asked);
+  const { tried } = memory;
+  const isTried = tried !== null && "args" in tried && JSON.stringify(tried.args) === JSON.stringify(args);
+  if (!isTried) remember({ tried: { args, sent: true } });
 }
 /** The terms that a calculation worked out again keeps, which the form doesn't ask anew. */
-const ownTerms = ({ terms: { population, definition } }: Calculation): ViewPart =>
+const ownTerms = ({ terms: { population, definition } }: Pick<Calculation, "terms">): ViewPart =>
   population === null && definition === null
     ? null
     : facts([

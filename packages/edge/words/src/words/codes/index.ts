@@ -220,6 +220,7 @@ import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
 import { normAnswers } from "./slice-norm-answers.ts";
 import { operations, operationsFoundUnreachableFound, operationsLookBecause } from "./slice-operations.ts";
+import { optionDisposition, planActDid, planCheckStands, plans, preparationStands } from "./slice-plans.ts";
 import { projectJournal } from "./slice-project-journal.ts";
 import { projectStances, projectStancesStanceEntryDid, projectStancesUnmet } from "./slice-project-stances.ts";
 import { projects, projectsReportLineSays } from "./slice-projects.ts";
@@ -458,6 +459,11 @@ export const VOCABULARIES = {
   escalation,
   "escalation.escalation-act.did": escalationActDid,
   "escalation.whether-escalated.stands": escalationWhether,
+  plans,
+  "plans.disposition": optionDisposition,
+  "plans.preparation.stands": preparationStands,
+  "plans.plan-check.stands": planCheckStands,
+  "plans.plan-act.did": planActDid,
   export: exported,
   "counsel-packets": counselPackets,
   "filing-templates": filingTemplates,
