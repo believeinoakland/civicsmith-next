@@ -84,3 +84,4 @@
 - 22:15 1266 NOT CLEAN at its last reading: four faults mended (7c2479c0b, 5c69efcaf), read by me, sound. merge26 1266 runs (ends with my container: #34 looks). Flaw raised on slice/case-checks CaseComposed (a detail of an act read in an unlooked paper), for act-named B.
 - 22:16 1226: pushed at 7221ca3ee, formulas closed; 23086b99a unread by others; covered copies kept from before it hold old formula results: a migration in slice/renditions as 1224 has it for PDFs. ALL WORKERS DONE. Handover = PR 1270, corrected by me.
 - 22:18 1270 MERGED: the handover is on main. Bob gets the prompt in chat.
+- 22:26 1266 (Y, 1204) MERGED, its notices closed. Arch #32 and Port B #14 TOLD. #34 begins with 1224, photos, br-material.
