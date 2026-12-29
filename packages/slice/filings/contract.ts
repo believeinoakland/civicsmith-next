@@ -39,7 +39,7 @@
 // | `stands` | the action carries it, it would be given in the same words now, may stand outside (`mayStandOutside`) and, where it says `not_followed`, a case states that (`caseStating` of `slice/action`) | |
 // | `moved` | it would be given in other words, or the action carries others now, or none | a version that takes what is so now, once the action does (`changeAction`) |
 // | `gone` | none can be given, or it may not stand outside | the same, or the evidence |
-// | `no_case` | it is as it was, says `not_followed`, and no case states that now | the case, published or held again; or a version without it |
+// | `no_case` | it is as it was, says `not_followed`, and no case states that now | the case, published or held again, or another team's accepted; or a version without it |
 //
 // No version is approved with one that doesn't stand, nor with the blank empty while the action carries one. An approval
 // given before stands and says that its basis moved; a text sent stays as it was, says beside each how it reads now, and
@@ -821,7 +821,7 @@ export const reviseText: Op<
  *  accepted it, and that team's identity and stake as last read. `work` is as it was last read, `null` where nothing of
  *  it is held any more. It carries nothing that this team's members wrote. */
 export type FaceDisclosure =
-  | Exclude<Disclosure, { readonly discloses: "another_team" | "override" }>
+  | Exclude<Disclosure, { readonly discloses: "another_team" | "another_teams_case" | "override" }>
   | {
       readonly discloses: "another_team";
       readonly finding: AsData<ImportedFindingRef>;

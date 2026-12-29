@@ -2,13 +2,14 @@
 // cases move, and what of it goes with a document.
 import assert from "node:assert/strict";
 import { isDeepStrictEqual } from "node:util";
+import { ruleList } from "@civicsmith/found-jurisdictions";
 import { recordGiver, recordShownGenuine } from "@civicsmith/intake-sources";
 import { passageText } from "@civicsmith/intake-text";
 import { expungeDocument, limitToProjects } from "@civicsmith/intake-withholding";
 import { type Id } from "@civicsmith/kernel-grammar";
 import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
-import { actionOf } from "@civicsmith/slice-action-keeping";
-import { determinationOf } from "@civicsmith/slice-determinations";
+import { actionOf, type OutcomeAccepted } from "@civicsmith/slice-action-keeping";
+import { actNamed, determinationOf } from "@civicsmith/slice-determinations";
 import { lay } from "@civicsmith/slice-norm-answers";
 import { addIdentifier } from "@civicsmith/substrate-entities";
 import { holdEventFound } from "@civicsmith/substrate-time";
@@ -17,7 +18,7 @@ import { DAY, DUES, value, type Who, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { arrivedAt, bring } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
-import { stateInCase } from "@civicsmith/world/stated-cases";
+import { PART, stateInCase } from "@civicsmith/world/stated-cases";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { determinationsOf } from "@civicsmith/world-actions";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
@@ -29,6 +30,7 @@ import { textSeen } from "../../src/sight.ts";
 import { State } from "../../src/state.ts";
 import { placedShown } from "../../src/statement.ts";
 import { carrying, statementsOpened } from "./cited.ts";
+import { acceptedOf } from "./family.ts";
 import { approve, OWN, prepare, readAs, refusals, revise, send } from "./saying.ts";
 import { actionsOf, filingsOf, opened, words, world, wrote } from "./world.ts";
 
@@ -44,30 +46,30 @@ const both = (one: OneOfEach, other: OneOfEach, gave: "followed" | "not_followed
 };
 const codesOf = async (w: World, text: string) => (await refusals(w, text)).map(({ code }) => code);
 
+/** A paper that nobody gave. */
+async function nobodys(w: World, text: string) {
+  const { document } = await bring(w, text);
+  const said = { document, arrived: arrivedAt(w, document), giver: "no_one", reason: "It lay there." } as const;
+  await w.done("ann", recordGiver, said);
+  return { document, extent: paragraph(0) };
+}
+/** Gives a thing a number that such a paper has. */
+async function numbered(w: World, its: string, space: string, value: string) {
+  const basis = await nobodys(w, `It has the number ${value}.`);
+  await w.done("ann", addIdentifier, { entity: its, space, value, valid: null, basis } as never);
+  return basis.document;
+}
 /** An award of the day of `oneOfEach`, by a paper that nobody gave, and of a contract whose number another such gives. */
 async function awarded(w: World, label: string, number: string) {
-  const nobodys = async (text: string) => {
-    const { document } = await bring(w, text);
-    const said = { document, arrived: arrivedAt(w, document), giver: "no_one", reason: "It lay there." } as const;
-    await w.done("ann", recordGiver, said);
-    return { document, extent: paragraph(0) };
-  };
   const contract = await entity(w, "contract", label);
-  const basis = await nobodys(`${label} is contract ${number}.`);
-  await w.done("ann", addIdentifier, {
-    entity: contract,
-    space: "contract",
-    value: number,
-    valid: null,
-    basis,
-  } as never);
-  const passage = await nobodys(`${label} was awarded on 2026-05-01.`);
+  const numberIn = await numbered(w, contract, "contract", number);
+  const passage = await nobodys(w, `${label} was awarded on 2026-05-01.`);
   const value = { value: "2026-05-01", precision: "day", zone: "America/Halifax" };
   const { id: event } = await w.done("ann", holdEventFound, {
     ...{ kind: "award", status: "scheduled", passage, directness: "direct", where: null, concerns: [contract] },
     ...{ within: null, date: { passage, kind: "issued", value, method: "read" } },
   } as never);
-  return { event, numberIn: basis.document };
+  return { event, numberIn };
 }
 
 export const Cases = casesObject({
@@ -99,6 +101,56 @@ export const Cases = casesObject({
     assert.deepEqual([now?.stands, beside?.stands], ["moved", "stands"]);
     assert.ok(now?.now?.includes("concerning Pier repair") && !now.now.includes("2041-17"), now?.now ?? "none");
   },
+  // canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
+  // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+  "another team's case that was accepted lets a letter say it, only of what is certain to be the same act and list, and is named":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await oneOfEach(w);
+      const { office, rule, question, project } = one;
+      await numbered(w, office, "office", "SEAT-007");
+      const { event } = await awarded(w, "Pier repair", "2041-17");
+      const findings = [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: question }] as const;
+      const determination = await judged(w, { event, office, rule, findings }, "noncompliant");
+      const award = { ...one, determination };
+      await statementsOpened(w, award, determination);
+      const action = await opened(w, office, carrying(award, "not_followed"));
+      const { text } = await prepare(w, action, LETTER);
+      const its = { project, event: event as Id<string>, office: office as Id<string> };
+      const { named } = actNamed(determinationsOf(w), its, null, null, () => true);
+      const list = ruleList("port-ellery-contracts-over-50000");
+      const [thing] = named.concerned;
+      assert.ok(named.settles && list !== null && thing !== undefined, JSON.stringify(named));
+      const theirs = { imported: "IMPE-1", finding: "INQ-9", kind: "imported_finding", edition: 1 } as const;
+      const by = { team: "harbor-watch", case: "CASE-2026-bbbbbbbbbbbbbbbb", edition: 1, stake: "none_declared" };
+      const states = {
+        ...{ act: named, list, part: PART, reads: "not_followed", in: { ...by, findings: [theirs] } },
+      } as unknown as OutcomeAccepted;
+      const others: readonly OutcomeAccepted[] = [
+        // The same name, day and office, and no number.
+        { ...states, act: { ...named, concerned: [{ ...thing, numbers: [] }] } },
+        { ...states, list: { ...states.list, sha256: "of another edition of the list" } },
+        { ...states, part: null },
+        { ...states, reads: "followed" },
+      ];
+      const stands = async () => {
+        const [placed] = (await readAs(w, text)).statements;
+        return [placed?.stands, placed?.statedBy];
+      };
+      acceptedOf(w).states = others;
+      assert.deepEqual(await stands(), ["no_case", null]);
+      acceptedOf(w).states = [...others, states];
+      assert.deepEqual(await stands(), ["stands", { accepted: states.in }]);
+      const { approval } = await approve(w, text);
+      const disclosed = approval.file?.lines.flatMap((line) => (line.line === "discloses" ? [line.what] : []));
+      assert.ok(
+        disclosed?.some((it) => it.discloses === "another_team" && isDeepStrictEqual(it.finding, theirs)),
+        JSON.stringify(disclosed),
+      );
+      // The team's own is given before it.
+      stateInCase(w, award);
+      assert.deepEqual(await stands(), ["stands", { held: "PREP-2026-aaaaaaaaaaaaaaaa" }]);
+    },
   // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
   "a statement stands in a letter whole, as Civicsmith's, for as long as a case states the same": async (

@@ -214,7 +214,8 @@ type Standing = {
   /** Where it moved only since the action carries others than are placed: those that are on one side alone. */
   readonly others: readonly Of[];
   readonly statedBy: C.StatementPlaced["statedBy"];
-  /** Whether how it stands turns on a case that isn't published: one that is held, or that none is. */
+  /** Whether how it stands turns on a case that isn't published: one that is held, or that none is. One accepted of
+   *  another team's is seen by every member. */
   readonly onHeld: boolean;
 };
 const isSent = (state: State, { text, version }: VersionOf): boolean =>
@@ -242,7 +243,7 @@ export function standingOf(state: State, of: VersionOf): readonly Standing[] {
     const now = statedNow(state, one);
     if (!("says" in now)) return { placed: one, now, stands: "gone", others: [], statedBy: null, onHeld: false };
     const statedBy = sent ? null : caseOf(state, now);
-    const onHeld = !sent && now.reads === "not_followed" && !(statedBy !== null && "published" in statedBy);
+    const onHeld = !sent && now.reads === "not_followed" && (statedBy === null || "held" in statedBy);
     const of = { placed: one, now, others: [], statedBy, onHeld };
     if (one.says === null) return { ...of, stands: null };
     if (now.says !== one.says || turned.has(ofKey(one))) return { ...of, stands: "moved" };

@@ -141,7 +141,7 @@ function outcomesIn({ determinations, chain }: CaseDocument): readonly OutcomeIn
         ? []
         : [
             {
-              ...{ at: { determination, norm }, act: actUnsettled(act.office), portion: rule.portion },
+              ...{ at: { determination, norm }, act: actUnsettled(act.office) },
               ...{ list: rule.list, part: rule.part, reads: rule.worked.states.is, findings },
               restsElsewhere: findings.length < rests.length,
             },

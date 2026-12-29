@@ -490,15 +490,14 @@ export const gapsInHand: (
 ) => readonly (Gap & { readonly since: Instant })[] = gapsInHandImpl;
 /** What the signed text of an edition states of one act by one rule, for those packages: where in the text; the act, as
  *  `isSameAct` of `found/rule-questions` compares it, which never settles while no case carries an act so; the published
- *  list by which the outcome was worked out, with its digest, which names the rule for every team; the portion of it; the
- *  part that the outcome speaks of, `null` for all of it; the outcome; the findings of this edition that it rests on; and
- *  whether it rests on another edition's too, which no acceptance of this one covers. */
+ *  list by which the outcome was worked out, with its digest, which names the rule for every team; the part of the rule that
+ *  the outcome speaks of, `null` for all of it; the outcome; the findings of this edition that it rests on; and whether it
+ *  rests on another edition's too, which no acceptance of this one covers. */
 // canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 export type OutcomeInHand = Pick<OutcomeTold, "list" | "part"> & {
   readonly at: JudgedRef;
   readonly act: ActNamed;
-  readonly portion: string | null;
   readonly reads: OutcomeKind;
   readonly findings: readonly ImportedFindingId[];
   readonly restsElsewhere: boolean;

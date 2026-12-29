@@ -145,8 +145,8 @@ export const Cases = casesObject({
     assert.deepEqual(
       told.map(({ act: _, ...one }) => one),
       [
-        { ...both, at: { determination: 0, norm: 1 }, portion: null, part, restsElsewhere: false },
-        { ...both, at: { determination: 1, norm: 0 }, portion: "s2", part: null, restsElsewhere: true },
+        { ...both, at: { determination: 0, norm: 1 }, part, restsElsewhere: false },
+        { ...both, at: { determination: 1, norm: 0 }, part: null, restsElsewhere: true },
       ],
     );
     assert.deepEqual(

@@ -10,7 +10,7 @@ import { outcomeOf } from "./bundle.ts";
 import type { Eyes } from "./eyes.ts";
 import { ended } from "./fold.ts";
 import { type HeldAction, restsHeld, standingOf } from "./held.ts";
-import { normStated, restedOn, standsBy } from "./judged.ts";
+import { caseStating, normStated, restedOn, standsBy } from "./judged.ts";
 import { kindNow, tierShown } from "./kinds.ts";
 import type { ActionParts } from "./parts.ts";
 import { ACTION } from "./tables.ts";
@@ -98,6 +98,7 @@ const basisMoved = (
 function disclosed(
   override: C.OverrideShown | null,
   determinations: readonly DeterminationHeld[],
+  cases: readonly C.AcceptedCase[],
 ): readonly C.DisclosureHeld[] {
   const checked = new Set(
     determinations.flatMap(({ rests }) => rests.flatMap((one) => (one.from === "held" ? [one.checkedAt] : []))),
@@ -108,7 +109,16 @@ function disclosed(
     ...determinations
       .filter(({ rests }) => rests.some((one) => one.from === "accepted"))
       .map(({ determination }) => ({ discloses: "another_team", determination }) as const),
+    ...cases.map((one) => ({ discloses: "another_teams_case", ...one }) as const),
   ];
+}
+/** The cases of other teams by which a statement that the call is told of stands, each once. */
+function casesRelied({ state, ctx }: Eyes, states: readonly C.StatementShown[]): readonly C.AcceptedCase[] {
+  const relied = states.flatMap(({ gave, part, stands, ...of }) => {
+    const by = gave === "not_followed" && stands === "stands" ? caseStating(state, { ...of, part }, ctx) : null;
+    return by !== null && "accepted" in by ? [by.accepted] : [];
+  });
+  return [...new Map(relied.map((one) => [JSON.stringify(one), one] as const)).values()];
 }
 
 type Thanked = Extract<C.ThanksFor, { readonly norms: unknown }>["norms"];
@@ -233,7 +243,7 @@ export function actionShown(eyes: Eyes): C.ActionHeld {
     states,
     claimsBreach,
     override,
-    discloses: disclosed(override, determinations),
+    discloses: disclosed(override, determinations, casesRelied(eyes, states)),
     thanksFor: kind?.recognition === true ? thanksFor(eyes, rests, determinations) : null,
     seeks: seenOf(said("seeks") ?? [], (one) => (eyes.entity(one.of) === null ? null : one)),
     replyOwed: said("reply_owed"),

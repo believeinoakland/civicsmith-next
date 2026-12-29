@@ -854,7 +854,7 @@ import { limitedLooks, looksTested } from "./limited-looks.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { plansReaders, shortReader } from "./planning.ts";
-import { casesStating, heldCasesOf, preparationsWorked } from "./prepared.ts";
+import { casesAccepted, casesStating, heldCasesOf, preparationsWorked } from "./prepared.ts";
 import { jurisdictionOf } from "./profiles.ts";
 import { archivesHolding, digestsOfDocuments } from "./published.ts";
 import { SCREENS } from "./screens.ts";
@@ -2326,6 +2326,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       organisations,
       sources,
       cases: later(() => (casesMade === null ? undefined : casesStating(casesMade.preparing))),
+      accepted: casesAccepted(importKeeping.held, importing),
       stances,
       profiles: jurisdiction,
     }),
