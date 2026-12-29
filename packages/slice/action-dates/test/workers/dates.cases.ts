@@ -28,6 +28,8 @@ import {
   clock,
   day,
   ended,
+  eventOn,
+  lawUntil,
   officesMade,
   opened,
   receivedOn,
@@ -312,6 +314,45 @@ export const Cases = casesObject({
     // One withdrawn tells nobody, so the date is told here again.
     await w.done("ann", withdrawObligation, { obligation: duty.obligation, reason: "It was adopted by mistake." });
     assert.deepEqual(await told("ann"), [null, null]);
+  },
+
+  // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
+  "a rule's date goes with the source of the duty it is, where the action's list holds no norm": async (state, env) => {
+    const w = world(state, env);
+    const office = await entity(w, "office", "Harbour Master", "ann");
+    const repeal = await eventOn(w, "vote", "2030-12-31", []);
+    const norm = await lawUntil(w, office, "Harbour Ordinance 4", repeal.event);
+    const fields = {
+      ...{ modality: "duty", obligor: office, obligee: null, actingFor: null, commitsTo: null },
+      source: { kind: "norm", norm, path: null },
+      performance: { act: "answer a request", moneyFacts: [], reaches: [] },
+      due: { basis: "rule", rule: "records_answer", office: null },
+      trigger: { kind: "source", source: "requests_sent" },
+      ...{ exceptions: [], enforcer: null, observers: [], matter: null, reported: [], delegation: null },
+      ...{ reviews: null, focus: null },
+    };
+    const { obligation } = await w.done("ann", declareObligation, { fields, clause: "in time" });
+    const requested = async (of: string | null) => {
+      const law = { level: "city" as never, citation: words("Test Stat. § 1.140"), norm: of as never };
+      const action = await opened(w, office, { laws: [law] });
+      const { entry } = await sent(w, action, "2026-12-21", { receipt: receivedOn("2026-12-21") });
+      const dates = async () => (await w.done("ann", clocksProposed, { action })).dates;
+      return { action, entry, dates, law: String((await shown(w, action)).laws[0]?.law) };
+    };
+    const [one, held] = [await requested(null), await requested(norm)];
+    const basis = (await one.dates())[0]?.states.basis;
+    await w.done("ann", stateClock, { action: one.action, entry: one.entry, states: clock({ basis, law: one.law }) });
+    const reads = async () => {
+      const [date] = (await w.done("ann", clocks, { ...ALL, action: one.action })).items;
+      return [date?.stands, date?.toldBy?.obligation ?? null, date?.ended?.norm ?? null];
+    };
+    assert.deepEqual(await reads(), ["pending", obligation, null]);
+    assert.equal((await held.dates()).length, 1);
+    await repeal.isOn("2026-12-22");
+    await w.pass(2 * DAY);
+    assert.deepEqual(await reads(), ["source_ended", null, norm]);
+    assert.deepEqual(await held.dates(), [], "none is proposed that nobody owes");
   },
 
   // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four

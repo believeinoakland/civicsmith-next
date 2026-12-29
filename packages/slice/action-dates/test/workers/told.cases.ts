@@ -18,7 +18,7 @@ import {
   remindMe,
   settleClock,
 } from "../../contract.ts";
-import { datesOf, day, ended, moved, opened, stated, words, world } from "./world.ts";
+import { datesOf, day, ended, eventOn, lawUntil, moved, opened, sent, shown, stated, words, world } from "./world.ts";
 
 const window = (on: string) => ({ basis: { basis: "window", date: day(on) } });
 const told = async (w: World, who: Who = "ann") => {
@@ -134,6 +134,86 @@ export const Cases = casesObject({
       [clock, clock, ours.clock],
     );
   },
+
+  // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+  "a law's end takes the dates after it, and is told once to whoever answers for the action; corrected, it is told anew or the dates come back":
+    async (state, env) => {
+      const w = world(state, env);
+      const office = await entity(w, "office", "Harbour Master", "ann");
+      const repeal = await eventOn(w, "vote", "2026-12-24", []);
+      const ends = await lawUntil(w, office, "Harbour Ordinance 4", repeal.event);
+      const stays = await lawUntil(w, office, "Harbour Ordinance 5", null);
+      const law = (norm: string, citation: string) => ({ level: "city", citation: words(citation), norm }) as never;
+      const laws = [law(ends, "Ordinance 4"), law(stays, "Ordinance 5")];
+      const action = await opened(w, office, { laws });
+      const [one, other] = (await shown(w, action)).laws.map((each) => String(each.law));
+      assert.ok(one !== undefined && other !== undefined);
+      await sent(w, action, "2026-12-21");
+      const before = await stated(w, action, { ...window("2026-12-23"), law: one });
+      const late = await stated(w, action, { ...window("2026-12-26"), law: one });
+      const after = await stated(w, action, { ...window("2026-12-28"), law: one });
+      const under = await stated(w, action, { ...window("2027-01-20"), law: other });
+      const own = await stated(w, action, window("2027-01-21"));
+      const reads = async () => {
+        const asked = { project: null, action, owedBy: null, stands: null, after: null, limit: 50 };
+        const { items } = await w.done("ann", clocks, asked);
+        return [before, late, after, under, own].map(({ clock }) => {
+          const held = items.find((date) => date.clock === clock);
+          return [held?.stands, held?.ended?.lastDay ?? null];
+        });
+      };
+      const of = async (kind: string, who: Who = "ann") =>
+        (await w.items(who, ACTION_DATES_PACKAGE)).filter((item) => item.kind.name === kind);
+      const over = (who: Who = "ann") => of("action_source_ended", who);
+      const passed = async () => (await of("action_date_passed")).flatMap((item) => item.instances.map(({ id }) => id));
+      assert.deepEqual([(await reads()).map(([stands]) => stands), await over()], [Array(5).fill("pending"), []]);
+
+      await w.pass(6 * DAY);
+      await w.done("ann", settleClock, { clock: late.clock, as: { met: "2026-12-27" }, why: null });
+      const [first, ...more] = await over();
+      const lastDay = String(first?.summary.values.day);
+      assert.deepEqual(await reads(), [
+        ["overdue", null],
+        ["met", lastDay],
+        ["source_ended", lastDay],
+        ["pending", null],
+        ["pending", null],
+      ]);
+      assert.deepEqual(
+        [first?.summary, first?.instances.map(({ id }) => id), first?.addressed, more],
+        [
+          { code: "source_ended", values: { source: "Harbour Ordinance 4", day: lastDay, dates: 1 } },
+          [after.clock],
+          [{ to: "member", member: "ann" }],
+          [],
+        ],
+      );
+      assert.deepEqual([(await over("bo")).length, await over("cy")], [1, []]);
+      // What fell due before the end is still told as passed; what would have after it isn't.
+      await w.pass(2 * DAY);
+      assert.deepEqual(await passed(), [before.clock]);
+
+      await repeal.isOn("2026-12-25");
+      const [again] = await over();
+      assert.ok(again !== undefined && again.id !== first?.id);
+      await repeal.isOn("2026-12-24");
+      assert.equal((await over())[0]?.id, first?.id);
+      await repeal.isOn("2030-12-31");
+      assert.deepEqual([await over(), (await reads())[2]], [[], ["overdue", null]]);
+      await w.pass(DAY);
+      assert.ok((await passed()).includes(after.clock));
+
+      // One that takes no date away is told all the same, but not of an action that began after it.
+      await repeal.isOn("2026-12-26");
+      await w.done("ann", settleClock, { clock: after.clock, as: { waived: true }, why: words("Not owed.") });
+      await opened(w, office, { laws });
+      assert.deepEqual(
+        (await over()).map((item) => [item.subject.id, item.summary.code]),
+        [[action, "source_ended_no_date"]],
+      );
+      await ended(w, action);
+      assert.deepEqual(await over(), []);
+    },
 
   // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
   // canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it

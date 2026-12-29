@@ -26,6 +26,7 @@
 // | `waived` | a member waived it |
 // | `met`, `met_late` | a member recorded the day; late only if that is after the latest day it may fall on |
 // | `nothing_owed` | what it depended on was canceled |
+// | `source_ended` | the law it rests on ended before it fell due (rule: a date whose law ended) |
 // | `undetermined` | it can't be told, with why in `due`: its rule, its event or its calendar can't be read, or doesn't settle a day; an event that the call may not see can't be read |
 // | `overdue` | the latest day it may fall on has passed |
 // | `possibly_overdue` | the earliest has passed, and the latest hasn't |
@@ -35,8 +36,33 @@
 // reads `overdue`; again only where what it is counted from moved it later and that day passed too. While its action
 // has ended none is told; reopened, one that passed meanwhile is told, once.
 //
+// Rule: a date whose law ended. It is owed no more once that law's last day in force has passed, where the first day it may
+// fall on comes after that; `ended` says which norm and what day. What fell due by that day stays, as do a date that was
+// met, though it is never called late, and whatever was sent. A date rests on the law it names, by the norm that the
+// action's list holds for it; one that a law sets and that names none, on all the laws of the list, and goes once every
+// one has ended; and where the list holds no norm for it, on what the adopted duties that are the same date rest on
+// (`startedBy`), and goes once each has ended. A promise, a window, the other side's own day or a day before an event
+// goes only where it names a law. Whether a norm has ended is told by `normEnded` of `substrate/obligations` alone, as
+// the call sees the norm: a doubt, an amendment, a renewal or a supersession takes nothing away.
+//
+// Rule: what is told of a law that ended. One item for each action that goes on and each norm that a law of its list
+// names, or that a date of it went by. It is worked out at each read, and nothing here keeps that it was told: what a member
+// did with it is kept under its key, which is the action, the norm and the last day:
+//
+// | What happens | The item |
+// |---|---|
+// | the law's last day passes, or a member records an end that is past | comes, once, saying which dates it takes away, or that it takes none |
+// | the law had ended before the action was started | none, unless and until it takes a date of it away |
+// | a member acknowledges it | is gone for them for good |
+// | the action ends, or the law leaves its list | goes; the same one comes back with either, still acknowledged |
+// | the end is corrected to another day | goes, and another comes, for what was told wasn't so |
+// | the end turns out to be none | goes; its dates read as before it, and one that has passed is told as any is |
+// | the law ends again on the same day | is the same one |
+// | a date is stated later that goes by the same end | is the same one, and that date's own reading tells it |
+//
 // Rule: who tells of a date. One day gives a member one item. An adopted duty of which the date is an occurrence
-// (`startedBy` of `substrate/obligations`) tells it to whoever may see that duty; else this package does, for a step's
+// (`startedBy` of `substrate/obligations`) tells it to whoever may see that duty, unless the duty's own source ended
+// before the day; else this package does, for a step's
 // own day too where the action was started for the step. Whoever can't see the duty is told here, since they would be
 // told by nobody. Who is told of an action's passed date is `toldOfAction` of `slice/action`.
 //
@@ -183,8 +209,8 @@ import type {
   VenueUnknown,
 } from "@civicsmith/substrate-calendar";
 import type { AsJson, Entities, EntityUnknown } from "@civicsmith/substrate-entities";
-import type { Norms, NormUnknown } from "@civicsmith/substrate-norms";
-import type { ObligationId, Obligations, OccurrenceKey } from "@civicsmith/substrate-obligations";
+import type { NormId, Norms, NormUnknown } from "@civicsmith/substrate-norms";
+import type { ObligationId, Obligations, OccurrenceKey, SourceEnded } from "@civicsmith/substrate-obligations";
 import type { EventUnknown, Time } from "@civicsmith/substrate-time";
 
 import {
@@ -459,6 +485,7 @@ export const settleClock: Op<
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:8ghvb1 — Undetermined is a first-class answer
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
 export type ClockStands =
   | "pending"
   | "possibly_overdue"
@@ -467,12 +494,19 @@ export type ClockStands =
   | "met_late"
   | "waived"
   | "nothing_owed"
+  | "source_ended"
   | "taken_back"
   | "undetermined";
 
+/** That the law a date rests on ended before the date fell due: its norm, the last day it was in force, and whether it is
+ *  known to have been so on that day (`exact`); where it isn't, that is the latest day that may be. */
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+export type DateSourceEnded = { readonly norm: NormId } & SourceEnded;
+
 /** A dated entry as it is read: what is due; its basis and the date worked out from it, with how it was counted and
  *  whether the calendar it was counted on was confirmed; whether the law sets it, as the due date itself says; whose it
- *  is; the law it cites; how it stands, and on what day it was met; the step whose day it stands for, or `null`; the
+ *  is; the law it cites; how it stands, that the law it rests on ended before its day (rule: a date whose law ended), or
+ *  `null`, and on what day it was met; the step whose day it stands for, or `null`; the
  *  occurrence of an adopted obligation that is told in its place to this caller when the date passes, or `null` (rule:
  *  who tells of a date); who stated it and whether the machine or a rule proposed it; the day the caller asked to be
  *  reminded, theirs alone, or `null`; and whether anything of it is withheld from the call. Where that is the passage
@@ -500,6 +534,7 @@ export type ClockShown = {
   readonly owedBy: OwedBy;
   readonly law: LawShown | null;
   readonly stands: ClockStands;
+  readonly ended: DateSourceEnded | null;
   readonly metOn: string | null;
   readonly why: Written | null;
   readonly step: StepId | null;
@@ -565,7 +600,8 @@ export type ClockProposed = {
 };
 
 /** Takes an action, and answers the dates the active profiles' rules give for its kind that nobody has stated or
- *  waived, counted from what its correspondence holds: of each request the team sent, or, where the rule is on the
+ *  waived, but for one that would fall due after the end of every law the action goes under, counted from what its
+ *  correspondence holds: of each request the team sent, or, where the rule is on the
  *  decision of an appeal, of each that asked to have an answer reconsidered. One whose start is not recorded is
  *  undetermined, and says which start it wants; so is one that counts from what no letter of the team's tells, as what
  *  was served on the team, or of which can't be told what it is about. A rule for other bodies than the
@@ -1027,6 +1063,12 @@ export type ActionReminderCode = "reminder";
  *  that is, and `dates`, how many of theirs are still to come. */
 export type MemberLeftCode = "dates_of_one_who_left";
 
+/** What an item about a law that ended says: that it did, with `source`, the norm's citation, `day`, the last day it was in
+ *  force, and `dates`, how many dates of the action are owed no more by that; `_by` where that day is the latest that may
+ *  be; and `_no_date` where no date of the action changes, which comes without `dates`. */
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+export type SourceEndedCode = "source_ended" | "source_ended_by" | "source_ended_no_date" | "source_ended_by_no_date";
+
 /** The kinds of item this package puts before members, for the composition root to bind to the catalog. Each is seen
  *  only by who may see what it is about, and nothing is sent outside the queue.
  *
@@ -1041,7 +1083,11 @@ export type MemberLeftCode = "dates_of_one_who_left";
  *
  *  A Status, once, to a project's owners when a member has left it, or the team, who was the contact or the starter
  *  of actions under way with pending dates; for actions of no project, to the administrators, when the member has
- *  left the team: it names those dates. */
+ *  left the team: it names those dates.
+ *
+ *  A Status, once, to whoever is told of an action that goes on, when a law it goes under has ended (rule: what is told
+ *  of a law that ended): it names the dates that went. It offers `stateClock`, and `changeWithReason` and `moveAction` of
+ *  `slice/action`: going on, changing or stopping stays a member's act. */
 // canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
 // canon:m9b3rh — An overdue date notifies once, a nearing date changes display only, and nothing repeats unless asked
 // canon:xenz0n — One date gives one reminder
@@ -1054,6 +1100,7 @@ export const ACTION_DATES_ITEMS: readonly [
   ItemKind<DatePassedCode | DateWorkedOutCode>,
   ItemKind<ActionReminderCode>,
   ItemKind<MemberLeftCode>,
+  ItemKind<SourceEndedCode>,
 ] = ACTION_DATES_ITEMSImpl;
 
 // ---- for the packages above ----
@@ -1072,7 +1119,7 @@ export const recordSentFor: (
 ) => Outcome<EntryId, ActRefused | SentRefused, OffendingItems> = recordSentForImpl;
 
 /** Takes the handle, an open transaction, an action, a day, a member and the day they asked to be reminded of what falls
- *  due then, and keeps that reminder on the action's entry due that day, not yet settled, the first stated where several
+ *  due then, and keeps that reminder on the action's entry due that day, still owed, the first stated where several
  *  are, as `remindMe` would; and returns the entry. A reminder they have there, or answered there with none, stands
  *  instead, and the entry is returned all the same. It returns `null`, and keeps nothing, where no such entry stands, or
  *  the member has not joined the action's project, or, of an action of none, is not active: of anybody else nothing

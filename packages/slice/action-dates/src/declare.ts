@@ -90,7 +90,7 @@ type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never
 const PAGE = { after: orNull(text), limit: number };
 export const STANDS = [
   ...["pending", "possibly_overdue", "overdue", "met", "met_late"],
-  ...["waived", "nothing_owed", "taken_back", "undetermined"],
+  ...["waived", "nothing_owed", "source_ended", "taken_back", "undetermined"],
 ] as readonly C.ClockStands[];
 const ACTION_STATES = ["planned", "active", "awaiting", "resolved", "abandoned"];
 const ABOUT = ["laws", "tier", "seeks", "clock", "layout"] as const satisfies readonly C.ActionProposal["propose"][];
@@ -277,7 +277,7 @@ export const stateClock: typeof C.stateClock = act("state_clock", PARSE.stateClo
 export const settleClock: typeof C.settleClock = act("settle_clock", PARSE.settleClock, "reversible");
 export const clocks: typeof C.clocks = look("clocks", PARSE.clocks, {
   purpose:
-    "Lists the dates that the team's actions run under, the earliest due first, each with why it is due, how it was counted and how it stands. A date that passed is a question and no finding of a breach. Those of an action that has ended are listed only where that action is named. `removed` names a document from which something was removed that was read of the event a date goes by, and the day: say so, and that the date is what is left.",
+    "Lists the dates that the team's actions run under, the earliest due first, each with why it is due, how it was counted and how it stands. A date that passed is a question and no finding of a breach. One that reads `source_ended` is owed no more: the law it rests on ended before its day, and `ended` gives the last day it was in force, which may have been earlier where `exact` is false. Those of an action that has ended are listed only where that action is named. `removed` names a document from which something was removed that was read of the event a date goes by, and the day: say so, and that the date is what is left.",
   args: record("Which dates.", {
     project: inProject,
     action: or(said("The id of the action they are of, or null for any.")),
