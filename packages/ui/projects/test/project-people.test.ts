@@ -130,6 +130,15 @@ test("before a member goes it is said what they hold in confidence, which stops 
   const left = { onlyOwner: false, accounts: 1, behind: [], confidential: 3 };
   const weighed = shown({ who: three, ifGone: yes(left) }, { position: "owner", memory: { leaving: "ben" } });
   assert.ok(weighed.says("screen.project.leaving-confidential") && weighed.acts.includes("remove_participant"));
+  // Only their own is listed to them, each with the way to where it is handed on.
+  const ofAnas = {
+    confided: beside({ items: [{ document: "INFO-7", limitedTo: ["PROJ-1"] }], next: null }),
+    ifGone: yes(left),
+    who: three,
+  };
+  const listsThem = (leaving: string) =>
+    shown(ofAnas, { position: "owner", memory: { leaving } }).says("screen.project.leaving-confidential-yours");
+  assert.deepEqual([listsThem("ana"), listsThem("ben")], [true, false]);
   const untold = shown({ who: three, ifGone: yes({ ...left, confidential: null }) }, { memory: { leaving: "ana" } });
   assert.ok(untold.says("screen.project.leaving-confidential-untold") && untold.acts.includes("ask_to_leave"));
   assert.ok(!untold.says("screen.project.leaving-no-confidential"));

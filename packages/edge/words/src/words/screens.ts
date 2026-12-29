@@ -721,13 +721,13 @@ export const SCREEN_WORDS = {
   "screen.add.from-seeing": { en: "What I saw or heard" },
   "screen.add.go-on": { en: "Go on with it" },
   "screen.add.heading": { en: "Add to the record" },
-  "screen.add.keep": { en: "Only members of this project" },
+  "screen.add.keep": { en: "Keep it to this project" },
   "screen.add.keep-account": {
-    en: "Unless you tick this, the whole team can see your account. You can open it to the team later.",
+    en: "Unless you tick this, the whole team can see your account. If you do, the administrators and the founder can still see it, unless the project is hidden. You can open it to the team later.",
     protected: true,
   },
   "screen.add.keep-file": {
-    en: "For something given to you in confidence. Unless you tick this, the whole team can see the file. You can open it to the team later.",
+    en: "For something given to you in confidence. Unless you tick this, the whole team can see the file. If you do, the administrators and the founder can still see it, unless the project is hidden. You can share it with more projects, or open it to the team, later.",
     protected: true,
   },
   "screen.add.kept-since": { en: "Kept since" },
@@ -4248,7 +4248,7 @@ export const SCREEN_WORDS = {
     protected: true,
   },
   "screen.document.copy-seen-limited": {
-    en: "Only whoever may see the original can open that page. Only the member who brought the original in, or the one it was handed to since, can open the copy to the whole team later.",
+    en: "Only whoever may see the original can open that page. Only the member who brought the original in, or the one it was handed to since, can share the copy with more projects, or open it to the whole team, later.",
     protected: true,
   },
   "screen.document.copy-unread": { en: "Parts of the copy that could not be read again to check them: {count}" },
@@ -4422,11 +4422,11 @@ export const SCREEN_WORDS = {
   "screen.document.limit-here": { en: "Keep it to this project" },
   "screen.document.limit-most": { en: "The most that is read is" },
   "screen.document.limit-says": {
-    en: "Only the members of the project you came from would see it from then on. Others on your team may have read it already.",
+    en: "From then on only members of the project you came from would see it, and the administrators and the founder, unless the project is hidden. Others on your team may have read it already.",
   },
   "screen.document.limit-size": { en: "What was measured is" },
   "screen.document.limited": {
-    en: "It is kept to certain projects, and only their members can see it. Those you can see:",
+    en: "It is kept to certain projects, and only whoever can see into one of them can see it. Those you can see:",
     protected: true,
   },
   "screen.document.limited-cite": { en: "Not everybody may see this document" },
@@ -4435,7 +4435,7 @@ export const SCREEN_WORDS = {
   },
   "screen.document.limited-nobody-named": { en: "none that you can see" },
   "screen.document.limited-says": {
-    en: "Whoever is in none of its projects can't open it. Where something they can see rests on it, they are told only that something is withheld.",
+    en: "Whoever can see into none of its projects can't open it. Where something they can see rests on it, they are told only that something is withheld.",
     protected: true,
   },
   "screen.document.link-beside": { en: "Captured with it." },
@@ -4723,6 +4723,45 @@ export const SCREEN_WORDS = {
   "screen.document.served": { en: "Captured" },
   "screen.document.served-with": { en: "It came as part of a web page." },
   "screen.document.set-aside": { en: "{member} set it aside." },
+  "screen.document.share-ai": {
+    en: "If one of these projects keeps its material away from AI, the assistant can no longer read this document in any project.",
+    protected: true,
+  },
+  "screen.document.share-along": {
+    en: "Any files in it, and any copies with parts covered that you hold, go with it.",
+    protected: true,
+  },
+  "screen.document.share-bears": {
+    en: "It may bear on these questions. Only you are told. These projects are told nothing until you share it, and never that you chose not to.",
+  },
+  "screen.document.share-bears-in": { en: "Projects that draw on it" },
+  "screen.document.share-file": {
+    en: "Another member holds a file in it, or you can't see one any more. Until that is settled, you can't share it or open it.",
+  },
+  "screen.document.share-hand": { en: "Hand it to another member" },
+  "screen.document.share-hand-means": { en: "Lets you say who holds it from then on, before anything is done." },
+  "screen.document.share-hand-to": {
+    en: "Choose somebody who has joined a project that you are in and that it is kept to.",
+  },
+  "screen.document.share-has": { en: "can see it already" },
+  "screen.document.share-holder": {
+    en: "Only {holder} can share it or open it, while they can see it themselves.",
+    protected: true,
+  },
+  "screen.document.share-leave": { en: "Leave it as it is" },
+  "screen.document.share-leave-means": { en: "Closes this. Nothing about the document changes." },
+  "screen.document.share-more": { en: "Show more projects" },
+  "screen.document.share-more-means": { en: "Lists further projects below these." },
+  "screen.document.share-nobody": {
+    en: "Nobody can share it or open it: whoever held it has left your team.",
+    protected: true,
+  },
+  "screen.document.share-none": { en: "Pick at least one project." },
+  "screen.document.share-none-left": { en: "There is no other project here that you can pick." },
+  "screen.document.share-with": { en: "Projects to share it with" },
+  "screen.document.share-with-more": { en: "Share it with more projects" },
+  "screen.document.share-with-more-means": { en: "Lets you pick the projects, before anything is done." },
+  "screen.document.share-yours": { en: "You hold it in confidence. Only you can share it or open it." },
   "screen.document.shell": { en: "Only the frame of the page was captured, without its text." },
   "screen.document.show": { en: "Show" },
   "screen.document.shown-elsewhere": { en: "If the same words stand elsewhere in the document" },
@@ -5670,7 +5709,7 @@ export const SCREEN_WORDS = {
   "screen.members.came": { en: "Joined" },
   "screen.members.confidential": { en: "What they hold in confidence:" },
   "screen.members.confidential-held": {
-    en: "They alone can open {count} pieces of confidential material. Once they have left, nobody can. Ask them to hand it on first.",
+    en: "They alone can share or open {count} pieces of confidential material. Once they have left, nobody can. Ask them to hand it on first.",
     protected: true,
   },
   "screen.members.confirmed": { en: "confirmed" },
@@ -7268,7 +7307,11 @@ export const SCREEN_WORDS = {
   },
   "screen.project.leaving-behind-untold": { en: "because what goes on in their name couldn't be read" },
   "screen.project.leaving-confidential": {
-    en: "Pieces of confidential material that only {member} can open to others: {count}. They should hand each to another member of the project first. Otherwise nobody can open it any further.",
+    en: "Pieces of confidential material that only {member} can share or open to others: {count}. They should hand each to another member of the project first. Otherwise, once they can't see it themselves, nobody can share it or open it any further.",
+  },
+  "screen.project.leaving-confidential-more": { en: "There may be more than are listed here." },
+  "screen.project.leaving-confidential-yours": {
+    en: "What you hold in confidence here. Hand each on from its own page:",
   },
   "screen.project.leaving-confidential-untold": {
     en: "because what they hold in confidence couldn't be read. Ask them before they go.",

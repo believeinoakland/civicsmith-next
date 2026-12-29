@@ -86,7 +86,10 @@ export const ACTS = {
   finish_upload: ["Finish", "The file becomes a document in your team's record."],
   flag_for_redaction: ["Mark for covering", "A member looks at these places. Nothing is covered yet."],
   hand_over_material: ["Hand over to another member", "From now on that member alone decides who may see this."],
-  limit_to_projects: ["Limit to projects", "Only members of these projects see it from now on."],
+  limit_to_projects: [
+    "Limit to projects",
+    "From now on only members of these projects see it, and the administrators and the founder, unless all of them are hidden.",
+  ],
   pass_over_candidates: ["Pass over", "These places are not suggested again."],
   put_upload_part: ["Send the next piece", "The next piece of your file is sent."],
   record_uncaptured: [
@@ -1508,6 +1511,10 @@ export const WARNED_ACTS = {
     "You sign that each document appears to be what it claims to be, never that it is accurate. It can then be cited.",
   ],
   retire_document: ["Retire", "Nothing new can cite this document. It stays readable, with its history."],
+  share_with_projects: [
+    "Share with more projects",
+    "Members of the projects you pick will see it too, with who gave it and what was noted about it. So will the administrators and the founder, unless all of these projects are hidden. This can never be undone.",
+  ],
   retry_capture_request: ["Try again", "The site is asked again."],
   take_over_capture_request: [
     "Take over",

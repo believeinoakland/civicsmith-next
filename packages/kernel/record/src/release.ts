@@ -22,11 +22,11 @@ import { RELEASES } from "./tables.ts";
 import { isOneSentence } from "./words.ts";
 import { AUTHORED, add, feed, liveOf, writeReach } from "./write.ts";
 
-// Whether the member whose own call it is may release the bundle: as the owner of its type judges, a judge that fails
-// letting nobody; or, for a type with no judge, as an owner of one of its projects, the one they own.
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+/** Whether the member whose own call it is may release the bundle, or widen its restriction: as the owner of its type judges, a judge that fails
+ *  letting nobody; or, for a type with no judge, as an owner of one of its projects, the one they own. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-function releasable(
+export function releasable(
   kernel: Kernel,
   ctx: CallContext,
   type: string,

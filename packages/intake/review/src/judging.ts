@@ -207,7 +207,8 @@ class Judge {
     );
     return { at: served.flatMap(({ at }) => at ?? []).at(-1) ?? null, named };
   }
-  /** Whether an edge may name a document. One that stands was withdrawn before either was limited, opened or retired. */
+  /** Whether an edge may name a document. One that stands was withdrawn as either was limited, shared, opened
+   *  or retired. */
   // canon:gse9ge — Retirement is refused while a live edge cites the item
   private mayStand(page: string, target: string): boolean {
     return mayName(this.limits(page), this.limits(target)) && this.factsOf(target)?.state !== "retired";

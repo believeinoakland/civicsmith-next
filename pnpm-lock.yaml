@@ -14687,6 +14687,9 @@ importers:
       '@civicsmith/slice-operations':
         specifier: workspace:*
         version: link:../operations
+      '@civicsmith/slice-question-reading':
+        specifier: workspace:*
+        version: link:../question-reading
       '@civicsmith/slice-standing-acts':
         specifier: workspace:*
         version: link:../standing-acts
@@ -17047,6 +17050,9 @@ importers:
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
+      '@civicsmith/kernel-members':
+        specifier: workspace:*
+        version: link:../../kernel/members
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance
@@ -17089,6 +17095,9 @@ importers:
       '@civicsmith/slice-renditions':
         specifier: workspace:*
         version: link:../../slice/renditions
+      '@civicsmith/slice-watches':
+        specifier: workspace:*
+        version: link:../../slice/watches
       '@civicsmith/substrate-datasets':
         specifier: workspace:*
         version: link:../../substrate/datasets
@@ -17787,6 +17796,9 @@ importers:
       '@civicsmith/intake-review':
         specifier: workspace:*
         version: link:../../intake/review
+      '@civicsmith/intake-withholding':
+        specifier: workspace:*
+        version: link:../../intake/withholding
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority

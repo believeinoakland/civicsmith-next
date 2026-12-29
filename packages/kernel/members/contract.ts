@@ -452,7 +452,7 @@ export const registerPauseReader: (
 ) => Outcome<true, PauseReaderRegistered> = registerPauseReaderImpl;
 
 /** Takes a member, and answers how many pieces of confidential material that member holds now, those that they alone
- *  can open to the team, or `null` when it cannot be read; a rejection reads as `null`. It says nothing of what they
+ *  can share with more projects or open to the team, or `null` when it cannot be read; a rejection reads as `null`. It says nothing of what they
  *  are. */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export type ConfidentialReader = (member: Actor) => Promise<number | null>;
@@ -484,7 +484,7 @@ export type WillPause = {
 
 /** What a member's deactivation pauses, as the caller may see it: each watch and sweep for no project, or for one in
  *  the caller's sight; whether any is withheld, being for a project outside it, with no count and no project named; the
- *  kinds that could not be read; how many pieces of confidential material the member holds, which nobody can open once
+ *  kinds that could not be read; how many pieces of confidential material the member holds, which nobody can share or open once
  *  they have left unless they hand them on first, as a count alone whichever projects they are limited to, `null` when
  *  it could not be read; and the value to give back. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over

@@ -211,7 +211,7 @@ export function jurisdiction(...profiles: Profile[]): Jurisdiction {
 
 // ---- callers ----
 
-/** The project Ann sees and Bo does not; Ada owns it. */
+/** The project Ann sees and Bo does not; Ada owns it, and the next. */
 export const PROJECT_A = "PRJ-2026-0001" as Id<string>;
 /** Another project, which Dee alone sees beside Ann's. */
 export const PROJECT_B = "PRJ-2026-0002" as Id<string>;
@@ -469,7 +469,11 @@ export async function world(state: DurableObjectState, options: Options = {}): P
   const kernel = createRecord(clock, randomness);
   value(registerTeamReader(kernel, () => "ellery-team" as TeamSlug));
   if (options.projectsUnread !== true)
-    value(registerProjectReader(kernel, (project) => (project === PROJECT_A ? { owners: [actor("ada")] } : null)));
+    value(
+      registerProjectReader(kernel, (project) =>
+        [PROJECT_A, PROJECT_B].includes(project) ? { owners: [actor("ada")] } : null,
+      ),
+    );
   const passages: World["passages"] = { holds: true, of: null };
   if (options.passagesUnread !== true)
     value(
