@@ -46,3 +46,4 @@
 - 07:30 Arch #27: decision 5 of 1150 is a flaw against 1084; mend STARTED on sm-b10-votes; then a reader, land, correct the handover's lines (1150 (5), For Bob)
 - votes 630d0d9f7 built, PR opened, I read it
 - 1172 READ, lands (land-1172.log); then PR of sm-b10-paper3; then stop
+- 1172 and the handover MERGED; STOP
