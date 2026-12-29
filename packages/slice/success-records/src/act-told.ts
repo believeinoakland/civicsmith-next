@@ -126,7 +126,7 @@ export function actTold(
   // An act is called by the days that its outcome goes by, and no other day stands beside those.
   const days = dated === "several" ? null : (dated?.days ?? null);
   const isOther = told !== null && days !== null && daysOf(told, zone) !== canonicalJson(days as unknown as JsonValue);
-  const when = isOther ? null : told;
+  const when = dated === "several" || isOther ? null : told;
 
   const { kindBy } = event;
   const isKindTold = kindBy !== null && (papers.has(kindBy) ? going.has(kindBy) : !isHeldBack);
@@ -142,10 +142,7 @@ export function actTold(
     return read.ok ? [read.value.label] : [];
   });
   return {
-    what: actCalled(
-      { ...event, kind: isKindTold ? event.kind : "other", when: dated === "several" ? null : when },
-      dated === "several" ? null : dated,
-    ),
+    what: actCalled({ ...event, kind: isKindTold ? event.kind : "other", when }, dated === "several" ? null : dated),
     when,
     actedBy: [...new Set(labels)],
   };

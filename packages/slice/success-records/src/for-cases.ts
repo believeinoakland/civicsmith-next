@@ -559,7 +559,9 @@ const officesIn =
     }
     return [...named].flatMap((id) => {
       const held = readOf(id);
-      if (held === null || isPartKept(state, ctx, held) || actShownBy(state, held).length === 0) return [];
+      // Which of its rules the case can state isn't known yet, so what shows a row or a cause is not asked of here: a tie
+      // would else be told of by who prepares the case.
+      if (held === null || isPartKept(state, ctx, held, []) || actShownBy(state, held).length === 0) return [];
       const { determination, act, rests } = held;
       const isStated: IsStated = (question, sha256) => states(question, sha256) !== null;
       return [{ determination, office: act.office, findings: [...new Set(restsHere(state, isStated, of, rests))] }];

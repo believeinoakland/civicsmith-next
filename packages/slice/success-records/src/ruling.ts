@@ -4,7 +4,7 @@
 // stated. It asks `mayGo` of every document, also after one was refused.
 import type { PortionPath } from "@civicsmith/found-passages";
 import { type OutcomeKind, type Told, workOut } from "@civicsmith/found-rule-questions";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { CarriedInCase } from "@civicsmith/slice-case-checks";
 import { type RuleNamed, type RuleStated, stateRule } from "@civicsmith/slice-case-facts";
@@ -148,6 +148,10 @@ export function asking(state: State, held: DeterminationHeld, norm: NormShown, c
   const stated = statementOf(determinations, whole(), held.determination, norm, goes);
   return { of, norm, asked, goes, statement: stated.ok ? stated.value : null };
 }
+/** What is stated by a working: the outcome, with what is missing of it, why the rule asked nothing, the judgments that it
+ *  turns on, and how the act compares; by which steps is no part of it. */
+const comesTo = ({ states }: { readonly states: object }): string =>
+  canonicalJson({ ...states, restsOn: null, bothWays: null } as JsonValue);
 /** One rule of a determination, by its place there, as this case can state it; `null` for one that is held no more, which
  *  nobody can name. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
@@ -218,9 +222,10 @@ export function ruled(
   const does = { statement, reads: comes, brings: broughtBy(state, norm, statement) };
   if (walk.waits || isWaiting) return unstated({ ...does, waits: true });
   const holdBack = [...walk.covered].sort();
-  // What a cover hides may lead to another outcome, or to none: then none is stated by those papers.
+  // What a cover hides may lead to another outcome, to the same for something else that is missing, or to none: then none
+  // is stated by those papers.
   const again = workOut(from);
-  if (!again.ok || again.worked.states.is !== comes) return unstated({ holdBack });
+  if (!again.ok || comesTo(again.worked) !== comesTo(statement.worked)) return unstated({ holdBack });
   const rule = stateRule(
     named(statement),
     {
