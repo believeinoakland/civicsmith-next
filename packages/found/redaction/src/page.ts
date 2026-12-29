@@ -5,7 +5,7 @@
 import { asShown } from "./entities.ts";
 import { Refused, unproven } from "./refusal.ts";
 import { sayings } from "./said.ts";
-import type { LeftOuts, Passages } from "./words.ts";
+import type { LeftOuts, Passages, Times } from "./words.ts";
 import { Edits, type Element, type Markup, scan } from "./xml.ts";
 
 const listed = (names: string): ReadonlySet<string> => new Set(names.split(" "));
@@ -106,6 +106,36 @@ export type Code = Uint8Array;
 // An attribute and its value, as browsers part them.
 const ATTRIBUTE =
   /[ \t\n\f\r/]*([^ \t\n\f\r/>][^ \t\n\f\r/=>]*)(?:[ \t\n\f\r]*=[ \t\n\f\r]*(?:"([^"]*)"|'([^']*)'|([^ \t\n\f\r>]*)))?/y;
+
+/** What a style on an element itself hides it by. */
+const HIDES = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse))\b/i;
+
+/** The elements of a page that it says itself not to show, by `hidden`, a style of their own or what they are, and all
+ *  that stands in them. What a style sheet hides isn't told. */
+export function unseenOf(m: Markup): Code {
+  const out = new Uint8Array(m.elements.length);
+  for (const e of m.elements) {
+    const isWithin = e.parent !== null && out[e.parent.index] === 1;
+    if (
+      isWithin ||
+      /^(?:noscript|datalist)$/.test(e.local) ||
+      isHiding(m.source.slice(e.from + 1 + e.name.length, e.open))
+    )
+      out[e.index] = 1;
+  }
+  return out;
+}
+
+function isHiding(tag: string): boolean {
+  if (!/hidden|style/i.test(tag)) return false;
+  ATTRIBUTE.lastIndex = 0;
+  for (let one = ATTRIBUTE.exec(tag); one !== null; one = ATTRIBUTE.exec(tag)) {
+    const name = one[1]!.toLowerCase();
+    const style = name === "style" ? asShown(one[2] ?? one[3] ?? one[4] ?? "") : "";
+    if (name === "hidden" || HIDES.test(style.replace(/\/\*[\s\S]*?\*\//g, ""))) return true;
+  }
+  return false;
+}
 
 /** One change to a page, and what is told of it. */
 type Put = (from: number, to: number, instead: string, told?: "script" | "file" | "program" | "words") => void;
@@ -258,12 +288,12 @@ export function onlyKept(source: string, passages: Passages, leftOut: LeftOuts):
 }
 
 /** Refuses a page's copy that holds anything its copy is not to hold; or in which, read as one text whatever its markup
- *  makes of it, what was removed stands more than `shown` times. */
-export function proveKept(copy: string, passages: Passages, shown: number): void {
+ *  makes of it, what was removed stands more often than `shown` has it. */
+export function proveKept(copy: string, passages: Passages, shown: Times): void {
   const m = scan(copy, "html");
   if (!m) throw unproven("copy_differs");
   unkept(m, passages, () => {
     throw unproven("still_hidden");
   });
-  for (const one of sayings(copy, "style")) if (passages.shownIn(one, OWN) > shown) throw unproven("still_hidden");
+  for (const one of sayings(copy, "style")) if (passages.isPast(shown, one, OWN)) throw unproven("still_hidden");
 }
