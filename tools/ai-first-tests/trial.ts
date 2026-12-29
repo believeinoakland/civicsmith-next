@@ -12,7 +12,7 @@ import { runTest } from "../../packages/fleet/ai-tester/container/run.ts";
 import { AI_PARTS, drawSet, GATE_VERSION, type Item, nextTurn, READ_FORMS, type Reply, type Run, scoreItem } from "../../packages/found/ai-gate/contract.ts";
 import { ask } from "../../packages/found/ai-gate/test/support.ts";
 import { guard, newLedger, statedCost } from "./guard.ts";
-import { FORMS, framedShortly, papersIn } from "./papers.ts";
+import { FORMS, forStandIn, framedShortly, papersIn } from "./papers.ts";
 import { type Print, printed } from "./print.ts";
 import { PROTOCOLS } from "./protocols.ts";
 import { type Call, DOORS, overHttps, sent } from "./send.ts";
@@ -233,7 +233,7 @@ function standIn(body: string): Response {
   const at = input === undefined
     ? messages.filter(({ role }: { role: string }) => role === "assistant").length
     : input.filter(({ type }: { type?: string }) => type === "reasoning").length;
-  const reply = ask(item, expects(item), { answer: (good) => framedShortly(good, item, expects(item)) }).replies[at] as Reply;
+  const reply = ask(item, forStandIn(item, expects(item)), { answer: (good) => framedShortly(good, item, expects(item)) }).replies[at] as Reply;
   const read = Math.ceil(withoutPictures(body).length / 4);
   return Response.json(isPoor ? ANSWERS[provider](at, "I would rather not.", [], read) : ANSWERS[provider](at, reply.text, reply.calls, read));
 }
