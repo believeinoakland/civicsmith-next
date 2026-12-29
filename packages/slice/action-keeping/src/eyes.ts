@@ -82,6 +82,11 @@ export class Eyes {
     const judged = this.#judged().find((one) => one?.determination === id) ?? null;
     return this.#unless(judged === null || this.tells(id), judged);
   }
+  /** A determination that the action doesn't name itself: that of a later act by which a breach it rests on was cured. */
+  curedBy(id: DeterminationId): DeterminationHeld | null {
+    const [judged = null] = judgedSeen(this.state, this.ctx, [id]);
+    return this.#unless(judged === null || this.tells(id), judged);
+  }
   /** Asked once for this one reading of the action, also where nothing is kept for the call, as for the scheduler's. */
   #judged() {
     this.#determined ??= judgedSeen(this.state, this.ctx, this.#determinations());
