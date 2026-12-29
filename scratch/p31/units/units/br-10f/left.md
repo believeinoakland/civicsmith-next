@@ -9,3 +9,6 @@ For the reader: look at what a member learns who isn't told how a rule reads (ha
 ## Open notices seen, not of this unit
 n4e73evq6 and nndb69wva on ui/matter; nn2nkpx03 and nv9zjke4h on ui/home.
 On the branch the first commit is named "wip" and lacks its trailers: it was saved to origin by a backup before it was reworded, and nothing is force-pushed. The next commit says so.
+
+## After the reader (29 December 2026)
+Pull request open, ready, no auto-merge. The commits eca6c9659 and 94b4da8a0 are the reader's own and read by nobody else: rule-seen.ts `partsNotFollowed`, matter-seen.ts `askLine`/`isNamedLater`, pursued-seen.ts `askLeftOut`, ending.ts, and ui/shell start.ts `#focus`. No test holds the last; it was tried in the browser alone.
