@@ -108,6 +108,7 @@ function coveredCopy(state: RenditionsState, document: Id<string>, which: Exclud
     leftOut: json(row.left_out),
     unsought: json(row.unsought),
     unread: json(row.unread),
+    followed: json(row.followed),
   };
   return { is: "covered", copy, row };
 }

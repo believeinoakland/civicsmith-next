@@ -170,7 +170,7 @@ type MarkingRefused =
   | FilesUnavailable;
 
 /** What is wrong with the areas of a mark by themselves, or `null`. */
-// canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+// canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
 function areasRefused(areas: readonly MarkedArea[]): AreaMalformed | StaffReasonMissing | WordsMalformed | null {
   if (!areas.every(({ box, shows }) => isBox(box) && SHOWS.includes(shows))) return "area_malformed";
   if (areas.some(({ shows, reason }) => shows === "staff" && (reason ?? "").trim() === ""))

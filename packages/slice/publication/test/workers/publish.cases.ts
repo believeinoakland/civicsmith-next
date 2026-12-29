@@ -618,7 +618,7 @@ export const Cases = casesObject({
               travels: { as: "photo_copy", copy, pixels: sha256("pixels"), covered: true },
               sealed: true,
             }),
-            // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+            // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
             document(letter, "INFO-2026-0005-letter", {
               travels: { as: "covered_copy", copy: hidden, covered: ["home_address"], leftOut: [] },
               text,

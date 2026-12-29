@@ -123,7 +123,7 @@ test("in a text, a document and a table each is found where it stands, and its p
   assert.match(left, /Bo,3,Oak Lane/);
 });
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 test("a cell is given its headings and its row's words in each format that has tables, and is taken out by its places", async () => {
   const number = "612 345 678";
   const named = ["Phone"];

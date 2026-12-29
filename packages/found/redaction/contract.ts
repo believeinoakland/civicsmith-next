@@ -17,13 +17,17 @@ import { redactFile as redactFileImpl } from "./src/redact.ts";
  *   untrusted: a paragraph, a table's cell, a sheet's cell or range, a slide or a shape, a note, a comment or another
  *   part outside the body, an item of the envelope, an image, or a page of a PDF or a region of one. In an office file
  *   or a text it takes the words it covers, a slide's with those of its boxes, notes and comments, and a picture there
- *   goes by its own extent; of a PDF it takes everything it covers. `chars`, for an extent that names one passage of text (never a page of a PDF or a range of
+ *   goes by its own extent; of a PDF it takes everything it covers. A rectangle of a page is held to be made to fit words,
+ *   as `findPlaces` makes it: what was drawn to fit them too, as a line beneath, goes with them, and the black over them
+ *   doesn't tell how wide they were: it goes along their line to the letter, picture, drawing or note that stays
+ *   at either side, or to the page's edge, whatever words went. `chars`, for an extent that names one passage of text (never a page of a PDF or a range of
  *   cells), narrows it to the characters `[from, to)` of that passage's text as `found/formats` reads it, so that a
  *   name goes and its sentence stays; of a slide's extent, those of the slide's own words, without its boxes and notes.
  * - `area`: a rectangle `[x0, y0, x1, y1]` from the top left of a page of a PDF or of a picture, as it is shown (turned
  *   by its own rotation or orientation): in a picture's pixels, or in points of a PDF's page, 72 to the inch. Every
  *   letter, picture part and drawing in it goes, but for a straight rule, a ground or a shading that runs through it
- *   from side to side and is at least twice as long: that shows there only what it shows beside it.
+ *   from side to side and is at least twice as long: that shows there only what it shows beside it. On a page it is
+ *   somebody's own drawing, and the black is as they drew it.
  * - `page`: a whole page of a PDF, from zero, which stays in its place with nothing on it; or page 0, all of a picture.
  * - `metadata`: one of the file's own properties, by the name the file gives it (`Author` in a PDF, `creator` or a
  *   custom property's name in an office file); for a picture, any name, since its details all go together. */
@@ -81,7 +85,8 @@ export type LeftOut =
   /** Text a PDF or an office file states for those who cannot see its page, on the pages and in the passages changed,
    *  and the names of the drawings in those. */
   | "text_descriptions"
-  /** Lines, shapes and small pictures drawn in the page that reached into an area removed and went whole; in an office
+  /** Lines, shapes and small pictures drawn in the page that reached into an area removed and went whole; what a picture
+   *  that a PDF's words stood on showed beside them on their line, as far as the black over them goes; in an office
    *  file, pictures that went black with a marked one, or with words, since they stand in one drawing with it. */
   | "drawings"
   /** Comments, form fields and other notes laid on a page that reached into an area removed from beyond it, and went
@@ -117,6 +122,14 @@ export type LeftOut =
  * file that is itself a picture, `unsought` tells it. Of a web page, a text, JSON, XML and a delimited file it is empty: a
  * page's copy holds nothing that was not read, and a text in which something can't be is refused.
  *
+ * `followed` lists, by their index, the places of a PDF given by a rectangle of the page's own space by which the page
+ * still shows how wide the words were, so that whoever knows them for one of a few could measure which: those right
+ * after which a letter, or a drawing, a comment or a field no higher than a few lines, begins on the line, less than
+ * about two letters' width on, to the left where a script written from the right stays, or right after which another
+ * such place begins that is listed; and those on a line that isn't level, over which the black is the higher the longer
+ * they were. One that nearly fills its column is among them, though the next may begin there anyway. A larger area
+ * drawn there by hand hides it. Of any other file it is empty.
+ *
  * Not looked for: a passage of one word, or of fewer than eight letters or digits, where it is run on to another word
  * (any other is found run on too, but for a figure run on to a figure); a word or a figure among the format's own, such
  * as widths, counts and the names of its parts; a passage in what a font or a colour profile carried in the file says of
@@ -127,8 +140,10 @@ export type LeftOut =
  *
  * Not proved, since no reading of the copy can tell: that a person cannot work out what was removed from what is left,
  * such as a total beside the other figures, a sentence about it, the place of a row in a list sorted by it, or, on a
- * page of a PDF, the width of the gap before a letter that stays and of a column as wide as its longest cell. Where no
- * letter follows, the page says nothing of how many went, where each stood or how far they reached. Nor do the fonts
+ * page of a PDF, the width of the gap before a letter that stays (`followed` says where), or where the words before it
+ * stand in a line set to the right, to the middle or to both edges, and of a column or a box of several lines as wide as
+ * the longest of them. Where no letter follows, the page says nothing of how many went, where each stood or how far they
+ * reached. Nor do the fonts
  * tell which letters went, or in which order they first came; nor a PNG's rows, by how they are written, what they
  * showed; nor an office file, by its runs, the marks of its spelling checker and of languages, the widths that a program
  * fits to a cell or a box, a column's filter, and where a removed cell's link leads.
@@ -142,6 +157,7 @@ export interface Redacted {
   readonly unsought: readonly number[];
   readonly stillShown: readonly Extent[];
   readonly unread: readonly Extent[];
+  readonly followed: readonly number[];
 }
 
 // ---- refusals ----

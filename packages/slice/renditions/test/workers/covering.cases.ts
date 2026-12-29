@@ -438,6 +438,8 @@ export const Cases = casesObject({
       const copy = value(await cover(w, document, [...allOf(found), byHand, ...homes]));
       assert.doesNotMatch(latin(await bytes(w, document, copy)), /Quay/);
       assert.deepEqual(copy.unread.length, 2);
+      // Its town stays right after the address, so that the gap tells how wide it was.
+      assert.deepEqual(copy.followed, allOf(found));
       const { units, leftOut } = await textOf(w, document, copy);
       // Which of the scan's words stood in the area nobody can tell, so none of them is carried.
       assert.deepEqual(
