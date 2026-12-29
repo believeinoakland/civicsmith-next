@@ -854,8 +854,8 @@ export type RulesAsked = {
  *    check; on another's, since nothing of a held case is public. So does an outcome whose breach or cure is such a
  *    determination. Neither is stated, which is no fault: `waiting` gives each that the call may see, and it stays
  *    carried until an edition states it. It answers `null` where it cannot be read, and says in `unseen` whether the case
- *    would state any that the call may not see, which is wanted of the owner as any part out of their sight is. What else
- *    it answers is for the owner's notices, and names only what the call may see:
+ *    would state any that the call may not see, or name a rule of one as left out, which is wanted of the owner as any
+ *    part out of their sight is. What else it answers is for the owner's notices, and names only what the call may see:
  *    `otherwise`, each rule of which the newest earlier edition with an outcome of the same rule and act gave another, or
  *    of which this case states none, left out ones too, by the determination that the edition names;
  *    `unstated`, each chosen rule of which the case gives a reason for stating no outcome that could point to a source,

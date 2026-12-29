@@ -804,7 +804,7 @@ test("a rule of which no outcome is stated says why by its fixed word, and one h
     ["other_body", {}],
     ["other_citation", {}],
     ["overridden", { overriddenBy: ["Charter, section 3"] }],
-    ["words_unread", { words: null }],
+    ["words_unread", { words: null, heldIn: [] }],
     ["unread", {}],
     ["removed", {}],
   ] as const)
