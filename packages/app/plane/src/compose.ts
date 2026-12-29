@@ -270,8 +270,10 @@ import {
 import {
   ASSISTANT_ITEMS,
   ASSISTANT_PACKAGE,
+  type Assistant,
   type AssistantStart,
   assistantDesk,
+  runInstructions,
   startAssistant,
 } from "@civicsmith/slice-assistant";
 import {
@@ -2610,7 +2612,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   for (const register of plansReaders(plans, { watches })) kept(register());
-  // Nothing starts a run as a reply is recorded, or tells which instructions one was given, until what does stands.
+  let assistantMade: Assistant | null = null;
   const planReplies = kept(
     startPlanReplies({
       ...holds(PLAN_REPLIES_PACKAGE),
@@ -2620,7 +2622,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       ...{ plans, stances, actions, dates, escalations, effects, inquiries, reading, norms },
       determinations: determining,
       profiles: jurisdiction,
-      instructions: () => null,
+      instructions: later(() => (assistantMade === null ? undefined : runInstructions(assistantMade))),
       armPlans: () => arm(plansHolds.scheduler),
     }),
   );
@@ -2655,7 +2657,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
 
   const runWeb = kept(startRunWeb({ ...holds(RUN_WEB_PACKAGE), search, fetching, looks, capturing, sources, stances }));
   const read = {
-    ...{ record: own, whole: common.whole, position, capturing, datasets, withholding, filings, clock },
+    ...{ record: own, whole: common.whole, position, capturing, datasets, withholding, plans, filings, clock },
     ...{ actions: actionKeeping.held, determinations: determining },
   };
   const assistant = kept(
@@ -2678,8 +2680,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       web: runWeb,
       tools: toolsGiven(knownIds(read), () => new Date(clock.now()).toISOString() as Instant),
       takes: WORK_TAKEN,
-      // No package here has a recorded reply start a run yet.
-      replies: null,
+      replies: PLAN_WORK as unknown as AssistantStart["replies"],
       drafts: DRAFTED,
       offers: OFFERED,
       explorers: explorersOf({ exploring: exploringAccounts(aiAccounts), held, inquiries, whole: common.whole }),
@@ -2695,13 +2696,14 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       demandKinds: profiles.demandKnown,
       concerns: requestConcerns(read),
       mayHandOver: handOverJudge(
-        ...([contradictionActs, read.record, keepAwayReader(aiCatalog), suggestionsReader(aiAccounts)] as const),
+        ...([contradictionActs, read.record, keepAwayReader(aiCatalog), suggestionsReader(aiAccounts), plans] as const),
       ),
     }),
   );
+  assistantMade = assistant;
   for (const register of assistantReaders(assistant, {
     ...{ ops, work: bound.work, provenance, looks, fetching, gathering, acquiring, renditions, bias },
-    ...{ contradictionActs, understanding, standing },
+    ...{ contradictionActs, understanding, standing, planReplies },
   }))
     kept<unknown>(register());
 

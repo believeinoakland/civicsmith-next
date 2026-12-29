@@ -17,8 +17,8 @@ import { type Provenance, registerActReader } from "@civicsmith/kernel-provenanc
 import { heldAndVisible, originalsGone, type RecordHold } from "@civicsmith/kernel-record";
 import type { Clock } from "@civicsmith/kernel-store";
 import { registerRoute, type WorkKernel } from "@civicsmith/kernel-work";
-import { createAction } from "@civicsmith/slice-action";
-import { ACTION_WORK, askAboutAction } from "@civicsmith/slice-action-dates";
+import { correspondence, createAction } from "@civicsmith/slice-action";
+import { ACTION_WORK, askAboutAction, clocks, readAction } from "@civicsmith/slice-action-dates";
 import { actionOf, type HeldActions } from "@civicsmith/slice-action-keeping";
 import type { AccountExploring, SuggestionsReader } from "@civicsmith/slice-ai-accounts";
 import {
@@ -29,6 +29,7 @@ import {
   type ExploringAccount,
   measuredAtJudging,
   measuredFalseAlarms,
+  replyRuns,
   runMandate,
   runMember,
   runSeen,
@@ -61,6 +62,7 @@ import {
   type Determinations,
   determinationLine,
   determinationSight,
+  readDetermination,
 } from "@civicsmith/slice-determinations";
 import { askForResponses, RESPONSE_WORK } from "@civicsmith/slice-docket-inbox";
 import { writeTemplate } from "@civicsmith/slice-filing-templates";
@@ -71,18 +73,38 @@ import {
   type Filings,
   holdNotice,
   prepareText,
+  readOutgoing,
   reviseText,
 } from "@civicsmith/slice-filings";
+import { search } from "@civicsmith/slice-find";
 import { askForFollow, FOLLOW_WORK, followSubject } from "@civicsmith/slice-following";
-import { GUIDE_WORK_KINDS } from "@civicsmith/slice-guides";
+import { GUIDE_WORK_KINDS, procedureGuides } from "@civicsmith/slice-guides";
 import { type Inquiries, openQuestion, projectsDrawing, setWait } from "@civicsmith/slice-inquiry";
 import { type Looks, registerAuthority } from "@civicsmith/slice-looks";
-import { askForMissing } from "@civicsmith/slice-norm-answers";
+import { askForMissing, readNormAnswers } from "@civicsmith/slice-norm-answers";
 import { plantRequest } from "@civicsmith/slice-operations";
+import {
+  askForOptions,
+  legalBeside,
+  PLAN_WORK,
+  type PlanReplies,
+  planTimeline,
+  registerReplyRuns,
+} from "@civicsmith/slice-plan-replies";
+import {
+  openPlan,
+  type Plans,
+  planAt,
+  planReader,
+  plans as plansHeld,
+  readActionPlan,
+  saveReport,
+} from "@civicsmith/slice-plans";
 import { keepReport } from "@civicsmith/slice-project-journal";
 import { drawOn } from "@civicsmith/slice-project-stances";
+import { readProject } from "@civicsmith/slice-projects";
 import { type HeldQuestions, heldQuestion } from "@civicsmith/slice-question-keeping";
-import { readQuestion } from "@civicsmith/slice-question-reading";
+import { readQuestion, restingOn, strengthOf } from "@civicsmith/slice-question-reading";
 import { askForRegisters, REGISTER_WORK } from "@civicsmith/slice-register-imports";
 import { type Renditions, registerTranslator } from "@civicsmith/slice-renditions";
 import type { DraftField, WorkTaken } from "@civicsmith/slice-run-kinds";
@@ -101,13 +123,15 @@ import { flagSecondLook } from "@civicsmith/slice-watches";
 import { readCalculation, readWorkbook, trialEvaluation } from "@civicsmith/substrate-analysis";
 import { ANALYSIS_WORK_KINDS } from "@civicsmith/substrate-analysis-proposals";
 import { countedThrough, type Datasets, readTable } from "@civicsmith/substrate-datasets";
-import { readEntity } from "@civicsmith/substrate-entities";
+import { readEntity, subjectsNamed } from "@civicsmith/substrate-entities";
+import { readProvision } from "@civicsmith/substrate-law";
 import { MONEY_WORK_KINDS, readFact } from "@civicsmith/substrate-money";
-import { NORMS_WORK_KIND } from "@civicsmith/substrate-norm-binding";
-import { OBLIGATIONS_WORK_KINDS } from "@civicsmith/substrate-obligations";
-import { ORGANISATIONS_WORK_KINDS } from "@civicsmith/substrate-organisations";
+import { bindsAt, NORMS_WORK_KIND, readNorm } from "@civicsmith/substrate-norm-binding";
+import { normsIn } from "@civicsmith/substrate-norms";
+import { OBLIGATIONS_WORK_KINDS, occurrencesOf, readObligation } from "@civicsmith/substrate-obligations";
+import { holderAt, ORGANISATIONS_WORK_KINDS } from "@civicsmith/substrate-organisations";
 import { THEME_PLACEMENT_WORK } from "@civicsmith/substrate-ties";
-import { TIME_WORK_KIND } from "@civicsmith/substrate-time";
+import { readEvent, TIME_WORK_KIND } from "@civicsmith/substrate-time";
 import { counting, type IdStands, type Known, type Way } from "./named.ts";
 import { ofJudging, ofRegisters } from "./tools.ts";
 
@@ -139,6 +163,25 @@ export const WORK_TAKEN: readonly WorkTaken[] = [
   ...work("ask", FOLLOW_WORK, STANDING_WORK, ...ofRegisters(REGISTER_WORK), GUIDE_WORK_KINDS[0]),
   ...work("check", GUIDE_WORK_KINDS[1], STEP_WORK, COMPARISON_WORK, ACTION_WORK, FILINGS_WORK, THEORIES_WORK),
   ...work("case_account", DRAFTING_WORK),
+  // Options come from the plan's matters, what the active profiles set beside a legal one, and the plans the team had
+  // before. What reads a plan is told to this work alone, in the place of what only another kind of checking needs.
+  // canon:t5hfra — Suggested options come from reasoning over the matter, the profile's routes and the team's earlier plans; there is no fixed catalog
+  within(
+    ...([
+      "check",
+      PLAN_WORK,
+      readActionPlan,
+      plansHeld,
+      planTimeline,
+      legalBeside,
+      search,
+      readText,
+      readContent,
+    ] as const),
+    ...[heldDocument, subjectsNamed, readEntity, holderAt, readEvent, readQuestion, restingOn, strengthOf, readProject],
+    ...[readDetermination, readNormAnswers, readNorm, normsIn, bindsAt, readProvision, readObligation, occurrencesOf],
+    ...[readAction, correspondence, clocks, readOutgoing, procedureGuides],
+  ),
   // In analysis what is suggested comes from what a member brought or chose: from what the request and what the run is
   // over name, and what those name. So none of it searches, lists what is held, or looks beyond the record.
   // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
@@ -161,7 +204,8 @@ export const WORK_TAKEN: readonly WorkTaken[] = [
 /** The fields a draft may be made for, each an argument of the act that keeps its words. A field that states a member's
  *  reason for an act is none of them, as a lead's words are, nor one that holds such a field within, as each statement
  *  of a bias set has its justification; nor is one that says what the member did or how they know something, or what
- *  the team has at stake, which it alone knows. */
+ *  the team has at stake, which it alone knows. What an option states may hold why nobody is addressed yet, a reason,
+ *  so options are proposed and none is drafted. */
 // canon:hvxmph — Assembling what a member already wrote is allowed; generating new words for a justification is forbidden
 // canon:7rprh4 — "Help me write this" never adds a fact, is never offered in a reason or on a refused or irreversible act
 // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
@@ -183,6 +227,7 @@ export const DRAFTED: readonly DraftField[] = (
     [writeTemplate, "words"],
     [writeTemplate, "notes"],
     [holdNotice, "words"],
+    [saveReport, "says"],
     [assemblePacket, "brief"],
     [writeDraft, "parts", "case_account"],
   ] as readonly (readonly [op: unknown, field: string, part?: DraftField["part"]])[]
@@ -209,10 +254,10 @@ export const OFFERED = [
     holdHypothesis,
     writeNote,
   ],
-  ...[startDraft, createAction],
+  ...[startDraft, createAction, openPlan],
   ...[askForReading, askForPolicyReading, askForVersions, askForHypotheses, askForSteps, askForComparison],
   ...[askForJudgments, askForRespects, askForDrafting, askForResponses, askAboutAction, askForFilings, askForTheories],
-  ...[askForFollow, askForStanding, ...ofRegisters(askForRegisters)],
+  ...[askForOptions, askForFollow, askForStanding, ...ofRegisters(askForRegisters)],
 ] as unknown as AssistantStart["offers"];
 
 type Read = {
@@ -222,23 +267,29 @@ type Read = {
   readonly capturing: Capturing;
   readonly datasets: Datasets;
   readonly withholding: WithholdingActs;
+  readonly plans: Plans;
   readonly actions: HeldActions;
   readonly filings: Filings;
   readonly determinations: Determinations;
   readonly clock: Clock;
 };
 
-/** What a request concerns, as the root can tell it: an action, a text prepared for one, a
- *  determination, or a document. A question and a project the assistant asks of themselves. */
+/** What a request concerns, as the root can tell it: a plan, an action, a text prepared for one, a
+ *  determination, or a document. A plan is limited as whatever it is about is. A question and a project the assistant asks of themselves. */
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
 export function requestConcerns(read: Read): AssistantStart["concerns"] {
-  const { position, capturing, actions, filings, determinations, record } = read;
+  const { position, capturing, plans, actions, filings, determinations, record } = read;
   type Told = NonNullable<ReturnType<AssistantStart["concerns"]>>;
   const ofProject = (project: Id<string> | null, limitedTo: readonly Id<string>[] = []): Told => ({
     project: project as Told["project"],
     limitedTo,
   });
   return (ctx, thing) => {
+    const plan = planAt(plans, ctx, thing);
+    if (plan.ok) {
+      const matters = planReader(plans).standing(plan.value.plan)?.matters ?? [];
+      return ofProject(plan.value.project, [...new Set(matters.flatMap(({ seenBy }) => seenBy ?? []))]);
+    }
     const action = actionOf(actions, ctx, actionOfFiling(filings, thing) ?? thing);
     if (action.ok) return ofProject(action.value.project);
     const determination = determinationSight(determinations, ctx, thing);
@@ -253,12 +304,12 @@ export function requestConcerns(read: Read): AssistantStart["concerns"] {
 }
 
 const HOUR = 60 * 60_000;
-/** The ids of what names no project where it is told of, though it is of one's work: an action, a text of one, and a
- *  determination. */
-const OF_A_PROJECT = /^(?:ACTN|OUTG|DETR)-/u;
+/** The ids of what names no project where it is told of, though it is of one's work: a plan, an action, a text of
+ *  one, and a determination. */
+const OF_A_PROJECT = /^(?:PLAN|ACTN|OUTG|DETR)-/u;
 /** What tells of an id for what an answer's words are of, by the ways that count (`counting`). */
 export function knownIds(read: Read): Known {
-  const { record, whole, capturing, datasets, withholding, actions, filings, determinations, clock } = read;
+  const { record, whole, capturing, datasets, withholding, plans, actions, filings, determinations, clock } = read;
   const isHeld = (id: Id<string>): boolean => heldAndVisible(record, whole(), id).ok;
   /** By what was read in a file that gave way nobody sees anything, and a way doesn't say in which file it was read, so
    *  a document of which one did is never taken for open. */
@@ -290,6 +341,8 @@ export function knownIds(read: Read): Known {
     isHeld,
     workOf: (id) => {
       if (!OF_A_PROJECT.test(id)) return null;
+      const plan = planReader(plans).standing(id);
+      if (plan !== null) return plan.project;
       const action = actionOf(actions, whole(), actionOfFiling(filings, id) ?? id);
       if (action.ok) return action.value.project;
       return determinationLine(determinations, id).find(({ determination }) => determination === id)?.project ?? null;
@@ -338,7 +391,8 @@ export function explorersOf(given: {
 /** Whether a request may be handed over now, to a run that sees one project alone or none, and nothing that is limited
  *  to a project whose material is kept from AI too: something is suggested in analysis only for a member whose own
  *  suggestions are on, which no call of the run's could tell; what is to be judged must be there for it, and a document to be
- *  read, with the question it is read for. Every other package's request concerns the very thing its work is of, which
+ *  read, with the question it is read for; and a plan must be open, and the member one who may act on it, or all that is
+ *  proposed for it would be refused. Every other package's request concerns the very thing its work is of, which
  *  the assistant judges itself. */
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 // canon:4d7cme — A run names its context: a question, a project, or the team's record alone
@@ -350,9 +404,14 @@ export const handOverJudge =
     record: RecordHold,
     kept: KeepAwayReader,
     suggestions: SuggestionsReader,
+    plans: Plans,
   ): AssistantStart["mayHandOver"] =>
   async (ctx, { kind, ask }, project) => {
     if (ANALYSIS_WORK_KINDS.some(({ name }) => name === kind)) return suggestions(ctx.caller);
+    if (kind === PLAN_WORK.name) {
+      const plan = planAt(plans, ctx, (ask as { readonly plan: string }).plan);
+      return plan.ok && plan.value.state !== "closed" && plan.value.acts.may;
+    }
     // Where it can't be read what is kept, the assistant refuses the request itself.
     const keptAway = kept()?.projects ?? [];
     const under = (sight: object) => ({ ...ctx, sight: { ...sight, keptAway } }) as unknown as CallContext;
@@ -379,6 +438,7 @@ type Beneath = {
   readonly contradictionActs: ContradictionActs;
   readonly understanding: Understanding;
   readonly standing: Standing;
+  readonly planReplies: PlanReplies;
 };
 /** Each slot it fills, as registrations the root makes one after another. What it removed under a hold is registered
  *  with every other package's (`holdFeeds`). */
@@ -388,6 +448,7 @@ export const assistantReaders = (assistant: Assistant, given: Beneath) =>
     () => registerAssistantGate(given.ops, assistantGate(assistant)),
     () => registerRoute(given.work, assistantRoute(assistant)),
     () => registerStandingReader(given.standing, standingReading(assistant)),
+    () => registerReplyRuns(given.planReplies, replyRuns(assistant)),
     // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
     () => registerAuthority(given.looks, "run", runSeen(assistant)),
     () => registerActReader(given.provenance, "run", runSeen(assistant)),
