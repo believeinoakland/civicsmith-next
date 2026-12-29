@@ -81,7 +81,7 @@ Reasons and tradeoffs stand in each pull request.
 
 ## For Bob
 
-- **Open in the viewer:** `q5h88f6cz`: should somebody who is made an administrator first choose a new password? `qfavkzxx0`: may plans and plan-replies begin? (`qy34mxaqn` is Port #30's.) The six of #9 are all answered: `qg10p41t7` (1106), `qs9wxebng` (1108), `qfahwq7eq` (1086, 1111), `qvd0sm1xw` (1105), `qggegaq87` (1097), `qanphsb1e` (1104).
+- **Open in the viewer:** `q5h88f6cz`: should somebody who is made an administrator first choose a new password? `qfavkzxx0`: may plans and plan-replies begin? (`qy34mxaqn`, once Port #30's, is answered: item [1157](rulings/1157.md).) The six of #9 are all answered: `qg10p41t7` (1106), `qs9wxebng` (1108), `qfahwq7eq` (1086, 1111), `qvd0sm1xw` (1105), `qggegaq87` (1097), `qanphsb1e` (1104).
 - **Decided by the session, which he may want otherwise:** concluding tells that nothing counts and doesn't refuse (1155, 1); a contract's end doesn't end a duty under its clause (1152, 7); two administrators who share their only computer can't use each other's links (1159, 1).
 
 ## How it is run
