@@ -60,6 +60,7 @@ import type {
 } from "@civicsmith/kernel-notice";
 import type {
   DryRunMismatch,
+  ForeignCode,
   ItemOutcome,
   Op,
   OpDescription,
@@ -108,6 +109,7 @@ import {
   recordCheck as recordCheckImpl,
   setItemsAside as setItemsAsideImpl,
   snoozeCase as snoozeCaseImpl,
+  startAssistantOn as startAssistantOnImpl,
   takeBackDone as takeBackDoneImpl,
   takeBackSettingAside as takeBackSettingAsideImpl,
   takeCheck as takeCheckImpl,
@@ -206,10 +208,51 @@ export type AskedReader = (
   request: Pick<WorkRequest, "kind" | "ask" | "subject">,
 ) => Promise<AskedOf | null>;
 
+/** How the assistant's run for a request stands, as its own member is told: which run, and
+ *
+ *  - `works`: it is at work, or goes on by itself, so there is nothing for the member to do;
+ *  - `waits`: for the member's yes to what it would take (`run_estimate`), or for something else of theirs (`run_waits`);
+ *  - `ended`: with how many things it proposed that they may see now, having done all it was to do (`run_finished`, or
+ *    `run_nothing` where none is to be seen), or before that: since the member stopped it, at a bound, since no account
+ *    served it or something was withdrawn that it rests on, or for a fault of its AI's or of the way to it.
+ *
+ *  A request that has none, or whose run is only being opened or was cut short as it was, has `null`. */
+export type AskedRun = { readonly run: string } & (
+  | { readonly stands: "works"; readonly says: null }
+  | { readonly stands: "waits"; readonly says: "run_estimate" | "run_waits" }
+  | {
+      readonly stands: "ended";
+      readonly says: Exclude<AskedRunSays, "run_estimate" | "run_waits">;
+      readonly proposed: number;
+    }
+);
+/** What the item of a request says of the assistant's run for it (`AskedRun`). */
+export type AskedRunSays =
+  | "run_estimate"
+  | "run_waits"
+  | "run_finished"
+  | "run_nothing"
+  | "run_stopped"
+  | "run_bound"
+  | "run_refused"
+  | "run_broke_off";
+/** Answers how the run stands that a request of the caller's has, read of the run itself each time and kept nowhere. */
+export type AskedRunReader = (
+  ctx: Parameters<ContributeReader>[0],
+  request: WorkRequest["id"],
+) => Promise<AskedRun | null>;
+/** For one call, answers of each request whether the assistant could take it: it does that kind of work, and an account
+ *  serves this member for it. Where the team has no assistant it says so of none. What one call asks twice is worked out
+ *  once. */
+// canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
+export type AssistsReader = (
+  ctx: Parameters<ContributeReader>[0],
+) => (request: Pick<WorkRequest, "kind" | "subject">) => Promise<boolean>;
+
 /** What the feed is given at startup: its store handle; its holds on ops, the record, the scheduler and items, bound
  *  with `FEED_ITEMS`; the catalog's reader; provenance's handle; authority's readers; what waits in the packages below;
  *  the requests to join a caller answered; what a thing is called, and what stands above it; what a request for work
- *  is of; which kinds of lawful demand the profiles list; how long to wait for a producer; the team's zone, in which a day
+ *  is of, how the assistant's run for one stands, and whether it could take one; which kinds of lawful demand the profiles list; how long to wait for a producer; the team's zone, in which a day
  *  begins; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type FeedStart = {
@@ -232,6 +275,8 @@ export type FeedStart = {
   readonly named: NameReader;
   readonly above: AboveReader;
   readonly asked: AskedReader;
+  readonly run: AskedRunReader;
+  readonly assists: AssistsReader;
   readonly demandKnown: (kind: string) => boolean;
   readonly patience: Patience;
   readonly zone: () => string;
@@ -831,6 +876,12 @@ export const checksOf: Op<
 // page of what it is about, where they do the work; it is theirs to mark done (`markItemsDone`) and to bring back
 // (`takeBackDone`), and nothing else ends it. Where they may no longer see a thing it names, they are told nothing of it
 // until they see that again; and it is gone for good once such a thing is expunged or purged.
+//
+// Where the assistant could take it, they may start it on the request (`startAssistantOn`). The run then waits until they
+// have seen what it would take. How it stands is asked of the run at each look: while it works there is nothing for the
+// member to do, so the request is in no list and no count; while it waits for them, and once it has ended, it is there and
+// says so, and the assistant's own item about that wait is left out of their feed. A run's end leaves the request open, for a member alone marks it done. A request has one run: to have the
+// assistant look anew they mark it done and ask again.
 
 /** The same member asked for the same already, and hasn't marked it done. */
 export type AskedAlready = "asked_already";
@@ -839,8 +890,8 @@ export type AskedUnknown = "asked_unknown";
 
 /** Takes the handle, and returns the member's route, for the composition root to register (`registerRoute` of
  *  `kernel/work`). It takes a request made in a member's own session, and refuses any other with `not_a_session`, one
- *  asked already with `asked_already`, and one of something gone meanwhile with `asked_unknown`. It starts nothing, and
- *  hands nothing to the assistant yet (rule: a request for work). */
+ *  asked already with `asked_already`, and one of something gone meanwhile with `asked_unknown`. It starts nothing: it
+ *  keeps the hand-over that it is given as it is registered, for `startAssistantOn` (rule: a request for work). */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
 export const memberRoute: (feed: Feed) => Route = memberRouteImpl;
@@ -882,14 +933,45 @@ export type AskedOver =
   | "sides_changed"
   | "file_waits";
 
+/** What was asked can't be done any more, or not yet: its item says why (`AskedOver`). */
+export type AskedIsOver = "asked_over";
+/** The assistant doesn't do that kind of work, or no account serves the caller for it. */
+// canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
+export type NotForAssistant = "not_for_assistant";
+/** What the assistant's route refuses a request with that it won't take: a run on it could not read all that it is of, or
+ *  that must not be given to one (`assistantRoute` of `slice/assistant`). */
+export type RequestAbsent = "request_absent";
+/** The assistant had the request, and its run has ended. */
+export type AskedRunEnded = "asked_run_ended";
+/** `start_assistant_on`. Takes a request of the caller's own that is to do, by its item, and gives it to the assistant in
+ *  this same call (`HandOver` of `kernel/work`), which opens a run that spends nothing until they accept what it would
+ *  take. It passes on what the assistant refuses with, and the request is then as it was. Pressed again, it has the run it
+ *  has. Rung: reversible, since the run can be stopped (rule: a request for work). */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+// canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
+export const startAssistantOn: Op<
+  { readonly item: string },
+  { readonly item: string },
+  | ArgumentsMalformed
+  | NotASession
+  | AskedUnknown
+  | AskedIsOver
+  | NotForAssistant
+  | AskedRunEnded
+  | RequestAbsent
+  | ForeignCode,
+  "authored"
+> = startAssistantOnImpl;
+
 /** `expunge_asked_words`. Takes a request of the caller's own, by its item, open or marked done however long ago, and a
  *  ground, and removes for good what it asked, a member's words among it, and the request with that; a tombstone
- *  stays. It asks for the password. */
+ *  stays. Where the assistant had it, `run` names the run, which keeps what was asked for a time of its own: it is removed
+ *  there by `expunge_from_assistant`. It asks for the password. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const expungeAskedWords: Op<
   { readonly item: string; readonly ground: ExpungeGround },
-  { readonly item: string; readonly expunged: true },
+  { readonly item: string; readonly expunged: true; readonly run: string | null },
   ArgumentsMalformed | NotASession | AskedUnknown | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown,
   "authored"
 > = expungeAskedWordsImpl;
@@ -928,9 +1010,11 @@ export const FEED_ITEMS: {
    *  `from_owner`, `by`. */
   readonly checkUntaken: ItemKind<"untaken" | "from_owner">;
   /** Work the member asked for: to them alone, to mark done (rule: a request for work). `detail` says why it can't be done
-   *  any more, or the same as `summary`. Its value is `words`, what they asked in their own words, which may be `null`. */
+   *  any more, else how the assistant's run for it stands, else the same as `summary`. Its values are `words`, what they asked
+   *  in their own words, which may be `null`, and, of a run that has ended, `proposed`. Among its options is
+   *  `start_assistant_on`, where the assistant could take it and has not had it. */
   // canon:6mjkke — Your queue
-  readonly workAsked: ItemKind<AskedSays | AskedOver>;
+  readonly workAsked: ItemKind<AskedSays | AskedOver | AskedRunSays>;
   /** Somebody asks to join a project: to its owners. Its door is `answer_request`. Its values are `member`, `project`, its
    *  name, and `comment`, which may be `null`; of `from_request`, `member`. */
   readonly joinAsked: ItemKind<"asks_to_join" | "from_request">;

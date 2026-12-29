@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import type { Held } from "@civicsmith/fleet-agent";
 import { AI_PARTS, PART_NEEDS, PASS_MARKS } from "@civicsmith/found-ai-gate";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
-import { casesObject } from "@civicsmith/workers-test/cases";
+import { type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
 import { PATHS, type Release } from "../../contract.ts";
 import { compose } from "../../src/compose.ts";
 import { answer } from "../../src/door.ts";
@@ -94,46 +94,62 @@ const LIST = {
   ],
 };
 
+/** The program with a worker for the assistant that is played here, an AI of the hosting platform's that nobody asks, and
+ *  a member signed in; `again` starts the program anew over what it holds. */
+async function begun(state: DurableObjectState, env: CasesEnv) {
+  const key = await listKey();
+  const release: Release = { ...RELEASE, list: await key.sign(LIST), listKeys: [key.line] };
+  const took: Held[] = [];
+  const AGENT = {
+    fetch: async (_address: unknown, init?: RequestInit) => {
+      if (init?.method === "POST") took.push(JSON.parse(String(init.body)) as Held);
+      return Response.json({ worker: "agent", ok: true });
+    },
+  };
+  const start = async () => {
+    const made = await compose(state.storage, settings(env, { CLAIM, AGENT: AGENT as never }), release);
+    made.install();
+    await made.admitWhole();
+    return made;
+  };
+  let instance = await start();
+  let cookie = "";
+  const sends = async (op: string, args: object, more: object = {}) => {
+    const request = new Request(`${HOME}${PATHS.ask}`, {
+      ...{ method: "POST", headers: { "content-type": "application/json", cookie } },
+      body: JSON.stringify({ op, args, ...more }),
+    });
+    const answered = await answer(instance, release, request, (goingOn) => state.waitUntil(goingOn));
+    cookie ||= answered.headers.getSetCookie()[0]?.split(";")[0] ?? "";
+    return (await told(answered)) as unknown as { ok: boolean; code: string; value: { written?: unknown } };
+  };
+  const asks = async (op: string, args: object, more: object = {}) => {
+    const said = await sends(op, args, more);
+    assert.ok(said.ok, `${op}: ${JSON.stringify(said)}`);
+    return (said.value?.written ?? said.value) as never;
+  };
+  await asks("claim", { oneTime: CLAIM, handle: "fay", password: PASSWORD });
+  await asks("sign_in", { handle: "fay", password: PASSWORD });
+  await asks("record_team", { team: "cases" });
+  await asks("agree_to_ai_recipient", CLOUD);
+  await asks("choose_assistant", { reach: "team" });
+  const again = async () => {
+    instance = await start();
+  };
+  return { instance, took, asks, sends, again };
+}
+
 export const Cases = casesObject({
   // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
   "a run looks through the ops its part is given, and what it proposes is held for its own project whatever its AI wrote":
     async (state, env) => {
-      const key = await listKey();
-      const release: Release = { ...RELEASE, list: await key.sign(LIST), listKeys: [key.line] };
-      const took: Held[] = [];
-      const AGENT = {
-        fetch: async (_address: unknown, init?: RequestInit) => {
-          if (init?.method === "POST") took.push(JSON.parse(String(init.body)) as Held);
-          return Response.json({ worker: "agent", ok: true });
-        },
-      };
-      const instance = await compose(state.storage, settings(env, { CLAIM, AGENT: AGENT as never }), release);
-      instance.install();
-      await instance.admitWhole();
-      let cookie = "";
-      const asks = async (op: string, args: object, more: object = {}) => {
-        const request = new Request(`${HOME}${PATHS.ask}`, {
-          ...{ method: "POST", headers: { "content-type": "application/json", cookie } },
-          body: JSON.stringify({ op, args, ...more }),
-        });
-        const answered = await answer(instance, release, request, (goingOn) => state.waitUntil(goingOn));
-        cookie ||= answered.headers.getSetCookie()[0]?.split(";")[0] ?? "";
-        const said = (await told(answered)) as unknown as { ok: boolean; value: { written?: unknown } };
-        assert.ok(said.ok, `${op}: ${JSON.stringify(said)}`);
-        return (said.value?.written ?? said.value) as never;
-      };
-      await asks("claim", { oneTime: CLAIM, handle: "fay", password: PASSWORD });
-      await asks("sign_in", { handle: "fay", password: PASSWORD });
-      await asks("record_team", { team: "cases" });
+      const { instance, took, asks } = await begun(state, env);
       const { project }: { project: string } = await asks("create_project", { name: "The pier", sight: null });
       const { project: other }: { project: string } = await asks("create_project", { name: "The fence", sight: null });
       await asks("open_question", {
         ...{ question: QUESTION, project, about: [], requirement: null, acknowledged: [], drafted: null },
       });
-      await asks("agree_to_ai_recipient", CLOUD);
-      await asks("choose_assistant", { reach: "team" });
-
       const asked = {
         ...{ over: { kind: "project", item: project }, bounds: null, remakes: null, agreed: [] },
         asked: { is: "ask", words: "What is there to do next?", before: [] },
@@ -171,5 +187,63 @@ export const Cases = casesObject({
       const open = { request: null, question: null, after: null, limit: 10 };
       const [made]: { machine: boolean; proposal: object }[] = await asks("open_step_proposals", open);
       assert.deepEqual([made?.machine, made?.proposal], [true, { ...proposal, place: { on: "project", project } }]);
+    },
+
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+  "a member gives what they asked for to the assistant after a restart: it is one run, which begins nothing before their yes":
+    async (state, env) => {
+      const { took, asks, sends, again } = await begun(state, env);
+      const { project }: { project: string } = await asks("create_project", { name: "The pier", sight: null });
+      const { question }: { question: string } = await asks("open_question", {
+        ...{ question: QUESTION, project, about: [], requirement: null, acknowledged: [], drafted: null },
+      });
+      type Told = {
+        id: string;
+        kind: string;
+        subject: { id: string };
+        detail: { code: string };
+        options: { op: { name: string } }[];
+      };
+      const queue = async () => {
+        const { items }: { items: Told[] } = await asks("read_feed", {
+          order: "usual",
+          class: "to_do",
+          after: null,
+          limit: 100,
+        });
+        // The assistant raises its own item of a run that waits: the request's says it, and one is enough.
+        assert.deepEqual(new Set(items.map(({ kind }) => kind)), new Set(["work_asked"]));
+        return items;
+      };
+      const stands = async (id: string) => {
+        const one = (await queue()).find((each) => each.id === id);
+        return one === undefined ? null : [one.detail.code, one.options.map(({ op }) => op.name)];
+      };
+      await asks("ask_for_hypotheses", { question });
+      const { script, version }: { script: string; version: number } = await asks("record_wizard_script", {
+        ...{ script: null, name: "Bring in a record", steps: [{ screen: "home", act: null }] },
+      });
+      // It names a script, which another package shows; and the assistant doesn't write one.
+      await asks("ask_for_wizard_script", { wish: "Shorter", from: { script, version } });
+      const [item = assert.fail("nothing is in the queue")] = (await queue()).filter(
+        (one) => one.subject.id === question,
+      );
+      const [wizard = assert.fail("nothing is in the queue")] = (await queue()).filter((one) => one.id !== item.id);
+      assert.deepEqual(await stands(item.id), ["hypotheses", ["start_assistant_on"]]);
+      assert.deepEqual(await stands(wizard.id), ["script", []]);
+      assert.equal((await sends("start_assistant_on", { item: wizard.id })).code, "not_for_assistant");
+
+      await again();
+      await asks("start_assistant_on", { item: item.id });
+      await asks("start_assistant_on", { item: item.id });
+      const mine = { over: null, open: false, after: null, limit: 10 };
+      const { items: runs }: { items: { run: string }[] } = await asks("runs", mine);
+      assert.deepEqual([runs.length, took.length], [1, 0]);
+      assert.deepEqual(await stands(item.id), ["run_estimate", []]);
+
+      await asks("stop_run", { run: runs[0]?.run });
+      assert.deepEqual(await stands(item.id), ["run_stopped", []]);
+      assert.equal((await sends("start_assistant_on", { item: item.id })).code, "asked_run_ended");
     },
 });

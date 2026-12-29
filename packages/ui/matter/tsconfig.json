@@ -68,10 +68,16 @@
       "path": "../../slice/question-reading"
     },
     {
+      "path": "../../slice/success-records"
+    },
+    {
       "path": "../../substrate/analysis"
     },
     {
       "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/money"
     },
     {
       "path": "../../substrate/norm-binding"

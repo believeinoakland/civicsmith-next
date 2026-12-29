@@ -104,6 +104,7 @@ type Owned = Pick<
     | "recordCheck"
     | "setItemsAside"
     | "snoozeCase"
+    | "startAssistantOn"
     | "takeBackDone"
     | "takeBackSettingAside"
     | "takeCheck"
@@ -188,6 +189,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   setWatched: opRef("set_register_import_watched"),
   settleClock: opRef("settle_clock"),
   snoozeCase: opRef("snooze_case"),
+  startAssistantOn: opRef("start_assistant_on"),
   stopAct: opRef("stop_act"),
   stopAlert: opRef("stop_register_alert"),
   stopBringing: opRef("stop_bringing"),

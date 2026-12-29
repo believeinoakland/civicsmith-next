@@ -16,8 +16,10 @@ import type * as answers from "@civicsmith/slice-norm-answers";
 import type * as stances from "@civicsmith/slice-project-stances";
 import type * as publicRead from "@civicsmith/slice-public-read";
 import type * as reading from "@civicsmith/slice-question-reading";
+import type * as successes from "@civicsmith/slice-success-records";
 import type * as analysis from "@civicsmith/substrate-analysis";
 import type * as entities from "@civicsmith/substrate-entities";
+import type * as money from "@civicsmith/substrate-money";
 import type * as binding from "@civicsmith/substrate-norm-binding";
 import type * as norms from "@civicsmith/substrate-norms";
 import type * as organisations from "@civicsmith/substrate-organisations";
@@ -27,7 +29,7 @@ import { type Arguments, type OpRef, opRef, type RefOf } from "@civicsmith/ui-sh
 type Owned = Pick<typeof review, "heldDocument"> &
   Pick<typeof text, "readText"> &
   Pick<typeof authority, "ownProjects"> &
-  Pick<typeof instance, "courtNotice" | "toldOfCourt"> &
+  Pick<typeof instance, "courtNotice" | "teamZone" | "toldOfCourt"> &
   Pick<typeof preparation, "preparedCases"> &
   Pick<typeof content, "contentOfDocument" | "readContent"> &
   Pick<
@@ -70,7 +72,18 @@ type Owned = Pick<typeof review, "heldDocument"> &
   Pick<typeof imported, "importedCases" | "importedFindings"> &
   Pick<typeof publicRead, "listCases" | "readCase"> &
   Pick<typeof reading, "questions" | "readQuestion"> &
+  Pick<
+    typeof successes,
+    | "carryOutcome"
+    | "expungeFromSuccessRecords"
+    | "outcomesCarried"
+    | "readSuccess"
+    | "recordSuccess"
+    | "successRecords"
+    | "withdrawCarried"
+  > &
   Pick<typeof analysis, "calculationsOf"> &
+  Pick<typeof money, "moneyOf"> &
   Pick<typeof entities, "labelsOf" | "subjectsNamed"> &
   Pick<typeof binding, "readNorm"> &
   Pick<typeof norms, "namesOfNorms" | "normsIn"> &
@@ -85,6 +98,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   beforeEscalating: opRef("before_escalating"),
   beginDetermination: opRef("begin_determination"),
   calculationsOf: opRef("calculations_of"),
+  carryOutcome: opRef("carry_outcome"),
   changePursuit: opRef("change_pursuit"),
   comparisonFrom: opRef("comparison_from"),
   consequencesOf: opRef("consequences_of"),
@@ -99,6 +113,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   eventsFor: opRef("events_for"),
   expungeFromDeterminations: opRef("expunge_from_determinations"),
   expungeFromEscalation: opRef("expunge_from_escalation"),
+  expungeFromSuccessRecords: opRef("expunge_from_success_records"),
   heldDocument: opRef("held_document"),
   importedCases: opRef("imported_cases"),
   importedFindings: opRef("imported_findings"),
@@ -107,10 +122,12 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   leaveOut: opRef("leave_out"),
   linkCure: opRef("link_cure"),
   listCases: opRef("list_cases"),
+  moneyOf: opRef("money_of"),
   namesOfNorms: opRef("names_of_norms"),
   normsIn: opRef("norms_in"),
   openComparisons: opRef("open_comparisons"),
   openEscalation: opRef("open_escalation"),
+  outcomesCarried: opRef("outcomes_carried"),
   ownProjects: opRef("own_projects"),
   personsNamed: opRef("persons_named"),
   preparedCases: opRef("prepared_cases"),
@@ -126,8 +143,10 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readNormAnswers: opRef("read_norm_answers"),
   readQuestion: opRef("read_question"),
   readStance: opRef("read_project_stance"),
+  readSuccess: opRef("read_success"),
   readText: opRef("read_text"),
   recordConsequence: opRef("record_consequence"),
+  recordSuccess: opRef("record_success"),
   reevaluate: opRef("reevaluate_determination"),
   reviseConsequence: opRef("revise_consequence"),
   sayOfSums: opRef("say_of_sums"),
@@ -136,10 +155,13 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   stateAddressed: opRef("state_addressed"),
   stateCause: opRef("state_cause"),
   subjectsNamed: opRef("subjects_named"),
+  successRecords: opRef("success_records"),
   supersede: opRef("supersede_determination"),
   takeUpEscalation: opRef("take_up_escalation"),
+  teamZone: opRef("team_zone"),
   toldOfCourt: opRef("told_of_court"),
   whetherEscalated: opRef("whether_escalated"),
+  withdrawCarried: opRef("withdraw_carried"),
 };
 
 /** What the op of a name answers; of an act, what it wrote. */
