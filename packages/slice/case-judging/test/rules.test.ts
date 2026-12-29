@@ -615,6 +615,10 @@ test("the checks of the document judge a determination by its rules as by its no
   ])
     holds(one, "determination_unsupported");
   holds(leftOut([{ ...other, at: 3 }]), "determination_unsupported", { determination: 3 });
+  // Nor does a case say that something points the other way which states nothing that it could.
+  const others = (of: CaseDocument) => ({ ...of, rulesLeftOut: { named: [], others: true } }) as CaseDocument;
+  assert.deepEqual(faultsOf(others(ruled([STATED])), "determination_unsupported"), []);
+  holds(others(ruled([none as CaseRule])), "determination_unsupported", { determination: 0 });
 
   const ofContract = { determination: 0, material: SHAS.contract };
   const papers = (over: object) => ruled([STATED], {}, { contract: over });

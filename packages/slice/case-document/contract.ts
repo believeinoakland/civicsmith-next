@@ -285,8 +285,8 @@ export const statesNotFollowed: (rules: readonly CaseRule[]) => boolean = states
  *  `before`. `before` is wrong where the place it names holds another rule, another part, or another outcome than it
  *  says; where that edition or a later one states an outcome of the rule, by its id, under this determination's own id,
  *  and `before` names another place; and where it is left out though the newest of them that states an outcome so states
- *  another. That a determination of another id is of
- *  the same act no text tells: whoever prepares the case fills it from the record. Never throws. */
+ *  another, and none since gives today's under another determination of an act called the same. That a determination of
+ *  another id is of the same act no text tells: whoever prepares the case fills it from the record. Never throws. */
 // canon:kjhgd2 — Every edition after the first states what changed in it, and why
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
 export const readBefore: (

@@ -444,6 +444,10 @@ test("what an earlier edition is said to have read is held to the editions", () 
   assert.deepEqual(judge(editions([byRules([told()], other)], followed())), right);
   const both = [byRules([told()], other), byRules([told({ is: "followed" })])];
   assert.deepEqual(judge(editions(both, followed(was(1, "not_followed")))), wrong);
+  // Nor where the newest edition gave the same as now under another determination, by which nothing is said to differ.
+  const by = [byRules([told({ is: "followed" })], other)];
+  assert.deepEqual(judge(editions(broke, by, followed())), right);
+  assert.deepEqual(judge(editions(broke, [byRules([told()], other)], followed())), wrong);
   // Another rule; and one whose record another took the place of, which its citation still tells.
   const broken = { is: "not_followed" } as const;
   const norm = "LAW-2026-0002-contracts" as typeof named.norm;

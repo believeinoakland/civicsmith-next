@@ -106,20 +106,24 @@ function isRuleTold(rule: CaseRule, resolves: Resolves): boolean {
 }
 
 /** Each determination, by its place, that something left out is said to point the other way than, though it states no
- *  rule as followed or not followed; and each of which that is said by a rule that it states itself, twice of one rule,
+ *  rule as followed or not followed, the first where something is said to be so and none does; and each of which that is said by a rule that it states itself, twice of one rule,
  *  or with the rule left blank. */
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 function wronglyLeftOut({ determinations, rulesLeftOut }: CaseDocument): readonly number[] {
   const named = rulesLeftOut?.named ?? [];
   const again = repeated(named.map(({ at, norm, portion }) => JSON.stringify([at, norm, portion])));
-  return named.flatMap(({ at, norm, title, citedAs, portion, part }, place) => {
+  const isPointed = (at: number): boolean =>
+    determinations[at]?.rules?.some((one) => hasOutcome(one) && /^(?:not_)?followed$/.test(one.worked.states.is)) ===
+    true;
+  const isOfNone = rulesLeftOut?.others === true && ![...determinations.keys()].some(isPointed);
+  const wrong = named.flatMap(({ at, norm, title, citedAs, portion, part }, place) => {
     const rules = determinations[at]?.rules ?? [];
-    const points = rules.some((one) => hasOutcome(one) && /^(?:not_)?followed$/.test(one.worked.states.is));
     const isStatedHere = rules.some((one) => one.norm === norm && one.portion === portion);
     const ofPart = part === null ? [] : [part.speaksOf, ...part.notLookedAt];
     const isNamed = ![title, citedAs, ...(portion === null ? [] : [portion]), ...ofPart].some(blank);
-    return points && !isStatedHere && isNamed && !again.has(place) ? [] : [at];
+    return isPointed(at) && !isStatedHere && isNamed && !again.has(place) ? [] : [at];
   });
+  return isOfNone ? [0, ...wrong] : wrong;
 }
 
 // canon:zx7qjw — A determination rests on published, held or accepted findings
