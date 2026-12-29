@@ -492,7 +492,7 @@ const quotedIn = (text: string): readonly string[] =>
       .matchAll(/“([^“”]*(?:“[^“”]*”[^“”]*)*)”|"([^"]*)"/g),
   ].flatMap(([, curly, straight]) => (curly ?? straight ?? "").split(/\.{3}|…|\[[^\]]*\]/));
 /** Letters and digits alone, for words whose spaces, stops and breaks may be told in more ways than one. */
-export const lettered = (text: string): string =>
+const lettered = (text: string): string =>
   plain(text)
     .toLowerCase()
     .replaceAll("&", "and")
