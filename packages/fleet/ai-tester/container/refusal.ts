@@ -23,7 +23,7 @@ export type Refusal =
 const CREDIT_CODE = /insufficient_quota|billing/i;
 const CREDIT = /credit balance|insufficient (balance|credit|funds)/i;
 const TOO_LONG =
-  /context_length|context (length|window)|prompt is too long|(input|request|prompt) (is )?too (long|large)|too many (input )?tokens|string_above_max_length/i;
+  /context_length|context (length|window|limit)|prompt is too long|(input|request|prompt) (is )?too (long|large)|too many (input )?tokens|string_above_max_length/i;
 const WRITES_LESS = /max_(completion_|output_|new_)?tokens|max(imum)? (output|completion) tokens/i;
 const LIMIT_RENAMED = /\buse\W{1,3}max_completion_tokens/i;
 /** That the field is unknown, and no more: one that refuses its value may keep a call that leaves it out. In words, or as
