@@ -111,6 +111,9 @@ export const Cases = casesObject({
       assert.equal(await w.refused("ann", judgeCheckpoint, early), "plan_moved");
       await pass(w, 1);
       assert.equal(await refusal("ask"), "reason_missing");
+      const drafted = { words: "They answered.", drafted: { is: "assistant" } } as never;
+      const byMachine = { ...(await judging(w, plan.plan, scenario, "ask", true)), note: drafted };
+      assert.equal(await w.refused("ann", judgeCheckpoint, byMachine), "arguments_malformed");
       await judge("ask", true, "Their letter was at the gate.");
       const [, { checkpoint: ask } = { checkpoint: null }] = (await read()).phases;
       assert.deepEqual([ask?.judged?.by, ask?.judged?.note?.words], ["bo", "Their letter was at the gate."]);

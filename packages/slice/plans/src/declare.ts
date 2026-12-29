@@ -238,7 +238,7 @@ export const PARSE = {
     ...{ plan: text, scenario: text, aside: flag, reason },
   }),
   judgeCheckpoint: parser<ArgsOf<typeof C.judgeCheckpoint>>({
-    ...{ plan: text, seen: text, scenario: text, phase: text, met: flag, note: orNull(wording) },
+    ...{ plan: text, seen: text, scenario: text, phase: text, met: flag, note: orNull(reason) },
   }),
   closePlan: parser<ArgsOf<typeof C.closePlan>>({
     ...{ plan: text, seen: text, reason, differently: orNull(wording) },

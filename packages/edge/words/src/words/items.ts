@@ -598,7 +598,8 @@ export const ITEMS = {
     says: {
       checkpoint_due: "A checkpoint of this plan is to be judged. Its day was {day}. Say whether its condition is met.",
       review_due: "This plan is due to be looked over. Its day was {day}. Record what you decide.",
-      look_again: "This plan is paused until {day}. Look at it again: let it go on, or pause it anew.",
+      look_again:
+        "This plan is paused until {day}. Look at it again and let it go on; from there you can pause it until another day.",
       preparation_due:
         "Something an option of this plan needs was to be ready by {day}. Say how it stands, or set another day.",
     },

@@ -81,7 +81,7 @@
 // |---|---|---|
 // | a checkpoint | so many days after its phase started, the scenario not set aside | `judgeCheckpoint`; the condition laid out in other words, which asks anew by the same day |
 // | a review | once a day of the rhythm came since the later of the last review, the rhythm's setting and the plan's going on | `recordReview`, all that came at once |
-// | to look again | on its day | going on, or a pause anew |
+// | to look again | on its day | going on, after which it may be paused anew |
 // | preparation | on the day its member set, while it is wanted | done, dropped, or another day |
 //
 // Each goes to whoever took it up last, else to whoever laid it out or set it, while they take part in the plan's
@@ -1045,12 +1045,13 @@ export type CheckpointUnknown = "checkpoint_unknown";
 /** The phase has not started, its checkpoint's day has not come, or that can't be told by the call. */
 export type CheckpointNotDue = "checkpoint_not_due";
 /** Takes a phase's checkpoint, how the plan read, whether the member judges its condition met, and a note, `null` for
- *  none, which judging it again needs; and records that. A later judgment stands in place of an earlier, which stays in
+ *  none, which judging it again needs and which no machine drafts; and records that. A later judgment stands in place of an earlier, which stays in
  *  the history: what hangs on it starts by the one that stands, and what a member already did stays done. The
  *  condition is words, and only a member judges it; one not met says nothing of any public body. Rung: reversible. */
 // canon:mjtjfb — A checkpoint's condition is written in words and judged by a member, never by the system
 // canon:qmmacp — The team's own checkpoint is never a finding about government, and a dependency date is never a legal deadline
 // canon:6yerxn — A member takes every act that commits the team
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
 export const judgeCheckpoint: Op<
   {
     readonly plan: string;
@@ -1058,7 +1059,7 @@ export const judgeCheckpoint: Op<
     readonly scenario: string;
     readonly phase: string;
     readonly met: boolean;
-    readonly note: Wording | null;
+    readonly note: Reason | null;
   },
   { readonly scenario: ScenarioShown },
   ActRefused | PlanMoved | ScenarioUnknown | CheckpointUnknown | CheckpointNotDue | ReasonMissing,
