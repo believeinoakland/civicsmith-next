@@ -78,6 +78,7 @@ import type {
   OccurrenceKey,
   OccurrenceState,
   OccurrenceTrigger,
+  SourceEnded,
   SourceKind,
   TextMalformed,
   Transition,
@@ -159,6 +160,7 @@ export type {
   OccurrenceTrigger,
   Performance,
   ReportedStatus,
+  SourceEnded,
   SourceKind,
   TextMalformed,
   Transition,
@@ -1157,8 +1159,8 @@ export const obligationsChangedAfter: (
 ) => { readonly changes: readonly ObligationChanged[]; readonly next: ObligationPosition | null } =
   obligationsChangedAfterImpl;
 
-/** One obligation arising in a matter, with each occurrence's key, trigger, due date and state as of the instant, and
- *  what could not be read while they were derived, as `Occurrences` states it. */
+/** One obligation arising in a matter, with each occurrence's key, trigger, due date and state as of the instant, where
+ *  its source ended before it was due that (`Derivation.sourceEnded`), and what could not be read while they were derived, as `Occurrences` states it. */
 export type Arising = {
   readonly obligation: ObligationId;
   readonly matter: Matter;
@@ -1171,6 +1173,7 @@ export type Arising = {
     readonly matchRemoved: Occurrence["matchRemoved"];
     readonly due: DueRead;
     readonly state: OccurrenceState;
+    readonly sourceEnded?: SourceEnded;
   }[];
   readonly unread: readonly SourceUnread[];
 };
@@ -1195,8 +1198,8 @@ export type SightNotWhole = "sight_not_whole";
 
 /** Takes the handle, the call's context, up to 200 matters and an instant, and answers whether every standing
  *  obligation arising in them has at least one occurrence, as `arisingIn` tells them, and all are met or met late, as
- *  of the instant; or refuses. An event canceled owes nothing, so its occurrence is not among them, while one put off
- *  is, and is not met. It is not said where an occurrence of one may have been left out unread, nor where none arises.
+ *  of the instant; or refuses. An event canceled owes nothing, nor does what a source that ended would have had due later,
+ *  so such an occurrence is not among them, while that of an event put off is, and is not met. It is not said where an occurrence of one may have been left out unread, nor where none arises.
  *  It is the system's own question, asked from the scheduler, whose sight is every project; what a member is then shown
  *  says no more than their own `arisingIn` tells them. Read by `slice/plans`. */
 // canon:fqn1kh — Only the system's own sight asks whether every duty of a kind is met
@@ -1439,7 +1442,7 @@ export type ProposalUnknown = "proposal_unknown";
  *  `kernel/work`'s `judgeUptake`. A reason that begins with a web address, why it was proposed or why something is a
  *  dependency, is taken where it stands as it was proposed, and is `text_malformed` where the member wrote it in an edit
  *  or in their own words. Adoption is never routed to the machine. Rung: reversible, by `withdrawObligation`. */
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
 export const acceptObligationsProposal: Op<
   Acceptance<ObligationsProposal>,
@@ -1509,7 +1512,7 @@ export const OBLIGATIONS_WORK_KINDS: readonly [
  *  binding names no document. The context, which sees the whole record, only asks where a clause and a table are from.
  *  The composition root gives the reader to `intake/withholding`'s `registerRestingReader`, and names this package among
  *  `WithholdingStart.resting`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const dutiesResting: (obligations: Obligations, whole: () => CallContext) => RestingReader = dutiesRestingImpl;
 
@@ -1517,5 +1520,5 @@ export const dutiesResting: (obligations: Obligations, whole: () => CallContext)
  *  projects named once the documents asked are limited to them, by everything each of its versions names: a withdrawn one
  *  as a standing one, one not held `apart`, and `null` where that turns on a money fact whose table names no document.
  *  For the packages above, whose own records name obligations. Internal: it applies no sight. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const dutiesOutside: (obligations: Obligations, whole: () => CallContext) => OutsideReader = dutiesOutsideImpl;

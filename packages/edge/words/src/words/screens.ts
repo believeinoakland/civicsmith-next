@@ -5798,11 +5798,14 @@ export const SCREEN_WORDS = {
   "screen.members.removal-open": {
     en: "{by} voted that {member} no longer be an administrator. {acted} of {needed} have voted for it.",
   },
+  "screen.members.reset-codes": {
+    en: "When {member} uses the link, their recovery codes stop working, and they make new ones once they have signed in.",
+  },
   "screen.members.reset-made": {
     en: "The link is shown only now. It works once. Civicsmith sends no email: give it to them yourself.",
   },
   "screen.members.reset-other": {
-    en: "This link opens only in a browser where {member} has signed in before, and never in one where you have. It does nothing for you or for anybody else. If they have lost every such browser and their recovery codes, only whoever holds your team's hosting account can let them in.",
+    en: "This link opens only in a browser where {member} has signed in before, and never in one where you have. In any other it does nothing, for you or for anybody else. If they have lost every such browser and their recovery codes, only whoever holds your team's hosting account can let them in.",
     protected: true,
   },
   "screen.members.reset-says": {

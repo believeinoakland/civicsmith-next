@@ -353,13 +353,16 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.new-password.keeps": {
     en: "Your handle and everything you did stay as they are. Nobody sees the password you choose. The link works once. If you are an administrator, a link another administrator made opens only in a browser where you have signed in before.",
   },
+  "screen.new-password.loses-codes": {
+    en: "Your recovery codes stop working too, unless you are an administrator and this link was made by one, not by whoever holds your team's hosting account. Once you have signed in, get new ones in your account.",
+  },
   "screen.new-password.no-link": {
     en: "Open the link an administrator made for you. If you had it open here already, open it again: this page doesn't keep it.",
   },
   "screen.new-password.purpose": { en: "Set a new password with the link an administrator made for you." },
   "screen.new-password.set": { en: "Your new password is set." },
   "screen.new-password.set-says": {
-    en: "The link is used up, and every other sign-in of yours has ended. Sign in with your new password.",
+    en: "The link is used up, and every other sign-in of yours has ended. Sign in with your new password, then see in your account whether you need new recovery codes.",
   },
   "screen.new-password.set-it": { en: "Set my new password" },
   "screen.new-password.signed-in": {
