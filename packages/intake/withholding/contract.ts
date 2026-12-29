@@ -541,7 +541,7 @@ export type SharedAlready = "shared_already";
  *  administrator a discoverable one. It is kept from the assistant where any of its projects keeps its material from AI.
  *  An archive goes with every limited document that a file of it is held as, and any document with the limited redacted
  *  copies that the caller holds and sees, made from it or from such a file; a file or a copy named by itself goes alone.
- *  Each keeps its own projects beside those named. A project named that a document has already is passed over; the
+ *  A part kept of a register's file goes by itself alone. Each keeps its own projects beside those named. A project named that a document has already is passed over; the
  *  answer names what was shared.
  *
  *  A project may be named that the call sees in full, or that is discoverable, whether or not the caller is in it
@@ -645,7 +645,7 @@ export type BroughtByAnother = "brought_by_another";
 
 /** Something outside those projects may rest on a document named, on a file cut from it or on a redacted copy made from
  *  any of them. It is said alike whether the member sees what rests on it, doesn't, or it can't be told: the items name
- *  only what they see, and where they name nothing, nothing more is said. */
+ *  only what they see, and see to be outside those projects, and where they name nothing, nothing more is said. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type RestsElsewhere = "rests_elsewhere";

@@ -471,7 +471,7 @@ export type RestrictionHeld = "restriction_held";
 export type RestrictionNotAllowed = "restriction_not_allowed";
 /** A bundle outside those projects cites one of the bundles named by an edge that is not severed: one that is none of
  *  those named, and that is recorded under another project, is seen by the whole team, or is restricted to a project not
- *  named. The detail names those the caller may see and says nothing of any other: where it names none, the code alone
+ *  named. The detail names those the caller may see, and sees to be so recorded or restricted, and says nothing of any other: where it names none, the code alone
  *  tells that there is one. A citation that is no edge is not read here. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent

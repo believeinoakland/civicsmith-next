@@ -440,6 +440,9 @@ export const Cases = casesObject({
       const forBo = await limit(w, "bo", [byBo]);
       assert.deepEqual(forBo, { ok: false, code: "rests_elsewhere" });
       assert.deepEqual(await rests(), [hidden]);
+      const both = await w.bring("ann", "for both", { limitedTo: [TIPS, DUES] });
+      answer = () => [both];
+      assert.deepEqual(await limit(w, "bo", [byBo]), forBo, "to Bo it is limited to these projects alone");
 
       answer = () => [];
       const reading = await w.citing(document);

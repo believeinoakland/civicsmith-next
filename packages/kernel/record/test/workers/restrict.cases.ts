@@ -349,7 +349,9 @@ export const Cases = casesObject({
       assert.deepEqual(value(focusOf(w.notes, held)), both, "a hold on either covers it");
       const citing = (ctx: CallContext) => value(dependentsOf(w.notes, ctx, target)).map(({ from }) => from);
       assert.deepEqual([w.ctx.ann, w.ctx.bo, w.ctx.scheduler].map(citing), [[held], [held], [held]]);
-      refusedWith(restrict(w, [target]), "restriction_cited", "it is read by those of the project added");
+      const cited = restrict(w, [target]);
+      refusedWith(cited, "restriction_cited", "it is read by those of the project added");
+      assert.deepEqual("citedBy" in cited && cited.citedBy, [], "nor told by this that there is one");
 
       value(release(w, held));
       assert.deepEqual([wholeRestriction(w.notes, held), readBundle(w.notes, w.ctx.bo, held).ok], [null, true]);
@@ -413,8 +415,8 @@ export const Cases = casesObject({
     cited([byTeam], [open], "a bundle the whole team sees");
     caseIn(w, PROJECT_B, byHidden);
     cited([byHidden], [], "a case of a project Ann does not see: the code alone tells of it");
-    const wider = termOf(w, terms, byBoth, [PROJECT_A, PROJECT_B], w.ctx.scheduler);
-    cited([byBoth], [wider], "one some of whose readers would lose it");
+    termOf(w, terms, byBoth, [PROJECT_A, PROJECT_B], w.ctx.scheduler);
+    cited([byBoth], [], "one some of whose readers would lose it, which Ann is shown as limited to her project alone");
     termOf(w, terms, free, [PROJECT_B], w.ctx.bo);
     cited([free], [], "one restricted to another project");
     cited([note(w), byTeam], [open], "all are restricted or none");
