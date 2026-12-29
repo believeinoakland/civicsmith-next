@@ -555,14 +555,14 @@ const HEADINGS = {
   ],
 } as const;
 
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 test("a heading says race or the like, who a person is, both or neither, shortened, run together or two in one cell", () => {
   const says = reader("en")!;
   for (const [is, headings] of Object.entries(HEADINGS))
     for (const heading of headings) assert.equal(String(says(heading)), is, JSON.stringify(heading));
 });
 
-// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 test("what a profile adds of its own words is read too, and with no language or one not held there is no reader", () => {
   const word = (re: string, value: string) => [{ pattern: { re }, value, basis: "TEST" }];
   const says = reader("en", {

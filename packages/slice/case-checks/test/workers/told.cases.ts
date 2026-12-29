@@ -132,7 +132,9 @@ export const Cases = casesObject({
       const draft = await drafted(w, [question], [document], { of: first.case });
       await w.pass(SECOND);
 
-      const people = [{ key: "a", name: "Dana Ruiz", basis: "act", cites: [{ to: "finding", question }] }];
+      const people = [
+        { key: "a", name: "Dana Ruiz", basis: "act", beside: null, cites: [{ to: "finding", question }] },
+      ];
       const account = [
         { text: "The team wrote to the Board.", cites: [{ to: "action", action }], as: "fact", framedBy: null },
       ];
@@ -148,7 +150,9 @@ export const Cases = casesObject({
       assert.deepEqual([whole.bar?.capture, whole.bar?.connection, whole.bar?.reason], ["B", null, "We hold to it."]);
       assert.deepEqual(whole.stakes, { team: null, matter: { says: "We rent a berth there.", since } });
       const [key] = whole.findings.map((one) => one.key);
-      assert.deepEqual(whole.people, [{ name: "Dana Ruiz", basis: "act", cites: [{ to: "finding", finding: key }] }]);
+      assert.deepEqual(whole.people, [
+        { name: "Dana Ruiz", basis: "act", beside: null, cites: [{ to: "finding", finding: key }] },
+      ]);
       assert.deepEqual(
         whole.ties.map(({ by, signs, ties }) => [by, signs, ties]),
         [

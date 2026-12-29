@@ -39,6 +39,40 @@ async function statedOf(
 }
 
 export const Cases = casesObject({
+  // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+  "a calculation that goes by a column of a person's race waits until the case says that this is material": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const asked = await sheet(w, "asked.csv", [column("Race"), column("outcome")], ["B,denied", "W,granted"]);
+    const recipe = (by: string) => ({
+      method: "bio-calc/2",
+      inputs: [{ name: "a", kind: "table" }],
+      steps: [{ as: "n", op: "group", from: "a", by: [by], measure: { op: "count" } }],
+      output: "n",
+    });
+    const inputs = [{ name: "a", ref: asked.ref }];
+    for (const [by, isFound] of [
+      ["Race", true],
+      ["outcome", false],
+    ] as const) {
+      const calculation = await calculated(w, { inputs, recipe: recipe(by) });
+      const question = await finding(w, [{ target: { kind: "calculation", calculation } } as never]);
+      const draft = await drafted(w, [question], [asked.document]);
+      const found = (await composed(w, draft)).wants.flatMap((one) =>
+        one.want === "person_facts_said" ? one.found : [],
+      );
+      assert.deepEqual(found, isFound ? [{ calculation, headings: ["Race"] }] : []);
+      const cites = [
+        { to: "finding", question },
+        { to: "calculation", calculation },
+      ];
+      const person_facts = [{ key: "f", fact: "Race", why: "The rule is of it.", cites }];
+      assert.ok(!wants(await composed(w, draft, {}, "ann", { person_facts })).includes("person_facts_said"));
+    }
+  },
+
   // canon:fp4kz9 — What the case file holds
   // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
   "a stranger makes a calculation again from the files the case carries, and comes to what it states": async (
