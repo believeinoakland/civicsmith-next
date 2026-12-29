@@ -22,3 +22,6 @@
 - 1159 SOUND (mend read; c12a9654c by me); order now 1152, 1159, 1155, 1154, 1158
 - 1152 MERGED
 - 1159 MERGED (05:01)
+- 1155 MERGED (05:14)
+- 1154: MERGED 1154
+- 7a built 1395757aa, PR opened; readers A (record..norms) and B (screens, feeds) STARTED; 7b builder STARTED (sm-b10-offers on top)
