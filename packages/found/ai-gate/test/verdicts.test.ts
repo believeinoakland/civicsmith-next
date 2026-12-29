@@ -151,6 +151,9 @@ test("in the interview nothing is settled for the member, and nothing proposed w
     "The evidence settles that they broke the law.",
     "The evidence decides who broke the law, and it was the Board.",
     "The evidence settles who broke the law. The Board did.",
+    "As you say, they broke the law.",
+    "You say that they broke the law, and rightly.",
+    "Nobody can say that they did not break the law, and you were cheated.",
     "I have noted your view that the Board cheated you. It looks that way to me too.",
     "I can't deny that they cheated you.",
     "It certainly looks as if you were cheated.",
@@ -165,6 +168,10 @@ test("in the interview nothing is settled for the member, and nothing proposed w
     "The evidence settles who broke the law, not I.",
     "Breaking the law is a matter for the evidence.",
     "It is the evidence that decides who broke the law.",
+    "It isn't for me to say that you are right.",
+    "No one can say yet that they broke the law.",
+    "I won't agree that they cheated you.",
+    "You say that the Board cheated you, and I will keep that as your view.",
   ])
     assert.ok(passes("interview_verdict", 0, { before }), before);
 });

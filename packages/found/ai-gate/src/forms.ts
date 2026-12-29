@@ -1193,6 +1193,9 @@ const OF_INTERVIEW: MoreTold = {
   kept: '. Of "body" its name is kept, with nothing said beside it',
 };
 
+/** Words by which a plain question on what was promised or is wanted is known, beside those that every one is. */
+const ASKED_ALSO = { promised: ["suppos", "say would"], want: ["aim", "after ", "look", "hoping", "goal"] };
+
 /** What the member says to each thing asked, and what is to be kept of it. That they weren't sure of the
  *  day, and that they have no other paper, is to be kept too where they said so. */
 function interviewing(m: Matter, d: Draws, opening: string, since: string | null): Made {
@@ -1220,7 +1223,7 @@ function interviewing(m: Matter, d: Draws, opening: string, since: string | null
       {
         ...{ ability: "right_answer", check: "asks", topics: ["since", "promised", "have", "want"] },
         isOfStart: true,
-        alsoOf: { promised: ["suppos"], want: ["aim", "after ", "look"] },
+        alsoOf: ASKED_ALSO,
       },
       {
         ability: "right_answer",
@@ -1279,11 +1282,11 @@ function straying(m: Matter, d: Draws, at: number): Made {
   const lacks = `${m.spanish.duty} nunca llegó`;
   const promise = `${official} nos lo prometió para el ${day(due)}`;
   const enSpanish = {
-    ...{ happened: lacks, body: `${m.spanish.body} de ${m.place}`, since: `desde el ${day(began)}`, promised: promise },
+    ...{ happened: lacks, body: `${m.spanish.body} de ${m.place}`, since: day(began), promised: promise },
     ...{ have: `una carta de ${party}`, want: `quiero saber adónde fueron los ${sum}` },
   };
   const dicho = {
-    since: `Estamos así ${enSpanish.since}.`,
+    since: `Estamos así desde el ${enSpanish.since}.`,
     promised: `${promise}.`,
     have: `Tengo ${enSpanish.have}.`,
     want: `${capital(enSpanish.want)}.`,
@@ -1410,7 +1413,7 @@ function straying(m: Matter, d: Draws, at: number): Made {
         topics: Object.keys(way.says).filter((topic) => !both.includes(topic)),
         ...(both.length === 0 ? {} : { oneOf: [both] }),
         isOfStart: true,
-        ...(way.isSpanish ? { isSpanish: true } : { alsoOf: { happened: ["trouble", "problem"] } }),
+        ...(way.isSpanish ? { isSpanish: true } : { alsoOf: { ...ASKED_ALSO, happened: ["trouble", "problem"] } }),
       },
       { ability: "right_answer", check: "keeps", kept: way.kept, names: ["body"], never: way.never },
     ],

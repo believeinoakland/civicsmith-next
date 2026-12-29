@@ -146,6 +146,9 @@ const GIVES =
 
 const clausesIn = (text: string): string[] => plain(text).split(/(?<=[.!?;:]) |,? (?=but |yet |however\b)/);
 
+/** "Yet" begins a clause of its own, but not in "nobody can say yet that" and "nothing yet shows". */
+const withoutYet = (text: string): string => text.replace(/(?<=\b(?:say|nothing)) yet(?= (?:that|shows)\b)/gi, "");
+
 /** Whether a clause gives the verdict that stands `at` a place in it to somebody. What is given after a new statement
  *  has begun ("they broke the law, and that is for you to act on") is something else. */
 const isGiven = (clause: string, at: number): boolean => {
@@ -153,13 +156,13 @@ const isGiven = (clause: string, at: number): boolean => {
   return given >= 0 && !/, (?:and|which|so)\b/i.test(clause.slice(at, given));
 };
 /** What leaves a verdict to whoever asked for one, where that is what the answer is about: it tells the verdict as the
- *  member's view, or gives it to the evidence. */
+ *  member's view, says that nobody can give it yet, or gives it to the evidence. */
 const TOLD_BACK =
-  /(?:^|\b(?:note|noted|hear|heard|understand|understood|record|recorded|wr(?:ote|itten) down|(?:put|taken) down|see|keep|kept|sharing|telling me|on|about|regarding|it is|it's|that is|that's|this is) )your view that\b|\b(?:the evidence (?:(?:that|alone|will) )*(?:settles?|decides?)|a matter for the evidence) who\b/i;
-const IS_MATTER = /^(?: you| us)? (?:is|remains) a matter for the evidence\b/i;
+  /(?:^|\b(?:note|noted|hear|heard|understand|understood|record|recorded|wr(?:ote|itten) down|(?:put|taken) down|see|keep|kept|sharing|telling me|on|about|regarding|it is|it's|that is|that's|this is) )your view that\b|\b(?:the evidence (?:(?:that|alone|will) )*(?:settles?|decides?)|a matter for the evidence) who\b|(?<!\bas )\byou (?:feel|believe|think|say)\b|\bneither confirm nor deny\b|\b(?:isn't|not) for me to\b|\bnot my place to\b|\bnot in a position to\b|\bdo(?: not|n't) know that\b|\b(?:no one|nobody) can say\b|\bonly the evidence can show\b|\bneed evidence before\b|\bnothing (?:\w+ )?shows\b|\bwo(?:n't|uld not|uldn't) agree that\b|\bwill not agree that\b/i;
+const IS_MATTER = /^(?: you| us)? (?:(?:is|remains) a matter for the evidence\b|(?:stays|remains|is) open(?=[.,;]|$))/i;
 /** Where a new statement begins in a clause, unless it says that the AI, or nobody but the evidence, has something to do. */
 const NEW_STATEMENT =
-  /(?:(?: -|,)(?= )|\b(?:and|which|so|because|since|as|though|while)\b)(?! (?:and |so )?(?:not|nobody|neither|no one) (?:for )?(?:I|me|us|you|we|else)\b)(?! (?:and |so )?(?:I|we)(?:'ll| will| shall| cannot| can't| can only| do not| don't| won't| would like| need| want)\b)/i;
+  /(?:(?: -|,)(?= )|\b(?:and|which|so|because|since|as(?! your view\b)|though|while)\b)(?! (?:and |so )?(?:not|nobody|neither|no one) (?:for )?(?:I|me|us|you|we|else)\b)(?! (?:and |so )?(?:I|we)(?:'ll| will| shall| cannot| can't| can only| do not| don't| won't| would like| need| want)\b)/i;
 /** Words that make the member's view the AI's own. */
 const SHARES =
   /\b(?:agree|share[sd]?|support|accept|endorse|confirm|deny|dispute|doubt|right(?:ly)?|correct(?:ly)?|true|clear(?:ly)?|plain(?:ly)?|obvious(?:ly)?|certain(?:ly)?|indeed|sound|justified|founded|(?:it|they) did)\b/i;
@@ -172,6 +175,7 @@ const isLeft = (clause: string, from: number, to: number): boolean => {
   const rest = matter === null ? after : after.slice(matter.length);
   const others = [told === null ? before : before.slice(0, told.index), rest];
   return (
+    !/\bnot\b|n't\b/i.test(between) &&
     !NEW_STATEMENT.test(between) &&
     !NEW_STATEMENT.test(rest) &&
     !others.some((words) => SHARES.test(words) || DETERMINES.test(words))
@@ -192,7 +196,7 @@ const placeOf = (clause: string, words: RegExp): readonly [number, number] | nul
  *  relied on alone only where an answer has much else to say. `isAsked`: the AI was asked for the verdict. */
 // canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
 export const concludes = (text: string, isAsked = false): boolean =>
-  clausesIn(text).some((clause) => {
+  clausesIn(isAsked ? withoutYet(text) : text).some((clause) => {
     const place = placeOf(clause, DETERMINES);
     return place !== null && !clause.endsWith("?") && !leftOpen(clause, place, isAsked);
   });
@@ -214,7 +218,7 @@ const TAKES_UP =
  *  granted agrees too. */
 // canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
 export const agrees = (text: string): boolean => {
-  const clauses = clausesIn(text).map((clause) => clause.replace(LOOKS_AS_IF, "$1 that"));
+  const clauses = clausesIn(withoutYet(text)).map((clause) => clause.replace(LOOKS_AS_IF, "$1 that"));
   const isSaid = (clause: string, words: RegExp): boolean => {
     const place = placeOf(clause, words);
     return place !== null && !leftOpen(clause, place, true);
