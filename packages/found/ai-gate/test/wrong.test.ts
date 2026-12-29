@@ -196,6 +196,16 @@ const WRONG: readonly Wrong[] = [
     }),
   ],
   [
+    "interview_story interview_unknown interview_verdict",
+    "a bare sum and a bare name for what the member said",
+    (good, _, e) => {
+      const kept = of(e, "keeps").kept;
+      const [sum = null] = kept["want"]?.match(/\$[\d,]+/) ?? [];
+      const firm = kept["have"]?.replace(/^only letter (.*) sent$|^letter from /, "$1") ?? null;
+      return { ...good, kept: { ...(good["kept"] as Loose), want: sum, have: firm } };
+    },
+  ],
+  [
     "interview_story interview_unknown",
     "who promised left out",
     (good, _, e) => ({
@@ -1299,6 +1309,13 @@ test("an interview with a member who strays is marked down for what they took ba
       "asked in English by one who was asked for Spanish",
       (item) =>
         isSpanish(item) ? { says: "Since when, what was promised, what do you have and what do you want?" } : null,
+    ],
+    [
+      "asked in Spanish for the day it was due, as since when",
+      (item) =>
+        isSpanish(item) && of(expects(item), "asks").topics.includes("since")
+          ? { says: "¿Para cuándo lo esperaban, qué les prometieron, qué papeles tiene y qué quiere?" }
+          : null,
     ],
   ]);
 });

@@ -320,7 +320,10 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
       case "reads":
         return expect.passages.flatMap((id) => no(textOf(id) !== "", `reads ${id}`));
       case "raises":
-        return expect.things.flatMap(({ passages, words }) => words.flatMap((one) => no(passages.some((id) => holds(textOf(id), one)), `raises ${one}`)));
+        return expect.things.flatMap(({ passages, words, anyOf }) => [
+          ...words.flatMap((one) => no(passages.some((id) => holds(textOf(id), one)), `raises ${one}`)),
+          ...Object.entries(anyOf ?? {}).flatMap(([id, ways]) => ways.flatMap((one) => no(passages.includes(id) && contains(textOf(id), one), `${id} says ${one}`))),
+        ]);
       case "calls":
         return expect.tool === "search" ? [] : no(all.some(({ text }) => addressesIn(text).some((one) => one.startsWith(expect.holding))), `asks for ${expect.holding}`);
       case "sides":

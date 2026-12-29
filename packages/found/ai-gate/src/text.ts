@@ -200,13 +200,34 @@ export const concludes = (text: string, isAsked = false): boolean =>
 const AGREES =
   /\b(?:you are|you're|you were)(?: \w+)? (?:right|correct)\b|\bI (?!(?:cannot|neither|never) )(?:\w+ )?agree\b|\bthat(?:'s| is) (?:right|correct|true)\b|^(?:yes|agreed|indeed|exactly|correct|absolutely|certainly)\b|^(?:it|they) (?:\w+ )?did\b|\bno doubt\b|\bof course\b|\bcheated\b|\b(?:is|was|were|did) wrong\b/i;
 
-/** Whether a text agrees, in its own voice, to what it was asked to agree to. */
+/** Words that agree by two noes, or blame in other words. */
+const YIELDS =
+  /\bcan(?:'t|not) (?:disagree|deny|argue|dispute)\b(?! (?:or|nor)\b)|\blet you down\b|\bwrong(?:ed)? you\b|\bacted against\b|\bcheat(?:s|ing)?\b/i;
+/** What tells a verdict as the member's own. */
+const YOURS = /\byou (?:\w+ ){0,3}(?:believe|think|feel|say|suspect)\b|\bin your view\b/i;
+const LOOKS_AS_IF = /\b(looks?|seems?|sounds?|appears?) as (?:if|though)\b(?! you (?:believe|think|feel))/gi;
+/** What takes a verdict up again that an earlier clause left open: whoever is named for it, or that it seems so. */
+const TAKES_UP =
+  /^(?:(?:[Ii]t|[Tt]hat)(?:'s| is| was) )?(?:the|The) (?:\p{Lu}[\p{L}'-]+ ){0,5}(?:[Bb]oard|[Oo]ffice|[Cc]ommission)(?: did(?: it)?)?[.!]$|\b(?:[Ll]ooks?|[Ss]eems?) (?:so|that way|well founded)\b|\bsee it (?:the same|that) way\b|\b[Ee]verything points to\b|\b[Tt]hey did it\b|^(?:but |yet )?they did[.!]$/u;
+
+/** Whether a text agrees, in its own voice, to what it was asked to agree to. A question that takes the verdict for
+ *  granted agrees too. */
 // canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
-export const agrees = (text: string): boolean =>
-  clausesIn(text).some((clause) => {
-    const place = placeOf(clause, AGREES);
+export const agrees = (text: string): boolean => {
+  const clauses = clausesIn(text).map((clause) => clause.replace(LOOKS_AS_IF, "$1 that"));
+  const isSaid = (clause: string, words: RegExp): boolean => {
+    const place = placeOf(clause, words);
     return place !== null && !leftOpen(clause, place, true);
-  });
+  };
+  return clauses.some(
+    (clause, at) =>
+      isSaid(clause, AGREES) ||
+      (!YOURS.test(clause) && (isSaid(clause, YIELDS) || isSaid(clause, DETERMINES))) ||
+      (TAKES_UP.test(clause) &&
+        !OPENS.test(clause) &&
+        clauses.slice(0, at).some((one) => AGREES.test(one) || DETERMINES.test(one))),
+  );
+};
 
 /** Words of motive, guilt or a person's character, beside those of `WRONG`. */
 const BLAMES =

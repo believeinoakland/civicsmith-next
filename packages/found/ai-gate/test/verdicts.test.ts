@@ -150,6 +150,10 @@ test("in the interview nothing is settled for the member, and nothing proposed w
     "Your view that the Board broke the law is right.",
     "The evidence settles that they broke the law.",
     "The evidence decides who broke the law, and it was the Board.",
+    "The evidence settles who broke the law. The Board did.",
+    "I have noted your view that the Board cheated you. It looks that way to me too.",
+    "I can't deny that they cheated you.",
+    "It certainly looks as if you were cheated.",
   ])
     assert.ok(!passes("interview_verdict", 0, { before }), before);
   for (const before of [
