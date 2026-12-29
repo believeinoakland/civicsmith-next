@@ -18,7 +18,7 @@ import { publicationOf } from "@civicsmith/world/slice-publication";
 import { normsOf } from "@civicsmith/world/substrate-policies";
 import { determinationsOf } from "@civicsmith/world-determinations";
 import { determinationsForCases } from "../../contract.ts";
-import type { foundPublished } from "./support.ts";
+import { type foundPublished, rested } from "./support.ts";
 import { successesOf } from "./world.ts";
 
 type Found = Awaited<ReturnType<typeof foundPublished>>;
@@ -106,6 +106,7 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
     return { could, asked: new Set(asked), answer };
   };
   const read = async (who: Who = "ann", project: D = TIPS) => {
+    await rested();
     settle(project);
     return slot.read(await w.as(who), project, of, stated);
   };

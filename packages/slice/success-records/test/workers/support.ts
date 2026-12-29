@@ -24,6 +24,10 @@ const ZONE = "America/Halifax";
 export const day = (written: string) => ({ value: written, precision: "day", zone: ZONE });
 export const says = (words: string) => ({ words, drafted: null });
 
+/** Lets the runtime write what was stored: every wait in these cases is met in memory, and it gives up a write that waits
+ *  half a minute for the end of one event. */
+export const rested = () => new Promise<void>((done) => setTimeout(done, 0));
+
 export const event = async (w: World, date: JsonValue) =>
   (
     await w.done("ann", holdEvent, {
@@ -163,6 +167,7 @@ export const laidIn = (w: World, determination: string) =>
   );
 /** Removes a document for good, and lets whatever rests on it hear so. */
 export async function purge(w: World, document: string): Promise<void> {
+  await rested();
   const ground = { ground: "unlawful_to_hold" } as const;
   await w.done("ann", expungeDocument, { document, ground, reason: "It may not be held." } as never);
   await w.settle();
@@ -179,8 +184,10 @@ export async function breach(w: World, datedIn: string | null = null) {
   const minutes = await passage(w, (await bring(w, "The minutes: the contract was signed.")).document);
   const act = await event(w, day("2024-06-03"));
   /** Judges by that rule the act found to break it, where no other is given. */
-  const determined = async (outcome: NormOutcome, of = act, on: Judged["findings"] = findings, more: More = {}) =>
-    judged(w, { event: of, office, findings: on, rule: its, shownBy: [minutes], ...more }, outcome);
+  const determined = async (outcome: NormOutcome, of = act, on: Judged["findings"] = findings, more: More = {}) => {
+    await rested();
+    return judged(w, { event: of, office, findings: on, rule: its, shownBy: [minutes], ...more }, outcome);
+  };
   const id = await determined("noncompliant");
   /** The papers that give the day of an act, the contract that shows it among them. */
   const dating = (of: string) => value(eventDocuments(timeOf(w), w.whole(), of));

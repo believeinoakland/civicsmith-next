@@ -41,9 +41,6 @@ async function passedOver(w: World, act: string) {
   return document;
 }
 
-/** Lets the runtime write what was stored, which it gives up once that waits too long for the end of one event. */
-const rested = () => new Promise<void>((done) => setTimeout(done, 0));
-
 export const Cases = casesObject({
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
   // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
@@ -122,7 +119,6 @@ export const Cases = casesObject({
       const minutes = board.papers.find((one) => !its.shown.documents.includes(one)) as string;
       given.chosen.rules = rulesOf(w, its.id);
       const told = async (who?: "bo") => {
-        await rested();
         const { answer, asked } = given.settle();
         const read = await given.read(who);
         assert.deepEqual([given.faults(read as never), answer?.holdBack], [[], []]);
