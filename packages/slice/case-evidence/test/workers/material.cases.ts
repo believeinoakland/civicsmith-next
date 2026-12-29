@@ -19,7 +19,7 @@ import { analysisOf } from "@civicsmith/world/substrate-analysis";
 import { draftOn, findingsOf } from "@civicsmith/world-drafts";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import * as C from "../../contract.ts";
-import { account, finding, lapsed, lookedBefore, lookThrough, on, pinned, reachOf } from "./support.ts";
+import { account, asSignedIn, finding, lapsed, lookedBefore, lookThrough, on, pinned, reachOf } from "./support.ts";
 import { evidenceOf, world } from "./world.ts";
 
 type Told = Extract<C.MaterialHere, { readonly own: Sha256Hex }>;
@@ -51,6 +51,7 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const { document } = await capture(w, "https://port.example/minutes", HOME);
+      asSignedIn(state, document);
       const seen = await account(w, "bo", "The clerk read the lease aloud.");
       const draft = await draftOn(w, [{ question: await finding(w, [document, seen]) }]);
 
@@ -87,6 +88,7 @@ export const Cases = casesObject({
   "a member looks through a document as it was shown, and marks what was not found": async (state, env) => {
     const w = world(state, env);
     const { document } = await capture(w, "https://port.example/minutes", `${HOME}\n\nShe lives by the lake.`);
+    asSignedIn(state, document);
     const draft = await draftOn(w, [{ question: await finding(w, [document]) }]);
     const asked = { ...on(draft), document };
     const { shown, found, checked } = await w.done("bo", C.homeDetails, asked);
@@ -136,7 +138,7 @@ export const Cases = casesObject({
       // Then each has an area; but a web page has no areas, so no copy is made.
       [[home, ann, bo], "detail_unknown"],
     ] as const) {
-      const given = { ...asked, shown, notPersonal: [], marked } as never;
+      const given = { ...asked, shown, notPersonal: [], marked, lists: false, publicAt: null } as never;
       assert.equal(await w.refused("ann", C.checkHomeDetails, given), code);
     }
   },
@@ -151,6 +153,7 @@ export const Cases = casesObject({
         (await capture(w, "https://port.example/two", `${HOME}\n\nShe lives by the lake.`)).document,
         (await capture(w, "https://port.example/three", `${HOME}\n\nShe lives by the hill.`)).document,
       ];
+      asSignedIn(state, marked, paged, plain);
       const draft = await draftOn(w, [{ question: await finding(w, [marked, paged, plain]) }]);
       for (const document of [marked, paged, plain]) await lookThrough(w, draft, document, "none");
       const { pins } = await pinned(w, draft);
@@ -161,6 +164,35 @@ export const Cases = casesObject({
       assert.deepEqual(
         [await travels(marked), await travels(paged), await travels(plain)],
         ["unchecked", "unchecked", "covered_copy"],
+      );
+    },
+
+  // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+  "what was public goes as it is and nobody is asked; of any other a member says whether it lists private persons, or where anybody can get it":
+    async (state, env) => {
+      const w = world(state, env);
+      const { document } = await capture(w, "https://port.example/minutes", HOME);
+      const draft = await draftOn(w, [{ question: await finding(w, [document]) }]);
+      const travels = async () => (await told(w, draft, document)).travels.as;
+      const { pins } = await pinned(w, draft);
+      assert.equal(await travels(), "whole");
+      asSignedIn(state, document);
+      assert.deepEqual([await travels(), await lapsed(w, draft, pins)], ["unchecked", ["cover_changed"]]);
+      const asked = { ...on(draft), document };
+      const look = async (lists: boolean | null, publicAt: string | null) => {
+        const { shown } = await w.done("bo", C.homeDetails, asked);
+        return { ...asked, shown, notPersonal: [], marked: [], lists, publicAt };
+      };
+      assert.equal(await w.refused("bo", C.checkHomeDetails, await look(null, null)), "lists_unsaid");
+      assert.equal(await w.refused("bo", C.checkHomeDetails, await look(null, "from a friend")), "address_malformed");
+      await w.done("bo", C.checkHomeDetails, await look(true, null));
+      const kept = await told(w, draft, document);
+      assert.deepEqual([kept.travels.as, kept.sealed, kept.text, kept.files], ["private_list", true, null, []]);
+      const open = await w.done("bo", C.checkHomeDetails, await look(null, "https://city.example/minutes"));
+      assert.deepEqual(
+        [open.publicBy?.by, open.found[0]?.inTheCase.as, await travels()],
+        ["member", "public", "whole"],
       );
     },
 
