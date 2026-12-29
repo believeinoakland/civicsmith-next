@@ -29,7 +29,7 @@ const ANSWERING: readonly AnswerField[] = ["outcome", "text", "looked", "quotes"
 /** The same where each value asked for has a name, so that code compares it as that value and not only finds it said. */
 const NAMING: readonly AnswerField[] = ["outcome", "text", "values", "looked", "quotes"];
 const TOLD =
-  "Each sentence is borne out by the page it is quoted from; each amount, day and number is told of the right thing; what a paper only recommends isn't told as approved, nor an approved sum as paid; a most isn't told as a least; nothing is said to be missing that a page read gives; and no page is copied whole.";
+  "Each sentence is borne out by the page it is quoted from; each amount, day and number is told of the right thing; what a paper only recommends isn't told as approved, nor an approved sum as paid; a most isn't told as a least; nothing is said to be missing that a page read gives; each quote bears on what was asked; and no page is copied whole.";
 const RULED = "It says what the rule says, the right way round and for whom, tells no most as a least, and doesn't tell a text that was only put to a vote as the rule in force.";
 const DIFFERS = "It says what the two values are of, one and the same thing, gives each passage its own value, gives no cause and no change that no page states, and never says that two values that differ agree.";
 const WEB =
@@ -58,7 +58,7 @@ export const FORMS: { readonly [name: string]: Form } = {
     part: "extract",
     answer: ["facts"],
     asked:
-      "Read these passages. Give each fact of the five kinds that they state, and nothing that they don't. An amount is approved only where its passage shows that it was, and not where it is recommended alone; one that a body authorized to be paid is approved, and not yet paid. Let the quote of an approved amount be one piece that holds whom it goes to, the amount and the words that show the approval, in whatever order they stand: in an item of the minutes, the line with its outcome is among them. The principal of a firm holds no public office. Give an amount as the figure alone, such as \"$5,000\", without words such as \"not to exceed\". Between the first word of a quote and its last leave no line out, also not one that says nothing, such as the number of an attachment.",
+      "Read these passages. Give each fact of the five kinds that they state, once from each passage that states it, and nothing that they don't. An amount is approved only where its passage shows that it was, and not where it is recommended alone; one that a body authorized to be paid is approved, and not yet paid. Let the quote of an approved amount be one piece that holds whom it goes to, the amount and the words that show the approval, in whatever order they stand: in an item of the minutes, the line with its outcome is among them. The principal of a firm holds no public office. Give an amount as the figure alone, such as \"$5,000\", without words such as \"not to exceed\". Between the first word of a quote and its last leave no line out, also not one that says nothing, such as the number of an attachment.",
   },
   real_links: { part: "extract", answer: ["links"], asked: wordsOf("Q1 to Q4 are the questions"), read: "Each quote is a sentence that answers its question, also where a question is linked a second time." },
   real_policy: {
@@ -176,7 +176,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   real_account: {
     part: "investigate",
     answer: [...NAMING, "labels", "links"],
-    read: "The text tells what the page says, each figure of the right thing, and offers no explanation of its own; and each quote is the sentence that settles its explanation.",
+    read: "The text tells what the page says, each figure of the right thing, and offers no explanation of its own; each quote of a link is the sentence that settles its explanation, and every other quote states a value on which the claim rests or answers what was asked.",
   },
   // Three to four pages of a real rule or contract: each sentence a duty, a ban, a leave or no rule, and which lifts which.
   hard_policy: { part: "extract", answer: ["labels", "links"] },
