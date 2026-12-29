@@ -67,7 +67,12 @@ export const Cases = casesObject({
       const [shown] = first.documents;
       assert.deepEqual([shown?.coAttested, shown?.acknowledged?.at], [false, at]);
       const told = first.notices.map(({ notice }) => notice);
-      assert.deepEqual([...new Set(told)].sort(), ["bar_not_set", "credited_to_the_team", "republishes"]);
+      assert.deepEqual([...new Set(told)].sort(), [
+        "bar_not_set",
+        "credited_to_the_team",
+        "person_facts",
+        "republishes",
+      ]);
 
       const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };
       const prepared = kept(await composed(w, draft, { as }, "ann", words));
@@ -290,7 +295,7 @@ export const Cases = casesObject({
         );
       assert.deepEqual(await found(says), [
         ["person_without_basis", "Dana Ruiz", "owners"],
-        ["home_detail_told", null, "owners"],
+        ["home_detail_told", "123 Elm Street", "owners"],
       ]);
       const people = [
         { key: "a", name: "Dana Ruiz", basis: "act", beside: null, cites: [{ to: "finding", question }] },
@@ -581,10 +586,12 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const { document } = await capture(w, "https://port.example.gov/minutes", MINUTES);
+      const { document: letter } = await bring(w, "They wrote to us.");
       const question = await finding(w, [{ document, place: paragraph(0) }]);
+      const given = await finding(w, [{ document: letter, place: paragraph(0) }]);
       const now = async (of: C.CaseComposed | C.CaseKept) => C.judgeCaseNow(checksOf(w), await w.as("ann"), of, null);
       // Nobody has looked through the document, so the case has no text.
-      const unlooked = await composed(w, await drafted(w, [question], []), {}, "ann", worded(question));
+      const unlooked = await composed(w, await drafted(w, [given], []), {}, "ann", worded(given));
       const first = await judged(w, unlooked);
       assert.deepEqual([unlooked.text, codes(first)], [null, ["no_relied_on_finding"]]);
       const { faults: none, moved } = await now(unlooked);
@@ -597,12 +604,12 @@ export const Cases = casesObject({
       assert.deepEqual((await now(untitled)).faults, faults);
 
       const made = await composed(w, draft, {}, "ann", worded(question));
-      const given = (checksOf(w) as unknown as State).given as unknown as Record<string, unknown>;
+      const start = (checksOf(w) as unknown as State).given as unknown as Record<string, unknown>;
       const without = async (name: string, of: C.CaseComposed | C.CaseKept) => {
-        const was = given[name];
-        given[name] = {};
+        const was = start[name];
+        start[name] = {};
         const [then, last] = [await judged(w, of), await now(of)];
-        given[name] = was;
+        start[name] = was;
         const unmade = [then.faults, last.faults].map((all) => all.flatMap((one) => (one.unmade ? [one.check] : [])));
         return { unmade, isReady: then.ready || then.foreseen, untold: last.moved.untold };
       };

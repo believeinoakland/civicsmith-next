@@ -312,7 +312,7 @@ export async function judgeCase(
   );
   const still = stillOf(state, ctx, draft, judged.evidencePins);
   const contacts = orElse(() => contactsTold(now.making, document), [{ isUnmade: true }]);
-  const judging: Judging = { ...asked, tells: [...(tells ?? []), ...contacts], refused, still };
+  const judging: Judging = { ...asked, tells: toldOnce(tells ?? [], contacts), refused, still };
   // What an owner is shown beside the faults is as much of the answer: what can't be read of it is wanted too.
   const shown = noticesOf({ document, now, stances });
   const unshown = new Set<EvidencePart>(shown.unread);
@@ -353,6 +353,12 @@ export async function judgeCase(
     findings,
     concerns,
   });
+}
+
+/** Where a case tells what a copy covers, and what its own words hold: a place that is both is told with the words. */
+function toldOnce(tells: readonly Found[], contacts: readonly Found[]): readonly Found[] {
+  const places = new Set(contacts.map(({ name: _, ...at }) => JSON.stringify(at)));
+  return [...tells.filter((at) => !places.has(JSON.stringify(at))), ...contacts];
 }
 
 /** What one check finds, each fault once. One that throws is that check's fault, never passed over; one that is judged

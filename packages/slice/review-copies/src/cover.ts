@@ -73,13 +73,15 @@ function officesIn(text: string, offices: readonly string[]): readonly Stretch[]
 /** The stretches found in a text but those that stand in one of the offices' whole. */
 function outside(found: readonly Stretch[], text: string, offices: readonly string[]): readonly Stretch[] {
   const known = officesIn(text, offices);
-  // A stretch may end with the full stop of its sentence, which is no part of what an office's address is.
-  const endOf = ({ from, to }: Stretch) => from + text.slice(from, to).replace(/[\s\p{P}]+$/u, "").length;
-  return found.filter((one) => !known.some(({ from, to }) => from <= one.from && endOf(one) <= to));
+  return found.filter(
+    (one) => !known.some(({ from, to }) => from <= one.from && one.from + told(text, one).length <= to),
+  );
 }
+/** What a stretch holds, without the full stop of its sentence, which is no part of an address. */
+const told = (text: string, { from, to }: Stretch): string => text.slice(from, to).replace(/[\s\p{P}]+$/u, "");
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const contactsOutside = (view: View, text: string, offices: readonly string[]): readonly string[] =>
-  outside(contactFinder(view).in(text), text, offices).map(({ from, to }) => text.slice(from, to).trim());
+  outside(contactFinder(view).in(text), text, offices).map((one) => told(text, one).trim());
 
 /** A draft's words as a reader outside is shown them. */
 export type Cover = {

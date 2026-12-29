@@ -81,8 +81,9 @@ export function personFactsSaid(making: Making, document: CaseDocument): void {
   const { state, project, asked } = making;
   const found = foundIn(making, document);
   if (found.length === 0) return;
+  // In an order of their own: a case read again has its fields in another.
   const words = textsOf(saidBy(document) as CaseDocument).filter(({ path }) => itsWords(path));
-  const how = state.how(project, "person_facts", { found, words: words.map(({ text }) => text) });
+  const how = state.how(project, "person_facts", { found, words: words.map(({ text }) => text).sort() });
   const of = { kind: "person_facts", thing: "", finding: "" } as const;
   making.acknowledgeable.set(thingKey(of), { ...how, asked: true });
   const standing = standingOf(state, project, asked.draft.draft, of, how);

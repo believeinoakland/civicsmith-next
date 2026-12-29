@@ -666,6 +666,7 @@ export type CaseNotice =
    *  tells whether a sentence, a caption or a quotation gives another: the owners read them for it. Every case has it. */
   // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
   // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
+  // canon:23w6jr — A person named for what they did is named without their race, ethnicity, sex, age or the like, unless it is material to the case and the words a finding rests on state it
   | { readonly notice: "person_facts"; readonly facts: readonly string[]; readonly beside: readonly string[] }
   /** What the case would tell of a source, which is permanent once published, and why it may. */
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal
