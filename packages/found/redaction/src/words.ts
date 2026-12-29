@@ -201,15 +201,24 @@ class Needles {
     return false;
   }
 
+  private gathered(): Map<string, Needle[]> {
+    const out = new Map<string, Needle[]>();
+    for (const w of this.all.values()) {
+      const start = w.letters.slice(0, w.letters.length < LEAST ? LEAST_UNSPACED : LEAST);
+      const those = out.get(start);
+      if (those) those.push(w);
+      else out.set(start, [w]);
+    }
+    return out;
+  }
+
   /** Tells `ends` of each needle at every place where it stands in `text`, until it answers that this is enough. */
   private meet(text: Folded, ends: (needle: Needle) => boolean): boolean {
-    this.byStart ??= Map.groupBy(this.all.values(), ({ letters }) =>
-      letters.slice(0, letters.length < LEAST ? LEAST_UNSPACED : LEAST),
-    );
+    const byStart = (this.byStart ??= this.gathered());
     const { letters } = text;
     for (let i = 0; i < letters.length; i++)
       for (const size of [LEAST, LEAST_UNSPACED])
-        for (const w of (i + size <= letters.length && this.byStart.get(letters.slice(i, i + size))) || [])
+        for (const w of (i + size <= letters.length && byStart.get(letters.slice(i, i + size))) || [])
           if (letters.startsWith(w.letters, i) && isFree(text, w, i) && ends(w)) return true;
     return false;
   }
@@ -309,6 +318,11 @@ export class Passages {
   /** Whether a removed passage that may not stands in a text a reader is shown. */
   inShown(text: string): boolean {
     return this.timesOf([this.whole], text) > 0;
+  }
+
+  /** Whether one that may stands there. */
+  inAllowed(text: string): boolean {
+    return this.timesOf([this.allowed], text) > 0;
   }
 
   private get isEmpty(): boolean {

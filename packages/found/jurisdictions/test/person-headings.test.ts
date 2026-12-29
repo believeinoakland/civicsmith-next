@@ -23,6 +23,7 @@ const reader = (language?: string, language_words?: object) => {
 const HEADINGS = {
   // The race, the sex, the age or the like of whoever is listed.
   fact: [
+    "DOB Year",
     "Race/Eth.",
     "Male/Female",
     "M/F/X",
@@ -131,6 +132,13 @@ const HEADINGS = {
   ],
   // Who they are.
   who: [
+    "Name on File",
+    "State ID No.",
+    "Medi-Cal ID",
+    "Mother",
+    "Prior Owner",
+    "Team Member Name",
+    "Address Line 1",
     "HOH Name",
     "HOH",
     "Subject Number",
@@ -296,6 +304,8 @@ const HEADINGS = {
   ],
   // Whoever acts for an office, a firm, a place, a count, a thing told of a person that is neither.
   null: [
+    "Title/Name of Official",
+    "Zip Code",
     "Witness Officer",
     "Respondent Officer Name",
     "Officer(s) Involved",

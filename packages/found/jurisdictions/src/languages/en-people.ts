@@ -33,7 +33,7 @@ export const enPersonFacts: readonly Word[] = [
     "sex|sex(?:cd|code|desc|description)|gender|gender(?:cd|code|desc|description|identity)|genders|gndr|gend",
     "transgender|lgbt[a-z]*|sexual (?:orientation|identity)|pronouns?|pregnan(?:t|cy)",
     // Age, a year of birth too: it tells no more of a person than an age does.
-    "ages?|aged|age(?:cd|code|group|grp|range|band|bracket|yrs|years)|yob|birth ?(?:year|yr)|(?:years?|yr) (?:of birth|born)",
+    "ages?|aged|age(?:cd|code|group|grp|range|band|bracket|yrs|years)|yob|birth ?(?:year|yr)|dob ?(?:year|yr)|(?:years?|yr) (?:of birth|born)",
     // Belief, party, language, standing in law and in a family, body and service.
     "religions?|religious (?:affiliation|beliefs?|preference|denomination)|creed",
     "political (?:party|affiliation)|party (?:affiliation|registration|reg|preference)",
@@ -70,7 +70,7 @@ export const enPersonWords: readonly Word[] = [
   ...of(
     "own",
     R`dobs?|d\/o\/b|bdate|birth ?da(?:tes?|ys?)|birth dt|(?:dates?|dt|day) of birth`,
-    "ssn|ssan|itin|social security.*|soc sec|pfn|mrn|passports?|drivers? licen[cs]es?|dl|cdl|d\\/l|mug ?shots?",
+    "ssn|ssan|itin|sid|state id|medicaid|medicare|medi ?cal|social security.*|soc sec|pfn|mrn|passports?|drivers? licen[cs]es?|dl|cdl|d\\/l|mug ?shots?",
     // A number by which another paper names the person, or what stands in it of them.
     `emp(?:loyee)? badge(?: ?${NO})?`,
     `(?:cases?|complaints?|incidents?|reports?|citations?|tickets?|bookings?|arrests?|jail|dockets?|files?|applications?|appl?|claims?|accounts?|acct|permits?|licen[cs]es?|lic|records?|ref|references?|tracking|requests?|control|confirmation|registrations?|warrants?|cad|logs?|loans?|leases?|parcels?|certificates?|cert|passport|alien|medical record|identification|tax|taxpayer|plate) ?${NO}`,
@@ -86,7 +86,7 @@ export const enPersonWords: readonly Word[] = [
   ),
   ...of(
     "person",
-    "(?:(?:co|primary|secondary|main|lead|joint|registered|property|business|reporting|responsible|injured|alleged|accused|new|former|current|other|adult|minor|head of|charging|missing|surviving) ?)?(?:applicants?|appellants?|complainants?|complaintants?|claimants?|petitioners?|respondents?|plaintiffs?|defendants?|victims?|suspects?|arrestees?|offenders?|accused|subjects?|witness(?:es)?|drivers?|passengers?|pedestrians?|bicyclists?|motorists?|inmates?|detainees?|prisoners?|probationers?|parolees?|juveniles?|juvs?|minors?|child(?:ren)?|students?|pupils?|parents?|guardians?|spouses?|decedents?|deceased|patients?|clients?|customers?|callers?|citizens?|civilians?|residents?|tenants?|landlords?|lessees?|occupants?|owners?|homeowners?|borrowers?|voters?|donors?|members?|participants?|attendees?|registrants?|recipients?|beneficiar(?:y|ies)|payees?|grantees?|permittees?|licensees?|request[eo]rs?|employees?|workers?|hires?|candidates?|nominees?|volunteers?|interns?|households?|hshld|hoh|grievants?|interviewees?|persons?|people|individuals?|part(?:y|ies)|users?|speakers?|representatives?|attorneys?|agents?)",
+    "(?:(?:co|primary|secondary|main|lead|joint|registered|property|business|reporting|responsible|injured|alleged|accused|new|former|current|prior|previous|other|adult|minor|head of|charging|missing|surviving) ?)?(?:applicants?|appellants?|complainants?|complaintants?|claimants?|petitioners?|respondents?|plaintiffs?|defendants?|victims?|suspects?|arrestees?|offenders?|accused|subjects?|witness(?:es)?|drivers?|passengers?|pedestrians?|bicyclists?|motorists?|inmates?|detainees?|prisoners?|probationers?|parolees?|juveniles?|juvs?|minors?|child(?:ren)?|students?|pupils?|parents?|guardians?|spouses?|decedents?|deceased|patients?|clients?|customers?|callers?|citizens?|civilians?|residents?|tenants?|landlords?|lessees?|occupants?|owners?|homeowners?|borrowers?|voters?|donors?|members?|participants?|attendees?|registrants?|recipients?|beneficiar(?:y|ies)|payees?|grantees?|permittees?|licensees?|request[eo]rs?|employees?|workers?|hires?|candidates?|nominees?|volunteers?|interns?|mothers?|fathers?|husbands?|wife|wives|siblings?|relatives?|dependents?|taxpayers?|debtors?|buyers?|sellers?|grantors?|recruits?|cadets?|trainees?|households?|hshld|hoh|grievants?|interviewees?|persons?|people|individuals?|part(?:y|ies)|users?|speakers?|representatives?|attorneys?|agents?)",
     "persons? (?:stopped|involved|arrested|detained|served|of interest)",
     R`appl|applt|vic|susp|def|deft|pltf|pltff|compl|emp|empl|cust|rp|r\/p`,
   ),
@@ -107,8 +107,9 @@ export const enPersonWords: readonly Word[] = [
     `${THING} ?(?:names?|nm)|names? of (?:the |your )?${THING}|(?:user|file|host|re) ?names? (?:type|field)`,
     `(?:${PLACE}|block) (?:location )?(?:address(?:es)?|addr)|(?:address(?:es)?|addr) of (?:the )?${PLACE}`,
     // What is told of such a thing, and not the thing: "ID type", "address verified".
+    "dob ?(?:years?|yr)",
     "(?:drivers? )?(?:licen[cs]es?|dl|ids?|plates?) (?:states?|st|class)",
-    "(?:[^ ]+ ){1,3}(?:types?|status|categor(?:y|ies)|formats?|changed?|verified|provided|sources?|expir[a-z]+|on file)",
+    "(?:[^ ]+ ){1,3}(?:types?|status|categor(?:y|ies)|formats?|changed?|verified|provided|sources?|expir[a-z]+)",
     "(?:first|last) contact|[#%] .*",
   ),
 ];

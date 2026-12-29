@@ -609,7 +609,7 @@ export async function redactOffice(
       whole.take(TAKEN_WEIGHT);
       shownAt.push(p.place);
     }
-    if (isTold ? allow : passages.shownIn(p.text) > 0) {
+    if (isTold ? allow : passages.inAllowed(p.text)) {
       const text = fold(p.text);
       whole.take(3 * text.letters.length);
       shown.push(text);
