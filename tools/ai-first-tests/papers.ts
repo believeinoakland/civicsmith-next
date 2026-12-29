@@ -500,7 +500,11 @@ function slipsOf(item: Item, expects: readonly Expect[], expect: Expect): readon
         ];
       });
     case "labels":
-      return Object.keys(expect.labels).flatMap((id) => no(everything.includes(id) || textOf(id) !== "", `labels ${id}`));
+      return [
+        ...no(item.answer.includes("labels"), "labels things in an answer that has no labels"),
+        // An id stands there by itself, and not as a part of a word.
+        ...Object.keys(expect.labels).flatMap((id) => no(`${item.asked}\n${everything}`.split(/[^\p{L}\p{N}_.-]+/u).some((one) => one.replace(/^[.-]+|[.-]+$/g, "") === id) || textOf(id) !== "", `labels ${id}`)),
+      ];
     case "routes":
       return Object.entries(expect.among).flatMap(([route, id]) => [...no(contains(everything, route), `names ${route}`), ...no(textOf(id) !== "", `routes ${id}`)]);
     case "clocks":
