@@ -12,7 +12,7 @@ From which a port builds items [957](../../../../harvest/rulings/957.md), [961](
 |---|---|---|
 | `substrate/norm-binding` | unit 7 is built; [unit 8](../../contracts/held-to/norm-binding-unit-8.diff) goes on top of it | 49,007, 54,551, 61,518 |
 | `substrate/standards` | [diff](../../contracts/held-to/standards.diff) | 16,449, 17,013 |
-| `slice/use-counts`, new, pure | contract (on branch claude/sm-b13-use-counts until it lands) | 21,939 |
+| `slice/use-counts`, new, pure | [contract](../../../../../packages/slice/use-counts/contract.ts), built (item 1211) | 21,939 |
 | `slice/policy-use`, new | contract (on branch claude/sm-b13-like until its unit is built) | 23,832 |
 | `slice/case-facts` | [diff](../../contracts/held-to/case-facts.diff) | 95,461, 96,622 |
 | `slice/case-document` | [diff](../../contracts/held-to/case-document.diff) | 89,378, 92,054 |
@@ -73,7 +73,7 @@ For Arch; the other seven of the ten rules are on [the other page](like-cases.md
 |---|---|---|
 | **7. The two records** | `substrate/norm-binding` (`Reliance`, `Outside`, their ops, the lists, the feed), `edge/words` | **Built (1212).** What `ui/subjects` shows and asks waits for whoever has that package; until unit 8 `binds` goes by neither record, and its contract says so |
 | **8. What they do** | `substrate/norm-binding` (the rest of its diff), `substrate/standards`, `slice/norm-answers`, `slice/determinations`, `slice/case-checks`, `slice/success-records`, `substrate/analysis`, `edge/words`, `app/plane`: all at once, since each reads `BindingBasis` by name. Closes `n72a0thfv`. Before unit 6 | 7 |
-| **9a. The counting** | `slice/use-counts` | nothing |
+| **9a. The counting** | `slice/use-counts` | built (item 1211); what it asks of later units: [b13-use-counts.md](b13-use-counts.md) |
 | **9b. The count** | `slice/policy-use`, `slice/determinations` (one read), `ui/question`, `edge/words`, `app/plane` | 9a; units 2 and 3 of like cases for the acts' condition and the columns |
 | **10a. The form and its checker** | `slice/case-facts`, `slice/case-document`, `slice/case-judging`, `tool/case-checker`, with a line each in `slice/publication`, `slice/public-read`, `slice/review-copies` | 9a; 12b of the rebuild; before unit 6, which changes the same. `slice/publication` gives `editionsTellingOfPeople` |
 | **10b. How a case says it** | `slice/case-check-forms`, `slice/case-checks`, `slice/success-records` (`takenOn`), `ui/case`, `ui/published`, `edge/words`, `app/plane` | 8, 9b, 10a |
