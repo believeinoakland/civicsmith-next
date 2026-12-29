@@ -77,6 +77,14 @@ export const determinationsOnFindings: typeof C.determinationsOnFindings = (hand
     const [event, office] = [eventNow(state, kept.event), officeNow(state, kept.office)];
     if (isPending(state, id)) return [{ determination, event, office, standing: null, mark: null }];
     const standing = standingShown(wholeEyes(state, kept.project).showing(), kept);
-    return [{ determination, event, office, standing, mark: markOf(state, [kept]) }];
+    return [
+      {
+        ...{ determination, event, office, standing },
+        // It takes all that its norms rest on, so it is made only for who asks it: a round of a case asks which these are.
+        get mark() {
+          return markOf(state, [kept]);
+        },
+      },
+    ];
   });
 };

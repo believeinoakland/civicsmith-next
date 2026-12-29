@@ -127,12 +127,12 @@ function standsNow(state: State, project: Id<string>, of: Pick<MovedOf, "case" |
     if (its !== undefined) acts.add(actOf(its));
   }
   for (const one of all) {
-    const { determination, standing, mark } = one;
+    const { determination, standing } = one;
     if (standing === null) continue;
     if (!chosen.has(determination) && !acts.has(actOf(one))) continue;
     told.add(determination);
     // Of one that isn't live a case is given its id and no more, so what else it reads counts for nothing.
-    stands.push([determination, standing.is, standing.is === "live" ? mark : null]);
+    stands.push([determination, standing.is, standing.is === "live" ? one.mark : null]);
   }
   for (const one of of.case === null ? [] : waitingFor(state, project, of.case)) {
     const { carried } = one;

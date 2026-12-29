@@ -209,15 +209,19 @@ export const Cases = casesObject({
         const { shown } = await w.done("ann", homeDetails, of);
         const marked = [{ what: "home_address", place: { at: "extent", extent: paragraph(para) } }];
         await w.done("ann", checkHomeDetails, { ...of, shown, notPersonal: [], marked } as never);
-        await ready(w, draft);
         const doc = await compose();
         const [its] = doc.determinations[0]?.rules ?? [];
         const isCovered = doc.materials.some(({ travels }) => travels.as === "covered_copy");
-        const faults = (await check(w, draft)).faults.filter((fault) => fault.check !== "custody_incomplete");
-        return [its && "none" in its ? its.none : its?.worked.states.is, isCovered, faults];
+        return [its && "none" in its ? its.none : its?.worked.states.is, isCovered];
       };
-      assert.deepEqual(await covers(1), ["held_back", false, []]);
-      assert.deepEqual(await covers(3), ["not_followed", true, []]);
+      assert.deepEqual(await covers(1), ["held_back", false]);
+      assert.deepEqual(await covers(3), ["not_followed", true]);
+      const { faults } = await check(w, draft);
+      assert.deepEqual(
+        new Set(faults.map((fault) => fault.check)),
+        new Set(["custody_incomplete"]),
+        "of how it came alone",
+      );
       const before = await compose();
       assert.deepEqual(before.rulesLeftOut, first.rulesLeftOut);
 

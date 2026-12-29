@@ -1202,7 +1202,7 @@ export type DeterminationMark = Branded<string, "DeterminationMark">;
 /** Takes the handle, a project and questions, and returns the determinations made there that rest on a finding on one
  *  of them, whichever case published it, and whose place none took, with the act it is of, the event and the office as they
  *  read today, by which two of one act are known; and how each stands and its mark, both `null` for one on a held finding
- *  not yet known to be published, of which nothing else is asked, since that case may ask this in turn. It answers at once. Internal: it applies no sight. */
+ *  not yet known to be published, of which nothing else is asked, since that case may ask this in turn. The mark is made as it is read. It answers at once. Internal: it applies no sight. */
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 export const determinationsOnFindings: (
   determinations: Determinations,
