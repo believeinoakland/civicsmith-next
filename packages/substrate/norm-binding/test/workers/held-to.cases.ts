@@ -25,6 +25,7 @@ import {
   givesWay,
   norm,
   on,
+  PROJECT_A,
   page,
   stated,
   value,
@@ -231,5 +232,44 @@ export const Cases = casesObject({
       assert.deepEqual(removed(), [charter, minutes, "DOC-2026-0901"].sort());
       await outside(port);
       assert.deepEqual([told(w, policy, port), removed()], [["benchmark", "outside"], [minutes]]);
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "that a record of an office as outside all of a body went, or the adoption by which it bears on a norm, is told of that norm to nobody from whom the other is hidden":
+    async (s) => {
+      const { w, town, made, outside } = await city(s);
+      const board = await entity(w, "body", "Library Board");
+      const policy = await made("policy", "HSO 4/21");
+      const code = await made("standard", "MHS 100", { name: "The Harbour Code Council" });
+      const act = await made("ordinance", "Resolution 9");
+      const [charter, letter] = [captured(w), captured(w, { restrictedTo: [PROJECT_A] })];
+      const adopting = { norm: code.id, body: null, act: { norm: act.id }, cites: whole(letter) };
+      await wrote(w, recordAdoption, { ...adopting, from: { date: "2021-01-01" }, detail: null, reason });
+      await outside(board, {}, whole(charter));
+      assert.deepEqual(told(w, code, board), ["benchmark", "outside"]);
+      const removed = () =>
+        [w.ctx.ann, w.ctx.bo].map((ctx) =>
+          [policy, code].map(({ id }) =>
+            value(binds(w.bindings, ctx, { norm: id, body: board, date: DAY })).removed.map(({ document }) => document),
+          ),
+        );
+      await expunged(w, charter, { ground: "unlawful_to_hold" });
+      assert.deepEqual(removed(), [
+        [[charter], [charter]],
+        [[charter], []],
+      ]);
+      await outside(board);
+      await expunged(w, letter, { ground: "unlawful_to_hold" });
+      assert.deepEqual(
+        [told(w, code, board)[0], removed()],
+        [
+          "not_recorded",
+          [
+            [[], [letter]],
+            [[], []],
+          ],
+        ],
+      );
     },
 });

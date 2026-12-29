@@ -667,7 +667,9 @@ export type Binding =
  *  leads to it; or an adoption of either by a body it is part of, or may be; or what recorded the office, or a body it is part of, as outside; or, where the answer names a body above
  *  or a line, any line at the bodies gone through (`PartsReader`), was read in a letter a passage of which was removed
  *  since, or in a document that was, and the day. Of the first three it is told till a later one of that same norm for
- *  the body, which the call may see, stands; of an adoption above, till a later one above does; of an office as outside, till a later such record does. Since it is asked of
+ *  the body, which the call may see, stands; of an adoption above, till a later one above does; of an office as outside, till a later such record does. That one is outside all of
+ *  a body which didn't issue the norm bears on it by that body's adoption: that either went is told to nobody from whom the
+ *  other is hidden. Since it is asked of
  *  a body, what went as confidential is told only to whoever could see the document that was removed too. And that
  *  something which bore on whether the norm, one that leads to it or a law that imposes one of them was in force went so,
  *  as `InForceAnswer` of `substrate/norms` tells it: to whoever may see the letter, or could see the document, since it is
