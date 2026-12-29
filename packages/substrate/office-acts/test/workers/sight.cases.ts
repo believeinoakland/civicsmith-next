@@ -168,6 +168,8 @@ export const Cases = casesObject({
       "proposal_unknown",
     );
     assert.deepEqual([await open(w.ctx.ann), await decided(w.ctx.ann)], [[], [[aside, caller, null, caller]]]);
+    const forBo = (await read(w, of, w.ctx.bo)).reason;
+    assert.deepEqual(forBo.is === "stated" && forBo.statements.map(({ proposal }) => proposal), [null, null, null]);
     // One whose document is gone is in neither, and isn't taken up.
     const third = await propose();
     assert.ok(third.ok);
@@ -180,7 +182,5 @@ export const Cases = casesObject({
       await act(w, acceptOfficeActsProposal, { proposal: third.value.proposal, taken: { uptake: "as_proposed" } }),
       "proposal_unknown",
     );
-    const forBo = (await read(w, of, w.ctx.bo)).reason;
-    assert.deepEqual(forBo.is === "stated" && forBo.statements.map(({ proposal }) => proposal), [null, null]);
   },
 });
