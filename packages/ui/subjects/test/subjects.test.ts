@@ -3930,3 +3930,112 @@ test("an act that can't be shown reads the same whatever the cause, and an empty
   assert.ok(empty.includes("screen.power.no-acts") && empty.includes("screen.power.to-timeline"));
   assert.ok(!hidden.keys.includes("screen.power.no-acts"));
 });
+
+const TIME = {
+  key: "OCC-1",
+  trigger: { kind: "date", ref: "2026-03-01", when: day("2026-03-01"), label: null },
+  triggerRemoved: [],
+  matchRemoved: [],
+  due: { due: day("2026-03-01"), basisKind: "rule", lawSet: true, statedBy: "law", trace: {} },
+  state: "overdue",
+  reason: null,
+  met: null,
+  match: null,
+  evidence: [],
+  derivation: { sourceInForce: { heldAs: "practice" }, level: "meaning" },
+};
+const MATCHED = { event: "EVT-1", exception: null, payment: null, by: "ben", at: "2026-12-01T10:00:00Z", reason: "" };
+const REPORT = {
+  id: "DUT-1",
+  version: 1,
+  passagesRemoved: [],
+  fields: {
+    modality: "duty",
+    obligor: "ENT-2",
+    performance: { act: "File the report" },
+    source: { kind: "practice", statement: "Reports are filed.", cites: [] },
+    trigger: { kind: "date", date: day("2026-03-01") },
+    due: { basis: "rule", statedBy: "law", norm: null, date: null, cites: FROM },
+    matter: { proceeding: "ENT-5" },
+    reported: [],
+  },
+  adoption: { clause: "paragraph 4" },
+  withdrawn: null,
+};
+const NO_TIMES = { occurrences: [], undated: [], outside: [], notOwed: [], unread: [], removed: [] };
+/** The page of one time that a duty falls due, or, with none, of one that isn't there. */
+const oneTime = (duty: object, time: object | null, memory: object = {}, readings: object = {}) =>
+  drawn(dueDate, {
+    subject: "DUT-1",
+    within: "OCC-1",
+    memory,
+    readings: {
+      ...FACTS,
+      duty: named(duty),
+      beside: yes({ given: duty, more: { ahead: yes({ ahead: NO_TIMES }) } }),
+      occurrences: yes({ ...NO_TIMES, occurrences: time === null ? [] : [time] }),
+      ...readings,
+    },
+  });
+type Sent = Record<string, unknown>;
+/** The program as an act asks it first: the duty, and what met its one time. */
+const asIs =
+  (duty: object, match: object | null) =>
+  async ({ name }: { readonly name: string }) =>
+    name === OPS.readObligation.name ? duty : { ...NO_TIMES, occurrences: [{ ...TIME, match }] };
+
+// canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
+test("a member says which event met a duty, of those up to today, and nothing is sent once another's word stands there", async () => {
+  const { view, remembered, keys } = oneTime(REPORT, TIME);
+  assert.ok(keys.includes("screen.subject.overdue-asks"));
+  pressed(view, "open-met")({});
+  const { meeting } = remembered[0] as { meeting: object };
+  assert.deepEqual(meeting, { of: "OCC-1", whose: "", from: "2025-03-01" });
+  const memory = { meeting: { ...meeting, whose: "ENT-2" } };
+  const address = { subject: "DUT-1", within: "OCC-1", secret: null };
+  assert.ok("happened" in dueDate.asks(address, { ...dueDate.memory, ...memory }, null, null, () => NOW));
+  // An empty list says what it leaves out.
+  const none = oneTime(REPORT, TIME, memory, { happened: named(page()) }).keys;
+  assert.ok(none.includes("screen.due-date.met-none") && none.includes("screen.due-date.met-undated"));
+  const form = oneTime(REPORT, TIME, memory, { happened: named(page(EVENT)) });
+  const act = form.act(OPS.matchOccurrence);
+  assert.deepEqual(act?.args(typing()), { missing: "screen.due-date.met-needed" });
+  const anyField = { ...typing(), chosen: () => "EVT-1" };
+  const args = act?.args(anyField) as Sent;
+  assert.deepEqual(args, {
+    ...{ obligation: "DUT-1", occurrence: "OCC-1", event: "EVT-1", exception: null, payment: null },
+    reason: "Because the minutes say so.",
+  });
+  const changed = { missing: "screen.due-date.met-changed" };
+  assert.deepEqual(await act?.first?.(args, anyField, asIs(REPORT, null)), args);
+  assert.deepEqual(await act?.first?.(args, anyField, asIs(REPORT, MATCHED)), changed);
+  assert.deepEqual(await act?.first?.(args, anyField, asIs({ ...REPORT, version: 2 }, null)), changed);
+  assert.equal((form.remembered.at(-1) as Sent).again, 1);
+  // One that was met says by which event, by whose word and why.
+  const met = oneTime(REPORT, {
+    ...TIME,
+    state: "met",
+    met: day("2026-02-20"),
+    match: { ...MATCHED, reason: "Stamped." },
+  });
+  assert.ok(met.keys.includes("screen.due-date.met-says") && met.text.includes("Stamped."));
+  assert.ok(met.keys.includes("screen.due-date.met-say-other"));
+});
+
+// canon:43wr4h — How this date was worked out
+test("a duty is withdrawn with a reason, and then says who did and why, and asks nothing more", async () => {
+  const act = oneTime(REPORT, TIME).act(OPS.withdrawObligation);
+  const args = act?.args(typing()) as Sent;
+  assert.deepEqual(args, { obligation: "DUT-1", reason: "Because the minutes say so." });
+  const withdrawn = { by: "ben", at: "2026-12-01T10:00:00Z", reason: "Held twice." };
+  const gone = { ...REPORT, withdrawn };
+  assert.deepEqual(await act?.first?.(args, typing(), asIs(REPORT, null)), args);
+  assert.deepEqual(await act?.first?.(args, typing(), asIs(gone, null)), { missing: "screen.due-date.met-changed" });
+  const { keys, text, acts } = oneTime(gone, TIME);
+  assert.ok(keys.includes("screen.due-date.withdrawn") && text.includes("Held twice."));
+  for (const op of [OPS.withdrawObligation, OPS.matchOccurrence]) assert.ok(!acts.includes(op.name));
+  assert.ok(!keys.includes("screen.subject.overdue-asks") && !keys.includes("screen.due-date.met-say"));
+  // Withdrawn before its day it has no time, and that isn't said to have been corrected.
+  assert.ok(!oneTime(gone, null).keys.includes("screen.due-date.no-occurrence"));
+  assert.ok(oneTime(REPORT, null).keys.includes("screen.due-date.no-occurrence"));
+});

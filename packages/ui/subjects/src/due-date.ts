@@ -550,7 +550,8 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
             ? outsideOn(left)
             : none.length > 0
               ? notOwedTold(none)
-              : untold === null
+              : // One withdrawn before its day has none, and the page says above that it was.
+                untold === null && !isWithdrawn
                 ? note("screen.due-date.no-occurrence")
                 : null,
         cut,
@@ -585,7 +586,7 @@ function ofDuty(view: DueView, id: string, key: string | null): ViewPart {
       together(
         removedSaid([...removed, ...all.flatMap(wentOf), ...wentOutside(outside), ...cited], view.liking.language),
         others.length === 0
-          ? untold === null && apart.length + outside.length === 0
+          ? untold === null && !isWithdrawn && apart.length + outside.length === 0
             ? note("screen.due-date.falls-none")
             : null
           : layout("sheet", ...others.map(rowOf)),

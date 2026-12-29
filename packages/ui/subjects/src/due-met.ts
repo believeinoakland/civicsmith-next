@@ -117,7 +117,10 @@ const DAY = 86_400_000;
 // canon:m9j4zm — An occurrence is matched to the events that discharge or miss it
 export function firstDay({ trigger, due }: Pick<Occurrence, "trigger" | "due">, last: string): string | null {
   const dues = !("due" in due) ? [] : "candidates" in due.due ? due.due.candidates : [due.due];
-  const [by = null] = dues.map((one) => (typeof one === "string" ? one : one.value).slice(0, 10)).toSorted();
+  const [by = null] = dues
+    .map((one) => daysOf(typeof one === "string" ? one : one.value)?.[0] ?? "")
+    .filter((one) => one !== "")
+    .toSorted();
   const begun = trigger.kind === "event" && trigger.when !== null ? (daysOf(trigger.when.value)?.[0] ?? "") : "";
   const until = by === null || by > last ? last : by;
   if (begun !== "" && (by === null || begun <= by)) return begun < last ? begun : last;
@@ -179,7 +182,7 @@ export function sayingWhatMet(
           note("screen.due-date.met-says-nothing-else"),
           note("screen.due-date.met-no-way-back"),
           others.length === 0
-            ? null
+            ? layout("note", together(said("screen.due-date.met-theirs"), gapless, labelSaid(names, obligor)))
             : menuAtOnce(
                 `met-whose-${one.key}-${memory.metMade}`,
                 "screen.due-date.met-whose",
@@ -234,7 +237,7 @@ function listing(
       : layout("note", together(said("screen.due-date.met-since"), gapless, dateShown(from)));
   return state(happened ?? { is: "waiting" }, (events) =>
     events.given.items.length === 0 && turned.length === 0
-      ? together(note("screen.due-date.met-none"), since)
+      ? together(note("screen.due-date.met-none"), since, note("screen.due-date.met-undated"))
       : together(
           since,
           chooseHappened({
@@ -286,6 +289,7 @@ export const withdrawing = (view: MeetingView, duty: Obligation, isOneTime: bool
     ? null
     : together(
         isOneTime ? note("screen.due-date.withdraw-whole") : null,
+        note("screen.due-date.withdraw-says"),
         layout(
           "acts",
           act(OPS.withdrawObligation, {

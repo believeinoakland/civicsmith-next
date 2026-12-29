@@ -8909,7 +8909,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.due-date.limits-say": { en: "It covers only acts whose amount lies within these limits." },
   "screen.due-date.limits-state": { en: "State limits for an amount" },
   "screen.due-date.looked-in": { en: "Where what met it was looked for" },
-  "screen.due-date.met-all": { en: "Every event of theirs up to today that has a day is listed." },
+  "screen.due-date.met-all": { en: "Every event with a day that you can see is listed, up to today." },
   "screen.due-date.met-by": { en: "What met it" },
   "screen.due-date.met-by-calculation": { en: "A calculation of when it was done" },
   "screen.due-date.met-by-exception": { en: "An exception that the duty itself states" },
@@ -8936,9 +8936,13 @@ const INSIDE_SCREEN_WORDS = {
     en: "You say only which event it was. Whether that was in time is worked out from its day.",
   },
   "screen.due-date.met-since": { en: "Events are listed up to today, from" },
+  "screen.due-date.met-theirs": { en: "The events listed are on the timeline of" },
+  "screen.due-date.met-undated": {
+    en: "An event without a day isn't listed. Give it its day on the timeline first.",
+  },
   "screen.due-date.met-which": { en: "Which event met it" },
   "screen.due-date.met-which-help": {
-    en: "Only events with a day that you can see are listed. Give one without a day its day on the timeline first.",
+    en: "Only events that you can see and that have a day are listed. Give one without a day its day on the timeline first.",
   },
   "screen.due-date.met-whose": { en: "Whose timeline is it on?" },
   "screen.due-date.moved": { en: "The last day was a closed one, so it moved:" },
@@ -9033,6 +9037,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.due-date.why": { en: "Why it has to come before" },
   "screen.due-date.why-needed": { en: "Say why it has to come before the event." },
   "screen.due-date.withdraw": { en: "Withdraw this duty" },
+  "screen.due-date.withdraw-says": {
+    en: "A withdrawn duty asks for nothing more. It can't be brought back, only entered again. A question that rests on it is marked to be looked at again.",
+  },
   "screen.due-date.withdraw-whole": { en: "This withdraws the duty itself, and not this one time alone." },
   "screen.due-date.withdrawn": { en: "This duty was withdrawn. What it had set off by then stays here as it stands." },
   "screen.due-date.work-out": { en: "Work out a due date" },
