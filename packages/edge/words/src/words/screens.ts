@@ -10012,8 +10012,12 @@ const INSIDE_SCREEN_WORDS = {
     en: "Say whether this entry corrects the earlier one, or is a later edition or a newer copy.",
   },
   "screen.standard.whom": { en: "Whom it binds, and until when" },
-  "screen.standard.whom-none": { en: "Nothing recorded here says whom it binds." },
-  "screen.standard.whom-none-else": { en: "Nothing recorded here says that it binds anybody else." },
+  "screen.standard.whom-none": {
+    en: "Nobody is recorded here as having adopted it, and no law as imposing it or taking it in.",
+  },
+  "screen.standard.whom-none-else": {
+    en: "Nobody else is recorded here as having adopted it, and no law as imposing it or taking it in.",
+  },
   "screen.standard.whom-says": {
     en: "An office has to follow a rule only while it is in force and binds that office. Record here what the documents show.",
   },
