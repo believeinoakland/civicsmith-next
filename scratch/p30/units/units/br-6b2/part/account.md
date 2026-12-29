@@ -20,3 +20,4 @@ Found right: `one_way`, the digests, the exceptions of the eight drafts (each as
 **Read by nobody but their writer:** 6a9932fd3, 0dc646725, 785525b7f, 7f211ff11.
 # What ran
 Files of tests, alone: case-document 4 files, case-judging 2, case-checker 3, ui/matter, ui/subjects, ui/published, edge/words, rule-questions' drafts, breach-effects' cures: pass.
+`pnpm check` at 7f211ff11, one package at a time, all pass: slice/determinations, slice/norm-answers, slice/breach-effects, slice/case-document, slice/case-judging, tool/case-checker, found/rule-questions, edge/words, ui/matter, ui/subjects, ui/published. `tsc -b` of the whole repository: no error. Key lists hold; the titles this unit cites are the canon's. `canon merged --dry-run` raises four notices: slice/success-records, slice/escalation (two), slice/action-keeping.

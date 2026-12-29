@@ -3,7 +3,7 @@ C3 is done on claude/br-6b2, worktree /home/user/br-6b2, pushed. HEAD and what w
 **Read by nobody but its writer:** every commit from the merge 36c424f67 on. First `src/settling.ts` (`Judgement`: `#leavesOut`, `#holdsSold`, `givenAlone`), then compose.ts, copied.ts.
 
 ## For D, or E as it merges D
-1. **`restsOn(project, named, rules)` has a third argument** (`readonly RuleOf[] | null`, `null` for all; account.md, 3): of a determination give the papers, the norms and the days of these rules alone, beside the act's, the cause's and the findings'. D's `determinationRests` takes none yet: it compiles, but a copy then falls for a paper of a rule left out. A test: one rule chosen, the other resting on a paper limited to another project; the copy stands.
+1. **`restsOn(project, named, rules)` has a third argument** (`readonly RuleOf[] | null`, `null` for all; account.md, 3): of a determination give the papers, the norms and the days of these rules alone, beside the act's, the cause's and the findings'. D's `determinationRests` takes none yet: its code compiles, its tests (test/workers/for-cases.cases.ts, six calls) must give `null` or rules, but a copy then falls for a paper of a rule left out. A test: one rule chosen, the other resting on a paper limited to another project; the copy stands.
 2. `settles` and `read` ask `mayGo(document, of)` of a rule left out by **its own** `RuleOf`: by that alone it is known for one, and its sold texts are judged. Words of it are asked by `asCarried` and `ruleWords` as for any.
 3. `couldBring` is asked for one rule left out too (`rules: [it]`), and must answer as though it were chosen.
 4. `against` with `named: true` must have each rule of `leftOut.named`: `Pins.named` comes of it.
@@ -35,3 +35,5 @@ What stands behind a judged paper (the letter it came in) moves: `untold`; the e
 - `ReachAsked.rules.allBut` of slice/case-evidence has no user but its own tests.
 - A draft begun before this has no row for the part `rules`: nothing built, nothing being installed.
 - `pnpm install` in this container drops platform entries from pnpm-lock.yaml: write a new workspace link by hand and install `--frozen-lockfile`.
+
+**HEAD:** claude/br-6b2 at 308baf869, pushed, tree clean. **Tested** through `pnpm check` at 7bc60f328: slice/case-checks, slice/case-preparation and slice/case-judging whole; slice/case-signing's three suites passed (the check ends red by slice/success-records' types alone). The commit after is titles alone. slice/success-records no longer compiles besides at its tests' `restsOn` and `movedAfter`.
