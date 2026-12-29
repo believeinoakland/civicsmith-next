@@ -38,7 +38,7 @@
 //
 // | A cure is | Shown by | Stands while | Told as |
 // |---|---|---|---|
-// | `followed`: a later act of the same office that follows the norm | its determination, which reads `followed` for that norm, on the part that was broken or on all of it | the newest of its line is live and does, it is another act still, and the dates don't put it before this one | the norm was followed later |
+// | `followed`: a later act of the same office that follows the norm | its determination, which reads `followed` for that norm, on every part that the breach reads or ever read as broken on, or on all of it | the newest of its line is live and does, it is another act still, and the dates don't put it before this one | the norm was followed later |
 // | `undone`: the act itself canceled, withdrawn or reversed | a passage of the office's own document in the record, dated after the act | that passage can be read, and the record tells both still | the act was undone, and never that the norm was followed |
 //
 // Each is linked by a member, and stands only while the breach does. That the office merely stops, or promises to, is no
@@ -458,8 +458,8 @@ export const consequencesOf: Op<
 // canon:c3fsvd — Cure
 export type CureAsked = { readonly by: string } | { readonly undone: PieceAsked };
 /** What is given cures no such breach, and the refusal tells why (`reason`). Of a determination: it doesn't read `followed`
- *  for that norm on the part that was broken (`coversPart` of `found/rule-questions`), or how it reads is withheld from the call (`not_compliant`); it is of another office's act
- *  (`another_office`); or its act did not come after the breach (`not_after`), or can't be told to have, its date or the
+ *  for that norm on every part that was broken (`coversPart` of `found/rule-questions`), or how it reads is withheld from
+ *  the call (`not_compliant`); it is of another office's act (`another_office`); or its act did not come after the breach (`not_after`), or can't be told to have, its date or the
  *  breach's being uncertain (`order_untold`): a member who knows the order states it between the two events first. Of a
  *  document: its passage can't be read as the document stands now (`passage_unread`); it isn't the office's own, or the
  *  record doesn't tell that it is (`not_the_office`); or it is dated before the act (`not_after`), or can't be told to be

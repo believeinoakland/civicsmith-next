@@ -87,11 +87,11 @@ export const Cases = casesObject({
     // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
     // One that followed another part of the rule cures nothing, nor one on a part where the breach was of the whole.
     const [vote, copy] = ["vote", "copy"].map((key) => ({ key, speaksOf: `the ${key}`, notLookedAt: ["the rest"] }));
-    const isCure = (later: typeof vote | null, broke: typeof vote | null) =>
-      curesPart({ reads: "followed", part: later ?? null }, { part: broke ?? null });
+    const isCure = (later: typeof vote | null, ...broken: (typeof vote | null)[]) =>
+      curesPart({ reads: "followed", part: later ?? null }, { broken: broken.map((one) => one ?? null) });
     assert.deepEqual(
-      [isCure(vote, vote), isCure(null, vote), isCure(copy, vote), isCure(vote, null)],
-      [true, true, false, false],
+      [isCure(vote, vote), isCure(null, vote, copy), isCure(copy, vote), isCure(vote, null), isCure(vote, copy, vote)],
+      [true, true, false, false, false],
     );
     // Nor is there no breach where it reads as followed on another part than one it read as broken on.
     const clears = (reads: "followed" | "asked_nothing", part: typeof vote | null, ...broken: (typeof vote | null)[]) =>

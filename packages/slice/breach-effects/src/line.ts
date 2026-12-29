@@ -74,12 +74,12 @@ export function breachPart(state: State, determination: string, norm: NormNamed)
   const under = readUnderIn(lineOf(state, determination), norm);
   return under === null ? null : (normIn(under, norm)?.part ?? null);
 }
-/** Whether a norm of a later act, as it reads now, was followed on the part that was broken, or on all of it. */
+/** Whether a norm of a later act, as it reads now, was followed on every part that was broken, or on all of it. */
 // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 export const curesPart = (
   later: Pick<NormInLine, "reads" | "part"> | undefined,
-  broken: Pick<NormInLine, "part">,
-): boolean => later?.reads === "followed" && coversPart(later.part, broken.part);
+  { broken }: Pick<NormInLine, "broken">,
+): boolean => later?.reads === "followed" && broken.every((one) => coversPart(later.part, one));
 /** Whether a norm that reads so was broken. */
 export const isBreach = (reads: Reads): boolean => reads === "not_followed";
 /** Whether a norm that was broken is shown now not to have been: it reads so on every part that it once read as broken on,
