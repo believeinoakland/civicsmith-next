@@ -30,7 +30,7 @@ import {
 import { SIGNING_WORDS, signWith } from "@civicsmith/ui-signing";
 import { checkingAgain, onDocket } from "./case-mending.ts";
 import { faultRow, wantRow } from "./case-needs.ts";
-import { type Draft, findingHere, isOpenTo, questionByKey } from "./case-seen.ts";
+import { type Draft, type Evidence, findingHere, isOpenTo, questionByKey } from "./case-seen.ts";
 import { choosingKey, ending, keyGiven, keyMissing, waysToSign, wayTaken } from "./ceremony-key.ts";
 import {
   type CeremonyView,
@@ -42,6 +42,7 @@ import {
   type ToSign,
   toSignIn,
   which,
+  wholeIn,
 } from "./ceremony-seen.ts";
 import { OPS, type Taken } from "./ops.ts";
 import {
@@ -50,6 +51,7 @@ import {
   contributes,
   courtOver,
   docketOf,
+  factsIn,
   formDone,
   formOf,
   isIn,
@@ -203,16 +205,20 @@ function signedTexts(view: CeremonyView, ready: Ready): View {
 // ---- signing ----
 
 /** What keeps the case from being signed now, found as it was asked what the key would sign. */
-const refusedNow = (view: CeremonyView, draft: Draft, toSign: Extract<ToSign, { readonly ready: false }>): View =>
-  layout(
+function refusedNow(view: CeremonyView, draft: Draft, toSign: Extract<ToSign, { readonly ready: false }>): View {
+  // The places of these faults are of the prepared text, and the draft may have changed since.
+  const text = wholeIn(view)?.text ?? null;
+  const facts = text === null ? null : (factsIn(text) as unknown as Evidence);
+  return layout(
     "stack",
     note("screen.publish.sign-not-now"),
     layout(
       "sheet",
       ...toSign.wants.map((one, at) => wantRow(view, draft, one, at, null)),
-      ...toSign.faults.map((one, at) => faultRow(view, one, at, onDocket(draft, one))),
+      ...toSign.faults.map((one, at) => faultRow(view, one, at, onDocket(draft, one), facts)),
     ),
   );
+}
 
 /** The one act: every text whole, the key held against those that are accepted, the last warning, and then the member's
  *  own press, by which their key signs exactly those texts. */

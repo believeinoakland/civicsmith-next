@@ -30,6 +30,7 @@ import { needs, toBias } from "./case-needs.ts";
 import { people } from "./case-people.ts";
 import { personFacts } from "./case-person-facts.ts";
 import { searched, timeline } from "./case-record.ts";
+import { rules } from "./case-rules.ts";
 import {
   asks,
   type CaseView,
@@ -211,6 +212,7 @@ function oneDraft(view: CaseView, draft: Draft): View {
     stands.as === "published" ? null : needs(view, draft),
     statement(view, draft, "scope", { help: "screen.case.scope-help" }),
     findings(view, draft),
+    rules(view, draft),
     statement(view, draft, "says", { help: "screen.case.says-help" }),
     statement(view, draft, "why_this_subject", { help: "screen.case.why-subject-help" }),
     leftOut(view, draft),

@@ -54,6 +54,7 @@ import {
 } from "./parts.ts";
 import { removingFrom } from "./review-removing.ts";
 import { isOpen, type ReviewCopy, type ReviewView, which } from "./review-seen.ts";
+import { actsStated } from "./rules-stated.ts";
 
 type Read = Answer<"readReviewCopy">;
 type Draft = Answer<"readDraft">;
@@ -354,6 +355,7 @@ export function whole(view: ReviewView, { copy }: Read): View {
                 ),
               ),
         ),
+        actsIn(facts),
         part("account", words.account),
         part("acknowledgment", words.statements.acknowledgment),
         copy.edition === "first" ? null : part("what_changed", words.statements.what_changed),
@@ -370,6 +372,13 @@ export function whole(view: ReviewView, { copy }: Read): View {
     ),
     { means: "screen.review-copy.whole-means" },
   );
+}
+/** The acts that the draft sets beside rules, and what was left out of them; that they aren't drawn, where they aren't,
+ *  which is never told as none. */
+function actsIn(facts: Evidence | null): View | null {
+  const isDrawn = facts !== null && facts.determinations != null;
+  const all = isDrawn ? actsStated(facts) : small(said("screen.published.rule-not-drawn"));
+  return all === null ? null : subsection("screen.published.acts", all);
 }
 const shortOn = ({ missing: { missing: all } }: ReviewCopy, key: string) =>
   all.flatMap((one) =>
