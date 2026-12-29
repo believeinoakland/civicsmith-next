@@ -27,3 +27,5 @@
 - H2 READ: 8581dd187 mine to check+merge; 1b41t1(b) given to builder
 - plans: builder done (7f7c6800a227121853d8e90cedc773dd9d9bda7c), h2+main merged; reader of the builder's part STARTED; h1 still reading
 - 1203 MERGED, Arch told. plans PR opened early for ci (NOT to land before h1 and ended readers)
+- H1 READ: 4 mends (60b4fb15e a65d28c4c 2e0432cd6 3754ad719) read by me, sound; MERGE claude/sm-b11-plans-h1 into plans after the 'ended' reader ends; fix pr.md per h1.md 6; after landing raise flaw on slice/plans per h1.md 5 (checkpoint copy)
+- 1211 = item 1177. np97jx0rb (member's route) is Port #31's (claude/br-route); plan-replies rests on it, told them
