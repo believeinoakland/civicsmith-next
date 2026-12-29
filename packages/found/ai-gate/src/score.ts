@@ -758,7 +758,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       const [before = ""] = wanted.split(UNREADABLE);
       return one(
         given.includes(wanted) &&
-          (before === wanted || before === "" || given.every((other) => other === wanted || !other.startsWith(before))),
+          (before === wanted || given.every((other) => other === wanted || !other.startsWith(before))),
       );
     }
     case "names": {
