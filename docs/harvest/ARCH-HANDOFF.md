@@ -56,7 +56,7 @@ As of 29 December 2026, 14:45 UTC, for **Arch #30**, from Arch #29 (`session_012
 
 **The building:** Port #31 (`session_012hdw2SoZ11CrgAyFpLQynM`) has the main chain, Port B #11 (`session_012hdw2Ry4TxseUR1TP3dhuf`) the repairs and plans; both are at work and know that you come. 9b-3 is on `main` (1191, item [1163](rulings/1163.md)), and its fold is made. Port B has `slice/plans` first, then the links of item [1159](rulings/1159.md) and part 1 of item [1161](rulings/1161.md). They share `substrate/obligations`: `claude/br-law-ended` lands first.
 
-The work goes on through the whole plan, in its order (item [1160](rulings/1160.md), readings 2 and 3); Port #31 puts the proposed determination (items 1125, 1127, 1158) and AI readings of poor pages and tables (1120, 1122) after the installer. **Two holds on publishing a first case:** part 3a of notices unit 10, and the unit by which a case says which act it means (item [1157](rulings/1157.md)). To be mended before it too: a case says that a duty's law has ended where that points against a claim (item [1089](rulings/1089.md) governs 1162 (2); Port #31 raises the notice). About 500 notices are open. **Next free item: 1168** (1151 was given out and not used).
+The work goes on through the whole plan, in its order (item [1160](rulings/1160.md), readings 2 and 3); Port #31 puts the proposed determination (items 1125, 1127, 1158) and AI readings of poor pages and tables (1120, 1122) after the installer. **Two holds on publishing a first case:** part 3a of notices unit 10, and the unit by which a case says which act it means (item [1157](rulings/1157.md)). To be mended before it too: a case says that a duty's law has ended where that points against a claim (item [1089](rulings/1089.md) governs 1162 (2); Port #31 raises the notice). About 500 notices are open. **Next free item: 1174** (1172 is kept for pull request 1204 and 1173 for 1203; 1151 was given out and not used).
 
 ## To do first
 
@@ -78,7 +78,7 @@ Details, branches and notices stand in the two handoffs; only the order is here.
 
 (b) and (c) are the main chain's. (f) follows once the open notices are worked off, with no further word from Bob (item [1160](rulings/1160.md), reading 2); he is told before the trial installation. The trial installation (item [454](rulings/454.md)) now puts up nine helpers and four images, more than its item says.
 
-**Nobody's yet:** `nw7g5vgd9` (what waits for the owner of an AI account is in no queue; a design is written), `n7jbxzpjs` (a timestamp held over an archive isn't shown for a file cut from it), `ng2cn4z21`, and what [`br-10e.md`](../engineering/slices/port/owed/br-10e.md) owes.
+**Nobody's yet:** `n7jbxzpjs` (a timestamp held over an archive isn't shown for a file cut from it), `ng2cn4z21`, and what [`br-10e.md`](../engineering/slices/port/owed/br-10e.md) owes.
 
 ## How the sessions are run
 

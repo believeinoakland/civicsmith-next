@@ -254,7 +254,7 @@ import {
   suggestionsReader,
 } from "@civicsmith/slice-ai-accounts";
 import { AI_CATALOG_PACKAGE, keepAwayReader, startAiCatalog } from "@civicsmith/slice-ai-catalog";
-import { AI_USE_PACKAGE, accountsForWork, startAiUse } from "@civicsmith/slice-ai-use";
+import { AI_USE_ITEMS, AI_USE_PACKAGE, accountsForWork, startAiUse } from "@civicsmith/slice-ai-use";
 import { guideRules } from "@civicsmith/slice-answer-check";
 import {
   ASPIRATIONS_PACKAGE,
@@ -607,6 +607,7 @@ import {
 } from "@civicsmith/slice-understanding";
 import {
   marksReader,
+  registerGovernmentReader,
   registerMarkable,
   registerStandingQuestions,
   registerSubjectsReader,
@@ -820,6 +821,7 @@ import { actionsWorked, datesReaders, datesWorked } from "./dates.ts";
 import { DRAFTED as WIZARD_DRAFTED } from "./drafted.ts";
 import { escalationReaders } from "./escalating.ts";
 import { filingsReaders, passagesRemoved } from "./filings.ts";
+import { governmentReader } from "./governments.ts";
 import { casesOf, holdFeeds } from "./holds.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
@@ -1060,6 +1062,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       accounts: aiAccounts,
       projects: owners,
       send,
+      items: itemsOf(AI_USE_PACKAGE, AI_USE_ITEMS),
+      questionWords: async (ctx, question) => {
+        const found = await named(ctx, question);
+        return found?.kind === "question" ? found.title : null;
+      },
     }),
   );
   kept(registerKeepAway(projects, keepAwayReader(aiCatalog)));
@@ -2897,6 +2904,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     kept(registerTeamText(finding, text));
   kept(registerMarks(finding, marksReader(watches)));
   kept(registerSubjectsReader(watches, (ctx, documents) => subjectsIn(finding, ctx, documents)));
+  const governed = { ops: ownOps, entities, organisations, view: () => jurisdiction().view };
+  kept(registerGovernmentReader(watches, governmentReader(governed)));
 
   // ---- a copy taken, and a copy put back ----
 
