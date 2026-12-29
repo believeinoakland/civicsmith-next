@@ -14,6 +14,7 @@ import * as sources from "@civicsmith/intake-sources";
 import * as text from "@civicsmith/intake-text";
 import * as withholding from "@civicsmith/intake-withholding";
 import * as authority from "@civicsmith/kernel-authority";
+import * as members from "@civicsmith/kernel-members";
 import * as provenance from "@civicsmith/kernel-provenance";
 import * as aiCatalog from "@civicsmith/slice-ai-catalog";
 import * as aiUse from "@civicsmith/slice-ai-use";
@@ -148,6 +149,7 @@ test("each op is asked for by its own name", () => {
   const ops = {
     // It has a function by the name of an op of capture's, which has to stand over it.
     ...provenance,
+    ...members,
     ...authority,
     ...acquisition,
     ...capture,
@@ -751,6 +753,71 @@ test("a project is called by its name where the member sees it, and nothing lead
   assert.equal(shown(seen).split('"PROJ-1"').length, 3);
   assert.ok(shown(seen).includes('"Harbor lease"'));
   assert.ok(!shown(refused("project_absent")).includes('"PROJ-1"'));
+});
+
+const CONFIDED = {
+  document: "INFO-1",
+  limitedTo: ["PROJ-1", "PROJ-2"],
+  receivedBy: "ana",
+  at: AT,
+  holder: "ana",
+  mayOpen: true,
+  tells: [],
+};
+const confided = (over: object, memory: object = {}, readings: Readonly<Record<string, Reading<never>>> = {}) => {
+  const said: object[] = [];
+  const shown = drawn(document, {
+    readings: {
+      document: holding({ limitedTo: ["PROJ-1"] }, yes(page())),
+      confided: yes({ given: HELD, each: [yes(page({ ...CONFIDED, ...over }))] }),
+      ...readings,
+    },
+    memory,
+    remember: (what) => void said.push(what),
+  });
+  return { ...shown, said, about: shown.keys.filter((key) => key.startsWith("screen.document.share-")) };
+};
+
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+test("whoever holds limited material may share it, hand it on or open it, and what it has already isn't offered again", () => {
+  const holds = confided({});
+  assert.ok(holds.acts.includes("open_to_team"));
+  for (const key of ["with-more", "hand", "yours"])
+    assert.ok(holds.about.includes(`screen.document.share-${key}`), key);
+  assert.ok(confided({}, { confiding: "hand" }).acts.includes("hand_over_material"));
+
+  const own = [
+    { project: "PROJ-1", name: "The lease", position: "owner" },
+    { project: "PROJ-3", name: "Dredging", position: "joined" },
+    { project: "PROJ-4", name: "Only invited", position: "invited" },
+  ];
+  const listed = (after: string, more: boolean) => ({
+    entries: [{ project: after, name: `Listed ${after}`, request: null }],
+    ...{ limit: 50, more, after },
+  });
+  const readings = {
+    ownProjects: yes(own),
+    listed: yes({ given: listed("PROJ-2", true), each: [yes(listed("PROJ-5", false))] }),
+  };
+  const shares = confided({}, { confiding: "share", listedOn: ["PROJ-2"] }, readings);
+  assert.ok(shares.acts.includes("share_with_projects") && !shares.acts.includes("open_to_team"));
+  const offers = (name: string) => shares.text.includes(`"${name}"`);
+  const names = ["Dredging", "Listed PROJ-5", "The lease", "Listed PROJ-2", "Only invited"];
+  assert.deepEqual(names.map(offers), [true, true, false, false, false]);
+  for (const key of ["ai", "along"]) assert.ok(shares.about.includes(`screen.document.share-${key}`), key);
+  assert.ok(!shares.about.includes("screen.document.share-more"), "there is no page after the last");
+
+  // An archive a file of which another member holds is theirs to hand on alone.
+  const stuck = confided({ mayOpen: false });
+  assert.ok(stuck.about.includes("screen.document.share-file") && !stuck.acts.includes("open_to_team"));
+});
+
+// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+test("to anybody else who reads limited material it is said whose it is to share, or that it is nobody's", () => {
+  const others = confided({ holder: "ben", mayOpen: false });
+  assert.deepEqual([others.about, others.acts.includes("open_to_team")], [["screen.document.share-holder"], false]);
+  assert.deepEqual(confided({ holder: null, mayOpen: false }).about, ["screen.document.share-nobody"]);
 });
 
 // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine

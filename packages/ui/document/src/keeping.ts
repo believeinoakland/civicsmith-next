@@ -37,7 +37,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { quoteOf } from "./citing.ts";
-import { OPS } from "./ops.ts";
+import { type Answer, OPS } from "./ops.ts";
 import {
   alsoLeftOut,
   documentAmong,
@@ -45,9 +45,11 @@ import {
   fileWith,
   heldWhy,
   isProject,
+  joined,
   line,
   type Placed,
   placeOf,
+  projectNamed,
   sentences,
   sizeOf,
   space,
@@ -299,15 +301,185 @@ export function cameFrom(view: DocumentView, { document }: HeldDocument): View {
 
 // ---- who may see it ----
 
-/** Keeping it to the project it was opened from, or opening it to the team. */
+type Confided = Answer<"limitedDocuments">["items"][number];
+
+/** The projects its holder may share it with, those it is limited to already left out: their own, then those that
+ *  anybody may learn of; and the page after them, where there is one. */
+// canon:aw74y2 — A discoverable project shows its existence and name, and accepts requests
+function sharedWith(
+  { limitedTo }: Confided,
+  own: Answer<"ownProjects">,
+  { given, each: further }: Reads["listed"],
+): { readonly offered: readonly { readonly project: string; readonly name: string }[]; readonly next: string | null } {
+  const pages = [given, ...further.flatMap((one) => (one.is === "read" ? [one.value] : []))];
+  const all = [...own.filter(({ position }) => position !== "invited"), ...pages.flatMap(({ entries }) => entries)];
+  const last = pages.length === further.length + 1 ? pages.at(-1) : undefined;
+  return {
+    offered: all.filter(({ project }) => !limitedTo.includes(project)),
+    next: last?.more ? last.after : null,
+  };
+}
+
+/** Picking the projects, with what it means said before the act. Nothing is ticked beforehand, and nothing says which of
+ *  them could use it. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
-function whoSees({ address: { within } }: DocumentView, { document, limitedTo }: HeldDocument): View {
+// canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+// canon:vdg0d2 — Nothing is chosen for a member unseen: any default is visible and changeable at the moment it applies
+function sharing(view: DocumentView, one: Confided): View {
+  const { memory, readings, remember } = view;
+  return state(readings.ownProjects, (own) =>
+    state(readings.listed, (listed) => {
+      const { offered, next } = sharedWith(one, own, listed);
+      return form(
+        offered.length === 0
+          ? empty("screen.document.share-none-left")
+          : field({
+              name: "share-with",
+              label: "screen.document.share-with",
+              takes: { any: offered.map(({ project, name }) => ({ value: project, words: called(name) })) },
+              choices: "plain",
+            }),
+        next === null
+          ? null
+          : press({
+              key: "share-more",
+              label: "screen.document.share-more",
+              means: "screen.document.share-more-means",
+              tone: "quiet",
+              does: () => remember({ listedOn: [...memory.listedOn, next] }),
+            }),
+        layout("note", sentences(said("screen.document.share-along"), said("screen.document.share-ai"))),
+        layout(
+          "acts",
+          act(OPS.shareWithProjects, {
+            on: one.document,
+            reason: "asked",
+            args: ({ ticked, reason }) => {
+              const projects = ticked("share-with");
+              return projects.length === 0
+                ? { missing: "screen.document.share-none" }
+                : { documents: [one.document], projects, reason };
+            },
+            then: () => remember({ confiding: null, listedOn: [] }),
+          }),
+          leaveIt(view),
+        ),
+      );
+    }),
+  );
+}
+const leaveIt = ({ remember }: DocumentView): View =>
+  press({
+    key: "leave-confided",
+    label: "screen.document.share-leave",
+    means: "screen.document.share-leave-means",
+    tone: "quiet",
+    does: () => remember({ confiding: null, listedOn: [], handle: null }),
+  });
+
+/** Naming the member who holds it from then on. */
+// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+function handingOn(view: DocumentView, { document }: Confided): View {
+  const { memory, readings, remember } = view;
+  // Asked once something was typed, and then none is waited for.
+  const { members } = memory.handle === null ? { members: null } : readings;
+  return form(
+    field({
+      name: "hand-to",
+      label: "screen.project.handle",
+      help: ["screen.document.share-hand-to", "screen.project.handle-help"],
+      takes: "line",
+      paused: (handle) => remember({ handle: handle.trim() }),
+      ...(members?.is === "read" && {
+        suggests: members.value.members
+          .filter((member) => member !== view.me?.member)
+          .map((member) => ({ value: member, words: called(member) })),
+      }),
+    }),
+    layout(
+      "acts",
+      act(OPS.handOver, {
+        on: document,
+        reason: "asked",
+        args: ({ typed, reason }) => {
+          const to = typed("hand-to").trim();
+          return to === "" ? { missing: "screen.project.member-needed" } : { documents: [document], to, reason };
+        },
+        then: () => remember({ confiding: null, handle: null }),
+      }),
+      leaveIt(view),
+    ),
+  );
+}
+
+/** Who may see a limited document, and what the member who holds it may do about that: share it, hand it on, open it. To
+ *  anybody else who reads it, whose it is to do so. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+function confided(view: DocumentView, one: Confided, standings: Parameters<typeof projectNamed>[1]): View {
+  const { document, holder, limitedTo, mayOpen } = one;
+  const { confiding } = view.memory;
+  if (holder === null) return layout("small", said("screen.document.share-nobody"));
+  if (holder !== view.me?.member)
+    return layout("small", said({ key: "screen.document.share-holder", values: { holder } }));
+  return together(
+    layout(
+      "small",
+      sentences(
+        said("screen.document.share-yours"),
+        limitedTo.length === 0
+          ? null
+          : together(
+              joined(limitedTo.map((project) => projectNamed(project, standings))),
+              called(": "),
+              said("screen.document.share-has"),
+            ),
+      ),
+    ),
+    mayOpen ? null : layout("note", said("screen.document.share-file")),
+    confiding === "share" && mayOpen ? sharing(view, one) : null,
+    confiding === "hand" ? handingOn(view, one) : null,
+    confiding !== null
+      ? null
+      : layout(
+          "acts",
+          mayOpen
+            ? press({
+                key: "share",
+                label: "screen.document.share-with-more",
+                means: "screen.document.share-with-more-means",
+                does: () => view.remember({ confiding: "share" }),
+              })
+            : null,
+          press({
+            key: "hand",
+            label: "screen.document.share-hand",
+            means: "screen.document.share-hand-means",
+            does: () => view.remember({ confiding: "hand" }),
+          }),
+          mayOpen
+            ? act(OPS.openToTeam, {
+                on: document,
+                reason: "asked",
+                args: ({ reason }) => ({ documents: [document], reason }),
+              })
+            : null,
+        ),
+  );
+}
+
+/** Keeping it to the project it was opened from; or, of one that is kept to some, what its holder may do. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+function whoSees(view: DocumentView, { document, limitedTo }: HeldDocument): View {
+  const { within } = view.address;
   if (limitedTo !== null)
-    return act(OPS.openToTeam, {
-      on: document,
-      reason: "asked",
-      args: ({ reason }) => ({ documents: [document], reason }),
-    });
+    return state(view.readings.confided, ({ each: [listed] }) =>
+      listed === undefined
+        ? together()
+        : state(listed, ({ items: [one], standings }) =>
+            one === undefined ? together() : confided(view, one, standings),
+          ),
+    );
   return within === null || !isProject(within)
     ? layout("small", said("screen.document.limit-from-project"))
     : together(
