@@ -13,7 +13,8 @@ class Statement {
   #prep() { return this.db.prepare(this.sql); }
   async all() { return { results: this.#prep().all(...this.args) }; }
   async first(col) {
-    const row = this.#prep().get(...this.args);
+    // Not get(): it stops at the first row, and a write whose commit then fails, as where another program reads the file, is lost unsaid.
+    const [row] = this.#prep().all(...this.args);
     if (!row) return null;
     return col ? row[col] : row;
   }
@@ -22,14 +23,17 @@ class Statement {
 }
 
 export class D1Node {
-  constructor(path = ":memory:") { this.db = new DatabaseSync(path); }
+  constructor(path = ":memory:") {
+    this.db = new DatabaseSync(path);
+    this.db.exec("PRAGMA busy_timeout = 10000"); // another program may be at the same file: wait for it
+  }
   prepare(sql) { return new Statement(this.db, sql); }
   async exec(sql) { this.db.exec(sql); }
   // D1 refuses a batch above 32 MiB, each statement's text and values counted, and SQLite here would take it.
   async batch(statements) {
     const size = statements.reduce((n, s) => n + Buffer.byteLength(JSON.stringify([s.sql, s.args])), 0);
     if (size > 32 * 1024 * 1024) throw new Error(`D1_ERROR: Serialized RPC arguments or return values are limited to 32MiB, but the size of this value was: ${size} bytes.`);
-    this.db.exec("BEGIN");
+    this.db.exec("BEGIN IMMEDIATE");
     try {
       const out = statements.map((s) => { const r = s.runSync(); return { meta: { changes: r.changes } }; });
       this.db.exec("COMMIT");
