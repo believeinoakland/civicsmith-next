@@ -6,6 +6,7 @@ import { call } from "@civicsmith/kernel-ops";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { type LensStatement as InForce, lensFor } from "@civicsmith/slice-bias";
 import { type BiasManifest, type CaseDocument, lensFingerprint, type Stakes } from "@civicsmith/slice-case-document";
+import type { DraftPerson } from "@civicsmith/slice-case-drafts";
 import { barOf } from "@civicsmith/slice-project-stances";
 import { teamIdentityOf } from "@civicsmith/slice-public-read";
 import { nextEdition, whereStands } from "@civicsmith/slice-publication";
@@ -140,16 +141,26 @@ async function publicly(making: Making, document: Id<string>): Promise<string | 
 }
 
 /** How a person that a draft names stands there, with their basis and cites, by which a change of either is known. */
-export const personStood = ({ name, basis, cites }: { name: unknown; basis: unknown; cites: unknown }): Sha256Hex =>
-  sha256(canonicalJson(asJson({ name, basis, cites })));
+export const personStood = ({
+  name,
+  basis,
+  beside,
+  cites,
+}: Pick<DraftPerson, "name" | "basis" | "beside" | "cites">): Sha256Hex =>
+  sha256(canonicalJson(asJson({ name, basis, cites, ...(beside === null ? {} : { beside }) })));
 
 /** The persons the draft names, each with its recorded basis and what bears it out. One that cites nothing in the case
  *  is judged by the check, which finds it without a basis. */
 // canon:da63c0 — Publication names a person outside any official, professional or public role only where their documented act, tie or interest bears on a finding
 export function peopleStated(making: Making): CaseDocument["people"] {
   return (making.asked.draft.parts.people.words ?? []).map((person) => {
-    const { key, name, basis, cites } = person;
+    const { key, name, basis, beside, cites } = person;
     making.rests.people.push({ key, stood: personStood(person) });
-    return { name, basis, cites: cites.flatMap((cite) => ("to" in cite ? (making.cite(cite) ?? []) : [])) };
+    return {
+      name,
+      basis,
+      ...(beside === null ? {} : { beside }),
+      cites: cites.flatMap((cite) => ("to" in cite ? (making.cite(cite) ?? []) : [])),
+    };
   });
 }

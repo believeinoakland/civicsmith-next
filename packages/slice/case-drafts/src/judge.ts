@@ -377,6 +377,12 @@ function peopleOf(
     names.value.map((name, place) => keyOf([name, asked[place]?.basis])),
   );
   if (wrong !== null) return wrong;
+  const reasons: (string | null)[] = [];
+  for (const [place, { beside }] of asked.entries()) {
+    const why = beside === null ? accept(null) : placed(sentence(beside), ...at, placeTold(place), fieldTold("beside"));
+    if (!why.ok) return why;
+    reasons.push(why.value);
+  }
   const cites = citesOf(
     against,
     at,
@@ -389,6 +395,69 @@ function peopleOf(
       key,
       name: names.value[place] ?? "",
       basis: basis as NamedPerson["basis"],
+      beside: reasons[place] ?? null,
+      cites: cites.value[place] ?? [],
+    })),
+  );
+}
+
+/** Whether a write of the people named gives a reason for naming somebody beside such a fact, or puts another person in
+ *  the place of whom one was given for. */
+// canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
+export const givesReason = (
+  asked: NonNullable<C.DraftWordsAsked["people"]>,
+  before: readonly C.DraftPerson[],
+): boolean =>
+  asked.some((one) => {
+    const held = before.find(({ key }) => key === one.key);
+    return one.beside !== null && !(held?.beside === one.beside && held.name === one.name && held.basis === one.basis);
+  });
+
+// canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+function factsOf(
+  against: Against,
+  at: At,
+  asked: NonNullable<C.DraftWordsAsked["person_facts"]>,
+): Judged<readonly C.DraftFact[], C.TextMalformed | C.EntryUnknown | CiteRefused> {
+  const over = longer(at, asked, DRAFT_LIMITS.entries);
+  if (over !== null) return over;
+  const before = against.parts.person_facts.words ?? [];
+  const entries = keyed(against.shelf, at, asked, before);
+  if (!entries.ok) return entries;
+  const facts = textsOf(
+    at,
+    asked.map(({ fact }) => fact),
+    line,
+    "fact",
+  );
+  if (!facts.ok) return facts;
+  const why = textsOf(
+    at,
+    asked.map((one) => one.why),
+    sentence,
+    "why",
+  );
+  if (!why.ok) return why;
+  const wrong = repeated(
+    at,
+    facts.value.map((one) => one.toLowerCase()),
+  );
+  if (wrong !== null) return wrong;
+  const cites = citesOf(
+    against,
+    at,
+    asked.map((one) => one.cites),
+    before.map((one) => one.cites),
+  );
+  if (!cites.ok) return cites;
+  const idle = cites.value.findIndex((its) => !its.some((one) => "to" in one && one.to === "finding"));
+  if (idle >= 0)
+    return refuse("text_malformed", tells(...at, placeTold(idle), fieldTold("findings"), faultTold("blank")));
+  return accept(
+    entries.value.map(({ key }, place) => ({
+      key,
+      fact: facts.value[place] ?? "",
+      why: why.value[place] ?? "",
       cites: cites.value[place] ?? [],
     })),
   );
@@ -473,6 +542,8 @@ export function judgePart(
       return disclosuresOf(against, at, given as NonNullable<C.DraftWordsAsked["disclosures"]>);
     case "people":
       return peopleOf(against, at, given as NonNullable<C.DraftWordsAsked["people"]>);
+    case "person_facts":
+      return factsOf(against, at, given as NonNullable<C.DraftWordsAsked["person_facts"]>);
     case "related_work":
       return relatedOf(at, given as readonly RelatedWork[]);
     case "comments":

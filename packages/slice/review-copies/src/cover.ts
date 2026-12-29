@@ -1,6 +1,6 @@
 // What of a draft's own words a reader outside the team is not shown, judged as the copy is read: a sentence that
 // cites what may not be shown now, and a telephone number or a street address that no member said is an office's.
-import { contactFinder } from "@civicsmith/found-jurisdictions";
+import { contactFinder, type View } from "@civicsmith/found-jurisdictions";
 import type { DraftCite, DraftHeld, DraftPart } from "@civicsmith/slice-case-drafts";
 import type * as C from "../contract.ts";
 import { cited, PARTS, SPOKEN, sentencesIn } from "./parts.ts";
@@ -39,6 +39,7 @@ function fieldsIn({ parts }: DraftHeld): readonly Field[] {
     for (const field of ["to", "for"] as const) add("addressed", { entry: null, field }, addressed[field]);
   each("related_work", parts.related_work.words, ["team", "title", "address"]);
   each("disclosures", parts.disclosures.words, ["says"]);
+  each("person_facts", parts.person_facts.words, ["fact", "why"]);
   return fields.sort((a, b) => PARTS.indexOf(a.part) - PARTS.indexOf(b.part));
 }
 
@@ -69,6 +70,17 @@ function officesIn(text: string, offices: readonly string[]): readonly Stretch[]
   });
 }
 
+/** The stretches found in a text but those that stand in one of the offices' whole. */
+function outside(found: readonly Stretch[], text: string, offices: readonly string[]): readonly Stretch[] {
+  const known = officesIn(text, offices);
+  // A stretch may end with the full stop of its sentence, which is no part of what an office's address is.
+  const endOf = ({ from, to }: Stretch) => from + text.slice(from, to).replace(/[\s\p{P}]+$/u, "").length;
+  return found.filter((one) => !known.some(({ from, to }) => from <= one.from && endOf(one) <= to));
+}
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export const contactsOutside = (view: View, text: string, offices: readonly string[]): readonly string[] =>
+  outside(contactFinder(view).in(text), text, offices).map(({ from, to }) => text.slice(from, to).trim());
+
 /** A draft's words as a reader outside is shown them. */
 export type Cover = {
   /** What is covered, and where. */
@@ -98,12 +110,7 @@ export function coverOf(state: CopiesState, held: DraftHeld): Cover {
     return cite.to === "previous_edition" ? hasBefore : may.has(keyOf(cite));
   };
   const finder = contactFinder(state.given.jurisdiction().view);
-  const contactsIn = (text: string): readonly Stretch[] => {
-    const known = officesIn(text, offices.words ?? []);
-    // A stretch may end with the full stop of its sentence, which is no part of what an office's address is.
-    const endOf = ({ from, to }: Stretch) => from + text.slice(from, to).replace(/[\s\p{P}]+$/u, "").length;
-    return finder.in(text).filter((found) => !known.some((one) => one.from <= found.from && endOf(found) <= one.to));
-  };
+  const contactsIn = (text: string): readonly Stretch[] => outside(finder.in(text), text, offices.words ?? []);
   const states = (text: string): string => {
     let [shown, at] = ["", 0];
     for (const { from, to } of contactsIn(text)) {

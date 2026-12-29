@@ -49,6 +49,7 @@
 // document states. They may read, comment, and acknowledge the statement of what was left out, while the link is live.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
+import type { View } from "@civicsmith/found-jurisdictions";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { ArrivalBounds, Inbox, InboxId, Removed } from "@civicsmith/intake-inbox";
 import type { Sources } from "@civicsmith/intake-sources";
@@ -96,6 +97,7 @@ import type {
   DisclosedContradiction,
   FindingRole,
   MachineDraft,
+  PersonFact,
   RelatedWork,
   RulesLeftOut,
   StatementKind,
@@ -135,7 +137,7 @@ import type { Inquiries } from "@civicsmith/slice-inquiry";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
 import type { InBandStamp, PublicRead } from "@civicsmith/slice-public-read";
 import type { EditionRefusal, Publication } from "@civicsmith/slice-publication";
-import { COVER_MARK as COVER_MARKImpl } from "./src/cover.ts";
+import { COVER_MARK as COVER_MARKImpl, contactsOutside as contactsOutsideImpl } from "./src/cover.ts";
 import {
   acknowledgeStatement as acknowledgeStatementImpl,
   commentOnDraft as commentOnDraftImpl,
@@ -367,7 +369,8 @@ export type CopyMaterial = Material extends infer One
 
 /** The evidence of a case as a publication would state it, but for what a contradiction or a withheld source may still
  *  lack, and the parts that could not be composed, each `null` and named in `undrawn`, since some may be `null` in a case
- *  too. `rulesLeftOut` is no part of its own: it is there only where `determinations` is drawn and something was left out. */
+ *  too. `rulesLeftOut` is no part of its own: it is there only where `determinations` is drawn and something was left out;
+ *  nor is `personFacts`, which goes with `people`, and is there only where the draft calls such a fact material. */
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 export type CopyEvidence = {
   readonly facts: {
@@ -381,6 +384,8 @@ export type CopyEvidence = {
   } & {
     // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
     readonly rulesLeftOut?: AsData<RulesLeftOut> | null;
+    // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+    readonly personFacts?: AsData<readonly PersonFact[]> | null;
   };
   readonly undrawn: readonly EvidencePart[];
 };
@@ -446,6 +451,12 @@ export type WordsCovered = {
   readonly place: { readonly sentence: number } | { readonly entry: number | null; readonly field: string } | null;
   readonly why: "contact" | "not_shown";
 };
+
+/** Takes a team's view, a text and a draft's `offices`, and returns each telephone number and street address in the text
+ *  that none of the offices holds whole, as it is written there and in its order: what is `contact` above. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export const contactsOutside: (view: View, text: string, offices: readonly string[]) => readonly string[] =
+  contactsOutsideImpl;
 
 /** A sentence as a copy shows it: its words, how it is stated, whether it carries framing under a declared bias, and
  *  what it cites, by the places of the evidence beside it, `null` for a cite that names nothing there. */

@@ -421,12 +421,16 @@ export type DocumentCheck =
    *  or what one of its sides cites; what is cited for naming a person; the source of an item of the timeline; or what
    *  a calculation's input is not carried for, which is a document or observation here that the input was read from and
    *  that does not travel whole. A person with no name, or named for an act, a position, a tie or an interest
-   *  with nothing cited for it, is one too; and so is a contradiction that bears on no finding, a side of one that says
+   *  with nothing cited for it, is one too. So is a fact about people that is blank, has no reason or names no finding
+   *  that it is material to; a reason for naming somebody beside such a fact that is blank, or stands in a case that
+   *  calls none material; and a contradiction that bears on no finding, a side of one that says
    *  nothing, or one acknowledged under a blank name. */
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
   // canon:kz6rn4 — The disclosure is stated and attributed
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
   // canon:wg1gr8 — The timeline of the case's findings is fixed at signing, and keeps what they did apart from what we did
+  // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+  // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
   | "reference_unlisted"
   /** The title, whom the case is addressed to and for what, the area of government, the words of a stake declared, what
    *  an outward act was, or the words, a reason stated or a name in what is opened of the project's thinking is empty. */
@@ -532,9 +536,19 @@ export type RecordCheck =
    *  account, or what a calculation carries; in the address a document came from, its archived copy's or any other
    *  archive's, each read with its escapes undone; in a hop of custody, or the name of an author or a source; in a
    *  register's extract, its file's address and its name in an archive included; or in the text of another document
-   *  carried. What the case gives of a document that was public doesn't count: that document stays as it prints it. */
+   *  carried. What the case gives of a document that was public doesn't count: that document stays as it prints it. Or
+   *  its own words hold a telephone number or a street address that no member said is an office's or a place's (`offices`
+   *  of `slice/case-drafts`), wherever it comes from. */
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   | "home_detail_told"
+  /** Something in the case may give a person's race, ethnicity, sex, age or the like: a calculation goes by a column
+   *  whose heading reads as one, and nothing that the case calls material names that calculation; or somebody is named on
+   *  another basis than their position in a case that gives such facts, with no reason for naming them beside one. No
+   *  owner said that it gives none. What a sentence, a caption or a quotation says, no check tells. */
+  // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+  // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
+  | "person_fact_unsaid"
   /** The document names something of the record that is not published by it. What a leg rests on and states is
    *  published by it. */
   // canon:eehfxf — A reference to evidence not yet published is held privately, and becomes a link once that evidence is published

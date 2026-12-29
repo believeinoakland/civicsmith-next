@@ -6,6 +6,7 @@ import { questionOf } from "@civicsmith/slice-inquiry";
 import type {
   DraftCite,
   DraftDisclosure,
+  DraftFact,
   DraftParts,
   DraftPerson,
   DraftRule,
@@ -77,6 +78,10 @@ export function shownTo(eyes: Eyes, parts: DraftParts): DraftParts {
     ...one,
     cites: one.cites.map((cite) => later(cited(cite))),
   }));
+  const facts = (parts.person_facts.words ?? []).map((one) => ({
+    ...one,
+    cites: one.cites.map((cite) => later(cited(cite))),
+  }));
   const disclosures = (parts.disclosures.words ?? []).map((one) => ({
     ...one,
     of: isUnseen(one.of) ? -1 : later(disclosed(one.of)),
@@ -97,6 +102,11 @@ export function shownTo(eyes: Eyes, parts: DraftParts): DraftParts {
     out.people = {
       ...parts.people,
       words: people.map((one): DraftPerson => ({ ...one, cites: one.cites.map(shown) })),
+    };
+  if (parts.person_facts.words !== null)
+    out.person_facts = {
+      ...parts.person_facts,
+      words: facts.map((one): DraftFact => ({ ...one, cites: one.cites.map(shown) })),
     };
   if (parts.disclosures.words !== null)
     out.disclosures = {

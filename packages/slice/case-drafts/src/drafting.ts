@@ -25,7 +25,7 @@ import {
 import { evidenceOf } from "./evidence.ts";
 import { closeFlags } from "./flags.ts";
 import { CASE_DRAFT_ID } from "./ids.ts";
-import { type Against, exclusionsOf, judgePart, type PartRefused } from "./judge.ts";
+import { type Against, exclusionsOf, givesReason, judgePart, type PartRefused } from "./judge.ts";
 import { keep } from "./keeping.ts";
 import { DRAFT_LIMITS } from "./limits.ts";
 import { accept, must, refuse } from "./outcome.ts";
@@ -193,6 +193,10 @@ export const writeRun: RunOf<typeof C.writeDraft> = async (state, ctx, args) => 
   // canon:1m777p — The acknowledgment is authored by the publisher, never prefilled
   // canon:ybm701 — The publisher is the owner whose signature commits the case
   if (names.includes("acknowledgment") && !isOwner) return refuse("not_an_owner", tells(partTold("acknowledgment")));
+  const people = args.parts.find(({ part }) => part === "people")?.words as C.DraftWordsAsked["people"] | undefined;
+  const { words: before } = partsOf(shelf, draft.id).people;
+  if (!isOwner && people != null && givesReason(people, before ?? []))
+    return refuse("not_an_owner", tells(partTold("people")));
   // canon:dfk3b4 — Whether a draft is a justification is decided by the field it is for, not by the kind of draft
   const never = args.parts.find(({ part, began }) => began !== null && !isDraftable(part));
   if (never !== undefined) return refuse("never_drafted", tells(partTold(never.part)));

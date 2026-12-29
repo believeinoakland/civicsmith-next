@@ -78,7 +78,8 @@ export type Acknowledged = { readonly by: Actor; readonly at: Instant };
 /** Where a fault is, as `slice/case-judging` says it. */
 type FaultPlace = Omit<CheckFault, "check" | "hour">;
 /** One fault: the check, of either kind, and where; for a person named without a recorded basis, or a name that would
- *  tell of a source, that name; what tells the hour, for `hour_told`; and who may be told of it: whoever reads a review
+ *  tell of a source, that name, or the address or number that the case's own words hold (`home_detail_told`), `null`
+ *  where it is what a copy covers; what tells the hour, for `hour_told`; and who may be told of it: whoever reads a review
  *  copy, the members who have joined, or the owners alone, where why would tell of a person, a source or a tie. Of a
  *  withdrawal that waits, that one waits is all that is said, and never at which document, though the owner may see it.
  *
@@ -155,6 +156,15 @@ export type CaseFault = { readonly told: MissingToldTo; readonly unmade: boolean
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:cg6zej — Publication ceremony
 export type ConflictStated = Exclude<ToDisclose["standing"], "unseen"> | "record_not_shown";
+
+/** What may give a person's race, ethnicity, sex, age or the like in a case, as the program found it by itself: a
+ *  calculation that goes by columns whose headings read as such a fact, which is a guess from a few words, where nothing
+ *  that the case calls material names that calculation; or a person named on another basis than their position, in a case
+ *  that calls such a fact material, with no reason for naming them beside one. */
+// canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+// canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
+export type PersonFactFound =
+  { readonly calculation: Id<"CALC">; readonly headings: readonly string[] } | { readonly name: string };
 
 /** What a case can need and not have yet. */
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -242,6 +252,12 @@ export type Wanted =
    *  about a private person the matter concerns, which no check can read in the words. */
   // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
   | { readonly want: "own_matter_stated"; readonly shown: AsShown }
+  /** What was `found` may give such a fact of a person, and no owner said, of it and of the case's words as they stand,
+   *  that it gives none. It is met too by saying in the draft why the fact is material, with the calculation; or why
+   *  the person is named beside it; or by doing without. One word of an owner is of all that was found. */
+  // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+  // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
+  | { readonly want: "person_facts_said"; readonly found: readonly PersonFactFound[]; readonly shown: AsShown }
   /** Something missing from another team's finding, or not shown of it, has no words yet from whoever accepted it: one
    *  that a leg rests on, or, in `accepted`, one that a determination does. */
   // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
@@ -459,6 +475,7 @@ export const CHECKED: EachOnce<{
   readonly home_details_unchecked: CheckedLine<["home_details_check", "cover"], ["copy_lapsed"], ["evidence"]>;
   readonly private_list_told: CheckedLine<[], ["check_fails"], ["pinned"]>;
   readonly home_detail_told: CheckedLine<[], ["check_fails"], ["pinned"], "now", false>;
+  readonly person_fact_unsaid: CheckedLine<["person_facts_said"], ["check_fails"], ["acknowledged", "now"]>;
   readonly unpublished_reference: CheckedLine<[], ["check_fails"], ["published"]>;
   readonly independence_misstated: CheckedLine<[], ["check_fails"], ["questions", "sources", "pinned"], "now", false>;
   readonly edition_misstated: CheckedLine<[], ["edition_overtaken"], ["published"]>;
@@ -645,6 +662,11 @@ export type CaseNotice =
       readonly by: Actor;
       readonly where: WhereToGet;
     }
+  /** The facts about people that the case calls material to it, none among them, and whom it names beside one. No program
+   *  tells whether a sentence, a caption or a quotation gives another: the owners read them for it. Every case has it. */
+  // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+  // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
+  | { readonly notice: "person_facts"; readonly facts: readonly string[]; readonly beside: readonly string[] }
   /** What the case would tell of a source, which is permanent once published, and why it may. */
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal
   // canon:f5684r — A consent covers one entry for one audience

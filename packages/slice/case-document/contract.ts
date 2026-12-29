@@ -605,14 +605,23 @@ export type DisclosedContradiction = {
 export type CarriedSide = { readonly at: Cite; readonly says: string };
 
 /** A person the case names, and the recorded basis for naming them: a documented act, position, tie or interest that
- *  bears on a finding; consent; prior publication; or that they are named as a private party. */
+ *  bears on a finding; consent; prior publication; or that they are named as a private party. `beside` is why the case's
+ *  owners name them beside their race, ethnicity, sex, age or the like, and is left out where the case doesn't. */
 // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
 // canon:q9592d — A person outside any official, professional or public role is identified only where their documented act, tie or interest bears on the finding
+// canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
 export type NamedPerson = {
   readonly name: string;
   readonly basis: "act" | "position" | "tie" | "interest" | "consent" | "already_public" | "private_party";
+  readonly beside?: string;
   readonly cites: readonly Cite[];
 };
+
+/** A fact about people, such as their race or their age, that the case gives since it is material to it: which, in the
+ *  words of the member who says so; why; and in `cites` the findings it is material to, one at least, with the
+ *  calculations that go by it. */
+// canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+export type PersonFact = { readonly fact: string; readonly why: string; readonly cites: readonly Cite[] };
 
 /** What one member attests of their own ties before the case is signed: that none is undeclared, one to a vendor in the
  *  case's money facts included, when, and each tie they disclose, in their words. `signs` says whether they are a
@@ -767,6 +776,9 @@ export type CaseDocument = {
   // canon:g2hjvc — The disclosure reaches one level, and says so
   readonly contradictions: readonly DisclosedContradiction[];
   readonly people: readonly NamedPerson[];
+  /** Left out where no member said of any such fact that it is material: then the case means to give none. That its words
+   *  give no other is for a reader to see. */
+  readonly personFacts?: readonly PersonFact[];
   readonly ties: readonly TieAttestation[];
   /** Reviewers' comments the publisher chose to include. */
   // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
@@ -847,7 +859,7 @@ export type CaseTooLarge = "case_too_large";
  *  material, calculation or bias statement of one list, and the edition of another team's work where the leg that rests
  *  on it names another. So is a determination with both `norms` and `rules`, or with `rules` and no `effect`, and
  *  `rows` beside an outcome, a reason of `WhyUntold` or words not given, `words_unread` beside words or a passage
- *  that holds them, `rulesLeftOut` that names nothing and says of nothing else, and `before` beside a rule without an outcome, with the outcome that the
+ *  that holds them, `rulesLeftOut` that names nothing and says of nothing else, `personFacts` that hold none, and `before` beside a rule without an outcome, with the outcome that the
  *  rule has now, or of an edition that isn't before this one. The path is the names from the document down, joined by periods, a place
  *  in a list in brackets, from zero, as in `findings[0].claim`. */
 export type CaseMalformed = "case_malformed";
@@ -1204,6 +1216,9 @@ export type FixedLabel =
   | "passage"
   | "passage_no_chain"
   | "person"
+  | "person_beside"
+  | "person_fact"
+  | "person_facts"
   | "place_area"
   | "place_cell"
   | "place_document"

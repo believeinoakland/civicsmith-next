@@ -31,6 +31,7 @@ export const CHECKED: typeof C.CHECKED = Object.freeze({
   home_details_unchecked: line(["home_details_check", "cover"], ["copy_lapsed"], ["evidence"]),
   private_list_told: line([], ["check_fails"], ["pinned"]),
   home_detail_told: lineAs([], ["check_fails"], ["pinned"], "now", false),
+  person_fact_unsaid: line(["person_facts_said"], ["check_fails"], ["acknowledged", "now"]),
   unpublished_reference: line([], ["check_fails"], ["published"]),
   independence_misstated: lineAs([], ["check_fails"], ["questions", "sources", "pinned"], "now", false),
   edition_misstated: line([], ["edition_overtaken"], ["published"]),

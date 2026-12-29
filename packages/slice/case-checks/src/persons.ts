@@ -42,6 +42,16 @@ const isItsWords = (path: readonly string[]): boolean =>
       (path[0] === "stakes" || !path.includes("team")) &&
       !(path.at(-1) === "text" && path.includes("standard"));
 
+/** Of those, what no law, list or document says: not what a rule asks and reads, nor how a standard is called. */
+export const itsWords = (path: readonly string[]): boolean => {
+  const [part, within, ...under] = path;
+  if (!isItsWords(path) || part === "rulesLeftOut") return false;
+  if (part !== "determinations" || (within !== "rules" && within !== "norms")) return true;
+  const last = under.at(-1) ?? "";
+  if (under[0] === "answers") return last === "said";
+  return under.length > 1 || !["says", "words", "title", "citedAs", "portion"].includes(last);
+};
+
 // ---- how a name is written ----
 
 /** A word by its letters alone, so that a possessive's ending, a hyphen and an apostrophe end one. */

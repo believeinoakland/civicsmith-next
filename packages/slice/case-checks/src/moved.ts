@@ -368,6 +368,7 @@ const ACKNOWLEDGED_AS = {
   conflict: ["contradiction_undisclosed", "conflict_moved"],
   self_attested: ["self_attested_misstated", "check_fails"],
   own_matter: ["person_without_basis", "check_fails"],
+  person_facts: ["person_fact_unsaid", "check_fails"],
 } as const satisfies Readonly<Record<string, readonly [Checked, MovedCause]>>;
 
 /** What owners acknowledged since, in the place of an act the case quotes; and each act it quotes whose words went. */

@@ -25,7 +25,8 @@ export type AcknowledgeArgs = {
   readonly of:
     | { readonly conflict: string; readonly finding: string }
     | { readonly selfAttested: string; readonly reason: string }
-    | { readonly ownMatter: true };
+    | { readonly ownMatter: true }
+    | { readonly personFacts: true };
 };
 
 /** The one door by which an owner comes to a draft, asked at the call and in the transaction (rule: who may act). */
@@ -45,18 +46,18 @@ const thingOf = (of: AcknowledgeArgs["of"]): Thing =>
     ? { kind: "conflict", thing: of.conflict, finding: of.finding }
     : "selfAttested" in of
       ? { kind: "self_attested", thing: of.selfAttested, finding: "" }
-      : { kind: "own_matter", thing: "", finding: "" };
+      : { kind: "ownMatter" in of ? "own_matter" : "person_facts", thing: "", finding: "" };
 
 /** How a thing stands in the case as it would be composed now, where that is how it was shown; else `null`. Nothing of
- *  how far the project's thinking is opened is known here, and it is among what the owner of a member's own matter
- *  reads, so of that the case is composed as it would be opened to the public too. */
+ *  how far the project's thinking is opened is known here, and it is among the words that an owner of a member's own
+ *  matter, or of a case that may give a fact about a person, reads; so of these the case is composed as it would be opened to the public too. */
 async function standsAs(
   state: State,
   ctx: CallContext,
   { project, draft, shown }: AcknowledgeArgs,
   of: Thing,
 ): Promise<Acknowledgeable | null> {
-  for (const opens of of.kind === "own_matter" ? (["closed", "public"] as const) : (["closed"] as const)) {
+  for (const opens of of.thing === "" ? (["closed", "public"] as const) : (["closed"] as const)) {
     const read = draftFor(state.given.copies, ctx, project as Id<string>, draft);
     if (!read.ok) return null;
     // A draft of a new case prepared before is named for an edition already, by which who read its statement is told.

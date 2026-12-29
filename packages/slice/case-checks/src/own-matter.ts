@@ -6,7 +6,7 @@ import { standingOf } from "./standing.ts";
 
 /** How the case stands, for one who read it: all it says, but for when it was composed, which moves at every look, and
  *  which edition it came to be. Of what was searched only the searches it names are its words. */
-function saidBy(document: Partial<CaseDocument>): unknown {
+export function saidBy(document: Partial<CaseDocument>): unknown {
   const { preparedAt: _, case: _case, searched, ties, acknowledgments, ...rest } = document;
   const said = {
     ...rest,

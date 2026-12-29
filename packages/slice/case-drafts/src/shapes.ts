@@ -82,6 +82,15 @@ const WORDS: Readonly<Record<Exclude<DraftPart, (typeof SENTENCE_PARTS)[number]>
       key: orNull(text),
       name: text,
       basis: word("act", "position", "tie", "interest", "consent", "already_public", "private_party"),
+      beside: orNull(text),
+      cites,
+    }),
+  ),
+  person_facts: list(
+    record({
+      key: orNull(text),
+      fact: text,
+      why: text,
       cites,
     }),
   ),

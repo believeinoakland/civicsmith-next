@@ -1260,6 +1260,7 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
             !cites.every((cite) => reading.resolves(cite)),
         )
         .map(() => ({})),
+      ...unfounded(reading).map(() => ({})),
       ...doc.calculations.flatMap(({ inputs }) =>
         inputs.flatMap(({ readFrom, carried }) => {
           if (carried === true) return [];
@@ -1313,6 +1314,24 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
   sentence_contradicted: inSentences("sentence_contradicted"),
 };
 
+/** What a case says of facts about people that doesn't hold together: one that is blank, or names no finding of the case
+ *  that it is material to; and a reason for naming somebody beside such a fact that is blank, or where none is given. */
+// canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+// canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
+function unfounded(reading: Reading): readonly unknown[] {
+  const { people, personFacts = [] } = reading.doc;
+  return [
+    ...personFacts.filter(
+      ({ fact, why, cites }) =>
+        blank(fact) ||
+        blank(why) ||
+        !cites.some(({ to }) => to === "finding") ||
+        !cites.every((cite) => reading.resolves(cite)),
+    ),
+    ...people.filter(({ beside }) => beside !== undefined && (blank(beside) || personFacts.length === 0)),
+  ];
+}
+
 const RECORD_CHECKS: Readonly<Record<RecordCheck, true>> = {
   counsel_matter: true,
   finding_moved: true,
@@ -1328,6 +1347,7 @@ const RECORD_CHECKS: Readonly<Record<RecordCheck, true>> = {
   copy_outdated: true,
   home_details_unchecked: true,
   home_detail_told: true,
+  person_fact_unsaid: true,
   unpublished_reference: true,
   independence_misstated: true,
   edition_misstated: true,

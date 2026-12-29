@@ -1,0 +1,91 @@
+// What of a private person a case may tell in its own words: a home address or a telephone number, found by its form;
+// and their race, ethnicity, sex, age or the like, which no program reads in a sentence. So it is found where a
+// calculation goes by such a fact, and where somebody is named in a case that gives one, and an owner says of the rest.
+
+import { personHeading } from "@civicsmith/found-jurisdictions";
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { PersonFactFound } from "@civicsmith/slice-case-check-forms";
+import type { CaseDocument, Cite } from "@civicsmith/slice-case-document";
+import { contactsOutside } from "@civicsmith/slice-review-copies";
+import type { Found } from "./checks.ts";
+import { type Making, thingKey } from "./making.ts";
+import { calculationIn } from "./once.ts";
+import { saidBy } from "./own-matter.ts";
+import { itsWords } from "./persons.ts";
+import { standingOf } from "./standing.ts";
+import { textsOf } from "./texts.ts";
+
+/** Which facts about people the draft calls material, as the case states them, each with the findings and the
+ *  calculations it names there: one that the case doesn't have is left out. */
+// canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+export const personFactsStated = (making: Making): NonNullable<CaseDocument["personFacts"]> =>
+  (making.asked.draft.parts.person_facts.words ?? []).map(({ fact, why, cites }) => ({
+    fact,
+    why,
+    cites: cites.flatMap((cite) => ("to" in cite ? (making.cite(cite) ?? []) : [])),
+  }));
+
+/** Every telephone number and street address that stands in the case's own words, but those that a member said are an
+ *  office's or a place's. A document's words, quoted or as its title, are its own. */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
+export function contactsTold(making: Making, document: CaseDocument): readonly Found[] {
+  const { view } = making.state.given.jurisdiction();
+  const offices = making.asked.draft.parts.offices.words ?? [];
+  return textsOf(document)
+    .filter(({ path }) => itsWords(path))
+    .flatMap(({ text, at }) => contactsOutside(view, text, offices).map((name) => ({ ...at, name })));
+}
+
+/** The columns by which a calculation goes whose headings read as a fact about a person. Of a workbook nobody can tell
+ *  by which it goes, so any of its tables' count. */
+function factsIn(making: Making, reads: ReturnType<typeof personHeading>, one: CaseDocument["calculations"][number]) {
+  const held = calculationIn(making.state, { of: making.ctx }, one.calculation);
+  if (reads === null || !held.ok) return [];
+  const headings = held.value.inputs.flatMap((one) => ("table" in one ? one.table.fields : []));
+  const goesBy = new Set(one.recipe === null ? [] : textsIn(one.recipe));
+  const names = new Set(headings.map(({ name }) => String(name)));
+  return [...names].filter((name) => {
+    const is = one.recipe === null || goesBy.has(name) ? reads(name) : null;
+    return is === "fact" || is === "both";
+  });
+}
+const textsIn = (value: unknown): readonly string[] =>
+  typeof value === "string"
+    ? [value]
+    : typeof value === "object" && value !== null
+      ? Object.values(value).flatMap(textsIn)
+      : [];
+
+/** What of a case may give such a fact, as far as a program finds it. */
+function foundIn(making: Making, { calculations, people, personFacts = [] }: CaseDocument): readonly PersonFactFound[] {
+  const reads = personHeading(making.state.given.jurisdiction().view);
+  const isSaid = (id: Id<"CALC">): boolean =>
+    personFacts.some(({ cites }) => cites.some((one: Cite) => one.to === "calculation" && one.calculation === id));
+  return [
+    ...calculations.flatMap((one): PersonFactFound[] => {
+      const headings = isSaid(one.calculation) ? [] : factsIn(making, reads, one);
+      return headings.length === 0 ? [] : [{ calculation: one.calculation, headings }];
+    }),
+    ...(personFacts.length === 0 ? [] : people).flatMap(({ name, basis, beside }): PersonFactFound[] =>
+      basis === "position" || beside !== undefined ? [] : [{ name }],
+    ),
+  ];
+}
+
+/** Wants an owner's word on what was found, until one gives it of that and of the case's own words as they stand. Where
+ *  nothing is found nobody is asked. */
+// canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+// canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
+export function personFactsSaid(making: Making, document: CaseDocument): void {
+  const { state, project, asked } = making;
+  const found = foundIn(making, document);
+  if (found.length === 0) return;
+  const words = textsOf(saidBy(document) as CaseDocument).filter(({ path }) => itsWords(path));
+  const how = state.how(project, "person_facts", { found, words: words.map(({ text }) => text) });
+  const of = { kind: "person_facts", thing: "", finding: "" } as const;
+  making.acknowledgeable.set(thingKey(of), { ...how, asked: true });
+  const standing = standingOf(state, project, asked.draft.draft, of, how);
+  if (standing.is === "stands") making.rests.acknowledged.push(standing.of.act);
+  else making.want({ want: "person_facts_said", found, shown: how.shown });
+}
