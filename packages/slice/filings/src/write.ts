@@ -28,6 +28,7 @@ import {
   whySlot,
 } from "./held.ts";
 import { add, runIn, type State } from "./state.ts";
+import type { PlacedHeld } from "./statement.ts";
 import {
   APPROVAL,
   CITE,
@@ -35,6 +36,7 @@ import {
   FILL,
   MARK,
   OUTGOING,
+  OUTGOING_STATEMENT,
   OUTGOING_VERSION,
   PASSAGE,
   PROPOSAL,
@@ -63,6 +65,8 @@ export type BlankKept = {
   /** The passages of documents it holds, in their order, by the documents whose words each is; left out, a value that
    *  names documents is one passage of them all. */
   readonly passages?: readonly PassageKept[];
+  /** The statements that `statement` holds, in the order of its passages. */
+  readonly states?: readonly Omit<PlacedHeld, "says">[];
 };
 export type PassageKept = { readonly of: readonly Id<string>[]; readonly bare: string };
 /** A mark as a version keeps it, its sentence by its key; why it stands, and the reasons that stood, with it. */
@@ -115,7 +119,7 @@ export function keepVersion(
     starter_born: kept.starterBorn ? 1 : 0,
     basis: kept.basis,
   });
-  for (const { name, value, from, acts, through, passages } of kept.fills) {
+  for (const { name, value, from, acts, through, passages, states = [] } of kept.fills) {
     act.gives(fillSlot(name), value);
     add(tx, FILL, {
       ...{ outgoing: text, version, blank: name },
@@ -124,12 +128,17 @@ export function keepVersion(
     const documents = documentsIn({ from });
     const whole = documents.length === 0 ? [] : [{ of: documents, bare: bared(value).bare }];
     keepPassages(state, tx, { text, version, blank: name }, passages ?? whole);
+    for (const [place, { documents: from, pieces, ...of }] of states.entries())
+      add(tx, OUTGOING_STATEMENT, {
+        ...{ outgoing: text, version, place, ...of },
+        ...{ documents: JSON.stringify(from), pieces: JSON.stringify(pieces) },
+      });
   }
   for (const [mark, one] of kept.marks.entries()) keepMark(tx, act, { text, version, mark }, one);
   followText(state, tx, ctx, text);
   return version;
 }
-/** Keeps the passages of a blank in the place of any it had. */
+/** Keeps the passages of a blank in the place of any it had. One of no document keeps its place as the text's own. */
 export function keepPassages(
   state: State,
   tx: Transaction,
@@ -140,7 +149,7 @@ export function keepPassages(
   if (passages.length === 0) return;
   const [key, secret] = markKey(state, tx);
   for (const [place, { of, bare }] of passages.entries())
-    for (const source of new Set(of))
+    for (const source of of.length === 0 ? [text] : new Set(of))
       runIn(
         tx,
         sql`INSERT INTO ${PASSAGE} (outgoing, version, blank, place, source, length, digest, key) VALUES (${text}, ${version}, ${blank}, ${place}, ${source}, ${bare.length}, ${passageMark(bare, secret)}, ${key})`,

@@ -31,6 +31,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 ## Recording
 
 - A ruling is one new file, `rulings/NNN.md`, and one line in the index, harvest map §6, whose head gives the form: his exact words, what he was asked, readings marked as such, the main tradeoff, about 1,200 characters. This session gives out the numbers.
+- A hold, a yes or a no is ascribed to Bob only with his own words, quoted, and with where and when he typed them. A prompt that a session drafts says whose words are whose, and never speaks of "my word" in his voice (1160): "You're improperly attributing something to me."
 - Two sessions often add items at once: after a merge, check that each number stands once in the index.
 - Fold it in the architecture role with a note on every edit, mark the question applied, and change `SUMMARY.md` where members would see a difference.
 - Say that something is on main only after looking at main; what a porting session says has merged is checked on GitHub before Bob is told.
@@ -58,7 +59,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - A government is bound by its laws, its stated policies, the standards it has taken on and the judgments of courts (958). A rule that didn't apply is never what a finding rests on (960), and a finding against an office always names what the office is measured against (976).
 - A member never claims that anybody broke a rule; Civicsmith states it, by fixed steps from the rule and the facts, so that the same facts give the same outcome in every group's case (990, 991). An AI, or a member by hand, may propose that one was broken, with all the evidence for and against, and it counts for nothing until a member explicitly agrees (1125). An agreed one may stand in a case, a letter or another action, marked as a proposed reading (1127, as a session reads it), so two cases may then differ. Not settled: whether it may open an escalation.
 - An owner or an administrator whose removal is voted on votes like any other, and all owners, or all administrators, see the same of the vote (974, 985). A team's founder is never voted out as an administrator (1083), and nobody removes the reasons given in such a vote while it is open (1084).
-- People may be compared by race, ethnicity, sex, age or the like inside the team; outside it only anonymized or as figures (973). In the published copy of a document that lists private persons so, what tells who they are is covered, and the race stays (984).
+- People may be compared by race, ethnicity, sex, age or the like inside the team; outside it only anonymized or as figures (973), but for a person whom a case names so (1185). In the published copy of a document that lists private persons so, what tells who they are is covered (984), and the race stays only where it is material to the case (1180). Such a fact is mentioned in a case only where it is material; a private person may then be named beside it where the case's owners say why (1185).
 - An outsider's reply that holds a whole standard that is sold is listed as received, without its text; a file that can't be told waits for a member's look (937).
 - The list of what an agenda, minutes or a staff report names keeps the streets printed there (596).
 - A member who left a project still gets the answer of a run they started there, without what rests on its documents (597).
@@ -70,7 +71,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - A person is looked into like any other party; the caution is in the reporting. The 24 rules every AI is told are approved (461, 1094, 1126). Not decided: a watch on a person (`008bcy`).
 - A personal key with a passphrase is the ordinary way to sign; a device is advised once, never required (450, 460).
 - A contract is one file with an outline (456); one over 100 KB is split before it is built (528).
-- No AI model is tested until the AI modules, the test infrastructure and the tests themselves are debugged and corrected; a run then begins at his word (1135).
+- No AI model is tested until the AI modules, the test infrastructure and the tests themselves are debugged and corrected; a run then waits for his answer (1135, reading 4).
 - AI programs outside Civicsmith are not its business (330).
 - All ways of connecting an AI, and the browser tool, are in the first build (313, 359). Publishing at a set time is after the beta (82).
 - Sign-ins are passed by reference, and only the keyholder runs providers' programs (361, 365, 370).

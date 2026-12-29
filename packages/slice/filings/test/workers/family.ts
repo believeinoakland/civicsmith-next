@@ -35,6 +35,7 @@ import { sourcesOf } from "@civicsmith/world/intake-sources";
 import { biasOf } from "@civicsmith/world/slice-bias";
 import { citingOf, inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
+import { casesOf } from "@civicsmith/world/stated-cases";
 import { calendarOf } from "@civicsmith/world/substrate-calendar";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
@@ -69,6 +70,7 @@ export const keepingOf = starter("slice-action-keeping", (w) => {
         return came.ok && came.value !== null ? { came: came.value.came, removedOn: came.value.removedOn } : null;
       },
       sources: sourcesOf(w),
+      cases: casesOf(w),
       profiles: () => w.jurisdiction(),
       whole: w.whole,
       clock: w.clock,

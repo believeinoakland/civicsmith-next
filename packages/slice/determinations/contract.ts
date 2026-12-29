@@ -92,7 +92,7 @@
 import type { FigureStanding } from "@civicsmith/found-calc";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
-import type { OutcomeKind } from "@civicsmith/found-rule-questions";
+import type { ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { Reviewing } from "@civicsmith/intake-review";
@@ -780,12 +780,14 @@ export type Standing =
  *  told apart: `followed`, the determination of a later act that followed the norm, or `undone`, the piece of the office's
  *  own document that shows the act itself undone, with the day `on` which that document gives of itself, as it is written
  *  there, `null` where that can't be told now. An act undone is never told as the norm followed. That the document says
- *  so is the word of the member who linked it. A piece whose document is gone for good is named with an empty address.
+ *  so is the word of the member who linked it. `part` is the part of the norm that was broken, as the breach reads now,
+ *  `null` for all of it and where the norm is withheld or nothing is stated of it: a later act cures only where it followed it
+ *  on every part that was broken (`broken` of `NormHeld`). A piece whose document is gone for good is named with an empty address.
  *
  *  Whether it `stands` is the rule of `slice/breach-effects` (what cures a breach). `because` says why one that nobody
  *  ended stands no more: `breach_reads_otherwise`, the norm doesn't read `not_followed` of the breach; `act_reads_otherwise`,
- *  it doesn't read `followed` of the later act; `document_gone`, the passage can't be read now; `not_the_office`, the
- *  record doesn't tell any more that the document is the office's own; or `order_untold`, the dates don't leave it after
+ *  it doesn't read `followed` of the later act on every such part; `document_gone`, the passage can't be read now;
+ *  `not_the_office`, the record doesn't tell any more that the document is the office's own; or `order_untold`, the dates don't leave it after
  *  the breach any more, or the two acts were found to be one; and is `null` for any other. `withheld`, whether
  *  the norm is withheld, with its portion, or a date without which the order of the two reads otherwise.
  *
@@ -801,6 +803,7 @@ export type CureShown = {
   readonly breach: DeterminationId;
   readonly norm: NormId | null;
   readonly portion: PortionPath | null;
+  readonly part: ListPart | null;
   readonly by: { readonly followed: DeterminationId } | { readonly undone: PieceNamed; readonly on: string | null };
   readonly linkedBy: Actor;
   readonly at: Instant;
@@ -816,13 +819,17 @@ export type CureShown = {
     | null;
   readonly withheld: boolean;
 };
-/** A determination as it is listed: each norm as it reads now, never joined into one; how it stands; what stirred since the
+/** A determination as it is listed: each norm as it reads now, never joined into one, with the `part` of it that this
+ *  speaks of, `null` for all of it and where nothing is stated, and without which it isn't shown; how it stands; what stirred since the
  *  last look at it; and whether any part is withheld from the call, which no move changes. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 export type DeterminationListed = {
   readonly determination: DeterminationId;
   readonly project: Id<string>;
   readonly act: { readonly event: EventId | null; readonly office: EntityId };
-  readonly norms: readonly Pick<NormShown, "norm" | "portion" | "reads" | "called" | "outcome" | "determined">[];
+  readonly norms: readonly (Pick<NormShown, "norm" | "portion" | "reads" | "called" | "outcome" | "determined"> & {
+    readonly part: ListPart | null;
+  })[];
   readonly standing: Standing;
   readonly stirred: readonly Stirred[];
   readonly withheld: boolean;
@@ -1100,8 +1107,11 @@ type AnswersNow<T, Refused extends string> = (
   ctx: CallContext,
   id: unknown,
 ) => Outcome<T, Refused>;
-/** The determination as it is held (`AnswersNow`). */
-export const determinationOf: AnswersNow<DeterminationHeld, DeterminationUnknown> = reading.determinationOf;
+/** The determination as it is held (`AnswersNow`). Where the context is the whole record's own, `within` is the call for
+ *  which it is asked (rule: asked once): it says nothing of what is seen. */
+export const determinationOf: (
+  ...of: [...Parameters<AnswersNow<DeterminationHeld, DeterminationUnknown>>, within?: CallContext]
+) => Outcome<DeterminationHeld, DeterminationUnknown> = reading.determinationOf;
 /** Takes the handle, the call's context and an id from outside, and answers as `readDetermination` does. It is a
  *  promise. */
 export const determinationWhole: (
@@ -1193,16 +1203,20 @@ export const figureNow: (
  *  out (`AnswersMark` of `slice/norm-answers`). */
 export type DeterminationMark = Branded<string, "DeterminationMark">;
 /** Takes the handle, a project and questions, and returns the determinations made there that rest on a finding on one
- *  of them, whichever case published it, and whose place none took, with how each stands and its mark; both `null` for
- *  one on a held finding not yet known to be published, of which nothing is asked, since that case may ask this in
- *  turn. It answers at once. Internal: it applies no sight. */
+ *  of them, whichever case published it, and whose place none took, with the act it is of, the event and the office as they
+ *  read today, by which two of one act are known; and how each stands and its mark, both `null` for one on a held finding
+ *  not yet known to be published, of which nothing else is asked, since that case may ask this in turn. The mark is made as it is read. It answers at once. `within` is
+ *  the call for which it is asked (rule: asked once). Internal: it applies no sight. */
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 export const determinationsOnFindings: (
   determinations: Determinations,
   project: Id<string>,
   findings: readonly QuestionId[],
+  within?: CallContext,
 ) => readonly {
   readonly determination: DeterminationId;
+  readonly event: EventId;
+  readonly office: EntityId;
   readonly standing: Standing | null;
   readonly mark: DeterminationMark | null;
 }[] = above.determinationsOnFindings;
@@ -1223,13 +1237,15 @@ export type Statement = NormStatement & {
 export type NoStatement = "no_statement";
 /** Takes the handle, the call's context, a determination, one norm of it, and which documents may go where the statement is
  *  to stand, `null` for a place inside the team; and returns the statement, or refuses, as `normStatement` of
- *  `slice/norm-answers` judges it. It answers at once. */
+ *  `slice/norm-answers` judges it. It answers at once. `within` is as `determinationOf` takes it. */
 export const statementOf: (
   determinations: Determinations,
   ctx: CallContext,
   determination: unknown,
   of: { readonly norm: NormId; readonly portion: PortionPath | null },
   mayGo: ((document: Id<string>) => boolean) | null,
+  undated?: "undated",
+  within?: CallContext,
 ) => Outcome<Statement, DeterminationUnknown | NoStatement, OffendingItems> = stating.statementOf;
 /** Takes the handle and a mark, and returns whether the statement is still what it was: `same`; `moved`, it would read
  *  otherwise now or rests on something else; or `gone`, there is none. Which documents may go where it stands isn't asked:
@@ -1399,14 +1415,16 @@ export const registerBreachEffects: (
   effects: EffectsOfBreach,
 ) => Outcome<true, EffectsRegistered> = beneath.registerBreachEffects;
 
-/** One determination of a line. Of each norm: how it reads now for the project, whatever the determination stands, and how
- *  it read when it was noted last, by which a change is told that its history doesn't have yet, with what its outcome and its earlier ones
- *  rest on (`NormHeld`). */
+/** One determination of a line, with the event and the office of its act as they are read now. Of each norm: how it reads
+ *  now for the project, whatever the determination stands, and the `part` of it that this speaks of, `null` for all of it;
+ *  each part on which it reads as broken, or did and was not shown followed since; and how it
+ *  read when it was noted last, by which a change is told that its history doesn't have yet, with what its outcome and its
+ *  earlier ones rest on (`NormHeld`). */
 export type DeterminationInLine = Pick<DeterminationListed, "determination" | "project"> & {
   readonly event: EventId;
   readonly office: EntityId;
   readonly norms: readonly (Pick<NormShown, "norm" | "portion" | "reads"> &
-    Pick<NormHeld, "noted" | "rests" | "rested">)[];
+    Pick<NormHeld, "part" | "broken" | "noted" | "rests" | "rested">)[];
 };
 /** Takes the handle and a determination, and returns its line, the oldest first (rule: a line), or none for no such.
  *  Internal: it applies no sight. */

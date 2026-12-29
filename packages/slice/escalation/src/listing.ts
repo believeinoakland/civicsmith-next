@@ -32,7 +32,7 @@ export const PARSE = {
 // canon:3vfby0 — The proposal is computed from the record at the time of reading
 export const readEscalation: typeof C.readEscalation = look("read_escalation", PARSE.read, {
   purpose:
-    "Reads one escalation whole: the stage it stands at and the stages it may go to next, the actions attached with their dates, how the office's responses were judged, and what ending it asks. `pursues` names the rules it is about, and `exit` says of each how it reads now and what settles it: a cure, whose `by` tells a later act that followed the rule from the act itself undone, so never tell the one as the other; or that the evidence now shows no breach, which is never something put right. Say of nothing withheld what it may be. `removed` names a document from which something was removed that bore on the act's day, on whether such a rule was in force or binds the office, or on what was done, and the day: say so, and that the answer is what is left. An edge's own `removed` names one that was read of the event a date goes by: say so too.",
+    "Reads one escalation whole: the stage it stands at and the stages it may go to next, the actions attached with their dates, how the office's responses were judged, and what ending it asks. `pursues` names the rules it is about, and `exit` says of each how it reads now and what settles it: a cure, whose `by` tells a later act that followed the rule from the act itself undone, so never tell the one as the other; or that the evidence now shows no breach, which is never something put right. An outcome speaks of the `part` of the rule that is named beside it, or of all of it where that is null: never tell one without its part and what wasn't looked at. `breach` as `none_shown` says that no rule reads as not followed now, and not that there was no breach. Say of nothing withheld what it may be. `removed` names a document from which something was removed that bore on the act's day, on whether such a rule was in force or binds the office, or on what was done, and the day: say so, and that the answer is what is left. An edge's own `removed` names one that was read of the event a date goes by: say so too.",
   args: shapes.record("Which escalation.", { escalation: shapes.text("The escalation's id.") }),
 });
 export const runRead: RunOf<typeof C.readEscalation> = async (state, ctx, { escalation }) => {
@@ -49,7 +49,7 @@ const place = {
 
 export const escalations: typeof C.escalations = look("escalations", PARSE.list, {
   purpose:
-    "Lists the escalations, newest first: each presses an office, stage by stage, over a rule that the evidence showed it did not follow.",
+    "Lists the escalations, newest first: each presses an office, stage by stage, over a rule that the evidence showed it did not follow. `breach` as `none_shown` says that no rule reads as not followed now, and not that there was no breach. `ended` as `no_breach` names no part of a rule: read the escalation before you say what the evidence shows, and never tell that without the part it speaks of and what wasn't looked at.",
   args: shapes.record("What to list by, each null for any, and which page.", {
     project: shapes.orNull(shapes.text("A project's id.")),
     determination: shapes.orNull(shapes.text("A determination's id; every escalation of the same breach is listed.")),

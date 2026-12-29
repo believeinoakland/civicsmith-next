@@ -6,7 +6,7 @@ import type * as C from "../contract.ts";
 import { pursuedTold, type Told, toldOf } from "./breach.ts";
 import { mayMove } from "./effects.ts";
 import { documentsSeen, type Reader, type Seen } from "./eyes.ts";
-import { type HeldNorms, heldNorms, isUnnoted, keyOf, type Line, lastOf, type Norm } from "./line.ts";
+import { type HeldNorms, heldNorms, isUnnoted, keyOf, type Line, lastOf, type Norm, partOf } from "./line.ts";
 import type { NormEnded } from "./standing.ts";
 import type { State } from "./state.ts";
 
@@ -33,8 +33,9 @@ export function curesSeen(
   });
 }
 
-/** What the evidence shows of a norm that had read as not followed, and how it came to: every change from the last time it
- *  read so on. */
+/** What the evidence shows of a norm that had read as not followed, on every part that was broken, and how it came to: every
+ *  change from the last time it read so on. Each outcome is told with the part of the norm it speaks of. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 // canon:kx7enk — An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
 function noBreachOf(one: Norm, held: HeldNorms): C.ShownNoBreach | null {
   const { reads, had } = one;
@@ -42,8 +43,10 @@ function noBreachOf(one: Norm, held: HeldNorms): C.ShownNoBreach | null {
   const last = had.findIndex(({ outcome }) => outcome === "not_followed");
   // Until the change is noted it can't be said since when there was none, nor by what.
   if ((reads !== "followed" && reads !== "asked_nothing") || last < 0 || isUnnoted(one, held)) return null;
-  const changes = had.slice(0, last + 1).map(({ outcome, until, moved, by }) => ({ outcome, until, moved, by }));
-  return { reads, since: (latest as Norm["had"][number]).until, changes };
+  const changes = had
+    .slice(0, last + 1)
+    .map(({ outcome, part, until, moved, by }) => ({ outcome, part, until, moved, by }));
+  return { reads, part: partOf(one), since: (latest as Norm["had"][number]).until, changes };
 }
 
 /** Which ending the evidence and the cures allow, or none: never a choice of two, since the one asks for a cure and the
@@ -82,8 +85,13 @@ export function exitNow(state: State, one: Seen): ExitNow {
       norm,
       portion,
       now: isOpen ? "undetermined" : reading.reads,
+      part: partOf(reading),
       settled:
-        cured !== undefined ? { cured: { cure: cured.cure, by: cured.by } } : noBreach !== null ? { noBreach } : null,
+        cured !== undefined
+          ? { cured: { cure: cured.cure, part: cured.part, by: cured.by } }
+          : noBreach !== null
+            ? { noBreach }
+            : null,
     };
   });
   const consequences = harmTold(ended?.addressedSeen ?? "undetermined", told);
@@ -95,10 +103,14 @@ export function exitNow(state: State, one: Seen): ExitNow {
 /** What settled a norm as it is read once the escalation ended: a cure by what the call may not see is as none, and a
  *  document that is gone is left out. `undefined` where one is kept from the call. */
 // canon:m3nb22 — A count is a disclosure
-function settledThen(state: State, reader: Reader, { cured, noBreach }: NormEnded): NormExit["settled"] | undefined {
+function settledThen(
+  state: State,
+  reader: Reader,
+  { part, cured, noBreach }: NormEnded,
+): NormExit["settled"] | undefined {
   if (cured !== null) {
     const held = cureOf(state.given.effects, reader.ctx, cured.cure);
-    return held.ok && cured.by in held.value.by ? { cured: { cure: cured.cure, by: held.value.by } } : null;
+    return held.ok && cured.by in held.value.by ? { cured: { cure: cured.cure, part, by: held.value.by } } : null;
   }
   if (noBreach === null) return null;
   const changes = noBreach.changes.map((change) => ({
@@ -121,8 +133,8 @@ export function exitShown(state: State, one: Seen): ExitNow {
     if (!told.norms.has(key)) return [];
     const settled = settledThen(state, one.reader, kept);
     if (settled === undefined) isWhole = false;
-    const { norm, portion, now } = kept;
-    return settled === undefined ? [] : [{ norm, portion, now, settled }];
+    const { norm, portion, now, part } = kept;
+    return settled === undefined ? [] : [{ norm, portion, now, part, settled }];
   });
   // Which ending it was tells how every norm pursued read, and so does this.
   const asked = ended.ending === "restored" ? "addressed" : null;

@@ -83,7 +83,8 @@ export const FILL = table(
   ],
   { key: ["outgoing", "version", "blank"], bundleColumn: "outgoing" },
 );
-/** Each passage of documents in a blank of a version, in its order (`place`), by the document whose words it is, which is
+/** Each passage of documents in a blank of a version, a statement of Civicsmith's being one of all whose words or amounts it gives,
+ *  or of the text itself where it gives none, in its order (`place`), by the document whose words it is, which is
  *  the one that another letter of the team's had them from where they came out of that: of several (`source`) for a
  *  value that a member changed, for words that two documents have, or where it can't be told which has them. `length` and `digest`, of its letters, digits and
  *  marks alone, stretch by stretch, tell it in the document of a letter that was sent, under a secret (`MARK_KEY`), once
@@ -97,6 +98,17 @@ export const PASSAGE = table(
     sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
   ],
   { mode: "mutable", key: ["outgoing", "version", "blank", "place", "source"], bundleColumn: "outgoing" },
+);
+/** Each statement of Civicsmith's that a version places, in its order: of which determination, norm and portion; the
+ *  documents it was worked out from, and the passages of them, by their places alone. Its words are the passage of the
+ *  blank `statement` at the same place, by the documents whose words or amounts it gives. No outcome is kept here. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+export const OUTGOING_STATEMENT = table(
+  "outgoing_statement",
+  (t) => [
+    sql`CREATE TABLE ${t} (outgoing TEXT NOT NULL, version INTEGER NOT NULL, place INTEGER NOT NULL, determination TEXT NOT NULL, norm TEXT NOT NULL, portion TEXT, documents TEXT NOT NULL, pieces TEXT NOT NULL, UNIQUE (outgoing, version, place))`,
+  ],
+  { key: ["outgoing", "version", "place"], bundleColumn: "outgoing" },
 );
 /** What a member said of a sentence of a version, which its key names (`sentenceKey`): how it is stated and how it was
  *  resolved. Why it stands is a slot of the version's act. Once words of the sentence are removed its key goes too,
@@ -289,7 +301,7 @@ export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMA
 });
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
-  ...[ACT, SAID, WORDS, OUTGOING, OUTGOING_VERSION, FILL, PASSAGE, MARK, CITE, COVERED],
+  ...[ACT, SAID, WORDS, OUTGOING, OUTGOING_VERSION, FILL, PASSAGE, OUTGOING_STATEMENT, MARK, CITE, COVERED],
   ...[
     APPROVAL,
     SENDING,

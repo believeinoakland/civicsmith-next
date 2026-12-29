@@ -2,7 +2,7 @@
 
 The contract is `contract.ts`; it is this package's only export. Why each choice was made is in `docs/engineering/slices/port/owed/six-filings-contracts.md` and `six-filings.md` beside it, why `slice/counsel-packets` is a package of its own in `docs/engineering/slices/splits/filings.md`, and why `slice/filing-templates` is in `docs/engineering/slices/contracts/action-answers.md`, §8 (9a).
 
-**Its contract has some 87700 bytes with the rule on words that accuse,** and what is left of `docs/engineering/slices/contracts/action-answers.md`, §3.5 (9b-2, the statement), adds some 8,000. No contract over 100,000 is built, so nothing else goes in without taking as much out.
+**Its contract has some 95,600 bytes with Civicsmith's statement in a text.** No contract over 100,000 is built, so nothing goes in without taking as much out.
 
 ## Keys this package implements
 
@@ -69,6 +69,8 @@ Export classes: texts, approvals and signatories are exported, each of a project
 | Where a sentence ends                                                                                                                  | `sentencesOf` (`src/splitting.ts`)                                                                                                                                    |
 | Why a sentence is pointed out now                                                                                                      | `pointedIn` (`src/pointing.ts`), at once                                                                                                                              |
 | Whether the team's own words accuse, and what a quotation may come from                                                                | `accusedIn`, `accusedBeside` (`src/accusing.ts`), at once                                                                                                             |
+| What Civicsmith states now for a text, how each statement placed stands, and whether a call is told that                               | `statedTo`, `standingOf`, `toldOf`, `notCurrent` (`src/statement.ts`); what of it is a document's passage, `givesFrom` there                                          |
+| Whether a call is told what a statement that the action carries gave                                                                   | `isCarriedTold` (`src/statement.ts`), by the action as it reads to that call                                                                                          |
 | Of which day a text says that an act was                                                                                               | `actDay` (`src/act-day.ts`)                                                                                                                                           |
 | How a sentence stands to what it cites                                                                                                 | `checked` (`src/evidence.ts`), which alone calls `checkSentences`                                                                                                     |
 | Whether a call may see what a sentence cites                                                                                           | `citeSeen` (`src/rests.ts`)                                                                                                                                           |

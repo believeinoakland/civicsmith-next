@@ -19,7 +19,7 @@
 
 - Under an answer, the way to the determination's page, once `ui/matter` stands.
 - "Help me write this" beside a field, handing the assistant a policy's reading, and asking in plain words on Ask with what turned up for a standing question: a unit of its own over the screens that stand.
-- Speech: waits for an op that puts it into words.
+- Speech: nothing. It isn't planned (item 1179).
 - A wizard's steps in the panel: `ui/wizards`.
 - Letting a run use a sign-in at a source (`directRunLogin`) and opening it for the run from the member's page (`openRunLogin`): both wait for `ui/intake` to begin a sign-in and keep its secret on the page, which it can't yet (`src/came.ts` there). Until then the panel tells of the wait, with the address and how to add the page oneself.
 

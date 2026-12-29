@@ -364,7 +364,7 @@ function textsJudged(asked: C.SuccessAsked) {
     ...asked.figures.map(({ label }, n) => [labelOf(n), label] as const),
     ...(asked.sequence === null ? [] : [["sequence", asked.sequence] as const]),
     ...(asked.cause === null ? [] : [["cause", asked.cause.says] as const]),
-    ...(asked.replaces === null ? [] : [["why", asked.replaces.why] as const]),
+    ...(asked.replaces === null ? [] : [["why", { words: asked.replaces.why, drafted: null }] as const]),
   ];
   for (const [slot, wording] of stated) {
     const judged = wordsJudged(slot, wording);

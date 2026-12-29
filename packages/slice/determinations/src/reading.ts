@@ -1,7 +1,7 @@
 // A determination as a call reads it. Whatever the call may not see is left out through `Showing`, which says so.
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext, LookNature, Op } from "@civicsmith/kernel-ops";
+import { type CallContext, type LookNature, type Op, onceInCall } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { acceptedWork, workNamed } from "@civicsmith/slice-import";
 import { questionOf } from "@civicsmith/slice-inquiry";
@@ -9,7 +9,7 @@ import type { NormRead } from "@civicsmith/slice-norm-answers";
 import { officesReadFor } from "@civicsmith/substrate-organisations";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { heldFor, isBroken, readFor, readWhole, spokenOf, untold } from "./answers.ts";
+import { heldFor, isBroken, partOf, readFor, readWhole, spokenOf, untold } from "./answers.ts";
 import { unsteadyBodies } from "./bodies.ts";
 import { saysOf } from "./called.ts";
 import { normChanges } from "./changed.ts";
@@ -148,7 +148,9 @@ export const normsListed = (showing: Showing, kept: DeterminationKept): C.Determ
   const isUndetermined = standingOf(showing.eyes.state, kept).is === "undetermined";
   const reads = answersShown(showing, kept);
   return kept.norms.flatMap(({ norm, portion }, at) =>
-    showing.thing(norm) === null ? [] : [{ norm, portion, ...spokenOf(reads[at]?.reads ?? null, isUndetermined) }],
+    showing.thing(norm) === null
+      ? []
+      : [{ norm, portion, part: partOf(reads[at]), ...spokenOf(reads[at]?.reads ?? null, isUndetermined) }],
   );
 };
 
@@ -216,7 +218,8 @@ const causesSaid = (showing: Showing, kept: DeterminationKept): readonly C.Deter
         )
         .map(({ act }) => String(act) as C.DeterminationActId);
 /** All of it but its cures, which are records of their own: whether one stands may ask how a prepared case does. */
-const apart = (showing: Showing, kept: DeterminationKept): Omit<C.DeterminationHeld, "curedBy" | "cures"> => {
+type Apart = Omit<C.DeterminationHeld, "curedBy" | "cures">;
+const apart = (showing: Showing, kept: DeterminationKept): Apart => {
   const { eyes } = showing;
   const { state } = eyes;
   const made = actKept(state, kept.act);
@@ -256,8 +259,15 @@ const apart = (showing: Showing, kept: DeterminationKept): Omit<C.DeterminationH
     at: made.at,
   };
 };
+/** The same by the whole record, once for the call it is read for: its mark and its page ask it alike. */
+const apartWhole = (state: State, kept: DeterminationKept): Apart =>
+  onceInCall(state.given.ops, state.within, `held whole of ${kept.determination}`, () =>
+    apart(wholeEyes(state, kept.project).showing(), kept),
+  );
 const shownBy = (showing: Showing, kept: DeterminationKept): C.DeterminationHeld => ({
-  ...apart(showing, kept),
+  ...(showing.eyes.ctx === showing.eyes.state.given.whole()
+    ? apartWhole(showing.eyes.state, kept)
+    : apart(showing, kept)),
   ...(showing.eyes.state.effects?.cures(showing.eyes.ctx, kept.determination) ?? { curedBy: [], cures: [] }),
 });
 export const heldShown: HeldShown = (eyes, kept) => shownBy(eyes.showing(), kept);
@@ -366,19 +376,12 @@ const worksOf = (state: State, kept: DeterminationKept) =>
 export function markOf(
   state: State,
   all: readonly DeterminationKept[],
-  within: CallContext | null = null,
+  within: CallContext | null = state.within,
 ): C.DeterminationMark {
   const { time, inquiries, importing, whole } = state.given;
   const reads = all.map((kept) => {
     const event = eventOf(time, whole(), kept.event);
-    const {
-      act,
-      norms,
-      fell: _fell,
-      causesSaid: _said,
-      comparison,
-      ...rest
-    } = apart(wholeEyes(state, kept.project).showing(), kept);
+    const { act, norms, fell: _fell, causesSaid: _said, comparison, ...rest } = apartWhole(state, kept);
     const words = norms.flatMap(({ questions }) =>
       questions.map((one) => {
         const question = questionOf(inquiries, whole(), one);
@@ -424,8 +427,8 @@ export function markOf(
 
 // ---- for a call ----
 
-export const determinationOf: typeof C.determinationOf = (handle, ctx, id) => {
-  const seen = determinationSeen(State.of(handle), ctx, id);
+export const determinationOf: typeof C.determinationOf = (handle, ctx, id, within) => {
+  const seen = determinationSeen(State.of(handle).during(within), ctx, id);
   return seen === null ? refuse("determination_unknown") : accept(heldShown(seen.eyes, seen.kept));
 };
 export const determinationWhole: typeof C.determinationWhole = async (handle, ctx, id) => {
@@ -444,7 +447,7 @@ export const readDetermination: Op<Reading, Read, ArgumentsMalformed | C.Determi
   PARSE_READING,
   {
     purpose:
-      "Reads one determination: a government act set beside the norms that a member named, and what the evidence shows of each. `says` is Civicsmith's own statement of it, by the norm's published list of questions: give it as it is, as Civicsmith's, and never say more; while the determination reads undetermined it is only what the documents show, and nothing is stated by it. No member and no assistant decides an outcome. In `curedBy` and `cures`, `by` says what put a breach right: `followed`, a later act that followed the norm, or `undone`, the act itself undone by the office; never tell the one as the other. It says on what findings it rests, how it stands now, and what moved since. `removed` names a document from which something that bore on the act's day, or on whether a norm was in force or binds the office, was removed, and the day: say so, and that the answer is what is left.",
+      "Reads one determination: a government act set beside the norms that a member named, and what the evidence shows of each. `says` is Civicsmith's own statement of it, by the norm's published list of questions: give it as it is, as Civicsmith's, with the part of the norm it names and what wasn't looked at, and never say more; while the determination reads undetermined it is only what the documents show, and nothing is stated by it. No member and no assistant decides an outcome. In `curedBy` and `cures`, `by` says what put a breach right: `followed`, a later act that followed the norm, or `undone`, the act itself undone by the office; never tell the one as the other. It says on what findings it rests, how it stands now, and what moved since. `removed` names a document from which something that bore on the act's day, or on whether a norm was in force or binds the office, was removed, and the day: say so, and that the answer is what is left.",
     args: {
       type: "object",
       description: "Which determination.",

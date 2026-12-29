@@ -20,6 +20,7 @@ import type { GivenFor, NoticesFor } from "./given.ts";
 import { campaignRules, legalFactsOf } from "./profile.ts";
 import { actionWhole, claimOf, determinationRead, determinationWhole, importedKey, restsOf } from "./rests.ts";
 import { actionSeen, type Eyes } from "./sight.ts";
+import { hasUnnamedSource, statedTo } from "./statement.ts";
 import { asJson, must } from "./values.ts";
 import { standardOf } from "./venue.ts";
 
@@ -70,6 +71,15 @@ class Account {
       const required = once(rows.map((row) => row.requires)).flatMap((piece) => this.quoted(piece) ?? []);
       if (required.length === 0) return [this.point("norm", cited)];
       return required.map(({ words, grade }) => this.point("norm", `${cited}: ${words}`, grade));
+    });
+  }
+  /** What Civicsmith states of the two, where that can be given outside: whole, as a letter would have it. */
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+  statements(): readonly Point[] {
+    const { determination, norms } = this.held;
+    return norms.flatMap(({ norm, portion }) => {
+      const now = statedTo(this.eyes.state, this.eyes.ctx, { determination, norm, portion });
+      return "says" in now ? [this.point("statement", now.says)] : [];
     });
   }
   /** How the two sit: what the comparison notes and quotes, and what the findings beneath it claim. */
@@ -155,7 +165,7 @@ export async function accountOfDetermination(eyes: Eyes, id: string, claims: Rea
   if (held.value.withheld && eyes.keeps(determinationRead(state, ctx, id), determinationWhole(state, id)))
     eyes.withheld = true;
   const account = new Account(eyes, held.value, claims);
-  const points = [...account.acts(), ...account.norms(), ...account.findings()];
+  const points = [...account.acts(), ...account.norms(), ...account.statements(), ...account.findings()];
   points.push(...(await account.consequences()), ...account.uncertain());
   return { held: held.value, points };
 }
@@ -201,7 +211,7 @@ export const givenFor: GivenFor = async (eyes) => {
   return { blanks: blanksGiven(eyes, claims), points, ...exhibits, responsible: responsibleIn(eyes) };
 };
 
-export const noticesFor: NoticesFor = (eyes, { namesBallot, profiles }) => {
+export const noticesFor: NoticesFor = (eyes, { namesBallot, profiles, version }) => {
   const { state, action } = eyes;
   if (action === null) return [];
   const { view } = state.given.profiles();
@@ -213,6 +223,8 @@ export const noticesFor: NoticesFor = (eyes, { namesBallot, profiles }) => {
     ({ statement, citation }): C.TextNotice => ({ notice: "campaign_rule", says: statement, citation }),
   );
   const notices = [...facts, ...rules];
+  // canon:gf3b1j — No outcome is stated outside the team on a withheld source's document before the document is shown to be genuine
+  if (version !== null && hasUnnamedSource(eyes, version)) notices.push({ notice: "source_unnamed" });
   // canon:qnq3rg — Recognition may name staff in their official roles without consent, with a one-time reminder that thanks names them publicly
   if (kindNow(state.given.actions, action.kind)?.recognition === true) notices.push({ notice: "thanks_name_staff" });
   // canon:372vkk — The three risk tiers and what Civicsmith prepares at each

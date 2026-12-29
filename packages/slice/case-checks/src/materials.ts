@@ -49,15 +49,17 @@ export const shownLacking = (making: Making, one: Stated) =>
 export async function materialsStated(making: Making): Promise<readonly CopyMaterial[] | null> {
   const stated: CopyMaterial[] = [];
   const unfree = await UnfreeTexts.of(making);
-  let isWhole = true;
-  for (const { material, reliedOn } of making.reach.materials) {
+  let isAll = true;
+  for (const { material, reliedOn, by } of making.reach.materials) {
     const one = making.stated(material);
+    // What a rule's outcome is worked out from is stated whole or waited for, whatever finding it serves.
+    const isWhole = reliedOn || by.includes("determination");
     // Each is asked, whatever the one before it lacks, so that all that is wanted is told at once.
-    const made = one === null ? null : await materialStated(making, one, reliedOn, unfree);
-    if (made === null) isWhole = false;
+    const made = one === null ? null : await materialStated(making, one, { reliedOn, isWhole }, unfree);
+    if (made === null) isAll = false;
     else stated.push(made);
   }
-  if (!isWhole) return null;
+  if (!isAll) return null;
   const isUnnamed = making.reach.materials.some(({ material }) => making.stated(material)?.source.withheld);
   // The order in which things came in would tell when an unnamed source's did.
   return isUnnamed ? stated.sort((a, b) => (a.sha256 < b.sha256 ? -1 : 1)) : stated;
@@ -66,10 +68,11 @@ export async function materialsStated(making: Making): Promise<readonly CopyMate
 async function materialStated(
   making: Making,
   one: Stated,
-  isRelied: boolean,
+  /** Whether a relied-on finding rests on it; and whether it may not go as its fingerprint alone. */
+  { reliedOn: isRelied, isWhole }: { readonly reliedOn: boolean; readonly isWhole: boolean },
   unfree: UnfreeTexts,
 ): Promise<CopyMaterial | null> {
-  const travels = await travelsStated(making, one, isRelied, unfree);
+  const travels = await travelsStated(making, one, isWhole, unfree);
   if (travels === null) return null;
   making.travelling.set(one.material, travels);
   // Of one that travels as its fingerprint, or by its passages, no file of its own goes along.
@@ -92,7 +95,7 @@ type Alike = Pick<Material, "sha256" | "document" | "text" | "travels">;
 
 // ---- how each travels ----
 
-/** How a document or observation travels in the case. What a relied-on finding rests on, and any photo, is wanted until
+/** How a document or observation travels in the case. What a relied-on finding or a rule rests on, and any photo, is wanted until
  *  it can; anything else goes as its fingerprint alone, which its owner is told. */
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
 // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
@@ -130,6 +133,9 @@ async function uncitedStated(
   };
   switch (travels.as) {
     case "whole":
+      // What keeps its archive back passes, so it is waited for; an archive that stays is gone without.
+      if (isRelied && travels.is === "document" && waitsFor(travels.container))
+        return wantsOr({ want: "copy", document });
       // An archive with such a text in another of its files stays, and the document goes without it.
       return { as: "whole", container: unfree.archiveWith(one) };
     case "photo_copy":
@@ -156,17 +162,27 @@ async function uncitedStated(
       return null;
     case "cannot":
       if (travels.is === "covered") return wantsOr({ want: "cover", document, why: travels.why as never });
-      if (travels.is === "archive") return { as: "fingerprint" };
+      if (travels.is === "archive") {
+        if (isRelied && travels.why === "holds_unlooked_through") {
+          making.want({ want: "home_details_check", document });
+          return null;
+        }
+        return isRelied && travels.passes ? wantsOr({ want: "copy", document }) : { as: "fingerprint" };
+      }
       return wantsOr({ want: "other_material", document, why: travels.why });
     case "register_extract":
       return extractsStated(making, one);
     case "held":
-      // That it is out of use is a fault of its own (`material_not_in_use`).
-      return { as: "fingerprint" };
+      // That it is out of use is a fault of its own (`material_not_in_use`); a scan that is under way is waited for.
+      return isRelied && travels.passes ? wantsOr({ want: "copy", document }) : { as: "fingerprint" };
   }
 }
 
-/** The rows of a register's kept file that legs cite, each once. */
+const waitsFor = (
+  archive: Extract<Stated["travels"], { readonly is: "document"; readonly as: "whole" }>["container"],
+) => archive !== null && !archive.travels && archive.passes;
+
+/** The rows of a register's kept file that legs cite or rules read, each once. */
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
 async function extractsStated(making: Making, { material }: Stated): Promise<Travels | null> {
   const { moment } = making;

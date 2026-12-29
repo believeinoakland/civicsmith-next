@@ -45,7 +45,7 @@ function isRemoved(state: State, ctx: CallContext | null, id: Id<string>): boole
 
 /** A document or an observation as a call is told of it: `null` for one it may not see, nor could have before it was
  *  removed. An observation's removal tells no readers. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 function namedTo(state: State, ctx: CallContext | null, id: Id<string>): Id<string> | null {
   if (ctx === null || seesMaterial(state, ctx, id)) return id;
   return (isObservation(id) ? observationExpunged(state, id) : goneFor(state, ctx, id)) ? id : null;
@@ -72,7 +72,7 @@ function sourceLapsed(
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function stillIn(
   state: State,
   ctx: CallContext | null,

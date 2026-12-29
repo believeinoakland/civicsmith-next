@@ -57,7 +57,7 @@ export const PARSE = {
     figures: listOf(figure),
     sequence: orNull(wording),
     cause: orNull(fields({ says: wording, shownBy: listOf(evidence) })),
-    replaces: orNull(fields({ success: text, why: wording })),
+    replaces: orNull(fields({ success: text, why: text })),
   }),
   successRecords: parser<ArgsOf<typeof C.successRecords>>({
     project: orNull(text),

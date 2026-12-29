@@ -1,6 +1,6 @@
 // What the evidence shows of a determination's norms, as `slice/norm-answers` works it out: nothing here works out an
 // outcome, or keeps one. How a determination calls an outcome is said here alone.
-import type { OutcomeKind } from "@civicsmith/found-rule-questions";
+import type { ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
 import { type CallContext, onceInCall } from "@civicsmith/kernel-ops";
 import { type ActAndNorm, type NormHeld, type NormRead, normsHeld, normsRead } from "@civicsmith/slice-norm-answers";
@@ -30,19 +30,23 @@ const eachOnce = <T>(
     onceInCall(given.ops, within, `${as} ${canonicalJson(pair as unknown as JsonValue)}`, () => work(pair)),
   );
 const readOne =
-  ({ given }: State, ctx: CallContext) =>
+  ({ given }: State, ctx: CallContext, within: CallContext | null) =>
   (pair: ActAndNorm): NormRead | null => {
-    const [read] = normsRead(given.answers, ctx, [pair]);
+    const [read] = normsRead(given.answers, ctx, [pair], within ?? undefined);
     return read?.ok === true ? read.value : null;
   };
 const pairsOf = (act: ActOf, norms: readonly Named[]) => norms.map((one) => pairOf(act, one));
-/** Each norm as a call reads it, or `null` where the call may not see the act or the norm. */
+/** Each norm as a call reads it, or `null` where the call may not see the act or the norm. Where the whole record is read,
+ *  it is found again by the call for which that is. */
 export const readFor = (
   state: State,
   ctx: CallContext,
   act: ActOf,
   norms: readonly Named[],
-): readonly (NormRead | null)[] => eachOnce(state, ctx, "seen", pairsOf(act, norms), readOne(state, ctx));
+): readonly (NormRead | null)[] =>
+  ctx === state.given.whole()
+    ? readWhole(state, state.within, act, norms)
+    : eachOnce(state, ctx, "seen", pairsOf(act, norms), readOne(state, ctx, null));
 /** Each as the whole record reads it, for what is shown to nobody; `within` is the call in which that is asked. */
 export const readWhole = (
   state: State,
@@ -50,7 +54,7 @@ export const readWhole = (
   act: ActOf,
   norms: readonly Named[],
 ): readonly (NormRead | null)[] =>
-  eachOnce(state, within, "held whole", pairsOf(act, norms), readOne(state, state.given.whole()));
+  eachOnce(state, within, "held whole", pairsOf(act, norms), readOne(state, state.given.whole(), within));
 /** Each as it stands for the project, whoever asks; `null` for one that is held no more. */
 export const heldFor = (
   state: State,
@@ -99,6 +103,10 @@ export function spokenOf(shows: OutcomeKind | null, isUndetermined: boolean) {
   const outcome: C.NormShown["outcome"] = isUndetermined ? "undetermined" : (called ?? "unclear");
   return { reads, called, outcome, determined };
 }
+/** The part of the norm that what is shown of it speaks of; none where it speaks of all of it, or nothing is stated. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export const partOf = (read: NormRead | undefined): ListPart | null =>
+  read !== undefined && "by" in read.shows ? read.shows.part : null;
 export const isBroken = (reads: OutcomeKind | null | undefined): boolean => reads === "not_followed";
 
 // ---- what stood at a look ----

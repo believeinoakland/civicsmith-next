@@ -79,7 +79,7 @@ import { againstOfficeStated, cureStands, fellShort, statesNotFollowed } from ".
 import { capturesOf, chainFacts, isUnnamed, listsOf, rowsOf, withheldAs } from "./facts.ts";
 import { gradingMethodText } from "./method-text.ts";
 import { isDayAlone, statesDay } from "./moments.ts";
-import { againstBlocks, type RuleTeller, ruleItem, sayInOneLine } from "./rules.ts";
+import { againstBlocks, leftOutItem, partLine, type RuleTeller, ruleItem, sayInOneLine } from "./rules.ts";
 import type { Say } from "./words.ts";
 
 export type Section = { readonly section: EditionSection; readonly heading: string; readonly blocks: readonly Block[] };
@@ -299,7 +299,7 @@ class Teller {
   }
 
   /** A sentence, with how its author states it where that is not as fact, and what it cites. */
-  // canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+  // canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
   sentence(sentence: Sentence): string {
     const beside = [
       ...(sentence.as === "fact" ? [] : [this.say(`sentence.${sentence.as}`)]),
@@ -473,7 +473,35 @@ function leftOut(teller: Teller): readonly Block[] {
           ),
         ]),
     heading(say("label.exclusions")),
-    ...orEmpty(say, listed(doc.exclusions.map(({ what, why }) => say("label.excluded", { what, why })))),
+    ...orEmpty(say, [
+      ...listed(doc.exclusions.map(({ what, why }) => say("label.excluded", { what, why }))),
+      ...rulesLeftOut(teller),
+    ]),
+  ];
+}
+
+/** What Civicsmith states of the acts of the case that its owners left out though it points the other way, each beneath its
+ *  act; and that something more was, where no more can be told of it. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+function rulesLeftOut({ doc, inOneLine: say }: Teller): readonly Block[] {
+  const { named = [], others = false } = doc.rulesLeftOut ?? {};
+  const acts = [...new Set(named.map(({ at }) => at))];
+  return [
+    ...listed(
+      acts.map((at) => {
+        const act = doc.determinations[at]?.act;
+        const unknown = say("label.not_stated");
+        return item(
+          say("determination.act", {
+            office: act?.office ?? unknown,
+            what: act?.what ?? unknown,
+            when: act === undefined ? unknown : whenWords(say, act.when),
+          }),
+          [list(named.filter((one) => one.at === at).map((one) => leftOutItem(say, one)))],
+        );
+      }),
+    ),
+    ...(others ? [paragraph(say("rule.left_out_others"))] : []),
   ];
 }
 
@@ -1090,6 +1118,7 @@ function determinations(teller: Teller): readonly Block[] {
           ...norms.map((norm) => normLines(teller, norm)),
           ...(rules ?? []).map((rule) => ruleItem(ruleTeller(teller), rule)),
           ...causeAndEffect(teller, one),
+          ...(doc.rulesLeftOut?.named ?? []).filter((left) => left.at === place).map((left) => leftOutItem(say, left)),
           say(rules === undefined ? "determination.made_by" : "determination.set_by", who),
         ]),
       ];
@@ -1112,6 +1141,15 @@ function judgedWords({ doc, inOneLine: say }: Teller, { determination, norm }: J
   return portion === null ? say("outcome.judged", said) : say("outcome.judged_portion", { ...said, portion });
 }
 
+/** A rule that an outcome is of, with the part of it that was not followed, or was. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+function judgedLine(teller: Teller, key: "outcome.breach" | "outcome.cured_by", at: JudgedRef): string | Item {
+  const said = teller.say(key, { judged: judgedWords(teller, at) });
+  const rule = teller.doc.determinations[at.determination]?.rules?.[at.norm];
+  const part = rule === undefined || "none" in rule ? null : partLine(teller.inOneLine, rule.part);
+  return part === null ? said : item(said, [paragraph(part)]);
+}
+
 function outcomeLines(teller: Teller, one: CaseOutcome): readonly (string | Item)[] {
   const { say } = teller;
   switch (one.is) {
@@ -1119,13 +1157,13 @@ function outcomeLines(teller: Teller, one: CaseOutcome): readonly (string | Item
       return [];
     case "harm_addressed":
       return [
-        say("outcome.breach", { judged: judgedWords(teller, one.breach) }),
+        judgedLine(teller, "outcome.breach", one.breach),
         ...(one.how === null ? [] : [say(`outcome.how.${one.how}`)]),
       ];
     case "cure":
       return [
-        say("outcome.breach", { judged: judgedWords(teller, one.breach) }),
-        say("outcome.cured_by", { judged: judgedWords(teller, one.curedBy) }),
+        judgedLine(teller, "outcome.breach", one.breach),
+        judgedLine(teller, "outcome.cured_by", one.curedBy),
         ...(cureStands(teller.doc, one) === "after" ? [] : [say("outcome.order_not_shown")]),
       ];
   }
@@ -2103,7 +2141,12 @@ function thinking({ doc, say }: Teller): readonly Block[] {
         const { is, text, why, by, at } = one;
         return item(
           say(`label.thinking_${is}`, { credit: creditWords(say, by), at: momentWords(say, at), text }),
-          listed([say("label.thinking_why", { why: why ?? say("label.not_stated") })]),
+          listed([
+            // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+            typeof why === "object" && why !== null
+              ? say("label.thinking_why_left_out")
+              : say("label.thinking_why", { why: why ?? say("label.not_stated") }),
+          ]),
         );
       }),
     ),

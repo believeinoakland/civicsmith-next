@@ -3,7 +3,16 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { questionOf } from "@civicsmith/slice-inquiry";
-import type { DraftCite, DraftDisclosure, DraftParts, DraftPerson, DraftSentence, Unseen } from "../contract.ts";
+import type {
+  DraftCite,
+  DraftDisclosure,
+  DraftParts,
+  DraftPerson,
+  DraftRule,
+  DraftSentence,
+  RuleChosen,
+  Unseen,
+} from "../contract.ts";
 import { cited, isUnseen, SENTENCE_PARTS } from "./parts.ts";
 import type { Shelf } from "./state.ts";
 
@@ -46,13 +55,15 @@ export class Eyes {
 /** What a cite names that is judged here and never asked of the keeper. */
 const OWN: readonly DraftCite["to"][] = ["finding", "level", "exclusion", "previous_edition"];
 
+/** The determination of a rule beside an act, as the cite that names it. */
+export const determinedBy = ({ determination }: RuleChosen): DraftCite => ({ to: "determination", determination });
 /** What a disclosure is of, as the cite that names it. */
 export const disclosed = (of: Exclude<DraftDisclosure["of"], Unseen>): DraftCite =>
   "contradiction" in of
     ? { to: "contradiction", contradiction: of.contradiction }
     : { to: "calculation", calculation: of.calculation };
 
-/** The parts as a call may see them, each finding, cite and disclosure it may not said to be unseen in its place. */
+/** The parts as a call may see them, each finding, rule, cite and disclosure it may not said to be unseen in its place. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 export function shownTo(eyes: Eyes, parts: DraftParts): DraftParts {
   const all: DraftCite[] = [];
@@ -70,6 +81,7 @@ export function shownTo(eyes: Eyes, parts: DraftParts): DraftParts {
     ...one,
     of: isUnseen(one.of) ? -1 : later(disclosed(one.of)),
   }));
+  const rules = (parts.rules.words ?? []).map((one) => (isUnseen(one.rule) ? -1 : later(determinedBy(one.rule))));
   const seen = eyes.sees(all);
   const shown = (at: number): DraftCite | Unseen => (seen[at] === true ? (all[at] as DraftCite) : UNSEEN);
   const sentences = (given: ReturnType<typeof inSentences>): readonly DraftSentence[] =>
@@ -90,6 +102,13 @@ export function shownTo(eyes: Eyes, parts: DraftParts): DraftParts {
     out.disclosures = {
       ...parts.disclosures,
       words: disclosures.map((one, at): DraftDisclosure => ({ ...one, of: of(one, at) })),
+    };
+  if (parts.rules.words !== null)
+    out.rules = {
+      ...parts.rules,
+      words: parts.rules.words.map(
+        (one, at): DraftRule => (seen[rules[at] ?? -1] === true ? one : { ...one, rule: UNSEEN }),
+      ),
     };
   if (parts.findings.words !== null)
     out.findings = {

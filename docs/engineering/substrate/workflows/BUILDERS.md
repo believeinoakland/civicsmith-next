@@ -14,6 +14,8 @@ Every package is built by the workflow (`units.js`); the [README](README.md) say
 10. **A fault mended is looked for in its like:** the same mistake in the package's other acts and sections, before the mend is done.
 11. **A contract change made during the build, and anything added to a built package, is read against the whole contract before it is coded,** and what is added is checked (496).
 
+**Tests:** a test or check runs only if something it rests on has changed since it last passed. One test file or check program is run by `pnpm once <file> [arguments]`, and a finished package by `pnpm check <folder>`, once, after its last change; both look in the record of passes first ([`tools/build-cache`](../../../../tools/build-cache/README.md)). Nothing is run by hand past it (`node --test`, `turbo`), nor "to be sure" after a join or before a handoff.
+
 For writing a contract and for drawing a split:
 
 12. **Each fact has one holder** (497). List the facts that the contract asks for in more than one place (who gave this, which document is this, may this be shown), and name for each the one place that answers; everything else asks there.

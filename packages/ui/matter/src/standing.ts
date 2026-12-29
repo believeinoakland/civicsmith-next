@@ -24,8 +24,9 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { daysOf } from "./dates.ts";
 import { type Judged, type Known, type MatterView, questionOf } from "./matter-seen.ts";
-import { asText, byWhom, joined, line, matterAt, sentences, small, space, wentFrom, wordsOf } from "./parts.ts";
+import { asText, byWhom, dateOf, joined, line, matterAt, sentences, small, space, wentFrom, wordsOf } from "./parts.ts";
 import { isWithheld, type Rule } from "./rule-seen.ts";
 import { entityNamed, eventNamed, normNamed, pieceShown, questionNamed, type Things, whenIt } from "./things.ts";
 
@@ -48,29 +49,84 @@ export const actNamed = ({ judged: { act }, things }: Known): View => {
   );
 };
 
-/** An outcome in a word or two. Whichever it is, it is drawn in one manner; only "undetermined" says why with it. */
+/** The part of a rule that an outcome speaks of, none for all of it. */
+export type Part = Extract<Rule["shows"], { readonly by: unknown }>["part"];
+export const partOf = ({ shows }: Pick<Rule, "shows">): Part => ("by" in shows ? shows.part : null);
+/** What an outcome speaks of, and what wasn't looked at. */
+const speaksOf = (part: Part): View =>
+  part === null
+    ? said("screen.matter.speaks-of-all")
+    : said({
+        key: "screen.matter.speaks-of",
+        values: { part: part.speaksOf, rest: part.notLookedAt.join("; ") },
+      });
+/** An outcome in a word or two, with the part of the rule it speaks of and what wasn't looked at. Whichever it is, it is
+ *  drawn in one manner; only "undetermined" says why with it. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
 // canon:k5yf9r — "Undetermined" never appears without its reason, a mandatory "because…" line
-export const outcomeWord = (reads: NonNullable<Rule["reads"]>, isPast = false): View =>
-  reads === "undetermined"
-    ? undetermined(said(isPast ? "screen.matter.because-missing-then" : "screen.matter.because-missing"))
-    : strong(said(codeWord("rule-questions", reads)));
+export const outcomeWord = (reads: NonNullable<Rule["reads"]>, part: Part, isPast = false): View =>
+  together(
+    reads === "undetermined"
+      ? undetermined(said(isPast ? "screen.matter.because-missing-then" : "screen.matter.because-missing"))
+      : strong(said(codeWord("rule-questions", reads))),
+    space,
+    speaksOf(part),
+  );
 /** A rule's outcome in a word or two, or why there is none. It is worded in one place alone, the statement
  *  beneath, so where that can't be read no outcome is given here either. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
-export function outcomeOf({ standing }: Pick<Judged, "standing">, one: Rule): View {
+export const outcomeOf = (judged: Pick<Judged, "standing">, one: Rule): View =>
+  whereStated(judged, one, (reads) => outcomeWord(reads, partOf(one)));
+/** What `told` says of how a rule reads; or, where no outcome can be given here, why. */
+function whereStated(
+  { standing }: Pick<Judged, "standing">,
+  one: Rule,
+  told: (reads: NonNullable<Rule["reads"]>) => View,
+): View {
   if (isWithheld(one)) return gap("withheld");
   if (standing.is === "undetermined") return undetermined(said("screen.matter.since-fell"));
   if (one.reads === null) return strong(said("screen.matter.none-stated"));
   if (one.says === null) return strong(said("screen.matter.says-unread"));
-  return outcomeWord(one.reads);
+  return told(one.reads);
 }
-/** Each rule with its own outcome as it reads now, and never one for all. */
+/** The days of the act that an outcome goes by, where the page shows others for its event: the outcome goes by every
+ *  document that counts and gives the day, in the time of the place whose list it is. Nothing while the event isn't read;
+ *  where it gives no days, or a time that tells no place, or can't be read, no others are spoken of. That no document
+ *  settles the day is said of the act, for all its rules at once. */
+// canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+export function otherDays(things: Things, event: string | null, { dated }: Pick<Rule, "dated">): View | null {
+  const days = dated?.days ?? null;
+  if (event === null || dated === null || days === null) return null;
+  const read = things.read("event", event);
+  if (read.is === "waiting") return null;
+  const { first, last } = days;
+  const when = read.is === "read" && !read.value.putOff ? read.value.when : null;
+  const date = when === null ? null : dateOf(when);
+  const own = date === null ? null : daysOf(date);
+  if (own?.first === first && own.last === last) return null;
+  const label = first === last ? "screen.matter.goes-by-day" : "screen.matter.goes-by-days";
+  const goesBy = said(own === null ? `${label}-alone` : label);
+  return small(
+    together(goesBy, space, joined([day(first), first === last ? null : day(last)], " – "), called(".")),
+    said({ key: "screen.matter.goes-by-means", values: { zone: dated.zone } }),
+  );
+}
+/** Each rule, and whether an outcome of it is stated, never one for all. A line has no room for the part that an outcome
+ *  speaks of and for what wasn't looked at, so it says only that there is one, alike for each of the five. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 export const outcomesInLine = ({ judged, things }: Known): View =>
   joined(
-    judged.norms.map((one) => together(outcomeOf(judged, one), called(" – "), ruleOf(things, one))),
+    judged.norms.map((one) =>
+      together(
+        whereStated(judged, one, () => strong(said("screen.matter.an-outcome"))),
+        called(" – "),
+        ruleOf(things, one),
+      ),
+    ),
     "; ",
   );
 
@@ -129,13 +185,17 @@ export function howItStands({ judged: { standing, stirred } }: Known): View | nu
 export function theActShown(view: Pick<MatterView, "liking">, { judged: { act, norms }, things }: Known): View {
   const { office, event, actors, shownBy: pieces, removed } = act;
   const read = event === null ? null : things.read("event", String(event));
+  // A document may give a day and settle none, as one that a machine alone read: a rule with a list then goes by no day.
+  // While one rule goes by a day it isn't said of the act that it has none: what is missing stands at the other's questions.
   // An attestation that the reader may not see is no entry here, so nothing is said where anything of a rule is withheld,
   // or every rule is.
   const isUndated =
     read?.is === "read" &&
-    !read.value.attestations.some(({ by }) => "datedFact" in by) &&
+    (!read.value.attestations.some(({ by }) => "datedFact" in by) ||
+      (norms.some(({ dated }) => dated !== null) && !norms.some(({ dated }) => (dated?.days ?? null) !== null))) &&
     norms.length > 0 &&
     !norms.some(({ withheld }) => withheld);
+  const isCanceled = read?.is === "read" && read.value.status === "canceled";
   return section(
     "screen.matter.the-act",
     layout(
@@ -161,7 +221,12 @@ export function theActShown(view: Pick<MatterView, "liking">, { judged: { act, n
               ] as const,
             ]),
       ]),
-      isUndated && event !== null ? small(said("screen.matter.act-undated"), eventNamed(things, String(event))) : null,
+      isUndated && event !== null
+        ? small(
+            said(isCanceled ? "screen.matter.act-canceled" : "screen.matter.act-undated"),
+            eventNamed(things, String(event)),
+          )
+        : null,
       wentFrom(view, removed),
       strong(said("screen.matter.act-shown-by")),
       pieces.length === 0

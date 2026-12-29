@@ -1,6 +1,7 @@
 // The list for P.E.B.L. § 22, a made-up bylaw of the made-up place of tests: a complaint is answered within a number of
-// business days, and the answer is sent "promptly", for which nothing sets a measure. So its outcome is never that the
-// rule was followed. The act is the answer; its day is counted from another's, on the town's own closed days.
+// business days, and the answer is sent "promptly", for which nothing sets a measure. So the list asks about the ten days
+// alone, and names the other as not looked at. The act is the answer; its day is counted from another's, on the town's own
+// closed days.
 import type { ListData } from "../held.ts";
 
 const register = {
@@ -11,12 +12,11 @@ const register = {
   ofOneAct: false,
   gives: "day",
 };
-const noMeasure = "The rule says that the answer is sent “promptly”, and no text sets a number of days for that.";
 
 export const answersToComplaints: ListData = {
   form: "civicsmith-rule-list/1",
   list: "port-ellery-answers-to-complaints",
-  version: 1,
+  version: 2,
   place: "test-port-ellery",
   rule: {
     citation: "P.E.B.L. § 22",
@@ -25,6 +25,13 @@ export const answersToComplaints: ListData = {
     printings: [],
     stood: { from: "2019-05-01", to: "2027-12-31" },
     basis: "TEST",
+  },
+  part: {
+    key: "answer",
+    speaksOf: "whether the complaint was answered in time",
+    notLookedAt: [
+      "whether the answer was sent promptly to the person who complained, for which the law gives no measure",
+    ],
   },
   laws: [],
   questions: [
@@ -110,47 +117,6 @@ export const answersToComplaints: ListData = {
       ],
     },
     {
-      question: "sent",
-      asks: "On what day was the answer sent to the person who complained?",
-      quotes: [{ of: "rule", words: "The answer shall be sent" }],
-      takes: { kind: "day", test: null, called: ["sent", "sent on", "posted", "posted on"] },
-      settledBy: [
-        {
-          document: "post_book",
-          calls: "the Town Clerk's post book",
-          holds: ["post book"],
-          fromBody: false,
-          alone: true,
-          ofOneAct: false,
-          gives: "day",
-        },
-      ],
-      several: "each",
-      says: {
-        yes: "The answer was sent on {{day}}.",
-        no: "The answer was sent on {{day}}.",
-        notKnown: "The day on which the answer was sent is not known.",
-      },
-      samples: [
-        { words: "Answer to complaint 14, posted on 20 February 2026.", reads: { day: "2026-02-20" } },
-        { words: "Answer to complaint 14.", reads: null },
-      ],
-    },
-    {
-      question: "sent_promptly",
-      asks: "Was the answer sent promptly?",
-      quotes: [{ of: "rule", words: "promptly" }],
-      takes: {
-        kind: "judgment",
-        beside: ["answered_in_time", "sent"],
-        span: { from: "answered_in_time", to: "sent" },
-      },
-      settledBy: [],
-      several: "each",
-      says: { yes: noMeasure, no: noMeasure, notKnown: noMeasure },
-      samples: [],
-    },
-    {
       question: "was_withdrawn",
       asks: "Was the complaint withdrawn?",
       quotes: [{ of: "rule", words: "where the complaint was withdrawn" }],
@@ -171,7 +137,7 @@ export const answersToComplaints: ListData = {
     },
   ],
   covers: null,
-  kept: { all: [{ question: "answered_in_time" }, { question: "sent_promptly" }] },
+  kept: { question: "answered_in_time" },
   excepted: [
     {
       exception: "withdrawn",
@@ -187,13 +153,11 @@ export const answersToComplaints: ListData = {
       is: "asked",
       by: ["received", "answered_in_time"],
     },
-    { of: "rule", words: "The answer shall be sent ", is: "asked", by: ["sent"] },
-    { of: "rule", words: "promptly", is: "judgment", by: "sent_promptly" },
     {
       of: "rule",
-      words: " to the person who complained. ",
-      is: "asked",
-      by: ["sent"],
+      words: "The answer shall be sent promptly to the person who complained. ",
+      is: "not_looked_at",
+      why: "It is how soon the answer is sent once it is written: “promptly”, for which no text sets a number of days.",
     },
     {
       of: "rule",
@@ -204,9 +168,9 @@ export const answersToComplaints: ListData = {
   ],
   examples: [
     {
-      says: "A complaint of 2 February, answered on 12 February and sent on 20 February.",
+      says: "A complaint of 2 February, answered on 12 February.",
       reads: { answered_in_time: "yes", was_withdrawn: "no" },
-      comes: "no_measure",
+      comes: "followed",
     },
     {
       says: "A complaint of 2 February, answered on 2 March.",
@@ -225,7 +189,11 @@ export const answersToComplaints: ListData = {
     },
   ],
   writtenBy: "Ada Example",
-  readings: [{ reader: "Ben Example", as: "member", organisation: null, on: "2026-09-01", version: 1 }],
+  readings: [{ reader: "Ben Example", as: "member", organisation: null, on: "2026-12-29", version: 2 }],
   disputed: null,
-  corrects: null,
+  corrects: {
+    version: 1,
+    why: "It asked whether the answer was sent promptly, for which no text sets a measure, so it could show that the rule wasn't followed and never that it was. It now speaks of the ten days, and names the other as not looked at.",
+    changed: ["sent", "sent_promptly", "kept"],
+  },
 };

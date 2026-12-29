@@ -11,7 +11,8 @@
 // | how it stands, and whether it moved for the call | `standingOf` and `hasMoved` (`stood.ts`), by `Eyes.moved` |
 // | how a template stands that a version is briefed by | `Eyes.briefing` |
 // | whose a thing was when it was pinned | the pin's `was` |
-// | whether a member's words say that somebody followed a rule or not | `accusing.ts`, by the list of `found/rule-questions` |
+// | whether a member's words accuse, or give themselves out as Civicsmith's | `accusing.ts`, by `wordsAccusing` of `slice/filings` |
+// | what Civicsmith states of a norm, or why nothing | `statesOf` (`stated.ts`), by `statementOutside` of `slice/filings` |
 // | whose a proposal is to remove: its project's, or the packet's that took it | `targetOf` (`remove.ts`) |
 // | what a member wrote, and whether it is gone | `WORDS`, by the act; read as `writtenAt` (`show.ts`) has it |
 // | how a packet read when a member looked, for an act over it (`seen`) | `State.readAs` |

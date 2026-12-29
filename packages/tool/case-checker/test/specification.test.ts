@@ -41,6 +41,7 @@ const OPENED: readonly (ReleasedFromHold | OpenedThinking | ShownGenuine | HowTh
   { how: "members", day: day("2026-09-01"), found: [{ engine: "a", is: "warned", name: "b" }], reasons: ["c", "d"] },
   { how: "second_engine", day: day("2026-09-01"), found: [], engine: "a" },
   { is: "taken_back", text: "a", why: "b", by: { level: "team" }, at: instant() },
+  { is: "ruled_out", text: "a", why: { leftOut: "says_of_a_rule" }, by: { level: "team" }, at: instant() },
   { is: "withheld", for: "limited_material" },
   { by: "public_copy", who: "a", how: "b" },
   { notSafeToSay: true },

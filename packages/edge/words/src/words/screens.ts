@@ -150,6 +150,9 @@ export const SCREEN_WORDS = {
     en: "The provider sets this limit itself. It ends by itself, and nobody here can change it.",
   },
   "screen.assistant.login-add": { en: "Add the page yourself" },
+  "screen.assistant.login-address-gone": {
+    en: "A site asks for a sign-in. Its address isn't shown, because it may come from something you can no longer see.",
+  },
   "screen.assistant.login-at": { en: "A site asks for a sign-in at" },
   "screen.assistant.login-says": {
     en: "The assistant has no sign-in there, and none can be given to it here. If you have an account there, sign in and read the page yourself, then add what matters to what your team holds. The work can't go on without it, so stop it if you don't need the rest.",
@@ -5785,6 +5788,12 @@ export const SCREEN_WORDS = {
   "screen.members.left-says": {
     en: "They have left. What they did stands under their handle, and they can come back as the same person.",
   },
+  "screen.members.link-used": {
+    en: "A new password was chosen for this account by a reset link that {member} made:",
+  },
+  "screen.members.link-used-ask": {
+    en: "You may want to ask {member} in person whether they did that themselves.",
+  },
   "screen.members.look-at-leaving": { en: "See what stops if they leave" },
   "screen.members.look-at-leaving-means": {
     en: "Shows what runs under their name, and what they alone can open, before you decide.",
@@ -8103,6 +8112,38 @@ export const SCREEN_WORDS = {
     en: "Rows that could not be judged: {count}. They are counted apart, never as no and never as zero.",
   },
   "screen.calculation.apart-withdrawn": { en: "Figures that were withdrawn: {count}. They are not counted." },
+  "screen.calculation.ask": { en: "Ask how to work it out" },
+  "screen.calculation.ask-columns": { en: "Or ask what its columns hold" },
+  "screen.calculation.ask-columns-go": { en: "Ask what its columns hold" },
+  "screen.calculation.ask-columns-says": {
+    en: "What comes back says of each column whether it holds words, numbers or days, and in what unit. You check it before it is used.",
+  },
+  "screen.calculation.ask-document": { en: "A document it can be read from" },
+  "screen.calculation.ask-from-needed": { en: "Choose a table or a document it is to be worked out from." },
+  "screen.calculation.ask-from-this": {
+    en: "It is worked out from what this page shows. You can add a table and a document.",
+  },
+  "screen.calculation.ask-how": { en: "Ask how to work it out" },
+  "screen.calculation.ask-no-project": { en: "No project" },
+  "screen.calculation.ask-other-table": { en: "Another table" },
+  "screen.calculation.ask-project": { en: "For which project" },
+  "screen.calculation.ask-project-help": {
+    en: "Choose one if something here is limited to it. Otherwise the assistant can't read it.",
+  },
+  "screen.calculation.ask-remark": { en: "Ask what this means" },
+  "screen.calculation.ask-remarks": { en: "Ask what a remark means" },
+  "screen.calculation.ask-remarks-says": {
+    en: "Each remark below has its own button. The request comes to you: do it yourself, or start the assistant on it. You must have switched on its suggestions in your settings.",
+  },
+  "screen.calculation.ask-says": {
+    en: "The assistant can suggest which rows to count and how, from what you choose here and nothing else. It gives no figure of its own. The request comes to you: do it yourself, or start the assistant on it. You must have switched on its suggestions in your settings.",
+  },
+  "screen.calculation.ask-table": { en: "A table it is worked out from" },
+  "screen.calculation.ask-where": { en: "Not sure where the table is?" },
+  "screen.calculation.ask-where-go": { en: "Ask where the table is" },
+  "screen.calculation.ask-where-says": {
+    en: "The assistant can suggest where the table stands in this file and what its columns are called. The request comes to you: do it yourself, or start the assistant on it. You must have switched on its suggestions in your settings.",
+  },
   "screen.calculation.begin": {
     en: "Read in a table from a document, then say what of it to count. Or hand in a spreadsheet of your own.",
   },
@@ -8383,6 +8424,9 @@ export const SCREEN_WORDS = {
     en: "A photo isn't needed. If you took one, add it to your team's documents first.",
   },
   "screen.calculation.population": { en: "Counted among" },
+  "screen.calculation.projects-unread": {
+    en: "Your projects could not be read just now, so this can only be asked for no project.",
+  },
   "screen.calculation.purpose": { en: "Work something out from the record, so that anybody can see how and check it." },
   "screen.calculation.question": { en: "What is worked out" },
   "screen.calculation.question-help": { en: "Such as: reports closed within seven days, fiscal year 2025." },
@@ -9841,6 +9885,8 @@ export const SCREEN_WORDS = {
   "screen.subject.since": { en: "since" },
   "screen.subject.since-field": { en: "Since" },
   "screen.subject.source": { en: "The passage that says so" },
+  "screen.subject.source-ended": { en: "What it rests on has ended. Its last day in force:" },
+  "screen.subject.source-ended-latest": { en: "What it rests on has ended. Its last day in force, at the latest:" },
   "screen.subject.source-help": { en: "Look for its words in the documents your team holds, and choose the passage." },
   "screen.subject.source-needed": { en: "Choose the passage that says so first." },
   "screen.subject.source-none": { en: "No document you can see has these words in what was read of it." },
@@ -12033,6 +12079,12 @@ export const SCREEN_WORDS = {
   "screen.publish.first": { en: "This is the first edition of a new case." },
   "screen.publish.follows": { en: "It follows the edition published before, which stays public as it was." },
   "screen.publish.forward": { en: "A mistake is corrected by a new edition. Nothing published is erased or changed." },
+  "screen.publish.held-gone": {
+    en: "The document that showed this was removed for good. Bring in another that shows it.",
+  },
+  "screen.publish.held-not-now": {
+    en: "A document that was laid here is out of use, or limited to other projects.",
+  },
   "screen.publish.held-say": {
     en: "It can stay like this as long as your project likes. Nothing of it is public. If something it was checked against changes, it has to be prepared again.",
   },
@@ -12131,6 +12183,9 @@ export const SCREEN_WORDS = {
   "screen.publish.purpose": {
     en: "Where an owner looks a case over, signs it and publishes it. Publishing is for good.",
   },
+  "screen.publish.read-then": { en: "It said:" },
+  "screen.publish.reads-nothing": { en: "Nothing of that" },
+  "screen.publish.reads-now": { en: "This one says:" },
   "screen.publish.reason-removed-says": {
     en: "Without its reason the case can't rely on the document this way, and a case prepared with it has to be prepared again.",
   },
@@ -13319,6 +13374,13 @@ export const SCREEN_WORDS = {
   "screen.matter.see-later": { en: "See the later one" },
   "screen.matter.see-earlier": { en: "The earlier one" },
   "screen.matter.outcome-is": { en: "Outcome" },
+  "screen.matter.goes-by-day": { en: "This outcome goes by another day of the act than its event gives:" },
+  "screen.matter.goes-by-days": { en: "This outcome goes by other days of the act than its event gives:" },
+  "screen.matter.goes-by-day-alone": { en: "This outcome goes by this day of the act:" },
+  "screen.matter.goes-by-days-alone": { en: "This outcome goes by these days of the act:" },
+  "screen.matter.goes-by-means": {
+    en: "An outcome goes by the documents that give the day, in the time of {zone}.",
+  },
   "screen.matter.in-force-then": { en: "On the day of the act" },
   "screen.matter.whom-it-binds": { en: "Whom it binds" },
   "screen.matter.binds": { en: "It binds the office" },
@@ -13373,6 +13435,10 @@ export const SCREEN_WORDS = {
   },
   "screen.matter.set-by": { en: "Set beside these rules by" },
   "screen.matter.none-stated": { en: "No outcome stated" },
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  "screen.matter.an-outcome": { en: "Civicsmith states an outcome" },
+  "screen.matter.speaks-of": { en: "It speaks of {part}. Not looked at: {rest}." },
+  "screen.matter.speaks-of-all": { en: "It speaks of all that the rule asks." },
   "screen.matter.says-unread": {
     en: "What Civicsmith states of this rule couldn't be read. Open this page again to read it.",
   },
@@ -13482,7 +13548,10 @@ export const SCREEN_WORDS = {
   },
   "screen.matter.changed-while-open": { en: "This changed while you were reading." },
   "screen.matter.act-undated": {
-    en: "No document gives the day of this act, so no question about days can be answered. Its day is recorded on",
+    en: "No document settles the day of this act, so no question about days can be answered. Its day is recorded on",
+  },
+  "screen.matter.act-canceled": {
+    en: "The record says that this act was canceled, so no question about its day can be answered. That is recorded on",
   },
   "screen.matter.fell-from": { en: "Undetermined from" },
   "screen.matter.fell-until": { en: "until" },
@@ -13550,6 +13619,12 @@ export const SCREEN_WORDS = {
   "screen.matter.gives-against": { en: "The words that give the votes against" },
   "screen.matter.gives-present": { en: "The words that say how many were present" },
   "screen.matter.would-read": { en: "What would be read there" },
+  "screen.matter.not-read-whole": {
+    en: "These weren't read whole, so nobody can tell from them that something isn't there:",
+  },
+  "screen.matter.not-checked": {
+    en: "A machine read these, and nobody has checked all of their words against the page:",
+  },
   "screen.matter.then-question": { en: "The question would then read:" },
   "screen.matter.leaves-sums": { en: "Other sums of money there, which somebody then has to say something about:" },
   "screen.matter.then-stated": { en: "What Civicsmith then states of the rule is shown once this is brought." },

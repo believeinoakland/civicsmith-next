@@ -81,9 +81,17 @@ export const namedBy = (rule: CaseRule): ReadonlySet<Sha256Hex> =>
     ...(hasOutcome(rule) ? [...restedOn(rule), ...rule.leftOut.map(({ document }) => document)] : []),
   ]);
 
-/** The findings of this case that a determination rests on. */
-export const ownFindings = ({ rests }: CaseDetermination): readonly string[] =>
-  rests.flatMap((on) => (on.from === "this_case" ? [on.finding] : []));
+/** The findings of this case that a determination rests on, by their keys: those it names; and each that answers the
+ *  question of one that it rests on as an earlier edition of this case had it, whose words may have changed since. */
+export const ownFindings = (
+  { case: own, chain }: Pick<CaseDocument, "case" | "chain">,
+  { rests }: CaseDetermination,
+): readonly string[] =>
+  rests.flatMap((on) => {
+    if (on.from === "this_case") return [on.finding];
+    if (on.from !== "published" || on.case !== own) return [];
+    return chain.flatMap(({ inquiry, key }) => (inquiry === on.finding ? [key] : []));
+  });
 
 /** A fault, whatever it doesn't name being `null`. */
 export const statedFault = (check: StatedCheck, of: Partial<Omit<StatedFault, "check">>): StatedFault => ({

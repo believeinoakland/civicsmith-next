@@ -274,7 +274,7 @@ export const Cases = casesObject({
   },
 
   // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "nothing of an escalation is public while what the evidence shows can't be given outside, nor of its end while what settled any rule can't":
     async (state, env) => {
@@ -342,7 +342,7 @@ export const Cases = casesObject({
       await ended(w, it, "no_breach");
       assert.deepEqual(told(MINE), [
         `We opened an escalation with ${OFFICE}`,
-        `Our escalation with ${OFFICE} ended: since 2026-12-22 the evidence had shown that there was no breach`,
+        `Our escalation with ${OFFICE} ended: since 2026-12-22 the evidence had shown that there was no breach. What was looked at: the vote before the contract was signed (not looked at: whether the Town Clerk kept a copy of the contract)`,
       ]);
       const { norms } = (await w.done("ann", readDetermination, { determination: next })).determination;
       const vote = norms.find(({ norm }) => norm === other.vote)?.answers ?? [];

@@ -14,7 +14,7 @@ import { determinationKept, lineOf } from "./kept.ts";
 import { textKept } from "./norms.ts";
 import { markOf } from "./reading.ts";
 import { without } from "./shown.ts";
-import { eventNow } from "./spelling.ts";
+import { eventNow, officeNow } from "./spelling.ts";
 import { standingOf } from "./standing.ts";
 import { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
@@ -32,10 +32,10 @@ export const determinationLine: typeof C.determinationLine = (handle, id, within
     const { determination, project, event, office, norms } = one;
     const held = heldFor(state, one, norms, within ?? null);
     return {
-      ...{ determination, project, event, office },
+      ...{ determination, project, event: eventNow(state, event), office: officeNow(state, office) },
       norms: norms.map(({ norm, portion }, at) => {
-        const { reads = null, noted = [], rests = [], rested = [] } = held[at] ?? {};
-        return { norm, portion, reads, noted, rests, rested };
+        const { reads = null, part = null, broken = [], noted = [], rests = [], rested = [] } = held[at] ?? {};
+        return { norm, portion, reads, part, broken, noted, rests, rested };
       }),
     };
   });

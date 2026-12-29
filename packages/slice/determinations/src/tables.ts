@@ -204,11 +204,12 @@ export const UNDER_HOLD = table(
   "never",
 );
 /** Each time the outcome of a norm of a determination came to be another since the look `act`, as the feed of
- *  `slice/norm-answers` told it: the norm (`normKey`), the outcome it had, `NULL` for none, and whose act it was. */
+ *  `slice/norm-answers` told it: the norm (`normKey`), the outcome it had, `NULL` for none; the part of
+ *  the norm that one spoke of, `NULL` for all of it; and whose act it was. */
 export const RESTATED = table(
   "restated",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, determination TEXT NOT NULL, act TEXT NOT NULL, norm TEXT NOT NULL, had TEXT, by_actor TEXT, at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, determination TEXT NOT NULL, act TEXT NOT NULL, norm TEXT NOT NULL, had TEXT, part TEXT, by_actor TEXT, at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_of ON ${t} (determination, n)`,
   ],
   "determination",

@@ -9,6 +9,7 @@ import {
   everyDutyMet,
   liveDeadlines,
   matchOccurrence,
+  normEnded,
   type ObligationId,
   type OccurrenceKey,
   type OverduePosition,
@@ -198,11 +199,17 @@ export const Cases = casesObject({
           }),
         );
       for (const { clerk } of Object.values(duties)) await event(w, "meeting", "2026-02-05", [clerk]);
+      const sources: Record<string, string> = {};
+      for (const [name, { id }] of Object.entries(duties)) sources[name] = await sourceOf(id);
       at(w, NOW);
       const told: Record<string, unknown> = {};
       for (const [name, { id }] of Object.entries(duties)) {
         const [one] = (await read(w, id)).occurrences;
         told[name] = one?.derivation.sourceEnded ?? one?.state;
+        // Of the norm alone the same is told, for a day that no duty names.
+        const alone = (due: string) => normEnded(w.obligations, w.ctx.ann, sources[name] as never, due, "2026-06-01");
+        assert.deepEqual(alone("2026-04-20"), one?.derivation.sourceEnded ?? null, name);
+        assert.equal(alone("2026-03-31"), null, "due while it was in force");
       }
       assert.deepEqual(told, {
         unsure: { lastDay: "2026-03-31", exact: false },
@@ -293,7 +300,7 @@ export const Cases = casesObject({
       assert.deepEqual(told, [
         ["discharged", "2026-03-15"],
         ["discharged", "2026-03-20"],
-        ["discharged", undefined],
+        ["pending", undefined],
       ]);
     },
 
@@ -688,8 +695,8 @@ export const Cases = casesObject({
       const back = await after("2026-06-25T18:00:00Z");
       assert.deepEqual(
         back,
-        [passed, same, same],
-        "the other's gives it back: who sees the first alone is told as all are",
+        [ended, same, same],
+        "the other's gives it back: who sees the first alone still reads its end",
       );
     },
 });

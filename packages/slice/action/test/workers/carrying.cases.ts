@@ -9,6 +9,7 @@ import { DUES, MINE, TIPS, value, type World } from "@civicsmith/world";
 import { arrivedAt, bring, limit } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { paragraph } from "@civicsmith/world/slice-content";
+import { PART, stateInCase } from "@civicsmith/world/stated-cases";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged } from "@civicsmith/world-determinations/cases";
 import { ACTION_PACKAGE, type ActionAsked, createAction, judgeStated, type StatesAsked } from "../../contract.ts";
@@ -27,8 +28,9 @@ const told = (refused: object) => {
 /** Lets the runtime write what was stored: it gives up a write that waits half a minute for the end of one event. */
 const rested = () => new Promise<void>((done) => setTimeout(done, 0));
 /** Says of every paper that a statement rests on that no one gave it: of one that nobody said it of, it isn't known whether
- *  its giver may be told, and so it may not stand outside. */
+ *  its giver may be told, and so it may not stand outside. And has a case state the rule, which what is returned takes back. */
 async function open(w: World, { office }: OneOfEach, of: StatesAsked) {
+  const takenBack = stateInCase(w, of);
   const ann = await w.as("ann");
   const inTheWay = () => {
     const [refused] = value(judgeStated(actionsOf(w), ann, states(office, { states: [of] }))).refusedFor;
@@ -40,6 +42,7 @@ async function open(w: World, { office }: OneOfEach, of: StatesAsked) {
     await w.done("ann", recordGiver, { document, arrived, giver: "no_one", reason: "It lay on the counter." });
   }
   assert.deepEqual(inTheWay(), []);
+  return takenBack;
 }
 /** A paper that says when the act was, limited to a project that is hidden from everybody else. */
 async function hidden(w: World, event: string) {
@@ -59,6 +62,38 @@ const shows = (w: World, one: OneOfEach, outcome: "compliant" | "noncompliant", 
 };
 
 export const Cases = casesObject({
+  // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+  "that a rule was not followed waits for a case that states the same of the same act": async (state, env) => {
+    const w = world(state, env);
+    const one = await oneOfEach(w);
+    const ann = await w.as("ann");
+    const of = statementOn(one);
+    await open(w, one, of);
+    const again = await shows(w, one, "noncompliant");
+    const asked = { ...of, determination: again };
+    const why = () => {
+      const [refused] = value(judgeStated(actionsOf(w), ann, states(one.office, { states: [asked] }))).refusedFor;
+      return refused === undefined ? null : told(refused as Told)[0];
+    };
+    // What another determination of the same act is stated to show serves for this one.
+    assert.equal(why(), null);
+    const elsewhere = await oneOfEach(w);
+    const other = statementOn(elsewhere);
+    (await open(w, elsewhere, other))();
+    const judge = (given: readonly StatesAsked[], office = one.office) =>
+      value(judgeStated(actionsOf(w), ann, states(office, { states: given }))).refusedFor.map((it) => told(it as Told));
+    assert.deepEqual(judge([other], elsewhere.office)[0]?.[0], "no_case");
+    const part = { key: "notice", speaksOf: "when the notice was posted", notLookedAt: ["what it says"] };
+    for (const near of [
+      { ...other, part },
+      { ...other, reads: "followed" as const },
+      { ...of, norm: other.norm },
+    ]) {
+      const takenBack = stateInCase(w, near);
+      assert.deepEqual(judge([other], elsewhere.office)[0]?.[0], "no_case");
+      takenBack();
+    }
+  },
   // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   // canon:e75rf0 — An action that carries Civicsmith's statement that a rule was not followed is addressed to an office, and one about a person's statutory duty to the office that enforces it
   "an action carries what the evidence shows now, of its own project's determination, to an office": async (
@@ -76,7 +111,7 @@ export const Cases = casesObject({
     };
     const before = value(judgeStated(actionsOf(w), ann, states(one.office, { states: [of] })));
     assert.deepEqual(before.refusedFor, []);
-    assert.deepEqual(before.states, [{ ...of, gave: "not_followed", stands: "stands" }]);
+    assert.deepEqual(before.states, [{ ...of, gave: "not_followed", part: PART, stands: "stands" }]);
     const { action, ...made } = await started(w, one.office, { states: [of] });
     // What the determination has to disclose is disclosed, though it was named by its statement alone.
     assert.deepEqual([made.states, made.rests, made.discloses], [before.states, before.rests, before.discloses]);
@@ -142,7 +177,7 @@ export const Cases = casesObject({
     await limit(w, paper, [TIPS]);
     assert.deepEqual(await start(), inTheWay);
     // What was put there before stands: whoever places its words is told that they may not go.
-    assert.deepEqual((await shown(w, action)).states, [{ ...of, gave: "not_followed", stands: "stands" }]);
+    assert.deepEqual((await shown(w, action)).states, [{ ...of, gave: "not_followed", part: PART, stands: "stands" }]);
   },
   // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
   // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with

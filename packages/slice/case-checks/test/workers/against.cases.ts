@@ -162,7 +162,7 @@ export const Cases = casesObject({
       const [, rule] = corrected.evidence.facts.chain?.[0]?.legs ?? [];
       assert.ok(rule !== undefined && "standard" in rule);
       assert.equal(rule.standard.binding.body, "Harbor Office");
-      assert.match(rule.standard.binding.because, /may have been on the day/);
+      assert.match(rule.standard.binding.because, /, what this case carries doesn't show it$/);
       // The tie was declared to the office before it was corrected, and is one to the office it really is.
       assert.deepEqual(await concerned(corrected), [
         [right, true],

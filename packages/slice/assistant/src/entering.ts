@@ -5,6 +5,7 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { admitPackageCaller, type CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { ChooseDetail } from "@civicsmith/slice-ai-use";
+import { resultWithout } from "@civicsmith/slice-answer-check";
 import type { AskedFor } from "@civicsmith/slice-run-kinds";
 import type * as C from "../contract.ts";
 import { tellable } from "./asking.ts";
@@ -12,12 +13,12 @@ import { type Held as Comes, refusedEnd, stoppedBy } from "./choosing.ts";
 import { type AtWork, dropUnsent, keepDrafts, settlesCheck } from "./composed.ts";
 import { move, type NotSo } from "./moves.ts";
 import { carryOn } from "./owed.ts";
-import { aiMayHave, restsOf } from "./read.ts";
+import { aiMayHave, readingsOf, restsOf } from "./read.ts";
 import { barred, mayBeAttended, type Run, runAt, runKept } from "./runs.ts";
 import { runIn, type State } from "./state.ts";
 import { ANSWER, WORK } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
-import { allWordsOf, askedOf, askedSince, dropWords, putWords, wordsOf } from "./words.ts";
+import { allWordsOf, askedOf, askedSince, dropWords, putWords, typedIn, wordsOf } from "./words.ts";
 
 export type Entered = { readonly ctx: CallContext; readonly run: AtWork };
 
@@ -129,7 +130,12 @@ async function lostSome(state: State, ctx: CallContext, held: Held, run: AtWork)
         asked: { ...asked, before: told } as AskedFor,
       });
     for (const kind of ["answered", "sent_back"] as const) dropWords(tx, run, answer, kind);
-    if (wordsOf(state, run, answer, "result")?.is !== "proposed") dropWords(tx, run, answer, "result");
+    // What was answered already stays without it: the step begun anew may be one that writes no other.
+    const result = wordsOf(state, run, answer, "result");
+    if (result !== null && result.is !== "proposed") {
+      const readable = readingsOf(state, run, answer, (id) => !ids.has(id));
+      putWords(tx, run, answer, "result", resultWithout(result, readable, typedIn(asked), "no_longer_seen"));
+    }
     dropUnsent(state, tx, run);
     // Its owner holds the letter still and would take what quotes it, so none that a stop left goes out again.
     if (lost.some(({ old }) => old)) dropWords(tx, run, answer, "sent");

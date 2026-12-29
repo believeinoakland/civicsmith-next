@@ -221,7 +221,7 @@ export function stated(
     list,
     inForce: inForce(stands.inForce, list.rule.stood, by.act, "rule_untold"),
     binds: !by.act ? unknown("act_undated") : binds.reads === "not_known" ? unknown("rule_untold") : known(binds.reads),
-    overridden: overriding ? known("no") : unknown("rule_untold"),
+    overridden: overriding ? known("no") : unknown(by.act ? "rule_untold" : "act_undated"),
     laws: new Map(
       list.laws.map((l) => {
         const said = Object.hasOwn(stands.laws, l.law) ? stands.laws[l.law] : undefined;
@@ -239,36 +239,80 @@ export function stated(
   return { states: state(taken), stood };
 }
 
-/** The outcomes that a list's questions can lead to, whatever the documents say: for the check that its examples end
- *  each way. */
-export function reachable(
-  list: Pick<RuleList, "covers" | "kept" | "excepted"> & {
-    readonly questions: readonly {
-      readonly question: string;
-      readonly takes: { readonly kind: RuleQuestion["takes"]["kind"] };
-    }[];
-  },
-): ReadonlySet<OutcomeKind> {
+type Turning = Pick<RuleList, "covers" | "kept" | "excepted"> & {
+  readonly questions: readonly {
+    readonly question: string;
+    readonly takes: { readonly kind: RuleQuestion["takes"]["kind"] };
+  }[];
+};
+/** Which words without a measure are taken as if a document could answer them: none, as it is; `all`; or those of
+ *  `covers` and the exceptions, though the same words stand in `kept` too. */
+type Answered = "none" | "all" | "outside_kept";
+
+/** A list's turns as diagrams, whatever the documents say. `level` tells of a thing whether a document answers it (0), a
+ *  judgment would (1), or the list leaves it open (2). */
+function laidOut(list: Turning, answered: Answered) {
   const d = diagrams();
-  // What a document answers comes first, so that beneath it stands only what nobody answers.
-  const order = { judgment: 1, open: 2 } as Partial<Record<string, number>>;
-  const inTurn = list.questions.map((q) => ({ key: q.question, level: order[q.takes.kind] ?? 0 }));
+  // What a document answers comes first, so that beneath it stands only what nobody answers. A judgment is there twice.
+  const levels = { judgment: 1, open: 2 } as Partial<Record<string, number>>;
+  const inTurn = list.questions.flatMap(({ question, takes: { kind } }) => {
+    const level = levels[kind] ?? 0;
+    return level === 1
+      ? [
+          { question, level },
+          { question, level: 0 },
+        ]
+      : [{ question, level }];
+  });
   inTurn.sort((a, b) => a.level - b.level);
-  const at = new Map(inTurn.map((q, v) => [q.key, d.free(v)]));
-  const turn = (x: Turn) => d.turn(x, (question) => at.get(question) ?? d.no);
-  const covers = list.covers ? turn(list.covers) : d.yes;
-  const holds = list.excepted.map((e) => turn(e.when));
-  const out = new Set<OutcomeKind>(["undetermined"]);
-  const seen = new Set<unknown>();
-  const walk = (n: ReturnType<typeof turn>) => {
+  const turn = (x: Turn, isAnswered: boolean) =>
+    d.turn(x, (question) => {
+      const places = inTurn.flatMap((q, v) => (q.question === question ? [v] : []));
+      const v = isAnswered ? places[0] : places.at(-1);
+      return v === undefined ? d.no : d.free(v);
+    });
+  const covers = list.covers ? turn(list.covers, answered !== "none") : d.yes;
+  const kept = turn(list.kept, answered === "all");
+  const holds = list.excepted.map((e) => turn(e.when, answered !== "none"));
+  return { d, covers, kept, holds, level: (v: number) => inTurn[v]?.level };
+}
+type Laid = ReturnType<typeof laidOut>;
+
+/** What is left where the documents have answered all they can, in each way they can. */
+function leftOpen(from: Laid["kept"], level: Laid["level"]): ReadonlySet<Laid["kept"]> {
+  const [seen, left] = [new Set<Laid["kept"]>(), new Set<Laid["kept"]>()];
+  const walk = (n: Laid["kept"]) => {
     if (seen.has(n)) return;
     seen.add(n);
-    if ("end" in n) out.add(n.end as OutcomeKind);
-    else if (inTurn[n.on]?.level === 0) {
+    if ("end" in n || level(n.on) !== 0) left.add(n);
+    else {
       walk(n.yes);
       walk(n.no);
-    } else if ([...within(n).on].every((v) => inTurn[v]?.level === 1)) out.add("no_measure");
+    }
   };
-  walk(actSteps(d, covers, turn(list.kept), holds));
+  walk(from);
+  return left;
+}
+
+/** The outcomes that a list's questions can lead to, whatever the documents say: for the check that its examples end
+ *  each way. */
+export function reachable(list: Turning, answered: Answered = "none"): ReadonlySet<OutcomeKind> {
+  const { d, covers, kept, holds, level } = laidOut(list, answered);
+  const out = new Set<OutcomeKind>(["undetermined"]);
+  for (const n of leftOpen(actSteps(d, covers, kept, holds), level))
+    if ("end" in n) out.add(n.end as OutcomeKind);
+    else if ([...within(n).on].every((v) => level(v) === 1)) out.add("no_measure");
   return out;
+}
+
+/** Whether an act can come to `asked_nothing` with a list's exception, by its place, among the reasons: only then can an
+ *  example show it. */
+export function canExcuse(list: Turning, exception: number, answered: Answered = "none"): boolean {
+  const { d, covers, kept, holds, level } = laidOut(list, answered);
+  const excused = d.choose(covers, d.choose(kept, d.no, holds[exception] ?? d.no), d.no);
+  const steps = d.choose(excused, d.end("excused"), actSteps(d, covers, kept, holds));
+  return [...leftOpen(steps, level)].some((n) => {
+    const { ends } = within(n);
+    return ends.has("excused") && [...ends].every((e) => e === "excused" || e === "asked_nothing");
+  });
 }

@@ -26,11 +26,13 @@ import type { LanguageWord } from "../../contract.ts";
 
 const R = String.raw;
 
+/** A court's rule cited in short: "Fed. R. Civ. P. 26(a)", "R. Evid. 901". */
+const COURT = R`rr?\.\s+(?:civ|crim|app|bankr|evid|ct)\.\s+(?:(?:p|proc)\.\s+)?\d[\w.:-]*(?:\(\w+\))*`;
 /** A rule by its number, or a ballot measure by its letter. */
-export const NUMBERED = R`(?:§{1,2}\s?|(?:sections?|sec\.|articles?|chapters?|titles?|rules?|ordinances?|resolutions?|propositions?|prop\.|measures?)\s+(?:(?:no\.|number)\s*)?)\d[\w.:-]*(?:\(\w+\))*|measure\s+(?:[a-z]|aa|bb|cc|dd|ee|ff|gg|hh|jj|kk|ll|mm|nn|pp|qq|rr|ss|tt|uu|vv|ww|yy|zz)(?![\w'’-])`;
+export const NUMBERED = R`${COURT}|(?:§{1,2}\s?|(?:sections?|sec\.|articles?|chapters?|titles?|rules?|ordinances?|resolutions?|propositions?|prop\.|measures?)\s+(?:(?:no\.|number)\s*)?)\d[\w.:-]*(?:\(\w+\))*|measure\s+(?:[a-z]|aa|bb|cc|dd|ee|ff|gg|hh|jj|kk|ll|mm|nn|pp|qq|rr|ss|tt|uu|vv|ww|yy|zz)(?![\w'’-])`;
 /** The abbreviations by which a citation names a code, each with its stop: "Cal. Gov.", "Oakland Mun.", "5 U.S.C.",
  *  "O.M.C."; only where the code, its section or its article follows, since "Gov. Newsom" is a person and "Mr. Code" too. */
-const SHORT = R`(?:(?:cal|gov|govt|mun|civ|crim|proc|pub|pen|res|rev|tax|elec|lab|veh|wat|welf|inst|bus|prof|corp|educ|evid|fam|fin|ins|health|saf|harb|nav|util|cont|sts|hy|unemp|admin|const)\.(?=\s+(?:&\s+)?(?:[a-z]+\.\s+(?:&\s+)?){0,3}(?:codes?|const\.|regs?\.|charter|§|art\.|articles?\s+[\divx]|tit\.|sections?\s+\d|sec\.\s+\d)(?:\s|\d))|(?:[a-z]\.){2,4}(?=\s*§))`;
+const SHORT = R`(?:(?:fed|cal)\.(?=\s+rr?\.\s+[a-z]+\.)|(?:cal|gov|govt|mun|civ|crim|proc|pub|pen|res|rev|tax|elec|lab|veh|wat|welf|inst|bus|prof|corp|educ|evid|fam|fin|ins|health|saf|harb|nav|util|cont|sts|hy|unemp|admin|const)\.(?=\s+(?:&\s+)?(?:[a-z]+\.\s+(?:&\s+)?){0,3}(?:codes?|const\.|regs?\.|charter|§|art\.|articles?\s+[\divx]|tit\.|sections?\s+\d|sec\.\s+\d)(?:\s|\d))|(?:[a-z]\.){2,4}(?=\s*§))`;
 /** A constitution cited in short: "Cal. Const. art. XI". */
 export const CONST = R`const\.(?=,?\s+(?:art\.|articles?\s|amends?\.|§))`;
 /** What a rule is called by, a section or an article by its number among it. */

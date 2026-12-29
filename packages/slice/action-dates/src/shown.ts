@@ -5,6 +5,7 @@ import type { DueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import type { Days } from "./days.ts";
+import { endedOf } from "./ended.ts";
 import { Eyes } from "./eyes.ts";
 import { type HeldClock, SLOTS, wordsIn } from "./held.ts";
 import { reminderOf } from "./reminders.ts";
@@ -24,16 +25,26 @@ export const takenBack = (eyes: Eyes, { entry, said }: HeldClock): boolean =>
   [entry, said].some((id) => id !== null && eyes.entry(id)?.stands === false);
 
 /** A date's day and how it stands, to this call. */
-export type Reading = { readonly due: DueDate | null; readonly days: Days | null; readonly stands: C.ClockStands };
-export function readingOf(eyes: Eyes, date: HeldClock): Reading {
+export type Reading = {
+  readonly due: DueDate | null;
+  readonly days: Days | null;
+  readonly stands: C.ClockStands;
+  readonly ended: C.DateSourceEnded | null;
+};
+/** `ended` is worked out from the action, which is dear to read of every date there is: whoever asks of all of them leaves
+ *  it out (`false`), and asks `endedOf` of those that would be told. */
+export function readingOf(eyes: Eyes, date: HeldClock, asksEnded = true): Reading {
   const due = eyes.hides(date, date.event) ? null : dueOf(eyes.state, eyes.ctx, basisOf(eyes.state, date));
+  const days = daysDue(due);
+  const ended = asksEnded ? endedOf(eyes, date, days) : null;
   const stands = readsAs(eyes.state, {
     takenBack: takenBack(eyes, date),
     kept: date.settled?.as ?? "open",
     metOn: date.settled?.on ?? null,
     due,
+    ended: ended !== null,
   });
-  return { due, days: daysDue(due), stands };
+  return { due, days, stands, ended };
 }
 
 /** The step whose own day a date stands for: that the action was started for, where that day is the date's. */
@@ -54,7 +65,7 @@ export function clockHeld(eyes: Eyes, date: HeldClock): C.ClockHeld | null {
   const { state, ctx } = eyes;
   const action = eyes.action(date.action);
   if (action === null) return null;
-  const { due, days, stands } = readingOf(eyes, date);
+  const { due, days, stands, ended } = readingOf(eyes, date);
   const uncited = eyes.hides(date, date.document);
   const undated = eyes.hides(date, date.event);
   const says = eyes.written(date, { act: date.act, slot: SLOTS.says });
@@ -82,18 +93,19 @@ export function clockHeld(eyes: Eyes, date: HeldClock): C.ClockHeld | null {
     removed: undated ? [] : goneOf(state, ctx, date.event).filter(({ document }) => !eyes.hides(date, document)),
     due: (because?.written.words === null ? without(cited, "why") : cited) as AsJson<DueDate> | null,
     lawSets: date.basis.basis === "rule",
-    ...{ owedBy: date.owedBy, law, stands, metOn: date.settled?.on ?? null },
+    ...{ owedBy: date.owedBy, law, stands, ended, metOn: date.settled?.on ?? null },
     why: why?.written ?? null,
     ...{ step, proposed: date.proposed, statedBy: date.by, at: date.at },
     reminder: isSession(ctx) ? reminderOf(state, date.clock, ctx.caller, over).on : null,
     withheld: uncited || undated || says.hidden || why?.hidden === true || because?.hidden === true || unseen,
   };
 }
-/** The same with the duty that tells of it to this call in this package's place: of one that is settled for good, or was
- *  taken back, nothing tells any more. */
+/** The same with the duty that tells of it to this call in this package's place: of one that is settled for good, was taken
+ *  back, or whose law ended before its day, nothing tells any more. */
 export async function clockShown(eyes: Eyes, date: HeldClock): Promise<C.ClockShown | null> {
   const held = clockHeld(eyes, date);
   if (held === null) return null;
-  const told = date.settled === null && held.stands !== "taken_back" ? await teller(eyes, date) : null;
+  const isTold = date.settled === null && held.stands !== "taken_back" && held.stands !== "source_ended";
+  const told = isTold ? teller(eyes, date) : null;
   return { ...held, toldBy: told };
 }

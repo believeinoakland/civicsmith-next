@@ -40,7 +40,7 @@
 //
 // Rule: the norms pursued. They are every norm that the determination it was opened on names, or one that took its place
 // since, and that read as not followed when the escalation was opened or at any time since, by what the evidence shows and
-// by its history (`shows` and `had` of `NormShown`, for the whole record). One that had read so only before that is none; but
+// by its history (`shows` and `had` of `NormShown`, for the whole record), on whichever part of it. One that had read so only before that is none; but
 // one that the record had so still, since its change wasn't noted yet (`noted` of `DeterminationInLine`), is pursued. A
 // whole norm and a portion of it are two, and a portion is compared by its parsed path. One that the last determination
 // leaves out is pursued still, and reads as ever, since what the evidence shows belongs to the act and not to the
@@ -50,8 +50,8 @@
 //
 // | It is | When | Told as |
 // |---|---|---|
-// | put right | a cure of the breach stands, of whichever kind, one from before the opening too (`CureShown` of `slice/determinations`, whose `by` alone tells the kind) | by its kind: followed later, or undone; never the one as the other |
-// | no breach | the last determination is live, the norm reads `followed` or `asked_nothing`, and that is noted, so that its history tells by what it came to | that there was none, with which answer changed, by which document and since when; never as put right |
+// | put right | a cure of the breach stands, of whichever kind, one from before the opening too (`CureShown` of `slice/determinations`, whose `by` alone tells the kind) | with its part, by its kind: followed later, or undone; never the one as the other |
+// | no breach | the last determination is live, the norm reads `followed` or `asked_nothing` on every part that was broken (`breachEnded` of `slice/breach-effects`), and that is noted, so that its history tells by what it came to | that there was none, on which part and what wasn't looked at, with which answer changed, by which document and since when; never as put right |
 // | not settled | anything else: `not_followed` with no cure, `undetermined`, `no_measure`, or nothing stated | what is missing |
 //
 // A cure stands only while the breach does, so no norm is both. That the office stops, or promises to put it right,
@@ -79,7 +79,7 @@
 // |---|---|---|
 // | `documentation` to `notification` | the last determination of the line is live, and a norm pursued reads `not_followed` | `live_determination` |
 // | `notification` to `clock` | something was sent under an action attached at `notification`, whenever it was sent | `attached_action`, `sending` |
-// | `clock` to `response_evaluation` | a sending of such an action has the addressee's reply, or their recorded silence; or a date they owe under it reads `overdue`, unless the action says that no reply is owed | `reply`; and `stated_date`, `date_of_theirs`, `date_uncertain` or `date_passed`, or `no_reply_owed` |
+// | `clock` to `response_evaluation` | a sending of such an action has the addressee's reply, or their recorded silence; or a date they owe under it reads `overdue`, unless the action says that no reply is owed | `reply`; and `stated_date`, `date_of_theirs`, `date_uncertain` or `date_passed`, or `no_reply_owed`; `date_of_theirs` too where each that they owe was met or waived, or is owed no more |
 // | `response_evaluation` to `legal_tools`; it or `legal_tools` to `political_accountability` | the evaluation in force finds other than `complied` | `evaluation`, `found_short` |
 // | `legal_tools` to `sustained_attention` | something was sent under an action attached since `legal_tools` was last entered, whenever it was sent; or was sent since then under one attached there earlier | `attached_action`, `sending` |
 // | `sustained_attention` or `political_accountability` to `response_evaluation` | a reply waits | `reply` |
@@ -142,6 +142,7 @@
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
+import type { ListPart } from "@civicsmith/found-rule-questions";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type {
   ArgumentsMalformed,
@@ -452,7 +453,7 @@ export type OpeningFacts = {
     readonly passed: readonly ClockId[];
   }[];
   readonly consequences: readonly ConsequenceId[];
-  readonly cures: readonly Pick<CureShown, "cure" | "norm" | "portion" | "by">[];
+  readonly cures: readonly Pick<CureShown, "cure" | "norm" | "portion" | "part" | "by">[];
   readonly removed: readonly RemovedNote[];
   readonly withheld: boolean;
 };
@@ -776,18 +777,20 @@ export const changePursuit: Op<
   | BreachEnded,
   "authored"
 > = changePursuitImpl;
-/** That there was no breach of a norm after all: what it reads; since when; and each change by which it came to, from the
+/** That there was no breach of a norm after all: what it reads, and on which part of it, `null` for all of it; since when;
+ *  and each change by which it came to, from the
  *  last time it read as not followed on, the newest first, as `OutcomeHad` of `slice/norm-answers` tells it: which outcome
- *  it had until then, whether an answer, the norm or its list then changed, and which answers by which documents, an
+ *  it had until then, on which part, whether an answer, the norm or its list then changed, and which answers by which documents, an
  *  answer corrected being one thing left out and another laid. */
 // canon:kx7enk — An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
 export type ShownNoBreach = {
   readonly reads: Extract<NormShown["reads"], "followed" | "asked_nothing">;
+  readonly part: ListPart | null;
   readonly since: Instant;
-  readonly changes: readonly Pick<NormShown["had"][number], "outcome" | "until" | "moved" | "by">[];
+  readonly changes: readonly Pick<NormShown["had"][number], "outcome" | "part" | "until" | "moved" | "by">[];
 };
 /** What an escalation still wants before it may end. For each norm pursued: how it reads now, `null` where nothing is
- *  stated of it; and what settles it (rule: how a norm pursued is settled), a cure with what it is by, or that there was
+ *  stated of it; the part of it that this speaks of, `null` for all of it and where nothing is stated; and what settles it (rule: how a norm pursued is settled), a cure with what it is by, or that there was
  *  no breach, or `null`. One that the last determination leaves out reads `undetermined` while that one does, but where it
  *  wasn't followed. A cure that the call may not see is as none. Then whether all that the breach did was put right, over
  *  the parts of the norms pursued, wherever in the line they are read, as the call sees them (`addressedSeen` of
@@ -807,7 +810,11 @@ export type ExitShown = {
     readonly norm: NormId;
     readonly portion: PortionPath | null;
     readonly now: NormShown["reads"];
-    readonly settled: { readonly cured: Pick<CureShown, "cure" | "by"> } | { readonly noBreach: ShownNoBreach } | null;
+    readonly part: ListPart | null;
+    readonly settled:
+      | { readonly cured: Pick<CureShown, "cure" | "part" | "by"> }
+      | { readonly noBreach: ShownNoBreach }
+      | null;
   }[];
   readonly consequences: AllAddressed | null;
   readonly mayEnd: EscalationEnding | null;
@@ -822,9 +829,9 @@ export type ComplianceNotRestored = "compliance_not_restored";
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
 export type ConsequencesNotAddressed = "consequences_not_addressed";
 /** To end it with "no breach": the evidence doesn't show that there was none. A norm pursued reads otherwise than
- *  `followed` or `asked_nothing`, or came to that so lately that it isn't noted yet, or the last determination of the line
- *  isn't live; the items name each such norm, and a fact
- *  for each outcome among them what it reads (`reads`). An undetermined outcome shows no ending, and a breach that was cured
+ *  `followed` or `asked_nothing`, or doesn't read so on every part that was broken, or came to that so
+ *  lately that it isn't noted yet, or the last determination of the line isn't live; the items name each such norm, and how
+ *  it reads is told by `ExitShown`, with its part. An undetermined outcome shows no ending, and a breach that was cured
  *  was one. */
 // canon:kx7enk — An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
 export type BreachNotCleared = "breach_not_cleared";
@@ -869,7 +876,8 @@ export const takeUpEscalation: Op<
 // ---- reading ----
 
 /** An escalation as it is listed: its id and project; the determination it pursues, the last of its line, or the one it
- *  ended on; whether that finds a breach now, `null` where how a norm of the line reads is withheld from the call; the norms
+ *  ended on; whether that finds a breach now, `none_shown` where no norm of it reads as not followed, which says of none
+ *  that there was no breach, and `null` where how a norm of the line reads is withheld from the call; the norms
  *  it pursues, without those of which how they read is withheld; its stage and state; each stage and state it came to, with
  *  when, in order, `open` and `documentation` first, one it came to again once more; which ending it was, `null` for one not
  *  ended, and where how a norm of the line reads is withheld, since an ending tells how each of them read; who ended it, when
@@ -882,7 +890,7 @@ export type EscalationListed = {
   readonly escalation: EscalationId;
   readonly project: Id<string>;
   readonly determination: DeterminationId;
-  readonly breach: BreachStands["is"] | null;
+  readonly breach: Exclude<BreachStands["is"], "no_breach"> | "none_shown" | null;
   readonly pursues: readonly Pick<NormShown, "norm" | "portion">[];
   readonly stage: Stage;
   readonly state: EscalationState;
@@ -1065,7 +1073,8 @@ export const escalationsOf: (
  *  each kind of act, each stage and each ending, with the office's label in `substrate/entities`, of the office so read
  *  when the escalation was opened (rule: days and offices): no act changes a label, and a correction made since alters
  *  no sentence. No word that a member wrote is in it, a stop's reason is `null`, and an end with "no breach" says that
- *  the evidence had shown none, with the day since which it did and the day of the end, and never that anything was put
+ *  the evidence had shown none, with the day since which it did, the part of each norm that this speaks of with what
+ *  wasn't looked at, and the day of the end, and never that anything was put
  *  right, by whom or by which document. An end as restored doesn't say what cured which norm: the case does. It is `null` where any
  *  part can't be read. `sees` answers whether the call may see each escalation asked about, or, for no call, whether
  *  anything of it is public.

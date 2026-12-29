@@ -96,8 +96,8 @@ By the table `WHOSE` in `slice/case-judging/src/accusing.ts`, these are judged f
 - *Example:* "The late notice cost 40 families their appeal", shown by "something in the team's record that this case does not carry". A reader can check nothing.
 - *Change:* an outcome or a cause is stated only where all its facts stand in what the case carries; else it is left out and the owner told. *Size:* `case-judging`, `success-records`. *Planned:* in part. 6b-2 makes stated rules bring their documents, but its page says that what an outcome or a cause is shown by "brings in none".
 
-### 13. Until 6b-2, an outcome can rest on a document the case can't show (A). Planned: 6b-2
-- `success-records/src/stating.ts` still fills the earlier form (`norms`), with "not carried" for what can't go. `docs/harvest/HANDOFF.md` forbids any publishing until 6b-2 is on `main`. Known, not a new flaw.
+### 13. An outcome could rest on a document the case can't show (A). Done by unit 6b-2
+- A case states an outcome only where everything it was worked out from is in the case and may be published; else it gives one of four reasons.
 
 ### 14. Which member has the final say differs by package, and any member can undo an owner's held case (F)
 

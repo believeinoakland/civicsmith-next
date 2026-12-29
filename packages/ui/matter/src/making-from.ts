@@ -156,7 +156,7 @@ const compared = (
 
 /** Those that wait for this project, each to be begun from or set aside. Beginning from one takes over the act, the rules
  *  and the passages, and lays none of them. */
-// canon:dwfzth — An AI's comparison of an act against a norm never yields a breach, a verdict or a determination
+// canon:dwfzth — An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export function waitingComparisons(view: MatterView, making: Making, project: string, takesPart: boolean): View | null {
   const reading = view.readings.comparisons;

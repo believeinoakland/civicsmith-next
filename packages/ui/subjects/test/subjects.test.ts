@@ -15,6 +15,7 @@ import * as following from "@civicsmith/slice-following";
 import * as registerImports from "@civicsmith/slice-register-imports";
 import * as registerList from "@civicsmith/slice-register-list";
 import * as analysis from "@civicsmith/substrate-analysis";
+import * as analysisProposals from "@civicsmith/substrate-analysis-proposals";
 import * as calendar from "@civicsmith/substrate-calendar";
 import * as datasets from "@civicsmith/substrate-datasets";
 import * as entities from "@civicsmith/substrate-entities";
@@ -248,6 +249,7 @@ test("each op is asked for by its own name", () => {
     ...moneySums,
     ...datasets,
     ...analysis,
+    ...analysisProposals,
     ...norms,
     ...binding,
     // Two owners give one name to different acts, which these screens hold apart.
@@ -1160,6 +1162,15 @@ test("a day that a body states and the team's own are neither of them said to be
   for (const key of ["obligations.overdue", "screen.due-date.force-beside", "screen.standard.end-untold"])
     assert.ok(doubted.keys.includes(key), key);
   assert.ok(!held.includes("screen.due-date.force-beside"));
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
+  for (const exact of [true, false]) {
+    const ended = { ...occurrence.derivation, sourceEnded: { lastDay: "2026-10-09", exact } };
+    const once = { ...occurrence, state: "discharged", derivation: ended };
+    const over = shown(duty, { ahead: yes({ ahead: { ...none, occurrences: [once] } }) });
+    const [says, not] = ["screen.subject.source-ended", "screen.subject.source-ended-latest"];
+    assert.ok(over.text.includes("2026-10-09") && over.keys.includes("obligations.discharged"));
+    assert.deepEqual([over.keys.includes(says), over.keys.includes(not)], [exact, !exact]);
+  }
   // canon:hyr2sg — Duties from orders, decrees, grand jury reports and audits are obligations, and a body's reported status is quoted, never graded
   for (const part of [IMPLEMENTED.label, "page 9", "The City will do so by June."])
     assert.ok(text.includes(part), part);
@@ -1522,6 +1533,15 @@ test("a duty still to fall due has its day, and what beside it could not be read
     }),
   );
   assert.ok(next.text.includes("2027-03-15") && next.keys.includes("screen.subject.name-waiting"));
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
+  const sourceEnded = { lastDay: "2026-10-09", exact: true };
+  const come = { ...once, key: "OCC-0", due, state: "discharged", sourceEnded };
+  const over = matter(
+    registered,
+    {},
+    { orders: yes({ given: { obligations: [{ ...duty, occurrences: [come] }] }, more: {} }) },
+  );
+  assert.ok(over.text.includes("2026-10-09") && over.keys.includes("screen.subject.source-ended"));
   assert.ok(orders(UNREAD).keys.includes("screen.proceeding.ahead-unread"));
 });
 
@@ -2140,9 +2160,10 @@ test("a rule is told by its force, its access, and whether its text is held, cit
 // canon:m3nb22 — A count is a disclosure
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
 test("an act set beside a rule says the same where its outcome is withheld as where none is stated, and is never counted", () => {
+  const part = { key: "vote", speaksOf: "the vote", notLookedAt: ["who signed"] };
   const act = (reads: string | null, withheld = false) => ({
     ...{ determination: "DETR-1", project: "PROJ-1", act: { event: null, office: "ENT-2" } },
-    norms: [{ norm: "STD-1", portion: null, reads }],
+    norms: [{ norm: "STD-1", portion: null, reads, part: reads === null ? null : part }],
     ...{ standing: { is: "live" }, stirred: [], withheld, by: "ana", at: "2026-10-08T16:12:00.000Z" },
   });
   const on = (...items: readonly object[]) => rule({}, {}, {}, { acts: named({ items, next: null }) });
@@ -2150,6 +2171,9 @@ test("an act set beside a rule says the same where its outcome is withheld as wh
   assert.equal(on(act("followed", true)).text, on(act("followed")).text);
   assert.ok(on(act(null)).keys.includes("screen.standard.acts-no-outcome"));
   assert.ok(on(act("followed")).text.includes("/app/matter/DETR-1"));
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  for (const reads of ["followed", "not_followed", "asked_nothing", "undetermined", "no_measure"])
+    for (const said of [part.speaksOf, "who signed"]) assert.ok(on(act(reads)).text.includes(said), reads);
   assert.ok(on().keys.includes("screen.standard.acts-none"));
 });
 
@@ -2521,6 +2545,65 @@ test("the choices of the form come to a recipe that counts the rows closed withi
     }
   ).trace.at(-1)?.output;
   assert.deepEqual([last?.numerator.value, last?.denominator.value], ["2", "3"]);
+});
+
+// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+test("work in analysis is asked for from what the member chose, and for the project they name", () => {
+  const [key, other] = ["a".repeat(64), "b".repeat(64)];
+  const typing = (question: string, project: string | null) => ({
+    typed: (name: string) => (name === "ask-0" ? question : ""),
+    chosen: (name: string) => (name === "project-0" ? project : null),
+    reason: "",
+  });
+  const extent = { kind: "document", ref: "the whole document" };
+  const chosen = { passage: { document: "INFO-1", extent }, document: { name: "Log", address: null }, excerpt: null };
+  const source = { ...calculation.memory.source, table: { words: "", chosen } };
+  const projects = yes([{ project: "PROJ-1", name: "Reports", position: "joined" }]);
+  const trail = { set: yes({ included: [{ fact: "MNY-1" }], removed: [] }), projects };
+  const ask = (given: Parameters<typeof drawn<never, never>>[1]) =>
+    drawn(calculation, { ...given, memory: { form: "ask", ...given.memory } } as never).act(OPS.askForAnalysis);
+  const recipe = (more: object) => ({
+    recipe: { question: "How many?", tables: [], documents: [], facts: [], calculations: [], ...more },
+  });
+  assert.deepEqual(ask({ subject: "MSR-1", readings: trail } as never)?.args(typing("How many?", "PROJ-1")), {
+    project: "PROJ-1",
+    ask: recipe({ facts: ["MNY-1"] }),
+  });
+  const begun = (memory: object) => ask({ memory, readings: { projects } } as never);
+  assert.deepEqual(
+    begun({
+      source,
+      table: {
+        key: other,
+        capture: null,
+        columns: [],
+        rows: 0,
+        extent: null,
+        vintage: null,
+        supersededBy: null,
+        unordered: null,
+        by: "ana",
+        ...UNSAID,
+      },
+    })?.args(typing("How many?", null)),
+    {
+      project: null,
+      ask: recipe({ tables: [other], documents: ["INFO-1"] }),
+    },
+  );
+  assert.deepEqual(begun({})?.args(typing("How many?", null)), { missing: "screen.calculation.ask-from-needed" });
+  assert.deepEqual(begun({ source })?.args(typing(" ", null)), { missing: "screen.calculation.question-needed" });
+  // In the form that reads a table in, it is asked where the table is once its file is known.
+  const where = (readings: object) =>
+    drawn(calculation, { memory: { form: "table", source }, readings: { projects, ...readings } }).act(
+      OPS.askForAnalysis,
+    );
+  assert.deepEqual(where({ chosen: yes({ document: "INFO-1", capture: key }) })?.args(typing("", null)), {
+    project: null,
+    ask: { structure: { capture: key } },
+  });
+  assert.deepEqual(where({})?.args(typing("", null)), { missing: "screen.calculation.document-waiting" });
 });
 
 // canon:8ghvb1 — Undetermined is a first-class answer

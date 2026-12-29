@@ -40,7 +40,7 @@ export function goneFor(state: State, ctx: CallContext, id: Id<string>): boolean
 
 /** Whether a member limited a document to named projects, or had when it was removed, whoever asks; also of one removed
  *  of which that isn't told. An observation is no such material. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export function isLimited(state: State, id: Id<string>): boolean {
   if (id.startsWith("OBS")) return false;
   const held = documentFacts(state.given.capturing, [id])[0];

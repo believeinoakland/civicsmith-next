@@ -21,7 +21,8 @@ test("a stranger works a rule out again from the file alone, and what is the tea
   const [rule, ...more] = check.rules;
   assert.ok(rule && "reads" in rule && more.length === 0);
   const { limits, ...came } = rule;
-  assert.deepEqual(came, { at: AT, reads: "not_followed", agrees: true, list: { is: "current" } });
+  assert.deepEqual(came, { at: AT, reads: "not_followed", part: told.part, agrees: true, list: { is: "current" } });
+  assert.equal(told.part?.key, "approval");
   assert.equal(limits.length, 6);
   assert.deepEqual(await checkOf(ruled()), check);
 });
@@ -56,7 +57,13 @@ test("a list this checker doesn't know, one it can't read, and another calendar 
   assert.deepEqual(codes(of(check, "lease").missing), ["rule_list_not_known", "rule_not_worked_out"]);
   assert.deepEqual(of(check, "lease").differs, []);
   assert.equal(results(check)["lease"], "recreated_in_part");
-  assert.deepEqual(check.rules[0], { ...check.rules[0], reads: null, agrees: null, list: { is: "not_known" } });
+  assert.deepEqual(check.rules[0], {
+    ...check.rules[0],
+    reads: null,
+    part: null,
+    agrees: null,
+    list: { is: "not_known" },
+  });
 
   const pages = { minutes: [PAGES.minutes[0], REGISTER] };
   const by = async (profile: string) => {
@@ -87,17 +94,17 @@ test("a list this checker doesn't know, one it can't read, and another calendar 
 });
 
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-test("of a rule with no outcome nothing is said of why", async () => {
+test("of a rule with no outcome the reason that the case gives is said, and nothing more", async () => {
   const { norm, title, citedAs, portion, words, inForce, binding } = told;
   const named = { norm, title, citedAs, portion, words, heldIn: [], inForce, binding };
-  const none = { ...named, none: "not_stated", rows: [] } as CaseRule;
+  const none = { ...named, none: "held_back", rows: [] } as CaseRule;
   const check = await checkOf(ruled([none]));
-  assert.deepEqual(check.rules, [{ at: AT, none: "not_stated" }]);
+  assert.deepEqual(check.rules, [{ at: AT, none: "held_back" }]);
   // Its papers were laid before no question the case tells of, so nothing gives a reason for them to be there.
   assert.ok(!canonicalJson(of(check, "lease") as unknown as JsonValue).includes("rule_"));
 });
 
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 test("the program prints as Civicsmith's only what came out the same, and of no outcome the format's words alone", async () => {
   const { norm, title, citedAs, words, inForce, binding } = told;
   const none = {
@@ -109,7 +116,7 @@ test("the program prints as Civicsmith's only what came out the same, and of no 
     heldIn: [],
     inForce,
     binding,
-    none: "not_stated",
+    none: "held_back",
     rows: [],
   };
   const forged = altered({ portion: "a", says: "The rule was followed." });
@@ -125,8 +132,13 @@ test("the program prints as Civicsmith's only what came out the same, and of no 
   const starting = (at: string) => lines.filter((line) => line.startsWith(`<rule.none ${at}>`));
   assert.deepEqual(starting("1.1"), [`<rule.none 1.1> - Civicsmith states what the evidence shows: ${told.says}\n`]);
   assert.deepEqual(starting("1.2"), ["<rule.none 1.2> - <rule.case_states -.-> The rule was followed.\n"]);
-  assert.deepEqual(starting("1.3"), ["<rule.none 1.3> - Civicsmith states no outcome here.\n"]);
+  assert.deepEqual(starting("1.3"), [
+    "<rule.none 1.3> - Civicsmith states no outcome here: the team holds something it can't publish.\n",
+  ]);
   assert.equal(lines.filter((line) => line.startsWith("<rule.limit.")).length, 6);
+  const { speaksOf, notLookedAt } = told.part ?? assert.fail();
+  for (const line of lines.filter((one) => /^ +<rule\.(agrees|differs) /.test(one)))
+    assert.ok(line.endsWith(` It speaks of ${speaksOf}. Not looked at: ${notLookedAt.join("; ")}.\n`), line);
   // What comes out the same from words that don't stand in the document is nothing that Civicsmith says.
   const pages = { contract: PAGES.contract.map((page) => page.replace("72,000", "27,000")) };
   const unshown = await printed(ruled([STATED], {}, pages));

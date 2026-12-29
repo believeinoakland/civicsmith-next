@@ -1097,6 +1097,10 @@ export const ACTS = {
     "It no longer counts there. Who placed it and who took it out stay readable.",
   ],
   adopt_money_binding: ["Say which columns hold the money", "Figures are read from this table by it."],
+  ask_for_analysis: [
+    "Ask for help with this calculation",
+    "The request comes to you: do it yourself, or start the assistant on it. Nothing changes until a member takes up what comes back.",
+  ],
   bind_workbook_input: ["Say where these cells come from", "The cells are tied to their source."],
   create_calculation: ["Make a calculation", "It is worked out now from what it names."],
   declare_table: ["Read in this table", "Its rows are kept as they stand, with the columns you name."],

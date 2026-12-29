@@ -25,9 +25,10 @@ import type {
 } from "../contract.ts";
 import { clauseKey } from "./behind.ts";
 import { obligorBinding } from "./fields.ts";
+import { forceReader } from "./force.ts";
 import { fieldsOf, goneNow, type Held, inForceOn, seenHeld } from "./held.ts";
 import { oneEach } from "./matched.ts";
-import { occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
+import { dutiesEndedRead, occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
 import { allMet, occurrencesRun } from "./occurrence-reads.ts";
 import { dayOf } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -209,6 +210,15 @@ export const transitionsFor: typeof C.transitionsFor = (obligations, ctx, ask) =
 
 export const startedBy: typeof C.startedBy = (obligations, ctx, source, item, asOf) =>
   startedByRun(ObligationsState.of(obligations).serve(), ctx, source, item, asOf);
+
+export const normEnded: typeof C.normEnded = (obligations, ctx, norm, due, today) =>
+  forceReader(ObligationsState.of(obligations).serve(), ctx, { source: { kind: "norm", norm, path: null } }).ended(
+    due,
+    today,
+  );
+
+export const dutiesEnded: typeof C.dutiesEnded = (obligations, ctx, source, today) =>
+  dutiesEndedRead(ObligationsState.of(obligations).serve(), ctx, source, today);
 
 export function overdueNoticed(
   obligations: Obligations,

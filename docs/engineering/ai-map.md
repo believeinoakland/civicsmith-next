@@ -22,7 +22,7 @@ Neither gave a wrong headline figure. What misled was a wrong statement beside i
 | Job | In, and out | Part | Tested | State | Canon | `gpt-6-luna` | `claude-haiku-5-5` |
 |---|---|---|---|---|---|---|---|
 | 6. Intake interview | conversation → next question + facts kept | interview | yes (English) | built | 1kymdt | 28 of 30 |  |
-| 41. Speech to text | voice → text for correction | none | no | designed only | bgba7b, ahf6qs |  |  |
+| 41. Speech to text | voice → text for correction | none | no | not planned (item 1179) | bgba7b, ahf6qs |  |  |
 
 ## Collecting
 
@@ -42,6 +42,7 @@ Neither gave a wrong headline figure. What misled was a wrong statement beside i
 | 8. Pick passages worth citing | document → exact quotes + names | extract | yes, for amounts approved or paid, and names, only; 10 on real papers | built | 4dhsem | 39 of 40; real papers: 3 of 10 | 39 of 40; real papers: 3 of 10, 1 misled |
 | 9. Extract typed facts | document → dates, events, money, duties, powers, norms, people and offices, lines | extract | partly: amounts approved and paid, a duty and its day, a thing done, an office held, in Spanish and from a table too; no norms, powers, events or people's lines; 10 on real papers, where none states a payment or a completion | built | 843ch5, 6kg9g3, 7ezg7z, j63jg6, m3dd1t, 25zm7h | 40 of 40; real papers: 4 of 10 | 38 of 40; twice it left out a day due; real papers: 6 of 10 |
 | 10. Connect a document to questions, themes or cases (incl. spotting a response to a case) | document + record → link with quote | extract, investigate, explore | partly: which paper answers which of four questions, or none; no themes, no cases; 10 on real papers | built | 4dhsem, zkyqpz, 3r4djs | 20 of 20; real papers: 10 of 10 | 20 of 20; real papers: 10 of 10 |
+| 42. Look, unasked, through a private document for what bears on other projects' questions | document + many questions → those it bears on, each with a quote and why, or none | a new one | no: a test is owed, and job 10 is near it and not enough ([`bearing.md`](slices/port/owed/bearing.md)) | designed only | htd9m6 |  |  |
 | 11. Read an outside policy into statements | policy → proposed statements | extract | partly: what must, must not and may be done, in a short policy; no long one; 9 on real contracts and rules, short ones | built | r3byxf | 10 of 10; real papers: 7 of 9, 1 misled | 10 of 10; `gemini-3.5-flash-lite` 1 of 3, it passes over a permission in other words; real papers: 8 of 9 |
 | 12. Table structure, column roles, recipes, lint | table → types, structure, calculation | extract, ask, investigate | partly: the roles of six columns; no recipe, no lint | `propose_calculation` is allowed by part, but no such tool in `tools.ts` | fahg3b, j63jg6, vq7txc | 10 of 10 | 10 of 10 |
 | 13. Clean text; choose parts to interpret | text → derived text; parts with quotes | extract | partly: one broken paragraph put whole again; no parts chosen | built (parts); cleaned text is provisional canon | 0z3x76, ekk9ac | invented, short: 10 of 10 | invented, short: 9 of 10 |

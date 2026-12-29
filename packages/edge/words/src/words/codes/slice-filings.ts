@@ -36,6 +36,8 @@ type Met = Codes<
   | At<Filings.PointedOut, "for">
   | At<Filings.PointedOut, "by">
   | At<Filings.OutgoingFile, "format">
+  | At<Filings.OutgoingFile, "statements.as">
+  | At<Filings.Approval, "gone">
   | At<AnswerOf<typeof Filings.compareCopy>, "same">
 >;
 
@@ -56,6 +58,7 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   yours_to_fill: "This is yours to fill in.",
   act: "What was done",
   norm: "The rule",
+  statement: "What Civicsmith states",
   finding: "What was found",
   consequence: "What came of it",
   uncertain: "What is uncertain",
@@ -64,6 +67,8 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   contestable: "The other side may contest it.",
   legal_fact: "What the law says about this",
   campaign_rule: "A rule about campaigns may apply.",
+  source_unnamed:
+    "Civicsmith's statement here rests on a document whose giver may not be named. Whoever reads it learns that your team has such a document.",
   thanks_name_staff: "Thanks that name members of staff name them in public.",
   packet_offered: "You can prepare a packet for a lawyer.",
   stake_asked: "Say whether anybody on the team has a stake in this.",
@@ -85,6 +90,8 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   names_staff: "It names staff.",
   list: "by a list of phrases",
   record: "by the record",
+  civicsmith_states: "Stated by Civicsmith, from the evidence",
+  statement_moved: "Civicsmith's statement in this file doesn't stand as it was approved, so the file isn't given out.",
 
   words: "Words",
   reason: "Reason",
@@ -95,6 +102,14 @@ export const filings = vocabulary<Met, typeof UNMET>()({
   sentences: "Sentences",
   signatories: "Signatures of partners",
   signed_account: "Your account of how they signed",
+});
+
+/** How one of Civicsmith's statements in a text stands, and why none can be given. */
+export const filingsStatementPlacedStands = vocabulary<Codes<At<Filings.StatementPlaced, "stands">>>()({
+  stands: "Civicsmith still states this.",
+  moved: "Civicsmith would say this otherwise now, or the action carries other statements.",
+  gone: "Civicsmith can state nothing here now.",
+  no_case: "No case of your team's states that this rule was not followed. A letter says so only once a case does.",
 });
 
 export const filingsBlankFilledFrom = vocabulary<Codes<At<Filings.BlankFilled, "from">>>()({

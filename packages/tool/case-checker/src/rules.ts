@@ -200,7 +200,7 @@ export function checkRules(
       else if (notRead.has(caseFilePath({ is: "rule_list", sha256: named.sha256 })))
         missing.push({ code: "rule_not_worked_out", at, why: "list_not_read" });
       if (list === undefined || place === undefined) {
-        rules.push({ at, reads: null, agrees: null, list: stands, limits: LIMITS });
+        rules.push({ at, reads: null, part: null, agrees: null, list: stands, limits: LIMITS });
         continue;
       }
       const made = workedBy(rule, list, place);
@@ -215,6 +215,7 @@ export function checkRules(
       rules.push({
         at,
         reads: made?.states.is ?? null,
+        part: made === null ? null : list.part,
         agrees: made !== null && asJson(made) === asJson(worked) && again === says,
         list: stands,
         limits: LIMITS,

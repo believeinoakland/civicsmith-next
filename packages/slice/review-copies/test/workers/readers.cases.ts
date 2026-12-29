@@ -381,7 +381,7 @@ export const Cases = casesObject({
     assert.deepEqual([page.items, (await comments(page.next, 5)).items], [[one], [two]]);
     assert.equal(await w.refused("bo", C.commentsOnDraft, { ...at, after: "x", limit: 1 }), "position_malformed");
     // A comment travels with the case only where the draft names it.
-    // canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+    // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
     assert.equal(await w.refusedWrite(draft, { comments: ["comment-of-no-draft"] }), "comment_unknown");
     assert.equal(await w.refusedWrite(draft, { comments: [one.comment, one.comment] }), "too_many");
     const elsewhere = await w.done("dee", C.commentOnDraft, { ...at, draft: bare, on: null, text: "So." });

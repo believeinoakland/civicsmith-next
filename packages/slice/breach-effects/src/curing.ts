@@ -15,6 +15,7 @@ import { cureSeen, determinationSeen, type Eyes } from "./eyes.ts";
 import { type CureKept, cureKept, type UndoneKept } from "./kept.ts";
 import {
   breachActedOn,
+  curesPart,
   eventNow,
   type InLine,
   lineOf,
@@ -59,7 +60,7 @@ function judgeFollowed(
   { order, by: said }: Pick<Sequence, "order" | "by">,
 ): Judged<{ readonly followed: D.DeterminationId }, C.NotACure> {
   const not = (reason: string) => notCure(reason, by.determination);
-  if (normIn(by, norm)?.reads !== "followed") return not("not_compliant");
+  if (!curesPart(normIn(by, norm), norm)) return not("not_compliant");
   if (officeNow(state, by.office) !== officeNow(state, breach.office)) return not("another_office");
   if (order === "after" || eventNow(state, by.event) === eventNow(state, breach.event)) return not("not_after");
   // A date moved since the order was asked, or one the member can't see, may say otherwise, and why isn't told. What the

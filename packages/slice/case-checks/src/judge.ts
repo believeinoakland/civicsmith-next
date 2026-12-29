@@ -12,8 +12,8 @@ import {
   checkStated,
   type DocumentCheck,
   type RecordCheck,
+  type StatedCheck,
   type StatedFault,
-  type StatedParts,
 } from "@civicsmith/slice-case-judging";
 import type { EvidencePart, MissingToldTo } from "@civicsmith/slice-review-copies";
 import type * as C from "../contract.ts";
@@ -27,6 +27,7 @@ import { ownMatterStated } from "./own-matter.ts";
 import { type Pins, pinsOf } from "./pins.ts";
 import { concernsShown, documentsShown, findingsWeighed } from "./shown.ts";
 import { isSession, State } from "./state.ts";
+import { answerWordsRead, statedParts } from "./stated.ts";
 import { stillOf } from "./still.ts";
 import { NOWHERE } from "./texts.ts";
 import { accept, orElse, refuse } from "./values.ts";
@@ -132,30 +133,52 @@ const GOES_BY: Readonly<Record<DocumentCheck, readonly EvidencePart[]>> = {
   sentence_fact_not_cited: EVERYTHING,
   sentence_contradicted: EVERYTHING,
 };
-const NO_PARTS: StatedParts = { lists: new Map(), places: new Map(), lacking: [] };
-/** What a case states of its rules or in its members' own words that isn't so, by its own places: `stated`, what the
- *  published record found of its rules. Words are judged by the document alone, so those that accuse are told though
- *  something is wanted yet or another check fails. They stand in what a reader of the draft reads, but for a comment, a
- *  tie and what is opened of the thinking, of which a reader outside is told nothing; the rest tells of what was
- *  determined inside the team. */
-// canon:c02xkd — A member's own words never say that an office or an official broke a rule
+/** The same of what a case states of its rules. Words in quotation marks are spared where a passage, or a rule's words,
+ *  has them. */
+const STATED_BY: Readonly<Record<StatedCheck, readonly EvidencePart[]>> = {
+  determination_overstated: ["determinations", "materials"],
+  rule_words_differ: ["determinations", "materials"],
+  answer_words_differ: ["determinations", "materials"],
+  list_not_ours: ["determinations"],
+  words_accuse: ["chain", "determinations"],
+};
+/** What a case states of its rules or in its members' own words that isn't so, by its own places. It is judged by the
+ *  document and by the lists and profiles this copy ships, so it is told though something is wanted yet or another check
+ *  fails; and `read`, what the texts of its documents were found to say otherwise, is told with it, `null` for a text
+ *  that couldn't be read. Words that accuse stand in what a reader of the draft reads, but for a comment, a tie and what
+ *  is opened of the thinking, of which a reader outside is told nothing; the rest tells of what was determined inside the
+ *  team. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
-export function statedFaults(document: CaseDocument, stated: readonly StatedFault[]): readonly CaseFault[] {
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function statedFaults(
+  document: CaseDocument,
+  undrawn: ReadonlySet<EvidencePart>,
+  read: readonly (StatedFault | null)[] = [],
+): readonly CaseFault[] {
   const isAccusing = ({ check }: StatedFault): boolean => check === "words_accuse";
-  const all = [...checkStated(document, NO_PARTS).filter(isAccusing), ...stated.filter((one) => !isAccusing(one))];
-  return all.map(
-    (one) =>
-      ({
-        ...NOWHERE,
-        check: one.check,
-        of: withoutCheck(one),
-        told: isAccusing(one) && !INSIDE.test(one.at ?? "") ? "readers" : "members",
-        unmade: false,
-        name: null,
-        hour: null,
-      }) as CaseFault,
+  const all = [...checkStated(document, statedParts(document)), ...read.map((one) => one ?? UNREAD)];
+  return all.flatMap((one) =>
+    STATED_BY[one.check].some((part) => undrawn.has(part))
+      ? []
+      : [
+          {
+            ...NOWHERE,
+            check: one.check,
+            of: withoutCheck(one),
+            told: isAccusing(one) && !INSIDE.test(one.at ?? "") ? "readers" : "members",
+            unmade: one === UNREAD,
+            name: null,
+            hour: null,
+          } as CaseFault,
+        ],
   );
 }
+/** A text that couldn't be read, so that what the rules give of it is held to nothing. */
+const UNREAD: StatedFault = {
+  check: "answer_words_differ",
+  ...{ determination: null, rule: null, question: null, material: null, at: null, words: null },
+};
 /** The parts of a case that a reader outside the team is not shown in a draft (`EvidencePart` of `slice/review-copies`). */
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
 const INSIDE = /^(?:comments|thinking|ties)\[/;
@@ -265,11 +288,13 @@ export async function judgeCase(
   const { document, text, now, kept, draft, undrawn, isNew } = judged;
 
   const tells = await coveredTold(now, document).catch(() => null);
+  const isRuled = !STATED_BY.answer_words_differ.some((part) => undrawn.has(part));
+  const read = isRuled ? await answerWordsRead(now, document).catch(() => [null]) : [];
   const stances = await stancesOf(now);
   if (!isJoined()) return refuse("draft_unknown");
 
   const asked = { state, ctx, project, draft: draft.draft, document, now, kept };
-  const { foreseen, refused, stated, unread } = foresee(
+  const { foreseen, refused, unread } = foresee(
     {
       state,
       document,
@@ -305,7 +330,7 @@ export async function judgeCase(
   ];
   const faults = [
     ...documentFaults(document, undrawn, wants),
-    ...statedFaults(document, stated),
+    ...statedFaults(document, undrawn, read),
     ...ORDER.flatMap((check) => recordFaults(check, judging)),
   ];
   return accept({

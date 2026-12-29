@@ -1,11 +1,22 @@
-// A suite that Turborepo doesn't run, kept in the same cache by the same rules: run once for each state of its folder.
+// What Turborepo doesn't run, kept in the same cache by the same rules: run once for each state of what it rests on.
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import type { Rules } from "./relay.ts";
-import type { Store } from "./stores.ts";
+import { machineStore, type Store, storeOf } from "./stores.ts";
+
+/** The passes this machine keeps, in the main worktree for all of them. */
+export function ownPasses(root: string): Store {
+  const git = execFileSync("git", ["rev-parse", "--git-common-dir"], { cwd: root }).toString().trim();
+  return machineStore(join(resolve(root, git), "../.turbo/passes"));
+}
+/** All places where this machine finds and keeps passes: its own, and the shared cache. */
+export function storesOf(root: string): Store[] {
+  const shared = storeOf(process.env);
+  return [ownPasses(root), ...(shared === null ? [] : [shared])];
+}
 
 /** The hash of every file in `folder` that Git doesn't ignore, and of `beside`: what else the suite rests on. */
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
@@ -20,17 +31,27 @@ export function hashOf(root: string, folder: string, beside: readonly string[]):
   return hash.digest("hex").slice(0, 16);
 }
 
+/** Whether a store holds a pass under `hash`. One that fails is passed over. */
+export async function isHeld(hash: string, stores: readonly Store[]): Promise<boolean> {
+  for (const store of stores) if ((await store.read(hash).catch(() => null)) !== null) return true;
+  return false;
+}
+
+/** Keeps a pass under `hash` in every store that can be reached. */
+export async function keepIn(hash: string, stores: readonly Store[]): Promise<void> {
+  for (const store of stores) await store.keep(hash, new TextEncoder().encode("passed")).catch(() => {});
+}
+
 /** Runs the suite unless a store holds a pass under `hash`, and keeps the pass in all of them where the code stood
  *  still meanwhile. A store that fails is passed over. Null where nothing had to run, or else the exit code. */
 export async function runOnce(
   hash: string,
   stores: readonly Store[],
   changed: Rules["changed"],
-  run: () => number,
+  run: () => number | Promise<number>,
 ): Promise<number | null> {
-  for (const store of stores) if ((await store.read(hash).catch(() => null)) !== null) return null;
-  const code = run();
-  if (code === 0 && !changed())
-    for (const store of stores) await store.keep(hash, new TextEncoder().encode("passed")).catch(() => {});
+  if (await isHeld(hash, stores)) return null;
+  const code = await run();
+  if (code === 0 && !changed()) await keepIn(hash, stores);
   return code;
 }

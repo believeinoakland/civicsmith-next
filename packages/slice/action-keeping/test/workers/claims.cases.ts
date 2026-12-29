@@ -8,6 +8,7 @@ import { MINE, TIPS, value } from "@civicsmith/world";
 import { arrivedAt, bring, limit } from "@civicsmith/world/intake-capture";
 import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
+import { PART } from "@civicsmith/world/stated-cases";
 import { aboveOf, preparedOf } from "@civicsmith/world-actions";
 import { oneOfEach, succeeded, undone } from "@civicsmith/world-actions/cases";
 import { judged, ruleOf } from "@civicsmith/world-determinations/cases";
@@ -110,7 +111,7 @@ export const Cases = casesObject({
     const w = world(state, env);
     const one = await oneOfEach(w, { project: MINE });
     const { determination } = one;
-    const of = { determination, norm: one.norm, portion: null } as unknown as Omit<StatementKept, "gave">;
+    const of = { determination, norm: one.norm, portion: null, part: PART } as unknown as Omit<StatementKept, "gave">;
     const carrying = (gave: StatementKept["gave"]) =>
       opened(w, one.office, { project: MINE, states: [{ ...of, gave }] });
     const [broken, other] = [await carrying("not_followed"), await carrying("followed")];
@@ -150,7 +151,7 @@ export const Cases = casesObject({
       const w = world(state, env);
       const one = await oneOfEach(w);
       const { determination, event, office } = one;
-      const of = { determination, norm: one.norm, portion: null } as unknown as Omit<StatementKept, "gave">;
+      const of = { determination, norm: one.norm, portion: null, part: PART } as unknown as Omit<StatementKept, "gave">;
       const action = await opened(w, office, { states: [{ ...of, gave: "followed" }] });
       aboveOf(w).opened.set(TIPS, "team");
       const read = async () => {
@@ -171,7 +172,7 @@ export const Cases = casesObject({
       assert.equal(mayStand(), true);
       await limit(w, paper, [TIPS]);
       assert.equal(mayStand(), false);
-      assert.deepEqual(await read(), [[{ ...of, gave: null, stands: null }], [undefined], false]);
+      assert.deepEqual(await read(), [[{ ...of, gave: null, part: null, stands: null }], [undefined], false]);
       assert.equal((await shown(w, action, "dee")).withheld, true);
       const listed = value(actionsHeld(heldOf(w), await w.as("dee"), { ...EVERY, basisMoved: true }, null, 5));
       assert.deepEqual(listed.items, []);

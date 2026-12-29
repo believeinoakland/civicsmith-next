@@ -8,10 +8,18 @@
  *  answers the main one, likewise. `names`: a consumer, a table, a column or a kind that code is found by, and no
  *  answer. `shape`: it says which of several forms an answer has, and a screen lays the answer out by it.
  *  `programs_own_words`: the program says them by the keys its contract lists (`src/words/programs.ts`). `quote`: they
- *  are what a published case says in its own voice, which its writer keeps. */
+ *  are what a published case says in its own voice, which its writer keeps. `told_an_ai`: an AI of the assistant's is told
+ *  them by a look that no screen asks, and says what they come to in its own words. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type WhyUnmet =
-  "starting" | "between_packages" | "between_programs" | "names" | "shape" | "programs_own_words" | "quote";
+  | "starting"
+  | "between_packages"
+  | "between_programs"
+  | "names"
+  | "shape"
+  | "programs_own_words"
+  | "quote"
+  | "told_an_ai";
 
 export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnmet, readonly string[]>>>>> = {
   "fleet/agent": {
@@ -401,6 +409,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ConflictCode",
       "ContactPlace",
       "LanguageWordsCode",
+      "PersonHeading",
       "ProfileFaultCode",
       "ProfileId",
       "RuleListFound",
@@ -1229,7 +1238,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-checks": {
     starting: ["DeterminationsRegistered", "OutwardActsRegistered", "RegistrationRefused"],
-    between_packages: ["FindingStatedAs"],
+    between_packages: ["CarriedInCase", "DeterminationsForCases", "FindingStatedAs", "StatedInCase"],
   },
   "slice/case-document": {
     between_packages: ["CaseFormatUnknown", "CaseMalformed", "CaseMethodUnknown", "CasePageDiffers", "CaseTooLarge"],
@@ -1628,6 +1637,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused", "SlotClosed"],
     between_packages: ["DueAsk", "InForce", "LateStageCase", "MeetingSight", "StageChanged"],
     names: ["CalendarField", "CalendarPart", "CalendarRecordType"],
+    told_an_ai: ["DayStanding", "DeadlineTold"],
   },
   "substrate/contracts": {
     starting: ["RegistrationRefused"],

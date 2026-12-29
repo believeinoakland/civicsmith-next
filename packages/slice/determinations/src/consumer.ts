@@ -5,7 +5,7 @@
 // A round goes through the determinations in the order they were made and begins again only once it is through, so none
 // waits behind another that moves often. Where it goes on is kept (`KEPT`), and moved in the transaction that wrote
 // what was found there; so it may be stopped at any instant, and run twice.
-import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { cascadesSetOff } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
@@ -258,7 +258,7 @@ function determinationsOf(state: State, of: NormAnswersChanged["of"]): readonly 
  *  and whoever sees the project may be told so, which a paper laid since may end. */
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:rmtktn — The consequences of a change are written before the record of the change
-function tellAnswers(state: State, tx: Transaction, { of, did, had, by, at }: NormAnswersChanged): void {
+function tellAnswers(state: State, tx: Transaction, { of, did, had, part, by, at }: NormAnswersChanged): void {
   const lines = new Map<string, C.DeterminationId>();
   for (const kept of determinationsOf(state, of)) {
     const { determination } = kept;
@@ -269,7 +269,7 @@ function tellAnswers(state: State, tx: Transaction, { of, did, had, by, at }: No
     if (did === "restated" && at >= look.at)
       runIn(
         tx,
-        sql`INSERT INTO ${RESTATED} (determination, act, norm, had, by_actor, at) VALUES (${determination}, ${look.act}, ${normKey(of.norm, of.portion)}, ${had}, ${by}, ${at})`,
+        sql`INSERT INTO ${RESTATED} (determination, act, norm, had, part, by_actor, at) VALUES (${determination}, ${look.act}, ${normKey(of.norm, of.portion)}, ${had}, ${part === null ? null : canonicalJson(part)}, ${by}, ${at})`,
       );
     tell(state, tx, kept, did);
   }

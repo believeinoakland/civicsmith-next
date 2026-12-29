@@ -13,6 +13,9 @@
       "path": "../../found/jurisdictions"
     },
     {
+      "path": "../../found/passages"
+    },
+    {
       "path": "../../found/rule-questions"
     },
     {
@@ -20,6 +23,9 @@
     },
     {
       "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/sources"
     },
     {
       "path": "../../intake/text"

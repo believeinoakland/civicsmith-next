@@ -354,6 +354,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.words": "Its words: {words}",
   "rule.words_not_given": "Its words are not given here.",
   "rule.states": "Civicsmith states what the evidence shows: {says}",
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  "rule.part": "It speaks of {speaks_of}. Not looked at: {not_looked_at}.",
+  "rule.whole": "It speaks of all that the rule asks.",
   "rule.before.followed": "In edition {edition} this read: followed.",
   "rule.before.not_followed": "In edition {edition} this read: not followed.",
   "rule.before.asked_nothing": "In edition {edition} this read: the rule asked nothing of this act.",
@@ -368,7 +371,13 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
     "Civicsmith states no outcome here: the citation given here doesn't lead to its list of questions for these words.",
   "rule.none.overridden":
     "Civicsmith states no outcome here: another rule took the place of this one that day ({by}), and the list doesn't speak of it.",
-  "rule.none.not_stated": "Civicsmith states no outcome here.",
+  "rule.none.words_unread": "Civicsmith states no outcome here: the rule's words couldn't be read.",
+  "rule.none.unread": "Civicsmith states no outcome here: a document tied to the act hasn't been read yet.",
+  "rule.none.removed": "Civicsmith states no outcome here: something was permanently removed.",
+  "rule.none.held_back": "Civicsmith states no outcome here: the team holds something it can't publish.",
+  "rule.left_out_against":
+    "Left out of this case by its owners, though it points the other way: what Civicsmith states of this act by {cited_as}.",
+  "rule.left_out_others": "Something that points the other way was left out of this case.",
   "rule.requires": "The rule says: {requires}",
   "rule.question": "Asked: {asks}",
   "rule.quote": "From the rule's words: {quoted}",
@@ -413,7 +422,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
     "A member left {document} out of this question as saying nothing of what is asked, saying: {says}",
   "rule.act_day": "By the documents, the act was on {first}:",
   "rule.act_days": "By the documents, the act was on a day from {first} to {last}:",
-  "rule.act_undated": "No document gives the day of the act.",
+  "rule.act_undated": "Civicsmith couldn't read the day of the act surely in any passage that dates it here.",
   "rule.corrected_days": "The team corrects the calendar for these days, so nothing is counted over them: {days}",
   "rule.by_list":
     "Worked out by list {list}, version {version} ({sha256}), with the calendar of {place} ({place_sha256}). Both are in the case file, and anybody can work it out again.",
@@ -891,6 +900,8 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.thinking_concluded": "Concluded by {credit} at {at}: {text}",
   "label.thinking_taken_back": "Taken back by {credit} at {at}: {text}",
   "label.thinking_why": "Why: {why}",
+  "label.thinking_why_left_out":
+    "What was said of it isn't shown: it says whether a rule was followed, and a case states that only in Civicsmith's own words.",
   "label.thinking_withheld_source": "Something here is withheld, to protect a source.",
   "label.thinking_withheld_limited_material":
     "Something here is withheld, because it draws on material that only some projects may see.",

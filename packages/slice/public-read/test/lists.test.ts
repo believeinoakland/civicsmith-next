@@ -12,7 +12,7 @@ test("a corrected list is told once, by its newest version and each reason, and 
   const document = {
     determinations: [
       { norms: [] },
-      { rules: [by("notice"), { none: "not_stated" }, by("contracts")] },
+      { rules: [by("notice"), { none: "held_back" }, by("contracts")] },
       { rules: [by("contracts"), by("altered")] },
     ],
   } as unknown as Given;

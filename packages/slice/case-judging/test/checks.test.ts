@@ -1217,7 +1217,7 @@ test("another team's finding says what was missing where it recreated in part, a
 });
 
 // canon:zx7qjw — A determination rests on published, held or accepted findings
-// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 // canon:nh6ewp — The published form of an obligation-against-act finding
 test("a determination rests on a finding, says all it must, and shows what was asked, what was done and why", () => {
   const check = "determination_unsupported";
@@ -1616,7 +1616,14 @@ test("nothing that is opened of the project's thinking is blank", () => {
     by: cover("Heron"),
     at: instant(),
   } as const;
-  clean("metadata_missing", { thinking: [one, { ...one, why: null }, { is: "question", text: "Who asked?" }] });
+  clean("metadata_missing", {
+    thinking: [
+      one,
+      { ...one, why: null },
+      { ...one, why: { leftOut: "says_of_a_rule" } },
+      { is: "question", text: "Who asked?" },
+    ],
+  });
   clean("metadata_missing", { thinking: [{ is: "withheld", for: "source" }] });
   for (const blank of [
     { ...one, text: " " },
@@ -1628,7 +1635,7 @@ test("nothing that is opened of the project's thinking is blank", () => {
 });
 
 // canon:kjhgd2 — Every edition after the first states what changed in it, and why
-// canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, fresh for each edition
+// canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition
 // canon:1m777p — The acknowledgment is authored by the publisher, never prefilled
 test("every edition after the first states the one before it and what changed, and every edition its other statements", () => {
   const before = (edition: number): Partial<CaseDocument> => ({
@@ -1659,7 +1666,7 @@ test("a sentence that cites a bias statement is framed by it, but for the acknow
   clean("sentence_framed", { statements: { ...statements, acknowledgment: [framed] } });
 });
 
-// canon:x4f8n3 — A sentence the record contradicts is refused, and the refusal is final in any medium
+// canon:x4f8n3 — A case isn't signed while a sentence of fact in it is unsupported, and one the record contradicts is refused in any medium
 // canon:pemzc2 — The case's statements about itself are held to the same sentence-by-sentence check
 test("every sentence of the account and of each statement is checked, and a reason in the account is a fact", () => {
   const { statements } = caseOf();

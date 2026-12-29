@@ -1,4 +1,5 @@
 // What was noted of a norm and an act at the last act or firing: kept to be compared with, and never answered from.
+import type { ListPart } from "@civicsmith/found-rule-questions";
 import { sql } from "@civicsmith/kernel-store";
 import type { Pair } from "./spelling.ts";
 import { spellingsOf } from "./spelling.ts";
@@ -19,6 +20,8 @@ export type EachNoted = {
 export type NotedRow = {
   readonly list: string | null;
   readonly version: number | null;
+  /** The part of the norm that the outcome speaks of; none where it speaks of all of it, or there is none. */
+  readonly part: ListPart | null;
   readonly outcome: string | null;
   readonly since: string;
   readonly stood: string;
@@ -33,6 +36,7 @@ export const eachNotedOf = (state: State, pair: Pair): readonly NotedRow[] =>
     .map((row) => ({
       list: orNullText(row.list),
       version: row.version === null ? null : Number(row.version),
+      part: row.part === null ? null : readAs<ListPart>(row.part),
       outcome: orNullText(row.outcome),
       since: String(row.since),
       stood: String(row.stood),

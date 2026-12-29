@@ -1337,10 +1337,11 @@ export type WordsItem =
  *
  *  Admitted to the session of a member who holds contribute, for words they may read, their own or another's; those of
  *  votes on who owns the project to an owner. The reasons given in a vote to remove an owner go for nobody, on any
- *  ground, while that vote is open. It asks for the member's password. Under a litigation hold on the project, or while
- *  it can't be told whether one stands, the confidential ground is refused and the other three go on. A lawful demand is
- *  only of a kind an active profile lists. An export already taken is beyond reach. Rung: terminal; it can never be
- *  undone. */
+ *  ground, while that vote is open, that of a voter who owns the project no more among them, which is told to nobody.
+ *  That vote is over once nobody's vote counts, or the one it is on is an owner no more or the last one. It asks for
+ *  the member's password. Under a litigation hold on the project, or while it can't be told whether one stands, the
+ *  confidential ground is refused and the other three go on. A lawful demand is only of a kind an active profile
+ *  lists. An export already taken is beyond reach. Rung: terminal; it can never be undone. */
 // canon:2fvj3r — Expunging
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action

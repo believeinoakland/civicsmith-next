@@ -1706,8 +1706,8 @@ export const REFUSALS = {
     "Say of each part how it was put right. If the breach did no harm, record a part that says so.",
   ],
   breach_not_cleared: [
-    "The evidence doesn't show that there was no breach: one of these rules reads otherwise than followed, or than asking nothing of this act, or the latest determination doesn't stand.",
-    "Bring what is missing to the rule's questions, or look at the determination again. A breach that was cured was one, and ends as put right.",
+    "The evidence doesn't show that there was no breach: one of these rules reads otherwise than followed, or than asking nothing of this act, or doesn't read so on every part of it that was broken; or that changed so lately that its history doesn't tell it yet; or the latest determination doesn't stand.",
+    "Bring what is missing to the rule's questions, or look at the determination again. If a rule came to read otherwise just now, try again tomorrow. If its questions don't ask any more about a part that was broken, you can stop pursuing it. A breach that was cured was one, and ends as put right.",
   ],
   findings_missing: ["No finding is named for this to rest on.", "Choose at least one."],
   norm_not_in_force: [
@@ -1717,7 +1717,7 @@ export const REFUSALS = {
   norms_malformed: ["No rule is named, or the same one twice.", "Name each rule once."],
   not_a_breach: [
     "The evidence doesn't show here that this act broke that rule, so nothing is recorded as done by it.",
-    "Choose a rule that wasn't followed. If harm was recorded before, and the evidence now shows that the rule was followed or asked nothing here, say of that part that it measured zero.",
+    "Choose a rule that wasn't followed. If harm was recorded before, and the evidence now shows that the rule was followed or asked nothing here, on all of it that had not been followed, say of that harm that it measured zero.",
   ],
   not_a_cure: [
     "What you chose doesn't show that this breach was put right.",
@@ -1747,6 +1747,10 @@ export const REFUSALS = {
   no_such_sum: [
     "No such other sum of money stands in that document before this question, or none was named.",
     "Reload the page to see the sums that still need a word from you.",
+  ],
+  statement_not_current: [
+    "Civicsmith's own statement in this text doesn't stand as it is written there.",
+    "Prepare a new version, which takes what Civicsmith states now. If the action carries another statement than that, change the action first. If no case states that the rule was not followed, prepare the case, or take the statement off the action.",
   ],
   words_accuse: [
     "Your words say whether somebody followed a rule. Only Civicsmith states that, from the evidence. A quotation may say it only where the passage you name as showing it has those words.",
@@ -3039,6 +3043,14 @@ export const REFUSALS = {
     "Look at what changed underneath, then work it out anew.",
   ],
   schema_refused: ["The columns named do not match the cells.", "Check the heading row and the kind of each column."],
+  nothing_chosen: [
+    "Nothing is chosen for this to be worked out from.",
+    "Choose a table, a document, a figure or a calculation. The assistant looks for nothing else.",
+  ],
+  out_of_reach: [
+    "Something you chose is limited to a project, and this isn't asked for in that project.",
+    "Name the project it is limited to, or leave it out.",
+  ],
   suggestions_off: [
     "You have not switched on the assistant's suggestions.",
     "You can switch them on in your settings.",
@@ -3972,8 +3984,8 @@ const REASON_TEXT_MALFORMED = [
 export const OWNERS_REFUSALS = {
   "counsel-packets": {
     words_accuse: [
-      "These words say whether somebody followed a rule. No member says that: the evidence decides it, and Civicsmith states it.",
-      'Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted. In a theory for a lawyer, write "whether". Words you quote from a rule must stand in a passage of it that the determination relies on.',
+      "These words say whether somebody followed a rule, or give themselves out as Civicsmith's. No member says that: the evidence decides it, and Civicsmith states it.",
+      'Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted. In a theory for a lawyer, write "whether". Words you quote must stand, in quotation marks, in a passage that a determination of this packet was made on.',
     ],
   },
   action: {

@@ -2,6 +2,7 @@
 // member does before a case has a text; and that case composed.
 import assert from "node:assert/strict";
 import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
+import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import { writeDraft } from "@civicsmith/slice-case-drafts";
 import { checkHomeDetails, chooseCredit, homeDetails } from "@civicsmith/slice-case-evidence";
 import { importRegister, planImport } from "@civicsmith/slice-register-imports";
@@ -141,6 +142,11 @@ export function worded(question: string): Readonly<Record<string, unknown>> {
     left_out: { sentences: says("We left out the rent.", "own_reason"), exclusions: [] },
   };
 }
+/** The rules that a draft's owners would have put into its case, beside these words. */
+export const choosing = (rules: readonly RuleOf[], words: Readonly<Record<string, unknown>> = {}) => ({
+  ...words,
+  rules: rules.map((rule, n) => ({ key: `rule-${n}`, rule })),
+});
 export const judged = async (w: World, of: C.CaseComposed | C.CaseKept, who: Who = "ann"): Promise<C.CaseJudged> =>
   value(await C.judgeCase(checksOf(w), await w.as(who), of));
 /** A case composed as the package that prepares it keeps it, under an id where it has none yet. */
@@ -328,4 +334,23 @@ export async function rowFrom(w: World, document: string) {
   const [row] = items as unknown as readonly { readonly row: string }[];
   const its = row?.row ?? assert.fail("no row came in");
   return { ...(await w.done("ann", citeRow, { row: its, document: null })), row: its };
+}
+
+/** A TAR archive of these texts, each under its name. */
+export function tarred(files: Readonly<Record<string, string>>): Uint8Array {
+  const block = (text: string, size = 512) => {
+    const bytes = new Uint8Array(Math.ceil(text.length / size) * size);
+    bytes.set(new TextEncoder().encode(text));
+    return bytes;
+  };
+  const octal = (n: number, width: number) => `${n.toString(8).padStart(width - 1, "0")}\0`;
+  const all = Object.entries(files).flatMap(([name, text]) => {
+    const [before, after] = [
+      `${name.padEnd(100, "\0")}${octal(0o644, 8)}${octal(0, 8)}${octal(0, 8)}${octal(text.length, 12)}${octal(0, 12)}`,
+      `0${"\0".repeat(100)}ustar\x0000`.padEnd(512 - 156, "\0"),
+    ];
+    const sum = [...`${before}        ${after}`].reduce((total, letter) => total + letter.charCodeAt(0), 0);
+    return [block(`${before}${octal(sum, 7)} ${after}`), block(text)];
+  });
+  return new Uint8Array([...all, new Uint8Array(1024)].flatMap((one) => [...one]));
 }
