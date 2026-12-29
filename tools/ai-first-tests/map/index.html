@@ -56,10 +56,11 @@
 <div class="mm">
   <header id="top">
     <h1 class="mm-h1">Which AI can do which of Civicsmith’s jobs</h1>
-    <p class="mm-lead"><b data-draw="tried" data-source="totals" data-field="tried" data-row="0">—</b> of <b data-draw="jobs" data-source="totals" data-field="jobs" data-row="0">—</b> jobs have been tried in whole or part. On real papers and web pages, where a second reader read all 219 answers of each, Luna misled in 3 and Haiku in 14. Your mark is 1 in 100, so neither meets it yet. In reading pages no model may be left alone.</p>
-    <p class="mm-sub" style="margin-top:12px"><b>Read the figures on invented papers with care.</b> A reader who didn’t write those tests found that 48 of 83 can pass a wrong answer that holds the right figures. The checks are stricter now. Until those are asked again, a figure there says only that no fault was seen. Figures on real papers are from reading.</p>
+    <p class="mm-lead" id="as-of" style="margin-bottom:14px"><b>Luna’s and Haiku’s figures are all new.</b> Each was asked the same 144 tests, ten questions each, on 29 December, and every answer that needs a reader has been read. Gemini wasn’t asked again: its figures are older, from earlier versions of the tests, and can’t be set beside the others. A question before you may still change a few answers in five jobs. <a href="#steps">Which ones, and what comes next</a></p>
+    <p class="mm-lead"><b data-draw="tried" data-source="totals" data-field="tried" data-row="0">—</b> of <b data-draw="jobs" data-source="totals" data-field="jobs" data-row="0">—</b> jobs have been tried in whole or part. <b>In none is it shown yet that a model reaches your mark for being offered.</b> Luna’s answers stay within it in <b data-draw="standing" data-source="standing" data-field="lunaIn" data-row="0">—</b> jobs and Haiku’s in <b data-draw="standing" data-source="standing" data-field="haikuIn" data-row="0">—</b>, but a job has too few answers to show it. Clearly short of it are Luna in <b data-draw="standing" data-source="standing" data-field="lunaOut" data-row="0">—</b> jobs and Haiku in <b data-draw="standing" data-source="standing" data-field="haikuOut" data-row="0">—</b>. In the rest a mark is missed by so little that it may be chance.</p>
+    <p class="mm-sub" style="margin-top:12px"><b>In reading pages no model may be left alone.</b> Luna misreads even clean typed pages. Haiku reads far better, but misreads old typed and handwritten ones without saying so. Your stricter mark, for what is published, is for the whole check by code, a second AI and a person. That hasn’t been measured, so it isn’t shown for any job either.</p>
     <div class="mm-figs" id="figures">
-      <div class="mm-fig"><b data-draw="items" data-source="totals" data-field="items" data-row="0">—</b><span>answers behind the current figures</span></div>
+      <div class="mm-fig"><b data-draw="items" data-source="totals" data-field="items" data-row="0">—</b><span>answers behind Luna’s and Haiku’s figures</span></div>
       <div class="mm-fig"><b data-draw="models" data-source="totals" data-field="models" data-row="0">—</b><span>models tested, of three makers</span></div>
       <div class="mm-fig"><b data-draw="spent" data-source="totals" data-field="spent" data-row="0">—</b><span>spent on tests so far, about</span></div>
     </div>
@@ -67,15 +68,15 @@
 
   <section id="map" data-embeddable>
     <h2 class="mm-h2">The map</h2>
-    <p class="mm-sub">The share of answers without a fault of any kind. Open a group for its jobs, and a job for its tests. A group’s share gives each of its counted jobs the same weight, and leaves out those that had only a first look, unless it has no others. A model suits a group only once every job in it is counted and passed, which is when its dot is green.</p>
+    <p class="mm-sub">The share of answers without a fault of any kind. Open a group for its jobs, and a job for its tests. A group’s share gives each of its counted jobs the same weight, and leaves out those that had only a first look, unless it has no others. A group’s dot is green only once every job in it is within both marks.</p>
     <div class="mm-bar">
-      <button type="button" class="mm-btn" id="mm-fold">Open all groups</button>
+      <button type="button" class="mm-btn" id="mm-fold"><span class="mm-open">Open all groups</span><span class="mm-close" hidden>Close all groups</span></button>
       <label><input type="checkbox" id="mm-all"> Show the jobs not tried too</label>
       <span class="mm-key">
-        <span class="g-good"><i></i> meets both marks so far</span>
-        <span class="g-short"><i></i> misses a mark, or a job in the group does</span>
-        <span class="g-bad"><i></i> not capable, as asked</span>
-        <span class="g-look"><i class="open"></i> not enough counted yet</span>
+        <span class="g-good"><i></i> within both marks, but too few answers to show it</span>
+        <span class="g-short"><i></i> over a mark, by little; or a job in the group misses one</span>
+        <span class="g-bad"><i></i> clearly short of a mark</span>
+        <span class="g-look"><i class="open"></i> older tests, or not enough counted</span>
       </span>
     </div>
     <div class="mm-scroll"><table class="mm-t" data-draw="matrix" data-source="grid" data-row-key="job"></table></div>
@@ -83,7 +84,7 @@
 
   <section id="by-model" data-embeddable>
     <h2 class="mm-h2">The models and their makers</h2>
-    <p class="mm-sub">Cost and time are per answer, over the tests for which all three tested models have both. Prices are dollars per million tokens, read on 28 December 2026.</p>
+    <p class="mm-sub">Cost and time are per answer, over the tests that both Luna and Haiku were asked on 29 December. Gemini’s other figures are from older tests. Prices are dollars per million tokens, read on 28 December 2026.</p>
     <div class="mm-scroll"><table class="mm-t" data-draw="bymodel" data-source="bymodel" data-row-key="model"></table></div>
   </section>
 
@@ -96,10 +97,11 @@
     <section id="how">
       <h2 class="mm-h2">How to read it</h2>
       <ul class="mm-rules">
-        <li>To be offered for a job, a model must mislead in at most 1 answer in 100 and be without fault in at least 90 in 100. Both marks are provisional until real documents have been tried.</li>
+        <li>To be offered for a job, a model must mislead in at most 1 answer in 100 and be without fault in at least 90 in 100. What a model misses counts as a fault, and stands beside the result. Both marks are provisional.</li>
         <li>Each fault was read and sorted: it misled, it missed something, or it was right in the wrong form. “Misled” stands beside each result. The colors go by both marks.</li>
-        <li>A job is counted once each of its tests had ten items or more. Even then 40 of 40 leaves room for about 7 faults in 100.</li>
-        <li>What is published is held to a stricter standard: checks by code, another maker’s AI that only raises doubts, and a person who approves the whole.</li>
+        <li>A job is counted once each of its tests had ten items or more. To show that at most 1 answer in 100 misleads takes about 300 with none that does, and no job has more than 120. So “within both marks” isn’t a pass.</li>
+        <li>“Clearly short” means: were the model exactly at the mark, so bad a result would come less than once in 20 tries.</li>
+        <li>What is published is held to a stricter standard: checks by code, another maker’s AI that only raises doubts, and a person who approves the whole. How many planted errors get through all that hasn’t been measured.</li>
         <li>“On the same tests” compares models only counted on at least half of the group’s tried jobs, and only on the counted tests they share. It is the fairest line for choosing one model for a group.</li>
         <li>“Asked with” names words added to a model’s instructions to cure a habit. The rules every AI is told stay the same.</li>
       </ul>
@@ -108,7 +110,7 @@
 
   <section id="money" data-embeddable>
     <h2 class="mm-h2">Money by maker</h2>
-    <p class="mm-sub">Everything spent on these tests, by the use each provider stated. Rounded, and earlier sessions’ sums are estimates.</p>
+    <p class="mm-sub">Everything spent on these tests, by our own count, which is what your limits hold. It counts a bit more than twice what the makers charge. Rounded, and earlier sessions’ sums are estimates.</p>
     <div class="mm-scroll"><table class="mm-t" data-draw="money" data-source="money" data-row-key="provider"></table></div>
   </section>
 </div>
@@ -131,7 +133,7 @@ dash.calc('grid', {
 });
 dash.calc('groups', {
   title: 'Results by group and model',
-  description: 'For each group of jobs and each tested model: how many of the group’s jobs are counted and how many of those passed, the mean share of answers without fault over the counted jobs (over the first looks where none is counted), how many of them the program had failed and a reader cleared, the answers that misled, and the share, cost and time on the counted tests shared by the models counted on at least half of the group’s tried jobs.',
+  description: 'Models with no answers in the tests’ store were last asked older tests, and are left out of every comparison. For each group of jobs and each tested model: how many of the group’s jobs are counted and how many of those passed, the mean share of answers without fault over the counted jobs (over the first looks where none is counted), how many of them the program had failed and a reader cleared, the answers that misled, and the share, cost and time on the counted tests shared by the models counted on at least half of the group’s tried jobs.',
   inputs: ['jobs', 'forms', 'models', 'judged'],
   fn: (jobs, forms, models, judged) => {
     const tested = models.filter((m) => m.asked === 'yes').map((m) => m.model);
@@ -144,14 +146,14 @@ dash.calc('groups', {
       const tried = inside.filter((j) => all.some((f) => f.job === j.job)).length;
       const asked = (model) => inside.map((j) => ({job: j, fs: all.filter((f) => f.job === j.job && f.model === model)})).filter(({fs}) => fs.length);
       const isCounted = (one) => one.fs.every((f) => f.basis === 'counted');
-      const compared = tested.filter((m) => asked(m).some(isCounted) && asked(m).filter(isCounted).length * 2 >= tried);
+      const compared = tested.filter((m) => all.some((f) => f.model === m && f.file === 'store') && asked(m).some(isCounted) && asked(m).filter(isCounted).length * 2 >= tried);
       const of = (model, form) => all.find((f) => f.model === model && f.form === form && f.basis === 'counted');
       const shared = compared.length < 2 ? [] : [...new Set(all.map((f) => f.form))].filter((form) => compared.every((m) => of(m, form)));
       const priced = shared.filter((form) => compared.every((m) => of(m, form).cost && of(m, form).seconds));
       return tested.map((model) => {
         const met = asked(model), counted = met.filter(isCounted), own = counted.length ? counted : met, fs = own.flatMap((one) => one.fs), isIn = compared.includes(model);
         const verdicts = judged.filter((v) => v.model === model && inside.some((j) => j.job === v.job));
-        const isJudged = (job) => verdicts.some((v) => v.job === job.job);
+        const isJudged = (job) => verdicts.some((v) => v.job === job.job && !v.verdict.startsWith('within')), isOld = !forms.some((f) => f.model === model && f.file === 'store');
         const passed = counted.filter((one) => share(one.fs) >= 0.9 && sum(one.fs, 'misleading') <= 0.01 * sum(one.fs, 'items') && !isJudged(one.job));
         const worst = [...own].sort((a, b) => share(a.fs) - share(b.fs))[0];
         const both = isIn ? shared.map((form) => of(model, form)) : [];
@@ -162,7 +164,7 @@ dash.calc('groups', {
           share: own.length ? Math.round(mean(own.map((one) => share(one.fs))) * 1000) / 10 : null,
           flawless: sum(fs, 'flawless'), cleared: fs.reduce((n, f) => n + Number(f.cleared || 0), 0), items: sum(fs, 'items'), misled: sum(met.flatMap((one) => one.fs), 'misleading'), missed: sum(met.flatMap((one) => one.fs), 'missed'),
           weakest: worst && share(worst.fs) < 1 ? worst.job.name + ', ' + sum(worst.fs, 'flawless') + ' of ' + sum(worst.fs, 'items') : null,
-          state: verdicts.some((v) => v.verdict === 'not capable') ? 'bad' : verdicts.length || counted.length > passed.length ? 'short' : passed.length === inside.length ? 'good' : 'look',
+          state: isOld ? 'look' : counted.length > passed.length || met.some((one) => isJudged(one.job)) ? 'short' : passed.length === inside.length ? 'good' : 'look',
           same: both.length ? sum(both, 'flawless') : null, sameOf: both.length ? sum(both, 'items') : null,
           cost: cost === null ? null : Math.round(cost * 1e7) / 1e5, seconds: seconds === null ? null : Math.round(seconds * 10) / 10,
         };
@@ -172,31 +174,41 @@ dash.calc('groups', {
 });
 dash.calc('totals', {
   title: 'Totals',
-  description: 'Jobs tried, answers counted, models tested and money spent.',
+  description: 'Jobs tried, answers in the tests’ store that are counted (older tests are left out), models tested and money spent.',
   inputs: ['jobs', 'forms', 'models', 'money'],
   fn: (jobs, forms, models, money) => [{
     jobs: jobs.length,
     tried: jobs.filter((j) => j.covers !== 'not tried').length,
-    items: forms.reduce((n, f) => n + Number(f.items), 0),
+    items: forms.filter((f) => f.file === 'store').reduce((n, f) => n + Number(f.items), 0),
     models: models.filter((m) => m.asked === 'yes').length,
     spent: Math.round(money.reduce((n, m) => n + Number(m.spent), 0) * 100) / 100,
   }],
 });
+dash.calc('standing', {
+  title: 'Jobs by verdict',
+  description: 'In how many jobs each of the two models asked on 29 December stays within both marks, and in how many it is clearly short of one.',
+  inputs: ['judged'],
+  fn: (judged) => {
+    const count = (model, start) => judged.filter((v) => v.model === model && v.verdict.startsWith(start)).length;
+    return [{lunaIn: count('gpt-6-luna', 'within'), lunaOut: count('gpt-6-luna', 'clearly'), haikuIn: count('claude-haiku-5-5', 'within'), haikuOut: count('claude-haiku-5-5', 'clearly')}];
+  },
+});
 dash.calc('bymodel', {
   title: 'Results by model',
-  description: 'For each model: its price, how many jobs it was counted on, how many of those were at least 90 in 100 without fault, and its mean cost and time on the tests all tested models share.',
+  description: 'For each model: its price, how many jobs it was counted on, how many of those were at least 90 in 100 without fault, and its mean cost and time on the tests shared by the models with answers in the tests’ store.',
   inputs: ['models', 'forms'],
   fn: (models, forms) => {
     const tested = models.filter((m) => m.asked === 'yes').map((m) => m.model);
     const has = (model, form) => forms.find((f) => f.model === model && f.form === form && f.cost && f.seconds);
-    const shared = [...new Set(forms.map((f) => f.form))].filter((form) => tested.every((m) => has(m, form)));
+    const now = tested.filter((m) => forms.some((f) => f.model === m && f.file === 'store'));
+    const shared = [...new Set(forms.map((f) => f.form))].filter((form) => now.every((m) => has(m, form)));
     return models.map((m) => {
       const own = forms.filter((f) => f.model === m.model);
       const jobs = [...new Set(own.map((f) => f.job))].map((job) => own.filter((f) => f.job === job));
       const counted = jobs.filter((fs) => fs.every((f) => f.basis === 'counted'));
       const misled = (fs) => fs.length ? fs.reduce((n, f) => n + Number(f.misleading), 0) + ' of ' + fs.reduce((n, f) => n + Number(f.items), 0) : null;
       const rate = (fs) => fs.reduce((n, f) => n + Number(f.flawless), 0) / fs.reduce((n, f) => n + Number(f.items), 0);
-      const mean = (k) => own.length && shared.length ? shared.reduce((n, form) => n + Number(has(m.model, form)[k]), 0) / shared.length : null;
+      const mean = (k) => now.includes(m.model) && shared.length ? shared.reduce((n, form) => n + Number(has(m.model, form)[k]), 0) / shared.length : null;
       return {
         model: m.model, provider: m.provider, price: '$' + Number(m.input).toFixed(2) + ' in, $' + Number(m.output).toFixed(2) + ' out',
         misled: misled(own.filter((f) => f.job !== '7')), pages: misled(own.filter((f) => f.job === '7')),
@@ -217,6 +229,7 @@ const failed = (box, ids) => {
 };
 for (const [name, form] of [['tried', String], ['jobs', String], ['items', d3.format(',')], ['models', String], ['spent', d3.format('$.2f')]])
   dash.draw(name, (e) => { const t = dash.data('totals'); e.textContent = t.status === 'ok' && t.data[0] ? form(t.data[0][name]) : '—'; });
+dash.draw('standing', (e) => { const t = dash.data('standing'); e.textContent = t.status === 'ok' && t.data[0] ? String(t.data[0][e.dataset.field]) : '—'; });
 const NICE = {'gpt-6-luna': 'Luna 6', 'claude-haiku-5-5': 'Haiku 5.5', 'gemini-3.5-flash-lite': 'Gemini 3.5 Flash-Lite', 'gpt-6.1-terra': 'Terra 6.1', 'gpt-6.2-sol': 'Sol 6.2', 'gemini-helium': 'Gemini Helium'};
 const nice = (m) => NICE[m] || m;
 const head = (cells) => { const t = el('thead'), r = el('tr'); for (const [text, field, cls] of cells) { const h = el('th', cls, text); h.scope = 'col'; if (field) h.dataset.field = field; r.append(h); } t.append(r); return t; };
@@ -256,7 +269,7 @@ const groupRows = (stage, groups, models) => {
   if (!isOpen) return [row];
   const line = (label, value) => { const tr = el('tr', 'sum'); tr.append(el('td', '', label)); for (const g of own) { const v = g.share === null ? null : value(g); tr.append(el('td', v === null ? 'mm-none' : '', v === null ? '–' : v)); } return tr; };
   return [row,
-    line('Jobs counted and passed', (g) => g.passed + ' of ' + g.jobs),
+    line('Jobs within both marks', (g) => g.passed + ' of ' + g.jobs),
     line('Answers without fault', (g) => g.flawless + ' of ' + g.items + (g.cleared ? ', ' + g.cleared + ' of them cleared by a reader' : '')),
     line('Misled; missed something, first looks too', (g) => g.misled + '; ' + g.missed),
     line('On the same tests', (g) => (g.same === null ? null : inHundred((100 * g.same) / g.sameOf) + ' in 100 (' + g.same + ' of ' + g.sameOf + ')')),
@@ -270,7 +283,9 @@ dash.draw('matrix', (table) => {
   const forms = dash.data('forms').data, judged = dash.data('judged').data, jobs = dash.data('jobs').data;
   const body = el('tbody');
   const groups = dash.data('groups').data;
-  for (const fold of document.querySelectorAll('#mm-fold')) fold.textContent = stages().every((s) => unfolded.has(s)) ? 'Close all groups' : 'Open all groups';
+  const isAllOpen = stages().every((s) => unfolded.has(s));
+  for (const word of document.querySelectorAll('.mm-open')) word.hidden = isAllOpen;
+  for (const word of document.querySelectorAll('.mm-close')) word.hidden = !isAllOpen;
   let stage = null;
   for (const row of dash.data('grid').data) {
     const isTried = row.covers !== 'not tried';
@@ -290,9 +305,10 @@ dash.draw('matrix', (table) => {
         const verdict = judged.find((j) => j.job === row.job && j.model === model);
         const isCounted = fs.every((f) => f.basis === 'counted');
         const rate = d3.sum(fs, (f) => +f.flawless) / d3.sum(fs, (f) => +f.items);
-        const kind = verdict && verdict.verdict === 'not capable' ? 'g-bad' : !isCounted ? 'g-look' : rate >= 0.9 && d3.sum(fs, (f) => +f.misleading) <= 0.01 * d3.sum(fs, (f) => +f.items) && !verdict ? 'g-good' : 'g-short';
+        const isOld = fs.every((f) => f.file !== 'store');
+        const kind = isOld || !isCounted ? 'g-look' : verdict && verdict.verdict.startsWith('clearly') ? 'g-bad' : rate >= 0.9 && d3.sum(fs, (f) => +f.misleading) <= 0.01 * d3.sum(fs, (f) => +f.items) && !(verdict && !verdict.verdict.startsWith('within')) ? 'g-good' : 'g-short';
         const cell = el('span', 'mm-cell ' + kind);
-        cell.append(el('i', isCounted ? '' : 'open'), el('span', '', row[model]), el('small', '', [verdict ? verdict.verdict : isCounted ? '' : 'first look', d3.sum(fs, (f) => +(f.cleared || 0)) ? d3.sum(fs, (f) => +(f.cleared || 0)) + ' cleared' : '', d3.sum(fs, (f) => +f.misleading) ? d3.sum(fs, (f) => +f.misleading) + ' misled' : ''].filter(Boolean).join(', ')));
+        cell.append(el('i', isCounted && !isOld ? '' : 'open'), el('span', '', row[model]), el('small', '', [isOld ? 'older tests' : verdict ? (verdict.verdict.startsWith('within') ? '' : verdict.verdict.replace(', not clearly', '')) : isCounted ? '' : 'first look', d3.sum(fs, (f) => +(f.cleared || 0)) ? d3.sum(fs, (f) => +(f.cleared || 0)) + ' cleared' : '', d3.sum(fs, (f) => +f.misleading) ? d3.sum(fs, (f) => +f.misleading) + ' misled' : ''].filter(Boolean).join(', ')));
         td.append(cell);
       }
       tr.append(td);
@@ -303,7 +319,7 @@ dash.draw('matrix', (table) => {
       const job = jobs.find((j) => j.job === row.job);
       td.append(el('p', '', 'What is tested: ' + job.tested));
       for (const j of judged.filter((j) => j.job === row.job)) td.append(el('p', '', nice(j.model) + ', ' + j.verdict + ': ' + j.why));
-      const t = el('table', 'mm-t'); t.append(head([['Test'], ...models.map((m) => [nice(m)])]));
+      const t = el('table', 'mm-t'); t.append(head([['Test'], ...models.map((m) => [nice(m) + (own.some((f) => f.model === m && f.file !== 'store') ? ', older tests' : '')])]));
       const b = el('tbody');
       for (const form of new Set(own.map((f) => f.form))) {
         const r = el('tr'); r.append(el('td', '', form.replaceAll('_', ' ')));
@@ -313,7 +329,7 @@ dash.draw('matrix', (table) => {
       t.append(b); const w = el('div', 'mm-scroll'); w.append(t); td.append(w); d.append(td); body.append(d);
     }
   }
-  table.replaceChildren(head([['Group and job', 'name'], ...models.map((m) => [nice(m), m])]), body);
+  table.replaceChildren(head([['Group and job', 'name'], ...models.map((m) => [nice(m) + (dash.data('forms').data.some((f) => f.model === m && f.file === 'store') ? '' : ', older tests'), m])]), body);
 });
 dash.draw('bymodel', (table) => {
   if (failed(table, ['bymodel'])) return;
