@@ -41,3 +41,5 @@ Tue Dec 29 21:25:01 UTC 2026
 - aside part 1: 9 of 11 packages built untested; second builder going (merges joint in, finishes, reads the nine). After it: a reader for its commits
 - 8b = item 1240 (for ITEM in p19/b14-binds/pr.md); next free 1241; Arch fine with the joint PR after 1266
 - unit 4 READ sound 632709b25 (read by me), JOINED: joint = 1221+1230+1231+1238. 2a (signing reads + notice at the reason) building on claude/sm-b14-signing (from sm-b14-aside), p19/b14-signing
+- Port #33 stops, Port #34 follows (its id: list_sessions). 1266 merges by itself; then open the joint PR without a further word
+- unit 5 DRAWN 8d2542633 (sm-b14-screens; p19/b14-screens/unit-5.md): 5a beneath, 5b acts, 5c comparison + gate; blind reader going, who also proves and raises the flaws (power falls due; UNASKED kinds; DueBasis; measures not gated in case-checks/determinations/filings)
