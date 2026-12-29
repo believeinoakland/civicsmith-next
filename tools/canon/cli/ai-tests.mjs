@@ -23,7 +23,7 @@ const USAGE = `canon ai-tests <command> [args] [--by <session>] [--json]
   material                 the papers and questions kept
   material <file> --for <words>       keep one, of at most 5 MB
   material <digest> --out <file>      fetch any file of the store
-  missing <model> [--all] [--queue]   confirmed tests with fewer than ten answers (--all: drafts too); --queue: as tasks
+  missing <model> [--all] [--queue]   confirmed tests with fewer than ten items answered (--all: drafts too); --queue: as tasks
   hold <provider> <dollars> --for <words>        before asking; prints the hold's id
   settle <hold> <dollars>  what it did cost, once
   settle --before <provider> <dollars> --for <words>   what was spent without a hold
