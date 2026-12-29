@@ -15,7 +15,7 @@ import {
 } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { declineWatch, proposedWatches, setFrequency, watches } from "../../contract.ts";
-import { looks, wanted, watchOf } from "./acts.ts";
+import { holding, looks, wanted, watchOf } from "./acts.ts";
 import { type CallerName, id, MINUTE, SITE, TIPS, type World, world } from "./support.ts";
 
 const UNLAWFUL: ExpungeGround = { ground: "unlawful_to_hold" };
@@ -32,14 +32,6 @@ const GONE = { expunged: true, remains: null };
 const history = async (w: World, act: string, after: string | null = null, limit = 50) =>
   await w.done("ann", actHistory, { act, after, limit });
 const did = (items: readonly ActEntry[]) => items.map((one) => one.did);
-
-/** The tables, of any package, that hold a word anywhere in a row. */
-const holding = (w: World, word: string): readonly string[] =>
-  w.state.storage.sql
-    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'")
-    .toArray()
-    .map(({ name }) => String(name))
-    .filter((name) => JSON.stringify(w.state.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(word));
 
 const versionsOf = async (w: World, act: string): Promise<number> => {
   const read = bundleHistory(w.aboveRecord, await w.as("ann"), id(act), 0, 50);
