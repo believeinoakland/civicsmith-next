@@ -7,3 +7,4 @@
 ## Must act
 
 - `substrate/obligations` `transitionsOf` -> none: a comment. Whoever reads recorded changes is given them in the same form.
+- `substrate/obligations` `changeLimits` -> none: a comment. It answers in the same form, and names nobody where a change is told to some and not to everybody who sees more.
