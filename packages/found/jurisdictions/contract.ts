@@ -19,6 +19,7 @@ import { legislativeSystems as legislativeSystemsImpl } from "./src/legislative.
 import { bodyLevel as bodyLevelImpl } from "./src/levels.ts";
 import * as lists from "./src/lists.ts";
 import { localityReader as localityReaderImpl } from "./src/localities.ts";
+import { personHeading as personHeadingImpl } from "./src/person-headings.ts";
 import { federalCampaignFinance } from "./src/profiles/every-place.ts";
 import { publicRegisters as publicRegistersImpl } from "./src/registers.ts";
 import {
@@ -640,7 +641,13 @@ export type DocumentWordKey = keyof typeof documentWordUses;
  *  "followed the usual procedure" and "the vote followed a hearing" say nothing of one; but for those that mean a rule
  *  by themselves ("lawful", "the city complied"). Said of a bidder, a tenant or another who is no office, right before
  *  the verb, they aren't matched. A language may lack this kind
- *  and have the other. */
+ *  and have the other.
+ *
+ *  Two more, `UNMEASURED` too, are read by `personHeading` in the headings of a list of people: what says that a column
+ *  tells the race, the sex, the age or the like of each (`person_fact_heading_words`), and what says that it tells who
+ *  they are (`person_heading_words`), but for a telephone and an address, whose own kinds are read there too. They are
+ *  matched as the five are, but the longest run of words that one of them fits is taken; and letters with strokes
+ *  between them are one word, "r/s". */
 // canon:r36beb — "Find in this", and browse
 // canon:v3j2jh — A statement that assigns a truth value wholesale to a source is refused
 // canon:9ntqgt — A statement that sets a threshold is refused; that is the project's bar
@@ -667,6 +674,11 @@ export type LanguageWordKind = (typeof languageWordKinds)[number];
  *  person by what they are; `which`, which of several a thing is ("primary"); `own`, what says of
  *  a telephone that it is a person's ("home"); or `fact`, any other thing told of one; or `kind` and `value`, the headings
  *  of two columns that name nothing of their own ("Kind", "Value"); `contact`, that word itself; or else `number`, what follows the name of a number; `joining`, "and"; or `within`, "of", after which a word heads nothing by itself.
+ *  Of a word over a fact of a person it is `word`, which says so wherever it stands; `whole`, which does as the whole
+ *  of a heading; or `other`, words that mean another thing though one of them is listed ("sex offender"). Of a word
+ *  over who a person is it is `name`, wherever it stands but beside an official; `own`, wherever it stands; `whole`, with
+ *  nothing beside it but such words, a person and what is `beside` ("no.", "of"); `person`, what a listed person is
+ *  called; `official`, who acts for an office; or `other`, as before ("school name").
  *
  *  The value is a month's or weekday's number (Monday 1), a number word's value, the unit a time word is (`minutes`,
  *  `hours`, `days`, `business_days`, `weeks`, `months`, `years`), the conjunction a word is (`and`, `or`), the part of a
@@ -1051,6 +1063,32 @@ export type TelephoneHeadings = {
  *  many lines. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 export const telephoneHeadings: (view: View) => TelephoneHeadings = telephoneHeadingsImpl;
+
+/** What the heading of a column says of the people listed under it: a `fact` of the kind of race, ethnicity, national
+ *  origin, religion, sex, age, disability, or marital or veteran status; `who` they are, by a name, a full date of birth,
+ *  a number by which another paper names them, an address, a telephone or whatever else; or `both`, where one column
+ *  holds the two, as under "Name/Race" or "DOB (Age)". */
+export type PersonHeading = "fact" | "who" | "both";
+/** Takes a view, and returns what tells of the heading of a table's column which of these it is, or `null`; **or
+ *  `null` in its place, where the view has no language or one without such words:** then no heading was read, which is
+ *  not to be told as nothing found. It is made once and asked of many headings, by the words of the view's language (`person_fact_heading_words`,
+ *  `person_heading_words`, and those of an address and a telephone): shortened ("Vic Eth"), run together ("SuspectAge",
+ *  "LAST_NAME"), or several in one cell with a stroke, a comma, brackets, "and" or a line's end between them.
+ *
+ *  **It is a guess from a few words, to propose by and never to decide by.** `null` says nothing of what stands under a
+ *  heading: "R" over B and W, "No.", "Location" and a heading in another language than the view's all answer it. And one answered may be over something else, as "Race" is in a table of an election's contests.
+ *
+ *  A year of birth is a fact, as an age is. The name or the number of whoever acts for an office, "Officer name" or "Badge
+ *  no.", is `null`, unless a person is named in the same heading or another's name stands before them,
+ *  "Name/Supervisor"; an employee, one of a staff, a witness and an attorney are persons. So a roster of officers by race
+ *  has a fact and nobody who is told. A number is `who`, "Clock no.", but for what is known to number no person or their
+ *  papers, "Page no.". A
+ *  firm's, a school's or a program's name is `null`, and so are the place where something happened, a postal code, a word
+ *  that counts ("Number of applicants", "% Black"), and what is told of a name or a number and isn't it ("ID type").
+ *  Where a person's word says whose the fact beside it is, the heading is a fact: "Victim/Suspect Race". A person's
+ *  word alone, "Applicant", is `who`. Neither throws. */
+// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+export const personHeading: (view: View) => ((heading: string) => PersonHeading | null) | null = personHeadingImpl;
 
 /** Takes a text, and returns it with every sign that may stand between the digits of one number written as the
  *  keyboard's: "-" for each dash, hyphen and minus that Unicode has, "." for each full stop, "\u00b7" for each dot at half
