@@ -138,9 +138,19 @@ export const Cases = casesObject({
       const own = await saved(w);
       assert.deepEqual(await w.look(w.fay, aiAttention, {}), [{ about: "gateway_name", ai: own.ai }]);
       assert.deepEqual(await w.look(ann, aiAttention, {}), []);
+      const [item] = await w.queued(w.fay);
+      assert.deepEqual(
+        [item?.subject, item?.raised],
+        [
+          { kind: "ai", id: own.ai, title: STATED.name },
+          { at: null, why: "since_unknown" },
+        ],
+      );
+      assert.deepEqual(await w.queued(ann), []);
       const named = (gateway: string) => saved(w, { gateway: gateway as GatewayProvider }, own.ai);
       await named("custom-ours");
       assert.deepEqual(await w.look(w.fay, aiAttention, {}), []);
+      assert.deepEqual(await w.queued(w.fay), []);
 
       const { account } = await w.account(w.fay, { kind: "team" }, { plan: own.plan, told: [] });
       const test = async () => w.seam.chooseToTest(await w.admit(w.fay), account);

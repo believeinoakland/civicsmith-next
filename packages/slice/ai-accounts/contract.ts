@@ -1398,6 +1398,12 @@ export type AccountsHeld = {
     readonly owned: readonly { readonly owner: AccountOwner; readonly accounts: readonly AiAccount[] }[];
     readonly waits: readonly AccountWaits[];
   }>;
+  /** The same accounts, by their lines and what their owner set of exploring, and the same that waits. It asks nothing of
+   *  their use, whose calls would be added up at every page that reads the queue. */
+  readonly waitingOf: (ctx: CallContext) => Promise<{
+    readonly accounts: readonly (AccountLine & Pick<AiAccount, "exploring">)[];
+    readonly waits: readonly AccountWaits[];
+  }>;
 };
 
 /** Takes the hold, and returns what `slice/ai-use` asks of this package. */
