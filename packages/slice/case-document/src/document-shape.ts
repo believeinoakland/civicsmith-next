@@ -492,7 +492,7 @@ const registerExtract: Shape<RegisterExtract> = object<RegisterExtract>({
   laterVersion: flag,
   useLimit: orNull(object({ law: text, words: text })),
 });
-const homeDetail = oneOf<HomeDetail>({ home_address: true, phone_number: true });
+const homeDetail = oneOf<HomeDetail>({ home_address: true, phone_number: true, listed_person: true });
 const LEFT_OUT: Readonly<Record<LeftOutOfCopy, true>> = {
   earlier_versions: true,
   file_details: true,

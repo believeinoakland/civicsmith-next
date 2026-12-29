@@ -2,7 +2,7 @@
 // case would rest on it; and an edition published from a draft, closed as the package above closes it.
 import { pullItem } from "@civicsmith/intake-inbox";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
-import { type Attribution, projectStore, type Transaction, transact } from "@civicsmith/kernel-store";
+import { type Attribution, projectStore, run, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import { type CaseDraftId, draftHeld, draftWasPublished, nameDraft } from "@civicsmith/slice-case-drafts";
 import { recordObservation } from "@civicsmith/slice-content";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
@@ -16,6 +16,7 @@ import { publicationOf } from "@civicsmith/world/slice-publication";
 import { caseDraftsOf } from "@civicsmith/world-drafts";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import * as C from "../../contract.ts";
+import { LOOK } from "../../src/tables.ts";
 import { evidenceOf, PREPARING } from "./world.ts";
 
 export const PAGE = { after: null, limit: 100 } as const;
@@ -133,7 +134,16 @@ export async function lookThrough(w: World, draft: string, document: string, not
     shown,
     notPersonal: notPersonal === "all" ? found.map(({ key }) => key) : [],
     marked: [],
+    lists: { is: "none" },
   });
+}
+
+/** Leaves each look as one that was kept before anybody was asked whether a document lists private persons. */
+export function looksFromBefore(w: World): void {
+  const { name, version } = { name: C.CASE_EVIDENCE_PACKAGE.name, version: "0.0.1" };
+  const by = { producedBy: { component: name, version }, actor: actor("ann") } as Attribution;
+  const store = projectStore(w.holds(C.CASE_EVIDENCE_PACKAGE).store, TIPS);
+  value(transact(store, by, (tx) => run(tx, sql`UPDATE ${LOOK} SET lists = NULL WHERE project = ${TIPS}`)));
 }
 
 /** Runs what the package above does in a transaction of its own in the project's scope. */

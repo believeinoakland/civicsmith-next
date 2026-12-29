@@ -6,11 +6,12 @@ import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { writeCalculationInput } from "@civicsmith/slice-case-facts";
 import { drawOn } from "@civicsmith/slice-project-stances";
+import { RENDITIONS_PACKAGE } from "@civicsmith/slice-renditions";
 import { calculationForCase, createCalculation } from "@civicsmith/substrate-analysis";
 import { declareTable } from "@civicsmith/substrate-datasets";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DAY, MINE, TIPS, type Who, type World } from "@civicsmith/world";
+import { DAY, MINE, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { paragraph } from "@civicsmith/world/slice-content";
@@ -19,7 +20,7 @@ import { analysisOf } from "@civicsmith/world/substrate-analysis";
 import { draftOn, findingsOf } from "@civicsmith/world-drafts";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import * as C from "../../contract.ts";
-import { account, finding, lookThrough, on, pinned, reachOf } from "./support.ts";
+import { account, finding, lapsed, looksFromBefore, lookThrough, on, pinned, reachOf } from "./support.ts";
 import { evidenceOf, world } from "./world.ts";
 
 type Told = Extract<C.MaterialHere, { readonly own: Sha256Hex }>;
@@ -91,7 +92,7 @@ export const Cases = casesObject({
     const asked = { ...on(draft), document };
     const { shown, found, checked } = await w.done("bo", C.homeDetails, asked);
     assert.deepEqual([found.map(({ inTheCase }) => inTheCase.as), checked], [["covered"], null]);
-    const given = { ...asked, shown, notPersonal: [], marked: [] };
+    const given = { ...asked, shown, notPersonal: [], marked: [], lists: { is: "none" } } as const;
     const wrong = { ...given, notPersonal: ["nothing found"] };
     assert.equal(await w.refused("bo", C.checkHomeDetails, wrong), "detail_unknown");
     const place = { at: "extent", extent: paragraph(1) } as const;
@@ -107,6 +108,60 @@ export const Cases = casesObject({
     await findingsOf(w, draft, []);
     assert.equal(await w.refused("bo", C.homeDetails, asked), "not_in_the_case");
   },
+
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "whoever looks says whether it lists private persons, as they covered it, and a look from before that was asked counts for nothing":
+    async (state, env) => {
+      const w = world(state, env);
+      const list = "Jane Doe, Black, denied.\n\nRoy Poe, White, granted.\n\nThe clerk read the list aloud.";
+      const { document } = await capture(w, "https://port.example/applicants", list);
+      const draft = await draftOn(w, [{ question: await finding(w, [document]) }]);
+      const asked = { ...on(draft), document };
+      const marked = [
+        { what: "listed_person", place: { at: "extent", extent: paragraph(0), chars: [0, 8] } },
+        { what: "listed_person", place: { at: "extent", extent: paragraph(1), chars: [0, 7] } },
+      ] as const;
+      const { shown } = await w.done("ann", C.homeDetails, asked);
+      const given = { ...asked, shown, notPersonal: [] };
+      const [none, covered] = [{ is: "none" }, { is: "covered" }] as const;
+      const other = [{ ...marked[0], what: "home_address" }] as const;
+      for (const [says, places] of [
+        [covered, []],
+        [covered, other],
+        [none, marked],
+      ] as const) {
+        const wrong = { ...given, marked: places, lists: says };
+        assert.equal(await w.refused("ann", C.checkHomeDetails, wrong), "list_uncovered");
+      }
+      // Nothing was made of what was refused.
+      for (const what of ["listed_person", "home_address"]) assert.deepEqual(w.keeps(RENDITIONS_PACKAGE, what), []);
+
+      const looked = await w.done("ann", C.checkHomeDetails, { ...given, marked, lists: covered });
+      assert.deepEqual([looked.checked?.lists, looked.copy?.covered], [covered, ["listed_person"]]);
+      const { pins } = await pinned(w, draft);
+      const its = await told(w, draft, document);
+      assert.deepEqual([its.travels.as, its.sealed], ["covered_copy", true]);
+      assert.deepEqual(its.files.map(({ is }) => is).sort(), ["copy", "copy_text"]);
+      for (const file of its.files) {
+        const read = value(await C.bytesOf(evidenceOf(w), await w.as("ann"), file, { offset: 0, length: 100_000 }));
+        const words = new TextDecoder().decode(read.bytes);
+        assert.doesNotMatch(words, /Jane|Doe|Roy|Poe/, file.is);
+        // The copy keeps the race readable; its text leaves out a passage in which something was covered by hand.
+        assert.match(words, file.is === "copy" ? /Black, denied[^]*White, granted/ : /read the list/, file.is);
+      }
+      assert.deepEqual(await lapsed(w, draft, pins), []);
+
+      looksFromBefore(w);
+      assert.deepEqual(await lapsed(w, draft, pins), ["cover_changed"]);
+      const before = await told(w, draft, document);
+      assert.deepEqual([before.travels.as, before.covers.looked, before.files], ["unchecked", null, []]);
+      // What was marked then is there to be saved anew, with the answer.
+      const again = await w.done("bo", C.homeDetails, asked);
+      assert.deepEqual([again.checked, again.copy, again.marked], [null, null, marked]);
+      await w.done("bo", C.checkHomeDetails, { ...given, shown: again.shown, marked, lists: covered });
+      assert.equal((await told(w, draft, document)).travels.as, "covered_copy");
+    },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   // canon:d5kpaf — An expunging leaves a tombstone, never the content

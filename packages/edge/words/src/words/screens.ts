@@ -11714,7 +11714,9 @@ export const SCREEN_WORDS = {
   },
   "screen.case.ready-more": { en: "There are more documents to ask for." },
   "screen.case.ready-first": { en: "Ask once more before anybody relies on it without this." },
-  "screen.case.home-open": { en: "Look for where a person lives, or a telephone number" },
+  "screen.case.home-open": {
+    en: "Look for where a person lives, a telephone number, or a list of people by race, sex, age or the like",
+  },
   "screen.case.home-open-means": {
     en: "Opens what was found in this document, and lets you say what is to be covered.",
   },
@@ -11722,8 +11724,19 @@ export const SCREEN_WORDS = {
   "screen.case.home-close-means": { en: "Closes this without saving anything." },
   "screen.case.home-of": { en: "In" },
   "screen.case.home-say": {
-    en: "A published case never shows where a person lives or their telephone number. All that was found is covered unless you say that it is nobody's. The search misses some, so open the document and look through it yourself before you save.",
+    en: "A published case never shows where a person lives or their telephone number. All that was found is covered unless you say that it is nobody's. The search misses some, so open the document and look through it yourself before you save. A list of private persons by race, sex, age or the like is not looked for at all: only you can tell.",
   },
+  "screen.case.home-lists": {
+    en: "Does this document list private persons with their race, ethnicity, sex, age or the like, in a way that shows who they are?",
+  },
+  "screen.case.home-lists-cover": {
+    en: "If it does, cover the names and whatever else tells who they are, also a number by which another paper names them. Leave the race, sex or age readable, and officials named for what they did.",
+  },
+  "screen.case.home-lists-without": {
+    en: "If it does, the case has to do without it, since nothing in it can be covered.",
+  },
+  "screen.case.home-save-no-list": { en: "Save: it doesn't" },
+  "screen.case.home-save-list": { en: "Save: it does, and that is covered" },
   "screen.case.home-unchecked": { en: "No member has looked through it yet as it stands." },
   "screen.case.home-checked": { en: "Last looked through" },
   "screen.case.home-none": { en: "Nothing was found. Look through it yourself all the same." },

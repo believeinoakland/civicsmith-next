@@ -288,7 +288,7 @@ export const CHECKER = {
   "not_judged.copy_outdated":
     "This file alone can't show whether each copy with something covered or cleaned is the newest, or whether an original's fingerprint is given away.",
   "not_judged.home_details_unchecked":
-    "This file alone can't show whether a member looked through each document for where a person lives or their telephone number.",
+    "This file alone can't show whether a member looked through each document for where a person lives, their telephone number, and lists of private persons by race, sex, age or the like.",
   "not_judged.home_detail_told":
     "This file alone can't show whether the case tells elsewhere what is covered in one of its documents.",
   "not_judged.unpublished_reference": "This file alone can't show whether everything the case points to is published.",

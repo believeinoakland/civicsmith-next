@@ -516,8 +516,10 @@ export type RecordCheck =
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   | "copy_outdated"
-  /** No member looked, for this case, for a person's home address or telephone number in a document it carries, or in one
-   *  that an archive it carries holds; or what is covered in the copy is not what members decided. */
+  /** No member looked, for this case, through a document it carries, or one that an archive it carries holds, for a
+   *  person's home address or telephone number and for a list of private persons by race, sex, age or the like; or what
+   *  is covered in the copy is not what members decided. */
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
   // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
   | "home_details_unchecked"
   /** The case tells what one of its copies covers: the same address or number stands anywhere else in what it states or

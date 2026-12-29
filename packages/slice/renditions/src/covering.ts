@@ -22,7 +22,6 @@ import type { RemovalPlace } from "@civicsmith/intake-withholding";
 import { type Id, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import type { HomeDetail } from "@civicsmith/slice-case-facts";
 import type * as C from "../contract.ts";
 import { wholeFile } from "./bytes.ts";
 import { copyOf, keepFile, nameFile } from "./copies.ts";
@@ -40,10 +39,12 @@ const WHOLE: Extent = { kind: "document", ref: "document" };
 
 // ---- finding ----
 
+/** What is found by its shape. What tells who a listed person is has none, and is what a member marks. */
+type Shaped = C.PrintedDetail["what"];
 /** Something found in a text: where, and what it is taken for. */
-type Found = Stretch & { readonly what: HomeDetail };
+type Found = Stretch & { readonly what: Shaped };
 
-const AS: Readonly<Record<"phone" | "street_address", HomeDetail>> = {
+const AS: Readonly<Record<"phone" | "street_address", Shaped>> = {
   phone: "phone_number",
   street_address: "home_address",
 };
@@ -203,12 +204,12 @@ function readIn(
 }
 
 type Detail = {
-  readonly what: HomeDetail;
+  readonly what: Shaped;
   readonly words: string;
   readonly stands: { readonly at: Extent; readonly places: readonly RemovalPlace[] }[];
 };
 
-const keyOfDetail = (what: HomeDetail, letters: string): string => sha256(`${what}\n${letters}`);
+const keyOfDetail = (what: Shaped, letters: string): string => sha256(`${what}\n${letters}`);
 
 /** What was found, each address and number once with every place it stands, and what no reader could look through. */
 function gathered(
@@ -220,7 +221,7 @@ function gathered(
   unheaded: Unheaded | null = null,
 ): { readonly details: ReadonlyMap<string, Detail>; readonly unread: C.PrintedDetails["unread"] } {
   const details = new Map<string, Detail>();
-  const add = (what: HomeDetail, words: string, at: Extent, places: readonly Place[]): void => {
+  const add = (what: Shaped, words: string, at: Extent, places: readonly Place[]): void => {
     const key = keyOfDetail(what, bare(words));
     const held = details.get(key) ?? { what, words: words.replace(/\s+/g, " "), stands: [] };
     held.stands.push({ at, places: places as readonly RemovalPlace[] });
@@ -323,22 +324,26 @@ async function makeCover(
   return isTold ? { why: { by: "cleaning", code: "still_shown" } } : { ...copy, file: cleaned.bytes };
 }
 
-/** What stands at the places asked, by its letters; and the places of which no reading says what stood there: those a
- *  member found, and every picture. */
+/** What stands at the places asked, by its letters; and the places of which no reading says all that stood there: those a
+ *  member found, and every picture. A cell goes whole, so a member may mark for a name, or for an address nothing found,
+ *  the very cell that a number was found in: it is by hand too, where nothing of the kind asked was found. */
 function standingAt(
   details: ReadonlyMap<string, Detail>,
   asked: readonly C.ToCover[],
 ): { readonly letters: readonly Letters[]; readonly byHand: readonly RemovalPlace[] } {
   const isAsked = new Set(asked.map(({ place }) => placeKey(place)));
   const taken = new Map<string, { at: Extent; places: readonly string[] }[]>();
-  for (const { words, stands } of details.values())
+  const known = new Set<string>();
+  for (const { what, words, stands } of details.values())
     for (const { at, places } of stands) {
       const named = places.map(placeKey);
-      if (named.some((place) => isAsked.has(place)))
-        taken.set(bare(words), [...(taken.get(bare(words)) ?? []), { at, places: named }]);
+      if (!named.some((place) => isAsked.has(place))) continue;
+      taken.set(bare(words), [...(taken.get(bare(words)) ?? []), { at, places: named }]);
+      for (const place of named) known.add(`${what} ${place}`);
     }
-  const known = new Set([...taken.values()].flatMap((stands) => stands.flatMap(({ places }) => places)));
-  const byHand = asked.map(({ place }) => place).filter((place) => !known.has(placeKey(place)) || isPicture(place));
+  const byHand = asked
+    .filter(({ what, place }) => !known.has(`${what} ${placeKey(place)}`) || isPicture(place))
+    .map(({ place }) => place);
   // What a machine read in a picture has no place of its own there, and goes with the area a member marked on it.
   for (const { words, stands } of details.values())
     if (stands.some(({ at, places }) => places.length === 0 && byHand.some((place) => mayHold(at, place))))

@@ -170,7 +170,14 @@ async function drafted(w: World, { by = "ann", of, word = "minutes", text, rests
     await pause();
     const { shown, found } = await w.done(by, homeDetails, { ...on(draft), document });
     const notPersonal = found.map(({ key }) => key);
-    await w.done(by, checkHomeDetails, { ...on(draft), document, shown, notPersonal, marked: [] });
+    await w.done(by, checkHomeDetails, {
+      ...on(draft),
+      document,
+      shown,
+      notPersonal,
+      marked: [],
+      lists: { is: "none" },
+    });
   }
   await credited(w, draft, "publishing", by);
   await writeWords(w, draft, on1.question, word, of !== undefined, by);

@@ -221,6 +221,26 @@ export const Cases = casesObject({
       assert.match(file, /612 345 678,2024[^]*2025,,ext 7,5550199/);
     },
 
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+  "a listed person's name marked in the very cell where a number was found is in neither the copy nor its text": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const rows = ["Who,Race,Outcome", "Jane Doe (510) 555-0142,Black,denied", "Clerk,,read aloud"];
+    const document = await w.fetched("ann", "applicants.csv", `${rows.join("\n")}\n`, "text/csv");
+    const found = allOf(await look(w, document));
+    const marked = found.map(({ place }): ToCover => ({ what: "listed_person", place }));
+    const copy = value(await cover(w, document, [...found, ...marked]));
+    assert.deepEqual(copy.covered, ["listed_person", "phone_number"]);
+    const file = new TextDecoder().decode(await bytes(w, document, copy));
+    assert.doesNotMatch(file, /Jane|Doe|0142/);
+    assert.match(file, /Black,denied/);
+    const { units, leftOut } = await textOf(w, document, copy.digest);
+    assert.doesNotMatch(units.map(({ text }) => text).join("\n"), /Jane|Doe|0142/);
+    assert.equal(leftOut.length, 1);
+  },
+
   // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
   "a page with figures that a heading there might name is told, and no page where they are settled or nothing could name them":
     async (state, env) => {

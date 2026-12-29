@@ -31,7 +31,7 @@ const table = (
   name: string,
   key: readonly string[],
   create: (table: Creating) => readonly Statement[],
-  more: Partial<Parameters<typeof declareTable>[0]> = {},
+  { migrations: since = [], ...more }: Partial<Parameters<typeof declareTable>[0]> = {},
 ): TableDeclaration =>
   must(
     declareTable({
@@ -41,7 +41,7 @@ const table = (
       purge: "clear",
       exportClass: "exported",
       bundleColumn: null,
-      migrations: [{ step: 1, statements: create }],
+      migrations: [{ step: 1, statements: create }, ...since],
       ...more,
     }),
     `the table ${name}`,
@@ -114,10 +114,17 @@ export const KNOWS_WORDS = table("knows_words", ["project", "act"], (t) => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, act INTEGER NOT NULL, words TEXT NOT NULL, PRIMARY KEY (project, act)) WITHOUT ROWID`,
 ]);
 /** `reading` is the reading of the document the member looked at; `not_personal` the keys of what they said is no
- *  person's, `marked` the places they covered besides, and `covers` every place the case covers by this look. */
-export const LOOK = table("look", ["project", "act"], (t) => [
-  sql`CREATE TABLE ${t} (project TEXT NOT NULL, act INTEGER NOT NULL, draft TEXT NOT NULL, document TEXT NOT NULL, reading TEXT NOT NULL, not_personal TEXT NOT NULL, marked TEXT NOT NULL, covers TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (project, act)) WITHOUT ROWID`,
-]);
+ *  person's, `marked` the places they covered besides, and `covers` every place the case covers by this look. `lists` is
+ *  what they said of whether it lists private persons by race or the like, `null` in a look from before that was asked,
+ *  which counts for nothing (`standing.ts`). */
+export const LOOK = table(
+  "look",
+  ["project", "act"],
+  (t) => [
+    sql`CREATE TABLE ${t} (project TEXT NOT NULL, act INTEGER NOT NULL, draft TEXT NOT NULL, document TEXT NOT NULL, reading TEXT NOT NULL, not_personal TEXT NOT NULL, marked TEXT NOT NULL, covers TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (project, act)) WITHOUT ROWID`,
+  ],
+  { migrations: [{ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN lists TEXT`] }] },
+);
 /** `form` is over what a timestamp was asked: the file's `own` digest or the `sealed` one; `due` is when one that was
  *  owed may be asked for, `null` for none owed. `put_off` marks that something was left for after a day has ended which
  *  nothing but the act itself asks for: then it counts as asked only while a timestamp waits. */

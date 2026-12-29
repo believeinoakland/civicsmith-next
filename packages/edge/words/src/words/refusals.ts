@@ -1437,6 +1437,10 @@ export const REFUSALS = {
     "Something found here can't be covered by itself, because a machine read it in a picture or it stands in a menu of the page.",
     "Mark the area where it stands, say that it is no person's, or let the finding do without this document.",
   ],
+  list_uncovered: [
+    "What you said of a list in this document doesn't agree with what is covered.",
+    "If it lists private persons by race, sex, age or the like, mark what tells who they are. If it is no such list, take away what is marked as that.",
+  ],
   cover_refused: [
     "No copy of this document can be made in which these places are covered.",
     "Look at the reason given. Mark a wider area, or let the finding do without this document.",

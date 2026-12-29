@@ -136,7 +136,7 @@ import { breachEffects } from "./slice-breach-effects.ts";
 import { caseChecks, caseChecksCause, caseChecksNotice, caseChecksWant } from "./slice-case-checks.ts";
 import { caseDocumentUnmet } from "./slice-case-document.ts";
 import { caseDraftsLastChangeWhat } from "./slice-case-drafts.ts";
-import { caseEvidence } from "./slice-case-evidence.ts";
+import { caseEvidence, caseEvidenceLists } from "./slice-case-evidence.ts";
 import { casePreparation } from "./slice-case-preparation.ts";
 import { caseSigning, caseSigningStoppedBy } from "./slice-case-signing.ts";
 import { citing, citingIn, citingLegInIn, citingNarrowerPartBecause } from "./slice-citing.ts";
@@ -547,6 +547,7 @@ export const VOCABULARIES = {
   "case-checks.want": caseChecksWant,
   "case-checks.notice": caseChecksNotice,
   "case-evidence": caseEvidence,
+  "case-evidence.lists": caseEvidenceLists,
   "case-preparation": casePreparation,
   "case-signing": caseSigning,
   "case-signing.stopped-by": caseSigningStoppedBy,

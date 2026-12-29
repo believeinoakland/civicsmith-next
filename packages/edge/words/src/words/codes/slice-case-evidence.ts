@@ -45,3 +45,10 @@ export const caseEvidence = vocabulary<Met, Record<never, never>, typeof ELSEWHE
   },
   ELSEWHERE,
 );
+
+/** What a member said of a document as they looked through it. */
+export const caseEvidenceLists = vocabulary<Codes<At<CaseEvidence.ListsSaid, "is">>>()({
+  none: "It was said to list no private persons by race, sex, age or the like.",
+  covered:
+    "It was said to list private persons by race, sex, age or the like, and that what tells who they are is covered.",
+});

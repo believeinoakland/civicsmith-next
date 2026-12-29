@@ -124,7 +124,7 @@ export async function draftReady(
   await pause();
   const { shown, found } = await w.done(who, homeDetails, { ...on, document });
   const notPersonal = found.map(({ key }) => key);
-  await w.done(who, checkHomeDetails, { ...on, document, shown, notPersonal, marked: [] });
+  await w.done(who, checkHomeDetails, { ...on, document, shown, notPersonal, marked: [], lists: { is: "none" } });
   const credit = { level: "team" } as const;
   await w.done(who, chooseCredit, { on: { ...on, for: "publishing" }, credit, reason: "It is the team's." });
   await write(w, draft, worded(question), who);
