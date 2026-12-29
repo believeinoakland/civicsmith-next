@@ -634,6 +634,10 @@ export const ACTS = {
   mark_watched: ["Watch", "You are told when it changes. Only you see that you watch it."],
   name_meetings: ["Say whose meetings this is about", "Civicsmith then looks at it before that body meets."],
   propose_follow: ["Propose to follow", "It waits until a member decides."],
+  set_limited_looks: [
+    "Say whether an AI may look through what you hold in confidence",
+    "It holds for all that you hold, now and later. Only you are told.",
+  ],
   set_follow_end: ["Set its last day", "After that day it is no longer read."],
   stop_follow: ["Stop following", "It is no longer read. What came in stays."],
   take_over_follow: ["Take over", "From now on its site is asked under your name in the record."],

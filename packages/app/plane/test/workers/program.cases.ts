@@ -793,6 +793,7 @@ export const Cases = casesObject({
 
   // canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
   // canon:m3nb22 — A count is a disclosure
+  // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
   "a name read in limited material, but that of a government, tells its holder alone of a discoverable project's question, and of no hidden one":
     async (state, env) => {
       const { post, store } = await started(state, env, {
@@ -810,8 +811,8 @@ export const Cases = casesObject({
           file === null ? await post(line, { cookie }) : await post(`${line}\n${file}`, { ...FRAMED, cookie }),
         );
         assert.ok(said.ok, `${op}: ${JSON.stringify(said)}`);
-        const value = said.value as { readonly written?: unknown };
-        return (value.written ?? value) as T;
+        const value = said.value as { readonly written?: unknown } | null;
+        return (value?.written ?? value) as T;
       };
       const claim = { oneTime: CLAIM, handle: "fay", password: PASSWORD };
       assert.ok((await told(await post({ op: "claim", args: claim }))).ok);
@@ -909,6 +910,23 @@ export const Cases = casesObject({
       const projects = [{ project: dues, name: "Dues" }];
       assert.deepEqual(await bearings(bo), [{ question, words: asked, projects }]);
       assert.deepEqual([await noticed(fay), await bearings(fay)], [[], []]);
+
+      // No AI is tested for looking through it by itself, so none is asked, nothing is laid out for one and its consumer
+      // never ran, days on too; and nobody but the holder is answered anything.
+      const look = (cookie: string) => does<object | null>(cookie, "limited_look", { document });
+      assert.deepEqual([await look(bo), await look(fay)], [{ looks: "on", read: null, bears: [], not: [] }, null]);
+      const rowsOf = (table: string) => state.storage.sql.exec(`SELECT * FROM ${table}`).toArray();
+      for (const table of [
+        "corpus__slice_watches__beside",
+        "corpus__slice_watches__reading",
+        "head__slice_ai_use__ai_call",
+        "head__slice_ai_use__use_hold",
+      ])
+        assert.deepEqual(rowsOf(table), [], table);
+      const { began } = (await state.storage.get("store:scheduler-memory")) as {
+        began: Readonly<Record<string, number>>;
+      };
+      assert.deepEqual(["limited-named" in began, "limited-read" in began], [true, false]);
 
       // Beside an office it doesn't name, a company's name tells, and a government's doesn't: neither the city's, which the
       // place's profile names, nor that of one whose sector says so. A court is told by the profile, or by a case held in it.
