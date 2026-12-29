@@ -7,3 +7,11 @@
 - close b11-sort/close-with-small.txt (25, checked) with sm-b11-small's PR, each with its line from sorted.md in the description; ui/ai nrz7egzvx next slot
 - packets-c PR opened, reader STARTED
 - 1187 lands (land-1187.log); small PR 1196 opened, its reader STARTED; 1194 reader running
+- 1194 READ, my reading of 09ef6a485 ok, lands (land-1194.log); bearing STARTED
+- 1187 MERGED (item 1 of the prompt done). After 1194 merges: raise flaw on slice/counsel-packets (papers behind an answer to a norm's questions should be exhibits, g4s4a6; b11-packets-c/read.md 3) and build it as a small unit. canon text for Arch: 1x7a5m in 1194
+- Arch is now #30: session_012hdw2R4xeDef5HRbuLHDJZ
+- link-told PR opened, reader STARTED; closes n02x7ebjy,nb0r453a4,nqgbg0hh8,n8yn0fj39,ne0r0k0g8,nh9gevx2k,nzewqnnpy,nxpq41dna,nacewqp5b,ndw3cx1rd
+- 1196 READ (970cd69af by me), queued behind 1194 (land-1196.log). exhibits + analysis titles STARTED on sm-b11-exhibits (over packets-c). LATER, after plans and br-law-ended: flaw on Transition 'third reading' (b11-small/notice-third-reading.md)
+- third-reading flaw is n398sbkkq (transitionsOf), stays open; nfzahd6gp may close with 1196
+- 1199 READ, queued behind 1196
+- One slot free on purpose: rest of D/E waits (main chain 954, Port #31's units, 1120/1122). For Arch at next message: 6mjkke and 8mank3 list 'Endorse an administrator' as an act of queue and home (1199); 1x7a5m sentence (1194). My context 290K at 14:56: keep outputs short

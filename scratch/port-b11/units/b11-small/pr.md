@@ -7,7 +7,7 @@
 - Where a document went between the writing of an answer and its sending, the run ended as finished with no answer. Now what stands of the answer without that document stays, and says that something was left out. This holds whichever comes first, the worker's next request or the consumer.
 
 **`substrate/obligations`** (`nfzahd6gp`, `npbea1tyq`)
-- Where the whole record and what everybody reads agree again on a source's end, after documents of two projects had told of it, a member who sees one of the two documents was told the change that the other brought about. They lost a deadline that by what they see still stands, or got back one that by what they see is over. Now they are told such a change only where their own reading gives it, and keep until then what they were told last. The next changes that both answers give are judged for them in the same way, and nothing is told twice.
+- Where the whole record and what everybody reads agree again on a source's end, after documents of two projects had told of it, a member who sees one of the two documents was told the change that the other brought about. They lost a deadline that by what they see still stands, or got back one that by what they see is over. Now they are told such a change only where their own reading gives it, and keep until then what they were told last. The next changes that both answers give are judged for them in the same way. Nothing is told twice, whichever later document gives back what they had kept.
 - A duty that an exception excused, and whose law ended before the day it was due, now says that its source ended and on what day. No second change is recorded for that.
 
 **`slice/run-kinds`** (`n3xe3fecd`): the old title of `n6hchy`.
@@ -18,7 +18,7 @@
 
 1. **The address is judged by what the run still holds, and not by all it ever read.** What went is removed before the AI asks again, so an address it asks for afterwards rests on nothing that went. *Tradeoff:* while such words are held, an address that the open web alone showed isn't told either, since the open web is no reading that an answer rests on.
 2. **An answer is cut to what stands at whatever step a document goes,** and not only between writing and sending. A step that writes anew replaces it; a run that ends before that gives what stands.
-3. **Who sees a part of what had parted the two answers goes by their own reading,** in both directions. Two cases in `force.cases.ts` said otherwise and are changed: a member who saw the first project's document alone was told `discharged`, and in the other case `overdue`, by what only the second project's document says. *Tradeoff:* whether such a change is told is judged at each read, by what the member reads of the source then, as what they are told of the source already is. So if the source is corrected later, a change they were told may no longer be among those listed for them. That holds for them alone, and never for who sees everything or none of it.
+3. **Who sees a part of what had parted the two answers goes by their own reading,** in both directions. Two cases in `force.cases.ts` said otherwise and are changed: a member who saw the first project's document alone was told `discharged`, and in the other case `overdue`, by what only the second project's document says. *Tradeoff:* whether such a change is told is judged at each read, by what the member reads of the source then, as what they are told of the source already is. So if the source is corrected later, a change they were told may no longer be among those listed for them. That holds for them alone, and never for who sees everything or none of it. A change that by what they read ought to come while neither answer gives it isn't recorded for them, as before: a flaw notice on `Transition` tells of it, since it takes a line for each reading.
 4. **An end is no change to a duty that was excused already:** the recorded state was `discharged` and stays so, and the end is told in the derivation alone.
 
 Changes recorded before this keep their form. Those that carry what had parted the two answers are judged by the new rule at once.
@@ -29,7 +29,7 @@ Nothing is asked.
 
 ## Tests
 
-One new case in `slice/assistant` (`telling.cases.ts`), one line in `ui/ai`'s test of waits, two new cases in `substrate/obligations` (`parted.cases.ts`), and one expectation changed in each of two cases of `force.cases.ts`.
+One new case in `slice/assistant` (`telling.cases.ts`), one line in `ui/ai`'s test of waits, three new cases in `substrate/obligations` (`parted.cases.ts`), and one expectation changed in each of two cases of `force.cases.ts`.
 
 ## Notices
 

@@ -14,11 +14,12 @@ Every other way to agree was looked for. The act is `endorseAdministrator`, whic
 
 ## Decisions (by the session, none of them Bob's words)
 
-1. **The queue leads to the member's page, and doesn't tell it itself.** So the fact, the open vote and the act stand in one place, and no second screen can leave it out. *Tradeoff:* one step more for the administrator. *Also:* the notice of what a court can reach, which a team may choose to show before a member's first act of a kind, stood before this act in the queue; Members has never shown it before this act or the vote to remove, and doesn't now. Agreeing takes no words of the member's own.
+1. **The queue leads to the member's page, and doesn't tell it itself.** So the fact, the open vote and the act stand in one place, and no second screen can leave it out. *Tradeoff:* one step more for the administrator. *In the canon:* `6mjkke` and `8mank3` list "Endorse an administrator" among the acts of the queue and the home; this goes by `7crkez`, "The act runs on its own surface; the To-do resolves", as other acts do that the queue leads to. *Also:* the notice of what a court can reach, which a team may choose to show before a member's first act of a kind, stood before this act in the queue; Members has never shown it before this act or the vote to remove, and doesn't now. Agreeing takes no words of the member's own.
 2. **The act stands only once the links have been read.** While they load, or where they can't be read, the page says so and the act isn't there. `xr00fe` asks that whoever agrees is told before they do. *Tradeoff:* a failed read holds the act up until the page is read again. A link that was used holds up nothing.
 3. **The look answers for every member at once where none is named,** as the roster of keys does, because Members opens every row on one page. *Tradeoff:* it also answers links used on the accounts of those who administer already, which the page doesn't show.
 4. **The day is shown with its time,** as every other instant on that page. *Tradeoff:* a little more than the day that item 1159 reads.
 5. **A link an administrator made for themself is told too,** by the same words, if they have stepped down since and are proposed again. *Tradeoff:* a line that says little; leaving it out would need a rule of its own.
+6. **The advice names the member.** "You may want to ask cy in person whether they did that themselves": beside "a reset link that ana made", "them" could be read as the link's maker, who is the one not to ask.
 
 A page that is open already shows what was so when it was read.
 
@@ -34,9 +35,9 @@ Nobody (`docs/engineering/slices/port/owed/link-told.md`).
 
 New: one case in `kernel/credentials` (two used, by a maker who has left and by another; one withdrawn, one not used; 89 and 91 days; an ordinary member is refused), one line there on links by the hosting account, and one case in `ui/settings`. Changed: the case in `ui/home` that held the act in the queue.
 
-## Notices it closes (10)
+## Notices it closes (12)
 
-`n02x7ebjy`, `nb0r453a4`, `nqgbg0hh8` kernel/credentials; `n8yn0fj39`, `ne0r0k0g8`, `nh9gevx2k`, `nzewqnnpy` ui/settings; `nxpq41dna` ui/home; `nacewqp5b` intake/review; `ndw3cx1rd` kernel/members, which needs no change: it stands beneath `kernel/credentials` and can't read its links.
+`n02x7ebjy`, `nb0r453a4`, `nqgbg0hh8` kernel/credentials; `n8yn0fj39`, `ne0r0k0g8`, `nh9gevx2k`, `nzewqnnpy` ui/settings; `nxpq41dna` ui/home; `nacewqp5b` intake/review; `ndw3cx1rd`, `n2xhbf3bz`, `n42tabd7r` kernel/members (the same fold, on its three entries), which needs no change: it stands beneath `kernel/credentials` and can't read its links.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
