@@ -4,7 +4,6 @@
 
 ## Owed by others
 
-- `ui/case` (unit 10d): a screen on which owners choose the rules of a draft (`rules` of `DraftWords`), each named with its part; and what the notices of rules say of each (`rule_not_stated`, `rule_held_by`, `rule_not_given`, `left_out_unmentioned`, `shown_no_more`), which show their sentence alone today. Until then a case made from the screens states no rule.
 - `slice/case-document`, `slice/case-checks`, `slice/success-records` (unit 6c): a cure by which the office undid its act has no form in a case, and is carried by none.
 - The form of a determination with `norms` (`NormJudged` of `slice/case-document`) is written by nobody any more, and goes with unit 12a.
 - Evidence left out of a case though it points against a claim (`q0306b`) is named by nobody yet: a rule left out is.

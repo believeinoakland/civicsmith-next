@@ -15,10 +15,11 @@ import { reviewCopy as reviewCopyImpl } from "./src/review.ts";
 // ---- preparing a case ----
 
 /** A project's drafts and cases, at `/app/case/<project>`, where a draft is begun; and one draft as it is written, at
- *  `/app/case/<project>/<draft>`: what it covers, its findings and what each is to the case, what it leaves out and who
- *  read that, the bias it is made under, what it cites, whom it names and why, its account, what it discloses of what is
+ *  `/app/case/<project>/<draft>`: what it covers, its findings and what each is to the case, the rules it sets beside an
+ *  act, what it leaves out and who read that, the bias it is made under, what it cites, whom it names and why, its account, what it discloses of what is
  *  in tension, what was searched as that is computed, and what it still needs. Each finding stands with its own strength
- *  beside the project's bar, and the case has none. What was left out, the acknowledgment of bias and the words on what
+ *  beside the project's bar, and the case has none. Of rules its owners choose which the case speaks of, or none, and no
+ *  outcome; a member who is no owner is shown those chosen, with what the case says of each. What was left out, the acknowledgment of bias and the words on what
  *  is disclosed are a member's from the first word, and no draft of a machine's is offered for them. It opens the kind
  *  `case_draft`, whose id is the draft's (`readDraft` of `slice/case-drafts`): opened by that id alone, it finds the
  *  draft among the member's own projects. It opens the kind `credit_ask` too, by the id of what a member is asked
@@ -38,7 +39,8 @@ export const reviewCopy: AnyScreen = defineScreen(reviewCopyImpl);
 
 /** Publishing one edition, at `/app/publish/<project>/<draft>`; without a draft, the project's open drafts to choose from.
  *  It tells first what would refuse the case, writing nothing: a hunch not cleared before all else. Then an owner looks
- *  over what becomes permanent, each finding beside the bar, what is left out, whom it names, each photo with what is
+ *  over what becomes permanent, each finding beside the bar, what the case states of rules, each with what they are warned
+ *  of and a way to take it out, what is left out, whom it names, each photo with what is
  *  covered in it, what is disclosed, each document with what confirms it, what is told of a source, the declared bias,
  *  and the page as a stranger will read it. They say that they have no undeclared tie, by which the case is prepared and
  *  held for as long as the project likes; and sign it with a key of their own, every text shown whole before anything is
