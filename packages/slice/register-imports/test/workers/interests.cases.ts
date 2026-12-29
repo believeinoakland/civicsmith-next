@@ -495,7 +495,8 @@ export const Cases = casesObject({
     // The assistant's words are its own as a member takes them up: they are no result the member marks.
     const theirsToo = await sends(aiIn(TIPS), { why: "example.com lists them." });
     assert.equal((await w.done("ann", acceptForRegisters, { proposal: theirsToo, taken: asIs })).took, "search");
-    // Two that take one up at once, each otherwise, come to one follow; and nobody sets it aside meanwhile.
+    // Two that take one up at once, each otherwise, come to one follow. Nobody sets it aside meanwhile; where that came
+    // just before, the taking up holds, and both are kept.
     const twice = await w.done(aiIn(TIPS), proposeForRegisters, { request: null, proposal: follows });
     const proposed = twice.proposal ?? assert.fail();
     const as = (number: string) =>
@@ -503,16 +504,17 @@ export const Cases = casesObject({
         proposal: proposed,
         taken: { uptake: "edited", content: { ...(follows as RegisterProposal), value: number } as RegisterProposal },
       });
-    const both = await Promise.all([
+    const [one, two, set] = await Promise.all([
       as("S-00043"),
       as("S-00044"),
       w.ask("bo", declineForRegisters, { proposal: proposed, reason: null }),
     ]);
-    assert.deepEqual(both.map((one) => (one.ok ? "accepted" : one.code)).sort(), [
+    assert.deepEqual([one, two].map((each) => (each.ok ? "accepted" : each.code)).sort(), [
       "accepted",
       "proposal_unknown",
-      "proposal_unknown",
     ]);
+    const kept = (await apart("bo")).filter(([id]) => id === proposed);
+    assert.deepEqual([(await open("bo")).items, kept], [[], set.ok ? [[proposed, "bo", null, "bo"]] : []]);
     // Once the assisted part has come, what a reading found is the assistant's to read too.
     sourcesOf(w).at.set(AT, { body: "Contributor,Amount,Filing ID,Supplier\nAda Lane,100.00,F-1,S-00042\n" });
     const { import: ofTips } = await begins(w, read, tips);
