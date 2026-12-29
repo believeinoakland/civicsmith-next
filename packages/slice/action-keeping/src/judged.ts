@@ -1,6 +1,7 @@
 // What is judged of an action for the packages above and beneath, whoever asks: whether something carries its claim, how
 // each statement of Civicsmith's that it carries stands, whether anything of it may be told outside, whom it is told to, and what it is linked to. None of it applies a call's
 // sight.
+import { samePart } from "@civicsmith/found-rule-questions";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
@@ -47,12 +48,13 @@ export const normStated = (
 ): NormShown | null => judged.norms.find((one) => one.norm === norm && one.portion === portion) ?? null;
 /** How a statement stands, by its determination and its norm as they are read. */
 export function standsBy(
-  { gave }: C.StatementKept,
+  { gave, part }: C.StatementKept,
   judged: DeterminationHeld | null,
   norm: NormShown | null,
 ): C.StatementStands {
   if (judged?.standing.is !== "live" || norm === null || norm.reads === null) return "gone";
-  return norm.reads === gave ? "stands" : "moved";
+  const now = "by" in norm.shows ? norm.shows.part : null;
+  return norm.reads === gave && samePart(now, part) ? "stands" : "moved";
 }
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 export function statementsCarried(
@@ -67,6 +69,32 @@ export function statementsCarried(
     const on = judged.find((it) => it?.determination === one.determination) ?? null;
     return { ...one, stands: standsBy(one, on, on === null ? null : normStated(on, one)) };
   });
+}
+/** The case that states of a determination's act that a norm was not followed, on the same part of it. */
+// canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+export function caseStating(
+  state: State,
+  { determination, norm, portion, part }: Parameters<typeof C.caseStating>[1],
+  within: CallContext | null,
+): ReturnType<typeof C.caseStating> {
+  const { cases } = state.given;
+  const [judged = null] = cases === undefined ? [] : judgedWhole(state, within, [determination]);
+  if (cases === undefined || judged === null) return null;
+  const states = cases(judged.project, norm).filter(
+    (one) => one.reads === "not_followed" && one.portion === portion && samePart(one.part, part),
+  );
+  const { event, office } = judged.act;
+  const others = [...new Set(states.map((one) => one.determination))];
+  const sameAct = new Set(
+    judgedWhole(state, within, others).flatMap((one) =>
+      one !== null &&
+      (one.determination === determination || (event !== null && one.act.event === event && one.act.office === office))
+        ? [one.determination]
+        : [],
+    ),
+  );
+  const found = states.filter((one) => sameAct.has(one.determination)).map((one) => one.in);
+  return found.find((one) => "published" in one) ?? found[0] ?? null;
 }
 /** Whether an action carries a statement that a norm was not followed, as it gave when a member put it there. */
 export const tellsOfBreach = (held: HeldAction): boolean =>

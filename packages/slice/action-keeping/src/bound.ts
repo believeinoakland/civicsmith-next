@@ -72,6 +72,8 @@ export const linkedTo: typeof C.linkedTo = (held, project: Id<string>) => judged
 export const claimStands: typeof C.claimStands = (held, action) => judged.claimStands(State.of(held), action);
 export const statementsCarried: typeof C.statementsCarried = (held, action, within) =>
   judged.statementsCarried(State.of(held), action, within ?? null);
+export const caseStating: typeof C.caseStating = (held, of, within) =>
+  judged.caseStating(State.of(held), of, within ?? null);
 export const determinationShown: typeof C.determinationShown = (held, ctx, id) => basisShownOf(State.of(held), ctx, id);
 export const mayStandOutside: typeof C.mayStandOutside = (held, document) => standsOutside(State.of(held), document);
 export const mayGoOut: typeof C.mayGoOut = (held, action) => judged.mayGoOut(State.of(held), action);

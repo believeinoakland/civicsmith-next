@@ -7,7 +7,7 @@ import { INFORMATION, INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, WouldRefuse } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
-import { type ActionSays, determinationShown, mayStandOutside } from "@civicsmith/slice-action-keeping";
+import { type ActionSays, caseStating, determinationShown, mayStandOutside } from "@civicsmith/slice-action-keeping";
 import {
   type DeterminationHeld,
   type DeterminationUnknown,
@@ -170,8 +170,12 @@ export function statesOf(
       return may;
     });
     if (stated.ok) {
-      const { determination, worked } = stated.value;
-      kept.push({ determination, norm: norm.norm, portion: norm.portion, gave: worked.states.is });
+      const { determination, worked, from } = stated.value;
+      const of = { determination, norm: norm.norm, portion: norm.portion, part: from.list.part };
+      const gave = worked.states.is;
+      // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+      if (gave === "not_followed" && caseStating(state.handle, of, ctx) === null) none("no_case");
+      else kept.push({ ...of, gave });
       continue;
     }
     const why = reasonOf(stated);
