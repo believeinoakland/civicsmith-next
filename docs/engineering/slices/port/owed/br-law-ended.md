@@ -1,6 +1,6 @@
 # `br-law-ended`: when a law that an action goes under ends
 
-Builds `1b41t1` (item 1108) for actions and their dates. An escalation goes on by the dates it reads; a plan is Port B's (`n1eb0j4mz`).
+Builds `1b41t1` (item 1108) for actions and their dates. An escalation goes on by the dates it reads, and names what it lacks by those that may still pass; a plan is Port B's (`n1eb0j4mz`).
 
 ## Met
 
@@ -10,7 +10,8 @@ Builds `1b41t1` (item 1108) for actions and their dates. An escalation goes on b
 
 ## Must act
 
-- `slice/action-dates` `ClockStands`, `ClockShown`, `ClockHeld` -> `slice/escalation`: a date of theirs may read `source_ended`, and never passes then. `src/edges.ts` (`timeLacks`) would name "that date to pass" as what is lacking where every date they owe reads so, `nothing_owed`, `waived` or `taken_back`: name `date_of_theirs` there. Which dates count as passed is right already.
+- `slice/action-dates` `ClockStands`, `ClockShown`, `ClockHeld` -> none: a date may read `source_ended`, and never passes then; `slice/escalation` names what is lacking by that already, and nobody else tells the readings apart in a way that this changes.
+- `slice/escalation` * -> none: the rule of the stages says when `date_of_theirs` is lacking; no type changes.
 - `slice/action-dates` `takeReminder`, `ACTION_DATES_ITEMS`, `SourceEndedCode`, `clocksProposed`, `clocks`, `clockOf`, `courseOf` -> none: a date whose law ended is taken for no reminder and answers as a day without one; the others are bound or listed whole.
 - `slice/action-dates` * -> none: types that hold those, and comments.
 - `substrate/obligations` * -> none: two new reads; `startedBy`, which one package calls, needs no waiting for now.

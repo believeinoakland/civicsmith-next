@@ -68,6 +68,7 @@ export function endedOf(eyes: Eyes, date: Resting, days: Days | null): Ended | n
     const each = laws.map(({ norm }) => (norm === null ? null : eyes.ended(norm, days.first)));
     const over = each.filter((one) => one !== null).sort((a, b) => (a.lastDay < b.lastDay ? -1 : 1));
     if (laws.length > 0 && over.length === laws.length) return over.at(-1) ?? null;
+    if (laws.some(({ norm }, at) => norm !== null && each[at] === null)) return null;
   }
   // The norm isn't held on the action's list: an adopted duty that is the same date may name it.
   if (!isSet || eyes.dutiesEnded().length === 0) return null;

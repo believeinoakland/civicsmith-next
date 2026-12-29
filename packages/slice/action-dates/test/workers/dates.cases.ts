@@ -333,14 +333,15 @@ export const Cases = casesObject({
       ...{ reviews: null, focus: null },
     };
     const { obligation } = await w.done("ann", declareObligation, { fields, clause: "in time" });
-    const requested = async (of: string | null) => {
-      const law = { level: "city" as never, citation: words("Test Stat. § 1.140"), norm: of as never };
-      const action = await opened(w, office, { laws: [law] });
+    const stays = await lawUntil(w, office, "Harbour Ordinance 5", null);
+    const requested = async (...norms: readonly (string | null)[]) => {
+      const laws = norms.map((of, at) => ({ level: "city", citation: words(`Test Stat. § 1.14${at}`), norm: of }));
+      const action = await opened(w, office, { laws: laws as never });
       const { entry } = await sent(w, action, "2026-12-21", { receipt: receivedOn("2026-12-21") });
       const dates = async () => (await w.done("ann", clocksProposed, { action })).dates;
       return { action, entry, dates, law: String((await shown(w, action)).laws[0]?.law) };
     };
-    const [one, held] = [await requested(null), await requested(norm)];
+    const [one, held, both] = [await requested(null), await requested(norm), await requested(norm, stays)];
     const basis = (await one.dates())[0]?.states.basis;
     await w.done("ann", stateClock, { action: one.action, entry: one.entry, states: clock({ basis, law: one.law }) });
     const reads = async () => {
@@ -353,6 +354,7 @@ export const Cases = casesObject({
     await w.pass(2 * DAY);
     assert.deepEqual(await reads(), ["source_ended", null, norm]);
     assert.deepEqual(await held.dates(), [], "none is proposed that nobody owes");
+    assert.equal((await both.dates()).length, 1, "a law of the list still stands");
   },
 
   // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four

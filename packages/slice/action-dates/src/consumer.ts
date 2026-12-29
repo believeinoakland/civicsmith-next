@@ -4,6 +4,7 @@
 // run twice; it keeps no position.
 import { bounds } from "@civicsmith/found-civil-time";
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
 import type { ActionDatesConsumer } from "../contract.ts";
@@ -36,9 +37,24 @@ function overAt({ last, zone }: Days): Instant {
 }
 
 type Passing = { readonly date: HeldClock; readonly days: Days; readonly over: Instant };
+/** What answers whether the law a date rests on ended before its day so that nobody reads the date as passed. Whoever sees
+ *  no more than the action's own project may not see that end, though the whole record says it: the passing is told for
+ *  them, and each reading keeps it from whoever does see the end. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function overForAll(whole: Eyes): (date: HeldClock, days: Days) => boolean {
+  const { state, ctx } = whole;
+  const inside = new Map<string | null, Eyes>();
+  const within = (project: string | null): Eyes => {
+    const sight = { projects: project === null ? [] : [project], skeleton: [], administers: false };
+    const eyes = inside.get(project) ?? new Eyes(state, { ...ctx, sight } as unknown as CallContext);
+    inside.set(project, eyes);
+    return eyes;
+  };
+  return (date, days) => endedOf(whole, date, days) !== null && endedOf(within(date.project), date, days) !== null;
+}
 /** The dates whose passing is still to be told, the first to pass first: open, with a day later than any told before,
- *  of an action that goes on, whose law hadn't ended before that day. What nobody can tell the day of passes at no
- *  instant. */
+ *  of an action that goes on, whose law hadn't ended before that day for all to see. What nobody can tell the day of
+ *  passes at no instant. */
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 export function* passing(state: State): Generator<Passing> {
   const eyes = new Eyes(state, state.given.whole());
@@ -50,9 +66,10 @@ export function* passing(state: State): Generator<Passing> {
       return told !== null && told.day >= days.last ? [] : [{ date, days, over: overAt(days) }];
     })
     .sort((a, b) => (a.over < b.over ? -1 : a.over > b.over ? 1 : 0));
+  const isOver = overForAll(eyes);
   for (const one of running) {
     // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
-    if (goesOn(eyes, one.date.action) && endedOf(eyes, one.date, one.days) === null) yield one;
+    if (goesOn(eyes, one.date.action) && !isOver(one.date, one.days)) yield one;
   }
 }
 /** When there is something to do, asked afresh of what is held: now, where a date has passed, or the profile says

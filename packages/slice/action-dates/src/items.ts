@@ -26,14 +26,13 @@ import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { toldOf } from "./consumer.ts";
 import { goesOn, inOrder } from "./dates.ts";
-import { dayIn } from "./days.ts";
 import { PACKAGE_NAME, recordReceived, remindMe, settleClock, stateClock } from "./declare.ts";
 import { Eyes } from "./eyes.ts";
 import { clockById, type HeldClock, SLOTS } from "./held.ts";
 import { everyAction } from "./page.ts";
 import { reminderOf } from "./reminders.ts";
 import { readingOf } from "./shown.ts";
-import { isSession, placeAfter, positionAt, type State, zoneOf } from "./state.ts";
+import { isSession, placeAfter, positionAt, type State } from "./state.ts";
 import { DEED, REMINDER } from "./tables.ts";
 import { teller } from "./teller.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -291,8 +290,8 @@ type Over = {
   readonly ended: C.DateSourceEnded;
   readonly dates: readonly HeldClock[];
 };
-/** The norms of the laws an action goes under that have ended, each with its dates that went by that. One that had ended
- *  before the action was started, and takes no date of it away, is what the action was started about, and no news. */
+/** The norms of the laws an action goes under that have ended, each with its dates that went by that. Its dates are read
+ *  only where a law, or a duty that may be one of them, has ended: none is gone else. */
 function endedUnder(eyes: Eyes, held: ActionHeld): readonly Over[] {
   const { state } = eyes;
   const found = new Map<string, { readonly ended: C.DateSourceEnded; readonly dates: HeldClock[] }>();
@@ -300,6 +299,7 @@ function endedUnder(eyes: Eyes, held: ActionHeld): readonly Over[] {
     const ended = norm === null ? null : eyes.ended(norm, state.today());
     if (ended !== null) found.set(ended.norm, { ended, dates: [] });
   }
+  if (found.size === 0 && eyes.dutiesEnded().length === 0) return [];
   for (const { date, reading } of inOrder(eyes, [held.action])) {
     const { stands, ended } = reading;
     if (stands !== "source_ended" || ended === null) continue;
@@ -307,10 +307,7 @@ function endedUnder(eyes: Eyes, held: ActionHeld): readonly Over[] {
     one.dates.push(date);
     found.set(ended.norm, one);
   }
-  const started = dayIn(held.at, zoneOf(state));
-  return [...found.values()]
-    .filter(({ ended, dates }) => dates.length > 0 || ended.lastDay >= started)
-    .map((one) => ({ ...one, by: `${held.action} ${one.ended.norm}`, held }));
+  return [...found.values()].map((one) => ({ ...one, by: `${held.action} ${one.ended.norm}`, held }));
 }
 /** One for each action that goes on and each law of it that ended (the contract's rule: what is told of a law that
  *  ended). Nothing keeps that it was told: its key does, by which a member's acknowledging is kept. */

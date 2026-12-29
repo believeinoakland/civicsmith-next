@@ -191,7 +191,7 @@ export const Cases = casesObject({
       assert.deepEqual([(await over("bo")).length, await over("cy")], [1, []]);
       // What fell due before the end is still told as passed; what would have after it isn't.
       await w.pass(2 * DAY);
-      assert.deepEqual(await passed(), [before.clock]);
+      assert.deepEqual([await passed(), await passings(w, action)], [[before.clock], 1]);
 
       await repeal.isOn("2026-12-25");
       const [again] = await over();
@@ -203,17 +203,41 @@ export const Cases = casesObject({
       await w.pass(DAY);
       assert.ok((await passed()).includes(after.clock));
 
-      // One that takes no date away is told all the same, but not of an action that began after it.
+      // One that takes no date away is told all the same, and of an action that began after it, whose starter may not know.
       await repeal.isOn("2026-12-26");
       await w.done("ann", settleClock, { clock: after.clock, as: { waived: true }, why: words("Not owed.") });
-      await opened(w, office, { laws });
-      assert.deepEqual(
-        (await over()).map((item) => [item.subject.id, item.summary.code]),
-        [[action, "source_ended_no_date"]],
-      );
+      const later = await opened(w, office, { laws });
+      const none = "source_ended_no_date";
+      const said = async () => (await over()).map((item) => [item.subject.id, item.summary.code]);
+      assert.deepEqual(new Map((await said()) as [string, string][]), new Map([action, later].map((id) => [id, none])));
       await ended(w, action);
-      assert.deepEqual(await over(), []);
+      assert.deepEqual(await said(), [[later, none]]);
     },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "whoever may not see that a law ended is told that the date passed, and whoever may that the law ended": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    lettersOf(w);
+    const office = await entity(w, "office", "Harbour Master", "ann");
+    const { event } = await eventOn(w, "meeting", "2030-12-31", []);
+    const norm = await lawUntil(w, office, "Harbour Ordinance 4", event);
+    const laws = [{ level: "city", citation: words("Ordinance 4"), norm }] as never;
+    const action = await opened(w, office, { project: null, laws });
+    const [law] = (await shown(w, action)).laws;
+    await stated(w, action, { ...window("2026-12-26"), law: String(law?.law) });
+    const letter = (await bring(w, "The ordinance was repealed on the 23rd.", { limitedTo: [TIPS] })).document;
+    const passage = { document: letter, extent: paragraph(0) };
+    const fact = { passage, kind: "meeting", value: day("2026-12-23"), method: "typed" };
+    const { id: datedFact } = await w.done("ann", askForDate, fact as never);
+    const { attestations } = await w.done("ann", attest, { event, attestation: { datedFact, passage } } as never);
+    const governs = { event, attestation: String(attestations.at(-1)?.id), reason: "The board wrote it later." };
+    await w.done("ann", chooseGoverning, governs);
+    await w.pass(6 * DAY);
+    assert.deepEqual([await codes(w, "ann"), await codes(w, "cy")], [["source_ended"], ["no_reply_by"]]);
+  },
 
   // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
   // canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it

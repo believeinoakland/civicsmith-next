@@ -43,7 +43,8 @@
 // one has ended; and where the list holds no norm for it, on what the adopted duties that are the same date rest on
 // (`startedBy`), and goes once each has ended. A promise, a window, the other side's own day or a day before an event
 // goes only where it names a law. Whether a norm has ended is told by `normEnded` of `substrate/obligations` alone, as
-// the call sees the norm: a doubt, an amendment, a renewal or a supersession takes nothing away.
+// the call sees the norm: a doubt, an amendment, a renewal or a supersession takes nothing away; and whoever may not see
+// the end reads the date as without it, and is told when it passes.
 //
 // Rule: what is told of a law that ended. One item for each action that goes on and each norm that a law of its list
 // names, or that a date of it went by. It is worked out at each read, and nothing here keeps that it was told: what a member
@@ -51,8 +52,8 @@
 //
 // | What happens | The item |
 // |---|---|
-// | the law's last day passes, or a member records an end that is past | comes, once, saying which dates it takes away, or that it takes none |
-// | the law had ended before the action was started | none, unless and until it takes a date of it away |
+// | the law's last day passes, or a member records an end that is past, one before the action was started too | comes, once, saying which dates it takes away, or that it takes none |
+// | an action is started under a law that has ended, or one is put on its list | the same |
 // | a member acknowledges it | is gone for them for good |
 // | the action ends, or the law leaves its list | goes; the same one comes back with either, still acknowledged |
 // | the end is corrected to another day | goes, and another comes, for what was told wasn't so |

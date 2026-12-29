@@ -60,11 +60,13 @@ export class Eyes {
   }
 
   /** That a norm had ended before a day, and has by today, as the call sees the norm; `null` where it hadn't, or that can't
-   *  be told. */
+   *  be told. One that hasn't ended by today is asked once, for whatever day. */
   ended(norm: NormId, due: string): C.DateSourceEnded | null {
+    const today = this.state.today();
+    if (due !== today && this.ended(norm, today) === null) return null;
     return this.#once(`ended ${norm} ${due}`, () => {
       const { given } = this.state;
-      const ended = normEnded(given.obligations, this.ctx, norm, due, this.state.today());
+      const ended = normEnded(given.obligations, this.ctx, norm, due, today);
       return ended === null ? null : { norm, ...ended };
     });
   }
