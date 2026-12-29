@@ -23,6 +23,7 @@ import {
   valueText,
 } from "./graph.ts";
 import { DESCRIBES } from "./scrub.ts";
+import type { Look, Sight } from "./sight.ts";
 import { type Operation, operations } from "./syntax.ts";
 
 /** A transformation, as a PDF writes one. */
@@ -240,7 +241,7 @@ export class Walk {
 const masksOf = (g: Graph, { dict: d }: Stream): number[] =>
   [d.SMask, d.Mask].flatMap((v) => (isStream(g.get(v)) ? (refOf(v) ?? []) : []));
 
-const times = (a: Matrix, b: Matrix): Matrix => [
+export const times = (a: Matrix, b: Matrix): Matrix => [
   a[0] * b[0] + a[1] * b[2],
   a[0] * b[1] + a[1] * b[3],
   a[2] * b[0] + a[3] * b[2],
@@ -256,7 +257,7 @@ const around = (points: readonly (readonly [number, number])[]): Rect => {
   const [xs, ys] = [points.map((p) => p[0]), points.map((p) => p[1])];
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 };
-const boxOf = (m: Matrix, [x0, y0, x1, y1]: Rect): Rect =>
+export const boxOf = (m: Matrix, [x0, y0, x1, y1]: Rect): Rect =>
   around([at(m, x0, y0), at(m, x1, y0), at(m, x0, y1), at(m, x1, y1)]);
 
 /** Less than this two rectangles share is not a meeting, for the rounding of the numbers they are written in. */
@@ -277,9 +278,12 @@ interface State {
   leading: number;
   rise: number;
   mode: number;
+  /** What it is seen by, for a walk that is asked. */
+  look: Look | null;
 }
 
-const START: Omit<State, "ctm"> = {
+/** What a content begins with. */
+export const START: Omit<State, "ctm"> = {
   font: null,
   size: 0,
   spacing: 0,
@@ -288,6 +292,7 @@ const START: Omit<State, "ctm"> = {
   leading: 0,
   rise: 0,
   mode: 0,
+  look: null,
 };
 
 /** What the letters of one text may weigh, and what each does: one whose place is kept, and any other. */
@@ -355,7 +360,7 @@ export const UNKNOWN = "\ufffd";
 const DEEPEST = 24;
 const PAINT = /^(?:[SsFfBbn]|f\*|B\*|b\*)$/;
 
-/** Walks a content, and writes it again without what stands in `areas`. */
+/** Walks a content, and writes it again without what stands in `areas`, nor the letters that `sight` says are to go. */
 export async function walkContent(
   walk: Walk,
   plain: Uint8Array,
@@ -365,8 +370,10 @@ export async function walkContent(
   shown: Shown,
   depth = 0,
   from: Omit<State, "ctm"> = START,
+  sight: Sight | null = null,
 ): Promise<Rewritten> {
-  const c = new Content(walk, plain, resources, areas, shown, depth, { ...from, ctm: toPage });
+  const look = from.look ?? sight?.start ?? null;
+  const c = new Content(walk, plain, resources, areas, shown, depth, { ...from, look, ctm: toPage }, sight);
   for (const o of operations(plain)) if (o.op !== "") await c.take(o);
   return c.end();
 }
@@ -422,6 +429,7 @@ class Content {
   private readonly areas: readonly Area[];
   private readonly shown: Shown;
   private readonly depth: number;
+  private readonly sight: Sight | null;
 
   constructor(
     walk: Walk,
@@ -431,7 +439,9 @@ class Content {
     shown: Shown,
     depth: number,
     state: State,
+    sight: Sight | null,
   ) {
+    this.sight = sight;
     this.walk = walk;
     this.plain = plain;
     this.areas = areas;
@@ -445,10 +455,11 @@ class Content {
     if (state.font) walk.hold(state.font.font);
   }
 
-  private setFont(font: State["font"]): void {
+  private async setFont(font: State["font"]): Promise<void> {
     if (font) this.walk.hold(font.font);
     if (this.state.font) this.walk.letGo(this.state.font.font);
     this.state.font = font;
+    if (font) await this.sight?.reads(font.font);
   }
 
   private resource(kind: string, key: PdfValue | undefined): PdfValue | undefined {
@@ -498,6 +509,7 @@ class Content {
     const described = graph.dict(this.own.Properties);
     if (!described) return;
     const left = Object.entries(described).map(([k, v]) => [k, this.withoutWords(v)] as const);
+    if (left.some(([k, v]) => v !== described[k])) this.changed = true;
     this.own.Properties = dict(copyOf(Object.fromEntries(left)));
   }
 
@@ -511,6 +523,7 @@ class Content {
   async take(o: Operation): Promise<void> {
     const { state: s } = this;
     const n = (i: number): number => (typeof o.args[i] === "number" ? (o.args[i] as number) : 0);
+    if (this.sight && s.look) s.look = this.sight.after(s.look, o, (kind, key) => this.resource(kind, key));
     if (this.shape(o, n)) return;
     switch (o.op) {
       case "q":
@@ -535,7 +548,7 @@ class Content {
         this.placed = true;
         return this.keep(o);
       case "Tf":
-        this.setFont(await this.walk.font(this.resource("Font", o.args[0])));
+        await this.setFont(await this.walk.font(this.resource("Font", o.args[0])));
         s.size = n(1);
         return this.keep(o);
       case "Tc":
@@ -653,8 +666,9 @@ class Content {
         if (this.areas.length && !sure) throw unproven("letters_unplaced", this.areas[0]!.place);
         // A space shows nothing, so it is not what an area holds; it goes with the letters around it.
         const hit = this.hit(box);
+        const isUnseen = s.look !== null && (this.sight?.letter(s.look, em, box, s.mode, font, c) ?? false);
         if (hit.length && c.letters?.trim() !== "") this.mark(hit);
-        if (hit.length) {
+        if (hit.length || isUnseen) {
           for (const a of hit) this.said(a.place, c.letters ?? UNKNOWN, em, width);
           cut = true;
           slide(s.size === 0 ? 0 : -(width * 1000 + ((s.spacing + wordSpace) * 1000) / s.size));
@@ -711,7 +725,9 @@ class Content {
       this.usedObjects.add(fresh);
       this.put(`/${fresh} Do`);
     };
+    const { look } = this.state;
     if (nameOf(x.dict.Subtype) === "Image") {
+      if (look) this.sight?.picture(look, this.state.ctm, x.dict);
       this.walk.pictures++;
       const hit = this.hit(boxOf(this.state.ctm, [0, 0, 1, 1]));
       if (!hit.length) return use(null);
@@ -737,7 +753,21 @@ class Content {
     const m = graph.numbers(x.dict.Matrix);
     const ctm = m?.length === 6 ? times(m as unknown as Matrix, this.state.ctm) : this.state.ctm;
     const { ctm: _, ...text } = this.state;
-    const again = await walkContent(this.walk, plain, resources, ctm, this.areas, this.shown, this.depth + 1, text);
+    const { sight } = this;
+    if (sight && look) text.look = sight.within(look, x.dict, ctm);
+    const layers = sight?.enters(x.dict);
+    const again = await walkContent(
+      this.walk,
+      plain,
+      resources,
+      ctm,
+      this.areas,
+      this.shown,
+      this.depth + 1,
+      text,
+      sight,
+    );
+    if (layers !== undefined) sight?.leaves(layers);
     if (!again.changed) return use(null);
     this.changed = true;
     const { Metadata: _m, PieceInfo: _p, ...rest } = x.dict;
@@ -748,6 +778,8 @@ class Content {
   private inline(o: Operation): void {
     this.walk.pictures++;
     const box = boxOf(this.state.ctm, [0, 0, 1, 1]);
+    const { look } = this.state;
+    if (look) this.sight?.picture(look, this.state.ctm, entriesOf(o.args));
     const hit = this.hit(box);
     if (!hit.length) return this.keep(o);
     this.mark(hit);
@@ -760,7 +792,7 @@ class Content {
     const gs = graph.dict(this.resource("ExtGState", o.args[0]));
     const font = graph.array(gs?.Font);
     if (font) {
-      this.setFont(await this.walk.font(font[0]));
+      await this.setFont(await this.walk.font(font[0]));
       this.state.size = graph.number(font[1]) ?? 0;
     }
     const group = graph.get(graph.dict(gs?.SMask)?.G);
@@ -811,7 +843,7 @@ class Content {
 
   // Takes the operations that draw a path, up to the one that paints it; answers whether `o` was one.
   private shape(o: Operation, n: (i: number) => number): boolean {
-    if (!this.areas.length) return false;
+    if (!this.areas.length && !this.sight) return false;
     const last = this.shapes.at(-1);
     const point = (s: Shape, x: number, y: number): void => {
       s.points.push([...at(this.state.ctm, x, y)]);
@@ -851,6 +883,11 @@ class Content {
     this.shapes = [];
     this.clip = null;
     if (!shapes.length || paint === null) return;
+    const { look, ctm } = this.state;
+    if (this.sight && look) {
+      const scale = Math.sqrt(Math.abs(ctm[0] * ctm[3] - ctm[1] * ctm[2]));
+      this.state.look = this.sight.shapes(look, shapes, paint, clip !== null, scale);
+    }
     const left: Shape[] = [];
     let cut = false;
     for (const s of shapes) {
@@ -884,6 +921,10 @@ class Content {
 }
 
 const NEWLINE = Uint8Array.of(10);
+
+/** The entries of a picture written into a content, from its operands. */
+const entriesOf = (args: readonly PdfValue[]): Dict =>
+  copyOf(Object.fromEntries(args.flatMap((v, i) => (i % 2 === 0 ? [[nameOf(v) ?? "", args[i + 1] ?? null]] : []))));
 
 // Whether a shape is a rule or a box that runs across an area from side to side and as far again beside it, as a page's
 // ground, a table's lines and the shading of a row do: it shows in the area only what is seen of it outside. A stroke of

@@ -119,6 +119,13 @@ const NEEDED = new Set([
   "cmap",
 ]);
 
+/** Whether a glyph of a program has no outline; one that isn't in it shows as its first, which says that it is missing. */
+export function isEmptyGlyph({ tables }: TrueType, glyph: number): boolean {
+  const [loca, isLong] = [tables.get("loca")!, u16(tables.get("head")!, 50) === 1];
+  const g = glyph < u16(tables.get("maxp")!, 4) ? glyph : 0;
+  return isLong ? u32(loca, 4 * g) >= u32(loca, 4 * g + 4) : u16(loca, 2 * g) >= u16(loca, 2 * g + 2);
+}
+
 /** The program with every glyph but those of `kept`, and what they are made of, emptied: its outline, its width and
  *  its place in the maps. */
 export function emptyGlyphs(f: TrueType, kept: ReadonlySet<number>): Uint8Array {

@@ -325,6 +325,21 @@ export const Cases = casesObject({
     assert.deepEqual(await tells(), [true]);
   },
 
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and the race or the like stays
+  "a name covered by eye on a scan is not in the copy's file as words beneath the picture either": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const page = { text: ["Jane Doe, Black, denied"], pictures: [[0, 0, 600, 800]] as const };
+    const document = await w.fetched("ann", "scan.pdf", pdf([page]), "application/pdf");
+    // The picture shows the name elsewhere than its hidden words lie.
+    const place = { at: "area", page: 0, box: [40, 300, 200, 320] } as const;
+    const copy = value(await cover(w, document, [{ what: "listed_person", place }]));
+    assert.ok(copy.leftOut.includes("hidden_words"));
+    assert.ok(!latin(await bytes(w, document, copy)).includes("Jane"));
+  },
+
   // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
   "a page with figures that a heading there might name is told, and no page where they are settled or nothing could name them":
     async (state, env) => {

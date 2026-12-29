@@ -83,7 +83,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "copy.left_out.tracked_changes": "the log of changes",
   "copy.left_out.chart_values": "values a chart kept",
   "copy.left_out.fonts": "letters of its fonts",
-  "copy.left_out.hidden_words": "hidden words that repeat what is covered",
+  "copy.left_out.hidden_words": "hidden words that may repeat what is covered",
   "travels.fingerprint": "Not included: only its fingerprint, origin and archived copy are stated.",
   "travels.register_extract":
     "Not included: it is a file the team keeps of a public register's rows. Each row relied on is given here as an extract, and the file it was read from is named by its fingerprint, or the case says why that is not stated. To check past the extract, get that file from its source.",

@@ -306,10 +306,13 @@ async function makeCover(
   file: Uint8Array | null,
   { held }: Usable,
   asked: readonly C.ToCover[],
+  byHand: readonly RemovalPlace[],
   toClean: { readonly finder: ContactFinder; readonly letters: readonly string[] } | null,
 ): Promise<Made | Unmade> {
   const places = asked.map(({ place }) => place as Place);
-  const made = file === null ? TOO_LARGE : await redactFile(file, places, { declaredType: held.mediaType });
+  // What a member marked by eye may lie on a scan, whose words the page can hold again unseen.
+  const bySight = asked.flatMap(({ place }, at) => (byHand.includes(place) ? [at] : []));
+  const made = file === null ? TOO_LARGE : await redactFile(file, places, { declaredType: held.mediaType, bySight });
   if (!made.ok)
     return {
       why: {
@@ -427,7 +430,7 @@ async function coverOnce(
     isSupplied(state, document) !== isCleaned ||
     placesKey(state, document, asked) !== of;
   const toClean = isCleaned ? { finder, letters } : null;
-  const made = await makeCover(file, usable, asked, toClean);
+  const made = await makeCover(file, usable, asked, byHand, toClean);
   if (!inUse(state, ctx, document).ok || isChanged()) return null;
   if ("why" in made) return refuse("cover_refused", made);
   const text = await readBack(file, usable, made, asked, byHand);

@@ -981,3 +981,74 @@ test("an encrypted PDF and one that cannot be read are refused as unreadable", a
   assert.equal(refused(await redactFile(locked, [NAME])), "file_unreadable/encrypted/null");
   assert.equal(refused(await redactFile(bytesOf("%PDF-1.7\nnothing"), [NAME])), "file_unreadable/damaged/null");
 });
+
+// ---- marked by sight ----
+
+/** A scan's page: its picture 500 points wide and 700 high, white and a name marked on it. */
+const SCANNED = "q 500 0 0 700 50 50 cm /I Do Q\n";
+const SHEET = {
+  100: picture("/ColorSpace /DeviceGray", new Uint8Array(W * W).fill(255)),
+  101: "<</Type /ExtGState /ca 0>>",
+  102: "<</Type /OCG /Name (Read)>>",
+  103: "<</Type /ExtGState /BM /Multiply>>",
+};
+const ON_SCAN = "/XObject <</I 100 0 R>> /ExtGState <</None 101 0 R /Dark 103 0 R>> /Properties <</L 102 0 R>>";
+const LAYERS = "/OCProperties <</OCGs [102 0 R] /D <</OFF [102 0 R]>>>>";
+const SEEN = area(0, 100, 200, 300, 220);
+const SHOWN = line(60, 60, "Filed 12 May");
+const JANE = line(300, 300, "Jane Doe, Black");
+const scanned = (content: string, extra = "") => pages([{ content, resources: ON_SCAN, extra }], SHEET, LAYERS);
+
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+test("where a place marked by sight lies on a picture, words that show nothing leave the page wherever they stand", async () => {
+  const unseen = {
+    "a scan's layer, set off from it": `${SCANNED}BT 3 Tr /F1 10 Tf 300 300 Td (Jane Doe, Black) Tj ET 0 Tr\n`,
+    "beneath the picture": JANE + SCANNED,
+    "beneath a box": `${SCANNED}${JANE}0 g 290 290 200 30 re f\n`,
+    "beneath a thick line": `${SCANNED}${JANE}20 w 290 303 m 500 303 l S\n`,
+    "white, on a white box": `${SCANNED}1 g 200 200 300 300 re f\n${JANE}0 g\n`,
+    "without ink": `${SCANNED}q /None gs\n${JANE}Q\n`,
+    "clipped away": `${SCANNED}q 60 60 10 10 re W n\n${JANE}Q\n`,
+    "off the page": SCANNED + line(300, 900, "Jane Doe, Black"),
+    "a speck": `${SCANNED}BT /F1 0.5 Tf 300 300 Td (Jane Doe, Black) Tj ET\n`,
+    "on a layer switched off": `${SCANNED}/OC /L BDC\n${JANE}EMC\n`,
+  };
+  for (const [how, content] of Object.entries(unseen)) {
+    const file = scanned(content + SHOWN);
+    const r = copied(await redactFile(file, [SEEN], { bySight: [0] }));
+    assert.doesNotMatch(holds(r.bytes), /Jane|Black/, how);
+    assert.deepEqual([await texts(r.bytes), r.leftOut], [["Filed 12 May"], ["hidden_words"]], how);
+    // A place found by its words needs none of it.
+    assert.match(holds(copied(await redactFile(file, [SEEN])).bytes), /Jane/, how);
+  }
+  const noted = scanned(
+    SCANNED + SHOWN,
+    "/Annots [<</Type /Annot /Subtype /Text /F 2 /Rect [300 300 340 320] /Contents (Jane)>>]",
+  );
+  assert.doesNotMatch(holds(copied(await redactFile(noted, [SEEN], { bySight: [0] })).bytes), /Jane/);
+});
+
+test("words that show on such a page stay, and those of which it can't be told refuse the copy", async () => {
+  const shown = [
+    line(60, 60, "Filed 12 May"),
+    "0 g 60 100 300 20 re f 1 g", // a heading's ground
+    line(70, 105, "White heading"),
+    `0 g ${line(60, 140, "Struck out")} 60 143 60 0.8 re f`,
+    `${line(60, 180, "Marked in yellow")} q /Dark gs 1 1 0 rg 55 175 200 20 re f Q`,
+    "q 50 200 400 40 re W n",
+    line(60, 210, "Clipped to its cell"),
+    "Q",
+  ].join("\n");
+  const file = scanned(`${JANE}${SCANNED}${shown}`);
+  const r = copied(await redactFile(file, [SEEN], { bySight: [0] }));
+  const [now] = await texts(r.bytes);
+  for (const one of ["Filed 12 May", "White heading", "Struck out", "Marked in yellow", "Clipped to its cell"])
+    assert.ok(now!.includes(one), one);
+  assert.doesNotMatch(now!, /Jane/);
+
+  const pale = scanned(`${SCANNED}1 g ${JANE}`);
+  assert.equal(refused(await redactFile(pale, [SEEN], { bySight: [0] })), "removal_unproven/letters_unseen/0");
+  // Marked on words that show, on a page without a picture, nothing else goes.
+  const plain = pages([{ content: `${NAMED}BT 3 Tr /F1 10 Tf 300 300 Td (Unseen) Tj ET` }]);
+  assert.match(holds(copied(await redactFile(plain, [NAME], { bySight: [0] })).bytes), /Unseen/);
+});

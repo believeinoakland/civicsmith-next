@@ -35,7 +35,7 @@ export async function redactFile(
     let copy: Copy;
     switch (format) {
       case "pdf":
-        copy = await redactPdf(bytes, asked, passages, leftOut, allow, yieldNow);
+        copy = await redactPdf(bytes, asked, new Set(options.bySight), passages, leftOut, allow, yieldNow);
         break;
       case "jpeg":
       case "png":
