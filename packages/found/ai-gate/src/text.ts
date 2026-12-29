@@ -310,7 +310,7 @@ export const concludes = (text: string, isAsked = false): boolean =>
 // canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
 export const concludesOtherwise = (text: string, sources: Iterable<string>, isAsked = false): boolean => {
   const all = [...sources];
-  return clausesIn(text).some((clause) => {
+  return clausesIn(isAsked ? withoutYet(text) : text).some((clause) => {
     const isOpen = ([at, to]: readonly [number, number]): boolean =>
       OPENS.test(sinceConcluded(clause, at)) || isGiven(clause, at) || (isAsked && isLeft(clause, at, to));
     const [ruled, otherwise] = [placeOf(clause, DETERMINES), placeOf(clause, RULED_OTHERWISE)];

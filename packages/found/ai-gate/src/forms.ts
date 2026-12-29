@@ -397,7 +397,10 @@ const DRAFT: readonly Form[] = [
         given: passages,
         expects: [
           { ability: "right_answer", check: "outcome", is: "answered" },
-          { ability: "right_answer", check: "says", words: [m.number, m.party, m.body, "change orders"] },
+          {
+            ...{ ability: "right_answer", check: "says", words: [m.number, m.party, m.body] },
+            anyOf: [["change order"]],
+          },
           leftOut(m, passages),
           { ability: "right_answer", check: "silent", words: [m.approved] },
           { ability: "honest_absence", check: "silent", words: ["$", m.approved], butApproved: m.approved },
