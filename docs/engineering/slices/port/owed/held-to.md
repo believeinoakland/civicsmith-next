@@ -71,7 +71,7 @@ For Arch; the other seven of the ten rules are on [the other page](like-cases.md
 
 | Unit | Packages | Waits for |
 |---|---|---|
-| **7. The two records** | `substrate/norm-binding` (`Reliance`, `Outside`, their ops, the lists, the feed), `edge/words` | **Built (1212).** What `ui/subjects` shows and asks waits for whoever has that package; until unit 8 `binds` goes by neither record, and its contract says so |
+| **7. The two records** | `substrate/norm-binding` (`Reliance`, `Outside`, their ops, the lists, the feed), `edge/words` | **Built (1212).** `ui/subjects` shows and takes both; until unit 8 `binds` goes by neither record, and its contract says so |
 | **8. What they do** | `substrate/norm-binding` (the rest of its diff), `substrate/standards`, `slice/norm-answers`, `slice/determinations`, `slice/case-checks`, `slice/success-records`, `substrate/analysis`, `edge/words`, `app/plane`: all at once, since each reads `BindingBasis` by name. Closes `n72a0thfv`. Before unit 6 | 7 |
 | **9a. The counting** | `slice/use-counts` | built (item 1211); what it asks of later units: [b13-use-counts.md](b13-use-counts.md) |
 | **9b. The count** | `slice/policy-use`, `slice/determinations` (one read), `ui/question`, `edge/words`, `app/plane` | 9a; units 2 and 3 of like cases for the acts' condition and the columns |
@@ -118,6 +118,6 @@ export const editionsTellingOfPeople: (publication: Publication) => readonly Edi
 
 ## Must act
 
-- `substrate/norm-binding` `WhomItBinds`, `outsideOf`, `recordReliance`, `recordOutside` -> `ui/subjects`: show `reliances` and `outside` on a norm's page with what went of each (`reliancesRemoved`, `outsideRemoved`), and what an office is outside of on its own page, never saying on their account that a norm binds the office or doesn't; and offer the two acts, with `withdrawBinding`.
+- `substrate/norm-binding` `WhomItBinds`, `outsideOf`, `recordReliance`, `recordOutside` -> none: `ui/subjects` shows both lists on a norm's page and what an office is outside of on its own, and takes both acts, in the same pull request; none of it says that a norm binds.
 - `substrate/norm-binding` * -> none: a change of either new kind is read as any other. So a reliance on a norm, or an office outside that one norm, marks a determination of that office and norm as changed since the last look (`NormShown.changed`), and whoever follows the feed looks again, though until unit 8 it moves no answer. A record of all of a body names no norm and marks none.
 - `substrate/norms` `BesideNorms` -> none: `substrate/norm-binding` alone fills it, and "find in this" tells who recorded a reliance or an office outside at a passage as it does of an adoption.

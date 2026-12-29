@@ -10,7 +10,7 @@ Unit 2 of [`like-cases.md`](like-cases.md) (item 1213).
 
 ## Must act
 
-- `substrate/obligations` `Occurrences`, `occurrenceAt`, `declareObligation`, `reviseObligation` -> `ui/subjects`: a duty's page says its limits, the amount that each occurrence rests on (`derivation.heldAgainst`, `outside` in a recorded change) and the events outside, and shows those apart whose amount isn't known, since nothing warns of these; and a form states the limits. Until then a condition is reached by the op alone.
+- `substrate/obligations` `Occurrences`, `occurrenceAt`, `declareObligation`, `reviseObligation` -> none: `ui/subjects` shows a duty's limits, the amounts and the events outside, and takes the limits, in the same pull request.
 - `substrate/obligations` `Occurrences`, `occurrenceAt`, `heldUses`, `standsOn` -> `substrate/datasets`: unit 3 takes the events outside, the uses of a power and what each row stands by from here. Nothing breaks meanwhile.
 - `substrate/obligations` `occurrenceAt`, `standsOn` -> `slice/question-reading`, `slice/case-evidence`: the state of an occurrence of a duty with limits rests on an amount too, which `OccurrenceRead` doesn't grade or cite. A leg on such an occurrence, and the documents behind it, take the amount in, by `standsOn`.
 - `substrate/obligations` `occurrenceAt` -> `slice/filings`: where the call itself is told `outside`, nothing is withheld from it, though a call that sees everything is answered the occurrence (`given` in `src/worked-out.ts`): else a filing hints at an amount kept from its reader. `slice/plans` does so already.
