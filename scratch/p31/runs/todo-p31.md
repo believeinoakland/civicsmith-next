@@ -10,3 +10,5 @@
 - 13:58 ITEM 1157 on main (1185); unit in port/owed/act-named.md, ten flaw notices are that unit's. Second hold: no case published until it is on main. Next free item 1158.
 - 14:00 NOTICES: 209 closed by the second reader, 440 open. STARTED: unit 16 on claude/br-duty-ended.
 - 14:03 ARCH: Bob answered qn1ryajyy = item 1158 (coming; port/owed/spirit.md): as option 1. Rebuild's unit 11 (Oakland's lists) and California drafts: wait for that page. Nothing of 'the law's spirit' is begun. Next free 1159.
+- 14:07 ITEM 1158 on main (1186), port/owed/spirit.md. New small unit for a free place: found/rule-questions' check (n57qwv19m; port-ellery-answers-to-complaints needs a new version), before the rebuild's 11. California's draft 3 may go on; 4 and 8 not. Law's spirit waits with 1125/1127.
+- 14:11 UNIT 16 WRITTEN (55bdf3d48, points 1, 2, ui/home); blind reader STARTED. Its point 3 (nfzahd6gp) after br-law-ended; nacewqp5b with a PR that opens intake/review. nymfre95t (case document says Fell due) given to br-people-1's writer.
