@@ -740,7 +740,8 @@ export type AskedElsewhere = {
  *    one of them given, may be given to an AI, or that it can't be told now.
  *  - `stands`: a mark of a document's text as it stands, which changes with it; `null` while it is being read or has
  *    none. `text`: the same, with the units that may be sent, each with its page, `null` for none, and its length; and
- *    whether they are all that is read of it, nothing beside its own text or kept inside the team being left out.
+ *    whether they are all of it: no page or picture of it stands unread, and nothing beside its own text or kept inside
+ *    the team is left out.
  *  - `open`: the open questions, newest first. `asked`: one of them, or `null` where it isn't open, is kept to some
  *    projects, or is asked by no project that anybody may learn of.
  *  - `changed`: the questions that changed after a position (`null` for the start), with the next, which only increases.
@@ -1012,11 +1013,11 @@ export type LimitedBearsCode =
  *  Material bears on a question, open or concluded, where a leg of the question rests on it, or where it names, by a name
  *  the registry holds or a reference resolved in it, an entity the question is about. The name of a company, a nonprofit
  *  or a court counts always; that of a government (`GovernmentReader`), such as the city itself, only where the question
- *  is about nothing narrower. Where an AI looked through the whole of it by itself beside an open question
- *  (`limitedLook`), what the AI judged stands in place of the names; what it didn't judge, or judged of a part alone, is
- *  never taken for a no. The holder decides whether it is of use. By the names alone, a question tied to no entity and a
- *  name written as the registry doesn't hold it are missed. Names are looked for once a day, so one in material
- *  just brought in may be told the day after.
+ *  is about nothing narrower. Where an AI looked through it by itself beside an open question (`limitedLook`),
+ *  what the AI judged stands in place of the names: that it bears on it, or, the whole being read, that it doesn't. What
+ *  it didn't judge, or judged of a part alone, is never taken for a no. The holder decides whether it is of use. By the
+ *  names alone, a question tied to no entity and a name written as the registry doesn't hold it are missed. Names are
+ *  looked for once a day, so one in material just brought in may be told the day after.
  *
  *  Nobody else is told: not who else reads the material, nor an administrator, nor anybody in those projects, whether or
  *  not the holder shares it. It is worked out as it is read; what an AI judged is kept of the document alone. That a project has closed or concluded

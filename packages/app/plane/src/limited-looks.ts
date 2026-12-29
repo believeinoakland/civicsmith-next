@@ -1,6 +1,6 @@
 // What an AI's own look through limited documents reads and asks, for the package that decides when and keeps what came
 // of it. All of it but a unit is read without a member's call, so what it answers goes to that package alone.
-import { keptFrom, type TextKeeping, type UnitNumber, unitsHeld, unitsNamed } from "@civicsmith/intake-text";
+import { keptFrom, type TextKeeping, textsHeld, type UnitNumber, unitsHeld, unitsNamed } from "@civicsmith/intake-text";
 import type { HiddenReader, JoinedReader, MaterialForAi } from "@civicsmith/kernel-authority";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -56,7 +56,9 @@ export const limitedLooks = (reads: Reads): LimitedLooker => {
     text: (document) => {
       const isKept = keptFrom(text, null)(document);
       const units: { unit: number; page: number | null; characters: number }[] = [];
-      let isWhole = true;
+      // A page or a picture that nobody could read is in no unit, and what was judged without it is no "no".
+      const [told] = textsHeld(text, whole(), [document]);
+      let isWhole = told != null && typeof told === "object" && told.complete === "whole";
       let read = readFrom(document, null, AT_ONCE);
       const stands = read?.stands ?? null;
       while (read !== null) {

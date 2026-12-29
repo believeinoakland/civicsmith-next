@@ -212,12 +212,15 @@ export const Cases = casesObject({
       assert.deepEqual(w.keeps(WATCHES_PACKAGE, WHY), []);
 
       // Handed on, the new holder is told and the old one no more; and once nobody asks a question that anybody may learn
-      // of, or it was purged, which no feed tells, the round of the day lets go of it.
+      // of, or it was purged, which no feed tells, the round of the day lets go of it, also while the holder is in none of
+      // the document's projects.
       await w.done("bo", handOver, { documents: [document], to: actor("ann"), reason: "I am leaving." });
       assert.deepEqual([await lookOf(w, document), (await lookOf(w, document, "ann"))?.not.length], [null, 1]);
       assert.notDeepEqual(w.keeps(WATCHES_PACKAGE, NAMED), []);
       w.asked.delete(NAMED);
+      w.here.projects.set(TIPS, project(["dee"], []));
       await nextDay(w);
+      w.here.projects.set(TIPS, project(["ann"], ["bo"]));
       assert.deepEqual(w.keeps(WATCHES_PACKAGE, NAMED), []);
 
       // A document's rows go as it is expunged, with nothing to say that they were; and, opened, at the round.
