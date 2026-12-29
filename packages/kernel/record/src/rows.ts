@@ -187,12 +187,12 @@ export function restrictionIn(stored: unknown): readonly Id<string>[] | null {
 export function restrictionOf(reach: Reach, bundle: string): readonly Id<string>[] | null {
   const [row] = query(
     reach,
-    sql`SELECT r.projects FROM ${RESTRICTIONS} AS r WHERE r.bundle = ${bundle} AND r.project IS ${reach.project} AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle AND l.turn = r.turn)`,
+    statement`SELECT r.projects FROM ${RESTRICTIONS} AS r WHERE r.bundle = ${bundle} AND r.project IS ${reach.project} AND ${STANDS}`,
   );
   return restrictionIn(row?.projects);
 }
 
-/** Every project the bundle's sight was ever restricted to, whether or not it was released since, or `null` when it
+/** Every project the bundle's sight was ever restricted to, those a widening added included, whether or not it was released since, or `null` when it
  *  never was. */
 export function restrictionHeld(reach: Reach, bundle: string): readonly Id<string>[] | null {
   const rows = query(
@@ -203,13 +203,13 @@ export function restrictionHeld(reach: Reach, bundle: string): readonly Id<strin
   return Object.freeze([...new Set(rows.flatMap((row) => restrictionIn(row.projects) ?? []))]);
 }
 
-/** How many times the bundle was restricted where the reach is: the number its last restriction carries. */
+/** How many times the bundle was restricted where the reach is, each widening counted: the number its last row carries. */
 export function restrictionTurn(reach: Reach, bundle: string): number {
   const [row] = query(reach, sql`SELECT max(turn) AS turn FROM ${RESTRICTIONS} WHERE bundle = ${bundle}`);
   return Number(row?.turn ?? 0);
 }
 
-/** What the feed names a restriction or a release by: the live version, and the turn where it is not the first, since
+/** What the feed names a restriction, a widening or a release by: the live version, and the turn where it is not the first, since
  *  one version may be released more than once. */
 export const turnEntry = (version: string, turn: number): string => (turn === 1 ? version : `${version}@${turn}`);
 
@@ -238,8 +238,8 @@ export class Fragment {
   }
 }
 
-/** Builds a statement through the store's `sql`, each fragment interpolated set in as its text and parts. */
-export function statement(text: TemplateStringsArray, ...parts: readonly (Part | Fragment)[]): Statement {
+// Each fragment interpolated, set in as its text and parts.
+function joined(text: TemplateStringsArray, parts: readonly (Part | Fragment)[]): Fragment {
   const pieces: string[] = [text[0] ?? ""];
   const bound: Part[] = [];
   const append = (piece: string): void => {
@@ -258,8 +258,23 @@ export function statement(text: TemplateStringsArray, ...parts: readonly (Part |
     }
     append(text[i + 1] ?? "");
   });
+  return new Fragment(pieces, bound);
+}
+
+/** A piece of a statement, each fragment interpolated set in. */
+const fragment = (text: TemplateStringsArray, ...parts: readonly (Part | Fragment)[]): Fragment => joined(text, parts);
+
+/** Builds a statement through the store's `sql`, each fragment interpolated set in as its text and parts. */
+export function statement(text: TemplateStringsArray, ...parts: readonly (Part | Fragment)[]): Statement {
+  const { text: pieces, parts: bound } = joined(text, parts);
   return sql(Object.assign([...pieces], { raw: [...pieces] }) as unknown as TemplateStringsArray, ...bound);
 }
+
+/** The condition that a row `r` of the restrictions stands: it is its bundle's last, and was not released. The one
+ *  place it is told. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export const STANDS = fragment`NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle AND l.turn = r.turn) AND NOT EXISTS (SELECT 1 FROM ${RESTRICTIONS} AS n WHERE n.bundle = r.bundle AND n.turn > r.turn)`;
 
 /** The bundle columns a sight condition is written against. */
 export type BundleColumn = "f.bundle" | "b.id" | "e.source";
@@ -273,20 +288,24 @@ export type BundleColumn = "f.bundle" | "b.id" | "e.source";
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 export function inSight(sight: Sight | null, column: BundleColumn): Fragment {
-  const every = sight === null || sight.projects === "all" ? 1 : 0;
-  const seen = JSON.stringify(sight === null || sight.projects === "all" ? [] : sight.projects);
+  const { every, seen } = seenBy(sight);
   const kept = JSON.stringify(sight?.keptAway ?? []);
-  return new Fragment(
-    [
-      "(",
-      ` = 1 OR NOT EXISTS (SELECT 1 FROM `,
-      ` AS r WHERE r.bundle = ${column} AND NOT EXISTS (SELECT 1 FROM `,
-      " AS l WHERE l.bundle = r.bundle AND l.turn = r.turn) AND (NOT EXISTS (SELECT 1 FROM json_each(r.projects) AS j WHERE j.value IN (SELECT value FROM json_each(",
-      "))) OR EXISTS (SELECT 1 FROM json_each(r.projects) AS j WHERE j.value IN (SELECT value FROM json_each(",
-      ")))))) ",
-    ],
-    [every, RESTRICTIONS, RELEASES, seen, kept],
-  );
+  const bundle = new Fragment([column], []);
+  return fragment`(${every} = 1 OR NOT EXISTS (SELECT 1 FROM ${RESTRICTIONS} AS r WHERE r.bundle = ${bundle} AND ${STANDS} AND (NOT EXISTS (SELECT 1 FROM json_each(r.projects) AS j WHERE j.value IN (SELECT value FROM json_each(${seen}))) OR EXISTS (SELECT 1 FROM json_each(r.projects) AS j WHERE j.value IN (SELECT value FROM json_each(${kept}))))))`;
+}
+
+/** Whether the sight holds every project, as a statement binds it, and the projects of any other. */
+const seenBy = (sight: Sight | null): { readonly every: 0 | 1; readonly seen: string } =>
+  sight === null || sight.projects === "all"
+    ? { every: 1, seen: "[]" }
+    : { every: 0, seen: JSON.stringify(sight.projects) };
+
+/** The condition that a change `f` of the feed, where it widened a restriction, added a project the sight sees. To any
+ *  other reader it would tell that there is a project they don't see. */
+// canon:m3nb22 — A count is a disclosure
+export function widenedInSight(sight: Sight | null): Fragment {
+  const { every, seen } = seenBy(sight);
+  return fragment`(${every} = 1 OR f.change <> 'widened' OR EXISTS (SELECT 1 FROM ${RESTRICTIONS} AS w, json_each(w.added) AS j WHERE w.bundle = f.bundle AND f.entry = f.version || '@' || w.turn AND j.value IN (SELECT value FROM json_each(${seen}))))`;
 }
 
 /** Whether a gated deletion removed the bundle where the reach is. */

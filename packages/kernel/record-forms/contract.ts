@@ -118,8 +118,9 @@ export type GivenFile =
  *  names, the gate's reader and its checks (an edge naming it does not resolve, as one naming an id not held), `judge`,
  *  and the audit read under a context. Nor is a write refused on its account: a retirement whose only live citers the
  *  caller may not see is not refused (`RetirementCited`), and those citers are flagged instead. The restriction is kept
- *  after a gated deletion; it is never widened or narrowed, and is lifted only by a release (`releaseRestriction`). A
- *  bundle that stands unrestricted may be restricted then, where its type's owner lets it (`restrictBundles`). It limits who sees the bundle, not what cites it: a bundle seen more widely, written by a
+ *  after a gated deletion; it is never narrowed, is widened by `widenRestriction` alone, and is lifted only by a release
+ *  (`releaseRestriction`). A bundle that stands unrestricted may be restricted then, where its type's owner lets it
+ *  (`restrictBundles`). It limits who sees the bundle, not what cites it: a bundle seen more widely, written by a
  *  caller who saw it, may hold an edge naming it, and that edge's target id is seen with its holder.
  *
  *  `capturedFrom` names the team-wide bundles whose material a team-wide bundle holds. Its sight is then restricted to
@@ -455,7 +456,7 @@ export type EdgeNotesCut = {
 /** A restriction asked for: held bundles the whole team may see, restricted together; the projects their sight is to be
  *  restricted to; the id of every project there is, in whose scopes what cites them is looked for, as
  *  `kernel/authority`'s `EveryProjectReader` answers; and the reason, one sentence. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type Restricting = {
   readonly bundles: readonly Id<string>[];
   readonly restrictedTo: readonly Id<string>[];
@@ -472,7 +473,7 @@ export type RestrictionNotAllowed = "restriction_not_allowed";
  *  those named, and that is recorded under another project, is seen by the whole team, or is restricted to a project not
  *  named. The detail names those the caller may see and says nothing of any other: where it names none, the code alone
  *  tells that there is one. A citation that is no edge is not read here. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export type RestrictionCited = "restriction_cited";
 
@@ -488,12 +489,37 @@ export type Release = { readonly bundle: Id<string>; readonly reason: string };
 /** The bundle is not restricted, or its restriction was already released. */
 export type ReleaseUnrestricted = "release_unrestricted";
 /** The caller is not a member acting in its own session (its context's class is not the interface's), or is one who may
- *  not release the bundle: as its type's judge answers, or, for a type with none, for owning none of the projects it is
- *  restricted to, as the project reader reads them now. */
+ *  not release the bundle, nor widen its restriction: as its type's judge answers, or, for a type with none, for owning
+ *  none of the projects it is restricted to, as the project reader reads them now. Of a widening that names what the
+ *  bundle was made of: one of those isn't seen in every project asked for. */
 export type ReleaseNotOwner = "release_not_owner";
 
 /** What a release answers: its entry. */
 export type Released = { readonly landed: "released"; readonly entry: ReleaseEntry };
+
+// ---- widening a restriction ----
+
+/** More projects asked for a restricted bundle: the bundle, the projects to add to those it is restricted to, and the
+ *  reason, one sentence. A project named that it is restricted to already is passed over.
+ *
+ *  `follows` is given for a bundle made of others, by the package that owns it, so that it goes along with its
+ *  material: every bundle it was made of, one at least. No judge of the type is then asked. Instead each of those must
+ *  be held for the whole team, and be open or restricted to all the projects named at least, so that nothing is seen by
+ *  more people than what it was made of. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export type Widening = {
+  readonly bundle: Id<string>;
+  readonly projects: readonly Id<string>[];
+  readonly reason: string;
+  readonly follows?: readonly Id<string>[];
+};
+
+/** The bundle is restricted to every project named already. */
+export type RestrictionCovers = "restriction_covers";
+
+/** What a widening answers: its entry. */
+export type Widened = { readonly landed: "widened"; readonly entry: RestrictionEntry };
 
 // ---- the cascade ----
 

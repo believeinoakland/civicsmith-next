@@ -3,10 +3,10 @@
 // and each refusal.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { focusOf, promote, readBundle, readFile } from "@civicsmith/kernel-record";
+import { focusOf, promote, readBundle, readFile, widenRestriction } from "@civicsmith/kernel-record";
 import { transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { declareNorm, normOf } from "../../contract.ts";
+import { declareNorm, normChangesSeen, normOf, normsChangedAfter } from "../../contract.ts";
 import {
   act,
   actor,
@@ -19,6 +19,7 @@ import {
   norm,
   on,
   PROJECT_A,
+  PROJECT_B,
   page,
   pkg,
   portEllery,
@@ -311,6 +312,59 @@ export const Cases = casesObject({
         assert.equal(readBundle(w.start.record, seeing([PROJECT_A]), id).ok, true);
         refusedWith(readBundle(w.start.record, seeing([PROJECT_A], [PROJECT_B]), id), "bundle_unknown");
       }
+    },
+
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+  // canon:m3nb22 — A count is a disclosure
+  "a policy goes along once all the limited material it was captured from is shared, and nobody of the first project is told":
+    async (s) => {
+      const w = await world(s);
+      const [text, period] = [captured(w, { restrictedTo: [PROJECT_A] }), captured(w, { restrictedTo: [PROJECT_A] })];
+      const { id } = await norm(
+        w,
+        {
+          ...{ kind: "policy", citation: "HSO 4/21", restrictedTo: [PROJECT_A] },
+          period: { start: on("2020-01-01", page(period, 0)), end: UNSTATED },
+          held: { state: "text", text: [whole(text), whole(captured(w))] },
+        },
+        text,
+      );
+      const inB = { ...w.ctx.bo, sight: { projects: [PROJECT_B], skeleton: [], administers: false } };
+      const by = { producedBy: { component: pkg("intake-stand-in"), version: "0.1.0" }, actor: actor("ada") };
+      const share = (document: Id<string>) =>
+        value(
+          transact(w.intake.store, by, (tx) =>
+            widenRestriction(w.intake.hold, tx, w.ctx.ada, {
+              bundle: document,
+              projects: [PROJECT_B],
+              reason: "They work on it too.",
+            }),
+          ),
+        );
+      const told = () =>
+        normsChangedAfter(w.norms, null, 100).changes.filter((one) => "norm" in one && one.norm === id);
+      share(text);
+      await w.fireOnce();
+      refusedWith(normOf(w.norms, inB, id), "norm_unknown", "the words of the other are shared with nobody");
+      share(period);
+      await w.fireOnce();
+      assert.equal(value(normOf(w.norms, inB, id)).citation, "HSO 4/21");
+      await w.fireOnce();
+      const changes = told();
+      assert.deepEqual(
+        changes.map((one) => one.did),
+        ["declared", "released"],
+        "once",
+      );
+      const seen = (ctx: typeof w.ctx.ann) =>
+        normChangesSeen(
+          w.norms,
+          ctx,
+          changes.map(({ position }) => position),
+        );
+      assert.deepEqual(seen(w.ctx.ann), ["seen", "withheld"]);
+      assert.deepEqual(seen(w.ctx.scheduler), ["seen", "seen"]);
     },
 
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent

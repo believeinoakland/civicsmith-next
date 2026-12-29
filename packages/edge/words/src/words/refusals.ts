@@ -490,6 +490,7 @@ export const REFUSALS = {
     "Capture the copy at its public address first, then link the two.",
   ],
   not_the_capturer: ["You did not capture this document.", "Ask the member who did."],
+  shared_already: ["Members of these projects can see it already.", "Pick another project, or leave it as it is."],
   not_the_receiver: [
     "You are not the member who holds this in confidence.",
     "Ask the member who brought it in, or who has it now.",

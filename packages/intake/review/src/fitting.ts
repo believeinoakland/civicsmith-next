@@ -39,9 +39,9 @@ import {
 } from "./tables.ts";
 import { must } from "./values.ts";
 
-/** Every link to a document about to be limited is withdrawn, from a page that the call doesn't see too, and those that
- *  may stand are written again from the pages that it does; the consumer writes the others, as the limited document falls
- *  due. */
+/** Every link to a document about to be limited, or shared with more projects just now, is withdrawn, from a page that
+ *  the call doesn't see too, and those that may stand are written again from the pages that it does; the consumer writes
+ *  the others, as the document falls due. One shared names what isn't, and is named by it, no more until that is too. */
 // canon:vw1p27 — A link the source made is kept apart from a citation a member makes
 export const fitLinks: typeof C.fitLinks = (handle, open, ctx, documents, within) => {
   const state = State.of(handle);
@@ -61,8 +61,10 @@ export const fitLinks: typeof C.fitLinks = (handle, open, ctx, documents, within
       for (const { from } of pages)
         if (mayName(limits(from), within)) setDocumentEdge(hold, tx, ctx, from, linksTo, of, true, null);
     }
-    for (const { kind, status, target } of must(readBundle(record, ctx, of), "a document being limited or opened")
-      .edges)
+    for (const { kind, status, target } of must(
+      readBundle(record, ctx, of),
+      "a document being limited, shared or opened",
+    ).edges)
       if (kind === linksTo && status !== "severed" && !mayName(within, limits(target)))
         setDocumentEdge(hold, tx, ctx, of, linksTo, target, false, null);
   }

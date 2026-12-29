@@ -63,9 +63,9 @@ import type {
 } from "@civicsmith/substrate-entities";
 import type { ChangesSeen, EventId, EventKind, Time } from "@civicsmith/substrate-time";
 import * as beside from "./src/beside.ts";
-import { normChangesSeen as normChangesSeenImpl } from "./src/changes-seen.ts";
+import * as told from "./src/changes-seen.ts";
 import * as core from "./src/declare.ts";
-import { BODY_KINDS as BODY_KINDSImpl } from "./src/declare-norm.ts";
+import * as declaring from "./src/declare-norm.ts";
 import * as expunged from "./src/expunged.ts";
 import * as feed from "./src/feed.ts";
 import * as find from "./src/find.ts";
@@ -109,8 +109,8 @@ export type FactId = Id<"NRF">;
 // canon:j3f7kz — A norm is team-wide, and public law is shared by every project
 export const NORMS_PACKAGE: PackageDeclaration<MeaningScope> = core.NORMS_PACKAGE;
 
-/** What norms' rows name, for an export: no file, text or history, stated for each table, since a passage names a
- *  document by its id alone. The composition root registers it with the package that exports the record. */
+/** What norms' rows name, for an export: no file, text or history, since a passage names a document by its id
+ *  alone. The composition root gives it to the package that exports the record. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 export const NORMS_READINGS: OwnerReadings = readings.NORMS_READINGS;
 
@@ -121,8 +121,7 @@ export const NORMS_READINGS: OwnerReadings = readings.NORMS_READINGS;
 // canon:2g8cqe — A norm is a record object of its own type, with history, audit and export
 export const NORM_BUNDLE: BundleType = core.NORM_BUNDLE;
 
-/** The core's handle: given by the composition root to the four layers, which register their kinds through it, and to
- *  whatever reads norms. */
+/** The core's handle, for the four layers, which register their kinds through it, and for whatever reads norms. */
 export type Norms = Branded<object, "Norms">;
 
 /** What the core is given at startup. `NORM_BUNDLE` is declared to the record's hold, and provenance's receipts give a
@@ -139,7 +138,7 @@ export type NormsStart = {
   readonly clock: Clock;
 };
 
-/** A registration with a kernel package was refused; the detail names which (`kernel`) and carries its code
+/** A registration with a kernel package was refused; the detail names it (`kernel`) with its code
  *  (`kernelCode`). */
 export type RegistrationRefused = "registration_refused";
 
@@ -167,8 +166,8 @@ export const startNorms: (
 > = start.startNorms;
 
 /** Takes the handle and the core's hold on the scheduler, and registers what keeps the marks of norms' texts up to date
- *  (`normsByDocument`), and what takes out of norms what was read from an expunged document, which nobody is shown by
- *  then: its passages, the dates they state and each part of a detail resting on one, with the whole of a list's member
+ *  (`normsByDocument`); what shares a restricted norm with each project that all its limited material was;
+ *  and what takes out of norms what was read from an expunged document, which nobody is shown by then: its passages, the dates they state and each part of a detail resting on one, with the whole of a list's member
  *  that it is a field of. A portion so emptied is unknown, never one that requires nothing. What was read in a file
  *  that gave way while its document stays is shown to nobody from that moment, and goes so too; what is read in the copy
  *  stays. Called once, at startup. */
@@ -485,7 +484,7 @@ export type KindUnregistered = "kind_unregistered";
 export type EntityUnknown = "entity_unknown";
 
 /** The kinds of entity that can issue, adopt or be bound by a norm: those that act. */
-export const BODY_KINDS: readonly EntityKind[] = BODY_KINDSImpl;
+export const BODY_KINDS: readonly EntityKind[] = declaring.BODY_KINDS;
 
 /** An event named is unknown, or the call's sight may not see it. */
 export type EventUnknown = "event_unknown";
@@ -1576,11 +1575,11 @@ export const namesOfNorms: Op<
  *  put back goes on past every one read before. None is shown, since they count what a call may not see. */
 export type NormsPosition = Branded<number, "NormsPosition">;
 
-/** What was done, and when. To a norm: declared; superseded, told of the older norm in the turn that declares its
- *  successor; released to the team; or expunged, once for each document that its period, copy or basis rested on. To a
+/** What was done. To a norm: declared; superseded, told of the older norm in the turn that declares its
+ *  successor; released, to the team or, with its material, to more projects; or expunged, once for each document that its period, copy or basis rested on. To a
  *  fact beside norms: recorded, or withdrawn, as a relation, an override or a known-through record is told too once the
  *  document it cites is expunged or its file gives way, with what it is and every norm it names, the one it is about
- *  first. `expunged` holds that document, else nothing. Of an override and a relation, withdrawn or not, `on` is the
+ *  first. `expunged` holds that document, else nothing. Of an override and a relation, `on` is the
  *  norm and portion it acts on, a relation's `to`; and of a relation, `set` and `kind` are as `Relation` gives them:
  *  whether it bears on when that norm is in force, or on whom it binds. `kept` is as in `TextIn`, of a purged norm too;
  *  `false` where no text is held. */
@@ -1611,13 +1610,12 @@ export type NormChanged = {
 );
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, at most 500, and returns in order
- *  what was done to norms and the facts beside them, and `next`, the position to read after: the one given where
- *  nothing followed. `bindingsChangedAfter` of `substrate/norm-binding` tells of an adoption, an imposition or a
+ *  what was done to norms and the facts beside them, and `next`, the position to read after. `bindingsChangedAfter` of `substrate/norm-binding` tells of an adoption, an imposition or a
  *  benchmark declaration.
  *
  *  Internal: it applies no sight, and tells of a restricted norm as of any other, by ids alone. So what may be shown or
- *  counted is asked of the reads, under a call's sight, or of `normChangesSeen`. That a stated end has come, or an
- *  event's date has moved, is not told here: `inForce` is asked on the day. What an expunging moves is told from a
+ *  counted is asked of the reads, under a call's sight, or of `normChangesSeen`. That a stated end came, or an event's
+ *  date moved, isn't told: `inForce` is asked on the day. What an expunging moves is told from a
  *  consumer's run, some time after the deletion before it moved the reads; that a document was limited, by the record and
  *  `intake/capture`. No norm is removed but by a purge of the whole store. */
 export const normsChangedAfter: (
@@ -1627,12 +1625,13 @@ export const normsChangedAfter: (
 ) => { readonly changes: readonly NormChanged[]; readonly next: NormsPosition | null } = feed.normsChangedAfter;
 
 /** Who may be told of changes, each by its position (`ChangesSeen`): of a norm's, whoever sees the norm, with its
- *  successor where it was superseded, and, of one expunged, with all documents of a bound, copy's statement or basis it
+ *  successor where it was superseded, of one released while still restricted a call that sees every project, and, of
+ *  one expunged, with all documents of a bound, copy's statement or basis it
  *  lost; of a fact's, whoever sees every norm, passage and event the fact names, and, of one that lies in a text kept
  *  inside the team, that text. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:fgqh1e — A norm that changed since a member last looked is marked beside it, though the determination still holds
-export const normChangesSeen: ChangesSeen<Norms, NormsPosition> = normChangesSeenImpl;
+export const normChangesSeen: ChangesSeen<Norms, NormsPosition> = told.normChangesSeen;
 
 // ---- for the package that says whom a norm binds ----
 
