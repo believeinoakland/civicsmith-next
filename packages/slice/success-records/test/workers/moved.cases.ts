@@ -49,29 +49,33 @@ export const Cases = casesObject({
     const w = world(state, env);
     const its = await breach(w);
     const { moved, slot, of } = caseOf(w, its.found);
-    assert.deepEqual([moved(), moved()], [true, false]);
+    assert.deepEqual([await moved(), await moved()], [true, false]);
     assert.equal(slot.movedAfter("PROJ-any" as Id<string>, of, "no position of its own"), null);
 
     const part = await harm(w, its);
     await putRight(w, its, part);
     const cure = await cured(w, its, await its.kept());
     // Another judgment on the finding is given to the case too; what is said of its harm is not, until it is carried.
-    assert.deepEqual([moved(), moved()], [true, false]);
+    assert.deepEqual([await moved(), await moved()], [true, false]);
     await putRight(w, its, part, false);
     await putRight(w, its, part);
-    assert.equal(moved(), false);
+    assert.equal(await moved(), false);
     const carried = await carry(w, its, { addressed: part });
     await w.done("ann", withdrawCarried, { carried });
-    assert.equal(moved(), true, "carried and taken back, it is as it was, and a check made between is void");
+    assert.equal(await moved(), true, "carried and taken back, it is as it was, and a check made between is void");
     await carry(w, its, { addressed: part });
     await carry(w, its, { cure });
-    assert.deepEqual([moved(), moved()], [true, false]);
+    assert.deepEqual([await moved(), await moved()], [true, false]);
     await putRight(w, its, part);
-    assert.deepEqual([moved(), moved()], [true, false], "the statement it was carried on is no more the latest");
+    assert.deepEqual(
+      [await moved(), await moved()],
+      [true, false],
+      "the statement it was carried on is no more the latest",
+    );
     await w.done("ann", endCure, { cure, why: says("The vote was void.") });
-    assert.deepEqual([moved(), moved()], [true, false]);
+    assert.deepEqual([await moved(), await moved()], [true, false]);
     await its.determined("compliant", its.act, its.findings, { inPlaceOf: its.id });
-    assert.deepEqual([moved(), moved()], [true, false]);
+    assert.deepEqual([await moved(), await moved()], [true, false]);
   },
 
   "a determination made between the two times a case asks is told as moved": async (state, env) => {
@@ -79,12 +83,12 @@ export const Cases = casesObject({
     const its = await breach(w);
     const { moved, offices, read } = caseOf(w, its.found);
     // As a case is made: where everything stands, whose acts are judged, and what was determined.
-    moved();
+    await moved();
     const named = (await offices())?.map(({ determination }) => determination);
     const by = await its.determined("compliant");
     const stated = (await read())?.determinations.map(({ determination }) => determination);
     assert.deepEqual([named, stated], [[its.id], [its.id, by]]);
-    assert.deepEqual([moved(), moved()], [true, false]);
+    assert.deepEqual([await moved(), await moved()], [true, false]);
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -96,7 +100,7 @@ export const Cases = casesObject({
       let last: string | null = null;
       const words: Parameters<typeof slot.movedAfter>[1]["words"][number][] = [];
       const gone = () => {
-        const now = slot.movedAfter(TIPS, { ...of, rules: of.rules, words }, last);
+        const now = slot.movedAfter(TIPS, { ...of, words }, last);
         last = now?.next ?? null;
         return now?.expunged;
       };
@@ -150,9 +154,9 @@ export const Cases = casesObject({
       const given = await read(who);
       return [given?.determinations.map(({ act }) => act.when?.value), given?.unseen];
     };
-    assert.deepEqual([moved(), moved()], [true, false]);
+    assert.deepEqual([await moved(), await moved()], [true, false]);
     await placedAt(w, its.act, "2024-06-04");
-    assert.deepEqual([moved(), moved()], [true, false]);
+    assert.deepEqual([await moved(), await moved()], [true, false]);
     // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
     // A member's word of another day than its papers give says no day in a case.
     assert.deepEqual(await days(), [[undefined], false]);
@@ -163,12 +167,12 @@ export const Cases = casesObject({
     const on = [{ from: "published", ...other.edition, finding: other.question }] as const;
     const by = await its.determined("compliant", later, on);
     const cure = await cured(w, its, by);
-    assert.equal(moved(), false);
+    assert.equal(await moved(), false);
     chosen.also.add(by);
     await carry(w, its, { cure });
-    assert.deepEqual([moved(), moved()], [true, false]);
+    assert.deepEqual([await moved(), await moved()], [true, false]);
     await placedAt(w, later, "2024-09-11");
-    assert.deepEqual([moved(), moved()], [true, false]);
+    assert.deepEqual([await moved(), await moved()], [true, false]);
     assert.deepEqual(await days(), [[undefined, undefined], false]);
 
     // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
@@ -195,27 +199,27 @@ export const Cases = casesObject({
     const act = await event(w, day("2024-06-03"));
     const { success } = await recorded(w, stating({ event: act }, [{ question: about.question }]));
     const carried = await carry(w, its, { success });
-    moved();
+    await moved();
     await reopened(w, about.question);
     await answers(w, about.question, "second");
-    assert.deepEqual([moved(), moved()], [true, false], "answered anew, it shows the same as before");
+    assert.deepEqual([await moved(), await moved()], [true, false], "answered anew, it shows the same as before");
     assert.deepEqual((await read())?.carried, [carried]);
 
     // canon:8ghvb1 — Undetermined is a first-class answer
     const acts = ownActsOf(w);
     const { own } = acts;
     acts.own = null;
-    assert.deepEqual([moved(), await read()], [null, null], "what can't be told is neither moved nor ended");
+    assert.deepEqual([await moved(), await read()], [null, null], "what can't be told is neither moved nor ended");
     acts.own = own;
-    assert.deepEqual([moved(), (await read())?.carried], [false, [carried]]);
+    assert.deepEqual([await moved(), (await read())?.carried], [false, [carried]]);
 
     // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
     acts.own?.add(letter.document as Id<string>);
-    assert.deepEqual([moved(), moved()], [true, false], "no feed tells of it, and it is seen as it stands");
+    assert.deepEqual([await moved(), await moved()], [true, false], "no feed tells of it, and it is seen as it stands");
     assert.deepEqual([(await read())?.carried, (await read())?.ended], [[], [carried]]);
     // A question that nothing carried rests on is none of the case's.
     const other = await answered(w, "Is the ferry on time?", letter.document);
     await reopened(w, other.question);
-    assert.equal(moved(), false);
+    assert.equal(await moved(), false);
   },
 });

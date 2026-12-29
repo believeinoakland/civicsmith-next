@@ -74,7 +74,7 @@ export const Cases = casesObject({
     const [first, second] = rulesOf(w, both);
     assert.ok(first && second);
     given.chosen.rules = [first];
-    const settled = given.settle();
+    const settled = await given.settle();
     const read = await given.read();
     assert.deepEqual(readsOf(read), [["not_followed"]]);
     assert.deepEqual([read?.leftOut, read?.against, read?.notGiven, read?.otherwise], [null, [], [], []]);
@@ -90,7 +90,7 @@ export const Cases = casesObject({
     assert.deepEqual([rests([first]), rests(null)], [false, true], "no copy falls for a paper of it");
     given.chosen.rules = [first, second];
     assert.deepEqual(readsOf(await given.read()), [["not_followed", "not_followed"]]);
-    assert.deepEqual(namedIn(given.settle().answer), [other.document]);
+    assert.deepEqual(namedIn((await given.settle()).answer), [other.document]);
 
     // With none chosen no rule is stated, and an outcome carried brings none in.
     const part = await harm(w, its);
@@ -99,7 +99,7 @@ export const Cases = casesObject({
     given.chosen.rules = [];
     const none = await given.read();
     assert.deepEqual([none?.determinations, none?.outcomes, none?.unbroken], [[], [], [carried]]);
-    assert.deepEqual([none?.leftOut, given.settle().could, await given.offices()], [null, [], []]);
+    assert.deepEqual([none?.leftOut, (await given.settle()).could, await given.offices()], [null, [], []]);
 
     // One whose place another took, one of no finding here, and one that sets the act beside no such rule.
     const [old] = rulesOf(w, its.id);
@@ -153,7 +153,7 @@ export const Cases = casesObject({
       const minutes = board.papers.find((one) => !its.shown.documents.includes(one)) as string;
       given.chosen.rules = rulesOf(w, its.id);
       const told = async (who?: "bo") => {
-        const { answer, asked } = given.settle();
+        const { answer, asked } = await given.settle();
         const read = await given.read(who);
         assert.deepEqual([given.faults(read as never), answer?.holdBack], [[], []]);
         assert.equal(
@@ -363,11 +363,11 @@ export const Cases = casesObject({
     const its = await breach(w);
     const given = caseOf(w, its.found);
     given.chosen.rules = rulesOf(w, its.id);
-    given.moved();
+    await given.moved();
     await its.determined("noncompliant", await event(w, day("2024-07-01")));
-    assert.equal(given.moved(), false);
+    assert.equal(await given.moved(), false);
     const board = await byBoard(w, its, "compliant");
-    assert.equal(given.moved(), true, "it may have to be named now");
+    assert.equal(await given.moved(), true, "it may have to be named now");
 
     const named = async (who: "ann" | "bo") => (await given.offices(who))?.map(({ determination }) => determination);
     assert.deepEqual([await named("ann"), await named("bo")], [[its.id], [its.id]]);
