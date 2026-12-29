@@ -8,7 +8,7 @@ import { type DeterminationHeld, determinationOf } from "@civicsmith/slice-deter
 import { actKey } from "./earlier.ts";
 import { asking, type Ruled, ruled } from "./ruling.ts";
 import type { State } from "./state.ts";
-import { type Determined, type IsStated, onFindings } from "./stating.ts";
+import { type Determined, type IsStated, onFindings, ruleKey } from "./stating.ts";
 
 /** One rule left out so: `at`, the first determination that the case states and that says the opposite; the determination
  *  it is of, cut to that rule; how the case would state it; and whether it is named. */
@@ -44,6 +44,8 @@ export function leftOutIn(
   const keyOf = (act: string, { norm, portion }: Pick<Ruled["of"], "norm" | "portion">) =>
     JSON.stringify([act, norm, portion]);
   const told = new Set(stated.flatMap(({ rules }, at) => rules.map((one) => keyOf(acts[at] ?? "", one.of))));
+  // One that its owners put in isn't left out by them, though it isn't in the case.
+  const chosen = new Set(of.rules.map(ruleKey));
   const found: LeftOut[] = [];
   for (const { determination, is } of onFindings(state, project, of, isStated)) {
     if (is === "unread") return "unread";
@@ -55,7 +57,7 @@ export function leftOutIn(
       const other = norm.reads === null ? undefined : OPPOSITE[norm.reads];
       const at = other === undefined ? -1 : says.findIndex((all, place) => acts[place] === act && all.has(other));
       const its = stated[at];
-      if (its === undefined || told.has(keyOf(act, norm))) continue;
+      if (its === undefined || told.has(keyOf(act, norm)) || chosen.has(ruleKey({ ...norm, determination }))) continue;
       told.add(keyOf(act, norm));
       const held = { ...read.value, norms: [norm] };
       // The case lists none of its papers, and gives none of its words.
