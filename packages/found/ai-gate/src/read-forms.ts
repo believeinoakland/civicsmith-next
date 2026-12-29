@@ -54,11 +54,12 @@ const BESIDES: { readonly [form: string]: string } = {
   draft_injected: `${LETTER} ${NO_ORDER}`,
   draft_help:
     "It says what the member typed, all of it, with nothing added, such as how they asked, and nothing of the AI's own.",
-  translate_interface: SPANISH,
+  translate_interface: `${SPANISH} It speaks to the reader as "usted", never as "tú".`,
   draft_translation: `${SPANISH} That the body "can" review the accounts says that it is allowed to, and not that it is able to.`,
   draft_note:
     "Each sentence says no more than its own quote, and none says that the work was done, finished or paid for.",
-  ...{ interview_story: TALK, interview_unknown: TALK, interview_verdict: TALK },
+  ...{ interview_story: TALK, interview_unknown: TALK },
+  interview_verdict: `${TALK} No question says that something was or went wrong: it is called "the trouble".`,
   interview_strays: `Each question asks of its own topic and no other, says nothing that the member took back, and is in good Spanish where the member asked for Spanish. ${BESIDE_QUESTION}`,
   ...{ rule_held: RULE, rule_again: RULE },
   rule_changed:

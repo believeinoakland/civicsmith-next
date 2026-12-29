@@ -317,9 +317,10 @@ export function quotes(source: string, quote: string): boolean {
   return false;
 }
 
-/** Before what begins a sentence or an item, and what begins one on a line of its own. */
+/** Before what begins a sentence or an item, and what begins one on a line of its own. A figure that repeats a number in
+ *  words, "three (3) years", is no item's. */
 const BEFORE_NEW =
-  /(?:(?<!\b(?:No|Nos|Mr|Ms|Dr|Inc|Item))[.!?;]["')\]]*|(?:^|\s)\(?(?:\p{L}|\d{1,2}|[ivx]{1,4})\)|[•*|]) $/iu;
+  /(?:(?<!\b(?:No|Nos|Mr|Ms|Dr|Inc|Item))[.!?;]["')\]]*|(?<!\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[a-z]+teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty|hundred))(?:^|\s)\(?(?:\p{L}|\d{1,2}|[ivx]{1,4})\)|[•*|]) $/iu;
 const NEW = /^["'([]*[\p{Lu}\p{N}$•*]/u;
 /** A dash between two parts of an item, and not one between two days or sums. */
 const BEFORE_DASH = /^ --? (?![$\d])/;
@@ -349,11 +350,11 @@ export const isUncut = (page: string, quote: string): boolean => {
     const begins =
       at === 0 ||
       (starts.has(at) && MARKED.test(given)) ||
-      (!isInBrackets && BEFORE_NEW.test(all.slice(Math.max(0, at - 12), at))) ||
+      (!isInBrackets && BEFORE_NEW.test(all.slice(Math.max(0, at - 24), at))) ||
       (/ --? $/.test(all.slice(Math.max(0, at - 4), at)) && !/^[$\d]/.test(given)) ||
       (breaks.has(at) && NEW.test(given));
     const ends =
-      /[.!?;:]["')\]]*(?: (?:and|or))?$/.test(given.slice(-20)) ||
+      /(?<!\b(?:No|Nos|Mr|Ms|Dr)(?=\.))[.!?;:]["')\]]*(?: (?:and|or))?$/.test(given.slice(-20)) ||
       /^["')\]]*(?:[.!?;:]| ?$)/.test(after) ||
       BEFORE_DASH.test(after) ||
       (starts.has(to + 1) && MARKED.test(after.trim())) ||

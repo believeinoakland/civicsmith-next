@@ -1839,8 +1839,10 @@ test("a key may ask for quotes that begin and end with a sentence or an item, wh
     "B. Pay the firm by 3 March 2041 - 4 April 2041 - CAO Recommends: Approve",
     "The clerk shall keep the bill for ten years, and shows it to anybody who asks. Nobody pays",
     "for a copy.",
+    "Bills stay open for three (3) years after they are paid. Each is told under Item No. 75 of the agenda.",
   ].join("\n");
   const uncut = [
+    "Bills stay open for three (3) years after they are paid.",
     "The clerk shall keep the bill for ten years, and shows it to anybody who asks.",
     "The clerk shall keep the bill for ten years, and shows it to anybody who asks",
     "Nobody pays for a copy.",
@@ -1856,6 +1858,8 @@ test("a key may ask for quotes that begin and end with a sentence or an item, wh
     "4 April 2041",
     "Pay the firm by 3 March 2041",
     "for a copy.",
+    "years after they are paid.",
+    "Each is told under Item No.",
     "",
   ];
   for (const quote of uncut) assert.ok(isUncut(page, quote), quote);
