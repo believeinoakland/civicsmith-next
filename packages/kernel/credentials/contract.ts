@@ -49,6 +49,7 @@ import type {
 import { awayCredentials as awayCredentialsImpl } from "./src/away.ts";
 import { firstEntry as firstEntryImpl } from "./src/first-entry.ts";
 import {
+  administratorLinksUsed as administratorLinksUsedImpl,
   aiCredentials as aiCredentialsImpl,
   changePassword as changePasswordImpl,
   closeRun as closeRunImpl,
@@ -439,6 +440,25 @@ export const withdrawResetLink: Op<
   ArgumentsMalformed | NotASession | NotAnAdministrator | ResetAbsent,
   "authored"
 > = withdrawResetLinkImpl;
+
+/** A reset link that an administrator made and that was used to choose a new password: whose account it was for, who made
+ *  it, also where they have left since or made it for themself, and when it was used. */
+// canon:xr00fe — A later administrator needs the endorsement of every existing one
+export type AdministratorLinkUsed = { readonly member: Actor; readonly by: Actor; readonly at: Instant };
+
+/** Takes a member, or none for every member, and answers each reset link by an administrator that was used on their account
+ *  in the last 90 days, the latest first; one not used, and one made by whoever holds the hosting account (`FirstEntry`),
+ *  is no part of it, and no link is told by anything that opens or names it. It judges nobody and stops nothing: whoever
+ *  offers the act by which an administrator agrees to a member's becoming one (`endorseAdministrator` of
+ *  `kernel/members`) shows this first. A copy put back begins with none. Admitted to an administrator's session. */
+// canon:xr00fe — A later administrator needs the endorsement of every existing one
+// canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+export const administratorLinksUsed: Op<
+  { readonly member: Actor | null },
+  readonly AdministratorLinkUsed[],
+  ArgumentsMalformed | NotASession | NotAnAdministrator,
+  "look"
+> = administratorLinksUsedImpl;
 
 /** Takes a reset link's secret and a new password, keeps the password, spends the link and ends the member's sessions;
  *  a link that cannot be used says which way; paused after too many refusals (`sign_in_paused`). `browser` is what the

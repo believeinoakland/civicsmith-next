@@ -5785,6 +5785,12 @@ export const SCREEN_WORDS = {
   "screen.members.left-says": {
     en: "They have left. What they did stands under their handle, and they can come back as the same person.",
   },
+  "screen.members.link-used": {
+    en: "A new password was chosen for this account by a reset link that {member} made:",
+  },
+  "screen.members.link-used-ask": {
+    en: "You may want to ask them in person whether they used it themselves.",
+  },
   "screen.members.look-at-leaving": { en: "See what stops if they leave" },
   "screen.members.look-at-leaving-means": {
     en: "Shows what runs under their name, and what they alone can open, before you decide.",

@@ -10,7 +10,7 @@ import type {
   RosterEntry,
   WorkingCapability,
 } from "@civicsmith/kernel-authority";
-import type { KeyEntry } from "@civicsmith/kernel-credentials";
+import type { AdministratorLinkUsed, KeyEntry } from "@civicsmith/kernel-credentials";
 import type { IdentitySettings } from "@civicsmith/slice-public-read";
 import {
   act,
@@ -53,6 +53,8 @@ export type AdministratorReads = {
   readonly identity: IdentitySettings;
   /** The open votes on who administers. */
   readonly ballots: readonly AdministratorBallot[];
+  /** The links by an administrator that were used lately, on anybody's account. */
+  readonly linksUsed: readonly AdministratorLinkUsed[];
   /** What pauses if the member asked about leaves. */
   readonly pauses: { readonly given: Answer<"memberPauses">; readonly each: Standings };
 };
@@ -277,16 +279,38 @@ function voting(view: Administering, { member: who, administrator }: RosterEntry
               reason: "asked",
               args: ({ reason }) => ({ member: who, reason }),
             })
-          : act(OPS.endorseAdministrator, { args: () => ({ candidate: { member: who } }) }),
+          : // Whoever is asked is told first (`linksUsed`).
+            read(view, "linksUsed").is !== "read"
+            ? null
+            : act(OPS.endorseAdministrator, { args: () => ({ candidate: { member: who } }) }),
     );
   });
 }
+
+/** Each link by an administrator that was used lately on the account of a member who may be made one, with who made it and
+ *  when it was used. It stops nothing: the act of agreeing waits only until this is read (`voting`). */
+// canon:xr00fe — A later administrator needs the endorsement of every existing one
+const linksUsed = (view: Administering, who: string): View =>
+  state(read(view, "linksUsed"), (all) => {
+    const theirs = all.filter(({ member }) => member === who);
+    return theirs.length === 0
+      ? null
+      : together(
+          list(
+            theirs.map(({ by, at }) =>
+              together(said({ key: "screen.members.link-used", values: { member: by } }), space, moment(at)),
+            ),
+          ),
+          paragraph(said("screen.members.link-used-ask")),
+        );
+  });
 
 function administering(view: Administering, one: RosterEntry, administrators: number): View {
   if (!one.administrator)
     return subsection(
       "screen.members.administering",
       layout("note", said(administrators > 1 ? "screen.members.endorse-all" : "screen.members.endorse-alone")),
+      linksUsed(view, one.member),
       voting(view, one),
     );
   // canon:2yqzb2 — Only the last administrator may not step down
