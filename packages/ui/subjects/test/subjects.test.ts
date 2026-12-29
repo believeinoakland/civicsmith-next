@@ -1676,6 +1676,15 @@ test("a duty still to fall due has its day, and what beside it could not be read
   );
   assert.ok(over.text.includes("2026-10-09") && over.keys.includes("screen.subject.source-ended"));
   assert.ok(orders(UNREAD).keys.includes("screen.proceeding.ahead-unread"));
+  // Nothing falls due under a power, so no day is looked for: its own page is the way on.
+  const may = matter(
+    registered,
+    {},
+    {
+      orders: yes({ given: { obligations: [{ ...duty, modality: "power" }] }, more: {} }),
+    },
+  );
+  assert.ok(may.keys.includes("screen.due-date.to-power") && !may.keys.includes("screen.proceeding.ahead-waiting"));
 });
 
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"

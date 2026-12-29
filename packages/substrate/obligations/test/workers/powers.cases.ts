@@ -149,8 +149,8 @@ export const Cases = casesObject({
       assert.deepEqual(await asked(duty), [1, 1, 1, 1, 1], "the same of a duty is overdue");
       await wrote(w, reviseObligation, { obligation: duty, changes: { modality: "power" }, reason: "It only may." });
       await fireOnce(w);
-      const [now, , overdue, , live] = await asked(duty);
-      assert.deepEqual([now, overdue, live], [0, 0, 0]);
+      const [now, , overdue, noticed, live] = await asked(duty);
+      assert.deepEqual([now, overdue, noticed, live], [0, 0, 0, 0]);
     },
 
   // canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used

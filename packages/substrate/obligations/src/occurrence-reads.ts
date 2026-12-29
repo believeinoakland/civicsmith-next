@@ -8,7 +8,7 @@ import { parseArising, parseOccurrences } from "./declare.ts";
 import { judgeMatter } from "./fields.ts";
 import { fieldsOf, matterKey, seenHeld } from "./held.ts";
 import { triggersBy } from "./how-far.ts";
-import { dayOf, deriveAll, type EventsRead, instantOf, triggersOf, windowStart } from "./occurrences.ts";
+import { dayOf, deriveAll, type EventsRead, instantOf, isOwed, triggersOf, windowStart } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
 import { occurrencesRemoved } from "./removed.ts";
 import { idText, isObject, text } from "./shapes.ts";
@@ -133,7 +133,9 @@ export async function allMet(
   if (ctx.sight.projects !== "all") return refuse("sight_not_whole");
   const read = await readArising(state, ctx, matters, asOf, "concerning");
   if (!read.ok) return read;
-  const { obligations, whole } = read.value;
+  const { whole } = read.value;
+  // Nothing is owed under a power, so one says nothing of whether the duties beside it are met.
+  const obligations = read.value.obligations.filter(isOwed);
   const met = (one: Arising) => {
     const owed = one.occurrences.filter((o) => !("nothingOwed" in o.due) && o.sourceEnded === undefined);
     return owed.length > 0 && owed.every((o) => o.state === "met" || o.state === "met_late");
