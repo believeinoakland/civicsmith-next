@@ -98,7 +98,7 @@ export const analysis = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>(
     estimate: "Estimate",
     target: "Against a target",
     outcome_share: "Share of each outcome",
-    consistency: "How alike the decisions are",
+    consistency: "How often like cases ended alike",
     before_after: "Before and after",
     reasons_missing: "Decisions with no reason given",
     reasons_repeated: "Decisions that repeat one reason",

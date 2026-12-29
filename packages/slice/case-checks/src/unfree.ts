@@ -676,6 +676,7 @@ const GOES: { readonly [As in Stated["travels"]["as"]]: Reached["goes"] } = {
   waiting: "copy",
   cannot: null,
   register_extract: null,
+  private_list: null,
   held: null,
 };
 const goesOf = ({ travels }: Stated): Reached["goes"] =>

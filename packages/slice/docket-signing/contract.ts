@@ -588,7 +588,7 @@ export type FilingBarred = "filing_barred";
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:yz1ber — There are no confidential docket entries
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export type DocumentBarred = "document_barred";
 
 /** A receipt is for a filing that names a private person, whose `HomeDetails` are not to be shown, or in whose document a
@@ -647,7 +647,7 @@ export type PrepareRefused =
  *  - `printed`: what it prints of anyone's home, for a document of the team's own; `null` for a response and a
  *    statement, of which the filing says it (`HomeDetails`). */
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:yq4kcs — Only the submitter redacts its own material
 export type CarriedCopyTold = {
@@ -708,7 +708,7 @@ export type ContactTold = {
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
 // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:eft97f — A response whose sender nobody recorded may be published, and the owner is told first that a withdrawal couldn't be seen
 export type EntryTold = {

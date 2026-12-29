@@ -24,6 +24,7 @@ import {
   DATASETS_PACKAGE,
   DATASETS_READINGS,
   type Datasets,
+  type KeptReader,
   registerHypothesisTest as registerDatasetsHypothesisTest,
   startDatasets,
 } from "@civicsmith/substrate-datasets";
@@ -74,6 +75,8 @@ export type AnalysisFamilyGiven = {
   readonly fence: ProjectFence;
   readonly captures: CaptureReader;
   readonly sheets: SheetEngine | null;
+  /** What of a text is kept inside the team; nothing, where a world doesn't say. */
+  readonly keptFrom?: KeptReader;
   readonly clock: Clock;
 };
 
@@ -95,6 +98,7 @@ function made<T>(started: { readonly ok: true; readonly value: T } | { readonly 
 export function startAnalysisFamily(given: AnalysisFamilyGiven): AnalysisFamily {
   const { time, money, obligations, norms, bindings, policies, jurisdiction } = given;
   const { position, fence, captures, sheets, clock, entities, organisations } = given;
+  const keptFrom = given.keptFrom ?? (() => () => null);
   const { store, ops } = given.holds(OFFICE_ACTS.of);
   const officeActs = made(
     startOfficeActs({
@@ -125,8 +129,7 @@ export function startAnalysisFamily(given: AnalysisFamilyGiven): AnalysisFamily 
       position,
       fence,
       captures,
-      // No text of these worlds is kept inside the team.
-      keptFrom: () => () => null,
+      keptFrom,
       randomness: { fill: (bytes) => void bytes.set(bytes.map(() => Math.floor(Math.random() * 256))) },
       clock,
     }),
@@ -148,7 +151,7 @@ export function startAnalysisFamily(given: AnalysisFamilyGiven): AnalysisFamily 
       position,
       fence,
       captures,
-      keptFrom: () => () => null,
+      keptFrom,
       sheets,
       clock,
     }),

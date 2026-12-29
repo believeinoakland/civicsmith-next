@@ -55,7 +55,7 @@ import {
   unsupportedOutcomes,
   wordedIn,
 } from "./determined.ts";
-import { hasNoWords, isOwnAddress } from "./extracted-text.ts";
+import { hasNoWords, isOwnAddress, wholeAddress } from "./extracted-text.ts";
 import { isOfCells, unsoundExtracts } from "./extracts.ts";
 import { hourTold } from "./hour.ts";
 import { documentsLaid, hasOutcome, namedBy, ownFindings, restedOn } from "./of-rules.ts";
@@ -537,7 +537,8 @@ function sourcesOf({ people, lists }: Reading, leg: CaseLeg): ReadonlySet<string
     ...materials.flatMap(({ sha256, document, origin }) => [
       `capture ${sha256}`,
       `document ${document}`,
-      ...(origin === null ? [] : [`address ${origin}`]),
+      // One that isn't given is named by its site alone, which many documents share.
+      ...(origin === null || /\s/.test(origin) ? [] : [`address ${origin}`]),
     ]),
     ...[...speakersOf(people, materials)].map((name) => `word of ${name}`),
   ]);
@@ -778,14 +779,17 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
     return [...ofLegs, ...ofRules];
   },
 
-  passage_misstated: ({ legs, reliedOn }) => {
+  passage_misstated: ({ lists, legs, reliedOn }) => {
     const relied = new Set(reliedOn.map(({ leg }) => leg));
     return legs
       .filter(({ leg }) => {
         if (!("passages" in leg)) return false;
         const { passages, target, version } = leg;
         if (!passages.some(({ quoted, extent }) => !blank(quoted) || hasNoWords(extent)))
-          return relied.has(leg) || passages.length > 0;
+          return (
+            passages.length > 0 ||
+            (relied.has(leg) && !materialsOf(lists, leg).some(({ travels }) => travels.as === "private_list"))
+          );
         return (
           !passages.some(({ address }) => address === target.address) ||
           passages.some(
@@ -934,7 +938,9 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
       // knows; and a photo's always would.
       if (travels.as === "fingerprint" || travels.as === "passages_only")
         return is === "photo" && !sealed ? [{ material }] : [];
-      const isAnother = travels.as.endsWith("_copy") && !(travels.as === "cleaned_copy" && travels.nothingToClean);
+      const isAnother =
+        travels.as === "private_list" ||
+        (travels.as.endsWith("_copy") && !(travels.as === "cleaned_copy" && travels.nothingToClean));
       return sealed === isAnother ? [] : [{ material }];
     }),
 
@@ -948,6 +954,46 @@ const JUDGES: Readonly<Record<DocumentCheck, (reading: Reading) => readonly Plac
         ? [{ material }]
         : [];
     }),
+
+  private_list_told: (reading) => {
+    const { doc, lists, legs } = reading;
+    const kept = new Set(
+      doc.materials.filter(({ travels }) => travels.as === "private_list").map(({ sha256: one }) => one),
+    );
+    if (kept.size === 0) return [];
+    const isKept = ({ sha256: one }: Material): boolean => kept.has(one);
+    const named = (value: unknown): readonly Place[] => {
+      const said = JSON.stringify(value);
+      return [...kept].filter((one) => said.includes(JSON.stringify(one))).map((material) => ({ material }));
+    };
+    // The address of a place is made of its words, so that whoever tries some would find them.
+    const isNamedWhole = ({ passages, target, version }: Extract<CaseLeg, { readonly version: unknown }>): boolean =>
+      passages.length === 0 && version !== "undetermined" && target.address === wholeAddress(version.capture);
+    const isAlone = ({ legs: its }: CaseDocument["chain"][number]): boolean => {
+      const supports = its.filter(({ role }) => role === "supports");
+      const rests = (leg: CaseLeg): boolean => "version" in leg && materialsOf(lists, leg).some(isKept);
+      return supports.some(rests) && supports.every((leg) => "standard" in leg || rests(leg));
+    };
+    return [
+      ...doc.materials
+        .filter((one) => isKept(one) && (one.is === "observation" || one.is === "photo"))
+        .map(({ sha256: material }) => ({ material })),
+      ...legs.flatMap((one) =>
+        "version" in one.leg && isNamedWhole(one.leg)
+          ? []
+          : materialsOf(lists, one.leg)
+              .filter(isKept)
+              .map(({ sha256: material }) => at(one, material)),
+      ),
+      ...doc.chain.filter(isAlone).map(({ key }) => ({ finding: key })),
+      ...doc.calculations.flatMap((one) =>
+        named(one).map(({ material }) => ({ material, calculation: one.calculation }) as Place),
+      ),
+      ...named(doc.timeline.theyDid),
+      ...named(doc.contradictions.flatMap(({ sides }) => sides.filter((side) => "says" in side))),
+      ...reading.documentsOf(() => true).filter(({ material }) => kept.has(material as Material["sha256"])),
+    ];
+  },
 
   extract_differs: ({ doc, lists, legs }) => [
     ...unsoundExtracts(doc).map(({ sha256: material }) => ({ material })),

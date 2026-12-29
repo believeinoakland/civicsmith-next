@@ -28,7 +28,7 @@ export function evidenceFiles({ materials, calculations }: CaseDocument): readon
       if (travels.container !== null)
         carry({ is: "container", material, sha256: travels.container }, travels.container);
     } else if ("copy" in travels) carry({ is: "copy", material }, travels.copy);
-    // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+    // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
     if (travels.as === "covered_copy" && text !== null) carry({ is: "extracted_text", material }, text);
     const tokens = new Set(attestations.flatMap((one) => (one.by === "timestamp" ? [one.token] : [])));
     for (const token of tokens) carry({ is: "attestation", material, sha256: token }, token);
@@ -76,7 +76,10 @@ export type Named = { readonly name: string; readonly as: Naming["as"]; readonly
 export function namesOf(document: CaseDocument): readonly Named[] {
   const only = new Set(
     document.materials
-      .filter(({ travels: { as } }) => as === "fingerprint" || as === "passages_only" || as === "register_extract")
+      .filter(
+        ({ travels: { as } }) =>
+          as === "fingerprint" || as === "private_list" || as === "passages_only" || as === "register_extract",
+      )
       .flatMap((one): readonly string[] => [one.document, one.sha256]),
   );
   return [

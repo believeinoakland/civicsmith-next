@@ -718,6 +718,7 @@ import {
   startJudgments,
 } from "@civicsmith/substrate-judgments";
 import { LAW_PACKAGE, startLaw } from "@civicsmith/substrate-law";
+import { LIKE_CASES_PACKAGE, startLikeCases } from "@civicsmith/substrate-like-cases";
 import {
   factsOutside,
   factsResting,
@@ -1735,6 +1736,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       captures: captureReader(safety),
       keptFrom: (ctx) => keptFrom(text, ctx),
       sheets: sheetEngine(fleet, bound.name, (engine, version) => liveCalibration(acquiring, engine, version)),
+    }),
+  );
+  kept(
+    startLikeCases({
+      ops: holds(LIKE_CASES_PACKAGE).ops,
+      ...{ datasets, analysis, entities, time, dimensions, jurisdiction: common.jurisdiction },
     }),
   );
   const analysisProposals = kept(

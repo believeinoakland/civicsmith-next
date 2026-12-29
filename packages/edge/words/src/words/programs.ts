@@ -329,6 +329,8 @@ export const CHECKER = {
   "check.original_fingerprint_told":
     "The case gives an original's own fingerprint where it carries a copy, or leaves it out where it carries the original.",
   "check.cover_unexplained": "It isn't said what a copy covers.",
+  "check.private_list_told":
+    "More is told of a list of private persons that wasn't public than that it supports a finding, or a finding rests on it alone.",
   "check.extract_differs": "Rows from a register, or the file they come from, are not stated as they must be.",
   "check.standard_text_carried": "The case carries the text of a standard that must be paid for.",
   "check.standard_passage_unrelied": "The case quotes a standard where nothing rests on it.",
