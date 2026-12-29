@@ -164,6 +164,7 @@ CREATE TABLE IF NOT EXISTS ai_test (
   confirmed_by TEXT,
   confirmed_at TEXT,
   notes        TEXT NOT NULL DEFAULT '',
+  to_read      INTEGER NOT NULL DEFAULT 0,    -- 1 where the AI writes sentences that code can't judge, so that every answer is read
   PRIMARY KEY (name, version),
   CHECK (confirmed_by IS NULL OR confirmed_by <> written_by),
   CHECK (state <> 'confirmed' OR (confirmed_by IS NOT NULL AND digest <> ''))

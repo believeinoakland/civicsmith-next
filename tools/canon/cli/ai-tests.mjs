@@ -15,7 +15,8 @@ const USAGE = `canon ai-tests <command> [args] [--by <session>] [--json]
   task <kind> [<file: what to do>] [--test <test>] [--model <model>] [--protocol <protocol>] [--priority <1-9>]
                            queue a task; a drafted test queues its confirming, and a fault its reading, by themselves
   test [<name>]            the tests, or one's versions
-  test <name> <file: words and scoring> --job <number> [--note <file>]     a new version, as a draft
+  test <name> <file: words and scoring> --job <number> [--note <file>] [--to-read]     a new version, as a draft;
+                           --to-read: its answers hold sentences that code can't judge, so passed ones are read too
   test <name>@<version> --retire --note <file>
   confirm <name>@<version> <file: what was tried to prove it wrong>        never by who wrote it
   protocol [<name> <file: words and settings>]
@@ -28,6 +29,7 @@ const USAGE = `canon ai-tests <command> [args] [--by <session>] [--json]
   settle --before <provider> <dollars> --for <words>   what was spent without a hold
   answer <file.json> <file: the whole answer>    the first holds test ("name@version"), model, protocol, item, run,
                            failed (the checks), cost (dollars, or null) and ms. Sent twice, it is stored once
+  answers <test>[@<version>] <model> [--protocol <protocol>]   one model's answers, to go on from or to score again
   read <task>              a reading task's answers
   read <answer> [--out <file>]                   the answer, whole
   read <answer> <misled|missed|form|none|key> <file: why> [--second]       --second: refused to who asked
@@ -38,8 +40,8 @@ const USAGE = `canon ai-tests <command> [args] [--by <session>] [--json]
   limit <provider> <dollars> [--at-once <n>]     with Bob's key alone
 Exits 1 for a refusal, 2 for a command it doesn't know, and ${UNREACHED} where the store can't be reached.`;
 
-const VALUES = { next: ["can"], done: ["note"], task: ["test", "model", "protocol", "priority"], test: ["job", "note"], material: ["for", "out"], hold: ["for"], settle: ["for"], read: ["out"], limit: ["at-once"] };
-const FLAGS = { done: ["set-aside"], test: ["retire"], missing: ["all", "queue"], settle: ["before"], read: ["second"], import: ["as-counted"] };
+const VALUES = { next: ["can"], done: ["note"], task: ["test", "model", "protocol", "priority"], answers: ["protocol"], test: ["job", "note"], material: ["for", "out"], hold: ["for"], settle: ["for"], read: ["out"], limit: ["at-once"] };
+const FLAGS = { done: ["set-aside"], test: ["retire", "to-read"], missing: ["all", "queue"], settle: ["before"], read: ["second"], import: ["as-counted"] };
 
 function parse(given) {
   const at = given.indexOf("ai-tests"), rest = [...given.slice(0, at), ...given.slice(at + 1)];
@@ -163,8 +165,8 @@ const printTask = (t) => [
   ...(t.answers ? printAnswers(t.answers) : []),
 ].join("\n");
 function printStatus({ answers, imported, queue, money }) {
-  const rows = [...answers, ...imported].map((r) => [r.job, `${r.test}@${r.version ?? "-"}`, r.model, r.protocol, r.items, r.flawless, r.misled, r.missed, r.form, r.cleared ?? "-", r.key ?? "-", r.unread ?? "-", r.from === "answers" ? "" : r.counts ? "imported, counts" : "imported"]);
-  return [rows.length ? table([["job", "test", "model", "protocol", "items", "flawless", "misled", "missed", "form", "cleared", "key", "unread", ""], ...rows]) : "no answers yet", printQueue(queue), printMoney(money)].join("\n\n");
+  const rows = [...answers, ...imported].map((r) => [r.job, `${r.test}@${r.version ?? "-"}`, r.model, r.protocol, r.items, r.flawless, r.misled, r.missed, r.form, r.cleared ?? "-", r.key ?? "-", r.unread ?? "-", r.by_code ?? "-", r.from === "answers" ? "" : r.counts ? "imported, counts" : "imported"]);
+  return [rows.length ? table([["job", "test", "model", "protocol", "items", "flawless", "misled", "missed", "form", "cleared", "key", "unread", "by code", ""], ...rows]) : "no answers yet", printQueue(queue), printMoney(money)].join("\n\n");
 }
 
 // ---------- the commands ----------
@@ -189,12 +191,12 @@ export async function run(given) {
     case "done": return print(await api.post("done", { id: need(rest[0], "a task"), note: words(args.note), set_aside: args["set-aside"] === true }), printTask);
     case "task": return print(await api.post("task", { kind: need(rest[0], "a kind"), subject: words(rest[1]), test: args.test, model: args.model, protocol: args.protocol, ...(args.priority ? { priority: Number(args.priority) } : {}) }), printTask);
     case "test": {
-      const show = (list) => (list.length ? table(list.map((t) => [t.job, `${t.name}@${t.version}`, t.state, `by ${t.written_by}`, t.confirmed_by ? `confirmed by ${t.confirmed_by}` : "", t.digest ? "" : "no words"])) : "no test");
+      const show = (list) => (list.length ? table(list.map((t) => [t.job, `${t.name}@${t.version}`, t.state, `by ${t.written_by}`, t.confirmed_by ? `confirmed by ${t.confirmed_by}` : "", t.to_read ? "to be read" : "", t.digest ? "" : "no words"])) : "no test");
       if (args.retire) return print(await api.post("retire", { ...versioned(rest[0]), notes: words(args.note) }), (t) => show([t]));
       if (!rest[1]) return print(await api.get("test", rest[0] ? { name: rest[0] } : {}), show);
       const digest = await api.put(rest[1]);
       await api.post("material", { digest, what: `words and scoring of ${rest[0]}` });
-      return print(await api.post("test", { name: rest[0], job: Number(need(args.job, "--job")), digest, notes: words(args.note) }), (t) => show([t]));
+      return print(await api.post("test", { name: rest[0], job: Number(need(args.job, "--job")), digest, notes: words(args.note), to_read: args["to-read"] === true }), (t) => show([t]));
     }
     case "confirm": return print(await api.post("confirm", { ...versioned(rest[0]), notes: words(need(rest[1], "a file that says what was tried")) }), (t) => `${t.name}@${t.version} is ${t.state}`);
     case "protocol": return rest[0] ? print(await api.post("protocol", { name: rest[0], words: words(need(rest[1], "a file with its words")) }), (p) => `${p.name}@${p.version}`) : print(await api.get("protocol"), (list) => list.map((p) => `${p.name}@${p.version}${p.words ? `\n${p.words}` : "  (no words)"}`).join("\n\n"));
@@ -218,6 +220,10 @@ export async function run(given) {
     case "answer": {
       const { test, cost, ...said } = JSON.parse(readFileSync(need(rest[0], "a file that says what was asked"), "utf8")), { name, version } = versioned(test);
       return print(await api.post("answer", { ...said, test: name, version, cost: cost === null || cost === undefined ? null : amount(cost), digest: await api.put(need(rest[1], "the whole answer's file")) }), (d) => `${d.answer}${d.already ? "  stored already" : ""}`);
+    }
+    case "answers": {
+      const [test, version] = need(rest[0], "a test").split("@");
+      return print(await api.get("answers", { test, model: need(rest[1], "a model"), ...(version ? { version } : {}), ...(args.protocol ? { protocol: args.protocol } : {}) }), (d) => (d.answers.length ? printAnswers(d.answers).join("\n") : "no answers"));
     }
     case "read": {
       const id = need(rest[0], "an answer or a task");

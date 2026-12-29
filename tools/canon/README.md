@@ -151,7 +151,8 @@ node tools/canon/cli/canon.mjs ai-tests done k1234abcd --note what-came-of-it.tx
 
 - **Who you are** hangs on the session's name: the cloud session's own id, or `--by`. Keep it the same from a claim to its end, and never take another's.
 - **read:** `next` lists the answers. `read <answer>` prints one whole; `read <answer> <misled|missed|form|none|key> <file>` says what it is (`none`: no fault after all; `key`: the test is at fault). The latest word of a reader who didn't ask governs.
-- **write:** `test <name> <file> --job <n>` stores the words and the scoring as a new draft, whose confirming is queued by itself. The old version's answers no longer count.
+- **answers:** `answers <test> <model>` lists what a model answered, at any version, for whoever goes on from it or scores it again; it makes no task.
+- **write:** `test <name> <file> --job <n>` stores the words and the scoring as a new draft (with `--to-read` where its answers hold sentences that code can't judge: then every answer is read, and until then counts as "by code", never as flawless), whose confirming is queued by itself. The old version's answers no longer count.
 - **confirm:** try to prove the test wrong. If you can't, `confirm <name>@<version> <file>`; if you can, `done` with a note, and queue its mending with `task write <file>`. Who wrote a test can't confirm it.
 - **ask:** `hold <provider> <dollars> --for <words>`, ask, `answer <file.json> <whole answer>` for each item as it comes, `settle <hold> <dollars>`, `done` at ten answers. A hold never settled counts as spent. `missing <model> --queue` queues what a model still lacks.
 - **Material that names people** (papers, questions on them) goes in by `material <file> --for <words>`, and never into this repository. Neither do whole answers or notes on them; `export` writes figures and the verdicts of `judged.csv` alone.
