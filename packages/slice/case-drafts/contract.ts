@@ -429,13 +429,31 @@ export type DraftDisclosure = {
 };
 
 /** Why the case names a person: who, the recorded basis, and what bears it out. Whether the basis holds is judged as
- *  the case is composed. */
+ *  the case is composed. `beside` says why the case names a private person beside their race, ethnicity, sex, age or the
+ *  like, `null` where nobody said: an owner alone writes it, and it is of the person as the entry then names them, so a
+ *  write by anybody else that gives another reason, or another name or basis to an entry that has one, is
+ *  `NotAnOwner`. */
 // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
+// canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
 export type DraftPerson = {
   readonly key: EntryKey;
   readonly name: string;
   readonly basis: NamedPerson["basis"];
+  readonly beside: string | null;
   readonly cites: readonly (DraftCite | Unseen)[];
+};
+
+/** A fact about people that this case may tell, since it is material to it: `fact` in the member's own words on one line,
+ *  one fact an entry ("race"); why, never blank; and the calculations that go by it. What stands here is material and
+ *  whatever doesn't is not: nothing written, and an empty list, say that nothing is. The same fact twice is `TooMany`,
+ *  however it is spelled in capitals. A calculation the caller may not see is told as unseen, and is given back as a
+ *  cite kept is. No machine drafts it, and a next edition begins without it. */
+// canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+export type DraftFact = {
+  readonly key: EntryKey;
+  readonly fact: string;
+  readonly why: string;
+  readonly calculations: readonly (Id<string> | Unseen)[];
 };
 
 /** A comment's id, opaque, within its project. */
@@ -470,6 +488,7 @@ export type DraftWords = {
   readonly left_out: LeftOut | null;
   readonly disclosures: readonly DraftDisclosure[] | null;
   readonly people: readonly DraftPerson[] | null;
+  readonly person_facts: readonly DraftFact[] | null;
   readonly related_work: readonly RelatedWork[] | null;
   readonly comments: readonly CommentId[] | null;
   readonly offices: readonly string[] | null;
@@ -505,7 +524,16 @@ export type DraftWordsAsked = {
         readonly key: string | null;
         readonly name: string;
         readonly basis: NamedPerson["basis"];
+        readonly beside: string | null;
         readonly cites: DraftSentenceAsked["cites"];
+      }[]
+    | null;
+  readonly person_facts:
+    | readonly {
+        readonly key: string | null;
+        readonly fact: string;
+        readonly why: string;
+        readonly calculations: readonly (string | CiteKept)[];
       }[]
     | null;
   readonly related_work: readonly RelatedWork[] | null;
@@ -535,7 +563,8 @@ export type Began =
   | { readonly edition: EditionRef; readonly edited: boolean };
 
 /** The parts in which a machine's draft may stand. The rest are a member's own from the first word: what was left out,
- *  the acknowledgment of bias, why this subject, words on what is disclosed, and why a person is named, each a
+ *  the acknowledgment of bias, why this subject, words on what is disclosed, why a person is named, and why a fact about
+ *  people is material, each a
  *  statement or a reason somebody stands behind; and the choices. */
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 // canon:581nzs — The assistant may draft the case's account and its drafting part's texts as labeled proposals, but never a member's reason

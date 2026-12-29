@@ -82,7 +82,16 @@ const WORDS: Readonly<Record<Exclude<DraftPart, (typeof SENTENCE_PARTS)[number]>
       key: orNull(text),
       name: text,
       basis: word("act", "position", "tie", "interest", "consent", "already_public", "private_party"),
+      beside: orNull(text),
       cites,
+    }),
+  ),
+  person_facts: list(
+    record({
+      key: orNull(text),
+      fact: text,
+      why: text,
+      calculations: list(either(text, record({ keep: record({ in: whole, cite: whole }) }))),
     }),
   ),
   related_work: list(record({ team: text, title: text, address: text })),

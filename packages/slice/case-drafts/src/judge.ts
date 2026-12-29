@@ -9,7 +9,7 @@ import type { NamedPerson, RelatedWork } from "@civicsmith/slice-case-document";
 import type * as C from "../contract.ts";
 import { DRAFT_LIMITS } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
-import { cited, type SentencePart } from "./parts.ts";
+import { cited, goingBy, type SentencePart } from "./parts.ts";
 import { determinedBy, disclosed, type Eyes } from "./sight.ts";
 import { DraftsState, type Shelf } from "./state.ts";
 import { citeTold, type Field, faultTold, fieldTold, overTold, partTold, placeTold, type Told, tells } from "./told.ts";
@@ -377,6 +377,12 @@ function peopleOf(
     names.value.map((name, place) => keyOf([name, asked[place]?.basis])),
   );
   if (wrong !== null) return wrong;
+  const reasons: (string | null)[] = [];
+  for (const [place, { beside }] of asked.entries()) {
+    const why = beside === null ? accept(null) : placed(sentence(beside), ...at, placeTold(place), fieldTold("beside"));
+    if (!why.ok) return why;
+    reasons.push(why.value);
+  }
   const cites = citesOf(
     against,
     at,
@@ -389,7 +395,73 @@ function peopleOf(
       key,
       name: names.value[place] ?? "",
       basis: basis as NamedPerson["basis"],
+      beside: reasons[place] ?? null,
       cites: cites.value[place] ?? [],
+    })),
+  );
+}
+
+/** Whether a write of the people named gives a reason for naming somebody beside such a fact, or puts another person in
+ *  the place of whom one was given for. */
+// canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
+export const givesReason = (
+  asked: NonNullable<C.DraftWordsAsked["people"]>,
+  before: readonly C.DraftPerson[],
+): boolean =>
+  asked.some((one) => {
+    const held = before.find(({ key }) => key === one.key);
+    return one.beside !== null && !(held?.beside === one.beside && held.name === one.name && held.basis === one.basis);
+  });
+
+// canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+function factsOf(
+  against: Against,
+  at: At,
+  asked: NonNullable<C.DraftWordsAsked["person_facts"]>,
+): Judged<readonly C.DraftFact[], C.TextMalformed | C.EntryUnknown | CiteRefused> {
+  const over = longer(at, asked, DRAFT_LIMITS.entries);
+  if (over !== null) return over;
+  const before = against.parts.person_facts.words ?? [];
+  const entries = keyed(against.shelf, at, asked, before);
+  if (!entries.ok) return entries;
+  const facts = textsOf(
+    at,
+    asked.map(({ fact }) => fact),
+    line,
+    "fact",
+  );
+  if (!facts.ok) return facts;
+  const why = textsOf(
+    at,
+    asked.map((one) => one.why),
+    sentence,
+    "why",
+  );
+  if (!why.ok) return why;
+  const wrong = repeated(
+    at,
+    facts.value.map((one) => one.toLowerCase()),
+  );
+  if (wrong !== null) return wrong;
+  const cites = citesOf(
+    against,
+    at,
+    asked.map((one) =>
+      one.calculations.map((of) =>
+        typeof of === "string" ? { to: "calculation" as const, calculation: of as Id<string> } : of,
+      ),
+    ),
+    before.map(goingBy),
+  );
+  if (!cites.ok) return cites;
+  return accept(
+    entries.value.map(({ key }, place) => ({
+      key,
+      fact: facts.value[place] ?? "",
+      why: why.value[place] ?? "",
+      calculations: (cites.value[place] ?? []).flatMap((one) =>
+        "calculation" in one ? [one.calculation as Id<string>] : [],
+      ),
     })),
   );
 }
@@ -473,6 +545,8 @@ export function judgePart(
       return disclosuresOf(against, at, given as NonNullable<C.DraftWordsAsked["disclosures"]>);
     case "people":
       return peopleOf(against, at, given as NonNullable<C.DraftWordsAsked["people"]>);
+    case "person_facts":
+      return factsOf(against, at, given as NonNullable<C.DraftWordsAsked["person_facts"]>);
     case "related_work":
       return relatedOf(at, given as readonly RelatedWork[]);
     case "comments":

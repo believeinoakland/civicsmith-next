@@ -6,6 +6,7 @@ import { questionOf } from "@civicsmith/slice-inquiry";
 import type {
   DraftCite,
   DraftDisclosure,
+  DraftFact,
   DraftParts,
   DraftPerson,
   DraftRule,
@@ -13,7 +14,7 @@ import type {
   RuleChosen,
   Unseen,
 } from "../contract.ts";
-import { cited, isUnseen, SENTENCE_PARTS } from "./parts.ts";
+import { cited, goingBy, isUnseen, SENTENCE_PARTS } from "./parts.ts";
 import type { Shelf } from "./state.ts";
 
 const UNSEEN: Unseen = Object.freeze({ unseen: true });
@@ -77,6 +78,10 @@ export function shownTo(eyes: Eyes, parts: DraftParts): DraftParts {
     ...one,
     cites: one.cites.map((cite) => later(cited(cite))),
   }));
+  const facts = (parts.person_facts.words ?? []).map((one) => ({
+    ...one,
+    calculations: goingBy(one).map((cite) => later(cited(cite))),
+  }));
   const disclosures = (parts.disclosures.words ?? []).map((one) => ({
     ...one,
     of: isUnseen(one.of) ? -1 : later(disclosed(one.of)),
@@ -97,6 +102,18 @@ export function shownTo(eyes: Eyes, parts: DraftParts): DraftParts {
     out.people = {
       ...parts.people,
       words: people.map((one): DraftPerson => ({ ...one, cites: one.cites.map(shown) })),
+    };
+  if (parts.person_facts.words !== null)
+    out.person_facts = {
+      ...parts.person_facts,
+      words: facts.map(
+        (one, at): DraftFact => ({
+          ...one,
+          calculations: one.calculations.map((cite, n) =>
+            seen[cite] === true ? (parts.person_facts.words?.[at]?.calculations[n] ?? UNSEEN) : UNSEEN,
+          ),
+        }),
+      ),
     };
   if (parts.disclosures.words !== null)
     out.disclosures = {

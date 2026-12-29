@@ -14,6 +14,8 @@ export type Field =
   | "for"
   | "what"
   | "why"
+  | "fact"
+  | "beside"
   | "explanation"
   | "name"
   | "team"

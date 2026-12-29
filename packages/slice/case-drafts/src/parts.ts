@@ -1,12 +1,13 @@
 // The parts of a draft as they are held: read whole, written one at a time with a new stamp for every change of what
 // they hold, and compared by their words.
-import type { Instant } from "@civicsmith/kernel-grammar";
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { MachineDraft } from "@civicsmith/slice-case-document";
 import type {
   Began,
   DraftableByMachine,
   DraftCite,
+  DraftFact,
   DraftPart,
   DraftParts,
   DraftSentence,
@@ -40,6 +41,7 @@ export const PARTS: readonly DraftPart[] = Object.freeze([
   ...SENTENCE_PARTS,
   "disclosures",
   "people",
+  "person_facts",
   "related_work",
   "comments",
   "offices",
@@ -67,6 +69,10 @@ export const cited = (cite: DraftCite | Unseen): DraftCite => {
   if (isUnseen(cite)) throw new TypeError("case-drafts: a part is held with a cite unseen");
   return cite;
 };
+
+/** The calculations that go by a fact, as the cites that name them. */
+export const goingBy = ({ calculations }: DraftFact): readonly (DraftCite | Unseen)[] =>
+  calculations.map((one) => (isUnseen(one) ? one : { to: "calculation", calculation: one as Id<string> }));
 
 const ownerOf = (draft: string, part: DraftPart): string => `${draft} ${part}`;
 /** The key by which the words of one part are expunged. */
@@ -97,8 +103,17 @@ export function partsOf(shelf: Shelf, draft: string): DraftParts {
       },
     ];
   });
-  return Object.fromEntries(held) as unknown as DraftParts;
+  const whole = Object.fromEntries(held) as { -readonly [Part in keyof DraftParts]: DraftParts[Part] };
+  // A draft from before this part and this reason were asked has neither.
+  whole.person_facts ??= { ...NOBODYS, stamp: `${draft} person_facts` as PartStamp };
+  if (whole.people.words !== null)
+    whole.people = {
+      ...whole.people,
+      words: whole.people.words.map((one) => ({ ...one, beside: one.beside ?? null })),
+    };
+  return whole;
 }
+const NOBODYS = { words: null, removed: null, by: null, at: null, began: null } as const;
 
 /** Writes one part whole. */
 export function putPart<Part extends DraftPart>(
@@ -133,7 +148,11 @@ export function wordsIn(part: DraftPart, words: DraftWords[DraftPart]): string |
   if (part === "disclosures")
     return keyOf((words as NonNullable<DraftWords["disclosures"]>).map(({ of, says }) => ({ of, says })));
   if (part === "people")
-    return keyOf((words as NonNullable<DraftWords["people"]>).map(({ name, basis }) => ({ name, basis })));
+    return keyOf(
+      (words as NonNullable<DraftWords["people"]>).map(({ name, basis, beside }) => ({ name, basis, beside })),
+    );
+  if (part === "person_facts")
+    return keyOf((words as NonNullable<DraftWords["person_facts"]>).map(({ fact, why }) => ({ fact, why })));
   return keyOf(words);
 }
 /** The words of a statement of what was left out: its sentences, and each thing left out with why. */
@@ -189,6 +208,7 @@ export const machineDrafts = (parts: DraftParts): readonly MachineDraft[] =>
 /** What the words of one part cite, as they are held. */
 export function citedIn(part: DraftPart, words: DraftWords[DraftPart]): readonly DraftCite[] {
   if (words === null) return [];
+  if (part === "person_facts") return (words as NonNullable<DraftWords["person_facts"]>).flatMap(goingBy).map(cited);
   const citing: readonly { readonly cites: readonly (DraftCite | Unseen)[] }[] =
     part === "left_out"
       ? (words as NonNullable<DraftWords["left_out"]>).sentences
