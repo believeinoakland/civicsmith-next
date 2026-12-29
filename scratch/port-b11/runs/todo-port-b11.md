@@ -29,3 +29,4 @@
 - 1203 MERGED, Arch told. plans PR opened early for ci (NOT to land before h1 and ended readers)
 - H1 READ: 4 mends (60b4fb15e a65d28c4c 2e0432cd6 3754ad719) read by me, sound; MERGE claude/sm-b11-plans-h1 into plans after the 'ended' reader ends; fix pr.md per h1.md 6; after landing raise flaw on slice/plans per h1.md 5 (checkpoint copy)
 - 1211 = item 1177. np97jx0rb (member's route) is Port #31's (claude/br-route); plan-replies rests on it, told them
+- asked-work paper: once Port #31's part 1 is on main, app/plane needs a row for PLAN_WORK (its part 5): whoever lands second adds it
