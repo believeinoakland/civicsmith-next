@@ -273,7 +273,7 @@ function tell(
   const look = isObservation(material) ? null : lookOf(state, draft, material);
   const isOpen = (id: Id<string>): boolean =>
     arrivalsOf(capturing, id).some(({ came, signedIn }) => came === "fetched" && signedIn === false);
-  const photo = isPhoto(travels) ? photoSaid(renditions, material).publicBy : null;
+  const photo = isObservation(material) ? null : photoSaid(renditions, material).publicBy;
   const use = isObservation(material) ? null : useOf(safety, ctx, material, null);
   return {
     material,
@@ -294,7 +294,7 @@ function tell(
         : wasPublic(renditions, material)
           ? { by: "record" }
           : photo?.by === "member"
-            ? { by: null, where: photo.where }
+            ? { by: photo.member, where: photo.where }
             : look === null || look.publicAt === null
               ? null
               : { by: look.by, where: look.publicAt },

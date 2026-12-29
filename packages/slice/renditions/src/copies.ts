@@ -12,6 +12,7 @@ import type {
   Carried,
   CopyUnmade,
   CoveredCopy,
+  MarkedArea,
   PhotoCopy,
   PhotoCopyStands,
   readCopy as ReadCopy,
@@ -26,6 +27,7 @@ import { COPY, COPY_FILE, COVERED } from "./tables.ts";
 import { bit, DAY, isSet, json, MINUTE, textOrNull, written, writtenOrNull } from "./values.ts";
 import { inUse, isRegisterFile, type Usable } from "./viewer.ts";
 
+type Area = MarkedArea["box"];
 type CleanedCopy = Extract<Carried, { as: "cleaned_copy" }>;
 
 /** How long a claim on a copy stands: longer than the making of one takes. */
@@ -46,15 +48,23 @@ const CLEAN = "clean";
 /** What the copy of a photo that was public is made from: its file alone, whatever was marked on it. */
 const PUBLIC = "public";
 
-/** What a document's copy is to be made from now: of a photo, the marks that stand, or none where it was public; of a document a member supplied,
- *  its file; `null` where it has none, as a photo that nobody checked or that shows a list of private persons, or a register's kept file, of which rows alone travel. */
+/** What a photo's copy is to be made from now, and the areas that this covers, told together: a mark made and withdrawn
+ *  while the file is read leaves the same marks standing, and a copy made in between would be kept as theirs. `null`
+ *  where there is none to make: nobody checked it, or it shows a list of private persons. */
+function photoMadeOf(state: RenditionsState, document: Id<string>): { of: string; areas: readonly Area[] } | null {
+  const { publicBy, by } = photoNow(state, document);
+  if (publicBy !== null) return { of: PUBLIC, areas: [] };
+  if (by === null) return null;
+  return { of: written(by.map(({ mark }) => mark)), areas: by.flatMap(({ areas }) => areas.map(({ box }) => box)) };
+}
+/** What a document's copy is to be made from now: of a photo, the marks that stand, or its file alone where it was
+ *  public; of a document a member supplied, its file; `null` where it has none, as a register's kept file, of which rows
+ *  alone travel. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 function madeOf(state: RenditionsState, document: Id<string>, is: FileIs): string | null {
   if (isRegisterFile(state, document)) return null;
   if (is !== "photo") return isSupplied(state, document) ? CLEAN : null;
-  const { publicBy, by } = photoNow(state, document);
-  if (publicBy !== null) return PUBLIC;
-  return by === null ? null : written(by.map(({ mark }) => mark));
+  return photoMadeOf(state, document)?.of ?? null;
 }
 
 type OwnCopy =
@@ -158,9 +168,8 @@ const NO_COPY: Kept = {
 
 /** A photo with every marked area covered, and nothing of its own details. */
 // canon:fdjans — A published rendering that is an image is verified by its pixels
-async function coveredPhoto(state: RenditionsState, document: Id<string>, photo: Uint8Array | null): Promise<Made> {
+async function coveredPhoto(photo: Uint8Array | null, areas: readonly Area[]): Promise<Made> {
   if (photo === null) return { why: "photo-too-large" };
-  const areas = (photoNow(state, document).by ?? []).flatMap((mark) => mark.areas.map(({ box }) => box));
   const covered = await coverAreas(photo, areas);
   if (!covered.ok) return { why: covered.code };
   const { bytes, format, width, height } = covered;
@@ -292,6 +301,7 @@ async function makeClaimed(state: RenditionsState, ctx: CallContext, usable: Usa
   const { is } = await lookAt(state, ctx, document, { bytes, mediaType: held.mediaType });
   if (is === null || !isUsable()) return leave(null, again);
   const of = madeOf(state, document, is);
+  const areas = is === "photo" ? (photoMadeOf(state, document)?.areas ?? []) : [];
   if (of === null) {
     const via = is === "photo" ? undefined : originsOf(state, document);
     return endClaim(state, document, claimed, { is, made: null, due: null, ...(via === undefined ? {} : { via }) });
@@ -299,8 +309,7 @@ async function makeClaimed(state: RenditionsState, ctx: CallContext, usable: Usa
   if (rowOf(state, document)?.of === of) return leave(is, null);
   const file = await wholeFile(state, ctx, document, bytes, is === "photo" ? PHOTO_BYTES : CLEAN_BYTES);
   if (!file.ok) return leave(is, again);
-  const made =
-    is === "photo" ? await coveredPhoto(state, document, file.value) : await cleanedDocument(usable, file.value);
+  const made = is === "photo" ? await coveredPhoto(file.value, areas) : await cleanedDocument(usable, file.value);
   if (!isUsable()) return leave(is, null);
   if (madeOf(state, document, is) !== of) return leave(is, state.now());
   if ("why" in made) {

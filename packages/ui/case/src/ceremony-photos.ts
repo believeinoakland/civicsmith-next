@@ -43,7 +43,7 @@ import {
 } from "./parts.ts";
 
 type Shown = Answer<"photoMarks">;
-const SHOWS = ["person", "plate", "staff"] as const;
+const SHOWS = ["person", "plate", "home_details", "staff"] as const;
 const SIDES = ["left", "top", "right", "bottom"] as const;
 const SIDE_WORDS = {
   left: "screen.document.area-left",
@@ -53,8 +53,9 @@ const SIDE_WORDS = {
 } as const;
 const WHOLE = { kind: "document", ref: "the document" } as const;
 
-/** An area as the member typed it, or what is missing; none, where they say that there is nothing to cover, where a mark
- *  stands already, or where nothing of the photo is covered: anybody can get it, or it is only named. */
+/** An area as the member typed it, or what is missing; none, where they say that there is nothing to cover, or need say
+ *  nothing (`free`): only the question on lists is left of a photo marked before, or nothing of it is covered, since
+ *  anybody can get it or it is only named. */
 function areasTyped({ typed, chosen, ticked }: Given, of: string, free: boolean, isPublic: boolean) {
   const sides = SIDES.map((side) => typed(`${of}-${side}`));
   const [shows, reason] = [SHOWS.find((one) => one === chosen(`${of}-shows`)), typed(`${of}-why`).trim()];
@@ -228,7 +229,8 @@ function marking(view: CeremonyView, document: string, of: string, { checked, ma
         args: (given) => {
           const publicAt = whereTyped(given, of);
           const lists = { yes: true, no: false }[given.chosen(`${of}-lists`) ?? ""] ?? null;
-          const areas = areasTyped(given, of, hasMark || publicAt !== null || lists === true, publicAt !== null);
+          const free = publicAt !== null || lists === true || (hasMark && checked === "unchecked");
+          const areas = areasTyped(given, of, free, publicAt !== null);
           return "missing" in areas ? areas : ({ document, areas, lists, publicAt } as Taken<"markPhoto">);
         },
         ...told(view, OPS.markPhoto),
@@ -282,11 +284,16 @@ export function photos(view: CeremonyView): View {
                 mark: withIcon("camera"),
                 words: strong(materialNamed(view, document)),
                 beneath: line(
-                  wants.length === 0 || stands === "public" ? STANDS[stands]() : null,
+                  wants.length === 0 || (stands === "public" && !wants.some(({ want }) => want === "other_material"))
+                    ? STANDS[stands]()
+                    : null,
                   ...wants.map(({ want }) => said(codeWord("case-checks.want", want))),
                   ...wants.map((one) =>
                     one.want === "other_material"
-                      ? said(codeWord("images", one.why as Parameters<typeof codeWord<"images">>[1]))
+                      ? sentences(
+                          said(codeWord("images", one.why as Parameters<typeof codeWord<"images">>[1])),
+                          said("screen.document.photo-other-file"),
+                        )
                       : null,
                   ),
                 ),

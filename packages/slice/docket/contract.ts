@@ -160,7 +160,7 @@ import type {
   PublicDocket,
 } from "@civicsmith/slice-public-docket";
 import type { Publication } from "@civicsmith/slice-publication";
-import type { Renditions } from "@civicsmith/slice-renditions";
+import type { Renditions, WhereToGet } from "@civicsmith/slice-renditions";
 import { DOCKET_PAGE_MAX as DOCKET_PAGE_MAXImpl, DOCKET_TEXT_MAX as DOCKET_TEXT_MAXImpl } from "./src/bounds.ts";
 import {
   arrivalsToName as arrivalsToNameImpl,
@@ -1104,6 +1104,10 @@ export const weigh: (
 // canon:xxcn1b — A document deleted as unlawful to hold is refused when it is brought again, unless an owner records a reason
 export type PublishBar = { readonly bar: PlacingBar } | { readonly unlawful: EntryRef } | { readonly weighAgain: true };
 
+/** Who said that anybody can get a photo that goes uncovered for that, and where. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+export type PublicBySaid = { readonly member: Actor; readonly where: WhereToGet };
+
 /** Whether something may be published now. Where it may:
  *  - `brings`: the document whose captured copy the entry states, carried or not, as `EntryFacts` of
  *    `slice/public-docket` is given it; `null` for a receipt and for a response withdrawn, and where there is no
@@ -1113,7 +1117,8 @@ export type PublishBar = { readonly bar: PlacingBar } | { readonly unlawful: Ent
  *    is;
  *  - `file`: the file the entry carries, by its digest and size; whether it was fetched signed in, or that can't be
  *    told, so that it may hold a key to that session; and whether someone supplied it, or that can't be told, as where
- *    what it was made from is held no more. `null` where none is carried, as for a reaction. The file is of `brings`
+ *    what it was made from is held no more; and, of a photo that the record doesn't show to have been public, who said
+ *    that anybody can get it, and where, so that nothing in it is covered (`PhotoSaid` of `slice/renditions`). `null` where none is carried, as for a reaction. The file is of `brings`
  *    alone. A response goes as it was sent. Of a statement whose file a member supplied, and of a document
  *    the team adds, it is the copy that a case would carry;
  *  - `senderUntold`: that it is a response, or its receipt, of which it can't be told whether its sender withdrew it
@@ -1139,6 +1144,7 @@ export type MayPublish =
         readonly bytes: number;
         readonly signedIn: boolean;
         readonly supplied: boolean;
+        readonly publicBy: PublicBySaid | null;
       } | null;
       readonly senderUntold: boolean;
       readonly withdrawnOnce: boolean;

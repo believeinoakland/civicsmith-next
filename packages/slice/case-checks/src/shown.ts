@@ -17,7 +17,8 @@ function photoStands({ is, travels, covers }: Stated): PhotoStands | null {
   if (is !== "photo") return null;
   if (covers.publicBy !== null) return "public";
   if (travels.as === "private_list") return "private_list";
-  return travels.as === "unchecked" ? "unchecked" : "looked_at";
+  // Of one out of use it isn't told whether anybody looked.
+  return travels.as === "unchecked" || travels.as === "held" ? "unchecked" : "looked_at";
 }
 
 /** Each document of the case, with who confirms its capture and which owner relies on it all the same. */

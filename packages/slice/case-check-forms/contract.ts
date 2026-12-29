@@ -638,12 +638,12 @@ export type CaseNotice =
       readonly fingerprintPublic: boolean;
     }
   /** A member said where anybody can get this document, which the record doesn't show to have been public, so the case
-   *  carries it with nothing of a person covered but what a member marked, and in a photo nothing: who said it, `null` of a photo, whose marks name nobody, and where. */
+   *  carries it with nothing of a person covered but what a member marked, and in a photo nothing: who said it, and where. */
   // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
   | {
       readonly notice: "public_by_word";
       readonly document: Id<string>;
-      readonly by: Actor | null;
+      readonly by: Actor;
       readonly where: WhereToGet;
     }
   /** What the case would tell of a source, which is permanent once published, and why it may. */
@@ -917,7 +917,7 @@ export type DocumentShown = {
 };
 /** What holds of a photo of the case: it was public, by the record or as a member said (`public_by_word`), so it is shown
  *  as it is and nobody is asked; it shows a list of private persons and wasn't public, so it is only named; a member
- *  checked it; or none has. */
+ *  checked it; or none has, or it is out of use, so that it can't be told. */
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
 export type PhotoStands = "public" | "private_list" | "looked_at" | "unchecked";
 

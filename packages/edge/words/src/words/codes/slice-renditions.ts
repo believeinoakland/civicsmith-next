@@ -20,6 +20,7 @@ export const renditions = vocabulary<Met>()({
   nothing_to_obscure: "A member found nothing to cover.",
   person: "Somebody who is not part of the finding",
   plate: "A license plate",
+  home_details: "Where a person lives, or their telephone number",
   staff: "City staff at work",
   held: "Its document is being held back.",
   waiting: "Waiting",

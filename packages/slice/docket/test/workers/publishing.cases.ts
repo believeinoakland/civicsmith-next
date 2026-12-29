@@ -225,7 +225,7 @@ export const Cases = casesObject({
           archived: null,
           carried: true,
         },
-        file: { sha256: digest, bytes, signedIn: false, supplied: true },
+        file: { sha256: digest, bytes, signedIn: false, supplied: true, publicBy: null },
         senderUntold: true,
         withdrawnOnce: false,
         withdrawn: null,
@@ -238,7 +238,13 @@ export const Cases = casesObject({
       const { filing: statement } = await w.file(w.states("statement"), w.on(page.document));
       const said = goes(await judge(w, { filing: statement, as: "whole" }));
       assert.equal(said.captured?.origin, `https://city.example.org/page-${page.sha256}`);
-      assert.deepEqual(said.file, { sha256: page.sha256, bytes: page.bytes, signedIn: false, supplied: false });
+      assert.deepEqual(said.file, {
+        sha256: page.sha256,
+        bytes: page.bytes,
+        signedIn: false,
+        supplied: false,
+        publicBy: null,
+      });
 
       // Of a photo its copy goes, under a fingerprint by which the photo can't be found.
       const PHOTO = Uint8Array.from(

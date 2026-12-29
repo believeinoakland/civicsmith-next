@@ -4657,7 +4657,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.photo": { en: "What a published photo covers" },
   "screen.document.photo-anybody": { en: "Can anybody get this photo?" },
   "screen.document.photo-anybody-say": {
-    en: "Then say where, and leave the rest empty. A case shows the photo as it is, with everybody in it. Once it is published, that can't be taken back.",
+    en: "Then say where, and leave the rest empty. A case shows the photo as it is, with everybody in it, and its owners are told that you said so. Once it is published, that can't be taken back.",
   },
   "screen.document.photo-anybody-area": {
     en: "Nothing is covered in a photo that anybody can get. Leave the area empty, or leave out where anybody can get it.",
@@ -4678,7 +4678,10 @@ const INSIDE_SCREEN_WORDS = {
   "screen.document.photo-public-said": {
     en: "A member said that anybody can get this photo, so a case shows it as it is, with everybody in it. If that is wrong, take their mark off.",
   },
-  "screen.document.photo-nothing": { en: "Nothing to cover" },
+  "screen.document.photo-nothing": { en: "Looked at, with nothing marked to be covered" },
+  "screen.document.photo-other-file": {
+    en: "Add the same photo as a plain JPEG or PNG file, and rely on that one in place of this. If anybody can get this photo, say there where.",
+  },
   "screen.document.photo-nothing-here": { en: "I looked, and there is nothing to cover." },
   "screen.document.photo-or": { en: "Or" },
   "screen.document.photo-picture": { en: "The photo as it was taken" },
@@ -12511,7 +12514,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.publish.photos-none": { en: "This case carries no photo." },
   "screen.publish.photos-say": {
-    en: "In a photo that wasn't public, such as your team's own, mark anyone who is not part of a finding, and any license plate. City staff at work are covered only with a reason. A photo that was public is shown as it is. The camera's details are taken out of every copy, and your team keeps each photo as it was taken. No AI looks at the photos.",
+    en: "In a photo that wasn't public, such as your team's own, mark anyone who is not part of a finding, any license plate, and where a person lives or their telephone number. City staff at work are covered only with a reason. A photo that was public is shown as it is. The camera's details are taken out of every copy, and your team keeps each photo as it was taken. No AI looks at the photos.",
   },
   "screen.publish.prepare-again": { en: "Prepare it again" },
   "screen.publish.prepare-holds": {
@@ -13129,6 +13132,9 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.docket.told-persons": { en: "Its words may name a person in no public role:" },
   "screen.docket.told-persons-more": { en: "More persons may be named than could be looked for." },
+  "screen.docket.told-photo-public": {
+    en: "The photo goes with nobody covered, because a member said that anybody can get it:",
+  },
   "screen.docket.told-signed-in": {
     en: "The document was fetched while signed in, or that can't be told. Look for anything that belongs to that account.",
   },

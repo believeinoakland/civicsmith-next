@@ -18,7 +18,6 @@ import type {
   NotAPhoto,
   PhotoCopyStands,
   PhotoMark,
-  PhotoPublic,
   PhotoSaid,
   PhotoShown,
   PhotoWasPublic,
@@ -97,8 +96,9 @@ export function photoNow(
 ): PhotoSaid & { readonly by: readonly Marked[] | null } {
   if (isPublic(state, document)) return { publicBy: { by: "record" }, lists: null, by: [] };
   const standing = marksStanding(state, document);
-  const where = standing.findLast(({ publicAt }) => publicAt !== null)?.publicAt ?? null;
-  if (where !== null) return { publicBy: { by: "member", where }, lists: null, by: [] };
+  const said = standing.findLast(({ publicAt }) => publicAt !== null);
+  if (said !== undefined && said.publicAt !== null)
+    return { publicBy: { by: "member", member: said.by, where: said.publicAt }, lists: null, by: [] };
   const says = standing.map(({ lists }) => lists);
   const lists = says.includes(true) ? true : says.includes(false) ? false : null;
   return { publicBy: null, lists, by: lists === false ? standing : null };
@@ -146,7 +146,7 @@ function shownPhoto(state: RenditionsState, ctx: CallContext, seen: Seen): Photo
   return {
     document: seen.held.document,
     checked: checkedAs(publicBy, lists, covering ?? []),
-    publicBy,
+    publicBy: publicBy?.by === "member" ? { by: "member", where: publicBy.where } : publicBy,
     // canon:2x4bv8 — Why the evidence is shared and the thinking is not
     marks: marks.map(({ by, document: _, ...mark }) => ({ ...mark, mine: by === ctx.caller })),
     copy: standsAt(state, seen),
@@ -154,7 +154,7 @@ function shownPhoto(state: RenditionsState, ctx: CallContext, seen: Seen): Photo
 }
 
 function checkedAs(
-  publicBy: PhotoPublic | null,
+  publicBy: PhotoSaid["publicBy"],
   lists: boolean | null,
   covering: readonly Marked[],
 ): PhotoShown["checked"] {
@@ -182,7 +182,7 @@ export async function photoMarks(
 
 // ---- marking ----
 
-const SHOWS: readonly AreaShows[] = ["person", "plate", "staff"];
+const SHOWS: readonly AreaShows[] = ["person", "plate", "home_details", "staff"];
 /** The largest photo that is covered. */
 const PHOTO_BYTES = boundOf("image", "cover_bytes");
 /** The size a photo is shown at to be measured: its own size is told with it. */

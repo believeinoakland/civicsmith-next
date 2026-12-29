@@ -8,7 +8,14 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld, type HeldFile, readBundle } from "@civicsmith/kernel-record";
 import { type EntryCapture, unlawfulOver } from "@civicsmith/slice-public-docket";
 import { whereStands } from "@civicsmith/slice-publication";
-import { type Carried, carriageLapsed, originalSeal, printedDetails, wasPublic } from "@civicsmith/slice-renditions";
+import {
+  type Carried,
+  carriageLapsed,
+  originalSeal,
+  photoSaid,
+  printedDetails,
+  wasPublic,
+} from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import {
   archivedAt,
@@ -238,8 +245,10 @@ function goes(
     carried: carries,
   };
   if (!carries) return { brings: document, captured, file: null };
+  const said = goesAsCarried(kind) ? photoSaid(renditions, document).publicBy : null;
+  const publicBy = said?.by === "member" ? { member: said.member, where: said.where } : null;
   const { sha256, bytes } = instead?.copy ? { sha256: instead.copy.copy, bytes: instead.bytes } : file;
-  return { brings: document, captured, file: { sha256, bytes, ...cameHow(state, document) } };
+  return { brings: document, captured, file: { sha256, bytes, ...cameHow(state, document), publicBy } };
 }
 
 /** The answer: everything that stands in the way, or what goes. */

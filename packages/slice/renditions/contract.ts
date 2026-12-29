@@ -358,10 +358,12 @@ export const translateContent: Op<
 
 // ---- photos: what a published copy covers ----
 
-/** What a marked area shows: a person who is not part of a finding; a number plate; or city staff at work, who are part
- *  of what a case is about and are covered only with a reason. */
+/** What a marked area shows: a person who is not part of a finding; a number plate; a person's home address or telephone
+ *  number, as a photo of a letter shows it; or city staff at work, who are part of what a case is about and are covered
+ *  only with a reason. */
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
-export type AreaShows = "person" | "plate" | "staff";
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
+export type AreaShows = "person" | "plate" | "home_details" | "staff";
 
 /** An area of a photo to be covered: `[x0, y0, x1, y1]`, half-open, in whole pixels of the photo as it is shown
  *  upright; what it shows; and the reason, required for staff and `null` for the others. */
@@ -387,8 +389,10 @@ export type PhotoPublic = { readonly by: "record" } | { readonly by: "member"; r
 /** One member's mark on a photo: its id; whether it is the caller's own; the areas, none meaning that they looked and
  *  there is nothing to obscure; whether they said that it shows a list of private persons with their race, ethnicity,
  *  sex, age or the like, `null` where they weren't asked, as in every mark from before that was asked, or said instead
- *  where anybody can get it, which is `publicAt`; and, once withdrawn, by whom, when and why. Whose mark it is, and when it was made, is
- *  told to nobody else, since photos are marked as a case is prepared, and the case may be a hidden project's. */
+ *  where anybody can get it, which is `publicAt`; and, once withdrawn, by whom, when and why. Whose mark it is, and when
+ *  it was made, is told to nobody else, since photos are marked as a case is prepared, and the case may be a hidden
+ *  project's; but whoever says where anybody can get a photo is named to the owners of a case or a docket that carries
+ *  it for that (`PhotoSaid`), as the screen says before. */
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 export type PhotoMark = {
@@ -526,13 +530,20 @@ export const markPhoto: Op<
   "authored"
 > = markPhotoImpl;
 
-/** What is said of a photo, as far as it holds now: by what it counts as public, `null` for not; and whether it shows a
- *  list of private persons, `null` where it was public or nobody said. */
+/** What is said of a photo, as far as it holds now: by what it counts as public, `null` for not, with the member whose
+ *  word that is; and whether it shows a list of private persons, `null` where it was public or nobody said. */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
-export type PhotoSaid = { readonly publicBy: PhotoPublic | null; readonly lists: boolean | null };
+export type PhotoSaid = {
+  readonly publicBy:
+    | Extract<PhotoPublic, { readonly by: "record" }>
+    | (Extract<PhotoPublic, { readonly by: "member" }> & { readonly member: Actor })
+    | null;
+  readonly lists: boolean | null;
+};
 
 /** Takes the handle and a document, and returns what is said of it as a photo; of one that is no photo only whether it
- *  was public by the record. Internal: it applies no sight, and says of nobody that they said it. */
+ *  was public by the record. Internal: it applies no sight. Who said that anybody can get it is for the owners of a case
+ *  or a docket that carries it so, and for nobody else (`PhotoMark`). */
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 export const photoSaid: (renditions: Renditions, document: Id<string>) => PhotoSaid = photoSaidImpl;
 

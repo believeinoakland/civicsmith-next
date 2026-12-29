@@ -893,7 +893,7 @@ const refusedWhy = (why: string): View => {
 
 // ---- a photo ----
 
-const SHOWS = ["person", "plate", "staff"] as const;
+const SHOWS = ["person", "plate", "home_details", "staff"] as const;
 const SIDES = ["left", "top", "right", "bottom"] as const;
 const SIDE_WORDS = {
   left: "screen.document.area-left",
@@ -908,7 +908,8 @@ function whereTyped({ typed }: Given): WhereToGet | null {
   return address !== "" ? { address } : office !== "" ? { office } : null;
 }
 /** An area as the member typed it, or what is missing; none, where they say that there is nothing to cover, or need say
- *  nothing (`free`), as where a mark stands already or nothing of the photo would be covered. */
+ *  nothing (`free`), as where only the question on lists is left of a photo marked before, or nothing of it would be
+ *  covered. */
 export function areaTyped({ typed, chosen, ticked }: Given, free = false) {
   const sides = SIDES.map((side) => typed(`area-${side}`));
   const [shows, reason] = [SHOWS.find((one) => one === chosen("area-shows")), typed("area-why").trim()];
@@ -925,14 +926,18 @@ export function areaTyped({ typed, chosen, ticked }: Given, free = false) {
 
 /** What a photo's page says of it as it stands. */
 function photoSays({ checked, publicBy, copy }: PhotoRead): View {
-  if (publicBy !== null)
-    return paragraph(
-      said(publicBy.by === "record" ? "screen.document.photo-public" : "screen.document.photo-public-said"),
-    );
-  return paragraph(
-    said(codeWord("renditions", checked)),
-    space,
-    said(codeWord("renditions.photo-copy-stands.is", copy.is)),
+  const none = copy.is === "cannot" ? copy.why : null;
+  return layout(
+    "stack",
+    publicBy !== null
+      ? paragraph(said(publicBy.by === "record" ? "screen.document.photo-public" : "screen.document.photo-public-said"))
+      : paragraph(
+          said(codeWord("renditions", checked)),
+          space,
+          said(codeWord("renditions.photo-copy-stands.is", copy.is)),
+        ),
+    // canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
+    none === null ? null : paragraph(said(codeWord("images", none)), space, said("screen.document.photo-other-file")),
   );
 }
 type PhotoRead = Answer<"photoMarks">;
@@ -1075,7 +1080,8 @@ function photo({ readings }: DocumentView, { document, mediaType }: HeldDocument
                 args: (given) => {
                   const publicAt = whereTyped(given);
                   const lists = { yes: true, no: false }[given.chosen("photo-lists") ?? ""] ?? null;
-                  const areas = areaTyped(given, hasMark || publicAt !== null || lists === true);
+                  const free = publicAt !== null || lists === true || (hasMark && checked === "unchecked");
+                  const areas = areaTyped(given, free);
                   if ("missing" in areas) return areas;
                   return publicAt !== null && areas.length > 0
                     ? ({ missing: "screen.document.photo-anybody-area" } satisfies Missing)

@@ -119,12 +119,7 @@ function detail(view: CeremonyView, one: CaseNotice): View | null {
         one.fingerprintPublic ? note("screen.publish.covered-fingerprint") : null,
       );
     case "public_by_word":
-      return small(
-        line(
-          one.by === null ? null : member(one.by),
-          called("address" in one.where ? one.where.address : one.where.office),
-        ),
-      );
+      return small(line(member(one.by), called("address" in one.where ? one.where.address : one.where.office)));
     case "source_shown":
       return list(
         one.shown.map((shown) =>
