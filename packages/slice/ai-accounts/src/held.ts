@@ -19,7 +19,7 @@ import { sequenceFor } from "./ranking.ts";
 import { putChange, setting } from "./settings.ts";
 import type { AiState } from "./state.ts";
 import { TOLD } from "./tables.ts";
-import { ofCaller } from "./waits.ts";
+import { ofCaller, waitingOf } from "./waits.ts";
 
 /** Whether an account pays for a use: for both the part and, where nobody asked at that moment, that use. */
 function pays({ uses }: Account, { part, use }: WorkToPay): boolean {
@@ -106,4 +106,5 @@ export const heldOf = (state: AiState): AccountsHeld =>
       state.join(tx, (put) => putChange(state, put, TEAM, by, "counts_shared", null, { on })),
     ofMember: (ctx) => ofMember(state, ctx),
     ofCaller: (ctx) => ofCaller(state, ctx),
+    waitingOf: (ctx) => waitingOf(state, ctx),
   } satisfies AccountsHeld);

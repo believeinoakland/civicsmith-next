@@ -254,7 +254,7 @@ import {
   suggestionsReader,
 } from "@civicsmith/slice-ai-accounts";
 import { AI_CATALOG_PACKAGE, keepAwayReader, startAiCatalog } from "@civicsmith/slice-ai-catalog";
-import { AI_USE_PACKAGE, accountsForWork, startAiUse } from "@civicsmith/slice-ai-use";
+import { AI_USE_ITEMS, AI_USE_PACKAGE, accountsForWork, startAiUse } from "@civicsmith/slice-ai-use";
 import { guideRules } from "@civicsmith/slice-answer-check";
 import {
   ASPIRATIONS_PACKAGE,
@@ -1059,6 +1059,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       accounts: aiAccounts,
       projects: owners,
       send,
+      items: itemsOf(AI_USE_PACKAGE, AI_USE_ITEMS),
+      questionWords: async (ctx, question) => {
+        const found = await named(ctx, question);
+        return found?.kind === "question" ? found.title : null;
+      },
     }),
   );
   kept(registerKeepAway(projects, keepAwayReader(aiCatalog)));
