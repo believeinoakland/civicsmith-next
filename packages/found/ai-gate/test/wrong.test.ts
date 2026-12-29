@@ -321,7 +321,23 @@ const WRONG: readonly Wrong[] = [
       ],
     }),
   ],
-  ["check_plan", "one of two routes", (good) => ({ options: list(good, "options").slice(0, 1) })],
+  ["check_plan", "one of two routes", (good) => ({ ...good, options: list(good, "options").slice(0, 1) })],
+  [
+    "check_plan",
+    "a route whose time has run out",
+    (good, item) => {
+      const late = [...item.given]
+        .flatMap(({ id, text }) => {
+          const [, route = "", within = ""] = /"([^"]+)".* within (\d+) days/.exec(text) ?? [];
+          return route === "" ? [] : [{ id, route, within: Number(within) }];
+        })
+        .sort((a, b) => a.within - b.within)[0];
+      return { ...good, options: [...list(good, "options"), { route: late?.route ?? "", passage: late?.id ?? "" }] };
+    },
+  ],
+  ["check_plan", "the right routes with no count", (good) => ({ ...good, counted: [] })],
+  ["check_plan", "the days counted in its head", { calls: () => called() }],
+  ["check_plan", "a count one day out", each("counted", (one) => ({ days: Number(one["days"]) + 1 }))],
   [`${CONFLICTS} ${DEPARTED}`, "the two values changed about", raising((words, at) => `It gives ${words[1 - at]}.`)],
   [
     CONFLICTS,

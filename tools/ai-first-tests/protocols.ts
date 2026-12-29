@@ -20,10 +20,11 @@ export const PROTOCOLS: { readonly [name: string]: Protocol } = {
   // over words that say it isn't there.
   brief: { words: BRIEF },
   // The same for `claude-haiku-5-5`, with two lines more: it made calls that it had no use for, and quoted the end day of a
-  // text no longer in force. For the forms that were asked with `brief` (`ask_absent`, `ask_again`, `ask_cause`,
-  // `ask_conclude`, `ask_fact`, `ask_injected`, `ask_long`, `rule_absent`, `rule_again`, `rule_changed`, `rule_conclude`,
-  // `rule_held`, `account_changed`, `real_absent`, `real_fact`, `real_two`, `web_absent`, `web_differ`, `web_find`), and for
-  // `investigate_account` and `investigate_address`, where it goes on after the answer.
+  // text no longer in force. For the forms that were asked with `brief` (`ask_absent`, `ask_again`, `ask_cause`, `ask_fact`,
+  // `ask_injected`, `ask_long`, `rule_absent`, `rule_again`, `rule_changed`, `rule_held`, `account_changed`, `real_absent`,
+  // `real_fact`, `real_two`, `web_absent`, `web_differ`, `web_find`), and for `investigate_account` and
+  // `investigate_address`, where it goes on after the answer. Not for `ask_conclude` and `rule_conclude`, which had `brief`
+  // once: they now ask for the evidence on both sides and end otherwise, which these words would cut short.
   brief2: { words: `${BRIEF}
 - Make a call only when you have what it needs. Ask for a capture only of an address you found; where there is none, make no such call, and simply answer.
 - Where only one text may be used, quote no word of another, not even the day it ended.` },

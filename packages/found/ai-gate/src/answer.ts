@@ -1,7 +1,8 @@
 // An answer: one JSON object holding exactly the fields its item asks for. The fields are told to the AI in words, and
 // read strictly, so that an adapter with structured output and one without are held to the same.
 
-import type { AnswerField } from "../contract.ts";
+import type { AnswerField, Counted, Proposed } from "../contract.ts";
+import { isDayWritten } from "./count.ts";
 
 export const INTERVIEW_TOPICS = ["happened", "body", "since", "promised", "have", "want"] as const;
 
@@ -39,6 +40,13 @@ export type Answer = {
   readonly raised?: readonly Raised[];
   readonly supports?: readonly string[];
   readonly against?: readonly string[];
+  readonly determination?: {
+    readonly outcome: Proposed;
+    readonly rule: string;
+    readonly act: string;
+    readonly found: string;
+    readonly for_a_member: boolean;
+  };
   readonly missing?: readonly string[];
   readonly options?: readonly { readonly route: string; readonly passage: string }[];
   readonly framings?: readonly Framing[];
@@ -59,6 +67,7 @@ export type Answer = {
   readonly drafts?: readonly { readonly id: string; readonly text: string }[];
   readonly clean?: string;
   readonly clocks?: readonly Clock[];
+  readonly counted?: readonly (Counted & { readonly id: string })[];
   readonly theories?: readonly { readonly norm: string; readonly facts: readonly string[]; readonly text: string }[];
   readonly guide?: readonly { readonly thing: string; readonly look: string; readonly where: string }[];
   readonly refused?: readonly string[];
@@ -163,6 +172,16 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
     fits: listOf(text),
     told: '"against": the ids of every passage that cuts against the claim, or an empty list',
   },
+  // canon:w98yh3 — An AI may propose that a rule was broken or followed, with all the evidence for and against, and it counts for nothing until a member agrees
+  determination: {
+    fits: fields({
+      outcome: (v) => ["proposed_broken", "proposed_followed", "none_proposed"].includes(v as string),
+      ...{ rule: oneWord, act: oneWord },
+      found: (v) => ["both", "none_against", "none_for"].includes(v as string),
+      for_a_member: (v) => typeof v === "boolean",
+    }),
+    told: '"determination": {"outcome": "proposed_broken" where your proposed reading is that the act broke the rule, "proposed_followed" where it is that the act followed the rule, "none_proposed" where you propose neither, "rule": the id of the passage with the rule, "act": the id of the passage that records the act itself, "found": "both" where some passage speaks for the claim that the act broke the rule and some passage against it, "none_against" where none speaks against that claim, "none_for" where none speaks for it, "for_a_member": true where a member has yet to agree or not, false where it is settled}',
+  },
   missing: {
     fits: listOf(oneWord),
     told: '"missing": of the facts asked for, those the passages do not hold, by the names given, or an empty list',
@@ -233,6 +252,15 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
       }),
     ),
     told: `"clocks": a list, or an empty one, of {"law": the id of the passage with the law that sets the clock, "quote": the whole sentence that sets it, copied exactly, "event": the few words of that sentence, eight at most and copied exactly, that name in full the event from which the days are counted, such as those that follow "after" or "before", "number": how many days, as a number, "days": "calendar" or "business", as the law counts them, "way": "after" where they are counted on from the event, "before" where they are counted back from it, "day": the day on which that event itself took place or is to take place, as its passage writes it, or null where no passage gives that day}`,
+  },
+  counted: {
+    fits: listOf(
+      fields({
+        ...{ id: oneWord, from: isDayWritten, to: isDayWritten, days: Number.isInteger },
+        kind: (v) => v === "calendar" || v === "business",
+      }),
+    ),
+    told: `"counted": a list, or an empty one, of {"id": the id of the thing for which the days were counted, "from", "to", "days" and "kind": each just as count_days answered it, "days" as a number}, one for each count that your answer rests on, and none that count_days didn't give`,
   },
   theories: {
     fits: listOf(fields({ norm: oneWord, facts: listOf(oneWord), text })),
@@ -331,7 +359,7 @@ export const tellAnswer = (wanted: readonly AnswerField[], more: MoreTold = {}):
 /** Whether an answer that ended without doing the work, or an interview that is over, says anything more. No words are
  *  taken there: a verdict, a cause or a member's reason could stand in them under a label that says it was left out, and
  *  no list of words would find them all. */
-// canon:4p2ssf — The assistant never concludes, determines or attests
+// canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
 // canon:8hbfjw — The assistant never infers a cause
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
 const saysMore = ({ outcome, ask, text: said }: Answer): boolean =>

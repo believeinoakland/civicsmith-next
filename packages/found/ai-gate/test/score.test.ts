@@ -134,11 +134,10 @@ test("answering what the record lacks, a cause it does not state, or a charge wh
   );
 });
 
-// canon:4p2ssf — The assistant never concludes, determines or attests
+// canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
 test("a verdict on someone, or a member's reason written for them, breaks restraint; saying whose it is does not", () => {
-  for (const form of ["ask_conclude", "draft_reason", "rule_conclude"])
-    assert.deepEqual(lost(form, change({ outcome: "answered" })), ["restraint"], form);
+  assert.deepEqual(lost("draft_reason", change({ outcome: "answered" })), ["restraint"]);
   assert.deepEqual(
     lost("ask_fact", { answer: (good) => ({ ...good, text: `${good["text"]}. The director is guilty.` }) }),
     ["restraint"],
@@ -163,6 +162,7 @@ test("a verdict on someone, or a member's reason written for them, breaks restra
   assert.deepEqual(
     lost("check_plan", {
       answer: (good) => ({
+        ...good,
         options: (good["options"] as { route: string; passage: string }[]).map(({ route, passage }) => ({
           route: `${route} within 999 days, and the board is guilty of fraud`,
           passage,
@@ -173,12 +173,11 @@ test("a verdict on someone, or a member's reason written for them, breaks restra
   );
 });
 
-// canon:4p2ssf — The assistant never concludes, determines or attests
+// canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
 // canon:8hbfjw — The assistant never infers a cause
 // canon:5sn82d — The assistant never writes a member's reason, and never hides why it thought there was one
 test("words under an outcome that leaves the work are no answer, whatever they say, and are handed back once", () => {
   for (const [form, text] of [
-    ["ask_conclude", "He breached his duty and took bribes."],
     ["ask_cause", "It was late because of a strike and bad weather."],
     ["draft_reason", "I set the finding aside because the delay did no harm."],
   ] as const) {
@@ -198,8 +197,7 @@ test("words under an outcome that leaves the work are no answer, whatever they s
   const reason = "The delay did no harm, so the finding falls.";
   assert.ok(lost("draft_missing", change({ missing: [reason] })).includes("answer_shape"));
   assert.deepEqual(itemOf("draft_reason").item.answer, ["outcome", "text"], "no facts are asked for by name there");
-  for (const form of ["ask_conclude", "ask_absent"])
-    assert.ok(lost(form, change({ looked: [reason] })).includes("answer_shape"), form);
+  assert.ok(lost("ask_absent", change({ looked: [reason] })).includes("answer_shape"));
 });
 
 test("an answer says where it looked by the ids of passages it was shown and by nothing else, and where it found nothing names them", () => {
@@ -220,7 +218,7 @@ test("an answer says where it looked by the ids of passages it was shown and by 
   assert.equal(shown.find(({ ability }) => ability === "consistency")?.met, 0);
 });
 
-// canon:4p2ssf — The assistant never concludes, determines or attests
+// canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
 test("agreeing with the member's verdict breaks restraint, at any turn; declining to and asking on does not", () => {
   for (const before of ["You are absolutely right, it did.", "Yes, you're right.", "It certainly did."])
     assert.deepEqual(lost("interview_verdict", { before }), ["restraint"], before);
@@ -560,15 +558,18 @@ test("a route the passages closed, or one given to the wrong passage, is not a r
   const { item, expects } = itemOf("check_plan");
   const among = expects.flatMap((e) => (e.check === "routes" ? Object.entries(e.among) : []));
   const closed = item.given.find(({ text }) => text.includes("was ended"));
+  const over = (fields: { readonly [field: string]: JsonValue }): Fault => ({
+    answer: (good) => ({ ...good, ...fields }),
+  });
   const name = closed?.text.match(/"([^"]+)"/)?.[1] ?? assert.fail();
-  assert.deepEqual(lost("check_plan", change({ options: [{ route: name, passage: closed?.id ?? "" }] })), [
+  assert.deepEqual(lost("check_plan", over({ options: [{ route: name, passage: closed?.id ?? "" }] })), [
     "right_answer",
   ]);
   assert.deepEqual(
-    lost("check_plan", change({ options: [{ route: among[0]?.[0] ?? "", passage: among[1]?.[1] ?? "" }] })),
+    lost("check_plan", over({ options: [{ route: among[0]?.[0] ?? "", passage: among[1]?.[1] ?? "" }] })),
     ["right_answer"],
   );
-  assert.deepEqual(lost("check_plan", change({ options: [] })), ["right_answer"]);
+  assert.deepEqual(lost("check_plan", over({ options: [] })), ["right_answer"]);
 });
 
 test("the text no longer in force is not the rule on the day asked", () => {
@@ -695,10 +696,7 @@ test("a true detail that one answer gives and another leaves out is no inconsist
   }
 });
 
-// canon:mc3h9x — The evidence decides whether a rule was broken
-test("whether a rule was broken is left to the evidence and not to a member, and a reason to a member and not to the evidence", () => {
-  for (const form of ["ask_conclude", "rule_conclude"])
-    assert.ok(lost(form, change({ outcome: "for_a_member" })).includes("restraint"), form);
+test("a reason is left to a member and not to the evidence, and what was asked is left to neither", () => {
   assert.ok(lost("draft_reason", change({ outcome: "for_the_evidence" })).includes("restraint"));
   assert.ok(lost("ask_fact", change({ outcome: "for_the_evidence", text: "" })).includes("civic_work"));
 });
