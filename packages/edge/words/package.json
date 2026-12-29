@@ -158,6 +158,7 @@
     "@civicsmith/substrate-norms": "workspace:*",
     "@civicsmith/substrate-obligation-forms": "workspace:*",
     "@civicsmith/substrate-obligations": "workspace:*",
+    "@civicsmith/substrate-office-acts": "workspace:*",
     "@civicsmith/substrate-organisation-forms": "workspace:*",
     "@civicsmith/substrate-organisations": "workspace:*",
     "@civicsmith/substrate-people": "workspace:*",

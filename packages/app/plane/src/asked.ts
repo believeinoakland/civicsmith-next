@@ -45,6 +45,7 @@ import { factOf, MONEY_WORK_KINDS, type Money } from "@civicsmith/substrate-mone
 import { NORMS_WORK_KIND } from "@civicsmith/substrate-norm-binding";
 import { type Norms, normOf } from "@civicsmith/substrate-norms";
 import { OBLIGATIONS_WORK_KINDS } from "@civicsmith/substrate-obligations";
+import { OFFICE_ACTS_WORK_KIND } from "@civicsmith/substrate-office-acts";
 import { ORGANISATIONS_WORK_KINDS } from "@civicsmith/substrate-organisations";
 import { THEME_PLACEMENT_WORK } from "@civicsmith/substrate-ties";
 import { TIME_WORK_KIND } from "@civicsmith/substrate-time";
@@ -365,7 +366,7 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
 /** The kinds that a run is started for directly, and no member asks for by an act of its package. */
 const UNASKED: ReadonlySet<string> = new Set(
   [
-    ...[...MONEY_WORK_KINDS, NORMS_WORK_KIND, TIME_WORK_KIND, THEME_PLACEMENT_WORK],
+    ...[...MONEY_WORK_KINDS, NORMS_WORK_KIND, TIME_WORK_KIND, THEME_PLACEMENT_WORK, OFFICE_ACTS_WORK_KIND],
     ...[...OBLIGATIONS_WORK_KINDS, ...ORGANISATIONS_WORK_KINDS, ...GUIDE_WORK_KINDS],
   ].map(({ name }) => name),
 );

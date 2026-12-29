@@ -35,6 +35,17 @@ const norm = text("The norm's id.");
 const path = orNull(text("The portion's path; null for the whole norm."));
 const optionalNorm = (description: string) => orNull(text(description));
 
+const anEvent = {
+  kind: word("Always event.", ["event"]),
+  eventKind: text("The event's kind."),
+  entity: text("The entity id its events concern."),
+};
+const limitOf = (description: string) =>
+  record(description, {
+    limit: text("The id of the money fact that states the figure, read where the source sets it. Never an amount."),
+    including: flag("Whether an amount of just that figure lies within."),
+  });
+
 /** The closed lists what a model is told names. */
 export type Lists = { readonly modalities: readonly string[]; readonly places: readonly string[] };
 
@@ -186,10 +197,18 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
           ]),
           commitsTo: optionalNorm("For a clause, the id of the norm it commits the obligor to; null otherwise."),
           trigger: either("What starts each occurrence.", [
-            record("An event.", {
-              kind: word("Always event.", ["event"]),
-              eventKind: text("The event's kind."),
-              entity: text("The entity id its events concern."),
+            record("An event.", anEvent),
+            record("An event, only where an amount held of it lies within limits that the source states.", {
+              ...anEvent,
+              onlyWhere: record("The limits, one of the two at least, and which amount they are of.", {
+                from: orNull(limitOf("The least amount; null for none.")),
+                upTo: orNull(limitOf("The greatest amount; null for none.")),
+                of: record("The amount that counts, each part null for any.", {
+                  kind: orNull(text("Its kind, as the money fact has it.")),
+                  phase: orNull(text("Its phase: proposed, adopted, adjusted or actual.")),
+                  stage: orNull(text("The stage of an actual amount, such as paid.")),
+                }),
+              }),
             }),
             record("A recurrence.", {
               kind: word("Always recurrence.", ["recurrence"]),
