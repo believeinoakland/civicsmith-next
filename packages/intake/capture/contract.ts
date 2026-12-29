@@ -598,7 +598,7 @@ export type Captured = {
 // canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
 // canon:s4ekap — Byte-identical content is corroboration on the one entry, never a second review item
 // canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type AlreadyHeld = {
   readonly outcome: "already_held";
   readonly document: InformationId;
@@ -641,14 +641,14 @@ export type CapturePage<T> = { readonly items: readonly T[]; readonly next: stri
 export type PublicNotLimited = "public_not_limited";
 
 /** Why material cannot be limited to the projects named. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type LimitRefused =
   PublicNotLimited | RestrictionMalformed | RestrictionUnseen | RestrictionNotProject | ProjectsUnreadable;
 
 /** Material was to be limited whose bytes the record already holds open to the whole team, so limiting them would
  *  protect nothing, and an arrival recorded there would show the team who gave them. Nothing was recorded. The items
  *  name the document. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type HeldOpenly = "held_openly";
 
 /** The file is a letter the team sent, limited to projects, as it was before it gave way (`replaceFile`). A member who
@@ -658,7 +658,7 @@ export type HeldOpenly = "held_openly";
  *  member there to be told: of an archive, a register or an imported case, or fetched for a request, which a later call
  *  may file. Only where that is limited to the letter's own projects is it answered as the letter's (`AlreadyHeld`),
  *  with no arrival, and not kept. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type LetterAsSent = "letter_as_sent";
 
@@ -1260,7 +1260,7 @@ export const setDocumentEdge: (
 /** Takes the hold, the open transaction, the call's context, a kind of edge and a document that the call sees, and
  *  withdraws, as the system's own act, each edge of that kind that the system wrote to it, whether or not the call sees
  *  the document it leads from. One that a member's own write made or altered stays. It tells nothing of what there was. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:gse9ge — Retirement is refused while a live edge cites the item
 export const withdrawLinks: (
   hold: CaptureHold,
@@ -1311,7 +1311,7 @@ export const limitedSeen: (
  *  `RestrictionCited` where the record holds an edge to one of them from outside those projects, the items naming what
  *  the caller may see. By the family's rule: all else that stands in the way is `intake/withholding`'s to have
  *  judged. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const limitDocuments: (
   hold: CaptureHold,
   tx: Transaction,
@@ -1322,7 +1322,7 @@ export const limitDocuments: (
 ) => Outcome<true, LimitRefused | RestrictionCited> = limitDocumentsImpl;
 /** Takes the hold, the open transaction, the context of the caller's own call, limited documents that the caller holds
  *  and why, and opens them to the team. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const openDocuments: (
   hold: CaptureHold,
   tx: Transaction,
@@ -1502,7 +1502,7 @@ export const arrivalsOf: (capturing: Capturing, document: Id<string>) => readonl
  *  whoever takes the only arrival for the one that was meant asks this too, and tells of such a document to nobody who
  *  may not see it. Internal. */
 // canon:d5fzkw — Source and disclosure
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const arrivalsUntold: (capturing: Capturing, document: Id<string>) => readonly InformationId[] =
   arrivalsUntoldImpl;
 

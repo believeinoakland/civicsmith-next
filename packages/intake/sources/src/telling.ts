@@ -78,7 +78,7 @@ function keepMade(tx: Transaction, made: readonly Made[]): void {
 
 /** What the sources gave of whom a public detail was learned from a document: whether it may be shown rests on who may
  *  see that document. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 function givenByThoseLearnedOf(state: SourcesState, document: string): readonly string[] {
   const given = JSON.stringify([document, ...itemsOfDocument(state, document).map(({ item }) => item)]);
   return state

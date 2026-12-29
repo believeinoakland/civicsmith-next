@@ -1186,7 +1186,7 @@ export const factOf: (
  *  where one of these rests on a fact from a table whose binding names no document. The context, which sees the whole
  *  record, only asks what document each table was read from. The composition root gives the reader to
  *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:m6svhy — A money fact follows its source's visibility
 export const factsResting: (money: Money, whole: () => CallContext) => RestingReader = factsRestingImpl;
 
@@ -1202,7 +1202,7 @@ export const standingsPlaced: (money: Money, ctx: CallContext, fact: Id<string>)
 /** Takes the handle, that function and what is asked, and returns how a fact stands with whoever sees none of the
  *  projects named once the documents are limited to them: `apart` for one not held, `null` where the document of its
  *  table is not told. For the packages above, whose own records name facts. Internal: it applies no sight. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const factsOutside: (
   money: Money,
   whole: () => CallContext,
@@ -1314,7 +1314,7 @@ export type SameStanding = "same_standing";
  *  said to be two. It says nothing of which is right, and none of the facts changes. Rung: reversible, by saying
  *  otherwise. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const sayWhetherSame: Op<
   { readonly facts: readonly string[]; readonly same: boolean; readonly reason: string },
   SameSaid,
@@ -1727,7 +1727,7 @@ export type ProposalUnknown = "proposal_unknown";
  *  each refusing as that act does, after `kernel/work`'s `judgeUptake`. The member gives their own reason, which is
  *  kept with the uptake and is the inclusion's reason in place of the one proposed. Rung: reasoned, the heaviest of the
  *  acts it performs. */
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const acceptMoneyProposal: Op<
   Acceptance<MoneyProposal> & { readonly reason: string },
   { readonly made: MoneyFactId | null },

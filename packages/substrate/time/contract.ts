@@ -1585,14 +1585,14 @@ export const eventIdsConcerning: (
  *  event seen by those documents alone; and what cites, outside those projects, an event or a participant that goes
  *  with the documents. What a machine only proposed rests on nothing. The composition root gives it to
  *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const eventsResting: (time: Time) => RestingReader = eventsRestingImpl;
 
 /** Takes the handle and what is asked, and returns how an event, by any id it answers to, or a participant stands with
  *  whoever sees none of the projects named once the documents are limited to them; one not held stands `apart`. For the
  *  packages above, whose own facts name events. Internal: it applies no sight. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const eventsOutside: (time: Time, asked: LimitAsked) => (event: Id<string>) => StandsOutside = eventsOutsideImpl;
 
 /** Takes the handle, and answers the names `kernel/dimension` gave time's kinds: one per role of taking part
@@ -1679,7 +1679,7 @@ export type ProposalUnknown = "proposal_unknown";
  *  `holdEvent`, though a relation can be withdrawn by `withdrawEventRelation`: it carries no rung, on the ground of an
  *  observation. Where attesting a participant moves the event's date, as `attest` does, `cascade` tells what was
  *  reached and what was not; otherwise it holds nothing. */
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const acceptTimeProposal: Op<
   Acceptance<TimeProposal>,
   { readonly made: Id<string> | RelationshipId | ParticipantId | DatedFactId | null; readonly cascade: CascadeReach },

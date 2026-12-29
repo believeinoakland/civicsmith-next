@@ -267,7 +267,7 @@ export type SetAside = { readonly by: Actor; readonly at: Instant; readonly reas
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
 // canon:s4na5x — A file inside a captured archive is part of that archive, not derived from it
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:0qey3p — A document awaiting its safety check reads "held for its safety check", never "not yet extracted"
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type HeldDocument = {
@@ -494,7 +494,7 @@ export type DocumentDigests = {
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
 // canon:w32y90 — None of the volatile-region work is put to a member
 // canon:s4ekap — Byte-identical content is corroboration on the one entry, never a second review item
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:m3nb22 — A count is a disclosure
 export const digestsOf: (
   reviewing: Reviewing,
@@ -1357,7 +1357,7 @@ export const captureAccounts: Op<
  *  limiting is then refused (`limitDocuments` of `intake/capture`), the caller undoes the whole transaction, and no
  *  edge is gone. It is a part of `limitToProjects` and `openToTeam` of `intake/withholding`, which alone calls it. */
 // canon:vw1p27 — A link the source made is kept apart from a citation a member makes
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const fitLinks: (
   reviewing: Reviewing,
   tx: Transaction,

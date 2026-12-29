@@ -200,7 +200,7 @@ export type NormKind = StandardSourceKind;
 /** How a norm of the kind reads for a body when nothing puts it in force for that body: undetermined (a law, a court
  *  decision), or a benchmark, "not binding on" the body (a policy, a commitment, a standard). */
 // canon:pb1xbd — Otherwise a law's binding is undetermined, and a law is never a benchmark by default
-// canon:jkdhqp — Otherwise a policy, a commitment included, or a standard is a benchmark, labeled "not binding on" the body
+// canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
 export type Unbound = "undetermined" | "benchmark";
 
 /** One kind a layer registers: how it reads unbound, whether a held norm of it may impose a norm on a body (a law's),
@@ -1307,7 +1307,7 @@ export const inForceAt: Op<
  *  by its citation, so it never goes with a document. What was withdrawn, and what a machine only proposed, rests on
  *  nothing. The composition root gives it to `intake/withholding`'s `registerRestingReader`, and names this package
  *  among `WithholdingStart.resting`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const normsResting: (norms: Norms) => RestingReader = resting.normsResting;
 
 /** Takes the handle, and returns the read that the composition root registers in `substrate/calendar`'s slot

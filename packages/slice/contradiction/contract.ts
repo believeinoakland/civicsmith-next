@@ -1551,5 +1551,5 @@ export const contestedReader: (contradictions: Contradictions) => ContestedReade
  *  some projects (`registerRestingReader`): the conflicts seen by somebody outside those projects, a side of which is
  *  of one of them or whose difference one shows, that a member raised or did anything on. What only a machine found
  *  rests on nothing. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const restingReader: (contradictions: Contradictions) => RestingReader = restingReaderImpl;
