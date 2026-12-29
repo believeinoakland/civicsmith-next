@@ -37,6 +37,12 @@ export class Days {
     return this.month(today.slice(0, 7));
   }
 
+  /** The month so many before the one an instant falls in, by its text. */
+  monthBefore(ms: number, back: number): string {
+    const [year, of] = this.of(ms).split("-").map(Number) as [number, number];
+    return new Date(Date.UTC(year, of - 1 - back, 1)).toISOString().slice(0, 7);
+  }
+
   /** A whole month, by its text. */
   month(month: string): Stretch {
     const [year, of] = [Number(month.slice(0, 4)), Number(month.slice(5, 7))];

@@ -270,13 +270,14 @@ export type LooksCost = {
   readonly whole: boolean;
 };
 
-/** Takes an account and a month, by the team's days, and answers what an AI's looking by itself through documents
- *  limited to some projects came to on it, to those who see its use by `aiUse`, one removed included. The month that
- *  runs is answered as it stands now. It is one sum, and says neither for whom, how many calls, on which days nor by
+/** Takes an account and how many months back, 0 for the one that runs and 600 at the most, and answers what an AI's
+ *  looking by itself through documents limited to some projects came to on it in that month, which is placed by the
+ *  team's days and named in the answer. It answers those who see the account's use by `aiUse`, one removed included.
+ *  The month that runs is answered as it stands now. It is one sum, and says neither for whom, how many calls, on which days nor by
  *  which AI, since each would tell something of who holds such documents. A session's look. */
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
 // canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
-export const aiLooksCost: Op<{ readonly account: AiAccountId; readonly month: Month }, LooksCost, AccountCode, "look"> =
+export const aiLooksCost: Op<{ readonly account: AiAccountId; readonly back: number }, LooksCost, AccountCode, "look"> =
   OPS.aiLooksCost.op;
 
 /** One thing a caller is told once, by an id that stays the same at every look. */

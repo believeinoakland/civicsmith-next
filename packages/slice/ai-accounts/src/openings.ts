@@ -13,8 +13,9 @@ import { ACCOUNT, OPENING } from "./tables.ts";
 /** The most of a reply that is kept. */
 const REPLY_MAX = 10_000;
 
+const AGAIN = "if the account later comes to serve more people";
 const INTRODUCTION =
-  "This statement comes from Civicsmith, software with which people study public records and their local government. Civicsmith writes it, no one who uses the software can change it, and it is made with the first request through an account after the account is connected, and again if the account later comes to serve more people, or before it is first used in a way that it was not told of.";
+  "This statement comes from Civicsmith, software with which people study public records and their local government. Civicsmith writes it, no one who uses the software can change it, and it is made with the first request through an account after the account is connected, and again ";
 const WHOM: { readonly [W in C.OpeningFor]: string } = {
   one_member:
     "The account this request is made through was connected by one person, for that person's own use. Civicsmith uses it for that person alone: to answer their questions and do the work they ask for and, only where they have switched each of these on, to suggest things they did not ask for, to explore questions of theirs that seem worth a closer look, and to do such work while they are away. It serves nobody else.",
@@ -35,7 +36,14 @@ const CLOSE =
 
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export const openingStatement = (whom: C.OpeningFor): string =>
-  [INTRODUCTION, WHOM[whom], LOOKS[whom], CLOSE].join("\n\n");
+  [
+    `${INTRODUCTION}${AGAIN}, or before it is first used in a way that it was not told of.`,
+    WHOM[whom],
+    LOOKS[whom],
+    CLOSE,
+  ].join("\n\n");
+/** The statement as it read before it told of those looks, which a call sent by the release before carried. */
+const statementBefore = (whom: C.OpeningFor): string => [`${INTRODUCTION}${AGAIN}.`, WHOM[whom], CLOSE].join("\n\n");
 
 // canon:kx71ey — Where a provider's credential does not encode its scope, the principal conveys it when adding the credential to the record
 // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
@@ -113,9 +121,9 @@ export function putOpening(
   state: AiState,
   put: Put,
   held: Account,
-  { hold, call, connecting, at, for: whom, reply, objected }: Parameters<AccountsHeld["noteOpening"]>[1],
+  { hold, call, connecting, at, for: whom, toldOfLooks, reply, objected }: Parameters<AccountsHeld["noteOpening"]>[1],
 ): void {
-  const statement = openingStatement(whom);
+  const statement = toldOfLooks ? openingStatement(whom) : statementBefore(whom);
   const isFirst =
     state.row(
       sql`SELECT 1 AS held FROM ${OPENING} WHERE account = ${held.account} AND generation = ${connecting} AND whom = ${whom} AND statement = ${statement} LIMIT 1`,

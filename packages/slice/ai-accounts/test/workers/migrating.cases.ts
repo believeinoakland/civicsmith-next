@@ -91,7 +91,7 @@ export const Cases = casesObject({
       const opening = async (use: AiUse) =>
         value(await w.presents(w.fay, account, "fay", null, use)).opening?.statement ?? null;
       assert.deepEqual([await opening("ask"), await opening("limited_look")], [null, openingStatement("one_member")]);
-      const told = { for: "one_member", reply: "I object to that.", objected: true } as const;
+      const told = { toldOfLooks: true, for: "one_member", reply: "I object to that.", objected: true } as const;
       const call = { account, connecting: 1, hold: "hold-2", call: "call-2", at: at(w.now()) };
       w.note((tx) => w.held.noteOpening(tx, { ...told, ...call }));
       assert.equal(await opening("limited_look"), null);
