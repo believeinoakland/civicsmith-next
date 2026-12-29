@@ -1,3 +1,15 @@
+# NOW (29 December 2026, Port B #11): job B is built; this governs over what stands below
+**Branch** claude/sm-b11-plans, pushed, no pull request; origin/main with 1194 and 1196 is in it. claude/sm-b8-plans is history.
+**Left, in this order**
+1. Jobs A and B are read blind together, in halves (account.md says what to look at hardest), and mended.
+2. `1b41t1`: nobody is told **once** that a source a plan's phase waits on has ended; the scenario only shows it (`sourceEnded`). `slice/action-dates` has the same open (`nnct5v8dq`). To build here: a Status item in src/items.ts, some 600 bytes of contract, two sentences in edge/words, one case.
+3. When Port #31's claude/br-law-ended is on main: take it in. This branch differs from main in contract.ts and src/handle.ts of substrate/obligations by `changeSeen` and `changeLimits` alone.
+4. pr.md: fill its one bracket, then the notices it names.
+Then slice/plan-replies: `OptionProposal` has no `why` for an addressee not known yet.
+**The checks:** see the end of this section.
+<!-- CHECKS -->
+
+---
 # NOW (27 December 2026, 15:50 UTC, Port B #9, the last): this governs over what stands below
 Of what job B waits for, 3b-3 (1104) and 8a (1109) are on main; 3b-4 is pull request 1111, open; 8b is on claude/br-8b, without one. Main now conflicts in app/plane (CLAUDE.md, src/compose.ts, src/holds.ts, tsconfig.json) and edge/words (acts.ts, refusals.ts, test/read.ts, test/say.test.ts) too, where both sides stay. New: nfxc2pq10 (`states` of an action started from an option). contract.B.diff is lost, unless the machine of Port B #8 saved it.
 
