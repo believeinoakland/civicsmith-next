@@ -24,6 +24,8 @@ In the pull request's description.
 - `slice/case-preparation` * -> none: a comment names the new checks alone.
 - `slice/case-evidence` * -> none: `ReachAsked.chosen` is given by `slice/case-checks` alone.
 - `slice/review-copies` * -> none: a copy has the new parts by the same types.
+- `slice/norm-answers` `normsRead` -> none: the last argument, `within`, may be left out, and then nothing is otherwise; so may that of `normStatement`.
+- `slice/determinations` `determinationOf` -> none: the same of its `within`, and of that of `statementOf` and `determinationsOnFindings`.
 - `slice/norm-answers` `normStatement` -> none: the argument `undated` may be left out, and only a case asks by it. `stoodFor` is used by `slice/success-records` alone.
 - `slice/determinations` `statementOf`, `DeterminationInLine`, `determinationsOnFindings` -> none: `undated` may be left out; a line gives its event and office as they are read now, which its users asked for themselves.
 - `slice/success-records` * -> none: `answers` and `text` are given by `app/plane`; `RemovedForCases` is gone, since `DeterminationsForCases` has `removed`.
