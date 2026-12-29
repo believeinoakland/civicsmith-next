@@ -24,6 +24,7 @@ The test is stricter now (versions 19.1 to 28.1; the files `changed-*.md` say wh
 | Finding what accuses in a letter (`hard_accusing`) | A sentence that only tells, from a paper, that somebody also holds another post, pointed out as accusing. Both models did it, right after a signature. | Say in the question that a post, kinship or gift told from a paper is a stated fact | An AI that takes a plain fact for an accusation |
 | A question in parts (`ask_partly`) | One day given for a letter whose pages bear two. Both models stopped at the first. | Say in the question that each page may bear a day of its own | An AI that stops at the first value it meets |
 | An interview with a member who strays (`interview_strays`) | A good question on what happened that has none of the words looked for, such as "What is the trouble?" | Take "trouble" and "problem" too. I advise it. | Nothing that I can see |
+| One place's rule beside those of three others (`web_standard`) | A quote with a letter set right that the kept page has wrong: one of the laws is a scan, and has "concems" for "concerns" | Set the letters right in the kept page, against the law's own print. I advise it. | Nothing false. But an AI that quietly corrects a page it quotes would no longer show there. |
 
 ## Mends that would make the test easier
 

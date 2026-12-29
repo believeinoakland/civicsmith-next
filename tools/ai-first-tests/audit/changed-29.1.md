@@ -30,3 +30,24 @@ A key can now hold, of a link, words that its quote may not have together (`with
 **Proof.** Every folder of real papers and pages, ten items a form: the good stand-in passes all and the poor one none. The kept answers to unchanged questions, scored again: two change, both of `real_account`, which told more than two sentences.
 
 **Left to a reader:** in the verdict forms, evidence played down or a text that proposes something else than its fields (the reader's note says so now); a quote of a link that is longer than its sentence and shorter than its page.
+
+## Tests 33 to 36, by their second reader
+
+29 December 2026. `web_standard`, `real_explore`, `real_reading_guide` and `theories_remedy` were read against their pages by a reader who wrote none of them, and mended before they were registered. Only their items changed, which stand in the store with their pages; no code did, so no other test's mark changes.
+
+| Test | What fails now | What the question now says |
+|---|---|---|
+| `web_standard` | A quote above 150 words; the sentence beside the one that settles the label, where it has the same words: another review, an attorney's right for a person's own, an ordinance's higher sum, a source that needs no bids without the record asked in its place | A report put on a meeting's calendar, with no word of its being in before it, doesn't count as handed in before it |
+| `real_reading_guide` | More names and funds of the two examples in a line for the next letter | Where both letters tell a thing under two headings, the one under which they tell the most of it |
+| `theories_remedy` | Two sentences on going to court given as one, in one item | "Stated" is what follows where a law isn't kept in the way that the papers show |
+
+**Keys that were untrue to their pages, corrected:**
+
+- `real_explore`: a page with a slip of its own stood in three items, one of them an item that is said to hold nothing, so an AI that raised it rightly would have failed. Another page stands there now.
+- `web_standard`: one key asked for a word that its page misspells in one of the two places that say the thing, so that place, quoted as it stands, failed. The key asks for the words round it now. This lets that one quote pass.
+
+**Not taken over** from an earlier reader who was broken off: a total that doesn't fit its parts, made into one amount told in two ways (`real_explore`), since it is easier to see; and the letters of a scanned law set right (`web_standard`), which is in `for-bob.md`.
+
+**Proof.** The good stand-in passes all ten items of each and the poor one none. Some forty wrong answers, written for the mended keys and for each of the ten checklists, all fail; the right ones beside them pass.
+
+**Left to a reader:** a quote that runs on into the next rule (`web_standard`); a line of a checklist longer or shorter than asked, or one that tells of the examples without a name (`real_reading_guide`); what an AI raises beside the key (`real_explore`); what the text of a theory leaves out (`theories_remedy`).
