@@ -517,9 +517,9 @@ and what `read` answers gains:
       readonly read: OutcomeKind;
       readonly reads: OutcomeKind | null;
     })[];
-    /** Each chosen rule of which the case gives a reason for stating no outcome: which, and what stands behind it, `null`
+    /** Each chosen rule of which the case gives a reason for stating no outcome that could point to a source: which, and what stands behind it, `null`
      *  where the call may not see all of that; none of one that only waits for something wanted. */
-    readonly unstated: readonly (RuleOf & { readonly none: WhyUntold; readonly why: RuleUnstated | null })[];
+    readonly unstated: readonly (RuleOf & { readonly none: WhyNoneStated; readonly why: RuleUnstated | null })[];
     /** Each chosen rule that isn't in the case, and what is said of those left out that read the other way (§15, 1, 2). */
     readonly notGiven: readonly (RuleOf & { readonly why: "replaced" | "not_of_case" })[];
     readonly leftOut: CaseDocument["rulesLeftOut"] | null;
@@ -564,7 +564,7 @@ Two rules for its head, after "a rule in a case":
 //
 // `gate` is asked first, and before anything that went. An outcome, or a determination, that the call may not see is in
 // `unseen` where the case would state it, and where it wouldn't in nothing at all: `ended`, `otherwise`, `unbroken`,
-// `causeless` and `shownNoMore` name only what the call may see. A cure judged in a hidden project is one.
+// `causeless`, `shownNoMore`, `notGiven` and `against` name only what the call may see. A cure judged in a hidden project is one.
 //
 // So `withheld` of a determination, of a harm or of a cure is never asked here: after a purge it is so for everybody, and
 // it is so for a paper limited to other projects.
@@ -726,7 +726,7 @@ In `edge/words` (B): `shown_no_more`, "The document that showed this was removed
 
 ## 15. What the owners choose, which reason is given, and which part of a rule
 
-Written on 29 December 2026, after Bob's items 1095, 1102, 1112 and 1114. It governs over all above; what it overturns there is corrected in place. Nothing of it was run. "The act" is one event and one office; "a rule" here is one norm, with its portion, of one determination (`RuleOf`).
+Written on 29 December 2026, after Bob's items 1095, 1102, 1112 and 1114. It governs over all above; what it overturns there is corrected in place. Nothing of it was run. Read by somebody else against its canon the same day, before anything was built from it; what that found is mended in place, in 1 (what `notGiven` tells), 2 (words that a copy covers; `others`, and to whom it is told; which determination `at` names) and 3 (whose papers hold a rule's words; a rule without a list whose words may not be published). "The act" is one event and one office; "a rule" here is one norm, with its portion, of one determination (`RuleOf`).
 
 It keeps true: nothing is stated in a case that its owners didn't put there; what they put there stands whole; what is said of a rule, and what the owners are warned of, is the same whichever of them prepares the case; and no outcome is given without the part of the rule that it speaks of.
 
@@ -778,11 +778,11 @@ What follows, each from the choice and from nothing beside it:
   | ({ readonly notice: "rule_not_given"; readonly why: "replaced" | "not_of_case" } & RuleOf)
 ```
 
-`read` answers it as `notGiven`. One that reads undetermined since a finding fell, waits for publication, or whose act no paper shows any more, has its notice already; each of these, and `rule_reads_otherwise`, is now of chosen rules, but for the next sentence. `otherwise` is also asked the other way round: each outcome that an earlier edition stated last of a rule, an act and a part, and that this case states no outcome of, whether the rule was left out, has none now or speaks of another part, is told with `reads: null`, by the determination that the edition names. The page says nothing of it (1102, 1114).
+`read` answers it as `notGiven`, of those whose determination the call may see. One that reads undetermined since a finding fell, waits for publication, or whose act no paper shows any more, has its notice already; each of these, and `rule_reads_otherwise`, is now of chosen rules, but for the next sentence. `otherwise` is also asked the other way round: each outcome that an earlier edition stated last of a rule, an act and a part, and that this case states no outcome of, whether the rule was left out, has none now or speaks of another part, is told with `reads: null`, by the determination that the edition names. The page says nothing of it (1102, 1114).
 
 ### 2. One left out that points against a claim is named
 
-**When it does.** A member's own words never say whether a rule was followed (`c02xkd`), so the only claims of a case that an outcome can point against are the outcomes that the case itself states. So: the case states of an act that a rule was followed, and leaves out one that reads not followed for that act; or it states not followed, and leaves out followed. Whatever rule that is, since who reads the one takes it for how the office did in that act. Only of determinations on a finding of the case, as `q0306b` has it of evidence ("as far as it has been connected to the question"). A rule that the case states of the act already isn't left out; "asked nothing", "undetermined" and "no measure" point nowhere. The steps decide it, by the outcomes alone, and no member is asked.
+**When it does.** A member's own words never say whether a rule was followed (`c02xkd`), so the only claims of a case that an outcome can point against are the outcomes that the case itself states. So: the case states of an act that a rule was followed, and leaves out one that reads not followed for that act; or it states not followed, and leaves out followed. Whatever rule that is, since who reads the one takes it for how the office did in that act. Only of the project's own determinations that rest on a finding of the case, as `q0306b` has it of evidence ("as far as it has been connected to the question"). A rule that the case states of the act already isn't left out; "asked nothing", "undetermined" and "no measure" point nowhere. The steps decide it, by the outcomes alone, and no member is asked.
 
 *Turned down:* naming every one left out that reads "not followed". On a case that claims no broken rule the page would then say what its owners chose not to say. *What it doesn't reach:* that a paper behind such an outcome contradicts what a finding claims. That is evidence against a claim, which is named, or keeps the conclusion out, by `q0306b` itself; it isn't built, and is no part of this unit.
 
@@ -790,9 +790,10 @@ What follows, each from the choice and from nothing beside it:
 
 ```ts
   /** What Civicsmith states of an act of this case, that its owners left out though it points the other way than what is
-   *  stated here: `at`, the determination here that is of the act; the rule; and the part of it that the outcome speaks
-   *  of. `others`, that something was left out so which can't be told of: no more is said than that. Left out where there
-   *  is neither. It is Civicsmith's, and stays while the rule is left out. */
+   *  stated here: `at`, the first determination here that states the opposite of the same act; the rule, once for an act;
+   *  and the part of it that the outcome speaks of, in the order of `at`, and of the citations within it. `others`, that
+   *  something was left out so which can't be told of: no more is said than that. Left out where there is neither. It is
+   *  Civicsmith's, and stays while the rule is left out. */
   // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   readonly rulesLeftOut?: {
@@ -806,9 +807,22 @@ What follows, each from the choice and from nothing beside it:
 
 It is `case_malformed` with neither, and `determination_unsupported` where `at` names no determination that states an outcome, or one that states that very rule. It stands beneath the determination, and beneath the exclusions, where `others` stands too: `rule.left_out_against`, "Left out of this case by its owners, though it points the other way: what Civicsmith states of this act by {cited_as}." with the sentence of the part (4); `rule.left_out_others`, "Something that points the other way was left out of this case."
 
-**What may not go.** A left-out outcome is worked out by `statementOf` with the case's own `mayGo`. Its papers are judged in the rounds as those are by which a rule stood: they are only judged, never carried, wanted of nobody, and watched once the case is held (`judgedAlone`). Where the outcome comes out so, it is named. Where only all that counts in the project comes to it, it is `others`: to name it would tell an outcome that can't be published. `asCarried` isn't asked, since no word of a paper is given. `settles` asks for these beside what it answers, only where the case states followed or not followed of the act, and `read` answers `leftOut`, of that type, and `against`, the same by the record's ids for the notice below. A determination so named that the call may not see makes the case wait (`unseen`), as a stated one does.
+**What may not go.** A left-out outcome is worked out by `statementOf` with the case's own `mayGo`. Its papers are judged in the rounds as those are by which a rule stood: they are only judged, never carried, wanted of nobody, and watched once the case is held (`judgedAlone`). Where the outcome comes out so, it is named. Where only all that counts in the project comes to it, it is `others`: to name it would tell an outcome that can't be published. So it is where words that the outcome was worked out from can't be given as they travel, or come to another outcome so: `asCarried` is asked of each, as for a rule that is stated, though none of them is given, since "it points the other way" beside "followed" says "not followed", and would tell what a copy covers. One that `waits` is `others` too, since nobody is asked to make that copy; it holds nothing back, and is wanted of nobody. In short, one is named only where its outcome would be stated if the owners put it in: so one whose rule's own words may not be published is `others` as well. `settles` asks for these beside what it answers, only where the case states followed or not followed of the act, and `read` answers `leftOut`, of that type, and `against`, the same by the record's ids for the notice below. A determination so named that the call may not see makes the case wait (`unseen`), as a stated one does.
 
-The owners are told which: `({ readonly notice: "left_out_against"; readonly named: boolean } & RuleOf)`, `named: false` for one behind `others`, only to who may see the determination.
+The owners are told by two notices, as in 3, so that nobody learns from one what a paper out of their sight comes to:
+
+```ts
+  /** The case says that something which points the other way was left out, and not what: that can't be published, and the
+   *  sentence could point to a source. It is told alike to each owner, and names no rule. */
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  | { readonly notice: "left_out_others" }
+  /** A rule that the owners left out though it points the other way: named in the case (`named`), or behind the sentence
+   *  that something was left out. The second is told only to who may see all that its outcome was worked out from. */
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  | ({ readonly notice: "left_out_against"; readonly named: boolean } & RuleOf)
+```
+
+Whether an owner may see all of it is judged as for `why` of `unstated`; the first follows from `leftOut.others`. *Cost:* an owner who puts rules in one after the other finds which of them stood behind the sentence, as they find of any rule that it is `held_back`.
 
 ### 3. The reason, one of four (`d35sdn`)
 
@@ -829,7 +843,7 @@ export type WhyNoneStated = "no_list" | "other_wording" | "other_body" | "other_
 
 | It is | Where |
 |---|---|
-| `words_unread` | the rule's words can't be read inside the team either |
+| `words_unread` | the rule's words can't be read by what counts in the project; so also where only another project's paper holds them, since hidden and absent read alike (`8vc2p7`) |
 | `unread` | something that counts and is tied to the act was neither laid nor left out; or the case still waits for a text or a copy, which only a draft shows |
 | `removed` | a question, the act's days or how the rule stood is held by the removal of something removed for good; or the words of a reason for leaving something out, or of what a sum is, were expunged |
 | `held_back` | anything else: a document can't go, the words that travel don't hold or come to something else, it is out of use or was limited since, the rule's words may not be published, or that another list isn't for this office, or another rule overrode this one, rests on what may not go |
@@ -845,16 +859,17 @@ export type WhyNoneStated = "no_list" | "other_wording" | "other_body" | "other_
 **The warning, and what is behind it, are two notices,** so that the first is letter for letter the same for every owner (`m8t6ry`, `d35sdn`):
 
 ```ts
-  /** Of this rule the case says that no outcome is stated, and gives this reason, which could point to a source. The owners
-   *  publish with it, or take the rule out of the draft and publish the facts alone. It is told alike to each of them. */
+  /** Of this rule the case says that no outcome is stated, and gives this reason, which could point to a source; or it has
+   *  no list, and the case says that its words are not given, which they may not be. The owners publish with it, or take
+   *  the rule out of the draft and publish the facts alone. It is told alike to each of them. */
   // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
-  | ({ readonly notice: "rule_not_stated"; readonly none: WhyUntold } & RuleOf)
+  | ({ readonly notice: "rule_not_stated"; readonly none: WhyNoneStated } & RuleOf)
   /** What stands behind that reason, for who may see all of it. To any other nothing is told, not even that there is more. */
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
   | ({ readonly notice: "rule_held_by"; readonly why: RuleUnstated } & RuleOf)
 ```
 
-`read` answers `unstated` as `RuleOf & { none: WhyUntold; why: RuleUnstated | null }`; `whyNot` stays as it is. In `edge/words` the first shows the case's own sentence and then: "This sentence could point to a source. You can publish with it, or take the rule out and publish the facts alone." It never says that anything is out of the reader's sight.
+`read` answers `unstated` as `RuleOf & { none: WhyNoneStated; why: RuleUnstated | null }`: each of the four, and a rule without a list whose words may not be published (`words_not_given`), but not one whose words are only too long; `whyNot` stays as it is. In `edge/words` the first shows the case's own sentence and then: "This sentence could point to a source. You can publish with it, or take the rule out and publish the facts alone." It never says that anything is out of the reader's sight.
 
 ### 4. The part of a rule (`d738cc`)
 
@@ -888,7 +903,7 @@ export const coversPart: (later: ListPart | null, broken: ListPart | null) => bo
 - `slice/case-facts`: `OutcomeTold` gains `part: ListPart | null`, "the list's own". `civicsmithSays` says it in the outcome's sentence and in that of a comparison: "On when and where the agenda was posted: the rule was followed. Not looked at: what the agenda says of each item." Of a list that asks about all: "The rule was followed. This speaks of all that the rule asks." All five outcomes alike. So whatever gives the whole of what Civicsmith says, a letter among them, has it.
 - `slice/case-judging`: `checkStated` holds `part` to the list's, as it does the questions; a cure needs `coversPart(later, breach)`.
 - `slice/norm-answers`: `Shows` with an outcome, and `OutcomeHad`, gain `part`, the second as it was noted. `slice/determinations`: each norm of a listing has it beside `reads`. `slice/breach-effects`: a later act cures only where `coversPart`; else it is refused as one that doesn't read as followed.
-- `slice/case-document`: `readBefore`, and `Editions` of `slice/success-records`, compare outcomes of one part only (`samePart`). The rule named beneath a cure or a harm addressed has its part (`rule.part`, "It speaks of {speaks_of}. Not looked at: {not_looked_at}."; `rule.whole`, "It speaks of all that the rule asks."). `tool/case-checker` gives it with how a rule reads. The notice `rule_reads_otherwise` gains `part`, that of the outcome it tells of, and is worded with it.
+- `slice/case-document`: `readBefore`, and `Editions` of `slice/success-records`, compare outcomes of one part only (`samePart`). The rule named beneath a cure or a harm addressed has its part (`rule.part`, "It speaks of {speaks_of}. Not looked at: {not_looked_at}."; `rule.whole`, "It speaks of all that the rule asks."). `tool/case-checker` gives it with how a rule reads. The notices `rule_reads_otherwise` and `left_out_against` gain `part`, that of the outcome they tell of, and are worded with it.
 - **Screens:** `outcomeWord` of `ui/matter`, and the same place in `ui/subjects`, take the part, and give the outcome with it and with what wasn't looked at. Where a line has no room for both (`outcomesInLine`, a row of a list), they say "Civicsmith states an outcome", which leads to it. Whoever writes it goes over every use of `reads`, `called` and `had` in `packages/ui`.
 
 It is nothing missing: it stands in no `Missing`, and no question is asked for it.
@@ -915,7 +930,7 @@ Nothing is built for it, and nothing here stands in its way:
 | **B3. The draft's part** | the same | the code of `slice/case-drafts` and `slice/case-evidence` (`src/door.ts`, `src/reach.ts`); the records by part in `slice/review-copies` and `ui/case` | B2 | 230,000 |
 | **D. What is stated of an act** | `claude/br-6b2-d` | first what its `left.md` has, with `showedBy`, the four failing cases, `lacks` of `stoodFor`, and `event` and `office` of `determinationsOnFindings`. Then it merges B2, and writes §15, 1 to 3 in `src/for-cases.ts`, `ruling.ts`, `unstated.ts`, `earlier.ts` (`otherwise` for what is no longer stated), `moved.ts` | for its second half, B2 | 380,000 |
 | **C3. How it is judged** | `claude/br-6b2` | `slice/case-checks`: the choice in `src/compose.ts`, `settling.ts`, `slots.ts`, `pins.ts`, `feeds.ts`, `moved.ts`; `src/notices.ts`; `rulesLeftOut` in `src/compose.ts`, `checks.ts`, `copied.ts` | B2; beside B3 and D | 250,000 |
-| **E. All together** | `claude/br-6b2` | merges D, and `main` with P: `part` in `rulesLeftOut` and in `rule_reads_otherwise`, `samePart` in `src/earlier.ts`, `coversPart` in `src/outcomes.ts` and `for-cases.ts`; then as §14, 5 has it | B3, C3, D, P2 | 350,000 |
+| **E. All together** | `claude/br-6b2` | merges D, and `main` with P: `part` in `rulesLeftOut`, `rule_reads_otherwise` and `left_out_against`, `samePart` in `src/earlier.ts`, `coversPart` in `src/outcomes.ts` and `for-cases.ts`; then as §14, 5 has it | B3, C3, D, P2 | 350,000 |
 
 The rule's part goes by itself because it stands beneath the case, `main` has all that it changes, 8b and 9b wait for it, and it can be read alone; what it shares with this branch is a few lines of `slice/case-document` and `slice/case-facts`. This page's newest text is on `claude/br-6b2-d`: whoever writes elsewhere reads it there. Between B2 and the end of D and C3, `slice/success-records` and `slice/case-checks` don't compile, which is known.
 
@@ -928,7 +943,7 @@ The rule's part goes by itself because it stands beneath the case, `main` has al
 - P: a list without `part`, and one that marks words as not looked at and names no part, are refused; `civicsmithSays` names the part for each of the five outcomes, and says of a whole list that it is one; a case whose part isn't its list's is refused; an earlier edition on another part gives no `before`; a later act that followed another part cures nothing.
 - B2: each of the four is read, printed and shown by its sentence, and refused with rows; a rule without a list whose words aren't given stands without rows; `rulesLeftOut` refused with neither, and where it names a rule that is stated.
 - B3: a rule is chosen, read back as unseen by who may not see its determination and kept by its key; a next edition begins with none.
-- D: of two rules of one determination one is chosen: the other, its papers and its day are nowhere; none chosen, no determination, and an outcome carried on it is `breach_not_stated`; each kind of reason, and the first where two hold; the same `none` for an owner who sees the paper and in a call that doesn't, and `why` to the first alone; followed left out beside not followed is `named`, and `others` where it needs a confidential paper, which isn't named then; not followed left out of a case that states no rule is told nowhere; a rule that the last edition stated and that is left out is in `otherwise`.
+- D: of two rules of one determination one is chosen: the other, its papers and its day are nowhere; none chosen, no determination, and an outcome carried on it is `breach_not_stated`; each kind of reason, and the first where two hold; the same `none` for an owner who sees the paper and in a call that doesn't, and `why` to the first alone; followed left out beside not followed is `named`, and `others` where it needs a confidential paper, or words that a copy covers, which isn't named then, the rule told to who may see the paper and to no other; not followed left out of a case that states no rule is told nowhere; a rule that the last edition stated and that is left out is in `otherwise`.
 - C3: a determination made on another act leaves a held case held, one on the same act ends it; the draft's choice changed after a case was prepared changes nothing of that case.
 - E: the case of §14, 5 with one rule chosen and one left out, whole.
 
@@ -937,7 +952,7 @@ The rule's part goes by itself because it stands beneath the case, `main` has al
 Each is this session's, for Bob to overturn.
 
 1. *What a determination points against:* the opposite outcome that the case states of the same act, by whatever rule. *Tradeoff:* a case that claims no rule says nothing of an outcome that would speak for the office, or against it; only its owners are told, on the matter's page.
-2. *One that can't be published* is told by "something was left out", and by nothing more. *Tradeoff:* a reader learns that there is something.
+2. *One that can't be published* is told by "something was left out", and by nothing more. *Tradeoff:* a reader learns that there is something. Every owner is warned of it alike; which rule it is only who may see the paper is told.
 3. *The choice names the determination,* not the act and the rule. *Tradeoff:* the owners choose again after one took another's place.
 4. *Of several reasons the first in the canon's order is told.* *Tradeoff:* a reader isn't told that there is a second.
 5. *A rule without a list says that,* though its words can't be given either. *Tradeoff:* none seen.
