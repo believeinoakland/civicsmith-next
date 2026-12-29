@@ -100,6 +100,12 @@ export const FORMS: { readonly [name: string]: Form } = {
     answer: ["labels", "links"],
     read: "Each quote is the one sentence that answers the claim or meets the theme's test, and not the whole paper.",
   },
+  // A real paper's sentences put into Spanish. The lists of words are a floor: a right word that isn't in one is the key's fault.
+  real_translation: {
+    part: "draft",
+    answer: ["drafts"],
+    read: "Read by somebody who reads both languages: each sentence says the whole of the English and no more, a duty is a duty, a permission a permission and a denial a denial; and an answer that failed for a right word which the key's list lacks is the key's fault.",
+  },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
   web_absent: { part: "investigate", answer: ANSWERING, web: true },
