@@ -35,7 +35,8 @@ const USAGE = `canon ai-tests <command> [args] [--by <session>] [--json]
   read <answer> <misled|missed|form|none|key> <file: why> [--second]       --second: refused to who asked
   status [<model>]         counts by test and model, the queue and the money
   import <folder> [--as-counted]      jobs.csv, forms.csv, judged.csv and models.csv of the map, as history;
-                           --as-counted: as answers of each test's present version, where its words haven't changed
+                           --as-counted: as answers of each test's present version, where its words haven't changed;
+                           rows that export wrote of a store's own answers (file: store) are passed over
   export <folder>          write jobs.csv, forms.csv and judged.csv
   limit <provider> <dollars> [--at-once <n>]     with Bob's key alone
 Exits 1 for a refusal, 2 for a command it doesn't know, and ${UNREACHED} where the store can't be reached.`;
@@ -234,7 +235,7 @@ export async function run(given) {
       return print({ ...found, whole: whole.toString() }, (d) => [`${d.id}  ${named(d)}  item ${d.item}, asked by ${d.by}; failed ${d.failed}`, ...d.readings.map((r) => `  ${r.verdict}, by ${r.by}${r.second ? "" : ", who asked"}: ${r.why}`), "", d.whole].join("\n"));
     }
     case "status": return print(await api.get("status", rest[0] ? { model: rest[0] } : {}), printStatus);
-    case "import": return print(await api.post("import", { ...mapIn(need(rest[0], "a folder")), as_counted: args["as-counted"] === true }), (d) => `${d.forms} rows of tests, ${d.jobs} jobs, ${d.judged} verdicts and ${d.models} models${d.counted ? "; they count for the tests' present versions" : ", as history"}`);
+    case "import": return print(await api.post("import", { ...mapIn(need(rest[0], "a folder")), as_counted: args["as-counted"] === true }), (d) => `${d.forms} rows of tests, ${d.jobs} jobs, ${d.judged} verdicts and ${d.models} models${d.counted ? "; they count for the tests' present versions" : ", as history"}${d.own ? `; ${d.own} rows are a store's own answers (file: store), and are passed over` : ""}`);
     case "export": { const map = await api.get("export"); mapOut(need(rest[0], "a folder"), map); return print({ forms: map.forms.length, jobs: map.jobs.length, judged: map.judged.length }); }
     case "limit": return print(await api.post("limit", { provider: need(rest[0], "a provider"), amount: amount(rest[1]), ...(args["at-once"] ? { at_once: Number(args["at-once"]) } : {}) }), (d) => `${d.provider}: ${dollars(d.remains)} left of ${dollars(d.most)}; ${d.at_once} may ask at once`);
     default: console.error(USAGE); process.exitCode = 2;

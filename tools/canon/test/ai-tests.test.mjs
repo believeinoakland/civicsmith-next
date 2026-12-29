@@ -247,6 +247,30 @@ test("an item that has several answers counts once, by its latest, in all that c
   assert.deepEqual([(await now())[0], await lacks(), (await map()).find(([file, items]) => file === "store" && items === 10)?.[2]], [10, [], "counted"]);
 });
 
+test("what the store wrote of its own answers counts no second time when it comes back, and displaces no history", async () => {
+  const s = await begun();
+  const old = { job: 5, test: "fact", model: "m-1", protocol: "brief", flawless: 7, items: 10, misled: 0, missed: 0, form: 0, file: "x.json" };
+  await s.post("a", "protocol", { name: "brief", words: "Be brief." });
+  await s.post("a", "import", { forms: [old] });
+  for (let i = 0; i < 5; i++) await s.answer("a", i);
+  for (let i = 0; i < 10; i++) await s.answer("a", i, { run: "r2", protocol: "brief@1" });
+  const stands = async () => [(await s.get("a", "missing?model=m-1")).missing.length, (await s.get("a", "status?model=m-1")).imported.map((h) => [h.items, h.file, h.counts]), (await s.get("a", "export")).forms];
+  const before = await stands();
+  // As the command sends it: a protocol's first version by its name alone.
+  const forms = before[2].map((r) => ({ ...r, protocol: r.protocol.replace(/@1$/, "") }));
+  assert.deepEqual(forms.map((r) => [r.protocol, r.items, r.file]).sort(), [["brief", 10, "store"], ["plain", 5, "store"]]);
+  for (const as_counted of [false, true]) {
+    const came = await s.post("a", "import", { forms, as_counted });
+    assert.deepEqual([came.forms, came.own], [0, 2]);
+    assert.deepEqual(await stands(), before);
+  }
+  // Nor for a later version of the test, whose answers they aren't. What stands beside them comes in.
+  await s.post("a", "test", { name: "fact", job: 5, digest: await s.file("words 2") });
+  const came = await s.post("a", "import", { forms: [...forms, { ...old, protocol: "", items: 4, flawless: 4 }], as_counted: true });
+  assert.deepEqual([came.forms, came.own], [1, 2]);
+  assert.deepEqual((await s.get("a", "missing?model=m-1&all=1")).missing.map((m) => m.answers), [4]);
+});
+
 test("a store that took each migration counts as a new one does", () => {
   const old = openLocal(":memory:", at("../migrations/0004-ai-tests.sql")).db, fresh = openLocal(":memory:", at("../schema.sql")).db;
   old.exec(readFileSync(at("../migrations/0005-ai-to-read.sql"), "utf8"));
