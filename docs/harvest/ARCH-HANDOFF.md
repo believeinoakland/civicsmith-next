@@ -9,7 +9,7 @@ As of 29 December 2026, 03:30 UTC, for **Arch #26**, which Bob made the lead Arc
 **What he wants now** (items [1123](rulings/1123.md) to [1129](rulings/1129.md), design in [`ai-tests.md`](../engineering/ai-tests.md)), **in this order:**
 
 1. **Ask `gpt-6-luna` the 12 it hasn't had:** `web_standard`, `real_explore`, `hard_accusing`, `draft_missing`, `interview_story`, `interview_strays`, `interview_unknown` and `interview_verdict` (each at version 2, mended by item [1130](rulings/1130.md)), and the new `office_copy`, `office_scan`, `scan_typed` and `scan_handwritten`. $1.07 is left at OpenAI by the guard's count, which is about twice what the provider states.
-2. **Then `claude-haiku-5-5`, all 144.** Likely $2.17, or $3.30 by the guard; $2.38 is left, so it probably doesn't fit. Bob was told that Anthropic's limit would have to go from $5 to $7, and hasn't answered.
+2. **Then `claude-haiku-5-5`, all 144.** Likely $2.17, or $3.30 by the guard; $2.38 is left, so it probably doesn't fit. Bob has said yes to $8 for Anthropic and $7 for OpenAI (item [1133](rulings/1133.md)); his own key has still to set them.
 3. **How to ask:** `model.ts` in `tools/ai-first-tests`, the workflow for one model, as its README's step 5 says. It has run for real once, with no fault: about 35 seconds a test. A new machine wants `run.ts --new-ledger` once. One paid run at a time. Don't change the checkout that a run uses while it goes: every test loads the program anew.
 4. **Read and confirm in one step:** a worker who wrote none of it reads all ten answers of both models, tries to prove the keys wrong, and confirms the test or proves it wrong. No round of three before it. Tests 33 to 36 were read and mended by Arch #25's workers, and so were the old scans' keys and the mends of 1130: another session confirms them. For those: a typed line on p17 of `scan_typed` fails a true copy in another reading order; nobody but its writer has read the new item 4 of `real_explore`; `audit/changed-29.1.md` and `changed-30.1.md` tell what still slips through.
 5. **The map, then his page,** once ten are counted.
@@ -25,12 +25,12 @@ Bob's private page, "Civicsmith AI model map" (slug `a6fc602c-8915-4e8b-9aaa-173
 
 **No building was begun by Arch #25:** he gave it no word for "To do first" (4) or the order below. Meanwhile (a), the day of an act, came onto `main` with pull request 1147, from another session; what Bob told that session isn't known here.
 
-Work was brought to a close. Bob, 27 December, to Arch #19: "we should stop taking on new work. The focus should be on finishing up what's been started." `main` holds every pull request up to 1133, and the one that brings this page. About a thousand notices are open, most of them from the folds of 28 December. **Next free item: 1131,** unless Arch #26 has given it out. Bob's answers of 27 and 28 December after 15:11 UTC are folded and marked applied, as items 1086 to 1114. Nothing of them is built. Every merged pull request with code has its item, up to 1115 (item [1082](rulings/1082.md)).
+Work was brought to a close. Bob, 27 December, to Arch #19: "we should stop taking on new work. The focus should be on finishing up what's been started." `main` holds every pull request up to 1133, and the one that brings this page. About a thousand notices are open, most of them from the folds of 28 December. **Next free item: 1135.** Bob's answers of 27 and 28 December after 15:11 UTC are folded and marked applied, as items 1086 to 1114. Nothing of them is built. Every merged pull request with code has its item, up to 1115 (item [1082](rulings/1082.md)).
 
 ## To do first
 
 1. `bash docs/harvest/setup/check.sh`; `npm ci` in `tools/canon`, and see that the canon answers. Bob's private rules must be in your context, and the environment's settings in place: [`setup/README.md`](setup/README.md). If either is missing, tell him, and ask for no value in chat.
-2. Look for new answers: `canon questions answered --json`, by `answered_at`. Recorded: all of his up to `qehvm3vzx`, 29 December, 02:12 UTC.
+2. Look for new answers: `canon questions answered --json`, by `answered_at`. Recorded: all of his up to `q3y7ttjq3`, 29 December, 03:33 UTC.
 3. Look on GitHub whether any pull request is open, and at the heads of the branches named in the two handoffs.
 4. Then give Port #30 and Port B #10 their go, each in one short message: that you have taken over, the next free item, and what each does first. Bob starts all three from [`NEXT-SESSION-PROMPT.md`](NEXT-SESSION-PROMPT.md), you first.
 
@@ -73,7 +73,7 @@ Every contract is folded. Without code on `main`: `plans`, `plan-replies` and th
 
 **The evidence decides whether a rule was broken** (item [995](rulings/995.md)); Civicsmith states what it shows. Never write "Civicsmith decides", nor that a member does.
 
-**Open in the viewer:** `qyhdfjryq` (29 December, 03:25 UTC), not raised by Arch #25. He approved the three changes to the Foundation, `cakxx5xdx` among them. He often answers in chat: record it in his words with `canon answer ... --as architect`.
+**Open in the viewer:** nothing. He approved the three changes to the Foundation, `cakxx5xdx` among them. He often answers in chat: record it in his words with `canon answer ... --as architect`.
 
 **Only he can do:** raise the limits of money in the tests' store, which he set on 29 December; allow `www.calhr.ca.gov` and `grandjury.acgov.org` in the environment's network settings (item [1104](rulings/1104.md)). Not settled with him: whether civicsmith.dev, which he named for fault reports (item [1113](rulings/1113.md)), is the civicsmith.org of the canon.
 
