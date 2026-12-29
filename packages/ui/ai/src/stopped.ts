@@ -196,14 +196,7 @@ const notOfferedShown = (notOffered: NonNullable<Detail["notOffered"]>, { known 
 /** Which AIs can do the work that none of the reader's may, the part being known. */
 // canon:bw5c8w — A team whose AI isn't capable of a job is told which job and which AIs are, and nothing pushes it off its provider
 const othersShown = (part: AiPart, { known, paying }: Ways): View =>
-  layout(
-    "stack",
-    ableShown(part, { whose: "mine", accounts: paying, checks: null }, known),
-    restShown(
-      paying.flatMap(({ ais }) => ais),
-      known,
-    ),
-  );
+  layout("stack", ableShown(part, { whose: "mine", accounts: paying, checks: null }, known), restShown(paying, known));
 
 /** The refusals that whoever sets the account could end, by its limits or its switches. */
 const SET_BY_OWNER: ReadonlySet<string> = new Set([

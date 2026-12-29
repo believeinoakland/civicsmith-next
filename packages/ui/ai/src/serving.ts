@@ -187,12 +187,8 @@ export function servingShown({ serving, paying }: MyAi, known: Known): View {
         ...(isUnoffered(by) ? those.slice(0, 1).map((part) => ableShown(part, reach, known)) : []),
       ]),
     ),
-    isLacking
-      ? restShown(
-          paying.flatMap(({ ais }) => ais),
-          known,
-        )
-      : null,
+    // Where a limit, say, keeps them from everything, that they go on with the rest isn't so.
+    isLacking && parts.some((part) => serving[part].served) ? restShown(paying, known) : null,
   );
 }
 
