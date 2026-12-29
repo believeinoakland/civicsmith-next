@@ -19,11 +19,12 @@ import {
 } from "@civicsmith/ui-shell";
 import { choosingPiece, chosenRow, lookingFor } from "./choosing.ts";
 import { answeredIn, evidenceGiven, evidenceToChoose } from "./evidence.ts";
+import { figureToChoose } from "./figure-from.ts";
 import { leavingForm } from "./laying.ts";
 import { fieldOf, remakeOf } from "./laying-seen.ts";
 import { type MatterView, wording } from "./matter-seen.ts";
 import { OPS, type Taken } from "./ops.ts";
-import { asked, choicesOf, choosingAtOnce, courtBefore, small, valueIn } from "./parts.ts";
+import { asked, choosingAtOnce, courtBefore, small, valueIn } from "./parts.ts";
 import type { HarmMade } from "./telling-seen.ts";
 
 type States = Taken<"recordConsequence">["states"];
@@ -171,7 +172,7 @@ const howField = (made: HarmMade): View =>
     ownWords: true,
     most: 2000,
   });
-/** How much: by a calculation of the record, as a member assesses it, or not known. */
+/** How much: by a figure of the record, as a member assesses it, or not known. */
 // canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member
 function howMuch(view: MatterView, made: HarmMade): readonly (View | null)[] {
   const remake = remakeOf(view, made);
@@ -201,7 +202,7 @@ function howMuch(view: MatterView, made: HarmMade): readonly (View | null)[] {
       (to) => remake({ how: to }),
       (code) => `screen.matter.harm-${code}`,
     ),
-    how === "computed" ? calculationToChoose(view, made) : null,
+    how === "computed" ? computedBy(view, made) : null,
     ...(how === "assessed" ? [amount("least"), amount("most"), howField(made), evidence] : []),
     how === "undetermined"
       ? field({
@@ -214,31 +215,13 @@ function howMuch(view: MatterView, made: HarmMade): readonly (View | null)[] {
       : null,
   ];
 }
-function calculationToChoose(view: MatterView, made: HarmMade): View {
-  const { figure } = made;
-  const reading = asked(view.readings.calculations);
-  const { items = [], next = null } = valueIn(reading) ?? {};
-  const { beside, instead } = choicesOf([reading, next !== null]);
-  const chosen =
-    figure !== null && figure.state === "computed" && "calculation" in figure.from ? figure.from.calculation : null;
-  // A fact about money that an earlier part goes by stays until another figure is chosen.
-  const isFact = figure !== null && chosen === null;
-  return layout(
-    "stack",
-    isFact ? small(said("screen.matter.harm-by-fact")) : null,
-    items.length === 0
-      ? (instead ?? small(said("screen.matter.no-calculation")))
-      : choosingAtOnce({
-          name: fieldOf(made, "harm-calculation"),
-          label: "screen.matter.which-calculation",
-          all: items.map(({ id, question }) => ({ value: String(id), words: called(question) })),
-          stands: chosen,
-          choose: (calculation) => remakeOf(view, made)({ figure: { state: "computed", from: { calculation } } }),
-          menu: true,
-        }),
-    items.length === 0 ? null : beside,
-  );
-}
+/** The figure that gives it, chosen from the record. */
+const computedBy = (view: MatterView, made: HarmMade): View =>
+  made.figure === null
+    ? figureToChoose(view, made, remakeOf(view, made), (figure, begunAnew) =>
+        remakeOf(view, made)({ figure, ...begunAnew }),
+      )
+    : chosenRow("figure", made.figure.shown, () => remakeOf(view, made)({ figure: null }));
 
 const NO_QUESTION = "none";
 /** By which question it came of the act: one with an answer, or none yet, which leaves that unproven. */
@@ -312,7 +295,8 @@ function measureGiven(made: HarmMade, given: Given): States["measure"] | Missing
 function extentGiven(made: HarmMade, given: Given): States["extent"] | Missing {
   const { how, isNothing, figure } = made;
   if (how === null) return { missing: "screen.matter.harm-known-needed" };
-  if (how === "computed") return figure ?? { missing: "screen.matter.which-calculation" };
+  if (how === "computed")
+    return figure === null ? { missing: "screen.matter.figure-needed" } : { state: how, from: figure.from };
   if (how === "undetermined") {
     const why = wording(given, fieldOf(made, "harm-unknown"));
     return why === null ? { missing: "screen.matter.harm-unknown-needed" } : { state: how, why };
