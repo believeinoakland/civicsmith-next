@@ -23,7 +23,7 @@ Each is a session's reading of items 1161 and 1164, not Bob's words, for him to 
 7. **Before an answer is kept all is judged again,** and what changed meanwhile is thrown away, paid for all the same. A look cut short goes on from its last part; an asking whose answer was lost is asked, and paid for, twice.
 8. **The holder may turn it off for all that they hold;** it is on at first. Anybody may set it, so that having set it says nothing of who holds something. After a copy is put back it is off for everybody until they say otherwise, since no copy tells who had turned it off. *Tradeoff:* after that most won't know to turn it on, unless the page says so; it does.
 9. **Why nothing was read is told to nobody, the holder included,** since it could tell of a hidden project among those the document is limited to, or of somebody's limit.
-10. **What was judged for one holder stands for the next,** as a document is handed on: none of it rests on who held it. While the holder is in none of its projects it is kept and told to nobody. The design's 30 days for that weren't built: it goes once nobody holds the document.
+10. **What was judged for one holder stands for the next,** as a document is handed on: none of it rests on who held it. While the holder is in none of its projects it is kept and told to nobody. The design's 30 days for that weren't built: it goes at the daily round once no active member holds the document.
 
 ## Mended by the reader
 
@@ -43,7 +43,7 @@ Nobody. The lines stand in `docs/engineering/slices/port/owed/bearing.md` and `b
 
 ## Checked
 
-@@
+`pnpm check packages/slice/watches packages/edge/words` passed after main (57276b9c8) was merged in and the reader's mends; `pnpm once` passed for `program.test.ts` and `assistant.test.ts` of `app/plane`. Types, biome and `canon package-keys --check`: clean. The new cases are in `test/workers/judged.cases.ts` of `slice/watches`, with stand-ins for the AI. Not run by any test: what `src/limited-looks.ts` reads of a text, of the questions and of their changes, since with no AI tested nothing asks for it; it was read in the code. `slice/following` and `slice/sweeps` were not run here.
 
 ## Notices closed
 

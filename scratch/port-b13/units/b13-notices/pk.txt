@@ -18,6 +18,7 @@ found/ai-gate
 found/images
 found/jurisdictions
 found/reading
+found/redaction
 found/rule-questions
 kernel/authority
 kernel/credentials
