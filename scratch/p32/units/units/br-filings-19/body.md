@@ -16,7 +16,9 @@ Mends `n7j1r5m9k` and `n7y89bfr2` of `slice/filings` (notices unit 19). By `c02x
 
 **For `intake/withholding` nothing changes.** Which documents a passage may be taken out of is another question, since of a letter recorded without a text nothing is known that was filled in. It is given `lettersAsSent`, which answers as `sentLetters` did (`app/plane`, one line).
 
-**For `slice/counsel-packets`** (not touched): its use of `sentLetters` stays right, and it refuses more with no change of its own: the first five points above. The last two aren't told by a document's id alone, so they pass there still: a flaw notice stands on its `WordsAccuse`.
+**For `slice/counsel-packets`** (not touched, and it compiles as it is): its use of `sentLetters` stays right, and it refuses more with no change of its own: the first five points above. The last two can't be told of texts without their documents, so in a packet they pass until Port B's side is done (`nbe4qx0x0`). `wordsAccusing` takes them now: each text of `quotable` may be given as `{ document, text }`, and the packet's action, or `null`, as a fourth argument. It then judges each document as in a letter. A text given alone is taken on the caller's word as before.
+
+What Port B does next, in `src/accusing.ts`: have `quotable` answer `{ document, text }` for each stretch, the document being its piece's; pass the packet's action; its own `isOthers` can go, since the same is judged here. What a defense packet quotes of the team's own words, if it gives any, stays a text alone. A letter that a reply has the words from may be one that the member can't see: the words are then refused as accusing, since `wordsAccusing` has no call to tell it by.
 
 **Decided here, to be overturned if wrong:**
 
