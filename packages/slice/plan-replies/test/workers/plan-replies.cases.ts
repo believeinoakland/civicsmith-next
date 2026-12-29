@@ -782,7 +782,7 @@ export const Cases = casesObject({
           due: { basis: "window", date: day("2026-07-01") },
         },
       } as never);
-      const window = { obligation, asOf: at(w.clock.now()), from: null, to: null };
+      const window = { obligation, asOf: at(w.clock.now()).replace(/\.\d+Z$/u, "Z"), from: null, to: null };
       const [first] = (await w.done("ann", occurrencesOf, window)).occurrences;
       assert.ok(first);
       const starts = { on: "occurrence", obligation, occurrence: first.key, state: "undetermined" } as const;
@@ -842,7 +842,11 @@ export const Cases = casesObject({
     assert.ok(!refused.ok);
     assert.deepEqual([refused.code, refused.items], ["rests_elsewhere", [on.plan]]);
     // Taken up, its date is the option's, and `slice/plans` tells of it.
-    await w.done("ann", adoptOption, { proposal: held, taken: { uptake: "as_proposed" }, reasons: NO_REASONS });
+    await w.done("ann", adoptOption, {
+      proposal: held,
+      taken: { uptake: "as_proposed" },
+      reasons: { nobodyYet: null, dates: [null] },
+    });
     await w.done("ann", limitToProjects, limiting);
   },
 });
