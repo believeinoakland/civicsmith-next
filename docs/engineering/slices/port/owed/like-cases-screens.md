@@ -1,38 +1,41 @@
 # Like cases, unit 5: the screens
 
-Drawn by Port B #14, 29 December 2026, for [`like-cases.md`](like-cases.md), on units 1, 2, 3, 4 and 7 as built. No code, nothing run. It takes the place of what was drawn of these screens on 27 December.
+Drawn by Port B #14, 29 December 2026, for [`like-cases.md`](like-cases.md), on units 1, 2, 3, 4 and 7 as built, and cut after a second session read it blind the same day. No code, nothing run. It takes the place of what was drawn of these screens on 27 December.
 
-**What a member gets.** On an office's page, what it may decide and what it has to do. On a page of each of these, every act, with what the office said of it. From there a table of the acts; and on that table, how often they ended alike, with what is counted apart before any result.
+**What a member gets.** On an office's page, its powers. On a page of each power, every act that used it, with what the office said of it. From there a table of the acts; and on that table, how often like ones ended alike, with what is counted apart before any result. That is 5a to 5c. The same of a duty is 5d, and the assistant's help 5e.
 
-**Canon:** `2pb6vf`, `4xbafs` with its entries, `0qkhff`, `g666ab`, `xp48ts`, `ka8qc0`, `acxg6s`, `hsx9r2`, `7x50zn`, `b386fv`, `72p2gr`, `wg6dga`, `rh116q`, `75fk2q`. Notice `nk11dd1v5` closes with 5c.
+**Canon:** `2pb6vf`, `4xbafs` with its entries, `s45pxs`, `jv1xs8`, `0qkhff`, `g666ab`, `xp48ts`, `ka8qc0`, `acxg6s`, `hsx9r2`, `7x50zn`, `s4een1`, `wg6dga`, `rh116q`, `75fk2q`; of 5d `af60xm`, `nee22w`; of 5e `9bkqg6`, `b386fv`, `72p2gr`.
 
 ## Where
 
-| Place | What |
-|---|---|
-| Person, of an office | "What it may decide, and what it has to do": its powers, those of which it can't be told whether they stand, its duties; and entering one |
-| **Acts,** new, `/app/acts/<power or duty>` | Its acts, one row each; what is said of each part, by whom; stating it, finding none, withdrawing; asking the assistant and deciding on what it proposes; saying that an event used the power; making the table |
-| Calculation, on a frozen table | Its acts by name, what was left out of it, whether it would read the same now; "Compare these acts" |
-| Calculation, on a measure | Which acts count and which don't, before the result; the groups, wordings or values behind it |
-| How this date was worked out | Of a power only the way to Acts; of a duty that an event sets off, that way too |
+| Place | What | Who asked |
+|---|---|---|
+| Person, of an office or a body | Its powers; entering one | [`like-cases.md`](like-cases.md), "Powers and duties of an office, from its page"; that a member enters one, `jv1xs8`: no page does |
+| **Power,** new, `/app/power/<id>` | Its acts, one row each; what is said of each part, by whom; stating it, finding none, withdrawing; saying that an event used the power, or didn't; withdrawing the power; making the table | the same; `ka8qc0`, `0qkhff`, `2pb6vf` |
+| Calculation, on a frozen table | Its acts by name, what was left out of it, whether it would read the same now; "Compare these acts" | `9pqt3j`, `s0qr67` |
+| Calculation, on a measure | Which acts count and which don't, before the result; the groups, wordings or values behind it; those that ended otherwise | `9pqt3j`, `5bxtm2`, `k1agqy`, item [954](../../../../harvest/rulings/954.md) |
+| How this date was worked out | Of a power, only the way to its page. Of a duty (5d): what met it, the reason given, the table | `nee22w`, `2pb6vf` |
 
 No member is asked whether a rule was followed, and none words a breach. What an office *decided* (granted, denied) is asked, in its document's words; how a duty stands is only shown.
 
-## Missing beneath, and built first
+## Missing beneath
 
-1. **A power is treated as something that falls due** (`substrate/obligations`): occurrences are worked out without asking whether it is one, so each power entered would be raised as overdue. A power gives none.
-2. **Nobody can ask the assistant for what an office said** (`substrate/office-acts`): it receives proposals and has no op that asks for them, and a run is given such work only by a request. New: `askForOfficeActs`, of one document and the acts named. Putting its kind into `WORK_TAKEN` and `PROPOSALS`, as [`like-cases.md`](like-cases.md) had it, starts nothing by itself.
-3. **No page can tell what a calculation goes by** (`substrate/like-cases`): `whatItTells` is for packages alone. A look of the same answer.
-4. **Nothing stops a figure for the team alone from leaving** (`slice/case-checks`, `slice/determinations`, `slice/filings`). None reads `whatItTells`, and a case even carries the table, with each person's class in it. Until unit 6 a calculation over a frozen table of acts is stated in no case, figure or letter. This lands before a screen freezes a table.
-5. **Words:** the tables' columns and the codes in them (`nk11dd1v5`).
+1. **A power is treated as something that falls due** (`substrate/obligations`, `npdj8k7mc`): each one entered would be raised as overdue. What is recorded comes by another door than what is listed, so each of five is shut, and not `triggersOf` alone. Before 5b.
+2. **No page can tell what a calculation goes by** (`substrate/like-cases`): `whatItTells` is for packages alone, and doesn't say of a harmless figure that it is over a table of acts, nor of one worked out from such a figure. It gains `ofActs`, and a look. With 5a.
+3. **Nothing stops a figure for the team alone from leaving** (`slice/case-checks`, `slice/determinations`, `slice/filings`): none reads `whatItTells`, and a case even carries the table, with each person's class in it. On `main` nothing falls through it: a table there has no state, class or reason, and no page makes one. It matters from the first page that freezes a table. So the gate is in 5c, or before it: until unit 6, what is `ofActs` is stated in no case, figure or letter.
+4. **A rule's own number of days can't be held** (`substrate/obligation-forms`, `nzsa10zvv`), and **no page lets a member say what met a duty, or withdraw one** (`ui/subjects`, `n6fm377m1`). Without both, a table of a duty's acts would read nearly all overdue. Before or with 5d.
+5. **Nobody can ask the assistant for what an office said** (`substrate/office-acts`): with 5e. Nine other kinds can't be asked for either: `nn913fa1k`, on `app/plane`, not this unit's.
+6. **Words:** the tables' columns and the codes in them (`nk11dd1v5`, which closes with 5d).
 
-Left open, not needed first: a duty whose rule gives its own number of days after the event ("within five days") can't be held, since `DueBasis` has only the event's day or a rule of the place's list. The form says so and refuses it.
+## In parts, each a pull request of its own
 
-## In parts
+- **5a, beneath:** 1, 2, 6. Touches no screen package.
+- **5b, the powers:** the office's page, Power.
+- **5c, the comparison:** the gate (3), then freezing, the table's page, the measures. Never without the gate. Its packages are the main chain's, so it is agreed with that session first.
+- **5d, the duties:** 4; entering a duty that an act sets off; the reason given; the table of its acts, with the same measures. Before unit 9b, which counts by such a duty. Its figures stay in the team (`75fk2q`); how often a rule was followed is 9b's, by the evidence.
+- **5e, the assistant:** asked for what one document says of acts that the member names; deciding on what it proposes. After 5c, since nothing waits for it.
 
-- **5a, beneath:** 1, 2, 3 and `app/plane`, `ui/feed`, `edge/words`. Touches no screen package.
-- **5b, the acts:** the office's page, Acts, the assistant's proposals.
-- **5c, the comparison:** the gate (4), then freezing, the table's page, the measure. Never without the gate.
+**Cut, since nobody asked:** a second list of a duty's times, which How this date was worked out has; measuring within any value at all, but for one group's own; writing the terms of a measure anew; the team's warning repeated over each list; the assistant's own recipes for the six measures, which the form asks in six questions.
 
 ## Must act
 
