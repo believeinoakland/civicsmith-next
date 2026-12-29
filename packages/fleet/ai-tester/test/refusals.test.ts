@@ -195,6 +195,35 @@ test("an AI that writes less at most is let less, for the rest of the test", asy
 });
 
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+test("what a stream's error says of the model ends no test of one that answered before", async () => {
+  const error = { type: "server_error", message: "The model produced an unknown error." };
+  const { found } = trying((one, call) =>
+    call === 1
+      ? new Response(`data: ${JSON.stringify({ error })}\n\n`, { headers: { "content-type": "text/event-stream" } })
+      : plain(one, call),
+  );
+  const { endedEarly, measure } = await found();
+  assert.deepEqual([endedEarly, measure.parts.case_account?.unfinished], [null, 0]);
+});
+
+test("a bound lowered for one text alone, and refused as it then stands, lowers no other's", async () => {
+  let long = "";
+  const { found, heard } = trying((one, call) => {
+    if (call === 1) long = one.said[0] ?? "";
+    if (call === 0 || one.said[0] !== long) return plain(one, call);
+    return refusal(400, {
+      type: "invalid_request_error",
+      message:
+        one.most === 16_384
+          ? "input length and `max_tokens` exceed context limit: 190000 + 16384 > 200000"
+          : "`max_tokens` must be greater than `thinking.budget_tokens`",
+    });
+  }, "anthropic-messages");
+  const { measure } = await found();
+  assert.equal(measure.parts.case_account?.unfinished, 1);
+  assert.ok(heard.every((one) => one.said[0] === long || one.most === 16_384));
+});
+
 test("an answer that used up its room before a word is the AI's, counted at its most, and lowers no bound", async () => {
   const message =
     "Could not finish the message because max_tokens or model output limit was reached. Please try again with higher max_tokens.";
@@ -231,6 +260,40 @@ test("what the account may send in a minute is never the AI's failure: less is l
       const got = await never.found();
       assert.deepEqual([got.holds?.runs[0]?.cut, got.measure.parts.case_account?.unfinished], ["unreached", 1]);
     }
+});
+
+/** The same told within a stream, as OpenAI does by `response.failed` or `error`, and others by an event with an error. */
+const STREAMED_OVER: readonly (readonly [AdapterName, (error: object) => object])[] = [
+  ["openai-responses", (error) => ({ type: "response.failed", response: { status: "failed", output: [], error } })],
+  ["openai-responses", (error) => ({ type: "error", ...error })],
+  ["openai-chat", (error) => ({ error })],
+  ["openai-chat", (error) => ({ choices: [{ index: 0, delta: {}, finish_reason: "error", error }] })],
+  ["anthropic-messages", (error) => ({ type: "error", error })],
+];
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+test("more than the account may send in a minute, told in a stream, is tried at each bound once and ends no test", async () => {
+  const error = { code: "rate_limit_exceeded", message: OVER[1][1] };
+  for (const [form, event] of STREAMED_OVER) {
+    const large = new Set<string>();
+    const { found, heard, pauses } = trying(
+      (one, call) => {
+        const words = one.said[0] ?? "";
+        if (call > 0 && large.size < 6) large.add(words);
+        if (!large.has(words)) return plain(one, call);
+        const body = `data: ${JSON.stringify({ choices: [{ delta: { content: "{" } }] })}\n\ndata: ${JSON.stringify(event(error))}\n\n`;
+        return new Response(body, { headers: { "content-type": "text/event-stream" } });
+      },
+      form,
+      "draft",
+      "case_account",
+    );
+    const { measure, endedEarly, spent } = await found();
+    assert.deepEqual([endedEarly, pauses], [null, []], form);
+    assert.deepEqual([measure.parts.draft?.unfinished, measure.parts.case_account?.unfinished], [6, 0], form);
+    // It came as an answer, so each counts at the most it could cost: once at each of the four bounds.
+    assert.equal(heard.filter(({ said }) => large.has(said[0] ?? "")).length, 6 * 4, form);
+    assert.equal(spent.callsWithoutMoney, 6 * 4, form);
+  }
 });
 
 test("an answer cut at a bound lowered for the account's sake is not reached, and one cut at its own is the AI's", async () => {
@@ -493,7 +556,7 @@ test("a call the AI wrote so that its provider refuses it is its own slip, charg
     assert.deepEqual([measure.parts.ask?.unfinished, holds?.leftOut, pauses], [0, [], []]);
     assert.deepEqual([spent.calls, spent.callsWithoutMoney], [heard.length, 1]);
     // What the gate says to it goes as words, since the provider knows of no call.
-    const after = heard.filter(({ said }) => said.some((text) => text.startsWith("Refused: no such tool")));
+    const after = heard.filter(({ said }) => said.some((text) => text.includes("Refused: no such tool")));
     assert.ok(after.length > 0 && after[0]?.results === 0);
   }
 });
@@ -643,6 +706,30 @@ test("a call is sent without `store` for no other refusal, and in no form that w
   assert.deepEqual(await refused({ message: "Unknown parameter: 'store'" }), [true, false]);
   // This form keeps what isn't said otherwise.
   assert.deepEqual(await refused({ message: "Unknown parameter: 'store'" }, "openai-responses"), [true]);
+});
+
+// canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
+test("a call by a name that no provider takes back is a slip the AI goes on from, and is scored by the name it wrote", async () => {
+  const slip = "multi_tool_use.parallel";
+  for (const form of ["openai-chat", "openai-responses", "anthropic-messages"] as const) {
+    let isMade = false;
+    const { found, heard } = trying(
+      (one, call) => {
+        if (JSON.stringify(one.body).includes(slip))
+          return refusal(400, { message: "string does not match pattern '^[a-zA-Z0-9_-]+$'", code: "invalid_value" });
+        if (isMade || one.tools.length === 0) return plain(one, call);
+        isMade = true;
+        return { calls: [[slip, { tool_uses: [] }]] };
+      },
+      form,
+      "ask",
+    );
+    const { holds, measure } = await found();
+    assert.deepEqual([measure.parts.ask?.unfinished, holds?.leftOut], [0, []], form);
+    const tools = holds?.runs.flatMap(({ replies }) => replies.flatMap(({ calls }) => calls.map(({ tool }) => tool)));
+    assert.equal(tools?.filter((tool) => tool === slip).length, 1, form);
+    assert.ok(heard.some(({ body }) => JSON.stringify(body).includes("unknown_multi_tool_use_parallel")));
+  }
 });
 
 test("arguments nested past any use are none, and the test goes on", async () => {

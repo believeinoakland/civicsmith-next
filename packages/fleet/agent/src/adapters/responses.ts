@@ -13,15 +13,19 @@ import { count, type Fields, fieldsIn, isFields, isText, json, list, parsed, tex
 import { BROKEN, guarded, refusalOf } from "./refusals.ts";
 import { addedBy, isFlag, ownOf, readsSettings, searchIn, type Taken } from "./settings.ts";
 import {
+  argumentsBack,
+  bodyText,
   type Call,
   costIn,
   eventsOf,
+  idsOf,
   isStream,
   isThere,
   known,
   metered,
   modelOf,
   mostWritten,
+  nameBack,
   pictureAddress,
   resultOf,
   sentOf,
@@ -116,9 +120,22 @@ function bodyOf(asking: Asking, isPlan: boolean): { readonly [field: string]: Js
   };
 }
 
-/** A call whose arguments could not be read goes back with none, since a server that reads them refuses the rest. */
-const readable = (item: Fields): Fields =>
-  item.type === "function_call" && takesOf(item.arguments) === null ? { ...item, arguments: "{}" } : item;
+const isCall = ({ type }: Fields): boolean => type === "function_call";
+
+/** An answer's items with its calls so that no server refuses the next request for how the AI wrote them. */
+function withCallsBack(items: readonly Fields[], ids: readonly string[]): readonly Fields[] {
+  const left = [...ids];
+  return items.map((item) =>
+    isCall(item)
+      ? {
+          ...item,
+          call_id: left.shift(),
+          name: nameBack(text(item.name)),
+          arguments: argumentsBack(item.arguments),
+        }
+      : item,
+  );
+}
 
 /** Reasoning not kept with the provider can be sent back only where it came sealed. */
 const isSendable = (item: Fields): boolean => item.type !== "reasoning" || isText(item.encrypted_content);
@@ -171,9 +188,11 @@ function readResponse(given: Fields): Answered | Unread | null {
   if (status === "broke_off") return BROKEN;
   const items = fieldsIn(given.output);
   const parts = partsOf(items);
-  const calls: readonly Call[] = items
-    .filter(({ type }) => type === "function_call")
-    .map((item) => ({ id: text(item.call_id), tool: text(item.name), takes: takesOf(item.arguments) }));
+  const called = items.filter(isCall);
+  const ids = idsOf(called.map((item) => text(item.call_id)));
+  const calls = called.map(
+    (item, at): Call => ({ id: ids[at] ?? "", tool: text(item.name), takes: takesOf(item.arguments) }),
+  );
   const why = under(given, "incomplete_details").reason;
   const isRefused = why === "content_filter" || parts.some(({ type }) => type === "refusal");
   // Calls are acted on only in an answer known to be whole.
@@ -197,7 +216,10 @@ function readResponse(given: Fields): Answered | Unread | null {
     }),
     cost: costIn(usage),
     // Calls that nobody answers can't be sent back.
-    kept: !isUsable && calls.length > 0 ? [] : untilSaid(items.filter(isSendable), "reasoning").map(readable).map(json),
+    kept:
+      !isUsable && calls.length > 0
+        ? []
+        : withCallsBack(untilSaid(items.filter(isSendable), "reasoning"), ids).map(json),
   };
 }
 
@@ -233,7 +255,7 @@ const form = (name: string, isPlan: boolean): Adapter => ({
     by: "request",
     path: "/responses",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(bodyOf(asking, isPlan)),
+    body: bodyText(bodyOf(asking, isPlan)),
   }),
   read,
 });

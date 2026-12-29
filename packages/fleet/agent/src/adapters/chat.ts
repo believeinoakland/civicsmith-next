@@ -7,19 +7,24 @@
 // https://developers.cloudflare.com/workers-ai/features/function-calling/traditional/ and .../features/json-mode/.
 
 import type { JsonValue, Message } from "@civicsmith/found-ai-gate";
-import type { Adapter, Answered, Asking, OwnSearch, Unread } from "../../contract.ts";
+import type { Adapter, Answered, Asking, OwnSearch, Turn, Unread } from "../../contract.ts";
 import { count, type Fields, fieldsIn, isFields, isText, json, list, parsed, text, under } from "../values.ts";
 import { BROKEN, guarded, refusalOf } from "./refusals.ts";
 import { addedBy, isFlag, isOneOf, ownOf, readsSettings, searchIn, type Taken } from "./settings.ts";
 import {
+  argumentsBack,
+  bodyText,
+  type Call,
   costIn,
   eventsOf,
+  idsOf,
   isStream,
   isThere,
   known,
   metered,
   modelOf,
   mostWritten,
+  nameBack,
   pictureAddress,
   resultOf,
   sentOf,
@@ -74,9 +79,19 @@ function said(messages: readonly Message[]): readonly JsonValue[] {
   return [...results, ...(parts.length === 0 ? [] : [{ role: "user", content }])];
 }
 
+/** The turns, with those of ours that follow one another as one: an answer with nothing to send back leaves two, and the
+ *  templates of many models refuse two of a user's in a row. */
+const joined = (turns: readonly Turn[]): readonly Turn[] =>
+  turns.reduce<readonly Turn[]>((before, turn) => {
+    const last = before.at(-1);
+    return turn.from === "us" && last?.from === "us"
+      ? [...before.slice(0, -1), { from: "us", messages: [...last.messages, ...turn.messages] }]
+      : [...before, turn];
+  }, []);
+
 const conversation = ({ turns }: Asking, told: string): readonly JsonValue[] => [
   ...(told === "" ? [] : [{ role: "system", content: told }]),
-  ...turns.flatMap((turn) => (turn.from === "us" ? said(turn.messages) : turn.kept)),
+  ...joined(turns).flatMap((turn) => (turn.from === "us" ? said(turn.messages) : turn.kept)),
 ];
 
 function searchTool(settings: JsonValue, most: number): readonly JsonValue[] {
@@ -157,6 +172,8 @@ function searchedIn(given: Fields, message: Fields, stated: number | null): read
 /** What each reason to stop means. One not here, or none, leaves it unknown whether the answer is whole. */
 const STOPPED: { readonly [reason: string]: "finished" | "length" | "refused" | "broke_off" } = {
   stop: "finished",
+  // Together's, beside `stop`, in `chat_completion.py` of its own SDK (`together` 3.7.0).
+  eos: "finished",
   tool_calls: "finished",
   function_call: "finished",
   length: "length",
@@ -181,15 +198,14 @@ function writtenOf({ prompt_tokens, completion_tokens, total_tokens }: Fields): 
   return sent === null || written === null || all === null ? written : Math.max(written, all - sent);
 }
 
-/** A message as it is sent back: a call whose arguments could not be read goes with none, since some servers read them
- *  again and refuse the whole request. */
-function readable(message: Fields): Fields {
-  if (!Array.isArray(message.tool_calls)) return message;
-  const tool_calls = message.tool_calls.map((call: unknown) => {
-    const called = under(call, "function");
-    return isFields(call) && takesOf(called.arguments) === null
-      ? { ...call, function: { ...called, arguments: "{}" } }
-      : call;
+/** A message as it is sent back, its calls so that no server refuses the next request for how the AI wrote them. An empty
+ *  list of calls is left out, which some refuse too. */
+function sendable({ tool_calls: called, ...message }: Fields, calls: readonly Call[]): Fields {
+  if (calls.length === 0) return message;
+  const tool_calls = fieldsIn(called).map((call, at) => {
+    const own = under(call, "function");
+    const written = { ...own, name: nameBack(text(own.name)), arguments: argumentsBack(own.arguments) };
+    return { ...call, id: calls[at]?.id, function: written };
   });
   return { ...message, tool_calls };
 }
@@ -204,9 +220,11 @@ function readCompletion(given: Fields): Answered | Unread | null {
   const isSilent = why === "length" || why === "refused" || reason.startsWith("function_call_filter:");
   if (!isFields(choice.message) && !isSilent) return null;
   const message = under(choice, "message");
-  const calls = fieldsIn(message.tool_calls).map(({ id, function: called }) => {
-    const { name, arguments: takes }: Fields = isFields(called) ? called : {};
-    return { id: text(id), tool: text(name), takes: takesOf(takes) };
+  const called = fieldsIn(message.tool_calls);
+  const ids = idsOf(called.map(({ id }) => text(id)));
+  const calls = called.map((call, at): Call => {
+    const { name, arguments: takes } = under(call, "function");
+    return { id: ids[at] ?? "", tool: text(name), takes: takesOf(takes) };
   });
   const refusal = text(message.refusal);
   if (why === "broke_off") return BROKEN;
@@ -228,8 +246,11 @@ function readCompletion(given: Fields): Answered | Unread | null {
       search: searches,
     }),
     cost: costIn(usage),
-    // A server refuses a message of its own back where it holds nothing, or calls that nobody answers.
-    kept: (words === "" && calls.length === 0) || (!isUsable && calls.length > 0) ? [] : [json(readable(message))],
+    // A server refuses a message of its own back where it says nothing, or holds calls that nobody answers.
+    kept:
+      (words.trim() === "" && calls.length === 0) || (!isUsable && calls.length > 0)
+        ? []
+        : [json(sendable(message, calls))],
   };
 }
 
@@ -305,7 +326,7 @@ export const openaiChat: Adapter = {
     by: "request",
     path: "/chat/completions",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(bodyOf(asking)),
+    body: bodyText(bodyOf(asking)),
   }),
   read: (came) => {
     if (came.by !== "request") return BROKEN;
@@ -327,9 +348,11 @@ function readBuiltIn(given: Fields): Answered | Unread | null {
     : response === undefined || response === null
       ? ""
       : JSON.stringify(response);
-  const calls = fieldsIn(called).map((call, at) => {
+  const written = fieldsIn(called);
+  const ids = idsOf(written.map(({ id }) => text(id)));
+  const calls = written.map((call, at): Call => {
     const by = isFields(call.function) ? call.function : call;
-    return { id: text(call.id) || `call-${at}`, tool: text(by.name), takes: takesOf(by.arguments) };
+    return { id: ids[at] ?? "", tool: text(by.name), takes: takesOf(by.arguments) };
   });
   const usage = under(answer, "usage");
   const message = {
@@ -341,7 +364,7 @@ function readBuiltIn(given: Fields): Answered | Unread | null {
           tool_calls: calls.map(({ id, tool, takes }) => ({
             id,
             type: "function",
-            function: { name: tool, arguments: JSON.stringify(takes ?? {}) },
+            function: { name: nameBack(tool), arguments: argumentsBack(takes) },
           })),
         }),
   };
@@ -392,7 +415,7 @@ export const workersAi: Adapter = {
       by: "request",
       path: `/ai/run/${model}`,
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
+      body: bodyText(body),
     };
   },
   read: (came) => {

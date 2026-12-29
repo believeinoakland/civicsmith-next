@@ -101,7 +101,7 @@ export const instructionsFor: (part: AiPart, step: Exclude<StepName, "send">) =>
 
 // ---- the adapters ----
 
-/** A tool as an AI is told of it: the name to call it by, what it is for, and its arguments as a JSON Schema, in which
+/** A tool as an AI is told of it: the name to call it by, which never begins with `unknown_`, what it is for, and its arguments as a JSON Schema, in which
  *  every field of every object is named and required and no other is taken, or `whole` is `false`, and the AI is then
  *  not held to the schema by its provider. */
 export type Tool = {
@@ -111,8 +111,8 @@ export type Tool = {
   readonly whole: boolean;
 };
 
-/** One turn of what was said: ours, or the AI's own as its provider gave it, sent back unchanged, since a model may
- *  need its own words whole. */
+/** One turn of what was said: ours, or the AI's own as its provider gave it (`Answered.kept`), sent back whole, since a
+ *  model may need its own words. */
 export type Turn =
   | { readonly from: "us"; readonly messages: readonly Message[] }
   | { readonly from: "ai"; readonly kept: readonly JsonValue[] };
@@ -179,8 +179,11 @@ export type OwnSearch = OwnSearchMade & {
 
 /** An AI's answer, in the one form all providers' are read into: its words; the tools it calls, a call's `takes` being
  *  `null` where what it sent could not be read; the searches it made of its own; why it stopped; the model its provider
- *  says answered; what was metered; the cost its provider stated, or `null`; and its own turn, to be sent back, in which
- *  a call that could not be read has no arguments where a server might refuse those it wrote. One that
+ *  says answered; what was metered; the cost its provider stated, or `null`; and its own turn, to be sent back. That is
+ *  as it came but for what a provider may refuse in the next request: a call that could not be read has no arguments in
+ *  it, a call by a name that no provider takes goes by one that begins with `unknown_`, and what says nothing is left out.
+ *  In `calls` such a call has the name the AI gave it. A call's `id` is the one it has in that turn, one of our own where
+ *  its provider gave none, or gave the same to two. One that
  *  stopped for `calls` and has none is not done with the provider's own tools: it goes on once its own turn is sent back
  *  with nothing after it. An answer cut at its length is never taken for a whole one, and one whose provider or program
  *  does not say why it stopped, or says it in a word not known here, is `length_unknown` and has no calls. */

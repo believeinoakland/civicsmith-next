@@ -43,6 +43,7 @@ const CODES: { readonly [code: string]: Meaning } = {
   content_policy_violation: "filtered",
   content_filter: "filtered",
   bio_policy: "filtered",
+  cyber_policy: "filtered",
   misalignment_policy_violation: "filtered",
   image_content_policy_violation: "filtered",
   data_inspection_failed: "filtered",
@@ -148,8 +149,9 @@ const TAKES_NONE =
 const MODEL =
   /(model|deployment)\b.{0,200}\b(not (exist|found)|does not exist|unknown|deprecated|no longer)|\bmodel \S+ is not available$|\bis not a valid model\b/im;
 
-/** A key refused by status 400: Google's words, and xAI's. */
-const KEY = /\bapi key (is )?(not valid|invalid|expired)|\b(incorrect|invalid) api key/i;
+/** A key refused by status 400: Google's words, xAI's, and Anthropic's of an organization it has shut out. */
+const KEY =
+  /\bapi key (is )?(not valid|invalid|expired)|\b(incorrect|invalid) api key|\borgani[sz]ation has been disabled\b/i;
 /** A limit that an account set itself, which Anthropic says by status 400 and in words alone:
  *  https://platform.claude.com/docs/en/api/rate-limits. */
 const OWN_LIMIT = /reached your specified (workspace )?api usage limits/i;

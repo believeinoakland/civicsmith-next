@@ -886,6 +886,12 @@ test("where an AI marks its last answer, its words are those alone, and all it s
   assert.equal(got(message("Hello.", "commentary")).text, "Hello.");
 });
 
+test("Together's word for an answer that came to its end of itself is one, and its calls are taken", () => {
+  const { choices } = SAID["openai-chat"].calls as { choices: readonly [object] };
+  const got = answered("openai-chat", { choices: [{ ...choices[0], finish_reason: "eos" }] });
+  assert.deepEqual([got.stopped, got.calls.length], ["calls", 1]);
+});
+
 test("a filter's word with more behind it is its refusal, and no other word is known by its beginning", () => {
   const said = (finish_reason: string) => ({ choices: [{ message: { content: "The" }, finish_reason }] });
   for (const form of ["openai-chat", "workers-ai"] as const) {
@@ -1127,8 +1133,8 @@ test("a call whose arguments can't be read goes back with none, since a server t
     { role: "assistant", content: [{ ...start, input: { words: "road" } }] },
   ]);
 
-  const called = (given: string) => ({
-    id: "c1",
+  const called = (given: string, at: number) => ({
+    id: `c${at}`,
     type: "function",
     function: { name: "find_documents", arguments: given },
     extra_content: { google: { thought_signature: "s1" } },
@@ -1144,11 +1150,19 @@ test("a call whose arguments can't be read goes back with none, since a server t
   assert.deepEqual([chat.calls[0]?.takes, chat.calls[1]?.takes], [null, { words: "road" }]);
   assert.deepEqual(chat.kept, [message("{}", '{"words":"road"}')]);
 
-  const item = (given: string) => ({ type: "function_call", call_id: "c1", name: "find_documents", arguments: given });
+  const item = (given: string, call_id: string) => ({
+    type: "function_call",
+    call_id,
+    name: "find_documents",
+    arguments: given,
+  });
   for (const form of ["openai-responses", "openai-chatgpt"] as const) {
-    const got = answered(form, { status: "completed", output: [item('{"words": "ro'), item('{"words":"road"}')] });
+    const got = answered(form, {
+      status: "completed",
+      output: [item('{"words": "ro', "c1"), item('{"words":"road"}', "c2")],
+    });
     assert.deepEqual([got.calls[0]?.takes, got.calls[1]?.takes], [null, { words: "road" }]);
-    assert.deepEqual(got.kept, [item("{}"), item('{"words":"road"}')]);
+    assert.deepEqual(got.kept, [item("{}", "c1"), item('{"words":"road"}', "c2")]);
   }
 
   const own = answered("workers-ai", { response: "", tool_calls: [{ name: "find_documents", arguments: "{" }] });

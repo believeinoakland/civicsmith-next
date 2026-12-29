@@ -173,9 +173,21 @@ function jsonOf(text: string | null): unknown {
   }
 }
 
-/** The error that ended a stream because of what the AI wrote, or `null`. */
-const streamedError = (text: string | null): unknown =>
-  jsonOf(/^data:(.*"failed_generation".*)$/m.exec(text ?? "")?.[1] ?? null);
+/** What holds the error that ended a stream, wherever its form puts it: in the event, in the response the event tells of,
+ *  or in the choice that broke off. `null` for a stream that tells of none. */
+function streamedError(text: string | null): unknown {
+  const events = [...(text ?? "").matchAll(/^data:(.*"(?:error|failed_generation)".*)$/gm)].map(([, data = ""]) =>
+    shortened(jsonOf(data), ANSWER_DEEPEST),
+  );
+  for (const event of events.reverse()) {
+    if (!isFields(event)) continue;
+    const [choice]: readonly unknown[] = Array.isArray(event.choices) ? event.choices : [];
+    const holder = [event, event.response, choice].find((one) => isFields(one) && isFields(one.error));
+    if (holder !== undefined) return holder;
+    if (event.type === "error" || typeof event.failed_generation === "string") return event;
+  }
+  return null;
+}
 
 export type CallerDeps = {
   readonly send: Sender;
@@ -296,7 +308,9 @@ export class Caller {
           break;
         case "writes_less":
           if (lower === undefined) return { ok: false, why: "form_refused" };
-          this.#writes = Math.min(this.#writes, lower);
+          // One text's own bound, lowered before for its length or the account's sake, says nothing of the others'.
+          if (writes < this.#writes) manner = { ...manner, writes: lower };
+          else this.#writes = lower;
           break;
         case "busy":
           tries += 1;
@@ -418,6 +432,8 @@ export class Caller {
   /** What a refusal means: by `refusal.ts`; and where that finds nothing in it, by the adapter, which knows the
    *  providers' codes. */
   #meant(status: number, meant: Refusal, read: Answered | Unread | null): Refusal {
+    // One that answered before is there, whatever an error within an answer says of the model.
+    if (status === 200 && meant === "model_unknown" && this.#answered) return "busy";
     if (read === null || (meant !== "busy" && meant !== "form_refused")) return meant;
     const known = "what" in read ? MEANS[read.what] : "filtered";
     if (status === 200) return known;
