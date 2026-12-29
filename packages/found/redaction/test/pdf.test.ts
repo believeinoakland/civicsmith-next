@@ -71,6 +71,41 @@ test("a name goes however the page writes it: letter by letter, by lines, turned
   }
 });
 
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+test("how wide a name was is told by nothing where no letter follows it: the copy is the same whatever name stood there", async () => {
+  const ends = "BT /F1 10 Tf 12 TL 1 0 0 1 300 700 Tm (Black) Tj (denied) ' ET";
+  const written: Record<string, (first: string, last: string, to: number) => string> = {
+    "in one text": (a, b) => `BT /F1 10 Tf 133 700 Td (${a} ${b}) Tj ET`,
+    "word by word, each stretched to its place": (a, b, to) =>
+      `BT /F1 10 Tf ${to} Tz 133 700 Td (${a}) Tj ${to / 4} 0 Td 0.${to} Tc (${b}) Tj 100 Tz 0 Tc ET`,
+    "with a blank after it at a place of its own": (a, b, to) =>
+      `BT /F1 10 Tf 1 0 0 1 133 700 Tm [(${a}) ${to} ( ${b})] TJ ET BT 1 0 0 1 ${133 + to / 2} 700 Tm ( ) Tj ET`,
+    "each letter in a text, a state and a move of its own": (a, b, to) =>
+      [...`${a} ${b}`]
+        .map((c, i) => `q 1 0 0 1 ${133 + (i * to) / 20} 700 cm 0 g BT /F1 10 Tf 1 Tr 0 Tr (${c}) Tj ET Q`)
+        .join("\n"),
+    "in small capitals, each clipped to its box": (a, b, to) =>
+      [a, b]
+        .map(
+          (w, i) => `q ${133 + i * 9} 699 ${to / 4} 9 re W n BT /F1 ${to / 9} Tf ${133 + i * 9} 700 Td (${w}) Tj ET Q`,
+        )
+        .join("\n"),
+    "drawn as shapes, the page moved for each": (a, b, to) =>
+      `${[...`${a}${b}`].map((_, i) => `1 0 0 1 ${i ? to / 20 : 133} ${i ? 0 : 700} cm 0 0 4 7 re f`).join("\n")}`.replace(
+        /^/,
+        "q\n",
+      ) + "\nQ",
+    "after a word that stays": (a, b) => `BT /F1 10 Tf 100 700 Td (No.) Tj 33 0 Td (${a} ${b} ) Tj ( ) Tj ET`,
+  };
+  for (const [how, by] of Object.entries(written)) {
+    const copyOf = async (...name: [string, string, number]) =>
+      copied(await redactFile(pages([{ content: `${by(...name)}\n${ends}` }]), [NAME])).bytes;
+    const [one, other] = [await copyOf("Maria", "Gonzalez", 97), await copyOf("Jo", "Li", 45)];
+    assert.equal(holds(one), holds(other), how);
+    assert.match((await texts(one))[0]!, /Black\s+denied$/, how);
+  }
+});
+
 test("a group drawn on two pages is cut on the one marked, and what it shows on the other refuses the copy", async () => {
   const form = {
     100: { dict: "/Type /XObject /Subtype /Form /BBox [0 0 600 800] /Resources <</Font <</F1 90 0 R>>>>", data: NAMED },
@@ -851,18 +886,236 @@ test("a compact font numbered by codes keeps its numbers and loses the glyphs of
     const r = copied(await redactFile(file, [NAME]));
     assert.equal((await texts(r.bytes))[0], "TUV");
     assert.deepEqual(r.leftOut, ["fonts"]);
+    // What was there of the first three is told by nothing: of a file that never had them the copy is the same.
     const doc = (await openPdf(r.bytes))!;
     const kept = valuesOf(doc).flatMap((v) =>
       v !== null && typeof v === "object" && v.t === "stream" && JSON.stringify(v.dict).includes("CIDFontType0C")
         ? [v]
         : [],
     );
-    const now = (await doc.streamDecoded(kept[0]!))!;
-    assert.equal(now.length, program.length);
-    // An emptied glyph is ends of an outline (14) and nothing else.
-    const emptied = [...now.keys()].filter((i) => now[i] !== program[i]);
-    assert.ok(emptied.length > 100 && emptied.every((i) => now[i] === 14));
+    const now = Buffer.from((await doc.streamDecoded(kept[0]!))!);
+    assert.ok(now.length < program.length / 2);
+    const glyph = (n: number): Buffer => compactGlyphs(Buffer.from(program))[n]!;
+    assert.deepEqual(compactGlyphs(now), [glyph(0), glyph(4), glyph(5), glyph(6)]);
   }
+});
+
+/** The outlines of a compact program's glyphs, by the offsets its first dictionary states. */
+function compactGlyphs(d: Buffer): Buffer[] {
+  const index = (at: number): { items: Buffer[]; end: number } => {
+    const n = d.readUInt16BE(at);
+    if (n === 0) return { items: [], end: at + 2 };
+    const size = d[at + 2]!;
+    const offset = (i: number): number => at + 2 + (n + 1) * size + d.readUIntBE(at + 3 + i * size, size);
+    return { items: Array.from({ length: n }, (_, i) => d.subarray(offset(i), offset(i + 1))), end: offset(n) };
+  };
+  const top = index(index(d[2]!).end).items[0]!;
+  const numbers: number[] = [];
+  for (let i = 0; i < top.length; ) {
+    const b = top[i++]!;
+    if (b === 17) return index(numbers.at(-1)!).items;
+    if (b === 12) i++;
+    else if (b === 28) {
+      numbers.push(top.readInt16BE(i));
+      i += 2;
+    } else if (b === 29) {
+      numbers.push(top.readInt32BE(i));
+      i += 4;
+    } else if (b === 30) {
+      while ((top[i]! & 15) !== 15) i++;
+      i++;
+    } else if (b >= 247) {
+      const more = top[i++]!;
+      numbers.push(b < 251 ? (b - 247) * 256 + more + 108 : -(b - 251) * 256 - more - 108);
+    } else if (b >= 32) numbers.push(b - 139);
+  }
+  throw new Error("no glyphs");
+}
+
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+test("the letters of a font are numbered anew where their numbers told the first words written in it", async () => {
+  // LibreOffice gives each letter the next number as it first comes: its map read by number says "Complaint re".
+  const lettersIn = async (b: Uint8Array): Promise<string[]> => {
+    const doc = (await openPdf(b))!;
+    const found: string[] = [];
+    for (const v of valuesOf(doc)) {
+      if (v === null || typeof v !== "object" || v.t !== "stream") continue;
+      const map = /beginbfchar([\s\S]*?)endbfchar/.exec(
+        Buffer.from((await doc.streamDecoded(v)) ?? []).toString("latin1"),
+      );
+      const letters = [...(map?.[1] ?? "").matchAll(/<\w+> <(\w+)>/g)].map(([, hex]) =>
+        String.fromCharCode(Number.parseInt(hex!, 16)),
+      );
+      if (letters.length > 0) found.push(letters.join(""));
+    }
+    return found;
+  };
+  const file = fixture("report.pdf");
+  assert.ok((await lettersIn(file)).includes("Complaint re"));
+  const was = (await texts(file))[0]!.split("\n");
+  const r = copied(await redactFile(file, [area(0, 85, 90, 135, 125)]));
+  const now = await lettersIn(r.bytes);
+  const isSorted = (map: string): boolean => [...map].sort().join("") === map;
+  assert.ok(now.some((map) => map.length > 30 && isSorted(map)));
+  assert.ok(!now.some((map) => map.startsWith("Compl")));
+  const says = (await texts(r.bytes))[0]!;
+  assert.ok(was.slice(-3).every((one) => says.includes(one)));
+});
+
+test("a font's list of widths ends where its letters now end", async () => {
+  const font = {
+    90: `<</Type /Font /Subtype /TrueType /BaseFont /Arial /Encoding /WinAnsiEncoding /FirstChar 32 /LastChar 122 /Widths [${Array.from({ length: 91 }, () => 500).join(" ")}]>>`,
+  };
+  const content = `${line(133, 700, "Lopez")}${line(100, 600, "Black")}`;
+  const r = copied(await redactFile(pages([{ content }], font), [NAME]));
+  assert.match(holds(r.bytes), /\/FirstChar 66/);
+  assert.match(holds(r.bytes), /\/LastChar 108/);
+});
+
+/** A TrueType program of a square for each place of its one map: the glyph after the first is one unit wide, and so on. */
+function squares(platform: number, encoding: number, places: readonly number[]): Buffer {
+  const u16 = (...all: number[]): Buffer => Buffer.from(all.flatMap((n) => [(n >> 8) & 255, n & 255]));
+  const glyph = (n: number): Buffer =>
+    Buffer.concat([u16(1, 0, 0, n, n, 3, 0), Buffer.from([1, 1, 1, 1]), u16(0, n, 0, -n, 0, 0, n, 0)]);
+  const count = places.length + 1;
+  const glyphs = Array.from({ length: count }, (_, i) => glyph(i + 1));
+  const size = glyphs[0]!.length;
+  const by = [...places.entries()].sort((a, b) => a[1] - b[1]);
+  const n = by.length + 1;
+  const map =
+    platform === 1
+      ? Buffer.concat([u16(0, 262, 0), Buffer.from(Array.from({ length: 256 }, (_, c) => places.indexOf(c) + 1))])
+      : Buffer.concat([
+          u16(4, 16 + 8 * n, 0, 2 * n, 0, 0, 0, ...by.map(([, c]) => c), 0xffff, 0, ...by.map(([, c]) => c), 0xffff),
+          u16(...by.map(([i, c]) => i + 1 - c), 1, ...Array.from({ length: n }, () => 0)),
+        ]);
+  const head = Buffer.alloc(54);
+  head.writeUInt16BE(1000, 18);
+  const hhea = Buffer.alloc(36);
+  hhea.writeUInt16BE(count, 34);
+  const tables: [string, Buffer][] = [
+    ["cmap", Buffer.concat([u16(0, 1, platform, encoding, 0, 12), map])],
+    ["glyf", Buffer.concat(glyphs)],
+    ["head", head],
+    ["hhea", hhea],
+    ["hmtx", u16(...glyphs.flatMap(() => [600, 0]))],
+    ["loca", u16(...Array.from({ length: count + 1 }, (_, i) => (i * size) / 2))],
+    ["maxp", u16(1, 0, count)],
+  ];
+  let at = 12 + 16 * tables.length;
+  const list = tables.map(([name, d]) => {
+    const entry = Buffer.alloc(16);
+    entry.write(name, "latin1");
+    entry.writeUInt32BE(at, 8);
+    entry.writeUInt32BE(d.length, 12);
+    at += d.length;
+    return entry;
+  });
+  return Buffer.concat([u16(1, 0, tables.length, 0, 0, 0), ...list, ...tables.map(([, d]) => d)]);
+}
+/** The widths of the squares a copy's program shows for places of its first map; 0 where it shows none. */
+async function squaresAt(b: Uint8Array, places: readonly number[]): Promise<number[]> {
+  const doc = (await openPdf(b))!;
+  for (const v of valuesOf(doc)) {
+    if (v === null || typeof v !== "object" || v.t !== "stream") continue;
+    const d = Buffer.from((await doc.streamDecoded(v)) ?? []);
+    if (d.length < 12 || d.readUInt32BE(0) !== 0x00010000) continue;
+    const table = (name: string): Buffer => {
+      for (let i = 12; ; i += 16)
+        if (d.toString("latin1", i, i + 4) === name)
+          return d.subarray(d.readUInt32BE(i + 8)).subarray(0, d.readUInt32BE(i + 12));
+    };
+    const [cmap, loca, glyf] = [table("cmap"), table("loca"), table("glyf")];
+    const map = cmap.subarray(cmap.readUInt32BE(8));
+    return places.map((place) => {
+      let glyph = 0;
+      if (map.readUInt16BE(0) === 6) {
+        const i = place - map.readUInt16BE(6);
+        glyph = i >= 0 && i < map.readUInt16BE(8) ? map.readUInt16BE(10 + 2 * i) : 0;
+      } else {
+        const n = map.readUInt16BE(6) / 2;
+        for (let i = 0; i < n; i++)
+          if (map.readUInt16BE(14 + 2 * i) === place) glyph = (place + map.readUInt16BE(16 + 4 * n + 2 * i)) & 0xffff;
+      }
+      const from = loca.readUInt32BE(4 * glyph);
+      return glyph === 0 || loca.readUInt32BE(4 * glyph + 4) === from ? 0 : glyf.readUInt16BE(from + 6);
+    });
+  }
+  throw new Error("no program");
+}
+const own = (encoding: string, program: Buffer, map = "", key = "FontFile2") => ({
+  90:
+    `<</Type /Font /Subtype /${key === "FontFile" ? "Type1" : "TrueType"} /BaseFont /ABCDEF+X /FirstChar 0 /LastChar 255 /Widths [${"600 ".repeat(256)}] ` +
+    `${encoding && `/Encoding ${encoding} `}/FontDescriptor 101 0 R ${map && "/ToUnicode 103 0 R"}>>`,
+  101: `<</Type /FontDescriptor /FontName /X /Flags 32 /${key} 102 0 R>>`,
+  102: { dict: "", data: program },
+  103: { dict: "", data: map },
+});
+
+test("each letter that stays keeps its glyph, by whichever map its font's program is read", async () => {
+  // A quote mark after the name, whose place in the Macintosh's encoding is another than in Windows'.
+  const content = "BT /F1 10 Tf 131.1 700 Td (JB) Tj 0 -100 Td (A\\222\\351) Tj ET";
+  const older = own("/WinAnsiEncoding", squares(1, 0, [0x4a, 0x42, 0x41, 0xd5, 0x8e, 0x92]));
+  const mac = copied(await redactFile(pages([{ content }], older), [NAME]));
+  assert.deepEqual(await squaresAt(mac.bytes, [0x41, 0xd5, 0x8e, 0x4a]), [4, 5, 6, 0]);
+  const newer = own("/WinAnsiEncoding", squares(3, 1, [0x4a, 0x42, 0x41, 0x2019, 0xe9]));
+  const windows = copied(await redactFile(pages([{ content }], newer), [NAME]));
+  assert.deepEqual(await squaresAt(windows.bytes, [0x41, 0x2019, 0xe9, 0x4a]), [4, 5, 6, 0]);
+});
+
+test("a letter that went is in no program of a font that names none, though its code was the place of one that stays", async () => {
+  // The name is of codes 33 and 34, and "!" follows by code 35: the place of "!" in the program's map was the name's.
+  const map =
+    "1 begincodespacerange <00> <ff> endcodespacerange 3 beginbfchar <21> <004A> <22> <004B> <23> <0021> endbfchar";
+  const content = (went: string, stays: string) => `BT /F1 10 Tf 131.1 700 Td <${went}> Tj 0 -100 Td <${stays}> Tj ET`;
+  const fonts = own("", squares(1, 0, [0x21, 0x22, 0x23]), map);
+  const anew = copied(await redactFile(pages([{ content: content("2122", "23") }], fonts), [NAME]));
+  assert.deepEqual(await squaresAt(anew.bytes, [1, 0x21, 0x22]), [4, 0, 0]);
+  // So where the codes came in no order, and stay.
+  const kept = copied(await redactFile(pages([{ content: content("2221", "23") }], fonts), [NAME]));
+  assert.deepEqual(await squaresAt(kept.bytes, [0x21, 0x22, 0x23]), [0, 0, 4]);
+});
+
+test("a letter that went is in no program of a font that names its letters, though its place is the code of one that stays", async () => {
+  // In the Macintosh's encoding the accented letter that went stands where Windows' has the quote mark that stays.
+  const content = "BT /F1 10 Tf 131.1 700 Td (J\\355) Tj 0 -100 Td (A\\222\\351) Tj ET";
+  const fonts = own("/WinAnsiEncoding", squares(1, 0, [0x41, 0x4a, 0x92, 0xd5, 0x8e]));
+  const r = copied(await redactFile(pages([{ content }], fonts), [NAME]));
+  assert.deepEqual(await squaresAt(r.bytes, [0x41, 0x4a, 0x92, 0xd5, 0x8e]), [2, 0, 0, 5, 6]);
+});
+
+test("a font numbered anew names the letters that its encoding had by their codes alone, and a joined letter keeps its glyph", async () => {
+  // The name is of codes 1 and 2, and "AB" and a joined "fi" follow, so that all came in the order of their codes.
+  const encoding = "<</Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [1 /J /K 150 /fi]>>";
+  const map =
+    "1 begincodespacerange <00> <ff> endcodespacerange 5 beginbfchar <01> <004A> <02> <004B> <41> <0041> <42> <0042> <96> <00660069> endbfchar";
+  const content = "BT /F1 10 Tf 131.1 700 Td <0102> Tj 0 -100 Td <414296> Tj ET";
+  const program = squares(3, 1, [0x4a, 0x4b, 0x41, 0x42, 0xfb01]);
+  const r = copied(await redactFile(pages([{ content }], own(encoding, program, map)), [NAME]));
+  assert.equal((await texts(r.bytes))[0]!.trim(), "ABfi");
+  assert.match(holds(r.bytes), /\/Differences \[1 \/A 2 \/B 3 \/fi\]/);
+  assert.deepEqual(await squaresAt(r.bytes, [0x41, 0x42, 0xfb01, 0x4a]), [4, 5, 6, 0]);
+  // An older program goes, and its joined letters are named too.
+  const older = own(encoding, Buffer.from("%!PS-AdobeFont-1.0"), map, "FontFile");
+  const plain = copied(await redactFile(pages([{ content }], older), [NAME]));
+  assert.match(holds(plain.bytes), /\/Differences \[1 \/A 2 \/B 3 \/fi\]/);
+});
+
+test("a drawn group written again names its own font, though the page's has the same name and size", async () => {
+  const form = {
+    100: {
+      dict: "/Type /XObject /Subtype /Form /BBox [0 0 600 800] /Resources <</Font <</F1 101 0 R>>>>",
+      data: "BT /F1 10 Tf 131.1 700 Td (AB) Tj 0 -100 Td (CD) Tj ET",
+    },
+    101: "<</Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding <</BaseEncoding /WinAnsiEncoding /Differences [67 /X /Y]>> /ToUnicode 102 0 R>>",
+    102: {
+      dict: "",
+      data: "1 begincodespacerange <00> <ff> endcodespacerange 4 beginbfchar <41> <0041> <42> <0042> <43> <0058> <44> <0059> endbfchar",
+    },
+  };
+  const content = "BT /F1 10 Tf 100 500 Td (Stays) Tj ET /G Do";
+  const r = copied(await redactFile(pages([{ content, resources: "/XObject <</G 100 0 R>>" }], form), [NAME]));
+  assert.match((await texts(r.bytes))[0]!, /XY/);
 });
 
 test("an older font whose glyphs are named by their letters is left out, and its text still reads", async () => {
@@ -980,4 +1233,75 @@ test("an encrypted PDF and one that cannot be read are refused as unreadable", a
   );
   assert.equal(refused(await redactFile(locked, [NAME])), "file_unreadable/encrypted/null");
   assert.equal(refused(await redactFile(bytesOf("%PDF-1.7\nnothing"), [NAME])), "file_unreadable/damaged/null");
+});
+
+// ---- marked by sight ----
+
+/** A scan's page: its picture 500 points wide and 700 high, white and a name marked on it. */
+const SCANNED = "q 500 0 0 700 50 50 cm /I Do Q\n";
+const SHEET = {
+  100: picture("/ColorSpace /DeviceGray", new Uint8Array(W * W).fill(255)),
+  101: "<</Type /ExtGState /ca 0>>",
+  102: "<</Type /OCG /Name (Read)>>",
+  103: "<</Type /ExtGState /BM /Multiply>>",
+};
+const ON_SCAN = "/XObject <</I 100 0 R>> /ExtGState <</None 101 0 R /Dark 103 0 R>> /Properties <</L 102 0 R>>";
+const LAYERS = "/OCProperties <</OCGs [102 0 R] /D <</OFF [102 0 R]>>>>";
+const SEEN = area(0, 100, 200, 300, 220);
+const SHOWN = line(60, 60, "Filed 12 May");
+const JANE = line(300, 300, "Jane Doe, Black");
+const scanned = (content: string, extra = "") => pages([{ content, resources: ON_SCAN, extra }], SHEET, LAYERS);
+
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+test("where a place marked by sight lies on a picture, words that show nothing leave the page wherever they stand", async () => {
+  const unseen = {
+    "a scan's layer, set off from it": `${SCANNED}BT 3 Tr /F1 10 Tf 300 300 Td (Jane Doe, Black) Tj ET 0 Tr\n`,
+    "beneath the picture": JANE + SCANNED,
+    "beneath a box": `${SCANNED}${JANE}0 g 290 290 200 30 re f\n`,
+    "beneath a thick line": `${SCANNED}${JANE}20 w 290 303 m 500 303 l S\n`,
+    "white, on a white box": `${SCANNED}1 g 200 200 300 300 re f\n${JANE}0 g\n`,
+    "without ink": `${SCANNED}q /None gs\n${JANE}Q\n`,
+    "clipped away": `${SCANNED}q 60 60 10 10 re W n\n${JANE}Q\n`,
+    "off the page": SCANNED + line(300, 900, "Jane Doe, Black"),
+    "a speck": `${SCANNED}BT /F1 0.5 Tf 300 300 Td (Jane Doe, Black) Tj ET\n`,
+    "on a layer switched off": `${SCANNED}/OC /L BDC\n${JANE}EMC\n`,
+  };
+  for (const [how, content] of Object.entries(unseen)) {
+    const file = scanned(content + SHOWN);
+    const r = copied(await redactFile(file, [SEEN], { bySight: [0] }));
+    assert.doesNotMatch(holds(r.bytes), /Jane|Black/, how);
+    assert.deepEqual([await texts(r.bytes), r.leftOut], [["Filed 12 May"], ["hidden_words"]], how);
+    // A place found by its words needs none of it.
+    assert.match(holds(copied(await redactFile(file, [SEEN])).bytes), /Jane/, how);
+  }
+  const noted = scanned(
+    SCANNED + SHOWN,
+    "/Annots [<</Type /Annot /Subtype /Text /F 2 /Rect [300 300 340 320] /Contents (Jane)>>]",
+  );
+  assert.doesNotMatch(holds(copied(await redactFile(noted, [SEEN], { bySight: [0] })).bytes), /Jane/);
+});
+
+test("words that show on such a page stay, and those of which it can't be told refuse the copy", async () => {
+  const shown = [
+    line(60, 60, "Filed 12 May"),
+    "0 g 60 100 300 20 re f 1 g", // a heading's ground
+    line(70, 105, "White heading"),
+    `0 g ${line(60, 140, "Struck out")} 60 143 60 0.8 re f`,
+    `${line(60, 180, "Marked in yellow")} q /Dark gs 1 1 0 rg 55 175 200 20 re f Q`,
+    "q 50 200 400 40 re W n",
+    line(60, 210, "Clipped to its cell"),
+    "Q",
+  ].join("\n");
+  const file = scanned(`${JANE}${SCANNED}${shown}`);
+  const r = copied(await redactFile(file, [SEEN], { bySight: [0] }));
+  const [now] = await texts(r.bytes);
+  for (const one of ["Filed 12 May", "White heading", "Struck out", "Marked in yellow", "Clipped to its cell"])
+    assert.ok(now!.includes(one), one);
+  assert.doesNotMatch(now!, /Jane/);
+
+  const pale = scanned(`${SCANNED}1 g ${JANE}`);
+  assert.equal(refused(await redactFile(pale, [SEEN], { bySight: [0] })), "removal_unproven/letters_unseen/0");
+  // Marked on words that show, on a page without a picture, nothing else goes.
+  const plain = pages([{ content: `${NAMED}BT 3 Tr /F1 10 Tf 300 300 Td (Unseen) Tj ET` }]);
+  assert.match(holds(copied(await redactFile(plain, [NAME], { bySight: [0] })).bytes), /Unseen/);
 });

@@ -46,6 +46,7 @@ import {
   LICENSES,
   LICENSES_AT,
   normIn,
+  PIXEL,
   rowFrom,
   sheet,
   sold,
@@ -57,11 +58,6 @@ import {
 } from "./support.ts";
 import { checksOf, world } from "./world.ts";
 
-/** A picture of one point. */
-const PIXEL = Uint8Array.from(
-  atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="),
-  (letter) => letter.charCodeAt(0),
-);
 /** The one material a composed case states, a document. */
 function documentOf(made: Awaited<ReturnType<typeof composed>>) {
   const [one] = made.evidence.facts.materials ?? assert.fail(`no material: ${wants(made).join(", ")}`);
