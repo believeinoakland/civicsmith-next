@@ -495,7 +495,7 @@ function paymentDate(state: ObligationsState, ctx: CallContext, facts: readonly 
 }
 
 /** The date a match meets its occurrence on: its event's, or its payment's. */
-function matchDate(state: ObligationsState, ctx: CallContext, match: Match): DatedRead {
+export function matchDate(state: ObligationsState, ctx: CallContext, match: Match): DatedRead {
   if (match.event === null) return paymentDate(state, ctx, match.payment ?? []);
   const event = eventOf(state.time, ctx, match.event);
   return event.ok ? { when: placeOf(event.value), from: [datedBy(event.value)] } : { when: null, from: [] };
@@ -598,11 +598,15 @@ function evidenceFor(
   return { evidence, removed, read, unread };
 }
 
+/** The measured evidence that counts, where no match governs: the first that is current and dated. */
+export const countedOf = <E extends MeasuredEvidence>(evidence: readonly E[]): E | undefined =>
+  evidence.find((one) => one.current && one.when !== null);
+
 /** The days of which one sets an occurrence off, for whether its source was in force then: its trigger's or, where the due
  *  date comes first, that, since what is to be done before a meeting is owed before it, or not at all. `null` where the
  *  trigger has none: what is due by a stated day may have been set off long before it, while its source stood. */
 // canon:vvsgb4 — An occurrence is dated from an event's own date, never from when the team captured a document
-function setOffOn({ when }: OccurrenceTrigger, answer: DueDate): Band | null {
+export function setOffOn({ when }: OccurrenceTrigger, answer: DueDate): Band | null {
   if (when === null) return null;
   const due = dueDays(answer);
   const day = dayBand(when);
@@ -715,7 +719,7 @@ export function deriveOccurrence(
       dated = read.from;
     }
   } else if (state_ === null) {
-    const measured = evidence.find((one) => one.current && one.when !== null);
+    const measured = countedOf(evidence);
     if (measured !== undefined) {
       state_ = metState(measured.when, due, dueReason);
       met = measured.when;

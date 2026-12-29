@@ -167,7 +167,10 @@ export function daysFrom(
   ctx: CallContext,
   obligation: string,
   { source }: ObligationFields,
-  { trigger, derivation }: Pick<Occurrence, "trigger" | "derivation">,
+  {
+    trigger,
+    derivation,
+  }: Pick<Occurrence, "trigger"> & { readonly derivation: Pick<Occurrence["derivation"], "sourceInForce"> },
   { governing, triggerSource }: Pick<Rests, "governing" | "triggerSource">,
 ): readonly Id<string>[] {
   const from: string[] = [];

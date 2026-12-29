@@ -3,8 +3,8 @@
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { recordFact, withdrawFact } from "@civicsmith/substrate-money";
-import { holdEvent, mergeEvents } from "@civicsmith/substrate-time";
+import { factOf, recordFact, withdrawFact } from "@civicsmith/substrate-money";
+import { attest, datedFactOf, holdEvent, mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   declareObligation,
@@ -15,6 +15,7 @@ import {
   occurrencesOf,
   overdueNoticed,
   reviseObligation,
+  standsOn,
   transitionsOf,
 } from "../../contract.ts";
 import {
@@ -265,6 +266,47 @@ export const Cases = casesObject({
           .filter(({ derivation }) => derivation.triggerDate?.value === "2026-02-07")
           .map(({ state }) => state);
       assert.deepEqual([await thirds(w.ctx.ann), await thirds(w.ctx.bo)], [[o], [u, o]]);
+    },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "what an occurrence stands by is told whole: the source's answer, its event, the amount and the limit, and what met it":
+    async (s) => {
+      const w = await world(s);
+      const cites = page(captured(w));
+      const start = { stated: true, date: day("2020-01-01"), cites };
+      const law = await norm(w, { period: { start, end: { stated: false } }, citation: "P.E.B.L. § 14" });
+      const { id, limit, awards } = await overFifty(w, { source: { kind: "norm", norm: law.id, path: null } });
+      const award = await awards("2026-02-05");
+      const figure = await amount(w, "$60,000", [award.id], true);
+      const [{ key: occurrence } = assert.fail("it is set running")] = (await read(w, id)).occurrences;
+      const [letter, filed] = [await hiddenFact(w, "2026-03-01"), await event(w, "filing", null)];
+      await wrote(w, attest, { event: filed.id, attestation: { datedFact: letter, passage: null } });
+      const match = { obligation: id, occurrence, event: filed.id, exception: null, payment: null };
+      await wrote(w, matchOccurrence, { ...match, reason: "They filed it." });
+      const readFrom = (fact: string) => {
+        const { source } = value(factOf(w.money, w.ctx.ann, fact));
+        return "passage" in source ? source.passage.document : assert.fail("it was read from a passage");
+      };
+      const days = { earliest: "2026-02-05", latest: "2026-02-05" };
+      type Asked = Parameters<typeof standsOn>[2];
+      const on = (one: Asked["occurrence"], ctx = w.ctx.ann, event: Asked["event"] = null) =>
+        standsOn(w.obligations, ctx, { obligation: id, days, occurrence: one, event }).on;
+      const answer = [law.id, cites.document].sort();
+      assert.deepEqual(on(null), answer);
+      const small = await awards("2026-02-05");
+      const less = await amount(w, "$40,000", [small.id]);
+      const without = [...answer, small.id, readFrom(less), readFrom(limit)].sort();
+      assert.deepEqual(on(null, w.ctx.ann, small.id), without, "what puts it outside is told");
+      const [met] = (await read(w, id)).occurrences;
+      const dated = (datedFactOf(w.time, w.ctx.ann, letter) ?? assert.fail("Ann sees the letter")).passage.document;
+      const all = [...answer, award.id, readFrom(figure), readFrom(limit), filed.id, dated];
+      assert.deepEqual([met?.state, on(met ?? null)], [m, all.sort()]);
+      // To Bo, who sees neither the amount nor when it was filed, it stands by less.
+      const [his] = (await read(w, id, w.ctx.bo)).occurrences;
+      assert.deepEqual(
+        [his?.state, on(his ?? null, w.ctx.bo)],
+        [u, [...answer, award.id, readFrom(limit), filed.id].sort()],
+      );
     },
 
   // canon:xpbt1b — What would fall due after its source ended is no longer owed
