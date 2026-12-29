@@ -1,0 +1,3 @@
+- 1211 MERGED, 28 notices closed; flaws raised nhqzfz69b nednqq20h; 1231 (replies) opened, bg.sh runs; reader on sm-b11-third; worker on sm-b12-unbound (lands with third); sorter on new notices -> p19/b12-sort
+- ORDER by Arch #31: 1225, 1227, 1229 (Port #32) land first, then 1231 (item 1195), then third (item 1196); next free 1197. 1227 first => add PLAN_WORK row to app/plane src/asked.ts in sm-b11-replies
+- sm-b12-unbound 683a16d8a BUILT, READ by coordinator: sound, nothing found. To be merged into sm-b11-third after its reader ends (obligations test/workers/support.ts may meet); ids ng8s4vdq1,nsapf3b8r,n6esmxzas + n398sbkkq; one PR, both pr.md joined

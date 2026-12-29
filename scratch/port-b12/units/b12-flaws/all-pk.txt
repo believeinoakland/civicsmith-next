@@ -1,0 +1,81 @@
+tier edges  sdhvdk  2 open  `app/plane`: the composition root
+tier edges  fk82ka  1 open  `dist/ai-list`: the service that publishes the list of AIs
+tier edges  egx6tw  1 open  `dist/ai-scorer`: the program that scores teams' sealed results and tests the listed AIs
+tier edges  6p7nkq  1 open  `edge/words`: the words, bound to codes at the edge
+tier edges  ntnpmt  6 open  `ui/action`: the screens by which members act on what their work has shown
+tier edges  fwe55q  3 open  `ui/ai`: the screens by which a team, a project and a member set up and use AI
+tier edges  h0j44b  20 open  `ui/case`: the screens by which a project prepares and publishes a case, and meets another team's
+tier edges  d0a7rw  2 open  `ui/document`: the screens of a document, and of two in tension
+tier edges  g0rzwh  1 open  `ui/home`: the screens where a member begins, what waits for them, and where to look something up
+tier edges  n5rbt9  6 open  `ui/published`: the screens read by people outside the team, with no account
+tier edges  3ckk14  1 open  `ui/settings`: the screens by which a member and an administrator set things
+tier edges  xqy2n0  4 open  `ui/subjects`: the screens of what the record follows
+tier foundations 5h706m  7 open  `fleet/agent`: the assistant's worker, with the provider adapters behind the assistant's seam
+tier foundations 6444ny  4 open  `fleet/ai-tester`: the locked container in which a team tests an AI that is not listed
+tier foundations 946py2  1 open  `fleet/ocr-worker`: the fleet's OCR worker
+tier foundations yjrk1d  3 open  `found/ai-gate`: the first test gate, which shows whether an AI can do Civicsmith's work
+tier foundations xax8ex  1 open  `found/images`: image decoders, page pixels, covering and cleaning of copies
+tier foundations xcvweq  5 open  `found/jurisdictions`: jurisdiction profiles as data, with their validator
+tier foundations dgh7f2  1 open  `found/reading`: the rules of the reading ladder
+tier foundations v0b54y  1 open  `found/rule-questions`: what a norm turns on as a list of questions, and the fixed steps from the answers to the outcome
+tier kernel xr1qja  2 open  `kernel/authority`: projects, who takes part and what a caller sees
+tier kernel a2h1hd  1 open  `kernel/credentials`: sessions, passwords and signer keys
+tier kernel za5the  1 open  `kernel/members`: who the members are and what each may do
+tier kernel b1cjnn  1 open  `kernel/ops`: how a package declares an act, and admission and dispatch
+tier kernel y3drm9  5 open  `kernel/work`: how a package asks for work that returns a proposal
+tier slices ptkff5  1 open  `intake/acquisition`: the reading of captured documents
+tier slices ecaq8q  1 open  `intake/interpretation`: what a document's text means
+tier slices 1cfzcf  1 open  `intake/text`: what was read of a document
+tier slices 3gmqax  6 open  `slice/action-dates`: the dates an action runs under, and its page
+tier slices tcra4d  14 open  `slice/action-keeping`: actions as they are held
+tier slices w16ang  12 open  `slice/action`: what the team does toward others, and its correspondence
+tier slices kafe1f  4 open  `slice/ai-accounts`: whose AI accounts there are, and how each is set
+tier slices 41ck40  5 open  `slice/ai-catalog`: which AIs there are, and which may be used
+tier slices yq0xme  4 open  `slice/ai-use`: which account serves a piece of work, and what it took
+tier slices mcr5sh  1 open  `slice/answer-check`: whether what the assistant says may be shown or proposed
+tier slices fzfabr  16 open  `slice/assistant`: the assistant's one seam, its runs, answers and drafts
+tier slices 07eemd  1 open  `slice/bias`: declared bias
+tier slices k4c3mz  10 open  `slice/case-check-forms`: the checks a case is held to, and the words of what they find
+tier slices 1jgapv  31 open  `slice/case-checks`: composing a case and judging it before anyone signs
+tier slices f2amss  24 open  `slice/case-document`: the form of a published case
+tier slices tcxw1w  19 open  `slice/case-drafts`: a case as its project writes it
+tier slices 54g6gd  24 open  `slice/case-evidence`: what a draft's case rests on, and how each thing in it may be told
+tier slices ds2vj8  15 open  `slice/case-facts`: what a finding in a case rests on
+tier slices 2cpmkk  24 open  `slice/case-judging`: the checks of a case and of its sentences
+tier slices 4jh774  24 open  `slice/case-preparation`: a case checked and held, ready to be signed
+tier slices 6b2qe8  8 open  `slice/case-signing`: the act of publishing
+tier slices d4ccd6  1 open  `slice/citing`: what members do with a question's evidence
+tier slices wt9dw8  1 open  `slice/contradiction-acts`: what members do with a conflict
+tier slices 1x7a5m  4 open  `slice/counsel-packets`: the packets that brief counsel
+tier slices sevvc7  5 open  `slice/determinations`: what the evidence shows of an act, norm by norm
+tier slices txae3x  1 open  `slice/docket-inbox`: what is sent to a published case's docket, and what waits to be filed
+tier slices g9kezm  1 open  `slice/docket-signing`: what an owner signs for a published case's docket
+tier slices 4wkpe7  1 open  `slice/docket`: what comes about a published case, and whether it may go out
+tier slices g137f4  5 open  `slice/filings`: filings and communications
+tier slices xnhp1d  1 open  `slice/follow-readings`: what a followed source was asked, and what came
+tier slices 331bs0  1 open  `slice/following`: what members follow, and the policies the team watches
+tier slices 353q5p  2 open  `slice/import-keeping`: an imported case as it is held, and the one way to keep it
+tier slices twrmqr  1 open  `slice/norm-answers`: what is laid before a norm's questions for one act, and what the evidence then shows
+tier slices m64f5s  8 open  `slice/plan-replies`: options proposed for a plan, the runs a reply starts, and a plan's line of time
+tier slices sjx0qb  4 open  `slice/plans`: a plan for a matter and its options
+tier slices x6f6q1  2 open  `slice/public-docket`: what happened to a published case
+tier slices s2v2jc  1 open  `slice/register-imports`: bringing rows in from a public register
+tier slices 77db6r  4 open  `slice/renditions`: what is made from a document and is never evidence
+tier slices 4pg0fn  5 open  `slice/review-copies`: the copy of a draft that readers are given
+tier slices fte9vh  4 open  `slice/run-kinds`: what the assistant may be asked, and what each kind of run may use
+tier slices pcrrbz  1 open  `slice/standing`: a member's standing questions
+tier slices xy6e31  1 open  `slice/steps`: the steps members take on a question
+tier slices x7pw23  3 open  `slice/success-records`: what changed for the better, and what a case is given of the team's determinations
+tier slices kg652s  1 open  `slice/sweeps`: sweeping listing pages
+tier slices 8yp0rz  1 open  `slice/understanding`: what a member supposes, and what the system noticed
+tier slices x39jdq  2 open  `slice/watches`: watching an item until a date, and the plans behind it
+tier slices pwyvbf  5 open  `tool/case-checker`: the check a stranger can run
+tier substrate 6gwj7y  2 open  `substrate/analysis-proposals`: what is proposed in analysis, and how a member takes it up or sets it aside
+tier substrate g5dgnf  12 open  `substrate/analysis`: the analysis dimension
+tier substrate 705rzq  3 open  `substrate/datasets`: what is counted
+tier substrate vq90gy  12 open  `substrate/norm-binding`: whom a norm binds
+tier substrate xcrk91  2 open  `substrate/norms`: the shape all four norms share
+tier substrate k7jj2s  4 open  `substrate/obligations`: the obligations dimension
+tier substrate w2ct9n  7 open  `substrate/policies`: policies: principles an administration must follow
+tier substrate 23t589  4 open  `substrate/standards`: standards: codes conduct is measured against
+tier substrate y74wrq  1 open  `substrate/time`: the time and events dimension
