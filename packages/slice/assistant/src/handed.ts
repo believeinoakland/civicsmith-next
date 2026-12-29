@@ -11,14 +11,14 @@ import type { ReplyRuns } from "@civicsmith/slice-plan-replies";
 import { gate } from "@civicsmith/slice-project-stances";
 import type { RunOver, WorkTaken } from "@civicsmith/slice-run-kinds";
 import type * as C from "../contract.ts";
-import { boundsOf, runMayRead } from "./asking.ts";
+import { boundsOf, overWrong, runMayRead } from "./asking.ts";
 import { toEstimate, tried, useAsked } from "./choosing.ts";
 import { look } from "./declare.ts";
 import { parseRequest } from "./parsing.ts";
-import { unavailable } from "./quote.ts";
-import { runAt } from "./runs.ts";
+import { tooMany, unavailable } from "./quote.ts";
+import { type Run, runAt, runKept } from "./runs.ts";
 import { opens } from "./starting.ts";
-import { once, State } from "./state.ts";
+import { once, requestOf, State } from "./state.ts";
 import { RUN, WORK } from "./tables.ts";
 import { accept, isObject, orNothing, refuse } from "./values.ts";
 import { wordsOf } from "./words.ts";
@@ -29,15 +29,8 @@ const foreign = (code: string) => code as ForeignCode;
 const takenAs = (state: State, kind: string): WorkTaken | null =>
   state.given.takes.find((one) => one.kind.name === kind) ?? null;
 
-/** The latest run of this member's that a request opened, whatever became of it; `null` where none got so far. */
-const openedFor = (state: State, ctx: CallContext, request: string): RunId | null =>
-  orNothing(
-    state.rows(
-      sql`SELECT run FROM ${RUN} WHERE request = ${request} AND member = ${ctx.caller} AND run IS NOT NULL ORDER BY n DESC LIMIT 1`,
-    )[0]?.run,
-    String,
-  ) as RunId | null;
-/** The run a request has, one cut short as it was opened not among them: that did nothing, and another takes it up. */
+/** The run a request has: the latest of this member's, ended or not. One cut short as it was opened is none: it did
+ *  nothing, and another takes it up. */
 const keptFor = (state: State, ctx: CallContext, request: string): RunId | null =>
   orNothing(
     state.rows(
@@ -45,6 +38,12 @@ const keptFor = (state: State, ctx: CallContext, request: string): RunId | null 
     )[0]?.run,
     String,
   ) as RunId | null;
+/** That run while it has not ended. */
+const goesOn = (state: State, ctx: CallContext, request: string): Run | null => {
+  const has = keptFor(state, ctx, request);
+  const run = has === null ? null : runKept(state, has);
+  return run === null || run.end !== null ? null : run;
+};
 
 /** What a request is worked on over: the question or the project it concerns, by itself or as the project whose work it
  *  is, and else the record. A question kept to projects is worked on over one of them, that the member has joined if
@@ -67,29 +66,43 @@ function overFor(state: State, ctx: CallContext, subject: Id<string> | null): Ru
   return concerned === null || concerned.project === null ? { kind: "record" } : project(concerned.project);
 }
 
+type Judged = Pick<C.RequestJudged, "refused"> & { readonly work: WorkTaken | null; readonly over: RunOver };
+/** Judges whether a run may be opened for a request, for the route and for whoever asks beforehand. It keeps nothing. */
+async function judged(
+  state: State,
+  ctx: CallContext,
+  request: C.RequestToJudge,
+  worker: () => ReturnType<typeof unavailable>,
+): Promise<Judged> {
+  const work = takenAs(state, request.kind);
+  if (work === null) return { work, over: { kind: "record" }, refused: "request_absent" };
+  const over = overFor(state, ctx, request.subject);
+  const is = (refused: C.RequestJudged["refused"]): Judged => ({ work, over, refused });
+  // Asked each time, before anything of the request is kept or told.
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  if ("id" in request && !(await state.given.mayHandOver(ctx, request, over.kind === "project" ? over.item : null)))
+    return is("request_absent");
+  const kept = state.given.materialForAi(over.kind === "project" ? [over.item] : []);
+  if (!kept.ok) return is(foreign(kept.code));
+  // Else its AI would be paid for work on what it never sees.
+  if (request.subject !== null && !runMayRead(state, ctx, over, request.subject)) return is("request_absent");
+  const wrong = overWrong(state, ctx, over) ?? (await worker()) ?? tooMany(state, ctx.caller);
+  return is(wrong?.code ?? null);
+}
+const isMembers = (ctx: CallContext) => ctx.class === "interface" && ctx.session !== null && !ctx.away;
+
 export const assistantRoute: typeof C.assistantRoute = (assistant) => {
   const state = State.of(assistant);
   return {
     route: "assistant",
     take: async (ctx, request) => {
-      if (ctx.class !== "interface" || ctx.session === null || ctx.away) return refuse(foreign("not_a_session"));
-      const run = await once<Started>(state, `${ctx.caller} ${request.id}`, async () => {
-        const has = keptFor(state, ctx, request.id);
+      if (!isMembers(ctx)) return refuse(foreign("not_a_session"));
+      const run = await once<Started>(state, requestOf(ctx.caller, request.id), async () => {
+        // One that has ended stays as it is, with what it proposed, and this press opens another.
+        const has = goesOn(state, ctx, request.id)?.run ?? null;
         if (has !== null) return accept(has);
-        const work = takenAs(state, request.kind);
-        if (work === null) return refuse(foreign("request_absent"));
-        const over = overFor(state, ctx, request.subject);
-        // Asked each time, before anything of the request is kept or told.
-        // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
-        if (!(await state.given.mayHandOver(ctx, request, over.kind === "project" ? over.item : null)))
-          return refuse(foreign("request_absent"));
-        const kept = state.given.materialForAi(over.kind === "project" ? [over.item] : []);
-        if (!kept.ok) return refuse(foreign(kept.code));
-        // Else its AI would be paid for work on what it never sees.
-        if (request.subject !== null && !runMayRead(state, ctx, over, request.subject))
-          return refuse(foreign("request_absent"));
-        const absent = await unavailable(state);
-        if (absent !== null) return refuse(foreign(absent.code));
+        const { work, over, refused } = await judged(state, ctx, request, () => unavailable(state));
+        if (work === null || refused !== null) return refuse(foreign(refused ?? "request_absent"));
         const opened = await opens(state, ctx, {
           openedBy: "request",
           part: work.part,
@@ -112,12 +125,29 @@ export const assistantRoute: typeof C.assistantRoute = (assistant) => {
   };
 };
 
+export const requestJudge: typeof C.requestJudge = (assistant) => {
+  const state = State.of(assistant);
+  return (ctx) => {
+    let worker: ReturnType<typeof unavailable> | null = null;
+    return async (request) => {
+      if (!isMembers(ctx)) return { part: null, project: null, refused: foreign("not_a_session") };
+      const has = "id" in request ? goesOn(state, ctx, request.id) : null;
+      if (has !== null) return { part: has.part, project: has.project, refused: null };
+      const { work, over, refused } = await judged(state, ctx, request, () => {
+        worker ??= unavailable(state);
+        return worker;
+      });
+      return { part: work?.part ?? null, project: over.kind === "project" ? over.item : null, refused };
+    };
+  };
+};
+
 export const runOfRequest: typeof C.runOfRequest = look("run_of_request", parseRequest);
 export async function ofRequest(state: State, ctx: CallContext, { request }: { readonly request: string }) {
   if (ctx.session === null || ctx.away) return refuse("not_a_session");
   const named = parseWorkRequestId(request);
   if (!named.ok) return refuse("request_absent");
-  return accept({ run: openedFor(state, ctx, named.value), request: named.value });
+  return accept({ run: keptFor(state, ctx, named.value), request: named.value });
 }
 
 // ---- as a reply is recorded ----
@@ -164,7 +194,6 @@ function replying(state: State, ctx: CallContext, project: Id<string> | null) {
 export const replyRuns: typeof C.replyRuns = (assistant) => {
   const state = State.of(assistant);
   const { given } = state;
-  const isMembers = (ctx: CallContext) => ctx.class === "interface" && ctx.session !== null && !ctx.away;
   const on: ReplyRuns["on"] = async (ctx, project) => {
     const asked = isMembers(ctx) ? replying(state, ctx, project) : null;
     if (asked === null) return false;
@@ -199,7 +228,8 @@ export const replyRuns: typeof C.replyRuns = (assistant) => {
     },
     start: async (ctx, project, request) => {
       if (!isMembers(ctx)) return refuse(foreign("not_a_session"));
-      return once<Started>(state, `${ctx.caller} ${request.id}`, async () => {
+      return once<Started>(state, requestOf(ctx.caller, request.id), async () => {
+        // A reply starts one run for its request, once: another, when that has ended, is the member's to start.
         const kept = keptFor(state, ctx, request.id);
         if (kept !== null) return accept(kept);
         const asked = replying(state, ctx, project);

@@ -84,7 +84,6 @@
 // Rule: silence. The worker is silent once it has asked nothing for ten minutes and no call is under way, while its
 // bearer's hour lasts. A call is under way from the leave given for it until it is told of, for 25 minutes at most:
 // the longest a call may last by `CALL_MINUTES` of `fleet/agent`, as long for the statement before it, and five more.
-// So none is begun again only because nothing was heard of it.
 //
 // Rule: what a refusal to choose an account becomes.
 //
@@ -104,12 +103,12 @@
 // searches it may take; once it is told of, each figure that was metered takes the place of what was held for it, and
 // where one is not stated what was held goes on counting, or a provider that states none would never spend the bound;
 // told of again only what was left unsaid counts. One that nobody tells of within an hour counts as made, with what
-// was held for it, and its cost is not known. Its account is told of each call: as it is told of here, first, so that
-// one it would not take is told again; and of one that nobody tells of, that what it took isn't known. While one may be
-// under way its step's room is not given back, whatever became of the run. A use of a tool counts before it goes to the door, one at a time, by
+// was held for it, and its cost is not known. Its account is told of each call, first, so that one it would not take is
+// told again; of one that nobody tells of, that what it took isn't known. While one may be under way its step's room is
+// kept, whatever became of the run. A use of a tool counts before it goes to the door, one at a time, by
 // the worker's id for it, and the gate judges the bound without it. It is given back where a parser or the gate
 // refused it, its holder had the proposal, or the address was asked for before; not where the web refused or failed.
-// Pages count as they are read, so one answer may pass that bound.
+// One answer's pages may pass their bound.
 //
 // Rule: proposing. Before a proposal goes out it is written as being sent, and the run is asked once more whether it
 // goes on, so that none goes out after it ended. One that a stop left so is looked for among its owner's open ones
@@ -123,17 +122,16 @@
 // An op that asks for a project where the run has none refuses, and the proposal is held back.
 //
 // Rule: words that accuse. Any of an AI's words may come into a text that leaves the team. So each text of its own
-// here, in an answer, a draft, a note, a question back, what it understood, a proposal and how it judged a find, is
-// looked through as a member's is (`AssistantStart.accuses`), and one that says of somebody that they broke or
-// followed a rule is withheld as `verdict_given`. What a document read in this run says is quoted as that document's
-// words. What stands behind "whether" says neither.
+// here, in whatever it gives, is looked through as a member's is (`AssistantStart.accuses`), and one that says of somebody that they broke or
+// followed a rule is withheld as `verdict_given`. What a document read in this run says is quoted as its words.
+// What stands behind "whether" says neither.
 //
 // Rule: what is held of a run's words. They stand in one table, by the answer they led to, and in no other row, item,
 // log, error, position or id.
 //
 // | What | Goes |
 // |---|---|
-// | what was asked, understood, read, found and answered | once its member's device has it (`answerTaken`), a litigation hold or none; else a day after the run ended, or after the reading, unless a hold covers the project it is over or that can't be asked; or as its member expunges it |
+// | what was asked, understood, read, found and answered | once its member's device has it (`answerTaken`), a litigation hold or none; else a day after the run ended, or after the reading, or at once where it was cut short as it opened, unless a hold covers the project it is over or that can't be asked; or as its member expunges it |
 // | a standing question's own words | as its run closes |
 // | the web's | by `slice/run-web`, asked in the same transaction |
 // | those of a document expunged, and what quotes it | answered to nobody from that moment, and then removed |
@@ -305,6 +303,7 @@ import { assistantGate as assistantGateImpl } from "./src/gate.ts";
 import {
   assistantRoute as assistantRouteImpl,
   replyRuns as replyRunsImpl,
+  requestJudge as requestJudgeImpl,
   runOfRequest as runOfRequestImpl,
 } from "./src/handed.ts";
 import { ASSISTANT_ITEMS as ASSISTANT_ITEMSImpl } from "./src/items.ts";
@@ -1066,6 +1065,7 @@ export type NothingThere = "nothing_there";
 /** Takes a run of the caller's own, or a find, with the ground and why, and removes its words for good: what was asked,
  *  searched for, found and answered, or how the find was judged and why it was set aside. It leaves a tombstone, and a
  *  verdict on an answer, which holds no words, still counts. A run that had not ended ends, as stopped by its member.
+ *  With a run for a request go the words of every other the member had for it, since each was asked the same.
  *
  *  The confidential ground waits, and the other three go on, while a litigation hold covers the project that the run is
  *  over; for a run over none and for a find, which belong to no project, while any stands; and for each where that
@@ -1401,17 +1401,33 @@ export type GateCode =
 // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
 export const assistantGate: (assistant: Assistant) => AssistantGate<GateCode> = assistantGateImpl;
 
-/** Takes the handle, and returns the assistant's route. It keeps the request and opens for it, in the member's own
- *  call, a run that waits until the member has seen what it would take and accepts (`RunWait`'s `estimate`); or
- *  refuses, by a code of `StartCode`. The run is over the question or the project that the request concerns, one the
- *  member has joined where there are several, and over the team's record where it concerns neither. Where such a run
- *  could not read what the request concerns it is `request_absent`, before anything is paid for. A request given again
- *  keeps the run it has. What it asks is held here,
- *  with the run. Beside this, the one act that starts a run for work a package asks for is a member's recording a reply
- *  (`replyRuns`). */
+/** Takes the handle, and returns the assistant's route. In the member's own call it opens for the request, which is held
+ *  here with the run, a run that waits until they have seen what it would take and accept (`RunWait`'s `estimate`); or
+ *  refuses, by a code of `StartCode`. The run is over the question or project that the request concerns, one the member
+ *  has joined where there are several, else over the team's record. Where it could not read what the request concerns it
+ *  is `request_absent`, before anything is paid for. Given again, a request keeps its run while that goes on; once it has
+ *  ended, however it did, another opens, and what the first proposed stands. Beside this, only a member's recording a
+ *  reply starts a run for work a package asks for (`replyRuns`). */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export const assistantRoute: (assistant: Assistant) => Extract<Route, { readonly route: "assistant" }> =
   assistantRouteImpl;
+
+/** A request to judge: whole, or by what is known of it. */
+export type RequestToJudge = WorkRequest | Pick<WorkRequest, "kind" | "subject">;
+/** What `assistantRoute` would do with a request: the part and the project of its run, each `null` for none, and the code
+ *  it would refuse it by, `null` where it would take it. */
+export type RequestJudged = {
+  readonly part: AiPart | null;
+  readonly project: Id<string> | null;
+  readonly refused: StartCode | ForeignCode | null;
+};
+/** Takes the handle, and returns what judges requests for one call as `assistantRoute` does, opening, keeping and
+ *  spending nothing. Of one not given whole it can't say whether a run of it goes on, nor whether the package that asks
+ *  lets it be handed over. Which account would serve isn't judged. */
+// canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
+export const requestJudge: (
+  assistant: Assistant,
+) => (ctx: CallContext) => (request: RequestToJudge) => Promise<RequestJudged> = requestJudgeImpl;
 
 /** Takes the handle, and returns what starts a run for options on a plan within a member's act of recording a reply,
  *  for `slice/plan-replies` (`registerReplyRuns`), as `ReplyRuns` has it, by the kind of work in
@@ -1425,8 +1441,8 @@ export const assistantRoute: (assistant: Assistant) => Extract<Route, { readonly
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export const replyRuns: (assistant: Assistant) => ReplyRuns = replyRunsImpl;
 
-/** Takes a request's id, and answers the run that does it, or `null`: for the member's own list of work. One whose
- *  start was cut short, so that nobody was told of it, is found too. */
+/** Takes a request's id, and answers the latest run the caller had for it, ended or not, or `null`: for their own list of
+ *  work. One whose start was cut short did nothing, and is none. */
 export const runOfRequest: Op<
   { readonly request: string },
   { readonly run: RunId | null; readonly request: WorkRequestId },

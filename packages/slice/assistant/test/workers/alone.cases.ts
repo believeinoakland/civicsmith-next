@@ -32,7 +32,7 @@ import { passageIn } from "../../src/looking.ts";
 import * as moved from "../../src/moves.ts";
 import { STANDING_DAYS } from "../../src/standing.ts";
 import { runIn } from "../../src/state.ts";
-import { CAPTURE, RUN } from "../../src/tables.ts";
+import { CAPTURE, RUN, WORDS } from "../../src/tables.ts";
 import { call, composed, driver, NOTES, PAID, PLAN, quote, READS } from "./driver.ts";
 import { letterOf } from "./made.ts";
 
@@ -319,6 +319,8 @@ export const Cases = casesObject({
     w.credentials.now.fails = null;
     await w.settle();
     assert.equal(own.rows(sql`SELECT n FROM ${RUN} WHERE cut_short = 1`).length, 1);
+    const kepts = sql`SELECT w.n FROM ${WORDS} w JOIN ${RUN} r ON r.n = w.n WHERE r.cut_short = 1`;
+    assert.equal(own.rows(kepts).length, 0, "no device waits for what it was asked");
     const untaken = await begin({ over: { kind: "record", item: null } });
     w.worker.is = "worker_unreachable";
     w.clock.advance(11 * MINUTE);

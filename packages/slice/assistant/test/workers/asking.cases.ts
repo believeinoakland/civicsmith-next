@@ -17,10 +17,12 @@ import {
   type AssistantAsked,
   answerRunWait,
   assistantRoute,
+  expungeFromAssistant,
   quoteRun,
   type RunQuoted,
   readRun,
   replyRuns,
+  requestJudge,
   runOfRequest,
   type StoppedBy,
   startRun,
@@ -570,7 +572,26 @@ export const Cases = casesObject({
       const { w, quote, answers, kept, request } = driver(state, env);
       const route = assistantRoute(w.assistant);
       const given = request();
-      const take = async (what: WorkRequest, who: Who = "ann") => codeOf(await route.take(await w.as(who), what));
+      const take = async (what: WorkRequest) => {
+        const ctx = await w.as("ann");
+        const { refused } = await requestJudge(w.assistant)(ctx)(what);
+        const runs = w.credentials.runs.size;
+        const code = codeOf(await route.take(ctx, what));
+        assert.equal(refused ?? "accepted", code, "it is judged beforehand as it is taken");
+        if (refused !== null) assert.equal(w.credentials.runs.size, runs);
+        return code;
+      };
+      // By its kind and what it concerns alone, too; and who has not joined its project is refused.
+      const { kind } = given;
+      w.now.concerns.set("PLAN-2", { project: id(TIPS) as never, limitedTo: [] });
+      for (const [who, refused] of [
+        ["ann", null],
+        ["cy", "not_joined_participant"],
+      ] as const)
+        assert.deepEqual(await requestJudge(w.assistant)(await w.as(who))({ kind, subject: "PLAN-2" as Id<string> }), {
+          ...{ part: "investigate", project: TIPS, refused },
+        });
+      assert.equal(w.credentials.minted.size, 0);
       await Promise.all([take(given), take(given)]);
       assert.equal(await take(given), "accepted");
       assert.equal(w.credentials.runs.size, 1);
@@ -601,7 +622,6 @@ export const Cases = casesObject({
 
       // What it is over is what it concerns: the project whose work that is, else the record.
       await w.ready();
-      w.now.concerns.set("PLAN-2", { project: id(TIPS) as never, limitedTo: [] });
       const question = await opened(w, "Was the audit paid for?");
       const inMine = await opened(w, "Who signed for it?", { project: MINE });
       for (const [subject, item] of [
@@ -636,6 +656,40 @@ export const Cases = casesObject({
       assert.equal((await w.done("ann", runOfRequest, { request: back.id })).run, null);
       w.now.keptAway = "team_kept_away";
       assert.equal(await take(request()), "team_kept_away");
+    },
+
+  // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a request given again has another run once the one it had has ended, and only then, and all go as one is removed":
+    async (state, env) => {
+      const { w, kept, request } = driver(state, env);
+      const ctx = await w.as("ann");
+      const given = request({ ask: { plan: "PLAN-1", reply: "the harbor ledger" } });
+      const take = async () => codeOf(await assistantRoute(w.assistant).take(ctx, given));
+      const has = async () => String((await w.done("ann", runOfRequest, { request: given.id })).run);
+      assert.equal(await take(), "accepted");
+      const first = await has();
+      await w.done("ann", stopRun, { run: first });
+      await w.settle();
+      assert.deepEqual([w.credentials.runs.size, await has()], [1, first], "none starts by itself");
+      // A stop as another was being opened: the ended one is still what is told, and the next press opens one.
+      w.credentials.now.fails = "open";
+      await assert.rejects(take());
+      w.credentials.now.fails = null;
+      assert.equal(await has(), first);
+      assert.deepEqual(await Promise.all([take(), take()]), ["accepted", "accepted"]);
+      assert.equal(await take(), "accepted");
+      const second = await has();
+      assert.notEqual(second, first);
+      assert.deepEqual([kept(first).end?.end, kept(second).work?.wait], [{ why: "stopped" }, { for: "estimate" }]);
+      assert.equal(w.credentials.runs.size, 2);
+      assert.equal(w.worker.took.length, 0);
+
+      assert.notEqual(w.keeps(ASSISTANT_PACKAGE, "harbor ledger").length, 0);
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", expungeFromAssistant, { what: { run: second }, ground, reason: "It names a source." });
+      assert.deepEqual(w.keeps(ASSISTANT_PACKAGE, "harbor ledger"), []);
+      assert.deepEqual(kept(second).end?.end, { why: "stopped" });
     },
 
   // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
@@ -687,5 +741,12 @@ export const Cases = casesObject({
     );
     await w.done("ann", stopRun, { run: String(began) });
     assert.equal(await runs.stands(ctx, plan), "ready");
+    // The act done over starts none anew; its member does, by giving the request.
+    const own = { ...request(), id: run.request as WorkRequest["id"] };
+    assert.deepEqual(await runs.start(ctx, id(MINE), { id: own.id, ask }), { ok: true, value: began });
+    assert.ok((await assistantRoute(w.assistant).take(ctx, own)).ok);
+    const { run: anew } = await w.done("ann", runOfRequest, { request: own.id });
+    assert.notEqual(anew, began);
+    assert.deepEqual(kept(String(anew)).work?.wait, { for: "estimate" });
   },
 });
