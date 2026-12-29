@@ -26,9 +26,31 @@ Drawn by Port B #14, 29 December 2026, on units 5a and 5b as built (`claude/sm-b
 - A member says which event it was. No page asks whether a duty was met in time, was broken or was followed.
 - No event is found or suggested for them, and none is chosen beforehand.
 - An event that a member can't see is in no list, and a match to it is told to nobody who can't see it: for them the duty stands as it did.
-- Only an event with a day is listed: one without can be in no span of days, and matched it would leave the duty undetermined. The page says so.
-- An act on a duty that was changed since the page was read isn't sent. What was typed stays, and the page then shows the change.
+- Only an event with a day is listed: one without can be in no span of days, and matched it would leave the duty undetermined. The page says so, beside an empty list too, and says whose timeline is listed.
+- An act on a duty that was changed since the page was read isn't sent. What was typed stays, and the page then shows the change; where the duty was withdrawn, the forms go.
 - "No event that you can see" is said, and never that none happened.
+
+## What a builder of parts 2 to 4 must know
+
+Read against the code by the first reader of part 1, 29 December 2026.
+
+**Taking back (part 2).**
+
+- **What is recorded after it can tell of a hidden event.** `recordPart` (`src/transitions.ts` of `substrate/obligations`) then records a second "overdue", which rests on no match, so everybody sees it: whoever couldn't see the event would read that something changed, though for them nothing did. That change must rest on the match taken back, so that only those who see its event see the change. One case proves it: for whoever can't see the event, what was recorded and what the page says are the same before the match, after it and after it is taken back.
+- **Who took it back, when and why must be told** (`nee22w`), or a reason is asked for that nobody ever reads. The contract as drawn has no place for it: the occurrence (`Occurrence` of `obligation-forms`) says it, `null` for whoever can't see what the match named, since it would tell them of it.
+- **Every reader of `MATCH` goes by one function:** from the latest back; a row that takes back is passed over, and so is one whose event the caller can't see; the first they see governs, unless it was taken back, and then none does. It serves `governingMatch` and `metBy` (`src/neighbours.ts`), which today looks at the latest alone. `relationshipsRemoved` (`src/removed.ts`) takes the latest that names an event, and nothing of one taken back.
+- With none matched, a calculation that the duty is measured by counts again.
+- The page asks first whether the match still is the one shown, as for a new one (`first` in `due-met.ts`): the act beneath takes back whichever the caller sees as it comes. `screen.due-date.met-no-way-back` goes.
+
+**A rule's own days (part 2).** Counted forward from the day after, on the calendar of whoever owes it. Business days end on an open day, so one day comes out. Calendar days are counted twice, without the move to the next open day and with it: where they differ, both days are kept with `last_day_open`, and what was done between them is undetermined; where the closed days aren't known, the due date is undetermined, with why. Beside what the types point to:
+
+- `factsDueRun` (`src/due.ts` of `substrate/calendar`) passes over whatever has `cites`, and no type error says so: the holidays behind such a duty would never be listed to confirm.
+- `workedOut` (`due-working.ts` of `ui/subjects`) takes whatever has `statedBy` for a stated day, and no type error says so: it would tell none of the days counted. `last_day_open` joins its `READINGS`, or the page says that the day may be any between the two.
+- The words of `statedBy` ("A law or an order states this day") are untrue of a number of days. An answer that is undetermined has no trace to tell the two apart by, so either they say what is true of both, or `DueSetBy` tells which it is.
+
+**Entering a duty (part 3).** A duty withdrawn between what set it off and the day it is due still gives that time (`afterWithdrawal`), which reads "pending" and, once the day has passed, "overdue". No duty entered today can come to that, since its day sets it off. Once an event does, such a time must stand as it did when the duty was withdrawn, or say that nothing is asked any more: `xpbt1b` says the same of a source that ended. It is mended in `substrate/obligations` before the form is there.
+
+**What rests on them (part 4)** needs only 5c.
 
 ## For the canon
 
