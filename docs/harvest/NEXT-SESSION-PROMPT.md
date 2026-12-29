@@ -28,7 +28,7 @@ Leave the reading of code to workers, and answer in chat only what needs it: Por
 
 ## The starting prompts
 
-For Bob, and for a Port or Port B session that starts its own successor (item [1137](rulings/1137.md)). Each is started in the Civicsmith environment, on this repository. **First of all,** your private rules and the environment's settings must be in place: [`setup/README.md`](setup/README.md) says what they are and where each is entered. **What waits for Bob:** Port #31. Port #30 has closed and says that its start waits for his answer in that session; the prompt stands here. Arch #29 is started by Arch #28 on 29 December 2026, while he is away. Port B #10 has stopped, and its prompt stays until that session writes the next one. For Arch's next one see item [1138](rulings/1138.md), reading (3). What a prompt says to begin is your word that this work may begin, so take out what you don't want yet.
+For Bob, and for a Port or Port B session that starts its own successor (item [1137](rulings/1137.md)). Each is started in the Civicsmith environment, on this repository. **First of all,** your private rules and the environment's settings must be in place: [`setup/README.md`](setup/README.md) says what they are and where each is entered. **What waits for Bob:** Port #31. Port #30 has closed and says that its start waits for his answer in that session; the prompt stands here. Arch #29 is started by Arch #28 on 29 December 2026, while he is away. Port B #11 is at work; prompt 3 below, by which Port B #10 began, is history, and Port B #11 puts the next one in its place as it closes. For Arch's next one see item [1138](rulings/1138.md), reading (3). What a prompt says to begin is your word that this work may begin, so take out what you don't want yet.
 
 **1. Arch #29, the discussion session** (29 December 2026)
 
@@ -79,7 +79,7 @@ A finished step leads into the next without a stop. A report, or an open questio
 Limits:
 - No real call to an AI model, of any provider, by anybody, in a test or otherwise (item 1135). Stand-ins are fine.
 - No case is published from a copy of the program before 6b-2 is on main; and none with a list of private persons by race or the like, nor a review link to one for an outsider, before part 3a of notices unit 10.
-- Hands off claude/ai-first-tests, every claude/ai-tests-*, claude/arch* and claude/sm-b*, and the packages of Port B: slice/counsel-packets, slice/plans, slice/plan-replies, slice/assistant, ui/ai. slice/plans waits for Bob's answer to qfavkzxx0.
+- Hands off claude/ai-first-tests, every claude/ai-tests-*, claude/arch* and claude/sm-b*, and the packages of Port B: slice/counsel-packets, slice/plans, slice/plan-replies, slice/assistant, ui/ai. Port B #11 is building slice/plans.
 - Every commit that only its writer has read is read by somebody else before it merges, a reader's own mends too. What decides what is published is read by somebody new until a reading finds nothing.
 - Merge your own pull requests once ci passes, by runs/merge26.sh: where code came onto main since ci ran, main is taken in and ci runs once more (item 1005). A merge that the permission check refuses is left alone, and Arch is told.
 - At most four workers at once, and two test suites. Add no test, check, gate or report that nobody asked for.

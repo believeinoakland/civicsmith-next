@@ -1,6 +1,6 @@
 # Port B: where it stands (29 December 2026, 07:30 UTC)
 
-For a session that starts with nothing but this repository. Port B #10 (`session_012hdw2V9yPUx14YRWPPheyQ`) did the notices and repairs that Bob named, beside Port #30 ([`HANDOFF.md`](HANDOFF.md)), and stops with this page. **Whatever isn't begun waits for Bob's word,** given by himself. Read heads, notices and pull requests again: what is said here is of the hour above.
+For a session that starts with nothing but this repository. Port B #10 (`session_012hdw2V9yPUx14YRWPPheyQ`) did the notices and repairs that Bob named, beside Port #30 ([`HANDOFF.md`](HANDOFF.md)), and stops with this page. **What isn't begun doesn't wait for Bob's word** unless an item of [`rulings/`](rulings/) says so of it. He typed to Port B #10 on 29 December 2026, about `slice/plans`: "You were told to keep working, and of course have my permission to do the work. And yet you stopped. Why?" This page had said otherwise, wrongly; Port B #11 goes on with the work. Read heads, notices and pull requests again: what is said here is of the hour above.
 
 `<x>` below is the folder `scratch/port-b10/units/<x>/` on branch **claude/port-b10-scratch**; its `left.md`, where there is one, is read first, then `pr.md` and `read.md`.
 
@@ -16,16 +16,16 @@ For a session that starts with nothing but this repository. Port B #10 (`session
 - **1153:** a passage can be taken out of a sent letter (`registerSentLetters` is called), and what an AI had read, asked or suggested of the letter's old file goes with it, in `slice/assistant` and `slice/docket-inbox`.
 - **1172:** the reason of a voter who has stepped down stays too until the vote is over. It takes the place of 1150's decision (5), which read Bob's words too narrowly (item 1084).
 
-**So all that Bob named for #10 is on main.** He is away: questions wait in the viewer (item 1138), and what isn't begun waits for his answer there.
+**So all that Bob named for #10 is on main.** He is away: questions wait in the viewer (item 1138), and the work goes on.
 
 ## What waits, and on whom
 
 | What | Where it stands | Waits for |
 |---|---|---|
-| **`slice/plans`,** claude/sm-b8-plans, `986167730` (`b8-plans`) | See below | Bob's word alone, asked in the viewer by `qfavkzxx0` (on `sjx0qb`; it asks for plan-replies too): 3b-3, 3b-4, 8a, 8b are on main |
+| **`slice/plans`,** claude/sm-b8-plans, `986167730` (`b8-plans`) | See below | nothing: 3b-3, 3b-4, 8a, 8b are on main |
 | **`slice/plan-replies`,** claude/sm-b8-replies, `347977f77` (`b8-replies`), with the assistant's plan parts (`nst23x94x`) | See below | plans |
-| **`slice/counsel-packets`, unit C** (`n78cx7s93`, `ns50yvt8f`; `b8-packets`): Civicsmith's own statement in a packet, some 100 lines | Needs two functions of `slice/filings`, named in `n78cx7s93` | 9b (Port #30, claude/br-9b), then Bob |
-| **Like cases and what a government is held to,** claude/sm-b9-like, `f632a8ccf` (`b9-like`, `b8-like`) | See below | the main chain (item 954), then Bob |
+| **`slice/counsel-packets`, unit C** (`n78cx7s93`, `ns50yvt8f`; `b8-packets`): Civicsmith's own statement in a packet, some 100 lines | The two functions of `slice/filings` it needs, `statementOutside` and `wordsAccusing`, are on main since 1176 | nothing |
+| **Like cases and what a government is held to,** claude/sm-b9-like, `f632a8ccf` (`b9-like`, `b8-like`) | See below | the main chain (item 954) |
 | **`nnnrew9xp`,** closed days of two offices (`b7-days`) | He allowed two sites (item 1104); he must add them to the environment's network settings | Bob |
 
 **Plans.** Job A is done and read by nobody but its writer; what was there before was read blind by two. Job B, one worker:
@@ -81,7 +81,7 @@ Reasons and tradeoffs stand in each pull request.
 
 ## For Bob
 
-- **Open in the viewer:** `q5h88f6cz`: should somebody who is made an administrator first choose a new password? `qfavkzxx0`: may plans and plan-replies begin? (`qy34mxaqn`, once Port #30's, is answered: item [1157](rulings/1157.md).) The six of #9 are all answered: `qg10p41t7` (1106), `qs9wxebng` (1108), `qfahwq7eq` (1086, 1111), `qvd0sm1xw` (1105), `qggegaq87` (1097), `qanphsb1e` (1104).
+- **Open in the viewer:** `q5h88f6cz`: should somebody who is made an administrator first choose a new password? (`qfavkzxx0`, on plans and plan-replies, is settled by his words at the head of this page. `qy34mxaqn`, once Port #30's, is answered: item [1157](rulings/1157.md).) The six of #9 are all answered: `qg10p41t7` (1106), `qs9wxebng` (1108), `qfahwq7eq` (1086, 1111), `qvd0sm1xw` (1105), `qggegaq87` (1097), `qanphsb1e` (1104).
 - **Decided by the session, which he may want otherwise:** concluding tells that nothing counts and doesn't refuse (1155, 1); a contract's end doesn't end a duty under its clause (1152, 7); two administrators who share their only computer can't use each other's links (1159, 1).
 
 ## How it is run
@@ -90,7 +90,7 @@ Reasons and tradeoffs stand in each pull request.
 - **Every worker's prompt** names `runs/worker.md` first; a reader's, `units/read-brief.md` (new). `units/rulings.md` tells what items 1083 to 1134 ask of these units. At most four workers and two test suites at once. `runs/ctx.sh` tells the context of all.
 - **`runs/open.sh <unit>`** (new) opens a pull request from its pr.md; with a number as second word it brings that one's text up to date. **`runs/bg.sh <pr> <notice ids>`** (new) runs land6.sh with a log: if code came onto main since `ci` ran, main is taken in and `ci` runs again (item 1005); then it merges and closes the notices. Start it a minute after a push. `after6.sh <first> <pr> <ids>` queues the next of our own, `behind6.sh` one behind Port #30's.
 - Every commit that only its writer has read is read by somebody else before it merges; a reader's own mends too. A session merges its own pull requests, and leaves one that the permission check refuses.
-- **The order of the notices is Bob's word now, not Arch's.** Arch alone numbers items and folds the canon; what it needs goes into the description and onto this page. Nothing is messaged to Port #30: a notice, main and the branches carry it. Its packages aren't changed (the list is in worker.md); `edge/words` and `app/plane` are shared.
+- Arch alone numbers items and folds the canon; what it needs goes into the description and onto this page. Nothing is messaged to Port #30: a notice, main and the branches carry it. Its packages aren't changed (the list is in worker.md); `edge/words` and `app/plane` are shared.
 - A pull request may subscribe the session that opened it: unsubscribe at once.
 - No case may be published from a copy of the program until 6b-2 is on main.
 
