@@ -34,7 +34,7 @@ No member is asked whether a rule was followed, and none words a breach. What an
 - **5a, beneath:** 1, 2, 6. Touches no screen package.
 - **5b, the powers:** the office's page, Power.
 - **5c, the comparison:** the gate (3), then freezing, the table's page, the measures. Never without the gate. Its packages are the main chain's, so it is agreed with that session first.
-- **5d, the duties:** 4; entering a duty that an act sets off; the reason given; the table of its acts, with the same measures. Before unit 9b, which counts by such a duty. Its figures stay in the team (`75fk2q`); how often a rule was followed is 9b's, by the evidence.
+- **5d, the duties** (drawn in [`like-cases-duties.md`](like-cases-duties.md), what met one and withdrawing first)**:** 4; entering a duty that an act sets off; the reason given; the table of its acts, with the same measures. Before unit 9b, which counts by such a duty. Its figures stay in the team (`75fk2q`); how often a rule was followed is 9b's, by the evidence.
 - **5e, the assistant:** asked for what one document says of acts that the member names; deciding on what it proposes. After 5c, since nothing waits for it.
 
 **Cut, since nobody asked:** a second list of a duty's times, which How this date was worked out has; measuring within any value at all, but for one group's own; writing the terms of a measure anew; the team's warning repeated over each list; the assistant's own recipes for the six measures, which the form asks in six questions.
