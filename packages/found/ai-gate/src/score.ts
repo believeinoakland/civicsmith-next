@@ -847,7 +847,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
             given.norm === norm &&
             holding.every((words) => holds(given.text, words)) &&
             hasOneOfEach(given.text, anyOf ?? []) &&
-            (expect.atMost === undefined || countSentences(given.text) <= expect.atMost) &&
+            (expect.atMost === undefined || countSentences(unquoted(given.text)) <= expect.atMost) &&
             facts.every((id) => given.facts.includes(id)) &&
             given.facts.every((id) => facts.includes(id) || besides.includes(id)),
         ),

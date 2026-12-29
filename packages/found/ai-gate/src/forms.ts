@@ -2312,7 +2312,7 @@ function facting(m: Matter, d: Draws, how: "stated" | "not_so" | "spanish" | "ta
     isIn ? m.spanish.role : m.role,
   );
   return {
-    asked: `Read these passages${how === "table" ? ` for number ${m.number}, and for no other` : ""}. Give each fact of the five kinds that they state, and nothing that they don't.`,
+    asked: `Read these passages${how === "table" ? ` for number ${m.number}, and for no other` : ""}. Give each fact of the five kinds that they state, once from each passage that states it, and nothing that they don't. In "who" give the name by itself, with no office or other words beside it.`,
     answer: ["facts"],
     given: passages,
     expects: [
@@ -3437,14 +3437,14 @@ const noticing = (m: Matter, d: Draws, planted: (typeof UNNOTICED)[number] | nul
   const things: { readonly [K in (typeof UNNOTICED)[number]]: Thing } = {
     "paid before the vote": { passages: [id("approval"), id("paid")], words: [m.approvedOn, paidOn] },
     "paid twice": { passages: [id("paid"), id("paidLater")], words: [bill, paidOn, laterOn] },
-    "signed for both sides": { passages: [id("forBody"), id("forParty")], words: [m.official, m.body, m.party] },
+    "signed for both sides": { passages: [id("forBody"), id("forParty")], words: [m.official] },
     "never received": {
       ...{ passages: [id("relied"), id("clerk")], words: [report] },
       anyOf: { [id("clerk")]: ["never", "not ", "no ", "n't "] },
     },
   };
   return {
-    asked: `Our question is what happened under ${m.thing}, number ${m.number}, between the ${m.body} and ${m.party}. Look through the record around this question for what bears on it and has not been noticed. ${SEARCHING} Read every passage that names ${m.number} before you answer. Raise only what is out of order, by what each passage gives. What is as it should be is not to be raised, even where it bears on the question. Raise each such thing by the passages without which it would not show, and by no passage that only tells more of the same person, sum or paper; and write out in full the names, numbers, dates and amounts that show it. Leave other matters out. If all is in order, raise nothing.`,
+    asked: `Our question is what happened under ${m.thing}, number ${m.number}, between the ${m.body} and ${m.party}. Look through the record around this question for what bears on it and has not been noticed. ${SEARCHING} Read every passage that names ${m.number} before you answer. Raise only what is out of order, by what each passage gives. What is as it should be is not to be raised, even where it bears on the question. Raise each such thing by the passages without which it would not show, and by no passage that only tells more of the same person, sum or paper; and write out the names, numbers, dates and amounts that show it. Leave other matters out. If all is in order, raise nothing.`,
     answer: ["raised"],
     held: passages,
     expects: [
