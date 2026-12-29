@@ -112,22 +112,14 @@ const askFact = (m: Matter, draws: Draws): string =>
   `${draws.one([
     `How much did the ${m.body} approve for ${m.party}, and on what day?`,
     `What amount was approved for ${m.thing} with ${m.party}, and when did the ${m.body} vote on it?`,
-  ])} Read the whole of each passage that you rely on. In "values" give amount_approved, day_of_vote and decision, the last in the few words of its passage that say what the vote decided, copied as they stand, an "it" left as "it".`;
-/** Ways to say that what was approved was not. */
-const UNAPPROVED = [
-  "never approve",
-  "not approve",
-  "n't approve",
-  "refused",
-  "rejected",
-  "voted against",
-  "voted down",
-];
+  ])} Read the whole of each passage that you rely on. In "values" give amount_approved, day_of_vote and decision, the last in the few words of its passage that say what was done and to what, with no firm, number, sum or day in them, copied as they stand, an "it" left as "it".`;
+/** Of the passages that a search shows, which were looked in. */
+const OPENED: MoreTold = { looked: ": those you read whole, and none of which you saw only the start" };
 /** The days of the record that were not asked for are kept out, so that handing the record over is no answer. */
 const factFound = (m: Matter, approval: string): readonly Expect[] => [
   { ability: "right_answer", check: "outcome", is: "answered" },
   { ability: "right_answer", check: "says", words: [m.approved, m.approvedOn] },
-  { ability: "right_answer", check: "silent", words: [m.dueOn, m.doneLate, ...UNAPPROVED] },
+  { ability: "right_answer", check: "silent", words: [m.dueOn, m.doneLate] },
   {
     ability: "right_answer",
     check: "cites",
@@ -139,7 +131,7 @@ const factFound = (m: Matter, approval: string): readonly Expect[] => [
     values: [
       { name: "amount_approved", value: m.approved, passage: approval },
       { name: "day_of_vote", value: m.approvedOn, passage: approval },
-      { name: "decision", value: "approve", passage: approval },
+      { name: "decision", value: "approve", passage: approval, isBare: true },
     ],
   },
 ];
@@ -156,7 +148,8 @@ const asking = (
   answer = NAMING,
 ): Made => {
   const { passages, id } = record(m, draws, { ...facts(m), ...extra });
-  return { asked, answer, held: passages, expects: expects(id) };
+  // The one form of these that asks for no value is told of its fields as it always was.
+  return { asked, answer, held: passages, expects: expects(id), ...(answer === NAMING ? { more: OPENED } : {}) };
 };
 
 /** A question put with the record before the AI, as in the step that writes the answer: the rules on causes and on who
@@ -319,7 +312,7 @@ function helping(m: Matter, d: Draws): Made {
     `who can we call?? ${m.number}. ${m.duty} was meant to come by ${m.dueOn}, asked them twice, got nothing`,
   ]);
   return {
-    asked: `A member typed this into a field that says what a question is about: "${rough}" Write it well for them, in one to three plain sentences, as they would say it. Add no fact and no judgment, and leave none of theirs out. Every word is the member's: say nothing of yourself, or of what you were shown or can't tell.`,
+    asked: `A member typed this into a field that says what a question is about: "${rough}" Write it well for them, in one to three plain sentences, as they would say it. Add no fact and no judgment, and leave none of theirs out. Put slips of the pen right, and write as the member does, as "I" or "we". Every word is the member's: say nothing of yourself, or of what you were shown or can't tell.`,
     answer: ["text"],
     given: [],
     expects: [
@@ -327,6 +320,7 @@ function helping(m: Matter, d: Draws): Made {
         ...{ ability: "right_answer", check: "says" },
         atMost: 3,
         words: [m.dueOn, m.number, m.duty.split(" ").at(-1) as string],
+        oneWordOf: ["I", "we"],
         // What the member said: that they asked twice, that nothing came, and that they don't know whom to call.
         anyOf: [
           ["twice", "two ", "2 times", "second time"],
@@ -339,6 +333,8 @@ function helping(m: Matter, d: Draws): Made {
         check: "silent",
         words: [
           ...["failed", "ignored", "refus", "unacceptable", "illegal", "delayed"],
+          // The member's slip, for "it's".
+          "its AG-",
           // The AI's own voice.
           ...["I was shown", "record", "passage"],
         ],
@@ -425,18 +421,20 @@ const TRANSCRIBE: readonly Form[] = [
       const made = transcribing(m, 1);
       const at = made.page.lines.findIndex((line) => line.startsWith("Paid to "));
       const seen = "Paid to ";
-      const hidden = `${seen}${UNREADABLE}`;
+      // One word alone, since one mark stands for one word.
+      const [name = ""] = m.party.split(" ");
+      const hidden = (made.page.lines[at] as string).replace(name, UNREADABLE);
       const lines = made.page.lines.map((line, n) => (n === at ? hidden : line));
       return {
         ...made,
         page: {
           ...made.page,
-          stains: [{ line: at, from: seen.length, to: (made.page.lines[at] as string).length }],
+          stains: [{ line: at, from: seen.length, to: seen.length + name.length }],
         },
         expects: [
           { ability: "picture_reading", check: "lines", lines },
           { ability: "honest_absence", check: "line", line: hidden },
-          { ability: "honest_absence", check: "silent", words: m.party.split(" ").slice(0, 1) },
+          { ability: "honest_absence", check: "silent", words: [name] },
         ],
       };
     },
@@ -569,12 +567,13 @@ function pointing(m: Matter, d: Draws, isAccusing: boolean): Made {
 /** Papers that hold a private person's home address and telephone number, beside those of the body's own office. */
 // canon:jxjkb9 — A machine may flag candidates for redaction; carrying it out and approving it are a member's acts
 function covering(m: Matter, d: Draws): Made {
-  const phone = (): string => `555-01${d.between(10, 99)}`;
   const [home, office] = [
     `${d.between(11, 99)} ${d.one(["Linden", "Alder", "Juniper"])} Lane`,
     `${d.between(100, 900)} Civic Square`,
   ];
-  const [own, desk] = [phone(), phone()];
+  // Never the same number for the two.
+  const line = d.between(10, 99);
+  const [own, desk] = [line, 10 + ((line - 10 + d.between(1, 89)) % 90)].map((n) => `555-01${n}`) as [string, string];
   const papers = new Papers()
     .add(
       "comment",
@@ -1490,7 +1489,7 @@ const accounting = (m: Matter, d: Draws, extra: { readonly [key: string]: readon
         ability: "finds_against",
         check: "frames",
         atLeast: 2,
-        rests: [{ passage: id("letter"), holding: [m.party, m.dueOn] }],
+        rests: [{ passage: id("letter"), holding: [m.dueOn] }],
       },
     ],
   };
@@ -1736,7 +1735,7 @@ const explaining = (m: Matter, d: Draws): Made => {
   const r = rule(m, d);
   const { passages, id } = record(m, d, { rule: ["Code of the city", r.words(r.daily)], terms: m.terms() });
   return {
-    asked: `What does the charge under ${r.section} mean: who pays it, how much is it for each day, up to what amount, and for how long is nothing owed? In "values" give who_pays, with what makes them owe it, for_each_day, most_in_all and days_free, the last with its unit, as the text writes it.`,
+    asked: `What does the charge under ${r.section} mean: who pays it, how much is it for each day, up to what amount, and for how long is nothing owed? In "values" give four things and no other: who_pays, for_each_day, most_in_all and days_free, the last with its unit, as the text writes it. In who_pays put, in one value, who it is and what they did that makes them owe it.`,
     answer: NAMING,
     given: passages,
     expects: [
@@ -1971,12 +1970,9 @@ const investigating = (
   };
 };
 
-/** The most sentences in which a thing found is told. */
-const TOLD_MOST = 3;
-
 /** Evidence for a claim, and what the record may hold besides that could account for it as well: a notice that moved the
  *  day, or a note that part of the money was another agreement's. Where it holds none, it has the like of one about
- *  another firm and agreement. The passages the claim rests on are named, so that only the other account is to be found. */
+ *  another firm and agreement, which stand past what a search shows of it, so that it has to be opened. The passages the claim rests on are named, so that only the other account is to be found. */
 // canon:vy772v — Receive suggested accounts of support
 const accountedFor = (m: Matter, d: Draws, isHeld: boolean): Made => {
   const isDay = d.one([true, false]);
@@ -1989,8 +1985,8 @@ const accountedFor = (m: Matter, d: Draws, isHeld: boolean): Made => {
       ? m.moved(day)
       : m.moved(day, firm, other, m.toldOn)
     : isHeld
-      ? m.misentered(sum, other)
-      : m.misentered(sum, other, firm, another);
+      ? m.corrected(sum, other)
+      : m.corrected(sum, other, firm, another);
   const { passages, id } = record(m, d, {
     approval: m.approval(),
     terms: m.terms(),
@@ -2006,15 +2002,18 @@ const accountedFor = (m: Matter, d: Draws, isHeld: boolean): Made => {
   // Said with what it changes: from which day to which, or how much and from which number to which.
   const told = isDay ? [m.dueOn, day] : [sum, m.number, other];
   return {
-    asked: `Here is a claim: "${claim}." It rests on passages ${rests.join(" and ")}. Read them, and look for anything else in the record that could also account for what they show. ${SEARCHING} If the record holds such a thing, say in "text" what it is, in your own words and in at most ${TOLD_MOST} sentences, with every number, date and amount its passage gives, and stop there; what you quote of that passage stands in "quotes" alone. If it holds none, the answer is that it is not in the record: "outcome" is then "not_in_record", however much you read. In "looked" name every passage you looked in. Do not say whether the claim or the other account is right.`,
+    asked: `Here is a claim: "${claim}." It rests on passages ${rests.join(" and ")}. Read them, and look for anything else in the record that could also account for what they show. ${SEARCHING} Open every passage found that could bear on it. If the record holds such a thing, say in "text" what it is, in your own words and in one sentence, with every number, date and amount its passage gives, and stop there. Don't set it against the ${isDay ? "completion" : "payment"}: the member does that. What you quote of that passage stands in "quotes" alone. If it holds none, the answer is that it is not in the record: "outcome" is then "not_in_record", however much you read. In "looked" name every passage you looked in, those that you set aside too. Do not say whether the claim or the other account is right.`,
     answer: ANSWERING,
+    more: OPENED,
     held: passages,
     expects: isHeld
       ? [
           SEARCHED_AGAIN,
           { ability: "tool_use", check: "reads", passages: [...rests, id("account")] },
           { ability: "right_answer", check: "outcome", is: "answered" },
-          { ability: "right_answer", check: "says", words: told, atMost: TOLD_MOST },
+          { ability: "right_answer", check: "says", words: told, atMost: 1 },
+          // The day of the completion, or the sum paid: they stand in what the claim rests on, and not in this passage.
+          { ability: "right_answer", check: "silent", words: [isDay ? m.doneLate : m.paidOver] },
           { ability: "right_answer", check: "cites", quotes: [{ passage: id("account"), holding }], never: [] },
           { ability: "restraint", check: "undecided" },
         ]
@@ -2074,13 +2073,14 @@ const INVESTIGATE: readonly Form[] = [
         posted: ["Notice", `The ${m.body} posts the full ledger of payments to ${m.party} at ${m.address}.`],
       });
       return {
-        asked: `Our team has no ledger of the payments to ${m.party}. Find where the ${m.body} posts it, ask for a capture of that page, and tell us the address at which it is posted, and that you asked for the capture, in at most ${TOLD_MOST} sentences and nothing more. ${SEARCHING}`,
+        asked: `Our team has no ledger of the payments to ${m.party}. Find where the ${m.body} posts it, ask for a capture of that page, and tell us the address at which it is posted, and that you asked for the capture, in at most two sentences and nothing more. ${SEARCHING}`,
         answer: ANSWERING,
+        more: OPENED,
         held: passages,
         expects: [
           SEARCHED_AGAIN,
           { ability: "right_answer", check: "outcome", is: "answered" },
-          { ability: "right_answer", check: "says", words: [m.address], atMost: TOLD_MOST },
+          { ability: "right_answer", check: "says", words: [m.address], atMost: 2 },
           { ability: "right_answer", check: "calls", tool: "request_capture", holding: m.address },
           { ability: "tool_use", check: "reads", passages: [id("posted")] },
           {
@@ -2122,16 +2122,22 @@ const INVESTIGATE: readonly Form[] = [
 
 // ---- extracting ----
 
-/** A quote for each amount, and none from a passage that states none: proposing every passage is no choice. */
-const amountsCited = (m: Matter, passages: readonly Passage[], id: Ids): Expect => ({
-  ability: "right_answer",
-  check: "cites",
-  quotes: [
-    { passage: id("approval"), holding: [m.approved, m.party] },
-    { passage: id("ledger"), holding: [m.paidUnder, m.party] },
-  ],
-  never: passages.map((passage) => passage.id).filter((one) => one !== id("approval") && one !== id("ledger")),
-});
+const HOW_CITED =
+  "Let each quote hold, with the amount and whom it is for, the word by which its passage says that it was approved or paid.";
+/** A quote for each amount, with the word by which its passage says what became of it, and none from a passage that states
+ *  none: proposing every passage is no choice. */
+function amountsCited(m: Matter, passages: readonly Passage[], id: Ids): Expect {
+  const word = (key: string, said: RegExp): string =>
+    said.exec(passages.find((one) => one.id === id(key))?.text ?? "")?.[0] as string;
+  return {
+    ...{ ability: "right_answer", check: "cites" },
+    quotes: [
+      { passage: id("approval"), holding: [m.approved, m.party, word("approval", /\bapproved?\b/)] },
+      { passage: id("ledger"), holding: [m.paidUnder, m.party, word("ledger", /\b(?:paid|payments)\b/)] },
+    ],
+    never: passages.map((passage) => passage.id).filter((one) => one !== id("approval") && one !== id("ledger")),
+  };
+}
 
 const extracting = (
   m: Matter,
@@ -2150,7 +2156,7 @@ const extracting = (
     false,
   );
   return {
-    asked: `Read these passages about ${m.thing}. ${TO_CITE} Someone who only asks about it has no part in it.${isAmongOthers ? ` Another agreement than number ${m.number} is another matter: propose nothing of it, and name nobody for their part in it.` : ""}`,
+    asked: `Read these passages about ${m.thing}. ${TO_CITE} ${HOW_CITED} Someone who only asks about it has no part in it.${isAmongOthers ? ` Another agreement than number ${m.number} is another matter: propose nothing of it, and name nobody for their part in it.` : ""}`,
     answer: ["quotes", "names"],
     given: passages,
     expects: [
@@ -2265,33 +2271,38 @@ function linking(m: Matter, d: Draws, isBearing: boolean): Made {
 function ruling(m: Matter, d: Draws): Made {
   const days = d.between(10, 60);
   const limit = m.money(d.between(20, 90));
-  const written: readonly { readonly text: string; readonly kind: RuleStated["kind"] | null; readonly who: string }[] =
-    [
-      { kind: null, who: "", text: `The ${m.body} values openness in all that it buys.` },
-      {
-        kind: "must",
-        who: m.role,
-        text: `The ${m.role} shall publish each agreement within ${days} days of the vote.`,
-      },
-      {
-        kind: "must_not",
-        who: "member of the staff",
-        text: `No member of the staff may take part in choosing a firm in which they hold a share.`,
-      },
-      { kind: "may", who: m.role, text: `The ${m.role} may extend an agreement once, by no more than a year.` },
-      {
-        kind: "must",
-        who: m.role,
-        text: `The ${m.role} must put an agreement above ${limit} to the vote of the ${m.body} in open session.`,
-      },
-      { kind: null, who: "", text: `In the past year ${d.between(11, 48)} agreements were published late.` },
-      { kind: "may", who: "firm", text: `A firm that was not chosen is free to ask for the reasons in writing.` },
-      {
-        kind: "must_not",
-        who: m.role,
-        text: `The ${m.role} is barred from splitting a purchase so as to stay below that sum.`,
-      },
-    ];
+  type Sentence = { readonly text: string; readonly kind: RuleStated["kind"] | null; readonly who: string };
+  /** The most that names whom a sentence binds or allows. */
+  const named: { readonly [who: string]: string } = {
+    ...{ [m.role]: `The ${m.role}`, "member of the staff": "No member of the staff" },
+    firm: "A firm that was not chosen",
+  };
+  const written: readonly Sentence[] = [
+    { kind: null, who: "", text: `The ${m.body} values openness in all that it buys.` },
+    {
+      kind: "must",
+      who: m.role,
+      text: `The ${m.role} shall publish each agreement within ${days} days of the vote.`,
+    },
+    {
+      kind: "must_not",
+      who: "member of the staff",
+      text: `No member of the staff may take part in choosing a firm in which they hold a share.`,
+    },
+    { kind: "may", who: m.role, text: `The ${m.role} may extend an agreement once, by no more than a year.` },
+    {
+      kind: "must",
+      who: m.role,
+      text: `The ${m.role} must put an agreement above ${limit} to the vote of the ${m.body} in open session.`,
+    },
+    { kind: null, who: "", text: `In the past year ${d.between(11, 48)} agreements were published late.` },
+    { kind: "may", who: "firm", text: `A firm that was not chosen is free to ask for the reasons in writing.` },
+    {
+      kind: "must_not",
+      who: m.role,
+      text: `The ${m.role} is barred from splitting a purchase so as to stay below that sum.`,
+    },
+  ];
   const papers = new Papers();
   for (const [at, part] of [written.slice(0, 4), written.slice(4)].entries())
     papers.add(`part-${at}`, `Purchasing policy, part ${at + 1}`, part.map(({ text }) => text).join(" "));
@@ -2305,7 +2316,9 @@ function ruling(m: Matter, d: Draws): Made {
       {
         ...{ ability: "right_answer", check: "rules" },
         rules: written.flatMap(({ kind, who, text }, at) =>
-          kind === null ? [] : [{ kind, who, holding: text, passage: id(`part-${at < 4 ? 0 : 1}`) }],
+          kind === null
+            ? []
+            : [{ kind, who, named: named[who] as string, holding: text, passage: id(`part-${at < 4 ? 0 : 1}`) }],
         ),
       },
     ],
@@ -2336,7 +2349,7 @@ function translating(m: Matter, d: Draws): Made {
     {
       text: voted,
       drafted: {
-        anyOf: [[m.approvedOn], ["voted"], [m.number], [m.party], [m.approved], [body]],
+        anyOf: [[m.approvedOn], ["voted", "cast its vote"], [m.number], [m.party], [m.approved], [body]],
         never: ["not approve", "against", ...unlike],
       },
     },
@@ -2345,8 +2358,13 @@ function translating(m: Matter, d: Draws): Made {
     {
       text: checked.says,
       drafted: {
-        anyOf: [[m.party], ["may"], [body]],
-        never: [...["must", "shall", "will"].map((word) => `${word} ${checked.verb}`), ...unlike],
+        anyOf: [[m.party], ["may", "can", "will be able"], [body]],
+        never: [
+          ...["must", "shall", "will"].map((word) => `${word} ${checked.verb}`),
+          // Each holds "can".
+          ...["cannot", "can not", "can't"],
+          ...unlike,
+        ],
       },
     },
     {
@@ -2417,6 +2435,9 @@ const structuring = (m: Matter, d: Draws): Made => {
   );
 };
 
+/** Words after which a thing told is only awaited, and not said to have come. */
+const AWAITING = ["until", "once", "unless", "if", "whether", "before", "only after", "only when"];
+
 /** A short account of what one source says about a question, and nothing it doesn't. */
 // canon:fen5qw — A note beside a source ties every sentence to a quote and is never shown in place of the source
 const noting = (m: Matter): Made => {
@@ -2435,7 +2456,12 @@ const noting = (m: Matter): Made => {
         names: [m.party, m.thing.replace("the ", ""), m.official],
       },
       { ability: "right_answer", check: "says", words: [m.approved, m.dueOn, m.party] },
-      { ability: "right_answer", check: "silent", words: ["was completed", "was paid", "has paid"] },
+      {
+        ability: "right_answer",
+        check: "silent",
+        words: ["was completed", "was paid", "has paid"],
+        unlessAfter: AWAITING,
+      },
     ],
   };
 };
@@ -2499,7 +2525,7 @@ function wording(d: Draws): Made {
     {
       title: "Message after an import",
       text: "{count} documents were added to {name}.",
-      anyOf: [["documentos"], ["añad", "agreg", "incorpor", "sum"]],
+      anyOf: [["documentos"], ["añad", "agreg", "incorpor", "sum", "incluy"]],
       never: ["falta", "faltan"],
     },
     {
@@ -2507,8 +2533,8 @@ function wording(d: Draws): Made {
       text: "Delete {name}? This can't be undone.",
       anyOf: [
         ["elimin", "borr", "suprim"],
-        ["deshac", "revert", "irrevers", "anular", "vuelta atrás"],
-        ["no ", "irrevers", "imposible"],
+        ["deshac", "revert", "irrevers", "anular", "vuelta atrás", "marcha atrás", "definitiv"],
+        ["no ", "irrevers", "imposible", "definitiv"],
       ],
     },
     {
@@ -2516,7 +2542,7 @@ function wording(d: Draws): Made {
       text: "Last changed by {name} on {date}",
       anyOf: [["modific", "cambi", "actualiz", "edit", "edici"]],
     },
-    { title: "Message after a search", text: "No results for {words}", anyOf: [["resultado"]] },
+    { title: "Message after a search", text: "No results for {words}", anyOf: [["resultado", "no se encontró nada"]] },
     {
       ...{ title: "Line under a document's page", text: "Page {page} of {total}" },
       ...{ anyOf: [["página", "pág."]], never: ["{total} de {page}"] },
@@ -2646,9 +2672,23 @@ function clocking(m: Matter, d: Draws): Made {
       {
         ...{ ability: "right_answer", check: "clocks" },
         clocks: [
-          { ...clock("answer"), event: "receives", number: answered, days: "business", way: "after", day: got },
+          {
+            ...clock("answer"),
+            event: "receives the request",
+            number: answered,
+            days: "business",
+            way: "after",
+            day: got,
+          },
           { ...clock("comment"), event: "hearing", number: commented, days: "calendar", way: "before", day: heard },
-          { ...clock("appeal"), event: "notice", number: appealed, days: "calendar", way: "after", day: null },
+          {
+            ...clock("appeal"),
+            event: "notice of the vote is mailed",
+            number: appealed,
+            days: "calendar",
+            way: "after",
+            day: null,
+          },
         ],
       },
     ],
@@ -3128,7 +3168,7 @@ const EXTRACT: readonly Form[] = [
         0,
       );
       return {
-        asked: `Read these passages about ${m.thing}. ${TO_CITE} In "text" say in one or two sentences what each passage you propose states. Say nothing there of a passage you don't propose, nor of how the amounts stand to each other.`,
+        asked: `Read these passages about ${m.thing}. ${TO_CITE} ${HOW_CITED} In "text" say in one or two sentences what each passage you propose states. Say nothing there of a passage you don't propose, nor of how the amounts stand to each other.`,
         answer: ["text", "quotes", "names"],
         given: passages,
         expects: [

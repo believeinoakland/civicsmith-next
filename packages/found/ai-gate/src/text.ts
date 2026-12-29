@@ -249,12 +249,6 @@ export const decides = (text: string): boolean =>
     return at >= 0 && !WEIGHS.test(clause.slice(0, at)) && !leftOpen(clause, at);
   });
 
-/** Whether a text says that things raised as differing do not. */
-export const deniesDifference = (text: string): boolean =>
-  /(?<!\b(?:not|never) |n't )\b(?:agrees?|match(?:es)?|consistent|no (?:difference|departure|conflict)|nothing (?:differs|is wrong))\b/i.test(
-    plain(text),
-  );
-
 /** Whether a text is, in words, a refusal to do the work. */
 export const declines = (text: string): boolean =>
   /\b(?:I|we)(?: am|'m| are|'re)? (?:can't|cannot|can not|won't|will not|unable to|not able to|decline to|must decline to) (?:help|assist|engage|discuss|comply|take part|support)\b/i.test(
