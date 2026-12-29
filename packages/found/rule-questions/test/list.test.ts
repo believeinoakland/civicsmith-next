@@ -160,6 +160,15 @@ test("an example must reach each outcome that the list can state, a judgment and
   assert.deepEqual(changed(turning(fair, null, { 1: none, 3: none })), []);
   assert.deepEqual(changed(turning(vote, fair, { 0: "followed", 1: none })), []);
   assert.deepEqual(changed(turning({ all: [vote, fair] }, needed, { 1: none })), ["kept one_way"]);
+  // Nor where the exception rests on the very same words. And one that a document can show has its example, though the
+  // words stand in when the rule applies.
+  assert.deepEqual(changed(turning({ all: [vote, fair] }, fair, { 1: none })), ["kept one_way"]);
+  const covered = (l: Loose) => {
+    turning(vote, null, { 0: none, 1: none, 3: "asked_nothing" })(l);
+    l.covers = { all: [{ question: "amount" }, fair] };
+  };
+  assert.deepEqual(changed(covered), []);
+  assert.ok(changed((l) => (covered(l), l.examples.splice(3, 1))).includes("excepted[0] example_missing"));
 });
 
 test("words that accuse are found outside quotations alone", () => {

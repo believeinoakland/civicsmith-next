@@ -17,7 +17,7 @@ import type {
 import { accusingWords } from "./accuse.ts";
 import { countsFrom, possible } from "./days.ts";
 import { formFaults } from "./form.ts";
-import { reachable, stated } from "./outcome.ts";
+import { canExcuse, reachable, stated } from "./outcome.ts";
 import { readSample } from "./passages.ts";
 import { folded, termStands } from "./phrases.ts";
 import { figureKey, type Reader, readerOf } from "./reader.ts";
@@ -429,31 +429,16 @@ function checkWorked(l: RuleList, place: Jurisdiction, say: Say): void {
   if (![...reachable(l)].every((o) => comes.has(o))) say("examples", "example_missing");
   // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
   // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
-  const asked = new Set(turnNames(l.kept, "kept").map((n) => n.key));
-  const taken = (unanswered: (key: string) => boolean, turns: Pick<RuleList, "covers" | "kept" | "excepted"> = l) =>
-    reachable({
-      ...turns,
-      questions: l.questions.map(({ question, takes: { kind } }) => ({
-        question,
-        takes: { kind: kind === "judgment" && !unanswered(question) ? ("named" as const) : kind },
-      })),
-    });
   // Taken as if what the rule gives no measure for could be answered, so that only what the list leaves open is told.
-  const either = taken(() => false);
-  // And with such words in what is asked taken as nobody answers them, so that those are told which stand there beside
-  // what can be checked. In `covers` or an exception they are let stand: what a law excuses isn't left out.
-  const open = taken((key) => asked.has(key));
-  if (either.has("followed") !== either.has("not_followed") || (open.has("not_followed") && !open.has("followed")))
+  const either = reachable(l, "all");
+  // And with such words taken so in `covers` and the exceptions alone, where they are let stand, since what a law excuses
+  // isn't left out: so those are told that stand in what is asked beside what can be checked.
+  const asked = reachable(l, "outside_kept");
+  if (either.has("followed") !== either.has("not_followed") || (asked.has("not_followed") && !asked.has("followed")))
     say("kept", "one_way");
-  // An exception that such words alone keep from ever being seen to hold, its own or the rule's, has no example of it.
-  const holds = (e: RuleList["excepted"][number], unanswered: () => boolean) =>
-    taken(unanswered, {
-      covers: null,
-      kept: l.covers ? { any: [l.kept, { not: l.covers }] } : l.kept,
-      excepted: [e],
-    }).has("asked_nothing");
+  // An exception that such words alone, wherever they stand, keep from ever being seen to excuse has no example of it.
   for (const [i, e] of l.excepted.entries())
-    if (!comes.has(`excepted ${e.exception}`) && (holds(e, () => true) || !holds(e, () => false)))
+    if (!comes.has(`excepted ${e.exception}`) && (canExcuse(l, i) || !canExcuse(l, i, "all")))
       say(`excepted[${i}]`, "example_missing");
 }
 
