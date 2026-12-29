@@ -234,15 +234,15 @@ export type RegistrationRefused = "registration_refused";
  *  a side of which is a passage of it, an amount read from it, by any declaration of its table, or a rule whose words
  *  are its, with every reason, quotation, recommendation, asking and response on it, since any may repeat it; and it
  *  from what shows a difference; leaving a tombstone for each table, all in one transaction. Nobody is answered any of
- *  it from the moment the thing is gone; a member who saw both sides is told so at one that stands. Where it was
- *  confidential and a litigation hold stands by then, the removal waits for its release. A document taken out of use,
- *  or an observation only withdrawn, removes nothing: its candidates stay, the side held no longer.
+ *  it once the thing is gone; a member who saw both sides is told so at one that stands. Where it was confidential and
+ *  a litigation hold stands by then, the removal waits for its release. A document taken out of use, or an observation
+ *  only withdrawn, removes nothing: its candidates stay, the side held no longer.
  *
  *  **A letter that stays while its file gives way** (`originalsOf` of `kernel/record`): its candidates stay as they
  *  stood, with all that members did and wrote. What was read in the old file is told to nobody from that commit on, and
  *  `contradiction-expunged` removes it: the words quoted, what the machine wrote, what showed a difference, and the
- *  entity or passage by which it joined two sides. Such a side is held no longer, a passage's address being a digest
- *  under a secret, by which what cites the old one finds its marks, in a copy put back too. */
+ *  entity or passage that joined two sides. Such a side is held no longer, a passage's address being a digest under a
+ *  secret, by which what cites the old one finds its marks, in a copy put back too. */
 // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
 // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
 // canon:f5jk3n — A connection the machine proposes carries only the grade the record earns from how the link is established
@@ -563,10 +563,10 @@ export type Respect =
   | "evidence"
   | "weighing";
 
-/** Something the record holds that bears on a respect: which respect; what it is; what it is on each side; whether the
- *  two are the same, `null` where that cannot be told; and what states it. `standing` is that of `SideShown`, by its
- *  code, so there is none of a claim or a conclusion. It is the record's, never machine work, is shown with its source,
- *  and answers nothing for the member. */
+/** Something the record holds that bears on a respect: which; what it is; what it is on each side; whether the two are
+ *  the same, `null` where that cannot be told; and what states it. `standing` is that of `SideShown`, by its code, so
+ *  there is none of a claim or a conclusion. It is the record's, never machine work, is shown with its source, and
+ *  answers nothing for the member. */
 // canon:s8y2p6 — A fact is filled in with its source, a judgment is recommended, and nothing is preselected
 // canon:54a6y5 — A pair that needs an unstated date or document kind is not formed on a guess
 export type RespectFact = {
@@ -883,8 +883,8 @@ export type SideMarks = {
   readonly removed?: readonly RemovedNote[];
 };
 
-/** Takes sides, and answers the marks of each, in the order given; none for one that has no mark, never was a side or
- *  may not be seen, which are not told apart. A passage has the marks of the passages it lies in and of those in it. */
+/** Takes sides, and answers the marks of each, in the order given; none, untold which, for one that has no mark, never
+ *  was a side or may not be seen. A passage has the marks of the passages it lies in and of those in it. */
 // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
 // canon:nfpp2k — A contradiction is met inline by default; the dedicated screen is the escalation
 // canon:2v9g0g — "In tension": a claim that conflicts with another in the team's record, opened to see both sides
@@ -949,7 +949,7 @@ export const pairsStanding: (
 /** The words quoted are not in that side, word for word. A fact names each `side`. */
 // canon:vpkf33 — The judgment returns one of five labels, both sides quoted, and one sentence of reason
 export type QuoteAbsent = "quote_absent";
-/** What a judgment or a word over two sides came to: the candidate, the proposal it came as, and whether it was there
+/** What a judgment or a word over two sides came to: the candidate, the proposal it came as, whether it was there
  *  already; or that this isn't told, alike whether it was or not. */
 export type CandidateRaised =
   | { readonly candidate: CandidateId; readonly proposal: WorkProposalId | null; readonly already: boolean }
@@ -1073,7 +1073,7 @@ export type ActToKeep =
 /** Takes the hold, the open transaction, the context of the member's act, a candidate and what was done, and keeps it
  *  as that member's: the act, its words, what shows each respect, and which recommendations were open then; and answers
  *  it; or refuses, where the call sees no such candidate, a text can't be held or what shows a respect went. Which act
- *  gives way is read from the rows, by `CandidateState`; how the candidate then stands, `candidateToActOn` answers.
+ *  gives way is read from the rows, by `CandidateState`; `candidateToActOn` answers how the candidate then stands.
  *  Whoever calls judges, in the same transaction, whether the act may be made. */
 // canon:qwvnyq — Resolving is a member's attributed act, never silent, and never deletes or edits either side
 export const keepAct: (
@@ -1107,7 +1107,7 @@ export const takenUpAs: (
 /** Takes the hold, the open transaction, the call's context, a new proposal's id, the request it answers, or `null`, a
  *  candidate, and for each respect one sentence of reason; and holds them until a member decides, marked as the
  *  machine's or the member's who sent them; or refuses. The same respects again are held once, the first proposal
- *  answered. It is no act on the candidate, opens it to nobody and is in no feed. */
+ *  answered. It is no act on the candidate, opens it to none and is in no feed. */
 // canon:74bbh4 — The machine recommends only which coordinates may differ
 export const holdRecommendation: (
   acting: CandidatesHold,
@@ -1369,7 +1369,7 @@ export const expungeFromCandidate: Op<
   "authored"
 > = expungeFromCandidateImpl;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what was expunged here
- *  while a litigation hold stood or could not be asked, in order: from which candidate, what the hold was asked of
+ *  while a litigation hold stood or couldn't be asked, in order: from which candidate, what the hold was asked of
  *  (`over`: the project, of its own words alone; `null` where any hold in the team covers them), by which its placers
  *  are found, on what ground, by whom and when, and which of the two it was. It is for the package that keeps the
  *  holds, which owes whoever placed one word of it. Internal: no sight. */
