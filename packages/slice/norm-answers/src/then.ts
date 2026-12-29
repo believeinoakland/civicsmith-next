@@ -1,7 +1,6 @@
 // What a norm said on the day of an act, as it is shown to a call: the norm's own answers on the day the event gives.
-import { bounds, localDay } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
-import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
+import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { type BindingRead, binds } from "@civicsmith/substrate-norm-binding";
@@ -18,6 +17,7 @@ import {
 } from "@civicsmith/substrate-norms";
 import { dateGiven, type EventId, eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { daysGiven } from "./act.ts";
 import { isSeen } from "./counts.ts";
 import { eventNow, officeNow } from "./spelling.ts";
 import type { State } from "./state.ts";
@@ -43,18 +43,8 @@ type Dated = ReturnType<typeof eventDateHeld>;
  *  day can't be judged at both ends, and so is as undated. */
 export function dayOf(state: State, when: Dated): ActDay {
   if (when === null) return "undated";
-  const { earliest, latest } = { earliest: null, latest: null, ...bounds(when) };
-  if (earliest === null || latest === null) return "undated";
-  const zone = zoneOf(state) ?? when.zone;
-  // `latest` is the first instant after it, so the last day is that of the second before.
-  const before = `${new Date(Date.parse(latest) - 1000).toISOString().slice(0, 19)}Z`;
-  return {
-    first: must(outcomeOf(localDay(earliest, zone)), "a day"),
-    last: must(outcomeOf(localDay(before, zone)), "a day"),
-  };
+  return daysGiven(when, zoneOf(state) ?? when.zone) ?? "undated";
 }
-const outcomeOf = (day: string | object) =>
-  typeof day === "string" ? accept(day) : refuse(canonicalJson(day as JsonValue));
 
 export const actDay = (state: State, event: string): ActDay => dayOf(state, eventDateHeld(state.given.time, event));
 /** The day as a call reads it, which may not see what dates the event; and `null` where it doesn't see the event. */
