@@ -12,8 +12,8 @@ From which a port builds items [957](../../../../harvest/rulings/957.md), [961](
 |---|---|---|
 | `substrate/norm-binding` | unit 7 is built; [unit 8](../../contracts/held-to/norm-binding-unit-8.diff) goes on top of it | 49,007, 54,551, 61,518 |
 | `substrate/standards` | [diff](../../contracts/held-to/standards.diff) | 16,449, 17,013 |
-| `slice/use-counts`, new, pure | [contract](../../../../../packages/slice/use-counts/contract.ts) | 21,939 |
-| `slice/policy-use`, new | [contract](../../../../../packages/slice/policy-use/contract.ts) | 23,832 |
+| `slice/use-counts`, new, pure | contract (on branch claude/sm-b13-use-counts until it lands) | 21,939 |
+| `slice/policy-use`, new | contract (on branch claude/sm-b13-like until its unit is built) | 23,832 |
 | `slice/case-facts` | [diff](../../contracts/held-to/case-facts.diff) | 95,461, 96,622 |
 | `slice/case-document` | [diff](../../contracts/held-to/case-document.diff) | 89,378, 92,054 |
 | `slice/case-judging` | [diff](../../contracts/held-to/case-judging.diff) | 75,797, 76,793 |

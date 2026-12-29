@@ -5,7 +5,7 @@ Port B #8, 27 December 2026, for [`like-cases.md`](../port/owed/like-cases.md) (
 | Contract | Bytes |
 |---|---|
 | `substrate/office-acts`, new: [`contract.ts`](../../../../packages/substrate/office-acts/contract.ts) | 42,016 |
-| `substrate/obligation-forms`, by [`like-cases-unit-2.diff`](like-cases-unit-2.diff) | 35,627, then 48,369 |
+| `substrate/obligation-forms`, by `like-cases-unit-2.diff` (built since; the drawing is on branch claude/sm-b13-like) | 35,627, then 48,369 |
 | `substrate/obligations`, by the same | 96,520, then 94,994 |
 
 A second reader has read both without the reasons below; what that changed is in them. The new contract type-checks. So does the diff with stand-ins for its three new functions; what broke then is named under "Who changes".
