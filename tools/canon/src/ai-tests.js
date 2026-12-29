@@ -498,10 +498,14 @@ async function exported(db) {
 }
 
 /** The files of the map, as history. A test or a protocol that isn't there gets a first version without words. What
- *  `exported` wrote of the store's own answers is passed over, since they would count twice, and told. */
+ *  `exported` wrote of this store's own answers is passed over, since they would count twice, and told. Of another store's
+ *  this one has none, so they come in as any others do. */
 async function imported(db, body, by) {
   const line = (r, name, max = 2000) => text(r[name], name, { max, or: "" });
-  const given = rows(body.forms ?? [], "forms"), brought = given.filter((r) => r.file !== "store");
+  const given = rows(body.forms ?? [], "forms"), own = given.some((r) => r.file === "store") ? await all(db, "SELECT DISTINCT test, model, protocol FROM ai_answer") : [];
+  // The map names a protocol's first version by its name alone.
+  const key = (r) => JSON.stringify([r.test, r.model, (r.protocol || "plain").replace(/@1$/, "")]), held = new Set(own.map(key));
+  const brought = given.filter((r) => r.file !== "store" || !held.has(key(r)));
   const forms = brought.map((r) => ({
     job: count(r.job, "job", { min: 1, max: 999 }), test: text(r.test, "form", { form: NAME }), model: text(r.model, "model", { form: NAME }),
     protocol: r.protocol ? text(r.protocol, "protocol", { form: NAME }) : "plain",

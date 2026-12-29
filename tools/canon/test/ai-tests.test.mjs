@@ -315,6 +315,24 @@ test("what the store wrote of its own answers counts no second time when it come
   assert.deepEqual((await s.get("a", "missing?model=m-1&all=1")).missing.map((m) => m.answers), [4]);
 });
 
+test("what another store wrote of its answers comes in as history, since this one has none of them", async () => {
+  const s = await begun(), other = await begun();
+  await s.post("a", "protocol", { name: "brief", words: "Be brief." });
+  for (let i = 0; i < 10; i++) await s.answer("a", i);
+  await s.answer("a", 0, { run: "r2", protocol: "brief@1" });
+  // As the command sends it: a protocol's first version by its name alone.
+  const forms = (await s.get("a", "export")).forms.map((r) => ({ ...r, protocol: r.protocol.replace(/@1$/, "") }));
+  // One answer of its own, at an earlier version of the test, is enough to know a row for this store's.
+  await other.answer("a", 0);
+  await other.post("a", "test", { name: "fact", job: 5, digest: await other.file("words 2") });
+  const came = await other.post("a", "import", { forms });
+  assert.deepEqual([came.forms, came.own], [1, 1]);
+  const empty = store();
+  await empty.post("a", "import", { models: [{ name: "m-1", provider: "openai" }], forms });
+  const { imported } = await empty.get("a", "status");
+  assert.deepEqual(imported.map((h) => [h.protocol, h.items, h.flawless]), [["brief@1", 1, 1], ["plain", 10, 10]]);
+});
+
 test("a store that took each migration counts as a new one does", () => {
   const old = openLocal(":memory:", at("../migrations/0004-ai-tests.sql")).db, fresh = openLocal(":memory:", at("../schema.sql")).db;
   old.exec(readFileSync(at("../migrations/0005-ai-to-read.sql"), "utf8"));
