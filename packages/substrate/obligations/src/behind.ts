@@ -76,7 +76,7 @@ function normsIn(state: ObligationsState, ctx: CallContext, fields: ObligationFi
 
 /** The document a money fact was read from, or the fact it was taken from; none for one of a table, whose document only
  *  `substrate/datasets` knows. */
-function factIn(state: ObligationsState, ctx: CallContext, id: string): readonly string[] {
+export function factIn(state: ObligationsState, ctx: CallContext, id: string): readonly string[] {
   const read = factOf(state.money, ctx, id);
   if (!read.ok) return [];
   const { source } = read.value;

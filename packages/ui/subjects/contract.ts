@@ -79,6 +79,7 @@ export const standard: AnyScreen = defineScreen(standardImpl);
  *  a random sample anybody can draw again and what members saw. `/app/calculation/table-<key>` is a table read in, with
  *  the samples drawn from its rows, `/app/calculation/draw-<key>` a sample, with each thing drawn and every visit to it,
  *  and `/app/calculation/<id of a money trail>` works out a total of its figures; `/app/calculation` begins any of these,
- *  and lists the tables held and every sample drawn. It opens what a view names as a `calculation`. */
+ *  lists the tables held and every sample drawn, and shows what is proposed in analysis, for the member to take up, as it
+ *  is or changed, or to set aside. It opens what a view names as a `calculation`. */
 // canon:x6e7zq — Calculation
 export const calculation: AnyScreen = defineScreen(calculationImpl);
