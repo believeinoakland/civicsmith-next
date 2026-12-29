@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { recordGiver } from "@civicsmith/intake-sources";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { readBundle } from "@civicsmith/kernel-record";
 import { newDraftId } from "@civicsmith/kernel-work";
-import { changeAction, changeWithReason } from "@civicsmith/slice-action";
+import { changeAction, changeWithReason, createAction, judgeStated } from "@civicsmith/slice-action";
 import { readAction } from "@civicsmith/slice-action-dates";
+import { determinationOf } from "@civicsmith/slice-determinations";
 import { readTemplate, writeTemplate } from "@civicsmith/slice-filing-templates";
 import { expungeFromFilings } from "@civicsmith/slice-filings";
 import { markRecordedPressure, recordPressure } from "@civicsmith/slice-litigation-holds";
@@ -13,11 +15,11 @@ import { attest, chooseGoverning, recordDatedFacts } from "@civicsmith/substrate
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bytesOf, DUES, id, TIPS, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
-import { bring } from "@civicsmith/world/intake-capture";
+import { arrivedAt, bring, limit } from "@civicsmith/world/intake-capture";
 import { passageGone } from "@civicsmith/world/letters";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { cited, concluded, opened } from "@civicsmith/world/slice-inquiry";
-import { aboveOf, preparedOf } from "@civicsmith/world-actions";
+import { aboveOf, determinationsOf, preparedOf } from "@civicsmith/world-actions";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged } from "@civicsmith/world-determinations/cases";
 import { renditionsOf } from "@civicsmith/world-drafts";
@@ -33,6 +35,7 @@ import {
   proposeTheory,
   readPacket,
 } from "../../contract.ts";
+import { actionsOf } from "./family.ts";
 import { acting, asking, assembled, holdsOf, LAWYER, next, theory, wrote } from "./saying.ts";
 import { packetsOf, world } from "./world.ts";
 
@@ -560,6 +563,67 @@ export const Cases = casesObject({
     const { text } = await w.done("bo", exportPacket, { packet, version: 1, credit: { level: "team" }, told });
     assert.doesNotMatch(text, /"removed"/);
   },
+
+  // canon:m3nb22 — A count is a disclosure
+  // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+  "an outcome that comes to be another moves a packet, by its determination or a statement, for whoever may see it alone":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await oneOfEach(w);
+      const { determination, event, office, norm, rule, question } = one;
+      const statement = { determination, norm, portion: null };
+      const stating = {
+        ...{ project: TIPS, kind: "records_request", name: wrote("The lease"), asks: null, rests: [] },
+        ...{ to: { is: "office" as const, office }, states: [statement], claimsBreach: false, override: null },
+        ...{ replyOwed: null, follows: null, forStep: null },
+      };
+      // A statement may be sent only once it is known that nobody gave the papers it rests on.
+      const judges = judgeStated(actionsOf(w), await w.as("ann"), stating);
+      const inTheWay = judges.ok ? judges.value.refusedFor.flatMap(({ items = [] }) => items) : [];
+      const papers = inTheWay.filter((item) => item.startsWith("INFO-"));
+      for (const document of papers) {
+        const arrived = arrivedAt(w, document);
+        await w.done("ann", recordGiver, { document, arrived, giver: "no_one", reason: "It lay on the counter." });
+      }
+      const { action } = await w.done("ann", createAction, stating);
+      const matters = [
+        { project: TIPS, about: [{ determination }] },
+        { action: action.action, about: [{ question }] },
+      ];
+      const made = await Promise.all(matters.map((over) => assembled(w, over)));
+      const movedFor = async (who: "ann" | "bo") => {
+        const read = ({ packet }: { readonly packet: string }) => w.done(who, readPacket, { packet, version: 1 });
+        return (await Promise.all(made.map(read))).map(({ packet }) => packet.moved);
+      };
+      const findings = [{ from: "held", ...HELD, finding: question }] as const;
+      assert.deepEqual(
+        [await movedFor("ann"), await movedFor("bo")],
+        [
+          [false, false],
+          [false, false],
+        ],
+      );
+      await judged(w, { event, office, rule, findings }, "compliant");
+      assert.deepEqual(
+        [await movedFor("ann"), await movedFor("bo")],
+        [
+          [true, true],
+          [true, true],
+        ],
+      );
+      // Limited to a project that is not bo's, a paper counts here no more: how the norm reads is then kept from him.
+      const held = determinationOf(determinationsOf(w), await w.as("ann"), determination);
+      const laid = held.ok ? held.value.norms.flatMap(({ answers }) => answers) : [];
+      const voted = laid.find((asked) => asked.question === "approved_first")?.laid.find(({ is }) => is === "stands");
+      await limit(w, voted?.documents[0]?.document ?? assert.fail("nothing shows the vote"), [DUES]);
+      assert.deepEqual(
+        [await movedFor("ann"), await movedFor("bo")],
+        [
+          [true, true],
+          [false, false],
+        ],
+      );
+    },
 
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
   // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
