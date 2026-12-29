@@ -74,7 +74,7 @@ The order of work, by the handoff's "What is left, in order":
 1. Unit 6b-2, if it isn't on main yet: its readers and its speed first, then the one pull request.
 2. Unit 9b-3.
 3. The open notices: unit 10, people in a published case, first; then 11, 12, 13 and 14, one after another. Beside that line, where no package is shared: 8, 9, 6 and 15.
-4. The rest of the rebuild: 10d, 10f, 6c, 12. Then the chain: the action screens, the matter screens, the wizards, the installer.
+4. The rest of the rebuild (10d, 10f, 6c, 12) and the chain after it (the action screens, the matter screens, the wizards, the installer) wait for Bob's word: he told Port #30 to begin nothing beyond its list without it. Ask for it in the viewer in good time, before 3 runs out.
 A finished step leads into the next without a stop. A report, or an open question that blocks nothing, is no reason to end your turn.
 
 Limits:
