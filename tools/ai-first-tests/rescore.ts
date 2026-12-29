@@ -98,7 +98,7 @@ const standing = once(async (name): Promise<Found | string> => {
 
 // ---------- the scoring ----------
 
-type Scored = Answer & { readonly expects: readonly Expect[]; readonly failed: Failed; readonly isTurned: boolean };
+type Scored = Answer & { readonly expects: readonly Expect[]; readonly failed: Failed; readonly short: readonly string[]; readonly isTurned: boolean };
 const inWords = (failed: Failed): string => failed.map(({ ability, check, met, of }) => `${ability} (${check}) ${met}/${of}`).join(", ") || "passes";
 const rescored = scoringAgain(async (form) => {
   const found = local?.get(form) ?? (await standing(form));
@@ -122,7 +122,7 @@ const standsAt = once(async (name): Promise<Set<string>> => {
   const { answers: own } = (await ask?.<{ answers: readonly Listed[] }>("answers", test ?? "", of ?? "")) ?? { answers: [] };
   return new Set(own.flatMap(({ run, item, protocol }) => [`${run.replace(/-again-\d+-scored-\w+$|-again-\d+$/, "")} ${item}`, `${protocol} ${item}`]));
 });
-async function keep({ file, whole, about, expects, failed }: Scored): Promise<void> {
+async function keep({ file, whole, about, expects, failed, short }: Scored): Promise<void> {
   const test = present(whole.form);
   const found = await standing(whole.form);
   if (ask === null) return;
@@ -139,7 +139,7 @@ async function keep({ file, whole, about, expects, failed }: Scored): Promise<vo
   const path = join(scratch, `answer-${file}`);
   writeFileSync(`${path}.whole`, JSON.stringify(again, null, 1), { mode: 0o600 });
   // The run's name is made of the first one's, the version and the state of the scoring, so that sent twice it is stored once.
-  writeFileSync(path, JSON.stringify({ test: at, model: of, protocol, item: whole.id, run: `${whole.run}-again-${test.version}-scored-${scoringState().slice(0, 8)}`, failed: failed.map((one) => inWords([one])), cost: cost === null ? null : cost / 1e9, ms }), { mode: 0o600 });
+  writeFileSync(path, JSON.stringify({ test: at, model: of, protocol, item: whole.id, run: `${whole.run}-again-${test.version}-scored-${scoringState().slice(0, 8)}`, failed: short, cost: cost === null ? null : cost / 1e9, ms }), { mode: 0o600 });
   try {
     await ask("answer", path, `${path}.whole`);
     stands.add(own);

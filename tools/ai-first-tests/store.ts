@@ -200,6 +200,9 @@ export function storeAt({ canon, provider, model, protocol, run, isPractice, fol
   let isStopping = false;
   let counted: () => number = () => 0;
   const calls = new Set<Promise<unknown>>();
+  /** Who asks, as the command takes it from here: an answer that another session's run sends later stays this one's, who may
+   *  not clear it (`canon ai-tests read`). */
+  const asker = process.env.CANON_BY || process.env.CLAUDE_CODE_REMOTE_SESSION_ID || undefined;
   /** Stands with the hold and with each answer that is kept, so that no other program takes them while this one goes on. */
   const self: Program = { pid: process.pid, born: bornOf(process.pid) };
   const record = join(holds, `${run}.json`);
@@ -365,7 +368,7 @@ export function storeAt({ canon, provider, model, protocol, run, isPractice, fol
       return;
     }
     const name = `${run}-${item.replace(/[^\w.-]/g, "_")}`;
-    const about = { test: tests.get(form), model, protocol: way, item, run, failed, cost: cost === null ? null : cost / 1e9, ms, ...self };
+    const about = { test: tests.get(form), model, protocol: way, item, run, failed, cost: cost === null ? null : cost / 1e9, ms, ...self, by: asker };
     const written = { name, about: JSON.stringify(about), whole };
     const file = write(written);
     if (file === null) return void unwritten.push(written);
@@ -394,7 +397,7 @@ export function storeAt({ canon, provider, model, protocol, run, isPractice, fol
       }
       if (unsent.size === 0) return;
       process.exitCode = 1;
-      console.error(`!!! ${unsent.size} ANSWERS ARE NOT IN THE STORE. They are kept; send each with canon ai-tests answer <it>.json <it>.whole.json:`);
+      console.error(`!!! ${unsent.size} ANSWERS ARE NOT IN THE STORE. They are kept; send each with canon ai-tests answer <it>.json <it>.whole.json${asker === undefined ? "" : ` --by ${asker}`}:`);
       for (const [file, why] of unsent) console.error(`!!!   ${file}: ${why}`);
     })();
     return draining;

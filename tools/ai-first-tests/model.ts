@@ -537,6 +537,15 @@ function keeperOf(file: string): { readonly pid: number; readonly born: string |
     return null;
   }
 }
+/** The session that asked for a kept answer, which stays its own whoever sends it, or `null` where that isn't told. */
+function askerOf(file: string): string | null {
+  try {
+    const { by } = JSON.parse(readFileSync(`${file}.json`, "utf8"));
+    return typeof by === "string" ? by : null;
+  } catch {
+    return null;
+  }
+}
 /** Whether a kept answer is of a run that goes on, and sends it itself. */
 function isAnothers(file: string): boolean {
   const keeper = keeperOf(file);
@@ -567,7 +576,8 @@ async function sendKept(): Promise<void> {
       setAside(file, broken);
       continue;
     }
-    const { code, why } = await command("answer", `${file}.json`, `${file}.whole.json`);
+    const asker = askerOf(file);
+    const { code, why } = await command("answer", `${file}.json`, `${file}.whole.json`, ...(asker === null ? [] : ["--by", asker]));
     if (code === 0) {
       for (const end of [".json", ".whole.json"]) rmSync(file + end, { force: true });
       console.log(`  an answer of an earlier run is now in the store: ${file}`);

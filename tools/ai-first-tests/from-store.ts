@@ -186,11 +186,17 @@ export type Failed = Whole["failed"];
 export type Keyed = { readonly item: Item; readonly expects: readonly Expect[] };
 /** What an AI was shown of an item, and what bounded its asking. */
 const SHOWN = ["told", "asked", "given", "held", "tools", "page", "member", "answer", "times", "turns"] as const satisfies readonly (keyof Item)[];
+/** The checks that an answer fell short in, as the store has them. The gate counts all that an item over a long text shows as
+ *  `long_text`; the store has to know what it was, since a reader may not clear, for one, a quote that isn't word for word. */
+export const fellShort = (item: Item, expects: readonly Expect[], runs: readonly Run[]): readonly string[] =>
+  scoreItem({ ...item, long: false }, expects, runs).checks
+    .filter(({ met, of }) => met < of)
+    .map(({ ability, check, met, of }) => `${ability} (${check}) ${met}/${of}${item.long ? ", over a long text" : ""}`);
 /** So many sets are kept: enough for two runs of each of eight tests, which `model.ts` looks at at once. */
 const SETS_KEPT = 16;
 /** Scores a stored answer by the present key, or says why it can't be: only one that was asked the same to the letter is.
  *  `onPapers` gives the present items of a form on papers, or says why there are none. */
-export function scoringAgain(onPapers: (form: string) => Promise<readonly Keyed[] | string>): (whole: Whole) => Promise<{ readonly expects: readonly Expect[]; readonly failed: Failed } | string> {
+export function scoringAgain(onPapers: (form: string) => Promise<readonly Keyed[] | string>): (whole: Whole) => Promise<{ readonly expects: readonly Expect[]; readonly failed: Failed; readonly short: readonly string[] } | string> {
   /** A set is drawn again whole, every form of it, and takes some 10 MB: it is kept for the other answers to it, until so
    *  many others were wanted since. */
   const sets = new Map<string, { readonly set: ItemSet; readonly answers: SetAnswers }>();
@@ -229,6 +235,6 @@ export function scoringAgain(onPapers: (form: string) => Promise<readonly Keyed[
     const others = SHOWN.filter((part) => !isDeepStrictEqual(item[part], whole[part]));
     if (others.length > 0) return `it was asked otherwise than now, in ${others.join(", ")}`;
     if (!isDeepStrictEqual(whole.runs.map(({ replies }) => shownIn(item, replies)), whole.shown)) return "its page would be drawn otherwise now, or its tools answer otherwise";
-    return { expects: keyed.expects, failed: scoreItem(item, keyed.expects, whole.runs).checks.filter(({ met, of }) => met < of) };
+    return { expects: keyed.expects, failed: scoreItem(item, keyed.expects, whole.runs).checks.filter(({ met, of }) => met < of), short: fellShort(item, keyed.expects, whole.runs) };
   };
 }

@@ -1,6 +1,6 @@
 // `model.ts` and `rescore.ts` over a store on this machine, which is the real one's own code, with a stand-in for the model:
 // claiming, waiting, being broken off and going on, and scoring again. No model is asked, and nothing leaves this machine.
-//   node --no-warnings tools/ai-first-tests/model-checks.ts [--store=<path of canon.mjs>] [--part=<1-25>]
+//   node --no-warnings tools/ai-first-tests/model-checks.ts [--store=<path of canon.mjs>] [--part=<1-26>]
 // Without `--part` all of it is run, two parts at a time.
 import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
@@ -1239,7 +1239,40 @@ async function leavesOthersAnswers(): Promise<void> {
   console.log("an answer that a run still going on is about to send is left to it, and one that another program sent meanwhile stops nobody");
 }
 
-const PARTS = [asksAndGoesOn, isKilled, waitsForOthers, areTwo, meetsRefusals, passesOver, scoresAgain, keepsPapersOnce, keepsToProtocol, losesItsClaim, settlesWhatIsLeft, meetsProviders, goesOnWithoutThem, isRefused, agrees, tellsOfChange, stopsInTime, goesOnAfterThem, findsItsTask, triesAgain, stopsItOnce, countsItemsOnce, waitsApart, namesTheRefused, leavesOthersAnswers];
+/** What the store has to know of an answer for a reader to clear it or not, and what a cut one cost. */
+async function knowsWhatFellShort(): Promise<void> {
+  const db = storeWith(["ask_long", "page_clear"]);
+  // Over a long text each check is stored by what it shows, when it is asked and when it is scored again.
+  const poor = await trial(db, ["--forms=ask_long", "--each=1", "--poor"]).over;
+  assert.equal(poor.code, 0, poor.out);
+  register(db, "ask_long", { text: (text) => `${text}\nMore.` });
+  says(await begin("rescore.ts", db, ["--test=ask_long", "--keep"]).over, /1 answers are stored under their test's present version/);
+  const long = answersIn(db).map(({ failed }) => JSON.parse(failed) as readonly string[]);
+  assert.equal(long.length, 2);
+  for (const failed of long) assert.ok(failed.includes("grounding (standing) 0/1, over a long text") && !failed.some((said) => said.includes("long_text")), failed.join("; "));
+
+  // An answer left on the machine by another session's run stays that session's.
+  howIs(db, { answer: { nth: 1, fails: 9 } });
+  const left = await trial(db, ["--forms=page_clear", "--each=1"]).over;
+  assert.match(left.out, /1 ANSWERS ARE NOT IN THE STORE.*--by one/);
+  howIs(db, {});
+  const [name = assert.fail()] = keptIn(db).filter((one) => !one.endsWith(".whole.json"));
+  const folder = join(`${db}.tmp-one`, "ai-trial-to-store");
+  const about = JSON.parse(readFileSync(join(folder, name), "utf8"));
+  assert.equal(about.by, "one");
+  writeFileSync(join(folder, name), JSON.stringify({ ...about, by: "before" }));
+  const on = await model(db, ["--only=page_clear"]).over;
+  assert.equal(on.code, 0, on.out);
+  areWhole(db, ["page_clear"]);
+  assert.deepEqual(answersIn(db).filter(({ test }) => test === "page_clear").map(({ by, run }) => by === "before" && run === about.run).filter(Boolean).length, 1);
+
+  // One that was cut above the least bound is paid for, though the second asking failed by something else, whose own cost nobody knows.
+  const cut = await trial(null, ["--forms=check_tier", "--each=1"], "cut_then_form:.").over;
+  says(cut, /^why \(form_refused\): .*its calls may be charged all the same, and count for nothing; namely check_tier-0 \(cost not stated\)$/m);
+  console.log("what fell short over a long text is stored by its own name, a kept answer stays who asked it's, and a cut one's cost is told");
+}
+
+const PARTS = [asksAndGoesOn, isKilled, waitsForOthers, areTwo, meetsRefusals, passesOver, scoresAgain, keepsPapersOnce, keepsToProtocol, losesItsClaim, settlesWhatIsLeft, meetsProviders, goesOnWithoutThem, isRefused, agrees, tellsOfChange, stopsInTime, goesOnAfterThem, findsItsTask, triesAgain, stopsItOnce, countsItemsOnce, waitsApart, namesTheRefused, leavesOthersAnswers, knowsWhatFellShort];
 const part = option("part");
 try {
   if (part !== undefined) await (PARTS[Number(part) - 1] ?? assert.fail(`there is no part ${part}`))();

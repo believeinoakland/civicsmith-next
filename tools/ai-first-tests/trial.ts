@@ -12,6 +12,7 @@ import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
 import { errorIn, meaningOf } from "../../packages/fleet/ai-tester/container/refusal.ts";
 import { runTest } from "../../packages/fleet/ai-tester/container/run.ts";
 import { AI_PARTS, drawSet, type Expect, GATE_VERSION, type Item, nextTurn, READ_FORMS, type Reply, type Run, scoreItem } from "../../packages/found/ai-gate/contract.ts";
+import { fellShort } from "./from-store.ts";
 import { guard, newLedger, statedCost } from "./guard.ts";
 import { papersIn, pictureOf } from "./papers.ts";
 import { type Print, printed } from "./print.ts";
@@ -378,6 +379,8 @@ const coming = join(isReal ? join(here, "ledger") : scratch, `${run}.jsonl`);
 const through = new Map<string, Run[]>();
 /** Items larger than the account may send in a minute, those among them whose answer was cut by that. */
 const tooLarge = new Set<string>();
+/** Items of which an answer came after one of their calls was too large: it may have been cut by what was let be written. */
+const mayBeCut = new Set<string>();
 /** Items that another model answered than the one asked. They are in no store. */
 const foreign: string[] = [];
 /** How many answers could be read, of the model that was asked. Status 200 alone says nothing of that. */
@@ -403,7 +406,7 @@ function keep(ran: Run, why: string | null): void {
   }
   if (runs.some(({ replies }) => replies.some((reply) => reply.model !== null && !isAsked(reply.model)))) return void foreign.push(item.id);
   if (store === null) return;
-  const said = failed.map(({ ability, check, met, of }) => `${ability} (${check}) ${met}/${of}`);
+  const said = fellShort(item, expects(item), runs);
   store.answer({ form: item.form, item: item.id, failed: said, cost, ms, whole: JSON.stringify({ run, model, protocol, gate: GATE_VERSION, ms, cost, failed, ...whole }, null, 1) });
 }
 const began = Date.now();
@@ -476,7 +479,8 @@ const test = runTest(
       if (!isFree) costs.set(id, cost === null || before === null ? null : (before ?? 0) + cost);
       // The last of its calls tells: one that was turned away may come through as it is sent again. Where one was too large,
       // the tester lets less be written, and an answer that is cut by that is none.
-      if (isAnswer && turned.get(id) !== "account_limit") turned.delete(id);
+      if (isAnswer && turned.get(id) === "account_limit") mayBeCut.add(id);
+      else if (isAnswer) turned.delete(id);
       else if (answer instanceof Response && !isAnswer && inVain === null) turned.set(id, isTooLarge ? "account_limit" : answer.status === 429 ? "too_fast" : "form_refused");
       if (inVain !== null) {
         lost.set(inVain, (lost.get(inVain) ?? 0) + 1);
@@ -543,7 +547,7 @@ function sayWhy(ended: { readonly code: string; readonly why: string } | null, o
   const code = ended?.code ?? (givenUp.length > 0 ? "given_up" : other === "provider_unreachable" || other === "account_limit" ? (kind ?? other) : other) ?? kind ?? (lost.size > 0 ? "lost" : "unknown");
   const losses = lost.size === 0 ? "" : `calls that brought no answer, and may each have been charged: ${inWords(lost)}${givenUp.length > 0 ? `; given up after ${VAIN_OF_ITEM}: ${givenUp.join(", ")}` : ""}`;
   // Of one that is too large something may be charged all the same: an answer cut by what was let be written, or one before.
-  const isCharged = (id: string): boolean => tooLarge.has(id) && costs.has(id);
+  const isCharged = (id: string): boolean => (tooLarge.has(id) || mayBeCut.has(id)) && costs.has(id);
   const costOf = (id: string): string => {
     const cost = costs.get(id) ?? null;
     return !isCharged(id) ? "" : cost === null ? " (cost not stated)" : ` (${inDollars(cost)})`;
