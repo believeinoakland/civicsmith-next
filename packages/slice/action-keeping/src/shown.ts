@@ -111,16 +111,19 @@ function disclosed(
   ];
 }
 
-/** The norm of a later act by which a breach was cured, with the part of it that was followed; none where the call may not
- *  see that. */
-function followedLater(eyes: Eyes, { norm, portion, by }: CureShown): Thanked {
-  if (!("followed" in by) || norm === null) return [];
-  const later = eyes.curedBy(by.followed);
-  const one = later === null ? null : normStated(later, { norm, portion });
-  if (later === null || one?.reads !== "followed" || !eyes.isTold(one)) return [];
+type Thanked = Extract<C.ThanksFor, { readonly norms: unknown }>["norms"];
+/** Whether a determination shows that a norm wasn't followed: for such an act nobody is thanked as if all were well. */
+const breaks = ({ norms }: DeterminationHeld): boolean => norms.some(({ reads }) => reads === "not_followed");
+/** The norm of a later act by which a breach was cured, with the part of it that was followed; none where that act broke
+ *  another norm; `null` where the call isn't told all of how that act's norms read. */
+function followedLater(eyes: Eyes, { norm, portion, by }: CureShown): Thanked | null {
+  if (!("followed" in by)) return [];
+  const later = norm === null ? null : eyes.curedBy(by.followed);
+  if (norm === null || later === null || !eyes.isToldWhole(later)) return null;
+  const one = normStated(later, { norm, portion });
+  if (one?.reads !== "followed" || breaks(later)) return [];
   return [{ determination: later.determination, ...toldOf(one) }];
 }
-type Thanked = Extract<C.ThanksFor, { readonly norms: unknown }>["norms"];
 /** For a kind that thanks, what for (`ThanksFor`). `null` too where that turns on what is withheld from the call: a
  *  determination or a success that it may not see, or a norm whose answers it may not, since any of these may be what fits
  *  first, or what keeps an act from being thanked for. */
@@ -134,20 +137,23 @@ function thanksFor(
   const told = determinations.map((judged) => ({ ...judged, isTold: eyes.isToldWhole(judged) }));
   const cures = told.flatMap(({ curedBy }) => curedBy.filter(({ stands }) => stands));
   const complies = told.flatMap(
-    ({ determination, norms, standing, isTold }): Thanked =>
-      isTold && standing.is === "live" && !norms.some(({ reads }) => reads === "not_followed")
-        ? norms.filter(({ reads }) => reads === "followed").map((one) => ({ determination, ...toldOf(one) }))
+    ({ isTold, ...judged }): Thanked =>
+      isTold && judged.standing.is === "live" && !breaks(judged)
+        ? judged.norms
+            .filter(({ reads }) => reads === "followed")
+            .map((one) => ({ determination: judged.determination, ...toldOf(one) }))
         : [],
   );
-  const followed = [...complies, ...cures.flatMap((cure) => followedLater(eyes, cure))];
+  const later = cures.map((cure) => followedLater(eyes, cure));
+  const followed = [...complies, ...later.flatMap((each) => each ?? [])];
   // An action may rest on a breach and on the later act that cured it, which is one thing to thank for.
   const norms = [...new Map(followed.map((one) => [`${one.determination} ${one.norm} ${one.portion}`, one])).values()];
   if (norms.length > 0) return { is: "compliant", norms };
-  if (cures.some(({ by }) => "followed" in by)) return null;
+  if (later.includes(null)) return null;
   const shown = rests.filter(({ as }) => as === "rests_on").length;
   if (shown < restedOn(eyes.held).length || told.some(({ isTold, withheld }) => !isTold || withheld)) return null;
-  const undone = cures.flatMap(({ breach, norm, portion, part }) =>
-    norm === null ? [] : [{ determination: breach, norm, portion, part }],
+  const undone = cures.flatMap(({ breach, norm, portion, part, by }) =>
+    norm === null || !("undone" in by) ? [] : [{ determination: breach, norm, portion, part }],
   );
   if (undone.length > 0) return { is: "undone", norms: undone };
   return { is: rests.some(({ on, as }) => as === "rests_on" && "success" in on) ? "success" : "promise_only" };

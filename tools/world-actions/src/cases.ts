@@ -89,8 +89,13 @@ export async function undone(w: World, one: Pick<OneOfEach, "office" | "determin
   await w.done("ann", linkCure, { ...breach, cure: { undone: piece }, why: null });
 }
 
-/** Has a later act of the office follow the rule it had broken, and a member link the determination of that as the cure. */
-export async function followedLater(w: World, one: OneOfEach): Promise<DeterminationId> {
+/** Has a later act of the office follow the rule it had broken, and a member link the determination of that as the cure;
+ *  `beside`, what the same act shows of other rules. */
+export async function followedLater(
+  w: World,
+  one: OneOfEach,
+  beside: Parameters<typeof judged>[1]["beside"] = [],
+): Promise<DeterminationId> {
   const event = await w.done("ann", holdEvent, {
     ...{ kind: "discretion", status: "scheduled", where: null, concerns: [id(one.office)], within: null },
     attestation: {
@@ -101,7 +106,7 @@ export async function followedLater(w: World, one: OneOfEach): Promise<Determina
     },
   });
   const findings = [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: one.question }] as const;
-  const later = await judged(w, { event: event.id, office: one.office, rule: one.rule, findings }, "compliant");
+  const later = await judged(w, { event: event.id, office: one.office, rule: one.rule, findings, beside }, "compliant");
   const breach = { breach: one.determination, norm: one.norm, portion: null };
   await w.done("ann", linkCure, { ...breach, cure: { by: later }, why: null });
   return later;

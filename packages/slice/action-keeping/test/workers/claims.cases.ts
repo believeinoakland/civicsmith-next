@@ -320,5 +320,13 @@ export const Cases = casesObject({
         [await thanks(one.determination), await thanks(one.determination, later)],
         [asFollowed, asFollowed],
       );
+      // Not where the later act broke another rule.
+      const other = await oneOfEach(w);
+      const replies = await ruleOf(w, "replies", other.office);
+      const mixed = await followedLater(w, other, [{ rule: replies, outcome: "noncompliant" }]);
+      assert.deepEqual(
+        [await thanks(other.determination), await thanks(other.determination, mixed)],
+        [{ is: "promise_only" }, { is: "promise_only" }],
+      );
     },
 });

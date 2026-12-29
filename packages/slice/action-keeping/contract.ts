@@ -739,8 +739,8 @@ export type ActionBrief = {
 
 /** What a letter of thanks is for, the first that fits:
  *
- *  - `compliant`: a norm that was followed, by a live determination the action rests on of which none reads `not_followed`,
- *    or by that of a later act that cured the breach it rests on;
+ *  - `compliant`: a norm that was followed, by a live determination the action rests on, or by that of a later act that
+ *    cured the breach it rests on; never by one of which another norm reads `not_followed`;
  *  - `undone`: the office undid the act by which a norm was broken, never told as the norm followed;
  *  - `success`: a success record;
  *  - `promise_only`: only what was promised.

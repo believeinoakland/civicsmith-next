@@ -550,8 +550,8 @@ export const thanksTemplates = lettersOf({
       "{{team}} thanks {{addressee_body}} for this: {{act}}; {{act_day}}.",
       "What was done, and what it changed:",
       "{{account}}",
-      "{{statement}}",
       "Thank you to everyone whose work brought it about.",
+      "{{statement}}",
       SIGNED,
     ],
     notes: [

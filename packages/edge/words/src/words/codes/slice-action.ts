@@ -119,7 +119,7 @@ export const action = vocabulary<Met | Told>()({
   itself: "This is the office itself",
   // The rules it names follow, each with its part and what wasn't looked at: the word alone says no outcome.
   compliant: "It thanks for an act, by the rules and the parts of them that are named here",
-  undone: "It thanks for an act that the office itself undid",
+  undone: "It thanks the office for undoing an act of its own",
   success: "It thanks for a change for the better that is recorded",
   federal: "Federal",
   state: "State",
