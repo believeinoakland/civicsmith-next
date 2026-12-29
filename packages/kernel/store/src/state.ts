@@ -55,6 +55,8 @@ export class StoreState {
   restorer: PackageName | null = null;
   /** The transaction open on this object, or `null`. */
   open: RootTransaction | null = null;
+  /** What each statement's literal text was judged to be, by its use and the text (`write`). */
+  readonly judged = new Map<string, "table_unreachable" | "statement_refused" | null>();
 
   constructor(engine: CountedEngine, name: StoreName, clock: Clock, randomness: Randomness) {
     this.engine = engine;

@@ -5,6 +5,7 @@
 //                                    (in ci, a large run only shares them out over machines: shares.ts)
 //   cli.ts these <package#task ...>  those tasks and no other, on one of these machines
 //   cli.ts part <folder> <part>      test one part of a package (parts.ts)
+//   cli.ts once <file> [arguments]   one test file, or one check program, unless it passed on all it rests on (single.ts)
 //   cli.ts all                       typecheck and test every package, each on all the code beneath it as it stands
 //   cli.ts walk [--anyway]           walk the whole program, once that is due (walk.ts), or without waiting for it
 //   cli.ts carry [commit ...]        carry the passes of earlier commits over to today's hashes, and run nothing (carry.ts)
@@ -19,12 +20,14 @@ import { beneathOf, writeBeneath } from "./beneath.ts";
 import { carryOver, commitsBefore, inCommit, isOfOldForm } from "./carry.ts";
 import { watchOf } from "./changes.ts";
 import { environment, hostOf, settingsChanged, toolchainOf } from "./machine.ts";
-import { hashOf, runOnce } from "./once.ts";
+import { hashOf, isHeld, ownPasses, runOnce, storesOf } from "./once.ts";
+import { partsOf } from "./parts.ts";
 import { partTasks, pastTheCache, undeclaredReaches, withoutTests } from "./reaches.ts";
 import { startRelay } from "./relay.ts";
 import { codeOf, type Ending, endsOf, failuresOf, isWork, type Summary, totalsOf } from "./report.ts";
 import { sharesOf } from "./shares.ts";
-import { machineStore, storeOf } from "./stores.ts";
+import { runSingly } from "./single.ts";
+import { storeOf } from "./stores.ts";
 import { askCanon, notYet } from "./walk.ts";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
@@ -39,10 +42,6 @@ const NO_TASKS =
 /** What makes the walk without waiting until it is due. */
 const ANYWAY = "--anyway";
 const inCi = process.env.GITHUB_ACTIONS === "true";
-
-/** The passes this machine keeps, in the main worktree for all of them. */
-const ownPasses = () =>
-  machineStore(join(resolve(ROOT, git("rev-parse", "--git-common-dir").trim()), "../.turbo/passes"));
 
 const hasCommit = (commit: string): boolean =>
   spawnSync("git", ["cat-file", "-e", `${commit}^{commit}`], { cwd: ROOT, stdio: "ignore" }).status === 0;
@@ -91,17 +90,40 @@ function plannedOf(turbo: string, args: readonly string[], env: Record<string, s
   return tasks.filter(isWork);
 }
 
+const CANON = "tools/canon";
+/** The hash of the canon tool's tests, all together. */
+const canonHash = (): string =>
+  hashOf(ROOT, CANON, [toolchainOf(ROOT), hostOf(environment(ROOT, process.env).PATH ?? "")]);
+
+/** Whether the installed modules are the lockfile's. pnpm keeps a copy of the one it installed from; tests run on other
+ *  modules would pass for these. */
+function areInstalled(): boolean {
+  const installed = join(ROOT, "node_modules/.pnpm/lock.yaml");
+  if (existsSync(installed) && readFileSync(installed).equals(readFileSync(join(ROOT, "pnpm-lock.yaml")))) return true;
+  console.error("The installed modules are not the lockfile's: run `pnpm install` first.");
+  return false;
+}
+
+/** Whether the package's own run of its tests, or of the part that a test file is, has passed as the code stands. */
+async function passedWithAll(turbo: string, folder: string, file: string): Promise<boolean> {
+  if (folder === CANON) return isHeld(canonHash(), storesOf(ROOT));
+  const part = partsOf(join(ROOT, folder)).find((name) => file === `test/${name}.test.ts`);
+  const [name, task] = [nameIn(folder), part === undefined ? "test" : `test:${part}`];
+  writeBeneath(ROOT, beneathOf(ROOT, false, folder));
+  const planned = plannedOf(turbo, [task, `--filter=${name}`], environment(ROOT, process.env));
+  const its = planned.find((it) => it.package === name && it.task === task);
+  return its !== undefined && isHeld(its.hash, storesOf(ROOT));
+}
+
 /** Runs the canon tool's tests, which have their own lockfile and modules, unless they passed on the same code. */
 async function checkCanon(): Promise<number> {
-  const folder = "tools/canon";
   const changed = watchOf(ROOT);
-  const shared = storeOf(process.env);
   const env = environment(ROOT, process.env);
   const npm = (args: readonly string[], given: NodeJS.ProcessEnv): number =>
-    spawnSync("npm", args, { cwd: join(ROOT, folder), stdio: "inherit", env: given }).status ?? 1;
+    spawnSync("npm", args, { cwd: join(ROOT, CANON), stdio: "inherit", env: given }).status ?? 1;
   const code = await runOnce(
-    hashOf(ROOT, folder, [toolchainOf(ROOT), hostOf(env.PATH ?? "")]),
-    [ownPasses(), ...(shared === null ? [] : [shared])],
+    canonHash(),
+    storesOf(ROOT),
     changed,
     () => npm(["ci", "--no-audit", "--no-fund"], process.env) || npm(["test"], env),
   );
@@ -116,6 +138,12 @@ async function checkCanon(): Promise<number> {
 async function main([verb = "--help", ...rest]: readonly string[]): Promise<number> {
   if (verb === "canon") return checkCanon();
   const turbo = join(ROOT, "node_modules/.bin/turbo");
+  if (verb === "once") {
+    if (!areInstalled()) return 1;
+    // pnpm runs this from the root, and says where it was asked for.
+    const from = process.env.INIT_CWD ?? process.cwd();
+    return runSingly(ROOT, from, rest, storesOf(ROOT), (folder, file) => passedWithAll(turbo, folder, file));
+  }
   const bare = (args: readonly string[], env: NodeJS.ProcessEnv): number =>
     spawnSync(turbo, args, { cwd: ROOT, stdio: "inherit", env }).status ?? 1;
   if (NO_TASKS.test(verb)) return bare([verb, ...rest], process.env);
@@ -168,12 +196,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   const listed = writeBeneath(ROOT, beneath);
   if (args.some((arg) => /^(--dry|--graph|--help$|-h$)/.test(arg))) return bare(["run", ...args], own);
 
-  // pnpm keeps a copy of the lockfile it installed from. Tests run on other modules would pass for these.
-  const installed = join(ROOT, "node_modules/.pnpm/lock.yaml");
-  if (!existsSync(installed) || !readFileSync(installed).equals(readFileSync(join(ROOT, "pnpm-lock.yaml")))) {
-    console.error("The installed modules are not the lockfile's: run `pnpm install` first.");
-    return 1;
-  }
+  if (!areInstalled()) return 1;
 
   const start = Date.now();
   const changed = () => touched() || !listed();
@@ -194,7 +217,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
         : hasCommit(base)
           ? commitsBefore(ROOT, base)
           : [];
-  const stores = [ownPasses(), ...(store === null ? [] : [store])];
+  const stores = [ownPasses(ROOT), ...(store === null ? [] : [store])];
   const { carried, lacking } = await carryOver(ROOT, turbo, commits, relyingOnNone ? [] : tests, stores, changed);
   if (verb === "carry") {
     for (const { task, hash, commit } of carried.values())
@@ -205,7 +228,7 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
     );
     return 0;
   }
-  const relay = await startRelay(ownPasses(), store, { barred: (hash) => barred.has(hash), changed });
+  const relay = await startRelay(ownPasses(ROOT), store, { barred: (hash) => barred.has(hash), changed });
 
   if (verb === "since" && inCi && process.env.GITHUB_OUTPUT) {
     const lacking: typeof planned = [];

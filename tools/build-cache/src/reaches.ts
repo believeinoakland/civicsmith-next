@@ -17,7 +17,7 @@ import {
 } from "./packages.ts";
 
 const STARTS = /(?<![.\w])(?:spawn|spawnSync|execFile|execFileSync|exec|execSync)\(\s*([^,)\s]+)/g;
-const TESTS = /\.(test|cases)\.ts$/;
+export const TESTS = /\.(test|cases)\.ts$/;
 
 /** A text in quotes that ends as a code file's name does, with the sign before it that joins it to another. */
 const FILE_NAMES = /(\+\s*)?(?:"([^"\n]*\.ts)"|'([^'\n]*\.ts)'|`([^`]*\.ts)`)/g;
@@ -29,11 +29,9 @@ const makesNames = (written: string): boolean =>
     return joins !== undefined || text.includes("${") || /^\.(?:(?:test|cases)\.)?ts$/.test(posix.basename(text));
   });
 
-// What is wrong with what a package's parts count. A part may leave out the tests of the others and nothing else, so
-// that a mended test runs its own part alone. A test file is another's only if nothing this part runs could name it:
-// not its own test file nor the cases that names, and not what all of them share.
-function wrongParts(root: string, each: Package): string[] {
-  const { folder, tasks, files, parts } = each;
+/** The test files of a package that a run of `begun` could reach, by their paths in it: those begun, what they name, and
+ *  what the files that all of them share name. */
+export function testsRunBy(root: string, { folder, files }: Package, begun: readonly string[]): Set<string> {
   const own = files.map((file) => file.slice(folder.length + 1));
   const tests = own.filter((file) => TESTS.test(file));
   const text = (file: string): string => readFileSync(join(root, folder, file), "utf8").replace(/^\s*\/\/.*$/gm, "");
@@ -49,20 +47,32 @@ function wrongParts(root: string, each: Package): string[] {
     const made = tests.filter((file) => file !== from && words.has(nameOf(file)));
     return made.length === 0 ? tests : [...whole, ...made];
   };
+  const its = new Set(begun);
+  for (const file of shared) for (const other of namedIn(file)) its.add(other);
+  // What a case imports of another's file counts for it too.
+  for (const file of its) if (own.includes(file)) for (const other of namedIn(file)) its.add(other);
+  return its;
+}
+
+// What is wrong with what a package's parts count. A part may leave out the tests of the others and nothing else, so
+// that a mended test runs its own part alone. A test file is another's only if nothing this part runs could name it:
+// not its own test file nor the cases that names, and not what all of them share.
+function wrongParts(root: string, each: Package): string[] {
+  const { folder, tasks, files, parts } = each;
+  const own = files.map((file) => file.slice(folder.length + 1));
   return ["test", ...parts.map((part) => `test:${part}`)].flatMap((name) => {
     const { inputs = [], dependsOn = [] } = tasks[name] ?? {};
     const lines: string[] = [];
     if (name !== "test" && !(inputs.includes("$TURBO_DEFAULT$") && dependsOn.includes("beneath")))
       lines.push(`"${name}" counts too little: "beneath" in its dependsOn and "$TURBO_DEFAULT$" in its inputs`);
     const out = own.filter((file) => leavesOut(each, name, `${folder}/${file}`));
-    const its = new Set(
+    const its = testsRunBy(
+      root,
+      each,
       name === "test"
         ? own.filter((file) => /\.test\.ts$/.test(file) && !parts.some((part) => file === `test/${part}.test.ts`))
         : [`test/${name.slice("test:".length)}.test.ts`],
     );
-    for (const file of shared) for (const other of namedIn(file)) its.add(other);
-    // What a case imports of another's file counts for it too.
-    for (const file of its) if (own.includes(file)) for (const other of namedIn(file)) its.add(other);
     for (const file of out)
       if (its.has(file) || !(TESTS.test(file) || /^(CLAUDE\.md|README\.md|biome\.json)$/.test(file)))
         lines.push(`"${name}" leaves out ${file}, on which it rests`);
@@ -71,9 +81,9 @@ function wrongParts(root: string, each: Package): string[] {
 }
 
 /** The packages of the checkout at `root` that reach something undeclared, by name, each with one line for each reach,
- *  saying what to write where. */
+ *  saying what to write where; with `only`, of the package in that folder alone. */
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
-export function undeclaredReaches(root: string): Map<string, string[]> {
+export function undeclaredReaches(root: string, only?: string): Map<string, string[]> {
   const packages = packagesOf(root);
   const byName = new Map(packages.map((each) => [each.manifest.name, each]));
   const covering = (pattern: string, path: string): boolean => {
@@ -89,6 +99,7 @@ export function undeclaredReaches(root: string): Map<string, string[]> {
 
   const found = new Map<string, string[]>();
   for (const each of packages) {
+    if (only !== undefined && each.folder !== only) continue;
     const lines = wrongParts(root, each);
     const { folder, tasks } = each;
     // A part that leaves out the test file that reads something needn't declare it.
