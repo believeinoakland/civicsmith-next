@@ -1,9 +1,9 @@
 diff --git a/packages/substrate/like-cases/contract.ts b/packages/substrate/like-cases/contract.ts
 new file mode 100644
-index 0000000000..79b51d8320
+index 000000000..39cb8a892
 --- /dev/null
 +++ b/packages/substrate/like-cases/contract.ts
-@@ -0,0 +1,412 @@
+@@ -0,0 +1,429 @@
 +// The contract of `substrate/like-cases`: the measures over what offices did, as recipes. It holds nothing: no row, no
 +// number and no reading. From what a member asks of a frozen table of acts (`substrate/datasets`) it makes a recipe in
 +// the one closed grammar (`found/calc`); `createCalculation` of `substrate/analysis` runs it, stores what comes of it
@@ -44,16 +44,19 @@ index 0000000000..79b51d8320
 +// | the decision is `other`, which two acts may share and mean two things by | `ending_not_told` | consistency, over uses |
 +// | the occurrence is `pending`, `discharged` or `undetermined` | each by that word | the same, over a duty's acts |
 +// | nobody looked for the office's reason | `reason_not_looked_for` | both of reasons |
-+// | two offices whose powers it used said two things of it | `reason_not_told` | both of reasons |
++// | of two offices whose powers it used one stated a reason and the other none, or not in a paper of its own | `reason_not_told` | both of reasons |
 +// | only a document that isn't the office's own tells its reason (`reason_said` is `reported`) | `reason_reported` | both of reasons |
 +// | the document states none | `reason_none_stated` | reasons repeated |
++// | a reason is stated and can't be told, as where two offices stated two | `reason_not_told` | reasons repeated |
 +// | its day can't be told to be before the change or not | `day_not_told` | before and after |
 +// | a value by which cases are alike can't be told | `value_not_told` | consistency |
 +// | no other act is like it | `no_like` | consistency |
 +// | any other | counted | all |
 +//
-+// So `discharged` is of acts that an exception freed or whose event was canceled, never of one whose source ended; and
-+// what an office said in a paper of its own is never one number with what somebody else reports that it said.
++// A line that stands twice is one number, at its first place. So `discharged` is of acts that an exception freed, never of
++// one whose source ended, and a canceled event is no row; and what an office said in a paper of its own is never one number
++// with what somebody else reports that it said. An act that a later one took back still counts as it was decided, since
++// both are acts, and how many of those counted were taken back is told beside them (`ActsCounted.beside`).
 +// canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
 +// canon:8ghvb1 — Undetermined is a first-class answer
 +// canon:0qkhff — That an office stated no reason is a member's word on a document they read
@@ -72,11 +75,12 @@ index 0000000000..79b51d8320
 +// | `before_after` | E in K | `before`: select where `date` is before the day, `after`: where it isn't; of each a `part` where E in V, and its share: `before_share` and `share` | the share after; the share before stands in the trace, with its own total |
 +// | `consistency` | E in K | `endings`: group by A and E, count. `commonest`: group `endings` by A, highest `count`. `sizes`: group `endings` by A, sum of `count`. `alone`: select from `sizes` where `sum` = 1. `with_like`: where `sum` ≥ 2. `most_acts`: sum of `highest`. `alone_acts`: count of `alone`. `as_most`: `most_acts` less `alone_acts`. `like_acts`: sum of `sum` over `with_like` | ratio of `as_most` to `like_acts` |
 +// | `reasons_missing` | `reason_said` is `stated` or `none_stated` | `part`: select where it is `none_stated` | share of `part` in `counted` |
-+// | `reasons_repeated` | `reason_said` is `stated` | `wordings`: group by `reason`, count. `repeated`: select where `count` ≥ 2. `repeated_acts`: sum of its `count`. `stated_acts`: count of `counted` | ratio of `repeated_acts` to `stated_acts` |
++// | `reasons_repeated` | `reason_said` is `stated` | `wordings`: group by `reason`, count. `repeated`: select where `count` ≥ 2. `repeated_acts`: sum of its `count`. `stated_acts`: sum of `count` over `wordings` | ratio of `repeated_acts` to `stated_acts` |
 +// | `waiver_share` | nothing more | `part`: select where `act` is `waiver` | share of `part` in `counted` |
 +//
 +// `consistency` is in `bio-calc/2`, which alone takes a highest; the others in `bio-calc/1`. A group of one counts once
-+// in `most_acts` and once in `alone_acts`, so it leaves the ratio on both sides. Where no two acts are alike, or
++// in `most_acts` and once in `alone_acts`, so it leaves the ratio on both sides. `stated_acts` is no count of `counted`:
++// that has the acts too whose reason is stated and can't be told, which no wording has. Where no two acts are alike, or
 +// nothing is counted, the result is undetermined (`division_by_zero`), never 0 or 100%.
 +// canon:0fw818 — The grammar is closed, and any other step is refused by name
 +// canon:resv46 — A share and a ratio always carry their denominator, and a denominator of zero is undetermined
@@ -99,11 +103,13 @@ index 0000000000..79b51d8320
 +// own days, cited.
 +// canon:9pqt3j — What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repeated, waivers
 +//
-+// Rule: those that ended otherwise. Of one group of like cases at a time: `consistency` tells each group's endings, and
-+// an `outcome_share` `within` that group, over every ending but its commonest, tells those that ended otherwise, by any
-+// column, each beside all acts of the group that have the value. Where two endings are equally common no act ended
-+// otherwise than its like, and none is told so. Over all groups at once the grammar can't say it: no step sets beside
-+// an act what its group mostly came to. So nothing here adds such groups up.
++// Rule: those that ended otherwise. Of one group of like cases at a time: `consistency` tells each group's endings,
++// and an `outcome_share` `within` that group, over every ending but its commonest and `other`, tells those that ended
++// otherwise, by any column, each beside all acts of the group that have the value. Where two endings are equally
++// common no act ended otherwise than its like, and none is told so. An act decided `other` is in no group of like
++// cases, yet is counted in such a share, and isn't told there as ended otherwise: whoever shows both says why the
++// share is out of more acts. Over all groups at once the grammar can't say it: no step sets beside an act what its
++// group mostly came to. So nothing here adds such groups up.
 +//
 +// Rule: people by race, ethnicity, sex, age or the like. Every number here is whole, for the team; `ofPeople` marks a
 +// column that gives one of these, or whose words may, as a reason's do; and `whatItTells` names each that a calculation
@@ -113,9 +119,10 @@ index 0000000000..79b51d8320
 +//
 +// | A measure that goes by a column of people | Outside |
 +// |---|---|
-+// | a share told by that column, or `within` one value of it | as `slice/use-counts` has it: the one only where that value is told by itself |
-+// | `consistency` with that column among those that make cases alike | not at all, its share neither: the case names the acts and what came of each, so by the share alone somebody's value could be worked out |
-+// | `reasons_repeated` | its share, which tells nobody's value; each wording only as a value of that column |
++// | a share told by that column | as `slice/use-counts` has it |
++// | a share `within` one value of it | only where that value is told by itself; and what is counted apart (`ActsCounted`) only as of the same measure without that condition, and the calculation's own steps, which name rows, not at all, since those tell of that value what nobody judged |
++// | `consistency` with that column among those that make cases alike, or `within` a value of it | not at all, its share neither: the case names the acts and what came of each, so by the share alone somebody's value could be worked out |
++// | `reasons_repeated` | its share only where the acts it is out of (`actsBehind` by `reason`) are of ten different people or more, since of a few it tells whose reason is another's too; a wording only where `slice/use-counts` tells it by itself, and of those joined their numbers and never their words, which may say whose they are |
 +// | by two such columns, or `within` a value of the one and told by any other column | not at all: a group of the one within a group of the other could be worked out |
 +// | a member's own recipe | not at all, since its acts can't be told |
 +//
@@ -126,6 +133,7 @@ index 0000000000..79b51d8320
 +import type { Recipe } from "@civicsmith/found-calc";
 +import type { DateTime } from "@civicsmith/found-civil-time";
 +import type { NotASession } from "@civicsmith/kernel-authority";
++import type { DimensionsReader } from "@civicsmith/kernel-dimension";
 +import type { Branded, Outcome } from "@civicsmith/kernel-grammar";
 +import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 +import type { MeaningScope, PackageDeclaration } from "@civicsmith/kernel-store";
@@ -139,13 +147,15 @@ index 0000000000..79b51d8320
 +/** What like-cases declares to the store and to ops: its name, the meaning scope, no table and no id kind, and its
 + *  dependencies. */
 +export declare const LIKE_CASES_PACKAGE: PackageDeclaration<MeaningScope>;
-+/** What like-cases is given at startup: its hold on ops, and the handles of what it reads. */
++/** What like-cases is given at startup: its hold on ops, and the handles of what it reads; `dimensions` for which act took
++ *  another back, which `substrate/time` answers there (`eventKinds`). */
 +export type LikeCasesStart = {
 +  readonly ops: PackageOps;
 +  readonly datasets: Datasets;
 +  readonly analysis: Analysis;
 +  readonly entities: Entities;
 +  readonly time: Time;
++  readonly dimensions: DimensionsReader;
 +};
 +/** Like-cases' handle, for the slices that print a measure. */
 +export type LikeCases = Branded<object, "LikeCases">;
@@ -259,11 +269,13 @@ index 0000000000..79b51d8320
 + *  and each number apart but none, in the order of the rule's table. `counted` and these add up to `all`. Beside them,
 + *  what the table itself leaves out, as `FrozenOf` of `substrate/datasets` has it: how many have no known day, or were
 + *  canceled; and how many lie outside the duty's condition, `null` for uses, or were linked to no power, `null` for a
-+ *  duty. This is shown before any result.
++ *  duty; and, of the acts counted, how many a later act took back (`takenBack`: another event `reverses` them), as the call
++ *  sees it today, `null` for a duty. This is shown before any result.
 + *  The number that a calculation tells as undetermined is of its steps, and has an act twice whose day isn't told. */
 +// canon:s0qr67 — Values that could not be counted are counted apart and stated, never counted as zero
 +// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
 +// canon:5bxtm2 — How often like cases ended alike is counted among the acts that have a like
++// canon:s45pxs — Discretion is followed through the powers an office holds and the events that use them, and patterns across those events are calculations
 +export type ActsCounted = {
 +  readonly all: number;
 +  readonly counted: number;
@@ -273,6 +285,7 @@ index 0000000000..79b51d8320
 +    readonly canceled: number;
 +    readonly outside: number | null;
 +    readonly unlinked: number | null;
++    readonly takenBack: number | null;
 +  };
 +};
 +
@@ -295,9 +308,10 @@ index 0000000000..79b51d8320
 + *  - `like`: the groups of like cases, of `consistency`, and of them all, how many have no commonest ending, with how
 + *    many acts (`tied`);
 + *  - `wordings`: each reason that several acts state, with how many, of `reasons_repeated`;
-+ *  - `by`: each value of the column asked for, of any other; how many counted acts have no value there that can be told
++ *  - `by`: each value of the column asked for that a counted act has, `NOT_STATED` and `NONE_HELD` of
++ *    `substrate/datasets` among them, of any other; how many counted acts have no value there that can be told
 + *    (`untold`); and `ofPeople`, as `actsOfTable` has it. Of `before_after` it is of the acts since the day, and
-+ *    `before` has the same of those before it, `null` for the others;
++ *    `before` has the same values of those before it, `null` for the others; `untold` is of both together;
 + *  - `null` where no column was asked for.
 + *  Every list stands in the order of the values' text, so that no order says which matters, and has the first 500, with
 + *  how many `more`. */
@@ -323,7 +337,8 @@ index 0000000000..79b51d8320
 +
 +/** What is read: a measure asked for, before any calculation is made of it, or a calculation made of one. */
 +export type MeasureNamed = { readonly asked: unknown } | { readonly calculation: string };
-+/** The calculation isn't, to the letter, one of the recipes made here (`measureIn`). */
++/** The calculation isn't, to the letter, one of the recipes made here (`measureIn`), or not over a frozen table of acts of
++ *  which it can be asked. */
 +export type NotAMeasure = "not_a_measure";
 +/** Takes a measure and the column to tell it by (`null` for none, and for `consistency` and `reasons_repeated`, which
 + *  tell their own; a column given for these is `measure_refused`), and answers what is behind it. Everything is counted
@@ -368,8 +383,9 @@ index 0000000000..79b51d8320
 + *  counts, each once, and how many `numbers` each value has: two, the part measured and the rest; or, of `before_after`,
 + *  four, these of the acts before the day and then of those since. Where the measure is `within` a value of that very
 + *  column, the acts are those that it would count without that, by which it is judged whether that value may be told by
-+ *  itself. Refused as `measure_refused` where the rule on people has it that nothing of the measure leaves the team by a
-+ *  column, and for a column that is none of people. */
++ *  itself. Of `reasons_repeated` the column is `reason`, and the part is what several acts state. Refused as
++ *  `measure_refused` for every `consistency`, whose acts have no part of their own; for a second column of people, or a
++ *  value of one; and for a column that is none of people. */
 +// canon:8g2s0y — Other numbers by race, ethnicity, sex, age or the like over the same acts are published only where they differ by ten people or more
 +// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 +export declare const actsBehind: (
@@ -393,9 +409,10 @@ index 0000000000..79b51d8320
 +};
 +/** Takes the handle, the call's context and a calculation, and returns what it goes by: any of its steps, or of those
 + *  of a calculation it takes in, reads the column `state` of a frozen table of a duty's acts, or a column of one that
-+ *  is `ofPeople`, by a recipe made here or a member's own. It is the one test by which whoever puts a figure into a
-+ *  case, a letter, a filing or a review copy leaves out one of states, saying so to the member (rule: how an act
-+ *  ended), and gives one of people only as the rule on them has it. */
++ *  is `ofPeople`, by a recipe made here or a member's own, or a cell of a workbook is tied to such a column. Of a
++ *  declared table nothing marks a column of people, so one that a member's own recipe reads isn't told here. It is
++ *  the one test by which whoever puts a figure into a case, a letter, a filing or a review copy leaves out one of
++ *  states, saying so to the member (rule: how an act ended), and gives one of people only as the rule on them has it. */
 +// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 +// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 +// canon:75fk2q — A figure over how a duty's occurrences stand stays inside the team
@@ -418,10 +435,10 @@ index 0000000000..79b51d8320
 +>;
 diff --git a/packages/substrate/like-cases/package.json b/packages/substrate/like-cases/package.json
 new file mode 100644
-index 0000000000..7b6241a84d
+index 000000000..88451cd54
 --- /dev/null
 +++ b/packages/substrate/like-cases/package.json
-@@ -0,0 +1,27 @@
+@@ -0,0 +1,28 @@
 +{
 +  "name": "@civicsmith/substrate-like-cases",
 +  "private": true,
@@ -436,6 +453,7 @@ index 0000000000..7b6241a84d
 +    "@civicsmith/found-calc": "workspace:*",
 +    "@civicsmith/found-civil-time": "workspace:*",
 +    "@civicsmith/kernel-authority": "workspace:*",
++    "@civicsmith/kernel-dimension": "workspace:*",
 +    "@civicsmith/kernel-grammar": "workspace:*",
 +    "@civicsmith/kernel-ops": "workspace:*",
 +    "@civicsmith/kernel-store": "workspace:*",
@@ -451,10 +469,10 @@ index 0000000000..7b6241a84d
 +}
 diff --git a/packages/substrate/like-cases/tsconfig.json b/packages/substrate/like-cases/tsconfig.json
 new file mode 100644
-index 0000000000..980a0152be
+index 000000000..31fa7d62d
 --- /dev/null
 +++ b/packages/substrate/like-cases/tsconfig.json
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,46 @@
 +{
 +  "extends": "../../../tsconfig.base.json",
 +  "compilerOptions": {
@@ -471,6 +489,9 @@ index 0000000000..980a0152be
 +    },
 +    {
 +      "path": "../../kernel/authority"
++    },
++    {
++      "path": "../../kernel/dimension"
 +    },
 +    {
 +      "path": "../../kernel/grammar"

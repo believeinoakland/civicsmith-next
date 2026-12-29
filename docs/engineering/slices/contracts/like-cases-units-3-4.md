@@ -59,6 +59,8 @@ The new contract type-checks. So does the diff; of the code of `substrate/datase
 
 ## Unit 4: rulings
 
+Written anew in [`like-cases-unit-4.md`](like-cases-unit-4.md). Where this page says otherwise of unit 4, of its recipes or of what unit 6 does with a measure, that page and its contract govern.
+
 1. **It holds nothing.** `composeMeasure` makes the recipe, the member gives it to `createCalculation`, and `readMeasure` counts the groups again out of the same table, whose rows never change. *Why:* one engine, one holder of results (`fwyep3`). A calculation is known for one of these by its recipe, to the letter (`measureIn`); one of a member's own is a calculation like any other.
 2. **Every act stands in one line:** counted, or apart, with why, and the lines add up to all. Shown before any result. *Why:* "12 of 20" says little where of 300 nobody looked.
 3. **Consistency:** of the acts that have at least one like, how many ended in their group's commonest way. An act with no like is counted apart. The decision `other` is left out of it, since two such may mean different things. *Tradeoffs:* it says nothing of whether the common way was right. And two like cases that ended in two ways give one half, though neither was treated as the other: so how many groups have no commonest ending, with their acts, stands beside the share (`tied`), and it is never called how evenly an office acts. The grammar can't leave such groups out.
