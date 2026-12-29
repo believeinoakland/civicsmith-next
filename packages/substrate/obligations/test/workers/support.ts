@@ -282,7 +282,6 @@ export type Contexts = Readonly<
 
 const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {}): KindRegistration => ({
   kind: k,
-  unbound: "undetermined",
   imposes: false,
   restrictable: false,
   textKeptInTeam: null,
@@ -298,10 +297,7 @@ const LAW: LayerRegistration = {
 };
 const POLICIES: LayerRegistration = {
   layer: pkg("substrate-policies"),
-  kinds: [
-    kind("policy", { unbound: "benchmark", restrictable: true }),
-    kind("commitment", { unbound: "benchmark", restrictable: true }),
-  ],
+  kinds: [kind("policy", { restrictable: true }), kind("commitment", { restrictable: true })],
   roles: [],
   own: [],
   detail: {},

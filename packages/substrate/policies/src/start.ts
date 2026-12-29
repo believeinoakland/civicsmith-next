@@ -39,11 +39,9 @@ type Run<T extends JsonValue, Codes extends string> = (
 /** A policy and a commitment: each binds its issuer, never imposes, and may keep the sight
  *  of the confidential material its text was captured from. */
 // canon:nyrt0k — A policy binds the body that issued it
-// canon:jkdhqp — Otherwise whether a policy or a standard binds the body is undetermined, and it is a benchmark only where the record shows that or a member declared it one
 // canon:hkb7fs — The one exception to a norm's team-wide sight is a policy captured from confidential material
 const KINDS: readonly KindRegistration[] = (["policy", "commitment"] as const).map((kind) => ({
   kind,
-  unbound: "benchmark",
   imposes: false,
   restrictable: true,
   textKeptInTeam: null,

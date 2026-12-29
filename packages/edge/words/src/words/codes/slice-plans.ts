@@ -155,7 +155,7 @@ export const plans = vocabulary<Met | Told, Readonly<Record<never, never>>, type
     in_use: "In use",
     aside: "Set aside",
     undecided: "Undecided",
-    source_ended: "Nothing is owed any more: the law it rests on ended first",
+    source_ended: "Nothing is owed any more: the law it rests on, or that part of it, ended first",
     chosen: "Chosen",
     declined: "Declined",
     done: "Done",

@@ -22,6 +22,7 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
+import { lacksShown } from "./able.ts";
 import { accountList, inOrder, isWhole, nameIn, ownerGiven, type Removal } from "./accounts.ts";
 import { allowedPart, keepingAway, keptShown } from "./allowed.ts";
 import { askChanges, type Changes, changesPart, type Turned } from "./changes.ts";
@@ -134,6 +135,25 @@ function adding(view: ForProject, ai: ItsAi, project: string): View {
   );
 }
 
+/** The work that none of the AIs on the project's list can do, and which AIs can; nothing while its material, or the
+ *  team's, is kept from every AI. */
+// canon:bw5c8w — A team whose AI isn't capable of a job is told which job and which AIs are, and nothing pushes it off its provider
+function lacks(view: ForProject, ai: ItsAi, project: string): View | null {
+  const { catalog, team } = view.readings;
+  const accounts = inOrder(ai).filter(({ on }) => on);
+  if (accounts.length === 0 || ai.keptAway.on || (team.is === "read" && team.value.keptAway.on)) return null;
+  const told = (shown: View | null): View | null =>
+    shown === null
+      ? null
+      : section(
+          "screen.project-ai.lacks",
+          layout("stack", layout("note", said("screen.project-ai.lacks-says")), shown),
+        );
+  return catalog.is === "read"
+    ? told(lacksShown({ whose: decides(view, ai) ? project : null, accounts, checks: ai.checks }, knownOf(view)))
+    : told(state(catalog, () => null));
+}
+
 function sections(view: ForProject, ai: ItsAi, project: string): View {
   const { readings, memory, remember, now } = view;
   const known = knownOf(view);
@@ -202,6 +222,7 @@ function sections(view: ForProject, ai: ItsAi, project: string): View {
         adding(view, ai, project),
       ),
     ),
+    lacks(view, ai, project),
     section(
       "screen.project-ai.checks",
       layout(

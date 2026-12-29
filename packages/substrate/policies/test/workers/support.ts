@@ -205,14 +205,13 @@ export type Contexts = Readonly<
 
 const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {}): KindRegistration => ({
   kind: k,
-  unbound: "undetermined",
   imposes: false,
   restrictable: false,
   textKeptInTeam: null,
   ...over,
 });
 
-/** Laws: statutes, regulations, ordinances and court decisions, which impose and read undetermined unbound; the
+/** Laws: statutes, regulations, ordinances and court decisions, which impose; the
  *  temporal roles and refers to, defines, excepts. */
 export const LAW: LayerRegistration = {
   layer: pkg("substrate-law"),

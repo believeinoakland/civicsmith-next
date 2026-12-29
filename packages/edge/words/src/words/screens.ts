@@ -10618,6 +10618,7 @@ export const SCREEN_WORDS = {
   "screen.ai-providers.in-order-says": {
     en: "Work goes to the first account that is on, may be used for that work and is within its limits. When it would go on with a later account, the member is asked first. Work that an account is switched off for is refused, and never moves to another account.",
   },
+  "screen.ai-providers.lacks": { en: "What your team's AI can't be used for" },
   "screen.ai-providers.no-accounts": { en: "Your team has no AI account yet. An administrator can add one below." },
   "screen.ai-providers.none-on": {
     en: "None of your team's accounts is on. Until an administrator switches one on, the assistant works only for members and projects with an account of their own.",
@@ -10632,6 +10633,24 @@ export const SCREEN_WORDS = {
     en: "{name} is not working as it should right now. The reason stands with the account below.",
   },
   "screen.ai-providers.waits-elsewhere": { en: "Something waits for you about an account that isn't your team's" },
+  "screen.ai.able-account": { en: "{account} is on this plan. Whoever owns that account can let it use this AI too." },
+  "screen.ai.able-by-hand": { en: "Members can do it themselves." },
+  "screen.ai.able-by-name": { en: "They are listed by name. Civicsmith recommends none of them." },
+  "screen.ai.able-how": { en: "How to reach them" },
+  "screen.ai.able-kept": { en: "These pass the test and the checks, but can't be used here:" },
+  "screen.ai.able-leads": { en: "A plan's name leads to the steps for connecting it." },
+  "screen.ai.able-none": { en: "No AI in the list can be used for this here yet." },
+  "screen.ai.able-plans": {
+    en: "At least one of these plans meets every check required here. What each plan answers is shown with it in the list of AIs.",
+  },
+  "screen.ai.able-rest": {
+    en: "The AIs in use here can still do their other work, and nobody has to change provider.",
+  },
+  "screen.ai.able-these": { en: "Members can do it themselves, or one of these AIs can do it beside the ones in use:" },
+  "screen.ai.able-unsure": {
+    en: "These passed the test. A check of your own leaves them out for you, so this page can't say whether others here could use them:",
+  },
+  "screen.ai.able-which": { en: "Which other AIs can do this:" },
   "screen.ai.account": { en: "Account" },
   "screen.ai.agreed-by": { en: "Agreed to by" },
   "screen.ai.allowed-all": { en: "Every listed AI may be used, and so may any that is listed later." },
@@ -11163,6 +11182,10 @@ export const SCREEN_WORDS = {
   "screen.project-ai.connect": { en: "Connect an account of the project's own" },
   "screen.project-ai.decide": { en: "This is decided by:" },
   "screen.project-ai.keep": { en: "Keep this project's material away from AI" },
+  "screen.project-ai.lacks": { en: "What this project's AI can't be used for" },
+  "screen.project-ai.lacks-says": {
+    en: "This is about the accounts on this project's list. A member's own account, or your team's, may still do it for work here.",
+  },
   "screen.project-ai.lend": { en: "Lend an account of your own to this project" },
   "screen.project-ai.limits": { en: "This project's limits" },
   "screen.project-ai.limits-says": {

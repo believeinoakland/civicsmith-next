@@ -1,7 +1,7 @@
 // Where a plan stands: gathered from the record as one door sees it (`gathered`), and told to a call by what it may see
 // (`standsTold`). What is asked now goes through both at once; a plan that closes keeps what was gathered for whoever
 // closed it, and each reader of that copy is told it by the second alone, so that a word reads the same in both.
-import type { Instant } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type ClockHeld, courseOf } from "@civicsmith/slice-action-dates";
 import { holdsOver, litigationHoldOf } from "@civicsmith/slice-litigation-holds";
@@ -10,9 +10,9 @@ import type * as C from "../contract.ts";
 import type { DoneAbout, StandsBy } from "./answers.ts";
 import { doneFor, isUntold, standsOf } from "./done.ts";
 import { daysOfDue } from "./option-dates.ts";
-import { phasesOf } from "./phases.ts";
+import { isOver, phasesOf } from "./phases.ts";
 import type { MatterHeld, Named, ScenarioHeld } from "./rows.ts";
-import { type Door, type Eyes, Withheld, wholeEyes } from "./sight.ts";
+import { type Door, type Eyes, Withheld } from "./sight.ts";
 import type { State } from "./state.ts";
 import { everyItem, isObject, PLANS_PAGE_MAX } from "./values.ts";
 
@@ -40,9 +40,12 @@ export type StoodHeld = {
    *  whoever may not see that, and told to nobody else. */
   readonly waits: readonly (Pick<Shown["waits"][number], "clock" | "action" | "due"> & { readonly ended?: true })[];
   /** Every checkpoint of a scenario in use, those judged too, as it stood; and then as it stood without the cure its phase
-   *  started by, and so on without each next one, for whoever may not see those. The last turned on no cure. */
+   *  started by, and so on without each next one, for whoever may not see those. The last turned on no cure. One marked
+   *  `ended` waits for what is owed no more to who gathered it, itself or by a phase before it: whoever may not see that
+   *  end is told their own reading. */
   readonly checkpoints: readonly (Pick<Shown["checkpoints"][number], "scenario" | "phase"> & {
     readonly stood: readonly Checkpoint[];
+    readonly ended?: true;
   })[];
   readonly holds: Shown["holds"];
   readonly declined: Shown["declined"];
@@ -123,9 +126,12 @@ async function checkpointsOf(
     eyes = eyes.without([...cures]);
   }
   return {
-    checkpoints: all.flatMap(({ phase: { key, checkpoint } }) =>
-      checkpoint === null ? [] : [{ scenario: held.scenario, phase: key as C.PhaseKey, stood: stood.get(key) ?? [] }],
-    ),
+    checkpoints: all.flatMap((one) => {
+      const { key, checkpoint } = one.phase;
+      if (checkpoint === null) return [];
+      const ended = isOver(all, one) ? { ended: true as const } : {};
+      return [{ scenario: held.scenario, phase: key as C.PhaseKey, stood: stood.get(key) ?? [], ...ended }];
+    }),
     untold: all.some(({ untold }) => untold),
   };
 }
@@ -216,10 +222,28 @@ function standsFor(
   };
 }
 
+/** A checkpoint kept as `ended`, by the call's own reading as it was when that was gathered: `null` where the call too sees
+ *  that the source ended. A gap in the copy would hint at that end to who reads the phase as started. */
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+async function ownReading(
+  door: Door,
+  { scenario, phase }: StoodHeld["checkpoints"][number],
+  asOf: Instant,
+): Promise<(Checkpoint & { readonly untold: boolean }) | null> {
+  const held = door.rows.scenarios.find((one) => one.scenario === scenario);
+  const all = held === undefined ? [] : await phasesOf(door, held);
+  const own = all.find((one) => one.phase.key === phase);
+  if (own === undefined || isOver(all, own)) return null;
+  const { at, due, turnedOn, judged, untold } = own;
+  const had = at !== null && compareInstants(at, asOf) <= 0;
+  return { day: had ? due : null, turnedOn, judged: judged !== null, untold };
+}
+
 /** What was gathered, as a call may be told it. `plan` gathers what is kept from this call; that the copy lacks what its
  *  gatherer could not see is said with it. */
 // canon:m3nb22 — A count is a disclosure
-export function standsTold(door: Door, held: StoodHeld, plan: Withheld = new Withheld()): Shown {
+export async function standsTold(door: Door, held: StoodHeld, plan: Withheld = new Withheld()): Promise<Shown> {
   const { rows, eyes } = door;
   const { state, ctx } = eyes;
   const withheld = new Withheld(plan);
@@ -231,13 +255,12 @@ export function standsTold(door: Door, held: StoodHeld, plan: Withheld = new Wit
     return [{ matter: one.matter, by }];
   });
   const escalations = new Map(matters.flatMap(({ by: { escalation: its } }) => (its ? [[its.escalation, its]] : [])));
-  const clockIn = (by: Eyes, action: string, clock: string) => clockOf(by, action)?.find((one) => one.clock === clock);
   const waits = held.waits.flatMap(({ clock, action, due, ended }) => {
-    const entry = clockIn(eyes, action, clock);
-    // A date missing from the copy would hint at the end of its law to who still reads the date as due.
+    const entry = clockOf(eyes, action)?.find((one) => one.clock === clock);
+    // A date missing from the copy would hint at the end of its law to who still reads the date as due, and so would one
+    // that goes from it as that end is corrected.
     // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
-    if (ended && (entry?.ended !== null || (clockIn(wholeEyes(eyes), action, clock)?.ended ?? null) === null))
-      return [];
+    if (ended && entry?.ended !== null) return [];
     if (entry === undefined || eyes.tellsOfSource(clock)) return withheld.without();
     if (entry.withheld) withheld.note();
     // Its day is told where the call may see the event it goes by, which is asked of the entry as it stands; and how it
@@ -245,8 +268,11 @@ export function standsTold(door: Door, held: StoodHeld, plan: Withheld = new Wit
     const isSame = JSON.stringify(wordless(entry.due)) === JSON.stringify(due);
     return [{ clock, action, basis: entry.basis, due: entry.due === null || isSame ? entry.due : due }];
   });
-  const checkpoints = held.checkpoints.flatMap(({ scenario, phase, stood }) => {
-    const its = stood.find(({ turnedOn }) => !eyes.turnsOnHiddenCure(turnedOn));
+  const owns = await Promise.all(held.checkpoints.map((one) => (one.ended ? ownReading(door, one, held.asOf) : null)));
+  const checkpoints = held.checkpoints.flatMap(({ scenario, phase, stood }, n) => {
+    const own = owns[n] ?? null;
+    if (own?.untold) withheld.note();
+    const its = own ?? stood.find(({ turnedOn }) => !eyes.turnsOnHiddenCure(turnedOn));
     if (its === undefined) throw new TypeError("plans: a checkpoint is kept with no reading that turned on no cure");
     if (its.judged) return [];
     const isSeen = its.turnedOn.every((named) => eyes.sees(named, rows));
