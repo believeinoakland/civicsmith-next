@@ -6,7 +6,7 @@
 
 **Which papers may go is settled before the case is composed,** alike for every owner. An outcome is stated only where everything that it was worked out from is in the case and may be published. A paper that can't be published leaves no trace. One that only shows how a rule stood, or when the act was, is judged and not carried.
 
-**A rule without an outcome gives one of four reasons,** and nothing about the document: the rule's words couldn't be read; a document tied to the act hasn't been read yet; something was permanently removed; the team holds something it can't publish. Before signing, every owner is warned in the same words that the sentence could point to a source. What stands behind it is shown apart, and only to an owner who may see all of it.
+**A rule that has a list and no outcome gives one of four reasons,** or that another rule took its place, or that the list isn't known to be for that office, and nothing about the document. The four: the rule's words couldn't be read; a document tied to the act hasn't been read yet; something was permanently removed; the team holds something it can't publish. Before signing, every owner is warned in the same words that the sentence could point to a source. What stands behind it is shown apart, and only to an owner who may see all of it.
 
 **One left out that points the other way is named.** Where the case states that a rule was followed in an act, and leaves out one that wasn't, or the other way round, it says so, with the part. Where that can't be published it says only that something was left out.
 
@@ -16,11 +16,11 @@
 
 **A prepared case goes by the rules chosen when it was prepared.** It ends once something that an outcome rests on moves: a corrected list or calendar, a paper that only shows how the rule stood, or another determination of the same act. One made on another act ends nothing.
 
-**What is opened of a project's thinking** leaves out a reason or a claim that says whether a rule was followed, and says that it does.
+**What is opened of a project's thinking** leaves out a reason or a claim that says whether a rule was followed, and says that it does; in a claim's place stand the words of its question.
 
 **A review copy** goes by the same rules and the same papers, and shows no telephone number or address from a document that nobody looked through yet.
 
-**Choosing rules on a screen waits for unit 10d.** Until then a case made from the screens states no rule, which it may.
+**Choosing rules on a screen waits for unit 10d.** Until then a case made from the screens states no rule, which it may. Five of the notices to the owners show their sentence alone until then (`owed/br-6b2.md`).
 
 ## Decided here, for Bob to overturn
 
@@ -32,8 +32,8 @@
 6. *An outcome carried to a case brings no rule in.* *Tradeoff:* the owners choose the rule too, or the outcome stays out. A cure is carried only where the later act followed the rule on the part that was broken, or on all of it.
 7. *Nothing is stated by papers that a copy covers too far:* where a cover hides a day that the case would state, or changes the outcome or what is missing of it. *Tradeoff:* fewer outcomes beside covered copies.
 8. *An act is called by the days that its outcomes go by,* and no other day stands beside them. *Tradeoff:* a case can say "An act", with no day, though the team knows more.
-9. *An act that its papers date by a month or a year alone:* a case says "undetermined" of a rule that turns on the day, though the team's own page may say more, since no reader finds the day in those words. It had said that the team holds something it can't publish, which was untrue. *Tradeoff:* the case says less than the team knows until a paper gives the day.
-10. *A list, or a member's word on a text that is sold, that moves* has the case judged again. *Tradeoff:* more prepared cases have to be prepared again.
+9. *An act that its papers date by a month or a year alone:* a case says "undetermined" of a rule that turns on the day, though the team's own page may say more, since no reader finds the day in those words. It had said that the team holds something it can't publish, which was untrue. *Tradeoff:* the case says less than the team knows until a paper gives the day. Where a paper gives it that can't be published, the case says that the team holds something it can't publish.
+10. *A list, or a member's word on a text that is sold, that moves* ends a prepared case, or has it judged again. *Tradeoff:* more prepared cases have to be prepared again.
 11. *Whether a member may see a prepared case* is asked by what the case says, and never by what an outcome was worked out from. Else one who may not see a paper would learn that a reason stands on it.
 12. *A paper laid for a rule on what an earlier edition found* belongs to the finding by which this edition answers the same question, though its words changed. *Tradeoff:* none seen. Without it no such edition could be signed.
 13. *A reason or a claim that says whether a rule was followed is left out of what is opened,* and the case says so. *Tradeoff:* a reader learns that something was said there of a rule.
