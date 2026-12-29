@@ -7,7 +7,7 @@ Port B #8, 27 December 2026, for [`like-cases.md`](../port/owed/like-cases.md), 
 | `substrate/datasets`, by [`like-cases-unit-3.diff`](like-cases-unit-3.diff) | 77,528, then 82,979 |
 | `substrate/dataset-forms`, beneath it, by the same | 13,657, then 21,811 |
 | `substrate/people`, by the same (one read, `localitiesFor`) | 38,942, then 39,585 |
-| `substrate/like-cases`, new: [`contract.ts`](../../../../packages/substrate/like-cases/contract.ts) | 24,372 |
+| `substrate/like-cases`, new: `contract.ts` (on branch claude/sm-b13-like until its unit is built) | 24,372 |
 
 The new contract type-checks. So does the diff; of the code of `substrate/datasets`, only the making of a `Table` (`src/datasets.ts`) then lacks `frozen`.
 

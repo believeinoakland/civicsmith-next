@@ -1,5 +1,5 @@
 // What this package does once a document is expunged, or stays while its file gives way, by the consumer that
-// `kernel/passages` makes (`whenExpunged`). An adoption or an imposition that cites it stays for what names it by its id,
+// `kernel/passages` makes (`whenExpunged`). A fact that cites it stays for what names it by its id,
 // with the document's id where its passage stood, by which nobody sees it: whether the norm binds is answered as if it
 // weren't held, as since the document was deleted or the file gave way (`stands` in `src/state.ts`), and the feed tells
 // it once as withdrawn. What was read in the copy that took a file's place stays.
@@ -27,7 +27,7 @@ import { CHANGE, EXPUNGED, PLACE_UNDETERMINED, PROPOSAL, TABLE_OF } from "./tabl
 const PHASE = 31;
 
 /** The kinds of fact that cite a passage. */
-const CITING = ["adoption", "imposition"] as const satisfies readonly FactKind[];
+const CITING = ["adoption", "imposition", "reliance", "outside"] as const satisfies readonly FactKind[];
 
 type Went = DocumentWent | FileWent;
 
@@ -40,13 +40,19 @@ const goesWith = (went: Went, at: unknown): boolean =>
 /** Of what went, what this package holds anything read from. */
 function heldOf(tx: Transaction, asked: readonly Went[]): readonly Went[] {
   const documents = canonicalJson(asked.map(({ document }) => document));
-  const held = runIn(
+  const cited = CITING.flatMap((kind) =>
+    runIn(
+      tx,
+      sql`SELECT json_extract(cites, '$.document') AS document, at FROM ${TABLE_OF[kind]} WHERE json_type(cites, '$.extent') IS NOT NULL AND json_extract(cites, '$.document') IN (SELECT value FROM json_each(${documents}))`,
+    ),
+  );
+  const proposed = runIn(
     tx,
-    sql`SELECT document, at FROM (SELECT json_extract(cites, '$.document') AS document, at FROM ${TABLE_OF.adoption} WHERE json_type(cites, '$.extent') IS NOT NULL UNION SELECT json_extract(cites, '$.document'), at FROM ${TABLE_OF.imposition} WHERE json_type(cites, '$.extent') IS NOT NULL UNION SELECT t.atom, p.made_at FROM ${PROPOSAL} p JOIN json_tree(json_array(json(p.proposal), json(p.names))) t WHERE t.key = 'document' UNION SELECT t.atom, p.taken_at FROM ${PROPOSAL} p JOIN json_tree(p.uptake) t WHERE t.key = 'document') WHERE document IN (SELECT value FROM json_each(${documents}))`,
+    sql`SELECT document, at FROM (SELECT t.atom AS document, p.made_at AS at FROM ${PROPOSAL} p JOIN json_tree(json_array(json(p.proposal), json(p.names))) t WHERE t.key = 'document' UNION SELECT t.atom, p.taken_at FROM ${PROPOSAL} p JOIN json_tree(p.uptake) t WHERE t.key = 'document') WHERE document IN (SELECT value FROM json_each(${documents}))`,
   );
   return asked.filter(
     (went) =>
-      held.some((row) => row.document === went.document && goesWith(went, row.at)) ||
+      [...cited, ...proposed].some((row) => row.document === went.document && goesWith(went, row.at)) ||
       untoldIn((statement) => runIn(tx, statement), went).length > 0,
   );
 }
@@ -63,7 +69,7 @@ const readFrom = (rows: Rows, kind: (typeof CITING)[number], went: Went): readon
  *  is held beside was made, and one of a proposal that is gone goes whenever that was. */
 const untoldIn = (rows: Rows, went: Went): readonly Row[] =>
   rows(
-    sql`SELECT u.subject, u.passages, coalesce((SELECT at FROM ${TABLE_OF.adoption} WHERE id = u.subject), (SELECT at FROM ${TABLE_OF.imposition} WHERE id = u.subject), (SELECT made_at FROM ${PROPOSAL} WHERE id = u.subject)) AS at FROM ${PLACE_UNDETERMINED} u WHERE EXISTS (SELECT 1 FROM json_each(u.passages) p WHERE json_extract(p.value, '$.document') = ${went.document})`,
+    sql`SELECT u.subject, u.passages, coalesce((SELECT at FROM ${TABLE_OF.adoption} WHERE id = u.subject), (SELECT at FROM ${TABLE_OF.imposition} WHERE id = u.subject), (SELECT at FROM ${TABLE_OF.reliance} WHERE id = u.subject), (SELECT at FROM ${TABLE_OF.outside} WHERE id = u.subject), (SELECT made_at FROM ${PROPOSAL} WHERE id = u.subject)) AS at FROM ${PLACE_UNDETERMINED} u WHERE EXISTS (SELECT 1 FROM json_each(u.passages) p WHERE json_extract(p.value, '$.document') = ${went.document})`,
   ).filter(({ at }) => at === null || goesWith(went, at));
 
 /** Tells the feed, once, that each standing fact read from what went is one no more. One that a hold kept is told of
@@ -80,7 +86,7 @@ function tellGone(state: BindingState, tx: Transaction, went: Went): void {
 }
 
 /** Writes each fact read from what went anew under its own id without its passage and, of an adoption, the day and
- *  the detail stated there; and the passages whose place was untold, without the document's. The norms, the body and an
+ *  the detail stated there, or of an office outside, the days; and the passages whose place was untold, without the document's. The norms, the body and an
  *  event it names, who recorded it, when and the member's own reason stand. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
@@ -98,6 +104,7 @@ function takeFacts(tx: Transaction, went: ExpungedDocument): void {
         cites,
         ...(start && { start: "{}" }),
         ...(kind === "adoption" && { detail: "null" }),
+        ...(kind === "outside" && { first_day: "{}", last_day: "{}" }),
       } as Row);
     }
   for (const { subject, passages } of untold) {
@@ -188,7 +195,7 @@ export const bindingsExpungedUnderHold = (
   despiteHold(
     BindingState.of(bindings).serve().given.store,
     PACKAGE_NAME,
-    [TABLE_OF.adoption, TABLE_OF.imposition, PLACE_UNDETERMINED, EXPUNGED.gaveWay],
+    [...CITING.map((kind) => TABLE_OF[kind]), PLACE_UNDETERMINED, EXPUNGED.gaveWay],
     after,
     limit,
   );
