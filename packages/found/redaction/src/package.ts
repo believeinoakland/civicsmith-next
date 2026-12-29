@@ -61,8 +61,8 @@ function isWide(bytes: Uint8Array): boolean {
 export class Parts {
   /** What all that is held of the file is taken from. */
   readonly room: Room;
-  /** Told of a part's name and markup before the part is first changed. */
-  onChange: ((name: string, m: Markup) => void) | null = null;
+  /** Told of a part's name and markup before the part is first changed, with which of its elements go whole. */
+  onChange: ((name: string, m: Markup, lost: ReadonlySet<number>) => void) | null = null;
   private readonly bytes: Uint8Array;
   private readonly container: Container;
   private parts = new Map<string, Part>();
@@ -179,10 +179,11 @@ export class Parts {
     return new Edits(this.room);
   }
 
-  /** Writes a part anew in UTF-8, from its markup `m` with the replacements made or as the text given. */
-  async write(name: string, m: Markup, change: Edits | string): Promise<void> {
+  /** Writes a part anew in UTF-8, from its markup `m` with the replacements made or as the text given; `lost` are the
+   *  elements that these take out whole with words that a reader was told of. */
+  async write(name: string, m: Markup, change: Edits | string, lost: ReadonlySet<number> = new Set()): Promise<void> {
     const part = this.parts.get(name)!;
-    if (!part.made) this.onChange?.(name, m);
+    if (!part.made) this.onChange?.(name, m, lost);
     await this.set(name, await this.madeOf(part.stored, m, change));
     if (change instanceof Edits) change.done();
     this.drop(name);

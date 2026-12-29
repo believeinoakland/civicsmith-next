@@ -18,6 +18,8 @@ type Kept = {
   readonly exportClass?: ExportClass;
   /** Of no document, and not cleared by a purge. */
   readonly ofNone?: true;
+  /** What changed it since it was first made. */
+  readonly then?: readonly Migration["statements"][];
 };
 
 // canon:h6t7f0 — Every change to a package's tables ships with its migration
@@ -32,7 +34,7 @@ const table = (name: string, kept: Kept, statements: Migration["statements"]): T
       exportClass: kept.exportClass ?? "exported",
       derivedFrom: [],
       bundleColumn: kept.ofNone === true ? null : "document",
-      migrations: [{ step: 1, statements }],
+      migrations: [statements, ...(kept.then ?? [])].map((one, n) => ({ step: n + 1, statements: one })),
     }),
     `the table ${name}`,
   );
@@ -84,16 +86,31 @@ export const COPY_FILE = table("copy_file", { key: ["digest"], ofNone: true, ...
 export const ARCHIVE = table("archive", { key: ["document"], ...working }, (t) => [
   sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, files TEXT NOT NULL)`,
 ]);
-/** Each copy of a document in which something is covered: the places it was made of, by their digest (`of`, by which it
- *  is found again); its file; whether it was made for a member's document (`cleaned`), and it stands only while the
- *  document is one still, the other of the same places being kept beside it, since a case may state it; what is covered
- *  and what it leaves out besides; and, for its text and for whoever asks whether another text tells the same, the
- *  letters and digits of what is covered, each with the places it stands at (`letters`), and the places covered whose
- *  words are not known (`by_hand`). */
+/** Each copy of a document in which something is covered: the places it was made of, and the reading they were places
+ *  in, by their digest (`of`, by which it is found again); its file; whether it was made for a member's document
+ *  (`cleaned`), and it stands only while the document is one still, the other of the same places being kept beside it,
+ *  since a case may state it; what is covered and what it leaves out besides; and, for whoever asks whether another text
+ *  tells the same, the letters and digits of what is covered (`letters`). */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-export const COVERED = table("covered", { key: ["document", "of", "cleaned"], ...working }, (t) => [
-  sql`CREATE TABLE ${t} (document TEXT NOT NULL, of TEXT NOT NULL, digest TEXT NOT NULL, bytes INTEGER NOT NULL, format TEXT NOT NULL, cleaned INTEGER NOT NULL, covered TEXT NOT NULL, left_out TEXT NOT NULL, unsought TEXT NOT NULL, unread TEXT NOT NULL, letters TEXT NOT NULL, by_hand TEXT NOT NULL, PRIMARY KEY (document, of, cleaned))`,
-  sql`CREATE INDEX ${t}_by_digest ON ${t} (digest)`,
+export const COVERED = table(
+  "covered",
+  {
+    key: ["document", "of", "cleaned"],
+    ...working,
+    // The places whose words weren't known, by which a copy's text was once told apart from its file.
+    then: [(t) => [sql`ALTER TABLE ${t} DROP COLUMN by_hand`]],
+  },
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, of TEXT NOT NULL, digest TEXT NOT NULL, bytes INTEGER NOT NULL, format TEXT NOT NULL, cleaned INTEGER NOT NULL, covered TEXT NOT NULL, left_out TEXT NOT NULL, unsought TEXT NOT NULL, unread TEXT NOT NULL, letters TEXT NOT NULL, by_hand TEXT NOT NULL, PRIMARY KEY (document, of, cleaned))`,
+    sql`CREATE INDEX ${t}_by_digest ON ${t} (digest)`,
+  ],
+);
+/** The text of each covered copy, as it was read from the copy's file when that was made (`CopyText`), by the file's
+ *  digest: one file has one text for good, whatever it was made by, and whatever reads files later. Kept in parts, since
+ *  a row holds no more than 2 MB. */
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+export const COVERED_TEXT = table("covered_text", { key: ["document", "digest", "part"], ...working }, (t) => [
+  sql`CREATE TABLE ${t} (document TEXT NOT NULL, digest TEXT NOT NULL, part INTEGER NOT NULL, says TEXT NOT NULL, PRIMARY KEY (document, digest, part))`,
 ]);
 /** The secret that seals the fingerprint of each original a copy was ever stated of. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
@@ -113,6 +130,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   COPY_FILE,
   ARCHIVE,
   COVERED,
+  COVERED_TEXT,
   SEAL,
   REACHED,
 ]);

@@ -1443,7 +1443,7 @@ export const REFUSALS = {
   ],
   detail_unplaced: [
     "Something found here can't be covered by itself, because a machine read it in a picture or it stands in a menu of the page.",
-    "Mark the area where it stands, say that it is no person's, or let the finding do without this document.",
+    "Mark the whole page, or each address and each number by an area of its own, as what it is; say that it is no person's, or let the finding do without this document.",
   ],
   cover_refused: [
     "No copy of this document can be made in which these places are covered.",

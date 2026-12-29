@@ -51,6 +51,8 @@ export const redaction = vocabulary<Met>()({
   still_hidden: "Words that were to be covered are still in the file, out of sight.",
   letters_unknown: "It can't be told which letters stand at the place.",
   letters_unplaced: "It can't be told where the letters stand.",
+  letters_unseen:
+    "It can't be told whether some words on the page show, or lie hidden in it. The whole page can be covered.",
   font_tells: "The letters the file brings along would tell what was covered.",
   page_unread: "A page could not be read, so it can't be shown that the words are gone.",
   picture_unread: "A picture could not be read, so it can't be shown that the words are gone.",

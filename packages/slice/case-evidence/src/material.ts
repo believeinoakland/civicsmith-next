@@ -154,7 +154,11 @@ export async function materialIn(
   // What the copies are made by, as it stood before anything waited: a decision made meanwhile is waited out below, and
   // a mark made on a photo meanwhile is found by the instant the pins are made with.
   const began = state.given.clock.now();
-  const lookedAt = () => seen.map((id) => `${id} ${lookActOf(state, draft, id)}`).join("\n");
+  const lookedAt = () =>
+    seen
+      .filter((id) => !isObservation(id))
+      .map((id) => `${id} ${lookActOf(state, draft, id)} ${lookOf(state, draft, id)?.act ?? null}`)
+      .join("\n");
   const looks = lookedAt();
   const travels = new Map<string, Carried | null>();
   // Each document asked of a member's look: beside those of the case, every file of an archive that one was cut from.
@@ -187,7 +191,8 @@ export async function materialIn(
     });
   }
 
-  // Somebody decided anew what is covered in one of these while a copy was made: the copy is of no use now.
+  // Somebody decided anew what is covered in one of these while a copy was made, or it was read otherwise, so that the
+  // look counts no more: the copy is of no use now.
   if (lookedAt() !== looks) return materialIn(state, ctx, reach, of);
 
   // From here nothing waits.
