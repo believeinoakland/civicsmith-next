@@ -18401,6 +18401,9 @@ importers:
       '@civicsmith/slice-norm-answers':
         specifier: workspace:*
         version: link:../../slice/norm-answers
+      '@civicsmith/slice-project-stances':
+        specifier: workspace:*
+        version: link:../../slice/project-stances
       '@civicsmith/slice-public-read':
         specifier: workspace:*
         version: link:../../slice/public-read
