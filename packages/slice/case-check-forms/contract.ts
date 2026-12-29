@@ -170,7 +170,7 @@ export type Wanted =
   // canon:9xr2xx — Choose how I am named for my observation in a case
   | { readonly want: "credit_asked"; readonly for: Exclude<CreditedFor, "everything_else" | "publishing"> }
   /** A photo, one that only supports a finding included, that no member has checked. */
-  // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+  // canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
   | { readonly want: "photo_check"; readonly document: Id<string> }
   /** No member looked through the document for a person's home address or telephone number, as it stands, for this case
    *  (`checkHomeDetails` of `slice/case-evidence`). */
@@ -194,7 +194,7 @@ export type Wanted =
   | { readonly want: "copy"; readonly document: Id<string> }
   /** No copy can be made of a photo, whatever finding rests on it, or of a document a member supplied that a relied-on
    *  finding rests on, and why. A photo never travels as its fingerprint for want of a copy. */
-  // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+  // canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
   // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
   | { readonly want: "other_material"; readonly document: Id<string>; readonly why: CopyUnmade }
   /** A conflict in the record bears on a finding and no owner has acknowledged it; and what the case would say of it. Of

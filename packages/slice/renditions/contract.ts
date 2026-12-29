@@ -110,7 +110,8 @@ import {
   withdrawMark as withdrawMarkImpl,
 } from "./src/declare.ts";
 import { forgetRenditions as forgetRenditionsImpl } from "./src/forget.ts";
-import { privateSite as privateSiteImpl } from "./src/kinds.ts";
+import { isWebAddress as isWebAddressImpl, privateSite as privateSiteImpl } from "./src/kinds.ts";
+import { photoSaid as photoSaidImpl } from "./src/marks.ts";
 import { pictureOf as pictureOfImpl } from "./src/pictures.ts";
 import { RENDITIONS_READINGS as RENDITIONS_READINGSImpl } from "./src/readings.ts";
 import { originalSeal as originalSealImpl } from "./src/sealing.ts";
@@ -374,8 +375,19 @@ export type MarkedArea = {
 /** A mark's id, opaque. */
 export type MarkId = Branded<string, "MarkId">;
 
+/** Where anybody can get a document or a photo, as a member says it: at a web address without signing in, or from an
+ *  office that gives it to anybody who asks. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+export type WhereToGet = { readonly address: string } | { readonly office: string };
+
+/** By what a photo counts as public: the record (`wasPublic`); or a member, with where they say anybody can get it. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+export type PhotoPublic = { readonly by: "record" } | { readonly by: "member"; readonly where: WhereToGet };
+
 /** One member's mark on a photo: its id; whether it is the caller's own; the areas, none meaning that they looked and
- *  there is nothing to obscure; and, once withdrawn, by whom, when and why. Whose mark it is, and when it was made, is
+ *  there is nothing to obscure; whether they said that it shows a list of private persons with their race, ethnicity,
+ *  sex, age or the like, `null` where they weren't asked, as in every mark from before that was asked, or said instead
+ *  where anybody can get it, which is `publicAt`; and, once withdrawn, by whom, when and why. Whose mark it is, and when it was made, is
  *  told to nobody else, since photos are marked as a case is prepared, and the case may be a hidden project's. */
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
@@ -383,33 +395,41 @@ export type PhotoMark = {
   readonly mark: MarkId;
   readonly mine: boolean;
   readonly areas: readonly MarkedArea[];
+  readonly lists: boolean | null;
+  readonly publicAt: WhereToGet | null;
   readonly withdrawn: { readonly by: Actor; readonly at: Instant; readonly reason: string } | null;
 };
 
 /** The most areas one mark holds. */
 export const MARK_AREAS_MAX: 100 = MARK_AREAS_MAXImpl;
 
-/** A photo as it would be published: whether anybody has checked it, `unchecked` where no mark stands, `marked` where
- *  one that stands has an area, else `nothing_to_obscure`; every mark, the withdrawn ones too, oldest first; and where
- *  its copy stands. What was marked, and why, stays inside the team. */
+/** A photo as it would be published: what holds of it, `public` where the record or a mark that stands says that anybody
+ *  could get it, whatever was marked; else `private_list` where one that stands says that it shows a list of private
+ *  persons; else `unchecked` where none that stands says whether it does, though areas may be marked by one from before
+ *  that was asked; else `marked` where one has an area, or `nothing_to_obscure`; by what it counts as public; every
+ *  mark, the withdrawn ones too, oldest first; and where its copy stands. What was marked, and why, stays inside the
+ *  team. */
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export type PhotoShown = {
   readonly document: InformationId;
-  readonly checked: "unchecked" | "marked" | "nothing_to_obscure";
+  readonly checked: "public" | "private_list" | "unchecked" | "marked" | "nothing_to_obscure";
+  readonly publicBy: PhotoPublic | null;
   readonly marks: readonly PhotoMark[];
   readonly copy: PhotoCopyStands;
 };
 
-/** Where a photo's copy stands: it is out of use, whatever its marks; no mark stands, so there is none; it is made,
- *  from all the marks that stand; it is still to be made from them, which the consumer does if the act was stopped or
- *  the files could not be reached; or none can be made, and why. */
+/** Where a photo's copy stands: it is out of use, whatever its marks; nobody checked it (`unmarked`), or it shows a list
+ *  of private persons that wasn't public, so there is none; it is made, from all the marks that stand, or with nothing
+ *  covered where it was public; it is still to be made, which the consumer does if the act was stopped, the files could
+ *  not be reached or the photo came to be public since; or none can be made, and why. */
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export type PhotoCopyStands =
   | { readonly is: "held"; readonly heldFrom: HeldFrom }
   | { readonly is: "unmarked" }
+  | { readonly is: "private_list" }
   | { readonly is: "made"; readonly copy: PhotoCopy }
   | { readonly is: "waiting" }
   | { readonly is: "cannot"; readonly why: CopyUnmade };
@@ -433,7 +453,7 @@ export type PhotoCopy = {
 
 /** Why no copy can be made, and signing must wait: `found/images`' code. Of a photo whose format cannot be covered, the
  *  way on is another file of the same photo, or not to rely on it. */
-// canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+// canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
 export type CopyUnmade = CoverCode | CleanCode | StripCode | PixelsRefusal["code"];
 
 /** The document is not a photo: no picture file. */
@@ -444,7 +464,7 @@ export type NotAPhoto = "not_a_photo";
 export type AreaMalformed = "area_malformed";
 
 /** Staff at work are to be covered, and no reason is given. */
-// canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+// canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
 export type StaffReasonMissing = "staff_reason_missing";
 
 /** Takes a photo, and answers its marks and its copy as they stand. The photo itself is shown as it was taken, to
@@ -457,8 +477,22 @@ export const photoMarks: Op<
   "look"
 > = photoMarksImpl;
 
-/** Takes a photo and the areas to cover, none meaning that the member looked and there is nothing to obscure, records
- *  the mark, and makes the copy anew from every mark that stands before it answers. A mark adds to those before it and
+/** The photo was public by the record, so it is shown as it is and nothing in it is to be marked. */
+// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+export type PhotoWasPublic = "photo_was_public";
+
+/** It was said neither whether the photo shows a list of private persons by race or the like, nor where anybody can get
+ *  it. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+export type ListsUnsaid = "lists_unsaid";
+
+/** The address given as where anybody can get the photo is no web address, or tells a name or a password. */
+export type AddressMalformed = "address_malformed";
+
+/** Takes a photo that wasn't public by the record, the areas to cover, none meaning that the member looked and there is
+ *  nothing to obscure, and one thing more, which no program judges and nothing presumes: `lists`, whether it shows a
+ *  list of private persons with their race, ethnicity, sex, age or the like, or, in its place, `publicAt`, where anybody
+ *  can get it, beside which `lists` is passed over and no area is covered. It records the mark, and makes the copy anew from every mark that stands before it answers. A mark adds to those before it and
  *  changes none. It is recorded, and answered, as **After waiting** at the head has it. Refused, it has recorded
  *  nothing, unless the call lost sight of the photo while the copy was made, which reads `document_unknown`;
  *  `files_unavailable` is that the photo could not be read to place the areas. Once recorded the mark stands, whatever
@@ -469,19 +503,37 @@ export const photoMarks: Op<
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export const markPhoto: Op<
-  { readonly document: string; readonly areas: readonly MarkedArea[] },
+  {
+    readonly document: string;
+    readonly areas: readonly MarkedArea[];
+    readonly lists: boolean | null;
+    readonly publicAt: WhereToGet | null;
+  },
   PhotoShown,
   | ArgumentsMalformed
   | NotASession
   | DocumentUnknown
   | DocumentNotInUse
   | NotAPhoto
+  | PhotoWasPublic
+  | ListsUnsaid
+  | AddressMalformed
   | AreaMalformed
   | StaffReasonMissing
   | WordsMalformed
   | FilesUnavailable,
   "authored"
 > = markPhotoImpl;
+
+/** What is said of a photo, as far as it holds now: by what it counts as public, `null` for not; and whether it shows a
+ *  list of private persons, `null` where it was public or nobody said. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+export type PhotoSaid = { readonly publicBy: PhotoPublic | null; readonly lists: boolean | null };
+
+/** Takes the handle and a document, and returns what is said of it as a photo; of one that is no photo only whether it
+ *  was public by the record. Internal: it applies no sight, and says of nobody that they said it. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+export const photoSaid: (renditions: Renditions, document: Id<string>) => PhotoSaid = photoSaidImpl;
 
 /** The photo has no mark of that id, or the call may not see the photo. */
 export type MarkUnknown = "mark_unknown";
@@ -607,7 +659,7 @@ export const soldTextAskable: (renditions: Renditions, ctx: CallContext, documen
 // ---- how a document travels in a published case ----
 
 // What a copy goes through, and one test walks it. One function answers which copy of a document stands, from what it is
-// to be made of now: a photo of the marks that stand on it, a member's document of its file, a covered copy of its file,
+// to be made of now: a photo of the marks that stand on it, or of none where it was public, a member's document of its file, a covered copy of its file,
 // the places a case covers, and whether the document is a member's, since the copy is then cleaned too. `photoMarks`,
 // `howItTravels`, `carry`, `carriageLapsed`, `coverDocument`, `coveredText` and `readCopy` all ask it.
 //
@@ -615,6 +667,9 @@ export const soldTextAskable: (renditions: Renditions, ctx: CallContext, documen
 //   none              a member's document comes into use, or a photo  asked for
 //                       has its first mark
 //   none              a document that this copy fetched comes to use  none, and none is needed
+//   none              a photo that was public comes into use          asked for, with nothing covered
+//   any, of a photo   it comes to be public, by a fetch or by a       lapsed: asked for, with nothing covered; so is one
+//                       member's word, or by neither any more           of the marks that stand once it isn't
 //   none, not needed  what it counted as fetched by is expunged       asked for
 //   any, but a        a member's document is fetched from its public  none, and none is needed: what a case stated of
 //     photo's           source, or what it was cut or made from is      the copy lapses, and the document travels whole
@@ -624,7 +679,8 @@ export const soldTextAskable: (renditions: Renditions, ctx: CallContext, documen
 //   being made        it is stopped, its file can't be had, or a      asked for; the consumer tries again
 //                       mark was made or withdrawn meanwhile
 //   standing, unmade  a mark is made or withdrawn, one still stands   lapsed: asked for, of the marks that stand
-//   any, of a photo   the last mark that stands is withdrawn          none: the photo is unchecked
+//   any, of a photo   no mark that stands says whether it lists       none: the photo is unchecked, or it shows such a
+//                       private persons, or one says that it does       list
 //   any               its document goes out of use, or comes back     as it was, and given to nobody meanwhile
 //   any               its document is expunged                        gone; its file at the consumer's next run
 //   any               a team's copy is put back                       none, as at first
@@ -687,14 +743,15 @@ export type ContainerCarried =
  *  register's kept file, which never travels; each row a case cites travels as an extract of it (`slice/registers`'
  *  `extractOf`). A document that rows were taken from travels as any other. `private_list`: whoever asks says that it
  *  lists private persons by race, sex, age or the like and wasn't public, so nothing of it leaves the team; or it is the
- *  kept file of a register that somebody gave and that nobody says was published anywhere. `held`: it is out of use, and whether that
+ *  kept file of a register that somebody gave and that nobody says was published anywhere; or a mark says so of a photo. `held`: it is out of use, and whether that
  *  `passes` by itself, as there. None of it says whether a case asked: a cleaned copy is made of every document that
  *  needs one once it is in use, which is when its `waiting` counts from.
  *
  *  What a member supplied is whatever no fetch of this copy's ever brought: given, taken in person, saved from their
  *  own browser, pulled from the inbox, or come in an imported case, though that case was published; a file cut from an
  *  archive, a part of a page and a redacted copy are as what they came from. A file so supplied and later fetched from
- *  its public source travels whole. Every picture file is a photo, however it came. */
+ *  its public source travels whole. Every picture file is a photo, however it came:
+ *  one that was public goes as a copy too, in which nothing is covered, since its camera details stay behind. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
@@ -723,7 +780,7 @@ export type Carried =
       readonly passes: boolean;
     }
   | { readonly as: "register_extract"; readonly useLimit: UseLimit | null }
-  | { readonly as: "private_list" }
+  | { readonly as: "private_list"; readonly is: "photo" | "document" }
   | { readonly as: "held"; readonly heldFrom: HeldFrom; readonly passes: boolean };
 
 /** Takes a document or an observation, and answers how it would travel in a case, for a member preparing one or
@@ -768,6 +825,10 @@ export const carry: (
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 export const wasPublic: (renditions: Renditions, document: Id<string>) => boolean = wasPublicImpl;
+
+/** Whether words are the address of a page of the web, as a member gives it (`WhereToGet`), and tell no name or password
+ *  by which it opens. */
+export const isWebAddress: (words: string) => boolean = isWebAddressImpl;
 
 /** Takes a web address, and returns the site it stands on where it is a private link: one that holds a key or a
  *  signature, or by which somebody shares a file of theirs (`wasPublic`); `null` for any other. Whoever is given such a

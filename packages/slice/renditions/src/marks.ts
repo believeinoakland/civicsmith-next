@@ -7,8 +7,10 @@ import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type {
+  AddressMalformed,
   AreaMalformed,
   AreaShows,
+  ListsUnsaid,
   MarkedArea,
   MarkId,
   MarkUnknown,
@@ -16,16 +18,21 @@ import type {
   NotAPhoto,
   PhotoCopyStands,
   PhotoMark,
+  PhotoPublic,
+  PhotoSaid,
   PhotoShown,
+  PhotoWasPublic,
+  Renditions,
   StaffReasonMissing,
+  WhereToGet,
 } from "../contract.ts";
 import { wholeFile } from "./bytes.ts";
-import { copyOf, makeCopy } from "./copies.ts";
-import { lookAt } from "./kinds.ts";
+import { askForCopy, copyOf, makeCopy } from "./copies.ts";
+import { isPublic, isWebAddress, lookAt } from "./kinds.ts";
 import { accept, refuse } from "./outcome.ts";
-import { add, type RenditionsState } from "./state.ts";
+import { add, RenditionsState } from "./state.ts";
 import { MARK, MARK_WITHDRAWN } from "./tables.ts";
-import { json, MARK_AREAS_MAX, said, written } from "./values.ts";
+import { bit, isSet, json, MARK_AREAS_MAX, said, written, writtenOrNull } from "./values.ts";
 import { inUse, type Seen, seenNow } from "./viewer.ts";
 
 // ---- marks as they are held ----
@@ -35,6 +42,8 @@ interface Marked {
   readonly document: Id<string>;
   readonly by: Actor;
   readonly areas: readonly MarkedArea[];
+  readonly lists: boolean | null;
+  readonly publicAt: WhereToGet | null;
   readonly withdrawn: PhotoMark["withdrawn"];
 }
 
@@ -43,6 +52,8 @@ const markedOf = (row: Row): Marked => ({
   document: String(row.document) as Id<string>,
   by: String(row.by_member) as Actor,
   areas: json<readonly MarkedArea[]>(row.areas),
+  lists: row.lists === null ? null : isSet(row.lists),
+  publicAt: row.public_at === null ? null : json<WhereToGet>(row.public_at),
   withdrawn:
     row.withdrawn_at === null
       ? null
@@ -72,8 +83,30 @@ const markNamed = (state: RenditionsState, mark: string): Marked | null => {
 export const photoOf = (state: RenditionsState, mark: string): Id<string> | null =>
   markNamed(state, mark)?.document ?? null;
 
-export const marksStanding = (state: RenditionsState, document: string): readonly Marked[] =>
+const marksStanding = (state: RenditionsState, document: string): readonly Marked[] =>
   marksOn(state, document).filter(({ withdrawn }) => withdrawn === null);
+
+/** What holds of a photo now, by the record and by the marks that stand: by what it counts as public; else whether it
+ *  shows a list of private persons, as soon as one of them says so, and `null` where none says either way; and the marks
+ *  that its copy is made by, `null` where none is to be made: of a photo that was public, none. */
+// canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+export function photoNow(
+  state: RenditionsState,
+  document: Id<string>,
+): PhotoSaid & { readonly by: readonly Marked[] | null } {
+  if (isPublic(state, document)) return { publicBy: { by: "record" }, lists: null, by: [] };
+  const standing = marksStanding(state, document);
+  const where = standing.findLast(({ publicAt }) => publicAt !== null)?.publicAt ?? null;
+  if (where !== null) return { publicBy: { by: "member", where }, lists: null, by: [] };
+  const says = standing.map(({ lists }) => lists);
+  const lists = says.includes(true) ? true : says.includes(false) ? false : null;
+  return { publicBy: null, lists, by: lists === false ? standing : null };
+}
+export function photoSaid(renditions: Renditions, document: Id<string>): PhotoSaid {
+  const { publicBy, lists } = photoNow(RenditionsState.of(renditions), document);
+  return { publicBy, lists };
+}
 
 /** Whether a mark on a photo was made or withdrawn at an instant or since. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
@@ -98,7 +131,8 @@ async function isNoPhoto(state: RenditionsState, ctx: CallContext, { document, h
 // canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
 export function standsAt(state: RenditionsState, { document, heldFrom }: Seen): PhotoCopyStands {
   if (heldFrom !== null) return { is: "held", heldFrom };
-  if (marksStanding(state, document).length === 0) return { is: "unmarked" };
+  const { by, lists } = photoNow(state, document);
+  if (by === null) return { is: lists === true ? "private_list" : "unmarked" };
   const copy = copyOf(state, document, "own");
   if (copy === null) return { is: "waiting" };
   if (copy.is === "cannot") return copy;
@@ -108,15 +142,26 @@ export function standsAt(state: RenditionsState, { document, heldFrom }: Seen): 
 
 function shownPhoto(state: RenditionsState, ctx: CallContext, seen: Seen): PhotoShown {
   const marks = marksOn(state, seen.document);
-  const standing = marks.filter(({ withdrawn }) => withdrawn === null);
-  const isCovered = standing.some(({ areas }) => areas.length > 0);
+  const { publicBy, lists, by: covering } = photoNow(state, seen.document);
   return {
     document: seen.held.document,
-    checked: standing.length === 0 ? "unchecked" : isCovered ? "marked" : "nothing_to_obscure",
+    checked: checkedAs(publicBy, lists, covering ?? []),
+    publicBy,
     // canon:2x4bv8 — Why the evidence is shared and the thinking is not
-    marks: marks.map(({ mark, by, areas, withdrawn }) => ({ mark, mine: by === ctx.caller, areas, withdrawn })),
+    marks: marks.map(({ by, document: _, ...mark }) => ({ ...mark, mine: by === ctx.caller })),
     copy: standsAt(state, seen),
   };
+}
+
+function checkedAs(
+  publicBy: PhotoPublic | null,
+  lists: boolean | null,
+  covering: readonly Marked[],
+): PhotoShown["checked"] {
+  if (publicBy !== null) return "public";
+  if (lists === null) return "unchecked";
+  if (lists) return "private_list";
+  return covering.some(({ areas }) => areas.length > 0) ? "marked" : "nothing_to_obscure";
 }
 
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
@@ -129,7 +174,10 @@ export async function photoMarks(
   const isNone = seen !== null && (await isNoPhoto(state, ctx, seen));
   const still = seenNow(state, ctx, document);
   if (still === null) return refuse("document_unknown");
-  return isNone ? refuse("not_a_photo") : accept(shownPhoto(state, ctx, still));
+  if (isNone) return refuse("not_a_photo");
+  const shown = shownPhoto(state, ctx, still);
+  if (shown.copy.is === "waiting") await askForCopy(state, still.document);
+  return accept(shown);
 }
 
 // ---- marking ----
@@ -160,17 +208,26 @@ async function sizeOf(
   return accept(read.orientation >= 5 ? { width: height, height: width } : { width, height });
 }
 
+type MarkGiven = {
+  readonly document: string;
+  readonly areas: readonly MarkedArea[];
+  readonly lists: boolean | null;
+  readonly publicAt: WhereToGet | null;
+};
 type MarkingRefused =
   | DocumentUnknown
   | DocumentNotInUse
   | NotAPhoto
+  | PhotoWasPublic
+  | ListsUnsaid
+  | AddressMalformed
   | AreaMalformed
   | StaffReasonMissing
   | WordsMalformed
   | FilesUnavailable;
 
 /** What is wrong with the areas of a mark by themselves, or `null`. */
-// canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+// canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
 function areasRefused(areas: readonly MarkedArea[]): AreaMalformed | StaffReasonMissing | WordsMalformed | null {
   if (!areas.every(({ box, shows }) => isBox(box) && SHOWS.includes(shows))) return "area_malformed";
   if (areas.some(({ shows, reason }) => shows === "staff" && (reason ?? "").trim() === ""))
@@ -182,8 +239,9 @@ function areasRefused(areas: readonly MarkedArea[]): AreaMalformed | StaffReason
 export async function markPhoto(
   state: RenditionsState,
   ctx: CallContext,
-  { document, areas }: { readonly document: string; readonly areas: readonly MarkedArea[] },
+  given: MarkGiven,
 ): Promise<Outcome<PhotoShown, MarkingRefused, { readonly facts?: readonly RefusalFact[] }>> {
+  const { document, areas, publicAt } = given;
   const seen = seenNow(state, ctx, document);
   if (seen === null) return refuse("document_unknown");
   const isNone = await isNoPhoto(state, ctx, seen);
@@ -192,6 +250,7 @@ export async function markPhoto(
     const usable = inUse(state, ctx, document);
     if (!usable.ok && usable.code === "document_unknown") return usable.code;
     if (isNone) return "not_a_photo";
+    if (seen !== null && isPublic(state, seen.document)) return "photo_was_public";
     // A source never captured is no picture file.
     return usable.ok || usable.code === "nothing_captured" ? null : usable.code;
   };
@@ -204,6 +263,8 @@ export async function markPhoto(
         { name: "bound", value: MARK_AREAS_MAX },
       ],
     });
+  if (publicAt !== null && "address" in publicAt && !isWebAddress(publicAt.address)) return refuse("address_malformed");
+  if (publicAt === null && given.lists === null) return refuse("lists_unsaid");
   const refused = areasRefused(areas);
   if (refused !== null) return refuse(refused);
   const size = await sizeOf(state, ctx, seen);
@@ -221,6 +282,9 @@ export async function markPhoto(
       at: state.instant(),
       ms: state.now(),
       areas: written(areas.map(({ box, shows, reason }) => ({ box, shows, reason }))),
+      // Of a photo that anybody can get it isn't asked.
+      lists: publicAt !== null || given.lists === null ? null : bit(given.lists),
+      public_at: writtenOrNull(publicAt),
     }),
   );
   const marked = await afterMarks(state, ctx, seen.document);

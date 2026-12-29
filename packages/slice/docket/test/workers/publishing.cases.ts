@@ -249,7 +249,7 @@ export const Cases = casesObject({
       const photo = await w.fetchedAt("https://city.example.org/sign.png");
       const owners = { document: photo, case: w.edition.case, origin: null, printed: none };
       assert.deepEqual(whyNot(await judge(w, owners)), ["photo_unchecked"]);
-      await w.done("ann", markPhoto, { document: photo, areas: [] });
+      await w.done("ann", markPhoto, { document: photo, areas: [], lists: false, publicAt: null });
       await w.pass(1000);
       const pictured = goes(await judge(w, owners));
       const shows = await w.done("ann", originalShown, { document: photo });
@@ -456,13 +456,13 @@ export const Cases = casesObject({
     );
     w.pages.set(PHOTO, { type: "image/png", body: Uint8Array.from(png, (one) => one.charCodeAt(0)) });
     const photo = await w.fetchedAt(PHOTO);
-    await w.done("ann", markPhoto, { document: photo, areas: [] });
+    await w.done("ann", markPhoto, { document: photo, areas: [], lists: false, publicAt: null });
     await w.pass(1000);
     const pictured = await weighing(w, { document: photo, case: w.edition.case, origin: null, printed: none });
     assert.deepEqual(whyNot(await judging(w, pictured)), []);
     await w.pass(1000);
     const area = { box: [0, 0, 1, 1], shows: "person", reason: null } as const;
-    await w.done("ann", markPhoto, { document: photo, areas: [area] });
+    await w.done("ann", markPhoto, { document: photo, areas: [area], lists: false, publicAt: null });
     assert.deepEqual(whyNot(await judging(w, pictured)), ["weigh_again"]);
 
     // Published under an entry and deleted there as unlawful to hold, it is refused until an owner lets it in again.

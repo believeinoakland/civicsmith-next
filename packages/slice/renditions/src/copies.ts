@@ -19,7 +19,7 @@ import type {
 } from "../contract.ts";
 import { readBytes, wholeFile } from "./bytes.ts";
 import { type FileIs, isSupplied, isUsed, lookAt, originsOf } from "./kinds.ts";
-import { marksStanding } from "./marks.ts";
+import { photoNow } from "./marks.ts";
 import { accept, refuse } from "./outcome.ts";
 import { RenditionsState, runIn } from "./state.ts";
 import { COPY, COPY_FILE, COVERED } from "./tables.ts";
@@ -43,15 +43,18 @@ const CLEAN_BYTES = boundOf("document", "clean_bytes");
 
 /** What a member's document is cleaned from: its file alone, which never changes. */
 const CLEAN = "clean";
+/** What the copy of a photo that was public is made from: its file alone, whatever was marked on it. */
+const PUBLIC = "public";
 
-/** What a document's copy is to be made from now: of a photo, the marks that stand; of a document a member supplied,
- *  its file; `null` where it has none, as a register's kept file, of which rows alone travel. */
+/** What a document's copy is to be made from now: of a photo, the marks that stand, or none where it was public; of a document a member supplied,
+ *  its file; `null` where it has none, as a photo that nobody checked or that shows a list of private persons, or a register's kept file, of which rows alone travel. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 function madeOf(state: RenditionsState, document: Id<string>, is: FileIs): string | null {
   if (isRegisterFile(state, document)) return null;
   if (is !== "photo") return isSupplied(state, document) ? CLEAN : null;
-  const marks = marksStanding(state, document);
-  return marks.length === 0 ? null : written(marks.map(({ mark }) => mark));
+  const { publicBy, by } = photoNow(state, document);
+  if (publicBy !== null) return PUBLIC;
+  return by === null ? null : written(by.map(({ mark }) => mark));
 }
 
 type OwnCopy =
@@ -155,9 +158,9 @@ const NO_COPY: Kept = {
 
 /** A photo with every marked area covered, and nothing of its own details. */
 // canon:fdjans — A published rendering that is an image is verified by its pixels
-async function coveredPhoto(state: RenditionsState, document: string, photo: Uint8Array | null): Promise<Made> {
+async function coveredPhoto(state: RenditionsState, document: Id<string>, photo: Uint8Array | null): Promise<Made> {
   if (photo === null) return { why: "photo-too-large" };
-  const areas = marksStanding(state, document).flatMap((mark) => mark.areas.map(({ box }) => box));
+  const areas = (photoNow(state, document).by ?? []).flatMap((mark) => mark.areas.map(({ box }) => box));
   const covered = await coverAreas(photo, areas);
   if (!covered.ok) return { why: covered.code };
   const { bytes, format, width, height } = covered;
@@ -258,6 +261,18 @@ export async function makeCopy(
   if (claimed !== null) await makeClaimed(state, ctx, usable.value, claimed);
   await state.arm();
   return true;
+}
+
+/** Has the consumer make a copy that is wanted and that nothing had made: of a photo that came to be public after its
+ *  file was looked at, as one that was fetched since a member gave it. */
+export async function askForCopy(state: RenditionsState, document: Id<string>): Promise<void> {
+  state.write(null, (tx) =>
+    runIn(
+      tx,
+      sql`UPDATE ${COPY} SET due = ${state.now()}, tries = 0 WHERE document = ${document} AND due IS NULL AND claim IS NULL`,
+    ),
+  );
+  await state.arm();
 }
 
 async function makeClaimed(state: RenditionsState, ctx: CallContext, usable: Usable, claimed: Claimed): Promise<void> {

@@ -99,7 +99,7 @@ type Alike = Pick<Material, "sha256" | "document" | "text" | "travels">;
 /** How a document or observation travels in the case. What a relied-on finding or a rule rests on, and any photo, is wanted until
  *  it can; anything else goes as its fingerprint alone, which its owner is told. */
 // canon:14jzsa — Material only under supporting findings may travel as fingerprint, origin and archived copy, labeled as not included
-// canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+// canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
 // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
 // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
 async function travelsStated(

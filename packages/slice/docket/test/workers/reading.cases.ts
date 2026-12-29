@@ -168,10 +168,10 @@ export const Cases = casesObject({
       const { filing } = await w.file(w.states("disclosure", { printed: { is: "covered" } }), w.on(photo));
       const told = async () => (await w.shown(filing)).bars.filter((bar) => bar !== "source_protected").sort();
       assert.deepEqual(await told(), ["home_to_cover", "photo_unchecked"]);
-      await w.done("ann", markPhoto, { document: photo, areas: [] });
+      await w.done("ann", markPhoto, { document: photo, areas: [], lists: false, publicAt: null });
       assert.deepEqual(await told(), ["home_to_cover"]);
       const area = { box: [0, 0, 1, 1], shows: "person", reason: null } as const;
-      await w.done("ann", markPhoto, { document: photo, areas: [area] });
+      await w.done("ann", markPhoto, { document: photo, areas: [area], lists: false, publicAt: null });
       assert.deepEqual(await told(), []);
     },
 

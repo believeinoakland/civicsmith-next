@@ -81,7 +81,10 @@ export const Cases = casesObject({
     const document = await w.read(taken);
     const areas = [{ box: [0, 0, 4, 4], shows: "person", reason: null }] as const;
     w.files.meanwhile = () => w.limit("ann", document, [DUES]);
-    assert.equal(await w.refused("bo", markPhoto, { document, areas }), "document_unknown");
+    assert.equal(
+      await w.refused("bo", markPhoto, { document, areas, lists: false, publicAt: null }),
+      "document_unknown",
+    );
     await w.settle();
     const shown = await w.done("ann", photoMarks, { document });
     assert.equal(shown.copy.is, "made");

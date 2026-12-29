@@ -166,7 +166,7 @@ const wantsOf = (wants: readonly CaseWant[], document: string) =>
   );
 
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
-// canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
+// canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export function photos(view: CeremonyView): View {
   const checked = checkedIn(view);
