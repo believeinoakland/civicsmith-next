@@ -369,6 +369,78 @@ export const Cases = casesObject({
       value(await act(w, setAsideThemeProposal, { proposal: third, reason: null }));
       value(await propose(ann, 3, "for the team"));
       assert.deepEqual((await read(bo))[1], ["for the team"]);
+
+      // Taken up since, its placement is the team's, and that the project had set it aside is told to nobody else.
+      value(await act(w, acceptThemeProposal, whole));
+      const [atAnn, atBo] = [await read(ann), await read(bo)];
+      assert.deepEqual(
+        [atAnn[0], atBo[0]],
+        [
+          ["it bears on A", "A again"],
+          ["it bears on A", "A again"],
+        ],
+      );
+      assert.deepEqual(atBo[2], ["mine", "it names water"]);
+      assert.deepEqual(atAnn[2], ["A's own", "mine", "it names water", "it bears on A"]);
+    },
+
+  // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+  // canon:y3drm9 — `kernel/work`: how a package asks for work that returns a proposal
+  "one set aside is proposed again only once the text differs, by no document out of sight, and is taken up later with both acts told":
+    async (state) => {
+      const w = await world(state);
+      const { id: theme } = await declared(w);
+      const [document, twin, hidden] = [capture(w), capture(w), capture(w, { hidden: true })];
+      for (const one of [document, twin, hidden]) w.marks.set(one, "as first read");
+      const { ann, bo, assistant } = w.ctx;
+      const propose = (target: string, page: number, ctx = assistant) =>
+        act(
+          w,
+          proposeForTheme,
+          { request: null, proposal: { theme, target: onPage(target as never, page), note: `page ${page}` } },
+          ctx,
+        );
+      const held = async (...asked: Parameters<typeof propose>) => value(await propose(...asked)).proposal;
+      const aside = async (proposal: unknown, reason: string | null, ctx: CallContext) =>
+        value(await act(w, setAsideThemeProposal, { proposal, reason }, ctx));
+      const accept = (proposal: unknown, taken: unknown = { uptake: "as_proposed" }) =>
+        act(w, acceptThemeProposal, { proposal, taken });
+
+      const first = await held(document, 1);
+      await aside(first, "Another bridge.", bo);
+      for (const one of [document, twin]) refusedWith(await propose(one, 1), "proposal_set_aside");
+      w.marks.set(document, "as read anew");
+      const second = await held(document, 1);
+      refusedWith(await accept(first), "proposal_unknown");
+      await aside(second, null, bo);
+      refusedWith(await propose(document, 1), "proposal_set_aside");
+
+      await aside(await held(hidden, 3), "Not public.", ann);
+      refusedWith(await propose(twin, 3, ann), "proposal_set_aside");
+      value(await propose(twin, 3, bo));
+
+      value(await accept(first));
+      refusedWith(await accept(first), "proposal_unknown");
+      refusedWith(await accept(second), "proposal_unknown");
+      const moved = await held(document, 6);
+      value(await act(w, withdrawFromTheme, { theme, target: onPage(document, 6), reason: "Off by one." }, bo));
+      const content = { theme, target: onPage(document, 7), note: "the next page" };
+      value(await accept(moved, { uptake: "edited", content }));
+      const { members, takenOut } = value(await act(w, readTheme, { theme, limit: 10 }, bo));
+      assert.deepEqual(
+        members.map(({ note }) => note),
+        ["page 1", "the next page"],
+      );
+      const told = new Map(
+        takenOut.placements.map((one) => [
+          one.placement.proposal,
+          [one.placement.standing, one.ended, one.endedByHandle, one.reason, one.taken?.byHandle],
+        ]),
+      );
+      assert.deepEqual(told.get(first), ["hunch", "rejected", "bo", "Another bridge.", "ann"]);
+      assert.deepEqual(told.get(second), ["hunch", "rejected", "bo", null, undefined]);
+      assert.deepEqual(told.get(moved), ["hunch", "rejected", "bo", "Off by one.", "ann"]);
+      assert.equal(told.size, 3);
     },
 
   // canon:k29zr9 — Placing material in a theme is an attributed member's act, graded as any connection is
@@ -559,7 +631,6 @@ export const Cases = casesObject({
 
       const rejected = await proposing(onPage(document, 1));
       value(await act(w, withdrawFromTheme, { theme: theme.id, target: onPage(document, 1), reason: "no" }, w.ctx.bo));
-      refusedWith(await accept(rejected), "proposal_unknown");
       assert.deepEqual(kept(rejected), ["hunch", "rejected", null]);
 
       const again = (page: number, note = "maybe") =>
@@ -581,12 +652,12 @@ export const Cases = casesObject({
       const set = value(await aside(wrong, null, w.ctx.bo)).written;
       assert.deepEqual(set, { proposal: wrong, by: "bo", at: set.at, reason: null });
       assert.deepEqual(kept(wrong), ["hunch", "rejected", null]);
-      refusedWith(await accept(wrong), "proposal_unknown");
       refusedWith(await aside(wrong, null), "proposal_unknown");
       // Neither the one rejected nor the one set aside comes back with the next run; a member may still place it.
       for (const page of [1, 8]) refusedWith(await again(page), "proposal_set_aside");
       const placed = await act(w, placeInTheme, { theme: theme.id, target: onPage(document, 8), note: null });
       assert.equal(value(placed).written.standing, "member");
+      refusedWith(await accept(wrong), "proposal_unknown");
 
       const whole = await proposing(onPage(document, 2));
       value(await accept(whole));

@@ -33,6 +33,12 @@ const ofPair = (tx: Transaction, ctx: CallContext, question: string, document: s
     tx,
     sql`SELECT * FROM ${SUGGESTION} WHERE question = ${question} AND document = ${document} ORDER BY coalesce(ended, 0) DESC, n DESC`,
   ).filter((row) => isToldOf(ctx, row));
+/** Whether a dismissed suggestion is the one its dismissing was counted for: the last that ended by that act. */
+const isCounted = (tx: Transaction, row: Row): boolean =>
+  runIn(
+    tx,
+    sql`SELECT 1 AS later FROM ${SUGGESTION} WHERE question = ${row.question ?? null} AND document = ${row.document ?? null} AND dismissed_by IS ${row.dismissed_by ?? null} AND dismissed_at IS ${row.dismissed_at ?? null} AND (state = 'dismissed' OR taken_at IS NOT NULL) AND ended > ${row.ended ?? 0} LIMIT 1`,
+  ).length === 0;
 /** Whether the call may be told of a question, which `intake/capture` answers as it does of what a capture was for. */
 const isQuestionSeen = (state: State, ctx: CallContext, question: string): boolean =>
   documentsBrought(state.given.captureHold, ctx, { question }, null, null, 1).ok;
@@ -175,7 +181,9 @@ export async function answerRun(
     );
     let ended = Number(last?.ended ?? 0);
     const at = state.instant();
-    for (const one of [...others.filter((other) => isNamed(namedBy(other), answered)), row]) {
+    const ending = [...others.filter((other) => isNamed(namedBy(other), answered)), row];
+    const counted = ending.filter((one) => isLater && one.state === "dismissed" && isCounted(tx, one)).length;
+    for (const one of ending) {
       ended += 1;
       runIn(
         tx,
@@ -190,8 +198,8 @@ export async function answerRun(
       tx,
       sql`INSERT INTO ${ANSWERED} (how, many) VALUES (${how}, 1) ON CONFLICT (how) DO UPDATE SET many = many + 1`,
     );
-    // It was counted as dismissed, and is taken up now.
-    if (isLater) runIn(tx, sql`UPDATE ${ANSWERED} SET many = max(many - 1, 0) WHERE how = 'dismissed'`);
+    // What was counted as dismissed is taken up now.
+    runIn(tx, sql`UPDATE ${ANSWERED} SET many = max(many - ${counted}, 0) WHERE how = 'dismissed'`);
     return accept({ ended: true as const });
   });
 }

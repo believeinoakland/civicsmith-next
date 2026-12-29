@@ -99,7 +99,8 @@ async function proposalAs(
   return typeof (await actsThere(state, ctx)(proposal.act)) === "string" ? null : proposal;
 }
 
-/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody did. */
+/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
+ *  did. */
 const asideOf = (row: Row): Pick<OpenProposal<C.StatementProposal>, "aside" | "taken"> => ({
   aside: {
     by: row.aside_by as SetAside["by"],

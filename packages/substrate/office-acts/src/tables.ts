@@ -32,7 +32,8 @@ export const SAID = table("said", (t) => [
 
 /** Proposals, each held apart under its own id: the request it answers (`NULL` for none), what is proposed, the project
  *  its run was over, by whom, whether machine work, and, once decided, as what it was taken up and how, or who set it
- *  aside, when and why; or both, of one taken up after it was set aside. What is proposed is the JSON `null` once the document that a decided one cites is gone. */
+ *  aside, when and why; or both, of one taken up after it was set aside. What is proposed is the JSON `null` once the
+ *  document that a decided one cites is gone. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const PROPOSAL = table("proposal", (t) => [
   sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, project TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, taken_as TEXT, uptake TEXT, taken_by TEXT, taken_at TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,

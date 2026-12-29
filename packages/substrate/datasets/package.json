@@ -13,6 +13,7 @@
     "@civicsmith/found-calc": "workspace:*",
     "@civicsmith/found-civil-time": "workspace:*",
     "@civicsmith/found-formats": "workspace:*",
+    "@civicsmith/found-id-spaces": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-register-files": "workspace:*",
@@ -29,8 +30,11 @@
     "@civicsmith/substrate-dataset-forms": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",
+    "@civicsmith/substrate-obligation-forms": "workspace:*",
     "@civicsmith/substrate-obligations": "workspace:*",
+    "@civicsmith/substrate-office-acts": "workspace:*",
     "@civicsmith/substrate-organisations": "workspace:*",
+    "@civicsmith/substrate-people": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*"
   },
   "devDependencies": {

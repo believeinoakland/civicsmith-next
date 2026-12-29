@@ -1,5 +1,5 @@
-// What is proposed of a document beyond what its readers found: asked for as work, received and held apart, and decided
-// once by a member, who takes it up or sets it aside.
+// What is proposed of a document beyond what its readers found: asked for as work, received and held apart, and decided by
+// a member, who takes it up or sets it aside; one set aside may be taken up later.
 import { canonicalExtent, extentCovers } from "@civicsmith/found-passages";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import { ASSISTANT_READS } from "@civicsmith/intake-text";
@@ -14,6 +14,8 @@ import {
   judgeUptake,
   newProposalId,
   newRequestId,
+  type ProposalSetAside,
+  type ProposalsAsked,
   type Proposed,
   type SettingAside,
   type WorkProposalId,
@@ -193,25 +195,36 @@ function shownOf(state: State, ctx: CallContext, row: Row, request: string | nul
     at: String(row.at) as Instant,
     grades: gradesOf(proposes),
     cap,
+    ...asideOf(row),
   };
 }
+/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
+ *  did. Nothing of any other. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function asideOf(row: Row): Pick<C.ReadingProposed, "aside" | "taken"> {
+  const decided = { by: String(row.decided_by) as Actor, at: String(row.decided_at) as Instant };
+  if (row.stands === "set_aside") return { aside: { ...decided, reason: orNull(row.reason) } };
+  if (row.aside === null) return {};
+  return { aside: JSON.parse(String(row.aside)) as Omit<ProposalSetAside, "proposal">, taken: decided };
+}
 
-type Listed = {
-  readonly request: string | null;
-  readonly document: string | null;
-  readonly after: string | null;
-  readonly limit: number;
-};
+type Listed = ProposalsAsked & { readonly document: string | null };
 const ROWS = 200;
-/** The open proposals of a list that the call may be told of, newest first, from one of them on. */
-function* openAfter(state: State, ctx: CallContext, { request, document }: Listed, from: number): Iterable<Row> {
+/** The open proposals of a list, or those set aside, that the call may be told of, newest first, from one of them on.
+ *  */
+function* openAfter(state: State, ctx: CallContext, asked: Listed, from: number): Iterable<Row> {
+  const { request, document, aside = false, about = null } = asked;
+  // A call that doesn't see all that a proposal is for isn't told of it, by whichever id it asks.
+  const isAbout = (row: Row): boolean =>
+    about === null || [row.for_question, row.for_project].some((one) => one !== null && about.includes(String(one)));
   for (let last = from; ; ) {
     const rows = state.rows(
-      sql`SELECT * FROM ${PROPOSAL} WHERE stands = 'open' AND n < ${last} AND (${document} IS NULL OR document = ${document}) AND (${request} IS NULL OR request = ${request}) ORDER BY n DESC LIMIT ${ROWS}`,
+      sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, stands = 'set_aside' OR aside IS NOT NULL, stands = 'open') AND n < ${last} AND (${document} IS NULL OR document = ${document}) AND (${request} IS NULL OR request = ${request}) ORDER BY n DESC LIMIT ${ROWS}`,
     );
     for (const row of rows) {
       last = Number(row.n);
-      if (isSeen(state, ctx, row) && isTold(state, ctx, String(row.document), String(row.at))) yield row;
+      if (isAbout(row) && isSeen(state, ctx, row) && isTold(state, ctx, String(row.document), String(row.at)))
+        yield row;
     }
     if (rows.length < ROWS) return;
   }
@@ -258,9 +271,9 @@ export function openRun(state: State, ctx: CallContext, asked: Listed) {
 
 // ---- deciding one ----
 
-/** An open proposal that the call may decide. */
-function openSeen(state: State, ctx: CallContext, proposal: string): Row | null {
-  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${proposal} AND stands = 'open'`);
+/** A proposal that the call may decide: an open one, or one set aside, which a member may take up still. */
+function untakenSeen(state: State, ctx: CallContext, proposal: string): Row | null {
+  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${proposal} AND stands <> 'taken'`);
   return row !== undefined && isSeen(state, ctx, row) ? row : null;
 }
 type Decided =
@@ -275,9 +288,10 @@ const decide = (
 ): void => {
   const uptake = decided.stands === "taken" ? decided.uptake : null;
   const reason = decided.stands === "set_aside" ? decided.reason : null;
+  // One taken up after it was set aside keeps both.
   runIn(
     tx,
-    sql`UPDATE ${PROPOSAL} SET stands = ${decided.stands}, decided_by = ${ctx.caller}, decided_at = ${at}, reason = ${reason}, uptake = ${uptake} WHERE proposal = ${proposal} AND stands = 'open'`,
+    sql`UPDATE ${PROPOSAL} SET aside = iif(stands = 'set_aside', json_object('by', decided_by, 'at', decided_at, 'reason', reason), NULL), stands = ${decided.stands}, decided_by = ${ctx.caller}, decided_at = ${at}, reason = ${reason}, uptake = ${uptake} WHERE proposal = ${proposal} AND stands <> 'taken'`,
   );
 };
 
@@ -338,7 +352,7 @@ export async function acceptRun(state: State, ctx: CallContext, asked: Acceptanc
   if (ctx.session === null) return refuse("not_a_session");
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
   const { proposal } = asked;
-  const row = openSeen(state, ctx, proposal);
+  const row = untakenSeen(state, ctx, proposal);
   if (row === null) return refuse("proposal_unknown");
   const sent = sentOf(state, proposal);
   const { document, machine } = sent;
@@ -386,7 +400,7 @@ export async function acceptRun(state: State, ctx: CallContext, asked: Acceptanc
 export function declineRun(state: State, ctx: CallContext, { proposal, reason: given }: SettingAside) {
   if (ctx.session === null) return refuse("not_a_session");
   if (!state.given.contribute(ctx)) return refuse("capability_missing");
-  if (openSeen(state, ctx, proposal) === null) return refuse("proposal_unknown");
+  if (untakenSeen(state, ctx, proposal)?.stands !== "open") return refuse("proposal_unknown");
   const judged = given === null ? accept(null) : reasonOf(given);
   if (!judged.ok) return judged;
   const reason = judged.value;

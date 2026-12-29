@@ -66,6 +66,16 @@ export const Cases = casesObject({
       // To a run that sees no project it was never made, so nothing was dismissed.
       const open = await w.done("assistant", suggestHeldCapture, suggested);
       assert.deepEqual(await w.done("bo", heldSuggestions, { question }), [listed(open)]);
+
+      // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+      const apart = async (who: Who) =>
+        (await w.done(who, dismissedSuggestions, { questions: [question] })).map((one) => one.suggestion);
+      assert.deepEqual([await apart("cy"), await apart("bo")], [[suggestion], []]);
+      assert.equal(await w.refused("bo", answerSuggestion, { suggestion, taken: true }), "suggestion_unknown");
+      await w.done("cy", answerSuggestion, { suggestion: open.suggestion, taken: false });
+      assert.deepEqual(suggestionsAnswered(w.reviewing), { taken: 0, dismissed: 2 });
+      await w.done("cy", answerSuggestion, { suggestion: open.suggestion, taken: true });
+      assert.deepEqual(suggestionsAnswered(w.reviewing), { taken: 1, dismissed: 0 }, "with the one beside it");
     },
 
   // canon:sywts2 — The machine may suggest that a held capture bears on a member's work, only under six guards

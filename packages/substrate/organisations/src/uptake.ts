@@ -35,7 +35,8 @@ export function complete(tx: Transaction, taking: Taking, made: string): true {
   return true;
 }
 
-/** Takes back an uptake marked before its act, which made nothing: the proposal is open again, or set aside as it was. */
+/** Takes back an uptake marked before its act, which made nothing: the proposal is open again, or set aside as it was.
+ *  */
 export function release(tx: Transaction, taking: Taking): true {
   runIn(
     tx,

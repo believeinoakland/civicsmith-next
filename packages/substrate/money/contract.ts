@@ -1692,10 +1692,10 @@ export type MoneyProposal =
     }
   | { readonly inclusion: { readonly set: MoneySetId; readonly fact: MoneyFactId; readonly reason: string } };
 
-/** Holds a proposal from the work route apart under its own new id, labeled, until a member's act decides; the same sent
- *  twice is held twice. The assistant's is told only to a call
- *  that sees the project its run is over. An inclusion's reason that a member gives, here or in an edit of a proposal,
- *  is `text_malformed` where it begins with a web address; the assistant's own is taken. */
+/** Holds a proposal from the work route apart under its own new id, labeled, until a member's act decides; the same
+ *  sent twice is held twice. The assistant's is told only to a call that sees the project its run is over. An
+ *  inclusion's reason that a member gives, here or in an edit of a proposal, is `text_malformed` where it begins with a
+ *  web address; the assistant's own is taken. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 export const proposeToMoney: Op<
   Proposed<MoneyProposal>,
@@ -1705,10 +1705,10 @@ export const proposeToMoney: Op<
 > = proposeToMoneyImpl;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
- *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed it
- *  and whether it is machine work; one that names anything the call may not see is neither listed nor counted. By
- *  `about`, those alone of runs over projects named. An inclusion that a member has since decided by an act of their own
- *  in the trail is not among the undecided. */
+ *  of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who proposed
+ *  it and whether it is machine work; one that names anything the call may not see is neither listed nor counted. By
+ *  `about`, those alone of runs over projects named. An inclusion that a member has since decided by an act of their
+ *  own in the trail is not among the undecided. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p80hn5 — A fact from a public document follows that document's visibility
@@ -1726,7 +1726,8 @@ export type ProposalUnknown = "proposal_unknown";
 /** Takes the acceptance of a proposal, set aside or not, and performs what it proposes as the member's own act: a fact
  *  through `recordFact`, its parties not stated, since a proposed fact states none; an inclusion through `actInSet`;
  *  each refusing as that act does, after `kernel/work`'s `judgeUptake`. The member's own reason is kept with the
- *  uptake, and is the inclusion's in place of the one proposed. Rung: reasoned, the heaviest of the acts it performs. */
+ *  uptake, and is the inclusion's in place of the one proposed. Rung: reasoned, the heaviest of the acts it performs.
+ *  */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const acceptMoneyProposal: Op<
   Acceptance<MoneyProposal> & { readonly reason: string },

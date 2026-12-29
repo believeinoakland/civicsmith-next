@@ -3150,6 +3150,18 @@ export const REFUSALS = {
     "You can switch them on in your settings.",
   ],
   table_over: ["This table is too large to read in.", "Use a smaller part of it."],
+  duty_without_acts: [
+    "No event sets this running, so it has no acts to put in a table.",
+    "Choose a duty that something sets off, or make a table of how a power was used.",
+  ],
+  occurrences_unread: [
+    "Not everything that sets this duty off, or meets it, could be read.",
+    "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
+  ],
+  subject_class_refused: [
+    "Those concerned can't be grouped by this table.",
+    "Choose another table or column, or group them another way.",
+  ],
   testimony_refused: ["What a visitor saw has to be written by that visitor.", "Ask the visitor to write it."],
   threshold_refused: [
     "The limit compared against rests on a rule that isn't held here, or wasn't in force then.",
@@ -3347,10 +3359,7 @@ export const REFUSALS = {
   ],
   portion_unknown: ["This rule has no such part.", "Open the rule to see its parts."],
   proposal_adopted: ["This proposal has already been taken up.", "There is nothing more to do."],
-  proposal_set_aside: [
-    "A member set this proposal aside, and that is final.",
-    "Enter it yourself if you now think it is right.",
-  ],
+  proposal_set_aside: ["A member has already set this proposal aside.", "Take it up if you now think it is right."],
   relation_ends_refused: [
     "These two kinds of rule can't be related in that way.",
     "Choose another kind of relation. The end that does not fit is named.",
@@ -4586,7 +4595,7 @@ export const OWNERS_REFUSALS = {
   ties: {
     not_the_author: ["Only the member who made this connection, or an administrator, can do that.", "Ask that member."],
     proposal_set_aside: [
-      "A member set this same proposal aside for this theme.",
+      "A member set this same proposal aside for this theme, and nothing shows that the text has changed since.",
       "Place it there yourself if you now think it belongs.",
     ],
     rule_unknown: ["There is no such rule for finding connections.", "Choose one from the list."],

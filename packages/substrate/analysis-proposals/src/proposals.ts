@@ -416,7 +416,8 @@ export async function openAnalysisProposalsRun(
   return accept({ items, next: null });
 }
 
-/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody did. */
+/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
+ *  did. */
 const asideOf = (row: Row): Pick<OpenProposal<AnalysisProposal>, "aside" | "taken"> => ({
   aside: JSON.parse(text(row.set_aside)) as SetAside,
   ...(row.taken_at === null
@@ -438,8 +439,8 @@ function rowFor(state: ProposalsState, ctx: CallContext, id: string, which: Whic
   return row.member === null || text(row.member) === ctx.caller ? row : null;
 }
 
-/** The proposal of that id where the caller may decide it, or `null`: held and not decided so, naming nothing they may not
- *  see, sent by no other member, and their own suggestions on. */
+/** The proposal of that id where the caller may decide it, or `null`: held and not decided so, naming nothing they may
+ *  not see, sent by no other member, and their own suggestions on. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 async function decidable(
   state: ProposalsState,

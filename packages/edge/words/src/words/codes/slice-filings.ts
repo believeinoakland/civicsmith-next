@@ -109,7 +109,8 @@ export const filingsStatementPlacedStands = vocabulary<Codes<At<Filings.Statemen
   stands: "Civicsmith still states this.",
   moved: "Civicsmith would say this otherwise now, or the action carries other statements.",
   gone: "Civicsmith can state nothing here now.",
-  no_case: "No case of your team's states that this rule was not followed. A letter says so only once a case does.",
+  no_case:
+    "No case of your team's states that this rule was not followed, and none that your team accepted from another does so of what is certain to be the same act. A letter says so only once a case does.",
 });
 
 export const filingsBlankFilledFrom = vocabulary<Codes<At<Filings.BlankFilled, "from">>>()({

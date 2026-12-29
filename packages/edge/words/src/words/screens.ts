@@ -2114,7 +2114,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.registers.names-help": { en: "One to a line. A row is wanted when it has any of them." },
   "screen.registers.never": { en: "What these registers never do" },
   "screen.registers.never-contacts": {
-    en: "Bringing a register in leaves out street addresses and telephone numbers. A member may keep one in their own notes, and it is never published.",
+    en: "Bringing a register in leaves out street addresses and telephone numbers. A member may keep one in their private notes, which are never published.",
   },
   "screen.registers.never-people": {
     en: "A watch is always of a named filer, license or docket, and never a search for a person.",
@@ -8169,7 +8169,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.as-proposed": { en: "As proposed" },
   "screen.calculation.aside": { en: "Set it aside" },
   "screen.calculation.aside-help": {
-    en: "You can leave this out. It is kept with the proposal, which is never taken up after that.",
+    en: "You can leave this out. It is kept with the proposal, which can still be taken up later.",
   },
   "screen.calculation.aside-why": { en: "Why you set it aside" },
   "screen.calculation.ask": { en: "Ask how to work it out" },
@@ -10108,6 +10108,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.subject.space-office": { en: "An office's number" },
   "screen.subject.space-parcel": { en: "A parcel number" },
   "screen.subject.space-person": { en: "A person's number" },
+  "screen.subject.space-contract": { en: "A contract or purchase order number" },
   "screen.subject.space-proceeding": { en: "A case number" },
   "screen.subject.space-project": { en: "A project number" },
   "screen.subject.space-vendor": { en: "A vendor number" },
@@ -13589,6 +13590,11 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.look-office": { en: "Look for the office or body whose act this is" },
   "screen.matter.office-needed": { en: "Choose the office whose act this is." },
   "screen.matter.which-event": { en: "What happened" },
+  "screen.matter.concerning": { en: "concerning" },
+  "screen.matter.concerned-untold": { en: "what it concerned isn't known here" },
+  "screen.matter.with-party": { en: "with" },
+  "screen.matter.within-event": { en: "within" },
+  "screen.matter.and-more": { en: "{count} more" },
   "screen.matter.no-event": {
     en: "The record holds no event of this office yet. Record the act on the timeline first, with its date, and then choose it here.",
   },

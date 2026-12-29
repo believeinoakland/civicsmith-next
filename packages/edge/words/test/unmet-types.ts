@@ -553,6 +553,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   // own answers a person meets; and a list's form and its faults are for whoever writes one, in this package's tests.
   "found/rule-questions": {
     between_packages: [
+      "ActDetail",
       "AnswersMalformed",
       "Beside",
       "DocumentLaid",
@@ -1656,9 +1657,13 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused"],
     between_packages: ["MoneyReaderClosed", "PartyReaderClosed"],
   },
+  "substrate/dataset-forms": {
+    shape: ["ClassBy", "FrozenOf"],
+  },
   "substrate/datasets": {
     between_packages: ["CaptureOver", "CountedGradeWhy", "DrawStanding"],
     starting: ["RegistrationRefused", "SlotClosed"],
+    told_an_ai: ["frozenStands"],
   },
   "substrate/entities": {
     starting: ["KindsUnregistered", "PassageJudgeRegistered"],
@@ -1681,7 +1686,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["AdjustedReader"],
   },
   "substrate/norm-binding": {
-    between_packages: ["BindingChanged"],
+    between_packages: ["BindingChanged", "BodyAbove"],
     starting: ["RegistrationRefused"],
   },
   "substrate/norms": {
