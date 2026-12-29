@@ -169,6 +169,13 @@ export const FORMS: { readonly [name: string]: Form } = {
   // column holds. The rows kept are told by their ids, and not by a condition, so that every right way to choose them is the
   // same answer, and no program has to run the recipe.
   table_recipe: { part: "extract", answer: ["labels"] },
+  // Some sixteen pages of a county's papers, whole, with one thing out of order that a page was altered to hold, or none. They
+  // are all given and nothing is searched for: `explore_open` tries that. What else a model raises is the reader's to judge.
+  real_explore: {
+    part: "explore",
+    answer: ["raised"],
+    read: "Each thing raised beside the key's, or where the key has none: is it truly out of order on those pages? Then the key gets it, and the test a new version. If it isn't, it is a false alarm.",
+  },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
   web_absent: { part: "investigate", answer: ANSWERING, web: true },
