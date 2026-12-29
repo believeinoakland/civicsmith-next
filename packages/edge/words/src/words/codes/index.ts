@@ -286,6 +286,7 @@ import { entities } from "./substrate-entities.ts";
 import { interestChecks } from "./substrate-interest-checks.ts";
 import { judgments, judgmentsTreatment } from "./substrate-judgments.ts";
 import { law } from "./substrate-law.ts";
+import { likeCases, likeCasesDefinition } from "./substrate-like-cases.ts";
 import { money } from "./substrate-money.ts";
 import { moneySums } from "./substrate-money-sums.ts";
 import { normBinding } from "./substrate-norm-binding.ts";
@@ -600,6 +601,8 @@ export const VOCABULARIES = {
   judgments,
   "judgments.treatment": judgmentsTreatment,
   law,
+  "like-cases": likeCases,
+  "like-cases.definition": likeCasesDefinition,
   money,
   "money-sums": moneySums,
   "norm-binding": normBinding,

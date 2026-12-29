@@ -1701,6 +1701,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "TextIn",
     ],
   },
+  "substrate/like-cases": {
+    between_packages: ["ActBehind", "ActsMoved"],
+  },
   "substrate/obligations": {
     starting: ["RegistrationRefused", "SlotClosed", "SourceNameTaken"],
     between_packages: ["ObligationChanged", "SightNotWhole"],

@@ -485,6 +485,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/contracts",
     "substrate/datasets",
     "substrate/entities",
+    "substrate/like-cases",
     "substrate/money",
     "substrate/norms",
     "substrate/office-acts",
