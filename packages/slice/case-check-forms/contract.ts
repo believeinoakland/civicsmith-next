@@ -191,6 +191,10 @@ export type Wanted =
   // canon:wzpvt6 — Every photo a case carries is checked by members before signing, and one whose format can't be covered stops the signing
   // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
   | { readonly want: "other_material"; readonly document: Id<string>; readonly why: CopyUnmade }
+  /** The document lists private persons by race, sex, age or the like, and Civicsmith can't yet make a copy of it that
+   *  gives nobody away (`listsMayLeave` of `slice/case-checks`): the case does without it, whatever finding rests on it. */
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
+  | { readonly want: "list_waits"; readonly document: Id<string> }
   /** A conflict in the record bears on a finding and no owner has acknowledged it; and what the case would say of it. Of
    *  one whose other side the owner may not see (`unseen`), that and no more is said. */
   // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
@@ -482,7 +486,7 @@ export const CHECKED: EachOnce<{
     ["published", "now"]
   >;
   readonly material_not_presentable: CheckedLine<
-    ["photo_check", "copy", "other_material"],
+    ["photo_check", "copy", "other_material", "list_waits"],
     ["copy_lapsed"],
     ["pinned"]
   >;

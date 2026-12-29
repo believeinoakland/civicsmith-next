@@ -21,6 +21,8 @@ export const composerOf = (state: State): DraftComposer => ({
       at: state.instant(),
     });
     if (!made.ok) return refuse(made.code === "case_too_large" ? "composed_too_large" : "not_composed");
+    // What it quotes of a list that may not leave would go with it, so nothing is drawn.
+    if (compositionOf(made.value).making.wants.some(({ want }) => want === "list_waits")) return refuse("list_waits");
     const judged = await judgeCase(checking, ctx, made.value);
     if (!judged.ok) return refuse("not_composed");
     const missing = missingOf(made.value, judged.value);

@@ -230,6 +230,23 @@ export const Cases = casesObject({
     assert.equal((await w.copy(draft)).copy.evidence?.facts.risk as unknown, large);
   },
 
+  // canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
+  "a reader outside is shown nothing of what a draft rests on while a list of private persons is among it": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const draft = await w.start({ title: "The lease" });
+    const link = await w.link(draft);
+    w.composing.ends = "list_waits";
+    assert.equal((await w.write(draft, { title: "The fees" })).drawn, false);
+    const { copy } = await w.done("stranger", C.openReviewCopy, link);
+    assert.deepEqual([copy.drawn, copy.evidence], [{ drawn: false, why: "list_waits" }, null]);
+    assert.equal(copy.words.title, "The fees");
+    delete w.composing.ends;
+    assert.equal((await w.done("bo", C.drawCopy, { project: TIPS, draft })).drawn, true);
+  },
+
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal
   // canon:8ghvb1 — Undetermined is a first-class answer
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

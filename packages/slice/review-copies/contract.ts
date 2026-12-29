@@ -401,7 +401,9 @@ export type CopyEvidence = {
  *  `not_drawn`: it could not be composed when last tried, is being composed, was drawn for another edition, or no
  *  composer is registered. `no_longer_shown`: something it rested on was removed, or its source may no longer be shown
  *  so, or whether it still may cannot be told (rule: what a reader outside is shown); nothing drawn is then shown to
- *  anyone, and an editor draws it again. `too_large`: it is larger than a case document may be. */
+ *  anyone, and an editor draws it again. `too_large`: it is larger than a case document may be. `list_waits`: it rests on
+ *  a document that lists private persons by race, sex, age or the like, of which nothing may leave the team yet. */
+// canon:6mfsp9 — Where a published document lists private persons by race, ethnicity, sex, age or the like, what tells who they are is covered, and so is the race or the like unless it is material to the case
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -411,7 +413,7 @@ export type CopyEvidence = {
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 export type Drawn =
   | { readonly drawn: true; readonly at: Instant; readonly moved: readonly string[] }
-  | { readonly drawn: false; readonly why: "not_drawn" | "no_longer_shown" | "too_large" };
+  | { readonly drawn: false; readonly why: "not_drawn" | "no_longer_shown" | "too_large" | "list_waits" };
 
 /** Takes a draft, draws the evidence into its copy again as this member now sees it (`Drawn`), and answers whether what
  *  it drew stands there. No word of the draft changes. Whoever does it is from then on the member whose sight the copy
@@ -1114,8 +1116,9 @@ export type Composed = {
   readonly rests: JsonValue;
 };
 
-/** It could not be composed as the record stands; or it is larger than a case document may be. */
-export type ComposeRefused = "not_composed" | "composed_too_large";
+/** It could not be composed as the record stands; it is larger than a case document may be; or it rests on a list of
+ *  private persons, of which nothing may leave the team yet. */
+export type ComposeRefused = "not_composed" | "composed_too_large" | "list_waits";
 
 /** What `slice/case-checks` gives.
  *  - `compose` takes a member's context and a draft, and returns what a publication of it would state and refuse, by

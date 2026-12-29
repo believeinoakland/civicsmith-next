@@ -358,6 +358,7 @@ const WANTS: Readonly<Record<CaseWant["want"], true>> = {
   cover: true,
   copy: true,
   other_material: true,
+  list_waits: true,
   conflict_acknowledged: true,
   self_attested_acknowledged: true,
   how_they_know: true,

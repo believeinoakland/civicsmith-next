@@ -18,7 +18,7 @@ export type Composing = {
   /** What more is missing, with who may be told. */
   missing?: Composed["missing"];
   /** How the next composition ends, where it does otherwise than well. */
-  ends?: "not_composed" | "composed_too_large" | "throws";
+  ends?: "not_composed" | "composed_too_large" | "list_waits" | "throws";
   /** What a composition waits for before it answers. */
   wait: Promise<void> | null;
   /** Called as it is asked to compose, or what a member sees, with who asks. */

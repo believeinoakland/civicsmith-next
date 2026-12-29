@@ -67,7 +67,7 @@ export const READING = table("reading", ["reading"], "exported", (t) => [
 const PIECES = (t: Creating): readonly Statement[] => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, owner TEXT NOT NULL, piece INTEGER NOT NULL, words TEXT NOT NULL, PRIMARY KEY (project, owner, piece))`,
 ];
-/** The evidence of each draft's copy, one row from the first act on the draft: `state` is `none`, `drawn`, `gone` once the
+/** The evidence of each draft's copy, one row from the first act on the draft: `state` is `none`, `drawn`, `list_waits`, `gone` once the
  *  consumer cleared it, or `too_large`. `epoch` counts how often the evidence was taken away, by which a drawing under way
  *  is overtaken. `stood` is the edition the draft was for as it was composed and `sight` the member it was drawn with,
  *  `null` until one is; `at` is when the state was reached; and `gone`, `told` and `asked` are how far the three feeds

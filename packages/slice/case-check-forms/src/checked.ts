@@ -55,7 +55,7 @@ export const CHECKED: typeof C.CHECKED = Object.freeze({
     ["material_deleted", "edition_overtaken", "preparer_changed", "material_removed", "check_fails"],
     ["published", "now"],
   ),
-  material_not_presentable: line(["photo_check", "copy", "other_material"], ["copy_lapsed"], ["pinned"]),
+  material_not_presentable: line(["photo_check", "copy", "other_material", "list_waits"], ["copy_lapsed"], ["pinned"]),
   withheld_source_unexplained: line(["how_they_know"], ["source_lapsed"], ["evidence"]),
   self_attested_undisclosed: lineAs(
     ["self_attested_acknowledged"],

@@ -119,6 +119,8 @@ export const caseChecksWant = vocabulary<Codes<At<CheckForms.CaseWant, "want">>>
   cover: "What is to be covered in this document can't be.",
   copy: "The copy of this document isn't ready yet, or what keeps its file back hasn't passed.",
   other_material: "No copy of this can be made, so another has to be found, or the finding has to do without it.",
+  list_waits:
+    "A document that lists people with their race, sex, age or the like can't go into a published case yet, since Civicsmith can't yet make a copy that gives nobody away. Leave it out for now, or rest the finding on another document.",
   conflict_acknowledged:
     "A contradiction in the record bears on this finding, and no owner has said that they know of it.",
   self_attested_acknowledged:

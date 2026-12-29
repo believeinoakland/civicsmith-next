@@ -2473,6 +2473,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   );
   const checking = kept(
     startCaseChecks({
+      listsMayLeave: false,
       ...holds(CASE_CHECKS_PACKAGE),
       ...common,
       ...{ gathering, withholding, safety, text, sources, provenance, contents, renditions, registers, looks },

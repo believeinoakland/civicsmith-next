@@ -44,6 +44,7 @@ export const TOLD_WANT: Readonly<Record<Wanted["want"], MissingToldTo>> = {
   cover: "readers",
   copy: "readers",
   other_material: "readers",
+  list_waits: "readers",
   conflict_acknowledged: "owners",
   self_attested_acknowledged: "owners",
   how_they_know: "owners",

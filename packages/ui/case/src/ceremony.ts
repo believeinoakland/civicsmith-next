@@ -106,6 +106,7 @@ const WANTED_AT: Readonly<Record<CaseWant["want"], Step>> = {
   cover: "disclosures",
   copy: "photos",
   other_material: "photos",
+  list_waits: "disclosures",
   conflict_acknowledged: "disclosures",
   self_attested_acknowledged: "disclosures",
   how_they_know: "disclosures",
