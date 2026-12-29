@@ -119,7 +119,8 @@ export const Cases = casesObject({
     );
 
     // Words of no text here are judged by what whoever asks says may be quoted.
-    const judge = (given: readonly string[]) => wordsAccusing(filingsOf(w), QUOTED, () => given);
+    const ann = await w.as("ann");
+    const judge = (given: readonly string[]) => wordsAccusing(filingsOf(w), ann, QUOTED, () => given);
     assert.deepEqual([judge([])?.map((each) => each.words), judge([AUDITED])], [["violated"], []]);
   },
 
@@ -197,8 +198,9 @@ export const Cases = casesObject({
         [["breached"], ["breached"], []],
       );
       // Whoever judges words of no text here gives each text with its document, and is answered alike.
+      const ann = await w.as("ann");
       const judge = (document: Id<string>, text: string) =>
-        (wordsAccusing(filingsOf(w), quote, () => [{ document, text }], action) ?? []).length > 0;
+        (wordsAccusing(filingsOf(w), ann, quote, () => [{ document, text }], action) ?? []).length > 0;
       assert.deepEqual(
         [mine, copy, reply, other].map(({ document }) => judge(document, own)),
         [true, true, true, false],
@@ -234,6 +236,46 @@ export const Cases = casesObject({
     const read = async (who: Who) => (await readAs(w, text, who)).sentences.map((each) => each.accuses);
     assert.deepEqual([await read("ann"), await read("dee")], [[[]], [null]]);
     assert.deepEqual(await refusals(w, text, "dee"), [{ code: "text_withheld", sentences: [QUOTED], blanks: [] }]);
+  },
+
+  // canon:ba1qzw — To an uninvited member, a hidden project is not visible at all
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+  "a letter of a hidden project refuses a quotation to those who see it, and is as none to anybody else": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const one = await oneOfEach(w, { project: DUES });
+    const determination = await audited(w, one);
+    const hidden = await opened(w, one.office, resting(determination), { project: DUES });
+    const { text, words: sent } = await prepare(w, hidden, QUOTED, {
+      marks: [mark(QUOTED, { cites: [{ determination }] })],
+    });
+    const action = await opened(w, one.office, { tier: "file_freely" }, { project: null });
+    const own = await bring(w, `${AUDITED}\n\nPlease answer us.`);
+    const reads: string[] = [];
+    const answer = async (document: Id<string>) => {
+      const reply = { is: "received", saidBy: "addressee", came: "to_us", held: { document } };
+      const entry = await letter(w, action, "2026-06-01", reply);
+      reads.push((await prepare(w, action, QUOTED, { marks: [mark(QUOTED, { cites: [{ entry }] })] })).text);
+    };
+    await answer(own.document);
+    await approve(w, text);
+    await send(w, text, 1, (await bring(w, "A scan that nobody can read.")).document);
+    await letter(w, hidden, "2026-05-10", { held: { document: own.document } });
+    await answer((await bring(w, `We got this:\n\n${sent.words}`)).document);
+    const all = async (who: Who) => {
+      const found = [];
+      for (const each of reads) found.push((await readAs(w, each, who)).sentences.map(({ accuses }) => accuses));
+      return found;
+    };
+    assert.deepEqual(
+      [await all("ann"), await all("dee")],
+      [
+        [[["violated"]], [["violated"]]],
+        [[[]], [[]]],
+      ],
+    );
   },
 
   // canon:7j4qch — The starter set of templates is Civicsmith's own, not a member's work
