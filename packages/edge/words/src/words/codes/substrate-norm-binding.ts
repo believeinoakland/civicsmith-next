@@ -4,7 +4,13 @@ import type * as NormBinding from "@civicsmith/substrate-norm-binding";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers. */
-type Met = Codes<NormBinding.BindingUndetermined | At<NormBinding.Binding, "answer"> | NormBinding.ProposalText>;
+type Met = Codes<
+  | NormBinding.BindingUndetermined
+  | At<NormBinding.Binding, "answer">
+  | NormBinding.ProposalText
+  | NormBinding.RelianceRefusedFor
+  | NormBinding.OutsideRefusedFor
+>;
 
 export const normBinding = vocabulary<Met, Record<never, never>, { norms: readonly ["benchmark", "undetermined"] }>()(
   {
@@ -14,6 +20,13 @@ export const normBinding = vocabulary<Met, Record<never, never>, { norms: readon
     in_force_undetermined: "because it can't be told whether it was in force",
     binds: "Binds this body",
     why: "Why it is proposed",
+    kind: "it is neither a policy nor a commitment",
+    decision: "the decision has no date, or it was put off or canceled",
+    office: "nothing recorded of the decision names this office",
+    passage: "the passage is in no document that shows the decision",
+    court: "it is a decision of a court or an agency, which binds only those it names",
+    own_issue: "the office issued it itself",
+    one_body: "the office and the body are the same one",
   },
   { norms: ["benchmark", "undetermined"] },
 );

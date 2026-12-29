@@ -3333,6 +3333,14 @@ export const REFUSALS = {
     "That rule can't impose this, or its text is not held.",
     "Choose a law, an order or a contract whose text your team holds.",
   ],
+  outside_refused: [
+    "An office can't be recorded as outside this. What is wrong is named here.",
+    "Choose a policy, a law or a standard of the body that the office is part of, or that body.",
+  ],
+  reliance_refused: [
+    "This can't be recorded as something the office relied on. What is wrong is named here.",
+    "Choose a policy or a commitment and a decision of this office's, and mark the passage in a document that shows the decision.",
+  ],
   portion_held: ["This rule already has a part of that name.", "Open it."],
   portion_not_in_text: [
     "That passage is not in the text of this rule, or not in the part of it named.",
