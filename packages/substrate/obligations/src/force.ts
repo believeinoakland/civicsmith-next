@@ -242,22 +242,23 @@ export function forceSeen(
   return unseen.length > 0 && isGone ? "saw" : "hidden";
 }
 
-/** Whether a call goes by a recorded change, and not only others do (`ForceRests.to`). `leads` is asked of whoever saw a
- *  part of what had parted the two answers, and is told whether they see the rest: whether the change is one to them, and,
- *  where they don't see the rest, whether what they read of the source themselves gives that state. One it doesn't give
- *  would take a deadline from them, or give one, by what they may not see, and hint at that. */
+/** Whether a call goes by a recorded change, and not only others do (`ForceRests.to`). `leads` is asked whether it is one
+ *  to them, who may have kept, by what they read, what neither line said meanwhile. Whoever saw a part of what had parted
+ *  the two answers and doesn't see the rest is asked for by `own`: whether what they read of the source themselves gives
+ *  that state too. One it doesn't give would take a deadline from them, or give one, by what they may not see, and hint at
+ *  that. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function isToldOf(
   state: ObligationsState,
   ctx: CallContext,
   force: ForceRests,
   gone: ReturnType<Gone>,
-  leads: (seesAll: boolean) => boolean,
+  leads: (by: "line" | "own") => boolean,
 ): boolean {
   const { to, parted = [], whole = force } = force;
   if (to === undefined && parted.length === 0) return true;
   const sees = (one: Pick<ForceRests, "by" | "events">) => forceSeen(state, ctx, one, gone) !== "hidden";
-  if (to === "others") return !sees(force);
-  if (!parted.some(sees)) return to === undefined || sees(force);
-  return leads([whole, ...parted].every(sees));
+  if (to === "others") return !sees(force) && leads("line");
+  if (!parted.some(sees)) return (to === undefined || sees(force)) && leads("line");
+  return leads([whole, ...parted].every(sees) ? "line" : "own");
 }

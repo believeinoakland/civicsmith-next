@@ -244,7 +244,7 @@ function restsSeen(
   if (!periodSeen(state, ctx, sourceInForce, documents, gone)) return null;
   if (!triggerSeen(state, ctx, text(row.obligation), json<OccurrenceTrigger>(row.trigger), rests)) return null;
   if (force === null) return recorded;
-  if (!isToldOf(state, ctx, force, gone, (seesAll) => leadsTo(state, ctx, row, gone, own, seesAll))) return null;
+  if (!isToldOf(state, ctx, force, gone, (by) => leadsTo(state, ctx, row, gone, own, by))) return null;
   if (forceSeen(state, ctx, force, gone) === "seen") return recorded;
   const { sourceInForce: mine, sourceEnded: ended } = own(force, row);
   return {
@@ -273,7 +273,7 @@ export function isTheirs(
   own: OwnReading,
 ): boolean {
   const force = forceOf(row);
-  return force === null || isToldOf(state, ctx, force, gone, (seesAll) => leadsTo(state, ctx, row, gone, own, seesAll));
+  return force === null || isToldOf(state, ctx, force, gone, (by) => leadsTo(state, ctx, row, gone, own, by));
 }
 
 /** What a call reads itself of the source of a recorded change, for the same days: whether it held on them beside. */
@@ -301,9 +301,8 @@ function givesIt(row: Record<string, unknown>, { holds, sourceEnded }: ReturnTyp
   const isEnded = sourceEnded !== undefined;
   return took === "ended" ? isEnded : !isEnded || row.state === "met" || row.state === "discharged";
 }
-/** Whether a change that both answers give is one to whoever saw a part of what had parted them: it isn't what they were
- *  told last, having kept that while the answers said otherwise, and where they don't see the rest their own reading gives
- *  its state. */
+/** Whether a recorded change is one to the call: it isn't what they were told last, having kept that while the answers said
+ *  otherwise, and, where they go by their own reading (`by`), that gives its state. */
 // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
 function leadsTo(
   state: ObligationsState,
@@ -311,22 +310,22 @@ function leadsTo(
   row: Record<string, unknown>,
   gone: ReturnType<Gone>,
   own: OwnReading,
-  seesAll: boolean,
+  by: "line" | "own",
 ): boolean {
   let told: string | null = null;
   const said = (one: Record<string, unknown>) => `${text(one.state)} ${takenBack(one)}`;
-  const isNew = (one: Record<string, unknown>, force: ForceRests, sees: boolean) =>
-    told !== said(one) && (sees || givesIt(one, own(force, one)));
+  const isNew = (one: Record<string, unknown>, force: ForceRests, how: "line" | "own") =>
+    told !== said(one) && (how === "line" || givesIt(one, own(force, one)));
   const before = state.rows(
     sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${text(row.obligation)} AND occurrence = ${text(row.occurrence)} AND write_order < ${Number(row.write_order)} ORDER BY write_order`,
   );
   for (const one of before) {
     const force = forceOf(one);
-    const isTold = force === null || isToldOf(state, ctx, force, gone, (sees) => isNew(one, force, sees));
+    const isTold = force === null || isToldOf(state, ctx, force, gone, (how) => isNew(one, force, how));
     if (isTold && daysStand(state, one, gone)) told = said(one);
   }
   const force = forceOf(row);
-  return force === null || isNew(row, force, seesAll);
+  return force === null || isNew(row, force, by);
 }
 
 const withoutSource = ({ sourceInForce: _, sourceEnded: __, ...rest }: Derivation) => rest;

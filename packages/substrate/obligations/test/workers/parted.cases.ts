@@ -92,6 +92,49 @@ export const Cases = casesObject({
       assert.deepEqual(await after("2026-06-20T12:00:00Z"), [passed, passed], "its day passes");
     },
 
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  "a deadline that somebody kept by what they read is told to them no second time where a later document gives it to all who see that, or to everybody":
+    async (s) => {
+      const w = await world(s);
+      const repeal = await event(w, "vote", "2026-01-10", []);
+      const period = {
+        start: { stated: true, date: day("2020-01-01"), cites: page(captured(w)) },
+        end: { stated: true, event: repeal.id },
+      };
+      const clerk = await entity(w);
+      const more = {
+        trigger: { kind: "event", eventKind: "meeting", entity: clerk },
+        due: { basis: "window", date: day("2026-06-10") },
+      };
+      const id = await declared(w, fields(clerk, await norm(w, { period }), more));
+      await event(w, "meeting", "2026-02-05", [clerk]);
+      const told: unknown[] = [];
+      let hour = 10;
+      for (const [date, restricted] of [
+        ["2030-01-01", true],
+        ["2026-01-15", PROJECT_B],
+        ["2030-01-02", PROJECT_B],
+        ["2026-01-16", PROJECT_B],
+        ["2030-01-03", true],
+        ["2026-01-17", PROJECT_B],
+        ["2030-01-04", PROJECT_B],
+        ["2030-01-05", false],
+      ] as const) {
+        const datedFact = await heldFact(w, date, restricted);
+        await wrote(w, attest, { event: repeal.id, attestation: { datedFact, passage: null } }, w.ctx.ada);
+        const all = value(eventOf(w.time, w.ctx.ada, repeal.id)).attestations;
+        const made = all.find(({ by }) => "datedFact" in by && by.datedFact === datedFact) ?? assert.fail("attested");
+        const given = { event: repeal.id, attestation: made.id, reason: "It tells the day." };
+        await wrote(w, chooseGoverning, given, w.ctx.ada);
+        hour += 1;
+        at(w, `2026-06-20T${hour}:00:00Z`);
+        await firePass(w);
+        const live = value(liveDeadlines(w.obligations)(w.ctx.ann)).length;
+        told.push([live, value(overdueNoticed(w.obligations, w.ctx.ann, null, 20)).items.length]);
+      }
+      assert.deepEqual(told, Array(8).fill([1, 1]));
+    },
+
   // canon:xpbt1b — What would fall due after its source ended is no longer owed
   // canon:tkkqcg — An occurrence is pending, met, met late, overdue, discharged or undetermined
   "an occurrence that an exception discharged before its source ended says that it ended too, and nothing more is recorded of it":
