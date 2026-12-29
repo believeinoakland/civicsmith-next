@@ -103,6 +103,7 @@ import type * as Entities from "@civicsmith/substrate-entities";
 import type * as InterestChecks from "@civicsmith/substrate-interest-checks";
 import type * as Judgments from "@civicsmith/substrate-judgments";
 import type * as Law from "@civicsmith/substrate-law";
+import type * as LikeCases from "@civicsmith/substrate-like-cases";
 import type * as Money from "@civicsmith/substrate-money";
 import type * as MoneySums from "@civicsmith/substrate-money-sums";
 import type * as NormBinding from "@civicsmith/substrate-norm-binding";
@@ -225,6 +226,7 @@ type OfOps =
   | RefusedBy<typeof InterestChecks>
   | RefusedBy<typeof Judgments>
   | RefusedBy<typeof Law>
+  | RefusedBy<typeof LikeCases>
   | RefusedBy<typeof Money>
   | RefusedBy<typeof MoneySums>
   | RefusedBy<typeof NormBinding>
@@ -1440,6 +1442,10 @@ export const REFUSALS = {
   detail_unknown: [
     "One of the things you named was not found in this document, or is no place in it.",
     "Reload the page, and choose from what it shows.",
+  ],
+  lists_unsaid: [
+    "It isn't said yet whether this document lists private persons with their race, sex, age or the like.",
+    "Answer that, or say where anybody can get it, and save again.",
   ],
   detail_unplaced: [
     "Something found here can't be covered by itself, because a machine read it in a picture or it stands in a menu of the page.",
@@ -3153,6 +3159,23 @@ export const REFUSALS = {
     "You can switch them on in your settings.",
   ],
   table_over: ["This table is too large to read in.", "Use a smaller part of it."],
+  duty_without_acts: [
+    "No event sets this running, so it has no acts to put in a table.",
+    "Choose a duty that something sets off, or make a table of how a power was used.",
+  ],
+  occurrences_unread: [
+    "Not everything that sets this duty off, or meets it, could be read.",
+    "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
+  ],
+  measure_refused: ["This table can't be measured in this way.", "Change what you ask, or choose another table."],
+  not_a_measure: [
+    "This calculation is none of the measures Civicsmith makes of what an office did.",
+    "Open the calculation to see its own steps.",
+  ],
+  subject_class_refused: [
+    "Those concerned can't be grouped by this table.",
+    "Choose another table or column, or group them another way.",
+  ],
   testimony_refused: ["What a visitor saw has to be written by that visitor.", "Ask the visitor to write it."],
   threshold_refused: [
     "The limit compared against rests on a rule that isn't held here, or wasn't in force then.",
@@ -3350,10 +3373,7 @@ export const REFUSALS = {
   ],
   portion_unknown: ["This rule has no such part.", "Open the rule to see its parts."],
   proposal_adopted: ["This proposal has already been taken up.", "There is nothing more to do."],
-  proposal_set_aside: [
-    "A member set this proposal aside, and that is final.",
-    "Enter it yourself if you now think it is right.",
-  ],
+  proposal_set_aside: ["A member has already set this proposal aside.", "Take it up if you now think it is right."],
   relation_ends_refused: [
     "These two kinds of rule can't be related in that way.",
     "Choose another kind of relation. The end that does not fit is named.",
@@ -3404,7 +3424,7 @@ export const REFUSALS = {
   not_a_use: ["This event is not a use of a power.", "Choose a decision, a waiver or an assessment."],
   not_an_office: ["That is not an office.", "Choose the office itself."],
   not_set_against: ["This duty sets no limit that payments could be compared with.", "Choose one that does."],
-  obligation_unknown: ["There is no such duty that you can see.", "Go back to the list."],
+  obligation_unknown: ["There is no such duty or power that you can see.", "Go back to the list."],
   obligation_withdrawn: ["This duty has been withdrawn.", "Enter it anew if it was withdrawn by mistake."],
   obligor_refused: [
     "This duty can't be owed by the one named.",
@@ -4474,6 +4494,9 @@ export const OWNERS_REFUSALS = {
   law: {
     text_malformed: NORM_TEXT_MALFORMED,
   },
+  "like-cases": {
+    table_unknown: ["There is no such table that you can see.", "Go back to the list of tables."],
+  },
   looks: {
     part_unknown: ["That is not a part of the list of places nobody has looked.", "Choose one of the parts offered."],
   },
@@ -4589,7 +4612,7 @@ export const OWNERS_REFUSALS = {
   ties: {
     not_the_author: ["Only the member who made this connection, or an administrator, can do that.", "Ask that member."],
     proposal_set_aside: [
-      "A member set this same proposal aside for this theme.",
+      "A member set this same proposal aside for this theme, and nothing shows that the text has changed since.",
       "Place it there yourself if you now think it belongs.",
     ],
     rule_unknown: ["There is no such rule for finding connections.", "Choose one from the list."],
@@ -4669,6 +4692,7 @@ export const OWNERS_REFUSALS = {
   interpretation: OwnRefusals<typeof Interpretation>;
   judgments: OwnRefusals<typeof Judgments>;
   law: OwnRefusals<typeof Law>;
+  "like-cases": OwnRefusals<typeof LikeCases>;
   "litigation-holds": OwnRefusals<typeof LitigationHolds>;
   looks: OwnRefusals<typeof Looks>;
   money: OwnRefusals<typeof Money>;

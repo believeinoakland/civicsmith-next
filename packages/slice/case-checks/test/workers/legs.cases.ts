@@ -24,7 +24,7 @@ import { chooseMention, connectionsOf, deriveThrough } from "@civicsmith/substra
 import { askForDate, holdEventFound, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, SECOND, TIPS, value, type World } from "@civicsmith/world";
-import { capture } from "@civicsmith/world/intake-capture";
+import { bring, capture } from "@civicsmith/world/intake-capture";
 import { everyDimension } from "@civicsmith/world/kernel-dimension";
 import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
@@ -33,6 +33,7 @@ import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import * as C from "../../contract.ts";
 import { composerOf } from "../../src/composer.ts";
 import {
+  CODE,
   calculated,
   column,
   composed,
@@ -174,7 +175,7 @@ export const Cases = casesObject({
       const issuer = { name: "Pier Institute" };
       const { document, norm } = await normOf(w, { kind: "standard", citation: "PC 7-2020", issuer, detail });
       const target = { kind: "standard", norm, portion: null };
-      const { question, legs, materials } = await legsOf(w, [target], [document], [{ entity: port }]);
+      const { legs, materials } = await legsOf(w, [target], [document], [{ entity: port }]);
       const { standard } = legs[0] as Leg<"standard">;
       const { binding, ...said } = standard;
       assert.deepEqual(said, {
@@ -192,7 +193,10 @@ export const Cases = casesObject({
         [material?.travels.as, material?.text, material?.travels.as === "passages_only" && material.travels.access],
         ["passages_only", null, "paywalled"],
       );
-      // Its passages are quoted, so somebody looks through it first as through any other.
+      // Its passages are quoted, so somebody looks first through one that wasn't public, as through any other.
+      const { document: given } = await bring(w, `${CODE}\n\nKept at the counter.`);
+      const ours = await normIn(w, given, { kind: "standard", citation: "PC 8-2020", issuer, detail });
+      const question = await finding(w, [{ target: { ...target, norm: ours } } as never]);
       assert.ok(wants(await composed(w, await drafted(w, [question], []))).includes("home_details_check"));
     },
 

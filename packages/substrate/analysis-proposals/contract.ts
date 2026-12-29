@@ -7,8 +7,9 @@
 // reader of what rests on a document about to be limited to some projects is
 // told of no proposal: whoever may not see that document from then on is not told of the proposal either.
 //
-// Rule: the states of a proposal. It is open until a member decides it, once and for good: taken up, or set aside. The
-// act that decides it marks it in its own transaction, so of two at once one alone does. Nothing leaves the other two.
+// Rule: the states of a proposal. It is open until a member takes it up, once and for good, or sets it aside; one set
+// aside may be taken up later, and both acts are then kept. The act that decides it marks it in its own transaction, so
+// of two at once that take it up one alone does.
 //
 // Rule: who a proposal is told to. One that names anything the call may not see, as that now stands, is as one not held:
 // neither listed nor counted nor decided. One that the assistant sent in a run over a project may tell of that project's
@@ -46,9 +47,9 @@ import type {
 import type {
   Acceptance,
   OpenProposal,
-  OpenProposalsAsked,
   OwnWordsRequired,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   RouteAbsent,
   SettingAside,
@@ -368,30 +369,33 @@ export const proposeToAnalysis: Op<
 > = core.proposeToAnalysis;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a page
- *  of the proposals not yet decided that the call is told of (rule: who a proposal is told to), oldest first, each
- *  labeled with who proposed it and whether it is machine work. To a member whose own suggestions are off it answers
- *  none, and to a call of the assistant's only those that it sent itself. */
+ *  of the proposals not yet decided, or with `aside` of those set aside, that the call is told of (rule: who a proposal
+ *  is told to), oldest first, each labeled with who proposed it and whether it is machine work; by `about`, those alone
+ *  of runs over projects named. To a member whose own suggestions are off it answers none, and to a call of the
+ *  assistant's only those that it sent itself. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 export const openAnalysisProposals: Op<
-  OpenProposalsAsked,
+  ProposalsAsked,
   Page<OpenProposal<AnalysisProposal>>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = core.openAnalysisProposals;
 
-/** No proposal of that id is held, it is already taken up or set aside, it names something the caller may not see, it
- *  was sent in a run over a project they don't see, their own suggestions are off, or another member sent it. */
+/** No proposal of that id is held, it is already taken up, or set aside where the act is to set it aside, it names
+ *  something the caller may not see, it was sent in a run over a project they don't see, their own suggestions are off,
+ *  or another member sent it. */
 export type ProposalUnknown = "proposal_unknown";
 
-/** Takes the acceptance of a proposal and performs the act it proposes as the member's own (a recipe by
- *  `createCalculation` and an explanation of lint by `noteLint`, both of `substrate/analysis`, a table's types or
+/** Takes the acceptance of a proposal, set aside or not, and performs the act it proposes as the member's own (a recipe
+ *  by `createCalculation` and an explanation of lint by `noteLint`, both of `substrate/analysis`, a table's types or
  *  structure by `declareTable` of `substrate/datasets`), refused with that act's codes, the uptake judged by
- *  `kernel/work`'s `judgeUptake` and kept, in the act's own transaction. The member's reason is kept with the uptake, and
- *  is the method note of a calculation it makes. The assistant never accepts. Rung: reasoned, the heaviest of the acts
- *  it performs. */
+ *  `kernel/work`'s `judgeUptake` and kept, in the act's own transaction. The member's reason is kept with the uptake,
+ *  and is the method note of a calculation it makes. The assistant never accepts. Rung: reasoned, the heaviest of the
+ *  acts it performs. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
 export const acceptAnalysisProposal: Op<
@@ -429,9 +433,9 @@ export const acceptAnalysisProposal: Op<
 > = core.acceptAnalysisProposal;
 
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
- *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept with
- *  who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
- *  aside, or where the caller is not told of it (rule: who a proposal is told to). */
+ *  nothing the proposal proposes, the proposal is no longer among those open, and it is kept apart with who set it
+ *  aside, when and why, until a member takes it up. Refused, as its acceptance is, where it is not held, is already
+ *  taken up or set aside, or where the caller is not told of it (rule: who a proposal is told to). */
 // canon:3c03sk — Proposal
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 export const setAsideAnalysisProposal: Op<

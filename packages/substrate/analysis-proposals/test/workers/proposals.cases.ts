@@ -372,7 +372,7 @@ export const Cases = casesObject({
 
   // canon:3c03sk — Proposal
   // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
-  "a proposal set aside writes nothing it proposes, is open no longer and is never taken up, and only who could take it up sets it aside":
+  "a proposal set aside writes nothing it proposes, stands apart until it is taken up, and only who could take it up sets it aside":
     async (s) => {
       const w = await world(s);
       w.suggesting.add("ann");
@@ -410,14 +410,25 @@ export const Cases = casesObject({
       assert.equal(value(await aside(second)).written.reason, null);
       value(await take(taken));
       for (const decided of [first, second, taken]) refusedWith(await aside(decided), "proposal_unknown");
+      // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+      value(await take(first));
       refusedWith(await take(first), "proposal_unknown");
+      const apart = async (ctx = w.ctx.ann, about: readonly string[] | null = null) =>
+        (
+          await looked(w, openAnalysisProposals, { request: null, after: null, limit: 10, aside: true, about }, ctx)
+        ).items.map((one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by]);
+      assert.deepEqual(await apart(), [
+        [first, "ann", "The column is text.", "ann"],
+        [second, "ann", null, undefined],
+      ]);
+      assert.deepEqual(await apart(w.ctx.ann, ["PRJ-2026-1"]), [], "made in no run over a project");
       const open = await looked(w, openAnalysisProposals, { request: null, after: null, limit: 10 });
       assert.deepEqual(
         open.items.map((one) => one.id),
         [own, hidden],
       );
       const both = await Promise.all([take(own), aside(own)]);
-      assert.deepEqual(both.map((one) => (one.ok ? "decided" : one.code)).sort(), ["decided", "proposal_unknown"]);
+      assert.ok(both[0].ok, "whichever came first, the taking up holds");
     },
 
   // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account

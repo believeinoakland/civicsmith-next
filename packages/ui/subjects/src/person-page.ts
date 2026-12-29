@@ -16,8 +16,9 @@ import type {
   Resolution,
   Unresolved,
 } from "@civicsmith/substrate-entities";
-import type { Outside } from "@civicsmith/substrate-norm-binding";
+import type { NormRead, Outside } from "@civicsmith/substrate-norm-binding";
 import type { Norm } from "@civicsmith/substrate-norms";
+import type { Obligation } from "@civicsmith/substrate-obligations";
 import type { Line, RemovedForGood } from "@civicsmith/substrate-organisations";
 import type { Candidate, IdentityCluster, PersonFact } from "@civicsmith/substrate-people";
 import type { Derived } from "@civicsmith/substrate-ties";
@@ -34,7 +35,7 @@ export type SourceKey = "state" | "tie" | "claim-a" | "claim-b" | "outside";
 export type WhomKey = "state" | "tie" | "claim" | "outside";
 /** The lists of the page that are read a page at a time. */
 export type ListKey =
-  "lines" | "offices" | "events" | "documents" | "naming" | "follows" | "removedLines" | "removedFacts";
+  "lines" | "offices" | "events" | "documents" | "naming" | "follows" | "powers" | "removedLines" | "removedFacts";
 
 /** The forms of the page. */
 export type FormKey = "state" | "tie" | "claim" | "alias" | "body" | "register" | "remove" | "outside";
@@ -48,6 +49,8 @@ export type Memory = {
   /** The rule that the office is recorded as outside of; whether it is a rule or a body; and whether every kind of rule of
    *  that body is meant, or those that are named. */
   readonly law: Looking<Law>;
+  /** The rule that gives a power being entered. */
+  readonly powerLaw: Looking<Law>;
   readonly outsideOf: string;
   readonly outsideKinds: string;
   /** What is being stated: its kind, and whether a document says it or the member does. */
@@ -111,6 +114,8 @@ export type More = {
   readonly follows?: Page<Follow>;
   /** What it is recorded as outside of, with the rules, bodies and documents that this names. */
   readonly outside?: Bundle<OutsideRead, Readonly<Record<string, unknown>>>;
+  /** What a law or a policy lets it decide, with the rules by their citations. */
+  readonly powers?: Bundle<Page<Obligation> & Removed, Readonly<Record<string, unknown>>>;
   /** Where an office came from, and the places by their names, for an office and for an organization's. */
   readonly origins?: OriginsRead;
   readonly places?: readonly HeldPlace[];
@@ -125,6 +130,9 @@ export type Reads = {
   readonly ownLines?: Named<Page<Line>>;
   readonly otherLines?: Named<Page<Line>>;
   readonly law?: Page<Norm>;
+  readonly powerLaw?: Page<Norm>;
+  /** The rule chosen for a power, with the places in it that the record holds by themselves. */
+  readonly powerRule?: NormRead;
   /** Whom names were matched to that were matched elsewhere. */
   readonly elsewhere?: readonly {
     readonly id: string;

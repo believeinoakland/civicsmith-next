@@ -202,10 +202,10 @@ export const Cases = casesObject({
       const { document } = await capture(w, "https://institute.example/pc-7", text);
       const question = await finding(w, [{ document, place: paragraph(1) }]);
       const draft = await drafted(w, [question], [document]);
-      const looked = (reference: string) => {
+      const looked = (reference: string, subject: object = { kind: "reference", reference, document }) => {
         const given = {
           ...{ at: at(w.clock.now()), level: "documents", authority: { kind: "extraction", document } },
-          ...{ subject: { kind: "reference", reference, document }, state: "looked_absent", governed: false },
+          ...{ subject, state: "looked_absent", governed: false },
           ...{ condition: null, bound: null, result: null, change: null, detail: null },
         } as unknown as LookGiven;
         const by = { by: "ann", class: "interface", run: null } as never;
@@ -227,6 +227,13 @@ export const Cases = casesObject({
       };
       const composer = composerOf(checksOf(w) as unknown as State);
       const shown = () => composer.mayShow(TIPS as Id<string>, cites);
+      // A private link that a search asked for opens what the case doesn't show, so its site alone is given.
+      const link = { kind: "address", address: "https://www.dropbox.com/scl/pc-7.txt?rlkey=f7" };
+      const there = [{ to: "look", look: looked("link", link) }] as unknown as readonly DraftCite[];
+      const linked = [{ text: "We looked there.", cites: [finds, ...there], as: "fact", framedBy: null }];
+      const { facts } = (await composed(w, draft, {}, "ann", { ...worded(question), says: linked })).evidence;
+      const [asked] = facts.searched?.looks ?? [];
+      assert.equal(asked?.asked, "https://www.dropbox.com (a private link, which isn't given here)");
       assert.deepEqual(await told(), {
         ...{ asked: ["Rule 4", "Lamp Code 3"], notices: [], places: ["finding", "look", "look"] },
       });

@@ -147,11 +147,11 @@
 // Rule: which list. By `ruleListFor` of `found/jurisdictions`, asked with the words of the norm, or of the portion at
 // issue; its citation, with the portion's path written after it, a blank between, where a portion is; and the office
 // read in a corrected one's place with each body it is part of, by the lines `part_of` that hold on the act's day, at
-// any remove, each by its name and its `seededOffice`. A list names one place's records, so for an office held without
-// the city it is part of there is none (`other_body`), until that is recorded. Lines are taken as the project sees
+// any remove, those of an office corrected to it and to a body corrected since among them, each by its name and its
+// `seededOffice`. A list names one place's records, so for an office held without the city it is part of there is none (`other_body`), until that is recorded. Lines are taken as the project sees
 // them, as documents are (rule: for whom an answer counts); one whose days don't tell is not taken. But one with no end
-// recorded is, where it began on or before the act's day and no other of that body began after it and by then: which
-// line it was is told (`stillPartOf`), an end that nobody recorded isn't noticed, and it never settles whether the norm
+// recorded is, where it began on or before the act's day and no other of that body began after it and by then (one that
+// leads where it does, with no end either, says nothing against it): which line it was is told (`stillPartOf`), an end that nobody recorded isn't noticed, and it never settles whether the norm
 // binds. Another law of the list is found among the norms held by its words, as the norm itself is; not found, it isn't
 // known.
 //
@@ -829,6 +829,30 @@ export const daysOfAct: (
   answers: NormAnswers,
   event: Id<string>,
 ) => { readonly first: string; readonly last: string } | null = above.daysOfAct;
+
+/** How an act stands in a project, as an outcome there takes it (rules: for whom an answer counts; the day of the act):
+ *  whether it `counts`, some attestation of it resting on documents that do; its `days`, in the team's zone, by those
+ *  alone, `null` where none is known; and `off`, whether by those alone it is canceled, or put off to a day not known.
+ *  One that doesn't count, whatever is held of it elsewhere, is told as an event that nobody holds. */
+export type ActHere = { readonly counts: boolean; readonly days: ActDated["days"]; readonly off: boolean };
+/** Takes the handle and events, each with a project, and returns that of each. Internal: it applies no sight, and nobody
+ *  is told of one that doesn't count. It is for `slice/policy-use`, by which these rules stand in one place. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const actsHere: (
+  answers: NormAnswers,
+  of: readonly Pick<ActAndNorm, "project" | "event">[],
+  within?: CallContext,
+) => readonly ActHere[] = above.actsHere;
+/** Takes the handle, a project and lists of documents, and returns of each list whether every one of them counts there
+ *  (rule: for whom an answer counts), as is so of a list of none. Internal: it applies no sight. It is for
+ *  `slice/policy-use`, whose acts are left out by amounts. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const documentsCount: (
+  answers: NormAnswers,
+  project: string,
+  of: readonly (readonly Id<string>[])[],
+  within?: CallContext,
+) => readonly boolean[] = above.documentsCount;
 
 /** What a norm and an act come to, for the project: how it `reads` now, `null` where none is stated; `part`, the
  *  part of the norm that this speaks of, `null` for all of it and where nothing is stated; `broken`, each part of it on

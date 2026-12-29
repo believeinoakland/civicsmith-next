@@ -92,7 +92,7 @@ export const ARCHIVE = table("archive", { key: ["document"], ...working }, (t) =
  *  since a case may state it; what is covered and what it leaves out besides; which places
  *  still tell how wide the words were (`followed`); and, for whoever asks whether another text tells the same, the letters
  *  and digits of what is covered (`letters`). */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 export const COVERED = table(
   "covered",
   {
@@ -118,7 +118,7 @@ export const COVERED = table(
 /** The text of each covered copy, as it was read from the copy's file when that was made (`CopyText`), by the file's
  *  digest: one file has one text for good, whatever it was made by, and whatever reads files later. Kept in parts, since
  *  a row holds no more than 2 MB. */
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 export const COVERED_TEXT = table("covered_text", { key: ["document", "digest", "part"], ...working }, (t) => [
   sql`CREATE TABLE ${t} (document TEXT NOT NULL, digest TEXT NOT NULL, part INTEGER NOT NULL, says TEXT NOT NULL, PRIMARY KEY (document, digest, part))`,
 ]);

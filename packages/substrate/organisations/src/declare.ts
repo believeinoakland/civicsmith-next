@@ -26,7 +26,7 @@ import {
   declareWorkKind,
   type Proposed,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
   type WorkKind,
@@ -527,7 +527,7 @@ export const proposeToOrganisations: typeof C.proposeToOrganisations = must(
 
 export const openOrganisationsProposals: typeof C.openOrganisationsProposals = lookOp(
   "open_organisations_proposals",
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
 );
 
 export const acceptOrganisationsProposal: typeof C.acceptOrganisationsProposal = authoredOp(

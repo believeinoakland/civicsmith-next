@@ -215,3 +215,7 @@ function rowsOf(outcome: Outcome<readonly Row[], string, { readonly engineCode?:
   if (!outcome.ok) throw new TypeError(`time: a statement was refused (${outcome.code} ${outcome.engineCode ?? ""})`);
   return outcome.value;
 }
+
+/** Whether the call may fully see the project: it participates in it, or sees every project. */
+export const seesProject = ({ sight: { projects } }: CallContext, project: string): boolean =>
+  projects === "all" || (projects as readonly string[]).includes(project);

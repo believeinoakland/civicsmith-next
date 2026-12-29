@@ -13,10 +13,12 @@ import { datedFactHeld, eventHeld, gradeHeld, putOffHeld } from "./recorded.ts";
 import { idOf, type State } from "./state.ts";
 
 export type Days = { readonly first: string; readonly last: string };
-/** The act's days for the outcome, `null` where no document that counts gives one; the passages that give them; and each
- *  document that attests the event and counts here. */
+/** The act's days for the outcome, `null` where no document that counts gives one; whether it is `off`, canceled or put off
+ *  to a day not known, by what counts here alone; the passages that give the days; and each document that attests the
+ *  event and counts here. */
 export type ActHeld = {
   readonly days: Days | null;
+  readonly off: boolean;
   readonly shownBy: readonly WordsRead<Id<string>>[];
   readonly documents: readonly string[];
 };
@@ -81,14 +83,14 @@ export function actHeld(
   zone: string,
 ): ActHeld {
   const read = eventHeld(state, event);
-  if (!read.ok) return { days: null, shownBy: [], documents: [] };
+  if (!read.ok) return { days: null, off: false, shownBy: [], documents: [] };
   const each = read.value.attestations.flatMap((attestation) => {
     const rests = restingOn(state, attestation, zone);
     return rests !== null && allCount(state, within, project, rests.documents) ? [{ attestation, ...rests }] : [];
   });
   const documents = [...new Set(each.flatMap((one) => one.documents))].sort();
   if (isOff(state, read.value, new Set(each.map(({ attestation }) => attestation.id))))
-    return { days: null, shownBy: [], documents };
+    return { days: null, off: true, shownBy: [], documents };
   // Read as the whole team sees it, since the owner doesn't say by which document a day was put off: one limited to this
   // project leaves both days, and so the act's day not known, rather than have a document hidden from it take one away.
   const past = new Set(dayTexts(putOffHeld(state, read.value.id, zone)));
@@ -97,14 +99,15 @@ export function actHeld(
   const isRead = (document: string, after: number) =>
     each.some(({ fact }, n) => n > after && !fact.stale && fact.passage.document === document);
   if (each.some(({ fact, isEvidence }, n) => isEvidence && fact.stale && !isRead(fact.passage.document, n)))
-    return { days: null, shownBy: [], documents };
+    return { days: null, off: false, shownBy: [], documents };
   const dated = each.flatMap(({ ends, fact }): Dated[] => {
     if (!isBounded(ends) || (ends.first === ends.last && past.has(ends.first))) return [];
     const shown = textAt(state, fact.passage as Passage<Id<string>>);
     return [{ ...ends, shown, unread: shown === null || shown.text === "machine" }];
   });
   const exact = exactOf(dated);
-  if (exact.length === 0 || exact.some(({ unread }) => unread)) return { days: null, shownBy: [], documents };
+  if (exact.length === 0 || exact.some(({ unread }) => unread))
+    return { days: null, off: false, shownBy: [], documents };
   const first = exact.map((one) => one.first).sort()[0] as string;
   const last = exact
     .map((one) => one.last)
@@ -114,8 +117,8 @@ export function actHeld(
   const isDenied = each.some(
     ({ ends }) => ends !== null && !isBounded(ends) && ((ends.first ?? first) > first || (ends.last ?? last) < last),
   );
-  if (isDenied) return { days: null, shownBy: [], documents };
-  return { days: { first, last }, shownBy: exact.flatMap(({ shown }) => shown ?? []), documents };
+  if (isDenied) return { days: null, off: false, shownBy: [], documents };
+  return { days: { first, last }, off: false, shownBy: exact.flatMap(({ shown }) => shown ?? []), documents };
 }
 /** Every day written in an answer. */
 const dayTexts = (value: unknown): readonly string[] =>

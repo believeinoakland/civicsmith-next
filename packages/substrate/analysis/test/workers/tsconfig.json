@@ -20,7 +20,13 @@
       "path": "../../../contracts"
     },
     {
+      "path": "../../../office-acts"
+    },
+    {
       "path": "../../../organisations"
+    },
+    {
+      "path": "../../../people"
     },
     {
       "path": "../../../traverse"

@@ -8,6 +8,7 @@ import { dueDate as dueDateImpl } from "./src/due-date.ts";
 import { moneyTrail as moneyTrailImpl } from "./src/money.ts";
 import { people as peopleImpl } from "./src/people.ts";
 import { person as personImpl } from "./src/person.ts";
+import { power as powerImpl } from "./src/power.ts";
 import { proceeding as proceedingImpl } from "./src/proceeding.ts";
 import { standard as standardImpl } from "./src/standard.ts";
 import { timeline as timelineImpl } from "./src/timeline.ts";
@@ -23,7 +24,8 @@ export const people: AnyScreen = defineScreen(peopleImpl);
  *  positions and other dated statements, what it did and said, the names it goes by, the documents that name it or may,
  *  and whether another record is the same person; with the acts that add to these, withdraw one, or remove one where the
  *  law requires it; and what was removed so, by its kind and its ground, never by what it said. Of an office it says where
- *  it came from. It opens what a view names as an `entity`. */
+ *  it came from; and of an office or a body, its powers, one of which is entered there. It opens what a view names as an
+ *  `entity`. */
 // canon:27322k — Person
 export const person: AnyScreen = defineScreen(personImpl);
 
@@ -44,6 +46,15 @@ export const timeline: AnyScreen = defineScreen(timelineImpl);
  *  live due date is counted on and somebody has to confirm. It opens what a view names as an `obligation`. */
 // canon:43wr4h — How this date was worked out
 export const dueDate: AnyScreen = defineScreen(dueDateImpl);
+
+/** What a law or a policy lets one office decide, at `/app/power/<obligation>`, the id being the obligation's that holds
+ *  the power: the acts that used it, each with what documents say the office decided and why, whose document says so, or
+ *  that somebody read one that states none, or that nobody has looked yet. A member states there what a document says or
+ *  that it says nothing, takes a statement back, says that an act used the power or didn't, and withdraws the power. It
+ *  says nothing of whether an act was within the power. It opens no kind of thing: How this date was worked out leads to
+ *  it, and so does the page of the office. */
+// canon:a1s848 — Power
+export const power: AnyScreen = defineScreen(powerImpl);
 
 /** A court case or another proceeding, at `/app/proceeding/<id>`, the id being that of an entity of the kind
  *  `proceeding`: its court, number and neutral label, which are entered there where they aren't yet; its parties by role;

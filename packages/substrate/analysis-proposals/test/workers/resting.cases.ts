@@ -101,12 +101,17 @@ export const Cases = casesObject({
     refusedWith(await act(w, openAnalysisProposals, beyond), "position_malformed");
     const rows = rowsOf(s, "proposal");
     assert.deepEqual(
-      rows.map((row) => [row.id, row.taken_reason, row.set_aside === null]),
+      rows.map((row) => [row.id, row.taken_reason, row.set_aside === null || JSON.parse(String(row.set_aside)).reason]),
       [
         [taken, "They are yes or no.", true],
-        [aside, null, false],
+        [aside, null, null],
       ],
     );
+    // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+    const apart = await looked(w, openAnalysisProposals, { request: null, after: null, limit: 10, aside: true });
+    assert.deepEqual(apart.items, []);
+    const again = { proposal: aside, taken: { uptake: "as_proposed" }, reason: "It is so." };
+    refusedWith(await act(w, acceptAnalysisProposal, again), "proposal_unknown");
     const held = JSON.stringify(["proposal", "behind", "held_json"].map((name) => rowsOf(s, name)));
     for (const key of [csv.key, made as string]) assert.ok(!held.includes(key), "no key of an expunged table stays");
     assert.deepEqual([rowsOf(s, "gone_document"), rowsOf(s, "gave_way")], [[], []]);

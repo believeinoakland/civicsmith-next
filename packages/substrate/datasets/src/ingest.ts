@@ -477,7 +477,7 @@ async function ingestPage(state: DatasetsState, ctx: CallContext, ingest: Row): 
 // ---- what money's slot is filled with ----
 
 /** The passage a declaration's table was read from: the sheet's range, or the whole document where the table is a whole
- *  file, a sheet with no range the extent grammar can hold, or one something is left out of the name of; `null` for a frozen table of uses, read from no
+ *  file, a sheet with no range the extent grammar can hold, or one something is left out of the name of; `null` for a frozen table of acts, read from no
  *  document. */
 // canon:twyb3n — A citation that names no part means the whole document; an extent is never empty
 function passageOf(declaration: Row): AdoptedBinding["passage"] | null {

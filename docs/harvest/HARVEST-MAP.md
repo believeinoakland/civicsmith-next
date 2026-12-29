@@ -2068,6 +2068,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1202** [A letter quotes the team's own words as nobody else's, and lists only exhibits that stand](rulings/1202.md). 29 December, a session, under Bob's delegation
 - **1203** [Work asked for in a project is shared with its members, and the first who takes it has it](rulings/1203.md). 29 December, a session, under Bob's delegation
 - **1206** [A request whose run has ended can be given to the assistant again](rulings/1206.md). 29 December, a session, under Bob's delegation
+- **1204** [A published case and a review copy treat a document by whether it was public](rulings/1204.md). 29 December, a session, under Bob's delegation
 - **1207** [What a public document says of people isn't hidden in a published case](rulings/1207.md). 29 December, Bob
 - **1208** [The paid run of the AI tests may begin, with `gpt-6-luna` and `claude-haiku-5-5`, within $8 for OpenAI and $9 for Anthropic](rulings/1208.md). 29 December, Bob
 - **1209** [The three mended AI modules go to `main` now, before the paid run](rulings/1209.md). 29 December, Bob
@@ -2081,18 +2082,24 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1218** [A home address that a public document itself prints may stay in sight in the case's copy](rulings/1218.md). 29 December, Bob
 - **1219** [What was asked for stands on the page where it was asked, and the assistant can be started again from the queue](rulings/1219.md). 29 December, a session, under Bob's delegation
 - **1220** [What the parts of a table are is a package of its own](rulings/1220.md). 29 December, a session, under Bob's delegation
+- **1221** [A member freezes what an office did into a table, with the reason, the decision and whom it concerned](rulings/1221.md). 29 December, a session, under Bob's delegation
 - **1222** [What decides whether tests run again after a change of code is the package, and nothing finer](rulings/1222.md). 29 December, Bob
 - **1223** [A case's owners choose on its page which rules it states, and alone see what they are warned of; every member of the project reads what the case says of each](rulings/1223.md). 29 December, a session, under Bob's delegation
 - **1225** [The pages of a rule, an office and a duty show and take what items 1212 and 1213 record](rulings/1225.md). 29 December, a session, under Bob's delegation
 - **1227** [What only the AI has suggested speaks against a claim is shown to the owners before they sign, and the case doesn't mention it](rulings/1227.md). 29 December, Bob
 - **1228** [A suggestion that was set aside stays visible in the project, marked and in a place of its own, and counts for nothing there](rulings/1228.md). 29 December, Bob
+- **1229** [How a suggestion that was set aside is kept, shown and taken up later](rulings/1229.md). 29 December, a session, under Bob's delegation
+- **1230** [Whether an office was part of a body on a day is answered from the lines that the record holds](rulings/1230.md). 29 December, a session, under Bob's delegation
+- **1231** [What an office's acts are measured by, and which of these numbers may leave the team](rulings/1231.md). 29 December, a session, under Bob's delegation
 - **1232** [Every kind of suggestion that is set aside stays visible in the project, a member's as well as an AI's](rulings/1232.md). 29 December, Bob
 - **1233** [The published ratio of what the AI proposed to what members cited still counts a suggestion that was set aside](rulings/1233.md). 29 December, Bob
 - **1234** [Before signing, each owner is told how many suggestions against the case's claims were set aside, of those that they may see](rulings/1234.md). 29 December, Bob
 - **1235** [A published case names each suggestion against its claims that was set aside, with the reason where one was given](rulings/1235.md). 29 December, Bob
 - **1236** [When a suggestion that was set aside is taken up later, the record keeps both acts](rulings/1236.md). 29 December, Bob
 - **1237** [A placement in a theme that was set aside is proposed again only where the theme's test or the document has changed since](rulings/1237.md). 29 December, Bob
+- **1238** [Of what a member asks of the public registers for a project, only a search in their own words stays theirs alone](rulings/1238.md). 29 December, a session, under Bob's delegation
 - **1239** [Before a case is signed, an owner decides on each AI suggestion against a claim that nobody has taken up](rulings/1239.md). 29 December, Bob
+- **1241** [A power of an office has a page of its own, with the acts that used it and what documents say of each](rulings/1241.md). 29 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

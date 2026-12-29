@@ -11,14 +11,14 @@ import type { CaseDay, ExtractedUnit } from "@civicsmith/slice-case-facts";
 import { writeExtractedText } from "@civicsmith/slice-case-judging";
 import { CONTENT_PAGE_MAX, observationsNamed, placeInDocument, readObservation } from "@civicsmith/slice-content";
 import { whereStands } from "@civicsmith/slice-publication";
-import { type Carried, carry, coveredText, originalSeal } from "@civicsmith/slice-renditions";
+import { type Carried, carry, coveredText, originalSeal, wasPublic } from "@civicsmith/slice-renditions";
 import type * as C from "../contract.ts";
 import { type Account, accountsOf, confirmedHere, servedAround } from "./confirmed.ts";
 import { whose } from "./credit.ts";
 import { goneFor, isLimited } from "./gone.ts";
 import { containerOf, copyOf, pinsOf } from "./pins.ts";
 import { behindOf, isObservation } from "./reach.ts";
-import { daysOf, leftOutOf, lookActOf, lookOf, sourceHere } from "./said.ts";
+import { coversNow, daysOf, leftOutOf, lookActOf, lookOf, sourceHere } from "./said.ts";
 import { isSession, keep, type State, textName } from "./state.ts";
 import { accept, unique } from "./values.ts";
 
@@ -157,7 +157,7 @@ export async function materialIn(
   const lookedAt = () =>
     seen
       .filter((id) => !isObservation(id))
-      .map((id) => `${id} ${lookActOf(state, draft, id)} ${lookOf(state, draft, id)?.act ?? null}`)
+      .map((id) => `${id} ${lookActOf(state, draft, id)} ${JSON.stringify(coversNow(state, draft, id))}`)
       .join("\n");
   const looks = lookedAt();
   const travels = new Map<string, Carried | null>();
@@ -167,7 +167,7 @@ export async function materialIn(
     const some = seen.slice(at, at + CONTENT_PAGE_MAX);
     const how = await carry(state.given.renditions, ctx, some, (document) => {
       lookedFor.add(document);
-      return lookOf(state, draft, document)?.covers ?? null;
+      return coversNow(state, draft, document);
     });
     some.forEach((id, index) => travels.set(id, how[index] ?? null));
   }
@@ -288,6 +288,13 @@ function tell(
     confirmed,
     covers: {
       looked: look === null ? null : { by: look.by, at: look.at },
+      publicBy: isObservation(material)
+        ? null
+        : wasPublic(renditions, material)
+          ? { by: "record" }
+          : look === null || look.publicAt === null
+            ? null
+            : { by: look.by, where: look.publicAt },
       publicElsewhere: (fromAddress && isOpen(material)) || around.some(isOpen) || archive !== null,
       fingerprintPublic: isPublic(state, material, own),
     },

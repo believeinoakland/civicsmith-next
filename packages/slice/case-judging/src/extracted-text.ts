@@ -41,6 +41,10 @@ export function readUnits(text: string): readonly ExtractedUnit[] | null {
 export const isOwnAddress = ({ capture, extent, chain, address }: CitedPassage): boolean =>
   contentAddress(capture, extent, chain, sha256) === address;
 
+/** The address of a document as a whole, by the fingerprint a case states it by: it tells no place and no word of it. */
+export const wholeAddress = (capture: CitedPassage["capture"]): CitedPassage["address"] =>
+  contentAddress(capture, { kind: "document", ref: "document" } as Extent, null, sha256);
+
 /** Whether an extent is cited as itself and not for its words, as an image is. */
 export const hasNoWords = (extent: Extent): boolean => citedAs(extent) === "bytes";
 

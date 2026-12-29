@@ -281,11 +281,12 @@ import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./s
 import { analysisProposals } from "./substrate-analysis-proposals.ts";
 import { calendar, calendarStageReadingState } from "./substrate-calendar.ts";
 import { contracts, contractsPeriodBoundStated } from "./substrate-contracts.ts";
-import { datasets } from "./substrate-datasets.ts";
+import { actsTable, datasets } from "./substrate-datasets.ts";
 import { entities } from "./substrate-entities.ts";
 import { interestChecks } from "./substrate-interest-checks.ts";
 import { judgments, judgmentsTreatment } from "./substrate-judgments.ts";
 import { law } from "./substrate-law.ts";
+import { likeCases, likeCasesDefinition } from "./substrate-like-cases.ts";
 import { money } from "./substrate-money.ts";
 import { moneySums } from "./substrate-money-sums.ts";
 import { normBinding } from "./substrate-norm-binding.ts";
@@ -591,6 +592,7 @@ export const VOCABULARIES = {
   "analysis.target-reading.definition": analysisTargetReadingDefinition,
   "analysis-proposals": analysisProposals,
   datasets,
+  "acts-table": actsTable,
   calendar,
   "calendar.stage-reading.state": calendarStageReadingState,
   contracts,
@@ -600,6 +602,8 @@ export const VOCABULARIES = {
   judgments,
   "judgments.treatment": judgmentsTreatment,
   law,
+  "like-cases": likeCases,
+  "like-cases.definition": likeCasesDefinition,
   money,
   "money-sums": moneySums,
   "norm-binding": normBinding,

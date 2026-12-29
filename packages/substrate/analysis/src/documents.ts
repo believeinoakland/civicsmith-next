@@ -1,5 +1,5 @@
 // The documents that what a calculation was computed over was taken from: a table's own, a money fact's source, a
-// passage's; and, through a set, a draw, a frozen table of uses or another calculation, those of what it holds. Which
+// passage's; and, through a set, a draw, a frozen table of acts or another calculation, those of what it holds. Which
 // documents stand behind each thing is asked of the package that keeps it, under the call's sight.
 import type { HiddenReader } from "@civicsmith/kernel-authority";
 import { type Id, parseId } from "@civicsmith/kernel-grammar";
@@ -97,7 +97,7 @@ class Behind {
   }
 
   /** Every id by which a table, a set or a draw is seen: a table's documents, one for each declaration of it; the acts
-   *  and powers in a frozen table of uses; a set's ids; a draw's own set or table, and the testimony and the exhibits of
+   *  and powers in a frozen table of acts; a set's ids; a draw's own set or table, and the testimony and the exhibits of
    *  each visit. `datasetsOutside` answers how each of them stands and asks that of the reader it is given: one gone
    *  settles nothing about the others, so while each is said to go, it asks of every one. It applies no sight. */
   #seenBy(ref: CountedRef): readonly Id<string>[] {
@@ -110,7 +110,7 @@ class Behind {
     return [...asked];
   }
 
-  /** What a table is seen by. A frozen table of uses is seen by any one statement of each thing it tells, so it is asked
+  /** What a table is seen by. A frozen table of acts is seen by any one statement of each thing it tells, so it is asked
    *  of every one, and one that the call may not see is left out without a word: to the scheduler's context, which sees
    *  all, none is. */
   // canon:m3nb22 — A count is a disclosure
@@ -121,7 +121,7 @@ class Behind {
   }
 
   /** The documents a table was read from, and those of the crosswalks by which it is told whom its values name. A frozen
-   *  table of uses was read from none, and rests on the acts and the powers in it. That a table was declared from another
+   *  table of acts was read from none, and rests on the acts and the powers in it. That a table was declared from another
    *  document too is told to the scheduler's context alone, since the call may not see that one. */
   // canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
   // canon:m3nb22 — A count is a disclosure

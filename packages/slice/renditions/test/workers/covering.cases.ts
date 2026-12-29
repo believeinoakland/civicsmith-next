@@ -54,7 +54,7 @@ She said again: 12 Quay Street is flooded.
 `;
 
 export const Cases = casesObject({
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
   "a fetched document's address and number are found and covered, the town stays, and the document is as it was":
     async (state, env) => {
@@ -143,7 +143,7 @@ export const Cases = casesObject({
       );
     },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   "a number is found and covered with what is joined to it, and is told by itself however another text writes it":
     async (state, env) => {
       const w = await world(state, env);
@@ -182,7 +182,7 @@ export const Cases = casesObject({
       assert.deepEqual(told, [true, true, true, true, true, true, false, false]);
     },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   "in a table a word in another cell of the row tells a number, and figures in cells beside each other are none":
     async (state, env) => {
       const w = await world(state, env);
@@ -204,7 +204,7 @@ export const Cases = casesObject({
       assert.match(file, /Phone[^\n]*345,2500[^]*mobile[^]*612 345 678,510,5550143/);
     },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   "in a table a column's heading tells a number, whatever its shape, and one found without it is found all the same":
     async (state, env) => {
       const w = await world(state, env);
@@ -225,7 +225,7 @@ export const Cases = casesObject({
       assert.match(file, /612 345 678,2024[^]*2025,,ext 7,5550199/);
     },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   "a home whose number and street stand in two cells is covered in both, and the street's name may stand elsewhere":
     async (state, env) => {
       const w = await world(state, env);
@@ -237,7 +237,7 @@ export const Cases = casesObject({
       assert.equal(file, `${head}\nAnn Lee,${COVERED_MARK},"${COVERED_MARK}, Oakland",heard\n${last}\n`);
     },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   "a home that a member marks in the very cell where a number was found is in neither the copy nor its text": async (
     state,
     env,
@@ -260,7 +260,7 @@ export const Cases = casesObject({
     assert.deepEqual(leftOut, []);
   },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   "what a member marks in a cell where the same kind was found is in no text, though another case's copy is the same file":
     async (state, env) => {
       const w = await world(state, env);
@@ -282,7 +282,7 @@ export const Cases = casesObject({
       }
     },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   // canon:pzyr5w — Text from the envelope is never presented as the document's own text
   "a home marked by hand is in no text, though a chart repeats it, words struck out tell it, or its place is told otherwise":
     async (state, env) => {
@@ -325,7 +325,7 @@ export const Cases = casesObject({
       }
     },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   "a page covered whole and read anew covers the number that is read there now": async (state, env) => {
     const ocr = fakeOcr();
     ocr.say("page 0", ["Ann Lee (510) 555-0149"]);
@@ -342,7 +342,7 @@ export const Cases = casesObject({
     assert.deepEqual(await tells(), [true]);
   },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   "a home covered by eye on a scan is not in the copy's file as words beneath the picture either": async (
     state,
     env,
@@ -384,7 +384,7 @@ export const Cases = casesObject({
       assert.deepEqual(await untold("wells.pdf", names, ["North 612 345 679"]), []);
     },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
   "in a text, however it was declared, a number is found under its heading where its lines are parted alike, and else told":
     async (state, env) => {
@@ -473,7 +473,7 @@ export const Cases = casesObject({
       assert.deepEqual(tellsCovered(w.renditions, stated, ["14 Quay Street", "12 Quay St"]), [true, false]);
     },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   "a number that a machine read twice on a page is told at each place": async (state, env) => {
     const ocr = fakeOcr();
     ocr.say("page 0", ["Ann Lee (510) 555-0142", "Bo Lee (510) 555-0142"]);
@@ -532,7 +532,7 @@ export const Cases = casesObject({
     assert.equal(!unknown.ok && unknown.code, "copy_unknown");
   },
 
-  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+  // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
   // canon:4v8k5m — A held check is void as soon as anything it covered changes
   "a document travels as each case covers it, waits while nobody looked, and an archive goes only where all in it may":
     async (state, env) => {
