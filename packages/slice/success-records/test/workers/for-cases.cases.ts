@@ -235,7 +235,7 @@ export const Cases = casesObject({
     given.moved();
     await w.settle();
     assert.equal(given.moved(), false, "that an outcome was noted after the case asked is no move");
-    assert.equal(given.slot.restsOn(TIPS, [{ determination: "DTM-none" as Id<string> }])[0], null);
+    assert.equal(given.slot.restsOn(TIPS, [{ determination: "DTM-none" as Id<string> }], null)[0], null);
     const held = await its.determined("noncompliant", await event(w, day("2024-07-01")), [
       { from: "held", preparation, finding: its.found.question },
     ]);
@@ -247,7 +247,7 @@ export const Cases = casesObject({
     const read = await given.read();
     assert.deepEqual(read?.waiting, [{ determination: held }, { carried }]);
     const both = [{ determination: held as Id<string> }, { carried }];
-    assert.deepEqual(given.slot.restsOn(TIPS, both), [null, null], "nothing of a held case may go outside");
+    assert.deepEqual(given.slot.restsOn(TIPS, both, null), [null, null], "nothing of a held case may go outside");
     assert.deepEqual([read?.carried, read?.ended, read?.unseen], [[], [], false]);
     assert.deepEqual(
       read?.determinations.map(({ determination }) => determination),
@@ -320,7 +320,7 @@ export const Cases = casesObject({
     const { slot } = caseOf(w, its.found);
     const rests = (...named: Parameters<typeof slot.restsOn>[1]) =>
       slot
-        .restsOn(TIPS, named)
+        .restsOn(TIPS, named, null)
         .map((all) => all?.map((one) => ("document" in one ? one.document : JSON.stringify(one))).sort() ?? null);
     const { edition, question } = its.found;
     const { documents, adopting } = its.shown;
@@ -351,7 +351,7 @@ export const Cases = casesObject({
     assert.deepEqual(rests({ determination: its.id as Id<string> }), [now]);
     const both = all(...now, ...its.dating(later), ...laid(by));
     assert.deepEqual(rests(...carried), [[shown.document], now, both]);
-    assert.deepEqual(slot.restsOn("PROJ-none" as Id<string>, carried), [null, null, null]);
+    assert.deepEqual(slot.restsOn("PROJ-none" as Id<string>, carried, null), [null, null, null]);
     // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
     const ground = { ground: "unlawful_to_hold" } as const;
     const reason = "It named a witness.";
@@ -368,7 +368,7 @@ export const Cases = casesObject({
     const other = await event(w, day("2024-07-01"));
     const determination = await its.determined("noncompliant", other, its.findings, { cause });
     const isRemoved = () =>
-      slot.restsOn(TIPS, [{ determination }])[0]?.some((one) => "removed" in one && one.removed) === true;
+      slot.restsOn(TIPS, [{ determination }], null)[0]?.some((one) => "removed" in one && one.removed) === true;
     assert.equal(isRemoved(), false);
     const { act = "" } = (await w.done("ann", readDetermination, { determination })).determination.cause?.says ?? {};
     await w.done("ann", expungeFromDeterminations, letting(act));
@@ -386,7 +386,8 @@ export const Cases = casesObject({
       const { slot, read, offices } = caseOf(w, its.found);
       const named = [{ determination: its.id as Id<string> }];
       const bo = await w.as("bo");
-      const rests = () => slot.restsOn(TIPS, named)[0]?.some((one) => "document" in one && one.document === gazette);
+      const rests = () =>
+        slot.restsOn(TIPS, named, null)[0]?.some((one) => "document" in one && one.document === gazette);
       const stood = (given: Awaited<ReturnType<typeof read>>) => given?.determinations[0]?.rules?.[0]?.inForce;
       assert.equal(rests(), true);
       assert.equal(stood(await read("bo"))?.answer, "in_force");
@@ -411,7 +412,7 @@ export const Cases = casesObject({
     const cure = await cured(w, its, by);
     const { carried } = (await w.done("ann", carryOutcome, carrying({ cure }, its))).carried;
     const isAsked = () =>
-      slot.restsOn(TIPS, [{ carried }])[0]?.some((one) => "document" in one && one.document === minutes.document);
+      slot.restsOn(TIPS, [{ carried }], null)[0]?.some((one) => "document" in one && one.document === minutes.document);
     assert.equal(isAsked(), true);
     await its.determined("noncompliant", later, its.findings, { inPlaceOf: by });
     assert.equal(isAsked(), true);

@@ -689,7 +689,7 @@ function isDeterminationTold(state: State, ctx: CallContext, project: Id<string>
   if (!read.ok || (project !== null && read.value.project !== project) || isPartKept(state, ctx, read.value))
     return false;
   const its = read.value.project;
-  const papers = (determinationRests(state, null, id) ?? []).flatMap((one) =>
+  const papers = (determinationRests(state, null, id, null) ?? []).flatMap((one) =>
     "document" in one ? [one.document] : [],
   );
   return !isKeptFrom(
@@ -748,12 +748,14 @@ export const determinationsForCases: typeof C.determinationsForCases = (successe
         const carried = isOutcomeTold(state, ctx, project, one.carried) ? carriedHeld(state, one.carried) : null;
         return carried === null ? [] : removedBeneath(state, ctx, carried);
       }),
-    restsOn: (project, named) =>
-      named.map((one) =>
+    restsOn: (project, named, rules) => {
+      const among = rules === null ? null : new Set(rules.map(ruleKey));
+      return named.map((one) =>
         "determination" in one
-          ? determinationRests(state, project, one.determination)
-          : outcomeRests(state, project, carriedHeld(state, one.carried)),
-      ),
+          ? determinationRests(state, project, one.determination, among && ((of) => among.has(ruleKey(of))))
+          : outcomeRests(state, project, carriedHeld(state, one.carried), rules),
+      );
+    },
     published(project, carried, as) {
       // Whoever tells of an edition does so again until this returned, so a refusal may not pass for that.
       must(publishedIn(state, project, carried as readonly C.SuccessActId[], as), "what an edition states");

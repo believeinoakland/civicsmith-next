@@ -3,6 +3,7 @@
 // `null` where not all of it can be told.
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import { consequenceOf, cureOf } from "@civicsmith/slice-breach-effects";
+import type { RuleOf } from "@civicsmith/slice-case-check-forms";
 import type { DeterminationsForCases } from "@civicsmith/slice-case-checks";
 import {
   type DeterminationHeld,
@@ -249,11 +250,24 @@ const countingIn = (state: State, project: Id<string>, all: readonly RestedOn[] 
     return !read.ok || read.value.every((document) => !isHeld(state, document) || countsIn(state, project, document));
   }) ?? null;
 
-/** What a determination rests on, as a case would state it: one of the project named, or, for `null`, of any. */
-export function determinationRests(state: State, project: Id<string> | null, id: string): readonly RestedOn[] | null {
+/** Which rules of a determination are asked about; `null` for all. */
+type Among = ((of: RuleOf) => boolean) | null;
+/** What a determination rests on, as a case would state it: one of the project named, or, for `null`, of any. Of the rules
+ *  that `isAmong` leaves out nothing is told, neither a paper nor that words of theirs were removed. */
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+export function determinationRests(
+  state: State,
+  project: Id<string> | null,
+  id: string,
+  isAmong: Among,
+): readonly RestedOn[] | null {
   const read = determinationOf(state.given.determinations, state.given.whole(), id);
   if (!read.ok || (project !== null && read.value.project !== project)) return null;
-  const { curedBy: _, cures: __, ...own } = read.value;
+  const { curedBy: _, cures: __, ...whole } = read.value;
+  const its = whole.norms.filter(
+    ({ norm, portion }) => isAmong?.({ determination: id as Id<string>, norm, portion }) ?? true,
+  );
+  const own = { ...whole, norms: its };
   const { act, rests, norms, cause } = own;
   const inProject = (all: readonly RestedOn[] | null) => countingIn(state, own.project, all);
   return together([
@@ -282,8 +296,14 @@ export function determinationRests(state: State, project: Id<string> | null, id:
 }
 /** What an outcome carried rests on: what shows it, and the determinations it is of, or once their norms read otherwise
  *  those that may have shown it (`showedBy`). How large a harm was, and whom it
- *  reached, no case says, so that is not among it. */
-export function outcomeRests(state: State, project: Id<string>, one: Carried | null): readonly RestedOn[] | null {
+ *  reached, no case says, so that is not among it. A case has none but by the rule that it is of, so where the rules of a
+ *  copy are given it rests on that one alone, whichever determination of its line showed it. */
+export function outcomeRests(
+  state: State,
+  project: Id<string>,
+  one: Carried | null,
+  rules: readonly RuleOf[] | null,
+): readonly RestedOn[] | null {
   if (one === null || one.project !== project) return null;
   // One whose words were removed for good is stated by no case, and nothing that may repeat them is shown.
   if (writtenIn(state, one.carried)("says")?.gone === "expunged") return null;
@@ -293,6 +313,10 @@ export function outcomeRests(state: State, project: Id<string>, one: Carried | n
   if (kind === "success")
     return together([wordsGone(state, id) ? [{ removed: true }] : [], shownBy(evidenceOf(state, id))]);
   const showed = showedBy(state, one);
+  const isOf =
+    (named: { readonly norm: string | null; readonly portion: string | null }): Among =>
+    ({ norm, portion }) =>
+      rules === null || (norm === named.norm && portion === named.portion);
   if (kind === "addressed") {
     const part = consequenceOf(effects, whole(), id);
     const said = part.ok ? part.value.addressed.find(({ why }) => why.act === statement) : undefined;
@@ -300,7 +324,7 @@ export function outcomeRests(state: State, project: Id<string>, one: Carried | n
     return together([
       removedOf([part.value.affected, part.value.measure, part.value.extent, said]),
       shownBy(said.shownBy),
-      ...showed.breach.map((by) => determinationRests(state, project, by)),
+      ...showed.breach.map((by) => determinationRests(state, project, by, isOf(part.value))),
     ]);
   }
   const cure = cureOf(effects, whole(), id);
@@ -308,8 +332,10 @@ export function outcomeRests(state: State, project: Id<string>, one: Carried | n
   const { by } = cure.value;
   return together([
     removedOf(cure.value),
-    ...showed.breach.map((id) => determinationRests(state, project, id)),
+    ...showed.breach.map((id) => determinationRests(state, project, id, isOf(cure.value))),
     // What cured a breach may have been found in another project.
-    ...("undone" in by ? [papers(by.undone)] : showed.cured.map((id) => determinationRests(state, null, id))),
+    ...("undone" in by
+      ? [papers(by.undone)]
+      : showed.cured.map((id) => determinationRests(state, null, id, isOf(cure.value)))),
   ]);
 }

@@ -5,7 +5,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { type NormOutcome, statementOf } from "@civicsmith/slice-determinations";
 import { askForDate, attest } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import type { World } from "@civicsmith/world";
+import { TIPS, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { determinationsOf } from "@civicsmith/world-determinations";
@@ -79,6 +79,9 @@ export const Cases = casesObject({
       );
     assert.deepEqual(namedIn(read?.determinations, read?.unmentioned, settled.could, settled.answer), []);
     assert.equal(settled.asked.has(other.document as Id<string>), false);
+    const rests = (rules: readonly (typeof first)[] | null) =>
+      JSON.stringify(given.slot.restsOn(TIPS, [{ determination: both as Id<string> }], rules)).includes(other.document);
+    assert.deepEqual([rests([first]), rests(null)], [false, true], "no copy falls for a paper of it");
     given.chosen.rules = [first, second];
     assert.deepEqual(readsOf(await given.read()), [["not_followed", "not_followed"]]);
     assert.deepEqual(namedIn(given.settle().answer), [other.document]);
