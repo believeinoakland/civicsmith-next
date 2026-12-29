@@ -16,7 +16,7 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
   },
   tables_held: {
     purpose:
-      "List the tables declared from captured files, and the frozen tables of uses, the last declared first. Where `membersOnly` is given, some were left out, being of a text that only members may read.",
+      "List the tables declared from captured files, and the frozen tables of acts, the last declared first. Where `membersOnly` is given, some were left out, being of a text that only members may read.",
     args: record("Which page.", { after, limit: limit(100) }),
   },
   tables_removed: {
@@ -55,5 +55,10 @@ export const MODEL_USES: Readonly<Record<string, ModelUse>> = {
       draw: text("The draw's key."),
       confidence: orNull(text("The confidence, a decimal such as 0.95; null for 0.95.")),
     }),
+  },
+  frozen_stands: {
+    purpose:
+      "Ask whether a frozen table of what offices did would read the same if it were frozen again now. It writes nothing; freezing anew is a member's.",
+    args: record("The table.", { table: text("The frozen table's key.") }),
   },
 };

@@ -26,7 +26,7 @@ import type {
   Time,
   TimelineSource,
 } from "../contract.ts";
-import { datedFactOfRun, statedOrderRun } from "./dated-facts.ts";
+import { datedFactOfRun, ownDaysRun, statedOrderRun } from "./dated-facts.ts";
 import {
   eventDocumentsRun,
   eventIdsConcerningRun,
@@ -136,6 +136,9 @@ export function datedFactOf(time: Time, ctx: CallContext, id: DatedFactId): Date
 export function statedOrder(time: Time, ctx: CallContext, documents: readonly DocumentId[]) {
   return statedOrderRun(TimeState.of(time).serve(), ctx, documents);
 }
+
+export const ownDaysOf = (time: Time, ctx: CallContext, documents: readonly DocumentId[]): readonly (string | null)[] =>
+  ownDaysRun(TimeState.of(time).serve(), ctx, documents);
 
 export function eventDocuments(
   time: Time,

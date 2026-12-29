@@ -175,6 +175,7 @@ import type { TeamText } from "@civicsmith/slice-find";
 import type { AcceptedWorkFacts, ImportedFindingRef, Importing, NotAccepted } from "@civicsmith/slice-import";
 import type { Inquiries, QuestionId, QuestionUnknown } from "@civicsmith/slice-inquiry";
 import type {
+  ActAndNorm,
   ActDated,
   LaidAlready,
   LaidAsked,
@@ -1259,6 +1260,20 @@ export const determinationsOnFindings: (
   readonly standing: Standing | null;
   readonly mark: DeterminationMark | null;
 }[] = above.determinationsOnFindings;
+/** Takes the handle and acts, each with a project, an office, a norm and its portion or `null`, and returns of each every
+ *  determination made in that project that names all four and whose place none took, in the order they were made, with
+ *  how it stands, `null` as in `determinationsOnFindings`. Event and office are compared as they read today; the whole
+ *  norm and a portion of it are two. Two of one act are both given, and one made in another project is not, nor is it
+ *  told of. It answers at once, and works out no outcome. `within` is the call for which it is asked. Internal: it
+ *  applies no sight, and whoever asks shows what it answers to nobody who may not see the project's work. It is for
+ *  `slice/policy-use`. */
+// canon:xq8p37 — A finding may rest on the uneven use of a policy alone
+export const determinationsOfActs: (
+  determinations: Determinations,
+  of: readonly ActAndNorm[],
+  within?: CallContext,
+) => readonly (readonly { readonly determination: DeterminationId; readonly standing: Standing | null }[])[] =
+  above.determinationsOfActs;
 /** What a statement was when it was taken: opaque, shown to nobody, and changed by whatever changes it, though it is put
  *  back. */
 export type StatementMark = Branded<string, "StatementMark">;

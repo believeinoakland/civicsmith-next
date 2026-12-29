@@ -3153,6 +3153,18 @@ export const REFUSALS = {
     "You can switch them on in your settings.",
   ],
   table_over: ["This table is too large to read in.", "Use a smaller part of it."],
+  duty_without_acts: [
+    "No event sets this running, so it has no acts to put in a table.",
+    "Choose a duty that something sets off, or make a table of how a power was used.",
+  ],
+  occurrences_unread: [
+    "Not everything that sets this duty off, or meets it, could be read.",
+    "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",
+  ],
+  subject_class_refused: [
+    "Those concerned can't be grouped by this table.",
+    "Choose another table or column, or group them another way.",
+  ],
   testimony_refused: ["What a visitor saw has to be written by that visitor.", "Ask the visitor to write it."],
   threshold_refused: [
     "The limit compared against rests on a rule that isn't held here, or wasn't in force then.",

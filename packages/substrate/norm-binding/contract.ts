@@ -20,7 +20,32 @@
 // Rule: what is recorded and not counted. That an office relied on a policy or a commitment to justify one of its
 // decisions, and that an office is outside a norm, or outside what a body issues, passes and adopts, are recorded,
 // listed, and told in the feed. What `binds` answers goes by neither, so whoever lists one doesn't say on its account
-// that a norm binds the office, or that it doesn't.
+// that a norm binds the office, or that it doesn't. Nor does it go by what a body is part of, which `bodiesAbove` tells.
+//
+// Rule: what a body is part of. It is told by the standing lines `part_of` that `NormBindingStart.partsOf` gives, at any
+// remove. Of the lines from one body to another, each with all that are one body with it (rule: one body), on a day:
+//
+// | Of these lines | The one is |
+// |---|---|
+// | one has both its first and its last day recorded, and the day lies within them | part of the other |
+// | one shows it on that very day; or one shows it on an earlier day and one, the same or another, on a later, and of them all none ends from the earlier day on and before the later, and none begins after the earlier and up to the later | part of the other |
+// | the day lies, for each, before its first day or after its last | not part of it |
+// | anything else, as where nothing shows it since | not known to be, by these lines |
+//
+// A line shows it on its first day, on its last day, and on the day that the document it was read in gives as its own
+// (`PartLine.shownOn`), never on the day that was captured. So a line with no days, as a list of departments has it,
+// shows it on the day of the list; but a document whose day may lie before the line's first day or after its last, as
+// one that founds an office or tells of its end does, shows it on neither side. Of a first or last day that is known
+// only as a month, a year or roughly, or is that of an event without a day, any day that it may be is taken against: the
+// line shows it on none before the last that the first may be, or after the first that the last may be, and may begin or
+// end on each between. One whose last day lies before its first shows nothing, and says of no day that it isn't so. Days
+// are compared as they are written, each in the zone it is written in.
+//
+// That no end is recorded is never taken for its still being so: another team may hold the end, and the two would
+// contradict each other. Nor does a line that begins later show it for the time before: an office may have left and come
+// back. A member mends it once, by a later document that shows the two so. At several removes each step is judged by
+// itself: one that isn't known leaves the whole way so, and one that doesn't hold ends it; and by whichever way a body is
+// reached for certain, it is. A circle leads nobody to itself.
 //
 // Rule: one body. An office that an administrator corrected and the one read in its place are one body, as are two that
 // read as the same one (`readAs` of `NormBindingStart`). What was issued by, adopted by, imposed on or declared of any of
@@ -29,6 +54,7 @@
 // feed, which tells of no correction. No correction is hidden from anybody, so an answer that rests on one tells nothing
 // that its reader couldn't learn; what the call may not see (the rule before this) is no more seen under another id.
 
+import type { Validity } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { Branded, Id, IdKind, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type {
@@ -119,6 +145,7 @@ import {
   bindsWithout as bindsWithoutImpl,
   bodiesBound as bodiesBoundImpl,
 } from "./src/binding.ts";
+import { bodiesAbove as bodiesAboveImpl } from "./src/bodies-above.ts";
 import { bindingChangesSeen as bindingChangesSeenImpl } from "./src/changes-seen.ts";
 import {
   acceptNormsProposal as acceptNormsProposalImpl,
@@ -183,10 +210,33 @@ export const NORMS_WORK_KIND: WorkKind<JsonValue, NormsProposal> = NORMS_WORK_KI
  *  the slot below is filled. */
 export type NormBindings = Branded<object, "NormBindings">;
 
+/** A line by which a body is part of another, as it stands: its id, the body above, its days as recorded, a bound that is
+ *  an event with the event's day, or `null` for that while it gives none; and the day that the document it was read in
+ *  gives as its own (`ownDaysOf` of `substrate/time`), `null` where that can't be told or it was read in no document. */
+// canon:bze10j — That an office is part of a body on a day is shown by the record, on that day or on both sides of it
+// canon:5w9vtw — A document's own date and the happening it may attest are never held as one thing
+export type PartLine = {
+  readonly line: Id<string>;
+  readonly of: EntityId;
+  readonly valid: Validity;
+  readonly shownOn: string | null;
+};
+/** Takes a call's context and a body, and answers at once every standing line `part_of` that the call may see from it, or
+ *  from any that is one body with it (rule: one body), none left out; and what the call is told went from the lines at
+ *  these, of whatever kind, since `substrate/organisations` tells no closer. The composition root makes it of
+ *  `officesReadAlike` and `linesConcerning` of that package, page by page, which this one never imports, and of
+ *  `ownDaysOf`. */
+// canon:tnxf4b — The removal of cited material is never silent
+export type PartsReader = (
+  ctx: CallContext,
+  body: EntityId,
+) => { readonly lines: readonly PartLine[]; readonly removed: readonly RemovedNote[] };
+
 /** What this package is given at startup: its store handle; its holds on ops, the record and work (bound with
- *  `NORMS_WORK_KIND`); the handles of norms, entities and time; `readAs`, which answers at once the body to read in a
- *  body's place, itself for one never corrected (rule: one body), bound by the composition root to `officeReadAs` of
- *  `substrate/organisations`; and the clock. */
+ *  `NORMS_WORK_KIND`); the handles of norms, entities and time; `partsOf`, the reader of
+ *  what a body is part of; `readAs`, which answers at once the body to read in a body's place, itself for one never
+ *  corrected (rule: one body), bound by the composition root to `officeReadAs` of `substrate/organisations`; and the
+ *  clock. */
 // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
 export type NormBindingStart = {
   readonly store: PackageStore;
@@ -196,6 +246,7 @@ export type NormBindingStart = {
   readonly norms: Norms;
   readonly entities: Entities;
   readonly time: Time;
+  readonly partsOf: PartsReader;
   readonly readAs: (body: EntityId) => EntityId;
   readonly clock: Clock;
 };
@@ -665,6 +716,32 @@ export const adoptionsOf: (
   norm: NormId,
   body?: EntityId,
 ) => Outcome<readonly AdoptionHeld[], NormUnknown> = adoptionsOfImpl;
+
+/** A body that another is part of, as it is read today (rule: one body); `part`, whether it is so on the day asked about,
+ *  or that can't be told; and `lines`: where it is so, those that show it, on every way of which each step is known; else
+ *  every line of each step on a way there, but of one that doesn't hold on the day. */
+// canon:bze10j — That an office is part of a body on a day is shown by the record, on that day or on both sides of it
+export type BodyAbove = {
+  readonly body: EntityId;
+  readonly lines: readonly Id<string>[];
+  readonly part: "yes" | "not_known";
+};
+/** Takes the handle, the call's context, a body and a day, and answers at once every body it is part of then, or may be,
+ *  each once and never itself, those by the fewest steps first and then by id; and with `null` for the day, every body that
+ *  a standing line leads to, whatever its days, each `not_known` and with every line on every way there, for a package
+ *  that keeps an answer, or has to ask of each line whether it counts. `removed` is what `partsOf` tells of the body and of
+ *  each above it. A line that the call may not see is as none, and nothing says so. The one place where these lines are
+ *  walked for what holds for a body. */
+// canon:bze10j — That an office is part of a body on a day is shown by the record, on that day or on both sides of it
+// canon:nyrt0k — A policy holds for the whole of the body that issued it, its departments included
+export const bodiesAbove: (
+  bindings: NormBindings,
+  ctx: CallContext,
+  ask: { readonly body: EntityId; readonly date: string | null },
+) => Outcome<
+  { readonly above: readonly BodyAbove[]; readonly removed: readonly RemovedNote[] },
+  EntityUnknown | DateMalformed
+> = bodiesAboveImpl;
 
 /** What may move whether a norm binds a body by one of the norms that lead to that: `norm`, the one asked about or one
  *  that incorporates it; `facts`, the body's adoptions of it and its impositions on the body; `laws`, each that imposes

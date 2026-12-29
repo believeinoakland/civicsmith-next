@@ -34,7 +34,7 @@ export const standingRemoved = (
 };
 
 /** What a document's tables were read in, of those whose project the call may be told of: each declaration of its file,
- *  and each frozen table of uses that the call would see but for what the document stated of it, with whatever else of it
+ *  and each frozen table of acts that the call would see but for what the document stated of it, with whatever else of it
  *  went. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 function tablesRead(state: DatasetsState, ctx: CallContext, document: Id<string>): readonly ReadThen[] {

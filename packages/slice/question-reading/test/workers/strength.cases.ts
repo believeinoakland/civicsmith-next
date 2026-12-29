@@ -506,7 +506,14 @@ export const Cases = casesObject({
         within: null,
       });
       await t.done("ann", linkUse, { obligation, event: waived.id, linked: true, reason: "It cites the rule." });
-      const uses = await t.done("ann", freezeUses, { office: null, from: null, to: null, focus: null });
+      const uses = await t.done("ann", freezeUses, {
+        powers: null,
+        classBy: null,
+        office: null,
+        from: null,
+        to: null,
+        focus: null,
+      });
       assert.deepEqual(await counts({ table: uses.table.key }), [
         ["counted", false],
         ["undetermined", false],
