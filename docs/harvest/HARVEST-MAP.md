@@ -2045,6 +2045,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1182** [Rules 15 and 16 are told to an AI while it looks through the record too, and not only when it writes](rulings/1182.md). 29 December, Bob
 - **1183** [In the tests of AIs, an answer that the program failed and a reader has cleared counts as right](rulings/1183.md). 29 December, Bob
 - **1185** [Where a private person's race or the like is material to the case, the case may name that person beside it, where its owners say why](rulings/1185.md). 29 December, Bob
+- **1190** [The members of a project see a request for work, and the first who takes it has it](rulings/1190.md). 29 December, Bob
+- **1191** [No test is run unnecessarily, and that must be true whenever he asks](rulings/1191.md). 29 December, Bob
 
 ### Leaning, not yet firm
 

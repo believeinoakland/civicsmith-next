@@ -730,7 +730,7 @@ export const ACTS = {
     "What you were shown counts as looked at until it changes again. What the evidence shows of each rule stays as it is.",
   ],
   open_escalation: [
-    "Escalate this breach",
+    "Escalate this",
     "Your team begins to press the office over it, stage by stage. Only a member moves it on, and nothing is sent.",
   ],
   decline_to_escalate: [
@@ -763,7 +763,7 @@ export const ACTS = {
     "It is held apart until a member uses it for a determination, or sets it aside. It never says whether a rule was broken.",
   ],
   record_consequence: [
-    "Record what the breach did",
+    "Record what came of this",
     "It says whom it reached, how much and when. That the harm came of the act stays unproven until a question shows it.",
   ],
   revise_consequence: [
@@ -791,8 +791,8 @@ export const ACTS = {
     "It opens a question in the project, or ties one that is open to this. What it finds is brought here like anything else.",
   ],
   link_cure: [
-    "Record what cured this breach",
-    "It links the breach to a later act that kept the rule. It says nothing of the harm done.",
+    "Link what put this right",
+    "It ties the rule to a later act that followed it, or to the office's own document by which it undid the act. It says nothing of the harm done.",
   ],
   end_cure: ["End this link", "It stays readable as ended, with your reason."],
   declare_bar: [
@@ -1731,7 +1731,7 @@ export const WARNED_ACTS = {
   ],
   end_escalation: [
     "End this escalation",
-    "It ends for good, as you say it did: with the rules kept again and what the breach did put right, or since there was no breach. It can't be opened again.",
+    "It ends for good, as you say it did: with each rule settled and what came of it put right, or since the evidence shows no breach. It can't be opened again.",
   ],
   expunge_from_escalation: [
     "Remove these words for good",
