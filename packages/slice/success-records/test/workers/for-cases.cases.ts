@@ -103,7 +103,8 @@ export const Cases = casesObject({
         [its.citation, "in_force", "binds", OFFICE],
       );
       // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
-      assert.ok(judged && "says" in judged && judged.says.includes("“An award of 2024-07-01”"), JSON.stringify(judged));
+      const act = "“An award of 2024-07-01 (what it concerned isn't given here)”";
+      assert.ok(judged && "says" in judged && judged.says.includes(act), JSON.stringify(judged));
       // What it brings is settled alike each time, and once more of what was composed.
       const [once, again] = [await given.settle(), await given.settle()];
       assert.deepEqual(once.answer, again.answer);
