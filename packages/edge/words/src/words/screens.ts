@@ -12091,7 +12091,7 @@ const INSIDE_SCREEN_WORDS = {
   },
   "screen.case.home-public-said": { en: "A member said that anybody can get it here, so it goes as it is:" },
   "screen.case.home-not-public": {
-    en: "Civicsmith doesn't know this document to have been public. If anybody can get it, say where, and the case carries it as it is, with all that it says of people. That can't be taken back.",
+    en: "Nothing here shows that this document was public. If anybody can get it, say where, and the case carries it as it is, with all that it says of people. That can't be taken back.",
   },
   "screen.case.home-public-at": { en: "The web address where anybody can open it without signing in" },
   "screen.case.home-public-at-help": {

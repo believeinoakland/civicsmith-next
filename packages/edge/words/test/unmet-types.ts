@@ -1262,6 +1262,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "FileBehind",
       "MaterialReached",
     ],
+    shape: ["CoversHere", "HomeDetailsShown"],
   },
   "slice/case-preparation": {
     starting: ["PreparationHoldsRegistered", "RegistrationRefused"],
