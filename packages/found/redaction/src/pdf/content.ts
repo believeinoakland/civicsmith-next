@@ -1,10 +1,11 @@
 // The walk of what a page paints. It follows each letter, picture and shape to its place on the page, reads the page's
 // text and which codes of each font show, and, where areas are given, writes the content again without what is in them:
-// a letter goes and those after it stay where they were, how far it reached told only by them; a picture is cut
+// a letter goes and those after it stay where they were, how far it reached told only by them, and what was written for it
+// alone with it; a picture is cut
 // (`pictures.ts`); a shape goes whole.
 
 import { type PdfValue, pdfWeight } from "@civicsmith/found-formats-pdf";
-import { bytesOf } from "../platform.ts";
+import { bytesOf, concat, latin1 } from "../platform.ts";
 import { Room, unproven } from "../refusal.ts";
 import { Font } from "./fonts.ts";
 import {
@@ -41,9 +42,10 @@ export interface Area {
 /** What becomes of a picture that reaches into an area and beyond it: the stream that stands in its place. */
 export type PictureCut = (picture: Stream, toPage: Matrix, areas: readonly Area[]) => Promise<Stream>;
 
-/** The codes of a font shown before, each with the bytes it is written in, and after, whose difference a font left whole
- *  would tell, and the font read again. */
+/** The codes of a font shown before, each with the bytes it is written in, in the order in which each first came, and
+ *  after, whose difference a font left whole would tell; whether a letter was taken out in it; and the font read again. */
 export interface FontUse {
+  isCut: boolean;
   readonly font: () => Promise<Font>;
   readonly before: Map<number, number>;
   readonly after: Set<number>;
@@ -148,7 +150,7 @@ export class Walk {
       // One that is written in another is held by what it says, and with it.
       if (typeof key === "string") this.held.take(key.length + pdfWeight(dict(d)));
       const again = (): Promise<Font> => Font.read(this.graph, this.graph.dict(v) ?? {});
-      this.fonts.set(key, (use = { font: again, before: new Map(), after: new Set() }));
+      this.fonts.set(key, (use = { font: again, isCut: false, before: new Map(), after: new Set() }));
     }
     return { font, use };
   }
@@ -279,8 +281,18 @@ interface State {
   leading: number;
   rise: number;
   mode: number;
-  /** The scale, the two spacings and the leading that the copy was last told of. */
-  told: readonly [scale: number, spacing: number, wordSpacing: number, leading: number];
+  /** The font and its size, as the operator that set them is written. */
+  as: string | null;
+  /** The scale, the two spacings, the leading, the rise, the mode and the font that the copy was last told of. */
+  told: readonly [
+    scale: number,
+    spacing: number,
+    wordSpacing: number,
+    leading: number,
+    rise: number,
+    mode: number,
+    as: string | null,
+  ];
   /** What it is seen by, for a walk that is asked. */
   look: Look | null;
 }
@@ -295,7 +307,8 @@ export const START: Omit<State, "ctm"> = {
   leading: 0,
   rise: 0,
   mode: 0,
-  told: [1, 0, 0, 0],
+  as: null,
+  told: [1, 0, 0, 0, 0, 0, null],
   look: null,
 };
 
@@ -363,6 +376,17 @@ export const UNKNOWN = "\ufffd";
 /** The most forms nested one in another that are followed. */
 const DEEPEST = 24;
 const PAINT = /^(?:[SsFfBbn]|f\*|B\*|b\*)$/;
+/** Operators that paint nothing and put nothing anywhere: how ink and lines look, and what marks a stretch of content. */
+const SETS = /^(?:g|G|rg|RG|k|K|cs|CS|sc|SC|scn|SCN|w|J|j|M|d|ri|i|BX|EX)$/;
+const MARKS = /^(?:BMC|BDC|EMC|MP|DP)$/;
+
+/** What is written before the next thing that is painted, and only then: a state saved, a move of the page, a clip, the
+ *  beginning of a text, how ink looks, a mark. */
+interface Waiting {
+  readonly is: "save" | "move" | "clip" | "text" | "set" | "mark";
+  readonly bytes: Uint8Array;
+  readonly by?: Matrix;
+}
 
 /** Walks a content, and writes it again without what stands in `areas`, nor the letters that `sight` says are to go. */
 export async function walkContent(
@@ -423,6 +447,9 @@ class Content {
   // Whether the copy's pen stands elsewhere than this one; and whether the last letter met was taken out.
   private isMoved = false;
   private isGone = false;
+  // What waits to be written, and whether anything was taken out since the first of it.
+  private waiting: Waiting[] = [];
+  private isLess = false;
   private shapes: Shape[] = [];
   private clip: string | null = null;
   private readonly own: Dict;
@@ -476,14 +503,61 @@ class Content {
 
   private put(s: string): void {
     this.isDrawn = true;
-    if (this.areas.length) this.out.put(bytesOf(`${s}\n`));
+    if (!this.areas.length) return;
+    this.settle();
+    this.out.put(bytesOf(`${s}\n`));
   }
 
   private keep(o: { readonly from: number; readonly to: number }): void {
     this.isDrawn = true;
     if (!this.areas.length) return;
+    this.settle();
     this.out.put(this.plain.subarray(o.from, o.to));
     this.out.put(NEWLINE);
+  }
+
+  /** Has an operation wait until something is painted that it is for. A program that saves its state, moves the page and
+   *  begins a text for each word, or each letter, would else leave how many went, and where each stood. */
+  private wait(is: Waiting["is"], bytes: Uint8Array, by?: Matrix): void {
+    this.isDrawn = true;
+    if (!this.areas.length || (this.waiting.length === 0 && (is === "set" || is === "mark"))) {
+      if (this.areas.length) this.out.put(concat([bytes, NEWLINE]));
+      return;
+    }
+    if (this.waiting.length === 0) this.isLess = false;
+    this.walk.scope.take(STATE_WEIGHT + bytes.length);
+    this.waiting.push(by ? { is, bytes, by } : { is, bytes });
+  }
+
+  private written(o: Operation): Uint8Array {
+    return this.plain.slice(o.from, o.to);
+  }
+
+  /** Writes what waits. Of several moves one after another, where something went between them, only what they come to. */
+  private settle(): void {
+    const { waiting } = this;
+    this.waiting = [];
+    for (const [i, one] of waiting.entries()) {
+      this.walk.scope.give(STATE_WEIGHT + one.bytes.length);
+      if (this.isLess && one.by) {
+        const next = waiting.slice(i + 1).find(({ is }) => is === "move" || is === "save" || is === "clip");
+        if (next?.by) {
+          waiting[waiting.indexOf(next)] = { ...next, by: times(next.by, one.by) };
+          continue;
+        }
+        this.out.put(bytesOf(`${one.by.map(numberText).join(" ")} cm\n`));
+        continue;
+      }
+      this.out.put(concat([one.bytes, NEWLINE]));
+    }
+  }
+
+  /** Forgets what waits from its place `from` on, but for marks, which stand apart from any state. */
+  private forget(from: number): void {
+    for (const one of this.waiting.splice(from)) {
+      this.walk.scope.give(STATE_WEIGHT + one.bytes.length);
+      if (one.is === "mark") this.wait(one.is, one.bytes);
+    }
   }
 
   private hit(box: Rect): Area[] {
@@ -491,7 +565,7 @@ class Content {
   }
 
   private mark(areas: readonly Area[]): void {
-    this.changed = true;
+    this.changed = this.isLess = true;
     for (const a of areas) this.walk.found.add(a.place);
   }
 
@@ -500,7 +574,9 @@ class Content {
     this.walk.scope.give(this.weight + STATE_WEIGHT * this.stack.length);
     for (const { font } of [...this.stack, this.state]) if (font) this.walk.letGo(font.font);
     this.flushShapes(null);
-    for (let i = this.stack.length; i > 0; i--) this.put("Q");
+    const unsaved = this.waiting.filter(({ is }) => is === "save").length;
+    this.forget(0);
+    for (let i = this.stack.length - unsaved; i > 0; i--) this.put("Q");
     if (this.changed) {
       // A resource nothing uses any longer would carry what was removed.
       const left = Object.fromEntries(Object.entries(this.objects).filter(([k]) => this.usedObjects.has(k)));
@@ -522,9 +598,10 @@ class Content {
 
   private withoutWords(v: PdfValue): PdfValue {
     const d = this.walk.graph.dict(v);
-    if (!d || !DESCRIBES.some((k) => k in d)) return v;
-    this.walk.cutDescriptions = true;
-    return dict(copyOf(Object.fromEntries(Object.entries(d).filter(([k]) => !DESCRIBES.includes(k)))));
+    // A word processor marks a name as of another language than the words around it.
+    if (!d || !(DESCRIBES.some((k) => k in d) || "Lang" in d)) return v;
+    this.walk.cutDescriptions ||= DESCRIBES.some((k) => k in d);
+    return dict(copyOf(Object.fromEntries(Object.entries(d).filter(([k]) => k !== "Lang" && !DESCRIBES.includes(k)))));
   }
 
   async take(o: Operation): Promise<void> {
@@ -537,7 +614,7 @@ class Content {
         this.walk.scope.take(STATE_WEIGHT);
         this.stack.push({ ...s });
         if (s.font) this.walk.hold(s.font.font);
-        return this.keep(o);
+        return this.wait("save", this.written(o));
       case "Q": {
         const was = this.stack.pop();
         // One restore too many would end what a caller's own content saved.
@@ -545,20 +622,31 @@ class Content {
         this.walk.scope.give(STATE_WEIGHT);
         if (s.font) this.walk.letGo(s.font.font);
         this.state = was;
-        return this.keep(o);
+        // What was only set within it is undone with it.
+        const saved = this.waiting.findLastIndex(({ is }) => is === "save");
+        this.forget(Math.max(0, saved));
+        return saved < 0 ? this.keep(o) : undefined;
       }
       case "cm":
         s.ctm = times([n(0), n(1), n(2), n(3), n(4), n(5)], s.ctm);
-        return this.keep(o);
+        return this.wait("move", this.written(o), [n(0), n(1), n(2), n(3), n(4), n(5)]);
       case "BT":
         this.line = this.pen = [1, 0, 0, 1, 0, 0];
         this.placed = true;
         this.isMoved = false;
-        return this.keep(o);
+        return this.wait("text", this.written(o));
+      case "ET": {
+        const begun = this.waiting.findIndex(({ is }) => is === "text");
+        if (begun < 0) return this.keep(o);
+        const [one] = this.waiting.splice(begun, 1);
+        this.walk.scope.give(STATE_WEIGHT + one!.bytes.length);
+        return;
+      }
       case "Tf":
         await this.setFont(await this.walk.font(this.resource("Font", o.args[0])));
         s.size = n(1);
-        return this.keep(o);
+        if (this.areas.length) s.as = latin1(this.plain, o.from, o.to);
+        return this.hold(o);
       case "Tc":
         s.spacing = n(0);
         return this.hold(o);
@@ -573,10 +661,10 @@ class Content {
         return this.hold(o);
       case "Ts":
         s.rise = n(0);
-        return this.keep(o);
+        return this.hold(o);
       case "Tr":
         s.mode = n(0);
-        return this.keep(o);
+        return this.hold(o);
       case "TD":
         s.leading = -n(1);
         this.move(n(0), n(1));
@@ -620,12 +708,13 @@ class Content {
       case "scn":
       case "SCN":
         await this.pattern(this.resource("Pattern", o.args.at(-1)));
-        return this.keep(o);
+        return this.wait("set", this.written(o));
       case "BDC":
       case "DP":
         return this.marked(o);
       default:
-        return this.keep(o);
+        if (MARKS.test(o.op)) return this.markBy(this.written(o));
+        return SETS.test(o.op) ? this.wait("set", this.written(o)) : this.keep(o);
     }
   }
 
@@ -644,12 +733,15 @@ class Content {
   // Tells the copy how letters are written now, where it was last told otherwise.
   private tell(): void {
     const { state: s } = this;
-    const [scale, spacing, wordSpacing, leading] = s.told;
+    const [scale, spacing, wordSpacing, leading, rise, mode, as] = s.told;
+    if (s.as !== as && s.as !== null) this.put(s.as);
     if (s.scale !== scale) this.put(`${numberText(s.scale * 100)} Tz`);
     if (s.spacing !== spacing) this.put(`${numberText(s.spacing)} Tc`);
     if (s.wordSpacing !== wordSpacing) this.put(`${numberText(s.wordSpacing)} Tw`);
     if (s.leading !== leading) this.put(`${numberText(s.leading)} TL`);
-    s.told = [s.scale, s.spacing, s.wordSpacing, s.leading];
+    if (s.rise !== rise) this.put(`${numberText(s.rise)} Ts`);
+    if (s.mode !== mode) this.put(`${numberText(s.mode)} Tr`);
+    s.told = [s.scale, s.spacing, s.wordSpacing, s.leading, s.rise, s.mode, s.as];
   }
 
   // ---- text ----
@@ -703,7 +795,7 @@ class Content {
         if (hit.length && c.letters?.trim() !== "") this.mark(hit);
         if (hit.length || isUnseen) {
           for (const a of hit) this.said(a.place, c.letters ?? UNKNOWN, em, width);
-          cut = isGone = true;
+          cut = isGone = use.isCut = this.isLess = true;
           slide(s.size === 0 ? 0 : -(width * 1000 + ((s.spacing + wordSpace) * 1000) / s.size));
         } else {
           // Letters no reader sees and no search here can read would leave a passage unfound.
@@ -853,6 +945,10 @@ class Content {
     if (font) {
       await this.setFont(await this.walk.font(font[0]));
       this.state.size = graph.number(font[1]) ?? 0;
+      // The copy is told of it by the same state.
+      const told = this.state.told.slice(0, 6) as unknown as [number, number, number, number, number, number];
+      this.state.told = [...told, null];
+      this.state.as = null;
     }
     const group = graph.get(graph.dict(gs?.SMask)?.G);
     await this.walk.once(graph.dict(gs?.SMask)?.G, undefined, this.shown, this.depth);
@@ -891,11 +987,17 @@ class Content {
 
   private marked(o: Operation): void {
     const d = o.args[1];
-    if (!this.areas.length || d == null || typeof d !== "object" || d.t !== "dict") return this.keep(o);
+    if (!this.areas.length || d == null || typeof d !== "object" || d.t !== "dict") return this.markBy(this.written(o));
     const left = this.withoutWords(d);
-    if (left === d) return this.keep(o);
+    if (left === d) return this.markBy(this.written(o));
     this.changed = true;
-    this.put(`${valueText(o.args[0], () => null)} ${valueText(left, () => null)} ${o.op}`);
+    this.markBy(bytesOf(`${valueText(o.args[0], () => null)} ${valueText(left, () => null)} ${o.op}`));
+  }
+
+  // A mark within a text ends within it, so the text is begun before it.
+  private markBy(bytes: Uint8Array): void {
+    if (this.waiting.some(({ is }) => is === "text")) this.settle();
+    this.wait("mark", bytes);
   }
 
   // ---- shapes ----
@@ -963,15 +1065,21 @@ class Content {
       if (paint !== "n" && !hit.some((a) => inside(box, a.rect))) this.walk.cutShapes = true;
     }
     if (!cut) {
+      const drawn = (): Uint8Array =>
+        concat([
+          ...shapes.flatMap((s) => [this.plain.subarray(s.from, s.to), NEWLINE]),
+          bytesOf(`${clip ? `${clip} ` : ""}${paint}`),
+        ]);
+      if (paint === "n") return this.wait("clip", drawn());
       for (const s of shapes) this.keep(s);
       return this.put(`${clip ? `${clip} ` : ""}${paint}`);
     }
-    this.changed = true;
+    this.changed = this.isLess = true;
     if (clip) {
       // Only what is painted within the shape shows, so an outline there would tell as much as a shape: what it bounds
       // is kept, and its outline is not.
       const [x0, y0, x1, y1] = around(shapes.flatMap((s) => s.user));
-      this.put(`${[x0, y0, x1 - x0, y1 - y0].map(numberText).join(" ")} re W n`);
+      this.wait("clip", bytesOf(`${[x0, y0, x1 - x0, y1 - y0].map(numberText).join(" ")} re W n`));
     }
     if (paint === "n" || !left.length) return;
     for (const s of left) this.keep(s);

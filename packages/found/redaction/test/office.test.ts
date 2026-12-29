@@ -895,3 +895,95 @@ test("the text of a slide's layout goes whole, with a sign that stands alone at 
   });
   assert.equal(copied(r).ok, true);
 });
+
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+test("what a program notes of a name beside its letters goes too: the copy is the same whatever name stood there", async () => {
+  const misspelt = '<w:proofErr w:type="spellStart"/>';
+  const word = (inside: string, wide: number) =>
+    changed(fixture("report.docx"), {
+      "word/document.xml": (s) =>
+        s.replace(
+          "<w:tbl>",
+          `<w:tbl><w:tblGrid><w:gridCol w:w="${wide}"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w="0" w:type="auto"/></w:tcPr><w:p>${inside}</w:p></w:tc></w:tr></w:tbl><w:p/><w:tbl>`,
+        ),
+    });
+  const cell: Place = { at: "extent", extent: { kind: "doc-table", ref: "table 1 A1", table: 0, cell: "A1" } };
+  const plain = word("<w:r><w:t>Jane Marsh</w:t></w:r>", 1100);
+  const noted = word(
+    `<w:r><w:t xml:space="preserve">Jane </w:t></w:r>${misspelt}<w:r><w:rPr><w:lang w:val="vi-VN"/></w:rPr><w:t>Ng</w:t></w:r><w:r><w:t>uyen</w:t></w:r>`,
+    1843,
+  );
+  const [one, other] = [
+    copied(await redactFile(plain, [cell], { shownElsewhere: "allow" })),
+    copied(await redactFile(noted, [cell])),
+  ];
+  assert.deepEqual(unzip(one.bytes)["word/document.xml"], unzip(other.bytes)["word/document.xml"]);
+
+  const slideOf = (inside: string, wide: number) =>
+    changed(fixture("deck.pptx"), {
+      "ppt/slides/slide1.xml": (s) =>
+        s.replace(
+          "</p:spTree>",
+          `<p:sp><p:nvSpPr><p:cNvPr id="9" name="TextBox 8"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="1" y="1"/><a:ext cx="${wide}" cy="369332"/></a:xfrm></p:spPr><p:txBody><a:bodyPr wrap="none"><a:spAutoFit/></a:bodyPr><a:p>${inside}</a:p></p:txBody></p:sp></p:spTree>`,
+        ),
+    });
+  const copies: Uint8Array[] = [];
+  for (const [inside, wide, length] of [
+    ['<a:r><a:rPr lang="en-US"/><a:t>Li Bo</a:t></a:r>', 633_507, 5],
+    [
+      '<a:r><a:rPr lang="en-US"/><a:t>Oluwaseun </a:t></a:r><a:r><a:rPr lang="yo-NG" err="1"/><a:t>Adeyemi</a:t></a:r>',
+      1_893_276,
+      17,
+    ],
+  ] as const) {
+    const file = slideOf(inside, wide);
+    const at = (await read(file, "pptx")).find(({ text }) => text.includes("Li Bo") || text.includes("Oluwaseun"))!;
+    const from = at.text.search(/Li Bo|Oluwaseun/);
+    const r = copied(
+      await redactFile(file, [{ at: "extent", extent: at.place as never, chars: [from, from + length] } as Place]),
+    );
+    copies.push(unzip(r.bytes)["ppt/slides/slide1.xml"]!);
+  }
+  const bare = (b: Uint8Array): string => textOf(b).replaceAll("<a:rPr/>", "<a:rPr />");
+  assert.equal(bare(copies[0]!), bare(copies[1]!));
+});
+
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+test("where a removed cell's link leads, what its column was filtered by and how wide it had to be go with it", async () => {
+  // A name of two letters is looked for nowhere else, so what names it beside its cell goes for standing there.
+  const file = changed(fixture("payments.xlsx"), {
+    "xl/worksheets/sheet1.xml": (s) =>
+      s
+        .replace(
+          "<sheetData>",
+          '<cols><col min="1" max="1" width="14.7109375" bestFit="1" customWidth="1"/><col min="3" max="3" width="9.5" bestFit="1"/></cols><sheetData>',
+        )
+        .replace(
+          "</sheetData>",
+          '</sheetData><autoFilter ref="A1:C4"><filterColumn colId="0"><filters><filter val="Ng"/></filters></filterColumn><filterColumn colId="2"><filters><filter val="first"/></filters></filterColumn></autoFilter><hyperlinks><hyperlink ref="A2" r:id="rId77"/></hyperlinks>',
+        ),
+    "xl/worksheets/_rels/sheet1.xml.rels": (s) =>
+      s.replace(
+        "</Relationships>",
+        '<Relationship Id="rId77" TargetMode="External" Target="https://x.org/people/4711" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink"/></Relationships>',
+      ),
+  });
+  const r = copied(await redactFile(file, [cells("Payments", "A2")]));
+  const parts = unzip(r.bytes);
+  const sheet = textOf(parts["xl/worksheets/sheet1.xml"]!);
+  assert.doesNotMatch(sheet, /Ng|hyperlink|14\.71/);
+  assert.match(sheet, /<filter val="first"\/>/);
+  assert.match(sheet, /width="9\.5"/);
+  assert.doesNotMatch(textOf(parts["xl/worksheets/_rels/sheet1.xml.rels"]!), /4711/);
+  assert.ok(r.leftOut.includes("links") && r.leftOut.includes("hidden_words"));
+
+  const filtered = changed(fixture("payments.ods"), {
+    "content.xml": (s) =>
+      s.replace(
+        "</office:spreadsheet>",
+        '<table:database-ranges><table:database-range table:name="d" table:target-range-address="Payments.A1:Payments.C4"><table:filter><table:filter-condition table:field-number="0" table:value="Ng" table:operator="="/></table:filter></table:database-range></table:database-ranges></office:spreadsheet>',
+      ),
+  });
+  const ods = copied(await redactFile(filtered, [cells("Payments", "A2")]));
+  assert.doesNotMatch(textOf(unzip(ods.bytes)["content.xml"]!), /table:filter/);
+});

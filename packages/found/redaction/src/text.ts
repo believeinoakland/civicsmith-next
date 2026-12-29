@@ -181,6 +181,9 @@ function ordered(all: readonly { readonly from: number; readonly to: number }[])
 /** An XML's declaration up to the name of its encoding, the quotes about it, and the name. */
 const DECLARED = /^(\s*<\?xml\b[^>]*?\sencoding\s*=\s*)(["'])([^"']*)\2/;
 
+/** As many blanks as are looked at beside a passage. */
+const PADDED = 400;
+
 function withoutPlain(text: string, format: TextFormat, reading: Reading, cut: ReadonlyMap<number, Stretch[]>): string {
   const e = new Edits();
   let at = 0;
@@ -188,7 +191,14 @@ function withoutPlain(text: string, format: TextFormat, reading: Reading, cut: R
     // A paragraph stands in the file as it was read, but that a line may end there in a carriage return too.
     const found = locate(text, p.text, at);
     if (!found) throw unproven("copy_differs");
-    for (const s of ordered(cut.get(i) ?? [])) e.put(found[s.from]!, found[s.to - 1]! + 1, MARK);
+    for (const s of ordered(cut.get(i) ?? [])) {
+      const [from, to] = [found[s.from]!, found[s.to - 1]! + 1];
+      // The blanks that set a column of a plain text at its place are as many as the words beside them leave.
+      const before =
+        format === "text" ? (/ {3,}$/.exec(text.slice(Math.max(0, from - PADDED), from))?.[0].length ?? 0) : 0;
+      const after = format === "text" ? (/^ {3,}/.exec(text.slice(to, to + PADDED))?.[0].length ?? 0) : 0;
+      e.put(from - before, to + after, `${before ? "  " : ""}${MARK}${after ? "  " : ""}`);
+    }
     at = found.at(-1)! + 1;
   });
   const out = e.apply(text);
@@ -252,6 +262,13 @@ export async function namedTexts(
   return read.pieces.length === reading.pieces.length ? read : null;
 }
 
+/** What holds more than a passage and its row. */
+const AROUND = new Set("table tbody thead tfoot body html main article section form ul ol dl svg nav aside".split(" "));
+/** The attributes by which an element says of its words what they don't, or how wide they are. */
+const SAYS = new Set(
+  "title name id aria-label aria-description aria-valuetext abbr alt value datetime textlength".split(" "),
+);
+
 async function withoutHtml(
   source: string,
   reading: Reading,
@@ -291,15 +308,26 @@ async function withoutHtml(
       shown += size;
       let parent = piece.in;
       if (list.some((s) => count(text.slice(0, s.from)) < shown && count(text.slice(0, s.to)) > shown - size))
-        for (; parent; parent = parent.parent)
-          if (parent.local === "a")
-            for (const a of parent.attrs)
-              if (/^(?:href|title|name|id|aria-label|download)$/i.test(a.name)) {
-                // With no quotes and nothing in it, a value would be what comes next in the tag.
-                const none = /["']/.test(source[a.from - 1]!) ? "" : '""';
-                e.put(a.from, a.to, a.name === "href" ? "#" : none);
-                leftOut.add("links");
-              }
+        for (; parent; parent = parent.parent) {
+          // Up to the passage and its row, an element may say of its words what they don't: the name in full, a number.
+          if (AROUND.has(parent.local)) break;
+          for (const a of parent.attrs) {
+            const name = a.name.toLowerCase();
+            const isLink = parent.local === "a" && /^(?:href|download)$/.test(name);
+            if (
+              !isLink &&
+              !SAYS.has(name) &&
+              !(/^(?:x|y|dx|dy|rotate)$/.test(name) && /[\s,]/.test(source.slice(a.from, a.to)))
+            )
+              continue;
+            // With no quotes and nothing in it, a value would be what comes next in the tag.
+            const none = /["']/.test(source[a.from - 1]!) ? "" : '""';
+            const first = /^[^\s,]*/.exec(source.slice(a.from, a.to))![0];
+            const isMany = !isLink && !SAYS.has(name);
+            e.put(a.from, a.to, name === "href" ? "#" : isMany ? first || none : none);
+            if (!isMany) leftOut.add(parent.local === "a" ? "links" : "text_descriptions");
+          }
+        }
     }
   });
   const first = e.apply(source).replace(/(<meta\b[^>]*?charset\s*=\s*["']?)[\w-]+/i, "$1utf-8");

@@ -1,7 +1,7 @@
 // A font program carried in a file, with the glyphs of letters no longer shown made empty. A program cut to the letters
 // a file uses tells which those were: a font used for one name alone holds that name's letters and no others.
 
-import { latin1 } from "../platform.ts";
+import { concat, latin1 } from "../platform.ts";
 
 const u16 = (d: Uint8Array, at: number): number => (d[at] ?? 0) * 256 + (d[at + 1] ?? 0);
 const s16 = (d: Uint8Array, at: number): number => (u16(d, at) << 16) >> 16;
@@ -136,14 +136,9 @@ export function emptyGlyphs(f: TrueType, kept: ReadonlySet<number>): Uint8Array 
   const at = (g: number): number => (long ? u32(loca, 4 * g) : 2 * u16(loca, 2 * g));
   const keep = new Set([0, ...kept]);
   for (const g of keep) {
-    const from = at(g);
-    if (g >= count || at(g + 1) <= from || s16(glyf, from) >= 0) continue;
-    for (let i = from + 10; ; ) {
-      const flags = u16(glyf, i);
-      keep.add(u16(glyf, i + 2));
-      i += 4 + (flags & 1 ? 4 : 2) + (flags & 8 ? 2 : flags & 0x40 ? 4 : flags & 0x80 ? 8 : 0);
-      if (!(flags & 0x20) || i >= glyf.length) break;
-    }
+    if (g >= count) continue;
+    const part = glyf.subarray(at(g), Math.max(at(g), at(g + 1)));
+    for (const i of componentsIn(part)) keep.add(u16(part, i));
   }
   const outlines: number[] = [];
   const parts: Uint8Array[] = [];
@@ -156,12 +151,7 @@ export function emptyGlyphs(f: TrueType, kept: ReadonlySet<number>): Uint8Array 
     size += part.length;
   }
   outlines.push(size);
-  const joined = new Uint8Array(size);
-  let to = 0;
-  for (const p of parts) {
-    joined.set(p, to);
-    to += p.length;
-  }
+  const joined = concat(parts);
   const head = tables.get("head")!;
   head.set(bytes16(1), 50);
   head.set([0, 0, 0, 0], 8);
@@ -173,6 +163,85 @@ export function emptyGlyphs(f: TrueType, kept: ReadonlySet<number>): Uint8Array 
     else hmtx.fill(0, 4 * wide + 2 * (g - wide), 4 * wide + 2 * (g - wide) + 2);
   }
   const maps = f.maps.map((m) => ({ ...m, glyphs: new Map([...m.glyphs].filter(([, g]) => kept.has(g))) }));
+  const out = new Map([...tables].filter(([t]) => NEEDED.has(t)));
+  out.set("glyf", joined);
+  out.set("loca", Uint8Array.from(outlines.flatMap(bytes32)));
+  if (tables.has("cmap")) out.set("cmap", writeMaps(maps));
+  if (tables.has("post"))
+    out.set(
+      "post",
+      Uint8Array.from([...bytes32(0x00030000), ...tables.get("post")!.subarray(4, 16), ...new Uint8Array(16)]),
+    );
+  return writeTrueType(f.version, out);
+}
+
+/** The program with the glyphs of `order` alone, in that order after its first, and what they are made of after them, by
+ *  the maps given: a program whose glyphs stand in the order in which a file first used them spells its first words. */
+export function packGlyphs(f: TrueType, order: readonly number[], maps: readonly GlyphMap[]): Uint8Array {
+  const { tables } = f;
+  const [loca, glyf, hmtx] = [tables.get("loca")!, tables.get("glyf")!, tables.get("hmtx")!];
+  const long = u16(tables.get("head")!, 50) === 1;
+  const count = u16(tables.get("maxp")!, 4);
+  const at = (g: number): number => (long ? u32(loca, 4 * g) : 2 * u16(loca, 2 * g));
+  const to = new Map<number, number>([[0, 0]]);
+  for (const g of order) if (!to.has(g)) to.set(g, to.size);
+  const outlines: number[] = [];
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  // It grows by what its glyphs are made of as they are gone through.
+  for (const g of to.keys()) {
+    outlines.push(size);
+    if (g >= count || at(g + 1) <= at(g)) continue;
+    const part = glyf.slice(at(g), at(g + 1));
+    for (const i of componentsIn(part)) {
+      const one = u16(part, i);
+      if (!to.has(one)) to.set(one, to.size);
+      part.set(bytes16(to.get(one)!), i);
+    }
+    parts.push(part);
+    size += part.length;
+  }
+  outlines.push(size);
+  const wide = u16(tables.get("hhea")!, 34);
+  const metrics = [...to.keys()].flatMap((g) =>
+    g < wide
+      ? [u16(hmtx, 4 * g), u16(hmtx, 4 * g + 2)]
+      : [u16(hmtx, 4 * wide - 4), u16(hmtx, 4 * wide + 2 * (g - wide))],
+  );
+  const own = (name: string, where: number, value: number): Uint8Array => {
+    const table = tables.get(name)!.slice();
+    table.set(bytes16(value), where);
+    return table;
+  };
+  const head = own("head", 50, 1);
+  head.set([0, 0, 0, 0], 8);
+  const out = new Map([...tables].filter(([t]) => ["cvt ", "fpgm", "prep"].includes(t)));
+  out.set("head", head);
+  out.set("hhea", own("hhea", 34, to.size));
+  out.set("maxp", own("maxp", 4, to.size));
+  out.set("hmtx", Uint8Array.from(bytes16(...metrics)));
+  out.set("glyf", concat(parts));
+  out.set("loca", Uint8Array.from(outlines.flatMap(bytes32)));
+  const named = maps.map((m) => ({
+    ...m,
+    glyphs: new Map([...m.glyphs].flatMap(([c, g]) => (to.has(g) ? [[c, to.get(g)!] as const] : []))),
+  }));
+  if (named.length > 0) out.set("cmap", writeMaps(named));
+  return writeTrueType(f.version, out);
+}
+
+/** Where a glyph made of others names each of them. */
+function* componentsIn(part: Uint8Array): Generator<number> {
+  if (s16(part, 0) >= 0) return;
+  for (let i = 10; i < part.length; ) {
+    const flags = u16(part, i);
+    yield i + 2;
+    i += 4 + (flags & 1 ? 4 : 2) + (flags & 8 ? 2 : flags & 0x40 ? 4 : flags & 0x80 ? 8 : 0);
+    if (!(flags & 0x20)) return;
+  }
+}
+
+function writeMaps(maps: readonly GlyphMap[]): Uint8Array {
   const written = maps.map(writeGlyphMap);
   let offset = 4 + 8 * maps.length;
   const heads = maps.flatMap((m, i) => {
@@ -180,16 +249,7 @@ export function emptyGlyphs(f: TrueType, kept: ReadonlySet<number>): Uint8Array 
     offset += written[i]!.length;
     return entry;
   });
-  const out = new Map([...tables].filter(([t]) => NEEDED.has(t)));
-  out.set("glyf", joined);
-  out.set("loca", Uint8Array.from(outlines.flatMap(bytes32)));
-  if (tables.has("cmap")) out.set("cmap", Uint8Array.from([...bytes16(0, maps.length), ...heads, ...written.flat()]));
-  if (tables.has("post"))
-    out.set(
-      "post",
-      Uint8Array.from([...bytes32(0x00030000), ...tables.get("post")!.subarray(4, 16), ...new Uint8Array(16)]),
-    );
-  return writeTrueType(f.version, out);
+  return Uint8Array.from([...bytes16(0, maps.length), ...heads, ...written.flat()]);
 }
 
 function writeTrueType(version: number, tables: ReadonlyMap<string, Uint8Array>): Uint8Array {
@@ -214,32 +274,28 @@ function writeTrueType(version: number, tables: ReadonlyMap<string, Uint8Array>)
   return out;
 }
 
-/** A compact (CFF) program whose glyphs are numbered by a collection's codes and not named, with every glyph but those
- *  of `kept` emptied; null where it is not such a one. `kept` are the codes. */
-export function emptyCompactGlyphs(source: Uint8Array, kept: ReadonlySet<number>): Uint8Array | null {
-  const d = source.slice();
-  const index = (at: number): { starts: number[]; end: number } => {
-    const n = u16(d, at);
-    if (n === 0) return { starts: [], end: at + 2 };
-    const size = d[at + 2]!;
-    const offset = (i: number): number => {
-      let v = 0;
-      for (let k = 0; k < size; k++) v = v * 256 + (d[at + 3 + i * size + k] ?? 0);
-      return v + at + 2 + (n + 1) * size;
-    };
-    const starts = Array.from({ length: n + 1 }, (_, i) => offset(i));
-    return { starts, end: starts[n]! };
-  };
-  if (d[0] !== 1) return null;
-  const names = index(d[2]!);
-  const tops = index(names.end);
-  const top = new Map<number, number[]>();
+/** An operator of a compact program's dictionary with its operands, as numbers and as they are written. */
+interface Entry {
+  readonly op: number;
+  readonly args: readonly number[];
+  readonly raw: Uint8Array;
+}
+/** Those of its operators that say where in the program something stands, or how many codes there are. */
+const [CHARSET, STRINGS, PRIVATE, SUBRS, COLLECTION, CODES, FONTS, FONT_OF] = [
+  15, 17, 18, 19, 1230, 1234, 1236, 1237,
+] as const;
+
+function entriesIn(d: Uint8Array, from: number, to: number): Entry[] {
+  const out: Entry[] = [];
   let args: number[] = [];
-  for (let i = tops.starts[0] ?? 0; i < (tops.starts[1] ?? 0); ) {
+  let begun = from;
+  for (let i = from; i < to; ) {
     const b = d[i++]!;
     if (b <= 21) {
-      top.set(b === 12 ? 1200 + d[i++]! : b, args);
+      const raw = d.slice(begun, i - 1);
+      out.push({ op: b === 12 ? 1200 + d[i++]! : b, args, raw });
       args = [];
+      begun = i;
     } else if (b === 28) {
       args.push(s16(d, i));
       i += 2;
@@ -247,25 +303,130 @@ export function emptyCompactGlyphs(source: Uint8Array, kept: ReadonlySet<number>
       args.push(u32(d, i) | 0);
       i += 4;
     } else if (b === 30) {
-      while (i < d.length && (d[i]! & 15) !== 15) i++;
+      while (i < to && (d[i]! & 15) !== 15) i++;
       i++;
       args.push(Number.NaN);
     } else if (b >= 32 && b <= 246) args.push(b - 139);
     else if (b >= 247 && b <= 250) args.push((b - 247) * 256 + d[i++]! + 108);
     else if (b >= 251 && b <= 254) args.push(-(b - 251) * 256 - d[i++]! - 108);
   }
-  const glyphs = index(top.get(17)?.[0] ?? 0);
-  const charset = top.get(15)?.[0] ?? 0;
-  if (!top.has(1230) || glyphs.starts.length < 2 || charset < 3) return null;
-  const count = glyphs.starts.length - 1;
+  return out;
+}
+/** Entries written again, those that `instead` has numbers for with these, each in five bytes whatever it is. */
+const writeEntries = (entries: readonly Entry[], instead: ReadonlyMap<number, readonly number[]>): Uint8Array =>
+  concat(
+    entries.flatMap(({ op, raw }) => [
+      Uint8Array.from(instead.get(op)?.flatMap((n) => [29, ...bytes32(n)]) ?? raw),
+      Uint8Array.from(op >= 1200 ? [12, op - 1200] : [op]),
+    ]),
+  );
+function writeIndex(items: readonly Uint8Array[]): Uint8Array {
+  if (items.length === 0) return Uint8Array.of(0, 0);
+  const starts = [1];
+  for (const one of items) starts.push(starts.at(-1)! + one.length);
+  return concat([Uint8Array.from([...bytes16(items.length), 4, ...starts.flatMap(bytes32)]), ...items]);
+}
+
+/** A list of a compact program that begins at `at`: its items, and where it ends. */
+function indexAt(d: Uint8Array, at: number): { readonly items: Uint8Array[]; readonly end: number } {
+  const n = u16(d, at);
+  if (n === 0) return { items: [], end: at + 2 };
+  const size = d[at + 2]!;
+  const offset = (i: number): number => {
+    let v = 0;
+    for (let k = 0; k < size; k++) v = v * 256 + (d[at + 3 + i * size + k] ?? 0);
+    return v + at + 2 + (n + 1) * size;
+  };
+  const items = Array.from({ length: n }, (_, i) => d.slice(offset(i), offset(i + 1)));
+  return { items, end: offset(n) };
+}
+/** The code, or the name's number, of each glyph of a compact program. */
+function codesAt(d: Uint8Array, at: number, count: number): number[] {
   const codes = [0];
-  const kind = d[charset]!;
-  for (let at = charset + 1; codes.length < count && at < d.length; ) {
-    const first = u16(d, at);
-    const more = kind === 0 ? 0 : kind === 1 ? d[at + 2]! : u16(d, at + 2);
-    at += kind === 0 ? 2 : kind === 1 ? 3 : 4;
+  const kind = d[at]!;
+  for (let i = at + 1; codes.length < count && i < d.length; ) {
+    const first = u16(d, i);
+    const more = kind === 0 ? 0 : kind === 1 ? d[i + 2]! : u16(d, i + 2);
+    i += kind === 0 ? 2 : kind === 1 ? 3 : 4;
     for (let k = 0; k <= more && codes.length < count; k++) codes.push(first + k);
   }
-  for (let g = 1; g < count; g++) if (!kept.has(codes[g] ?? -1)) d.fill(14, glyphs.starts[g], glyphs.starts[g + 1]);
-  return d;
+  return codes;
+}
+/** The numbers by which a compact program names its glyphs, in the order in which these stand; none where it is read
+ *  otherwise. */
+export function namesInCompact(d: Uint8Array): readonly number[] {
+  if (d[0] !== 1) return [];
+  const [own] = indexAt(d, indexAt(d, d[2]!).end).items;
+  const top = own ? entriesIn(own, 0, own.length) : [];
+  const at = (op: number): number => top.find((e) => e.op === op)?.args[0] ?? 0;
+  return at(CHARSET) < 3 || at(STRINGS) === 0
+    ? []
+    : codesAt(d, at(CHARSET), indexAt(d, at(STRINGS)).items.length).slice(1);
+}
+
+/** A compact (CFF) program whose glyphs are numbered by a collection's codes and not named, written anew with those of
+ *  `kept` alone, in that order, each by its code there; null where it is not such a one. Emptied where it stood, a glyph
+ *  would still tell its number and how long its outline was. */
+export function packCompactGlyphs(d: Uint8Array, kept: ReadonlyMap<number, number>): Uint8Array | null {
+  const index = (at: number) => indexAt(d, at);
+  if (d[0] !== 1) return null;
+  const names = index(d[2]!);
+  const tops = index(names.end);
+  const texts = index(tops.end);
+  const shared = index(texts.end);
+  const top = entriesIn(tops.items[0] ?? new Uint8Array(0), 0, tops.items[0]?.length ?? 0);
+  const at = (op: number): number => top.find((e) => e.op === op)?.args[0] ?? 0;
+  const glyphs = index(at(STRINGS)).items;
+  const isWhole = [STRINGS, FONTS, FONT_OF].every((op) => at(op) > 0) && at(CHARSET) >= 3;
+  if (tops.items.length !== 1 || top[0]?.op !== COLLECTION || !isWhole || glyphs.length < 1) return null;
+  const codes = codesAt(d, at(CHARSET), glyphs.length);
+  const fontOf = fontsOf(d.subarray(at(FONT_OF)), glyphs.length);
+  if (fontOf === null) return null;
+  const own = new Map(codes.map((code, g) => [code, g]));
+  const left = [...kept].flatMap(([code, to]) => (code !== 0 && own.has(code) ? [{ g: own.get(code)!, to }] : []));
+  left.sort((a, b) => a.to - b.to);
+
+  const strings = writeIndex([glyphs[0]!, ...left.map(({ g }) => glyphs[g]!)]);
+  const charset = Uint8Array.from([0, ...left.flatMap(({ to }) => bytes16(to))]);
+  const select = Uint8Array.from([0, fontOf[0]!, ...left.map(({ g }) => fontOf[g]!)]);
+  const fonts = index(at(FONTS)).items.map((font) => {
+    const says = entriesIn(font, 0, font.length);
+    const [size = 0, from = 0] = says.find((e) => e.op === PRIVATE)?.args ?? [];
+    const inner = entriesIn(d, from, from + size);
+    const subrs = inner.find((e) => e.op === SUBRS)?.args[0];
+    const length = writeEntries(inner, new Map([[SUBRS, [0]]])).length;
+    const dictionary = writeEntries(inner, new Map([[SUBRS, [length]]]));
+    return { says, length, all: subrs ? concat([dictionary, writeIndex(index(from + subrs).items)]) : dictionary };
+  });
+  const most = Math.max(0, ...left.map(({ to }) => to)) + 1;
+  // Where all of it stands is known once the first dictionary's length is, which its numbers don't change.
+  const topWith = (places: readonly number[]): Uint8Array => {
+    const instead = new Map<number, readonly number[]>([[CODES, [most]]]);
+    for (const [i, op] of [CHARSET, FONT_OF, STRINGS, FONTS].entries()) instead.set(op, [places[i] ?? 0]);
+    return writeIndex([writeEntries(top, instead)]);
+  };
+  const before = [Uint8Array.of(1, 0, 4, 4), writeIndex(names.items)];
+  const after = [writeIndex(texts.items), writeIndex(shared.items)];
+  let end = [...before, topWith([]), ...after].reduce((n, one) => n + one.length, 0);
+  const next = (length: number): number => {
+    end += length;
+    return end - length;
+  };
+  const [inCharset, inSelect, inStrings] = [charset, select, strings].map((one) => next(one.length));
+  const privates = fonts.map(({ all }) => next(all.length));
+  const list = writeIndex(
+    fonts.map(({ says, length }, i) => writeEntries(says, new Map([[PRIVATE, [length, privates[i]!]]]))),
+  );
+  const first = topWith([inCharset!, inSelect!, inStrings!, next(list.length)]);
+  return concat([...before, first, ...after, charset, select, strings, ...fonts.map(({ all }) => all), list]);
+}
+
+/** Of which of the program's fonts each glyph is, or null where that is written in a way not known. */
+function fontsOf(d: Uint8Array, count: number): readonly number[] | null {
+  if (d[0] === 0) return [...d.subarray(1, count + 1)];
+  if (d[0] !== 3) return null;
+  const out: number[] = [];
+  for (let i = 0; i < u16(d, 1); i++)
+    for (let g = u16(d, 3 + 3 * i); g < u16(d, 6 + 3 * i) && g < count; g++) out[g] = d[5 + 3 * i]!;
+  return Array.from(out, (one) => one ?? 0);
 }

@@ -333,19 +333,23 @@ test("a file it makes no copy of, or can't read, is refused as redactFile refuse
 
 // canon:8ghvb1 — Undetermined is a first-class answer
 test("a PDF that costs more to read than a reading may is said to be unread where nothing is found, and no copy of it is given as proved", async () => {
-  // Each map of all codes is made anew as the page takes the fonts in turn.
+  // Each map of all codes is made anew as the page takes the fonts in turn. A letter is shown in each, or the copy would
+  // not take them.
   const nums = [150, 151, 152, 153];
   const map = "1 beginbfrange <0000> <ffff> <0000> endbfrange";
   const file = pages(
     [
       {
-        content: `${line(100, 700, "12 Quay Street")}${`BT ${nums.map((n) => `/F${n} 9 Tf `).join("")}ET\n`.repeat(400)}`,
+        content: `${line(100, 700, "12 Quay Street")}${`BT ${nums.map((n) => `/F${n} 9 Tf (x) Tj `).join("")}ET\n`.repeat(400)}`,
         resources: `/Font << /F1 90 0 R ${nums.map((n) => `/F${n} ${n} 0 R`).join(" ")} >>`,
       },
     ],
     Object.fromEntries(
       nums.flatMap((n) => [
-        [n, `<< /Type /Font /Subtype /TrueType /BaseFont /B /ToUnicode ${n + 10} 0 R >>`],
+        [
+          n,
+          `<< /Type /Font /Subtype /TrueType /BaseFont /B /FirstChar 120 /LastChar 120 /Widths [250] /ToUnicode ${n + 10} 0 R >>`,
+        ],
         [n + 10, { dict: "", data: map }],
       ]),
     ),

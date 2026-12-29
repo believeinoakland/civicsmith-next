@@ -5,6 +5,7 @@ import { readSheets, readWorkbook } from "@civicsmith/found-formats";
 import type { SheetCellExtent, SheetRangeExtent } from "@civicsmith/found-passages";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import { decoded, relsOf, targetOf } from "./office-parts.ts";
+import { widenFitted } from "./office-telling.ts";
 import type { OfficeFormat, Parts } from "./package.ts";
 import { noPlace, unproven, unreadable } from "./refusal.ts";
 import { type LeftOuts, MARK } from "./words.ts";
@@ -128,10 +129,16 @@ export async function removeCells(
     for (const sheet of named) {
       const part = sheets.get(sheet)?.part ?? "";
       if (!parts.isMarkup(part)) throw unproven("part_unread");
-      const heads = await tableHeads(parts, part, sheet, ranges);
+      const heads = await tableHeads(parts, part, sheet, ranges, leftOut);
       await parts.read(part, async (m) => {
         const e = parts.edits();
         withoutCells(m, sheet, ranges, formulas, heads, e);
+        withoutBeside(
+          m,
+          ranges.filter((r) => r.sheet === sheet),
+          e,
+          leftOut,
+        );
         await parts.write(part, m, e);
       });
     }
@@ -202,6 +209,34 @@ function withoutCells(
   }
 }
 
+// Takes out what a sheet says beside the cells that went: where a link on one leads, which of a column's values a filter
+// shows, and how wide a column had to be for the longest.
+function withoutBeside(m: Markup, own: readonly CellRange[], e: Edits, leftOut: LeftOuts): void {
+  for (const x of m.elements) {
+    if (x.local !== "hyperlinks") continue;
+    const all = [...x.children()];
+    const cut = all.filter((link) => {
+      const at = box(valueOf(m, link, "ref") ?? "");
+      return at === null || own.some((r) => meets(r, at));
+    });
+    if (cut.length > 0) leftOut.add("links");
+    // A list of links with none in it is no sheet's.
+    for (const link of cut.length === all.length && cut.length > 0 ? [x] : cut) e.put(link.from, link.to, "");
+  }
+  withoutFilters(m, own, e, leftOut);
+  widenFitted(m, (left, right) => own.some((r) => r.left <= right && left <= r.right), e);
+}
+function withoutFilters(m: Markup, own: readonly CellRange[], e: Edits, leftOut: LeftOuts): void {
+  for (const x of m.elements) {
+    if (x.local !== "filterColumn") continue;
+    const over = box(valueOf(m, x.parent!, "ref") ?? "");
+    const column = (over?.left ?? 0) + Number(valueOf(m, x, "colId") ?? 0);
+    if (over && !own.some((r) => meets(r, { ...over, left: column, right: column }))) continue;
+    e.put(x.from, x.to, "");
+    leftOut.add("hidden_words");
+  }
+}
+
 type Box = Pick<CellRange, "left" | "top" | "right" | "bottom">;
 const meets = (a: Box, b: Box): boolean =>
   a.left <= b.right && b.left <= a.right && a.top <= b.bottom && b.top <= a.bottom;
@@ -213,6 +248,7 @@ async function tableHeads(
   sheetPart: string,
   sheet: string,
   ranges: readonly CellRange[],
+  leftOut: LeftOuts,
 ): Promise<Map<string, string>> {
   const heads = new Map<string, string>();
   const named = await parts.read(relsOf(sheetPart), (rels) => {
@@ -230,6 +266,12 @@ async function tableHeads(
       const at = box(valueOf(m, root, "ref") ?? "");
       if (!at) return;
       const e = parts.edits();
+      withoutFilters(
+        m,
+        ranges.filter((r) => r.sheet === sheet),
+        e,
+        leftOut,
+      );
       let i = 0;
       for (const x of m.elements) {
         if (x.local !== "tableColumn") continue;
@@ -301,6 +343,14 @@ async function removeOdsCells(
         e.put(x.from, x.to, "");
         leftOut.add("tracked_changes");
       }
+    // A filter names the values that it shows.
+    for (const x of m.elements) {
+      if (x.name !== "table:filter") continue;
+      const over = valueOf(m, x.parent!, "table:target-range-address");
+      if (over !== null && !drawnFrom(over, ranges)) continue;
+      e.put(x.from, x.to, "");
+      leftOut.add("hidden_words");
+    }
     for (const sheet of new Set(ranges.map((r) => r.sheet))) {
       const table = m.elements.at(sheets.get(sheet)?.table ?? -1);
       if (!table) throw unproven("part_unread");

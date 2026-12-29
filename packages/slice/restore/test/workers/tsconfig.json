@@ -110,6 +110,9 @@
       "path": "../../../../slice/network"
     },
     {
+      "path": "../../../../slice/plan-replies"
+    },
+    {
       "path": "../../../../slice/assistant"
     },
     {

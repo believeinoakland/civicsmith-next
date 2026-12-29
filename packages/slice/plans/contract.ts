@@ -1449,7 +1449,7 @@ export const planHistory: Op<
 // ---- for the package above, and for the root ----
 
 /** An option proposed for a plan (`slice/plan-replies`): what it would state, in plain words, but for why nobody is
- *  addressed yet, a reason that whoever takes it up writes; why; and what of the
+ *  addressed yet and why a day before an event matters (a dependency), reasons that whoever takes it up writes; why; and what of the
  *  record it was reasoned from, by ids: a question, a determination, a norm, a consequence, or one of the project's
  *  earlier plans. */
 // canon:t5hfra — Suggested options come from reasoning over the matter, the profile's routes and the team's earlier plans; there is no fixed catalog
@@ -1460,7 +1460,12 @@ export type OptionProposal = {
     readonly to: Exclude<AddresseeAsked, { readonly is: "undetermined" }> | { readonly is: "undetermined" } | null;
     readonly summary: string;
     readonly detail: string | null;
-    readonly dates: readonly { readonly says: string; readonly basis: AsJson<ClockBasis> }[];
+    readonly dates: readonly {
+      readonly says: string;
+      readonly basis:
+        | Exclude<AsJson<ClockBasis>, { readonly basis: "dependency" }>
+        | Omit<Extract<AsJson<ClockBasis>, { readonly basis: "dependency" }>, "why">;
+    }[];
   };
   readonly why: string;
   readonly from: readonly string[];

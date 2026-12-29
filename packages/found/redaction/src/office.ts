@@ -25,6 +25,7 @@ import {
   renameParts,
   stripPictures,
 } from "./office-pictures.ts";
+import { clearTelling, without } from "./office-telling.ts";
 import { type OfficeFormat, Parts, UNPACKED_MOST } from "./package.ts";
 import type { Asked } from "./places.ts";
 import { digestOf } from "./platform.ts";
@@ -987,20 +988,23 @@ async function cutParts(
         if (e && DESCRIBING.has(e.local) && gone.has(e)) beside(i, "text_descriptions", steps[1]);
       }
       const edits = parts.edits();
-      removeWords(own, edits, steps[2]);
+      const emptied = removeWords(own, edits, steps[2]);
       clearBeside(own, gone, edits, steps[3]);
+      const isOwn = (x: Element): boolean => changed.has(own.above.groupOf(x));
+      const lost = clearTelling(m, isOwn, emptied, edits);
       own.above.done();
-      await parts.write(range.name, m, edits);
+      await parts.write(range.name, m, edits, lost);
     });
   }
   for (const step of steps) for (const one of step) leftOut.add(one);
 }
 
 // Takes the cut stretches out of their texts, the mark in the place of each run of them, and with them what a changed
-// paragraph holds that its words do not say: where its links lead.
-function removeWords(own: Cutting, e: Edits, leftOut: LeftOuts): void {
+// paragraph holds that its words do not say: where its links lead. Answers the elements left with no text and no mark.
+function removeWords(own: Cutting, e: Edits, leftOut: LeftOuts): ReadonlySet<number> {
   const { m, above, words, range, cut } = own;
   const groups = new Set<number>();
+  const emptied = new Set<number>();
   // One mark for a passage, however many texts of its paragraph it is written in: a text cut from its beginning goes on
   // from one cut to its end.
   let open: { readonly word: number; readonly group: number } | null = null;
@@ -1025,6 +1029,9 @@ function removeWords(own: Cutting, e: Edits, leftOut: LeftOuts): void {
     text += rest;
     open = w.deleted || visible(rest) ? null : { word: i, group: w.group };
     e.put(w.from, w.to, escapeXml(text));
+    if (text === "" && !w.attribute) emptied.add(w.own);
+    // That blanks at its ends count is said of the words that went.
+    if (text === MARK && !w.attribute) without(m, e, m.elements.at(w.own) ?? null, (name) => name === "xml:space");
     if (w.group >= 0) groups.add(w.group);
   }
   const isOwn = (x: Element | null): boolean => x !== null && groups.has(above.groupOf(x));
@@ -1059,6 +1066,7 @@ function removeWords(own: Cutting, e: Edits, leftOut: LeftOuts): void {
       }
     else if (x.local === "fldSimple") for (const a of x.attrs) if (/instr$/.test(a.name)) link(a.from, a.to, " ");
   }
+  return emptied;
 }
 
 // ---- what a passage removed whole leaves beside it ----
@@ -1274,7 +1282,7 @@ class Known {
     this.parts = parts;
     this.words = words;
     this.told = told;
-    parts.onChange = (name, m) => this.note(name, m);
+    parts.onChange = (name, m, lost) => this.note(name, m, lost);
   }
 
   private *toldIn(name: string): Generator<Word> {
@@ -1290,7 +1298,7 @@ class Known {
   }
 
   // Notes where the words of a part stand among its elements, before it is first changed.
-  private note(name: string, m: Markup): void {
+  private note(name: string, m: Markup, lost: ReadonlySet<number>): void {
     const marks = this.marksOf(name, m);
     // One that holds another that is told is on the way to it.
     const isOnTheWay = marks.map((mark) => (mark ? 1 : 0));
@@ -1300,7 +1308,7 @@ class Known {
     }
     const noted: Noted = { names: [], places: new Ints(this.parts.room) };
     const numbers = new Map<string, number>();
-    eachPlace(m, this.parts.room, (index, above, name, n) => {
+    const told = (index: number, above: Open | null, name: string, n: number): number => {
       if (!isOnTheWay[index]) return -1;
       let named = numbers.get(name);
       if (named === undefined) numbers.set(name, (named = noted.names.push(name) - 1));
@@ -1313,7 +1321,8 @@ class Known {
         above.last = own;
       }
       return own;
-    });
+    };
+    eachPlace(m, this.parts.room, told, lost);
     this.noted.set(name, noted);
   }
 
@@ -1384,15 +1393,18 @@ function placesIn({ names, places }: Noted, place: number): NonNullable<Open["wi
 const OPEN_WEIGHT = 600;
 
 /** Tells `number` of each element's place: the element it stands in, `null` for the outermost, its name, and which of
- *  that name it is there. No edit here changes a place but by taking whole elements that hold no words. `number` gives
+ *  that name it is there; those of `lost`, which are taken out whole, are passed. No other edit here changes a place but
+ *  by taking whole elements that hold no words. `number` gives
  *  the place its number, or -1, and what stands in such a one is not told of. */
 function eachPlace(
   m: Markup,
   room: Room,
   number: (index: number, above: Open | null, name: string, n: number) => number,
+  lost: ReadonlySet<number> = new Set(),
 ): void {
   const open: (Open | { readonly to: number; readonly number: -1 })[] = [];
   for (const { index, from, to, name } of m.elements) {
+    if (lost.has(index)) continue;
     while (open.length && open.at(-1)!.to <= from) if (open.pop()!.number >= 0) room.give(OPEN_WEIGHT);
     const above = open.at(-1);
     let own = -1;

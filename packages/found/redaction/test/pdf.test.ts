@@ -80,6 +80,21 @@ test("how wide a name was is told by nothing where no letter follows it: the cop
       `BT /F1 10 Tf ${to} Tz 133 700 Td (${a}) Tj ${to / 4} 0 Td 0.${to} Tc (${b}) Tj 100 Tz 0 Tc ET`,
     "with a blank after it at a place of its own": (a, b, to) =>
       `BT /F1 10 Tf 1 0 0 1 133 700 Tm [(${a}) ${to} ( ${b})] TJ ET BT 1 0 0 1 ${133 + to / 2} 700 Tm ( ) Tj ET`,
+    "each letter in a text, a state and a move of its own": (a, b, to) =>
+      [...`${a} ${b}`]
+        .map((c, i) => `q 1 0 0 1 ${133 + (i * to) / 20} 700 cm 0 g BT /F1 10 Tf 1 Tr 0 Tr (${c}) Tj ET Q`)
+        .join("\n"),
+    "in small capitals, each clipped to its box": (a, b, to) =>
+      [a, b]
+        .map(
+          (w, i) => `q ${133 + i * 9} 699 ${to / 4} 9 re W n BT /F1 ${to / 9} Tf ${133 + i * 9} 700 Td (${w}) Tj ET Q`,
+        )
+        .join("\n"),
+    "drawn as shapes, the page moved for each": (a, b, to) =>
+      `${[...`${a}${b}`].map((_, i) => `1 0 0 1 ${i ? to / 20 : 133} ${i ? 0 : 700} cm 0 0 4 7 re f`).join("\n")}`.replace(
+        /^/,
+        "q\n",
+      ) + "\nQ",
     "after a word that stays": (a, b) => `BT /F1 10 Tf 100 700 Td (No.) Tj 33 0 Td (${a} ${b} ) Tj ( ) Tj ET`,
   };
   for (const [how, by] of Object.entries(written)) {
@@ -871,18 +886,90 @@ test("a compact font numbered by codes keeps its numbers and loses the glyphs of
     const r = copied(await redactFile(file, [NAME]));
     assert.equal((await texts(r.bytes))[0], "TUV");
     assert.deepEqual(r.leftOut, ["fonts"]);
+    // What was there of the first three is told by nothing: of a file that never had them the copy is the same.
     const doc = (await openPdf(r.bytes))!;
     const kept = valuesOf(doc).flatMap((v) =>
       v !== null && typeof v === "object" && v.t === "stream" && JSON.stringify(v.dict).includes("CIDFontType0C")
         ? [v]
         : [],
     );
-    const now = (await doc.streamDecoded(kept[0]!))!;
-    assert.equal(now.length, program.length);
-    // An emptied glyph is ends of an outline (14) and nothing else.
-    const emptied = [...now.keys()].filter((i) => now[i] !== program[i]);
-    assert.ok(emptied.length > 100 && emptied.every((i) => now[i] === 14));
+    const now = Buffer.from((await doc.streamDecoded(kept[0]!))!);
+    assert.ok(now.length < program.length / 2);
+    const glyph = (n: number): Buffer => compactGlyphs(Buffer.from(program))[n]!;
+    assert.deepEqual(compactGlyphs(now), [glyph(0), glyph(4), glyph(5), glyph(6)]);
   }
+});
+
+/** The outlines of a compact program's glyphs, by the offsets its first dictionary states. */
+function compactGlyphs(d: Buffer): Buffer[] {
+  const index = (at: number): { items: Buffer[]; end: number } => {
+    const n = d.readUInt16BE(at);
+    if (n === 0) return { items: [], end: at + 2 };
+    const size = d[at + 2]!;
+    const offset = (i: number): number => at + 2 + (n + 1) * size + d.readUIntBE(at + 3 + i * size, size);
+    return { items: Array.from({ length: n }, (_, i) => d.subarray(offset(i), offset(i + 1))), end: offset(n) };
+  };
+  const top = index(index(d[2]!).end).items[0]!;
+  const numbers: number[] = [];
+  for (let i = 0; i < top.length; ) {
+    const b = top[i++]!;
+    if (b === 17) return index(numbers.at(-1)!).items;
+    if (b === 12) i++;
+    else if (b === 28) {
+      numbers.push(top.readInt16BE(i));
+      i += 2;
+    } else if (b === 29) {
+      numbers.push(top.readInt32BE(i));
+      i += 4;
+    } else if (b === 30) {
+      while ((top[i]! & 15) !== 15) i++;
+      i++;
+    } else if (b >= 247) {
+      const more = top[i++]!;
+      numbers.push(b < 251 ? (b - 247) * 256 + more + 108 : -(b - 251) * 256 - more - 108);
+    } else if (b >= 32) numbers.push(b - 139);
+  }
+  throw new Error("no glyphs");
+}
+
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+test("the letters of a font are numbered anew where their numbers told the first words written in it", async () => {
+  // LibreOffice gives each letter the next number as it first comes: its map read by number says "Complaint re".
+  const lettersIn = async (b: Uint8Array): Promise<string[]> => {
+    const doc = (await openPdf(b))!;
+    const found: string[] = [];
+    for (const v of valuesOf(doc)) {
+      if (v === null || typeof v !== "object" || v.t !== "stream") continue;
+      const map = /beginbfchar([\s\S]*?)endbfchar/.exec(
+        Buffer.from((await doc.streamDecoded(v)) ?? []).toString("latin1"),
+      );
+      const letters = [...(map?.[1] ?? "").matchAll(/<\w+> <(\w+)>/g)].map(([, hex]) =>
+        String.fromCharCode(Number.parseInt(hex!, 16)),
+      );
+      if (letters.length > 0) found.push(letters.join(""));
+    }
+    return found;
+  };
+  const file = fixture("report.pdf");
+  assert.ok((await lettersIn(file)).includes("Complaint re"));
+  const was = (await texts(file))[0]!.split("\n");
+  const r = copied(await redactFile(file, [area(0, 85, 90, 135, 125)]));
+  const now = await lettersIn(r.bytes);
+  const isSorted = (map: string): boolean => [...map].sort().join("") === map;
+  assert.ok(now.some((map) => map.length > 30 && isSorted(map)));
+  assert.ok(!now.some((map) => map.startsWith("Compl")));
+  const says = (await texts(r.bytes))[0]!;
+  assert.ok(was.slice(-3).every((one) => says.includes(one)));
+});
+
+test("a font's list of widths ends where its letters now end", async () => {
+  const font = {
+    90: `<</Type /Font /Subtype /TrueType /BaseFont /Arial /Encoding /WinAnsiEncoding /FirstChar 32 /LastChar 122 /Widths [${Array.from({ length: 91 }, () => 500).join(" ")}]>>`,
+  };
+  const content = `${line(133, 700, "Lopez")}${line(100, 600, "Black")}`;
+  const r = copied(await redactFile(pages([{ content }], font), [NAME]));
+  assert.match(holds(r.bytes), /\/FirstChar 66/);
+  assert.match(holds(r.bytes), /\/LastChar 108/);
 });
 
 test("an older font whose glyphs are named by their letters is left out, and its text still reads", async () => {
