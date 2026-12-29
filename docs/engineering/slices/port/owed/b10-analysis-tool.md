@@ -9,4 +9,4 @@ In `app/plane` alone: `proposeToAnalysis` of `substrate/analysis-proposals` is a
 
 ## Owed by others
 
-- `substrate/analysis-proposals` (notice raised): an act by which a member asks for this work. Until there is one no run has the tool, since it comes with that work alone.
+- `substrate/analysis-proposals` (notice raised): an act by which a member asks for this work. Until there is one no run has the tool, since it comes with that work alone. That act takes the tables, documents and facts that the member chose, since the assistant looks for none in this work (`vq7txc`).

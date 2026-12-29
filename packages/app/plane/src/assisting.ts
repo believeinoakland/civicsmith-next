@@ -73,7 +73,6 @@ import {
   prepareText,
   reviseText,
 } from "@civicsmith/slice-filings";
-import { search } from "@civicsmith/slice-find";
 import { askForFollow, FOLLOW_WORK, followSubject } from "@civicsmith/slice-following";
 import { GUIDE_WORK_KINDS } from "@civicsmith/slice-guides";
 import { type Inquiries, openQuestion, projectsDrawing, setWait } from "@civicsmith/slice-inquiry";
@@ -99,11 +98,11 @@ import {
   writeNote,
 } from "@civicsmith/slice-understanding";
 import { flagSecondLook } from "@civicsmith/slice-watches";
-import { calculationsOf, readCalculation, readWorkbook, trialEvaluation } from "@civicsmith/substrate-analysis";
+import { readCalculation, readWorkbook, trialEvaluation } from "@civicsmith/substrate-analysis";
 import { ANALYSIS_WORK_KINDS } from "@civicsmith/substrate-analysis-proposals";
-import { countedThrough, type Datasets, readTable, tablesHeld } from "@civicsmith/substrate-datasets";
-import { readEntity, subjectsNamed } from "@civicsmith/substrate-entities";
-import { MONEY_WORK_KINDS, moneyOf, readFact } from "@civicsmith/substrate-money";
+import { countedThrough, type Datasets, readTable } from "@civicsmith/substrate-datasets";
+import { readEntity } from "@civicsmith/substrate-entities";
+import { MONEY_WORK_KINDS, readFact } from "@civicsmith/substrate-money";
 import { NORMS_WORK_KIND } from "@civicsmith/substrate-norm-binding";
 import { OBLIGATIONS_WORK_KINDS } from "@civicsmith/substrate-obligations";
 import { ORGANISATIONS_WORK_KINDS } from "@civicsmith/substrate-organisations";
@@ -140,16 +139,17 @@ export const WORK_TAKEN: readonly WorkTaken[] = [
   ...work("ask", FOLLOW_WORK, STANDING_WORK, ...ofRegisters(REGISTER_WORK), GUIDE_WORK_KINDS[0]),
   ...work("check", GUIDE_WORK_KINDS[1], STEP_WORK, COMPARISON_WORK, ACTION_WORK, FILINGS_WORK, THEORIES_WORK),
   ...work("case_account", DRAFTING_WORK),
-  // In analysis what is suggested comes from what a member brought or chose, so none of it looks beyond the record.
+  // In analysis what is suggested comes from what a member brought or chose: from what the request and what the run is
+  // over name, and what those name. So none of it searches, lists what is held, or looks beyond the record.
   // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
   // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
   within(
-    ...(["investigate", RECIPE_WORK, search, readText, readContent, heldDocument, subjectsNamed, readEntity] as const),
-    ...[readQuestion, tablesHeld, readTable, moneyOf, readFact, calculationsOf, readCalculation, trialEvaluation],
+    ...(["investigate", RECIPE_WORK, readText, readContent, heldDocument, readEntity, readQuestion] as const),
+    ...[readTable, readFact, readCalculation, trialEvaluation],
   ),
   within(
     ...(["extract", TABLE_WORK, readText, besideText, cellsIn, contentOf, unreadOf, heldDocument] as const),
-    ...[tablesHeld, readTable],
+    readTable,
   ),
   within("check", LINT_WORK, readWorkbook, readCalculation, readText, cellsIn, heldDocument),
   ...ofJudging(

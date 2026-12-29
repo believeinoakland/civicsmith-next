@@ -101,7 +101,7 @@ test("of several ways to see a table, one stands for the rest only where it is o
 });
 
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
-test("work in analysis is handed over only by a member whose suggestions are on, and none of it looks beyond the record", async () => {
+test("work in analysis is handed over only by a member whose suggestions are on, and none of it looks for more than it is handed", async () => {
   const kinds = WORK_TAKEN.filter(({ kind }) => kind.receiver.name === "propose_to_analysis");
   assert.equal(kinds.length, 3);
   const judge = handOverJudge(null as never, null as never, null as never, (member) => (member as string) === "ann");
@@ -109,6 +109,10 @@ test("work in analysis is handed over only by a member whose suggestions are on,
     const over = (caller: string) => judge({ caller } as never, { kind: kind.name, ask: {} } as never, null);
     assert.deepEqual([await over("ann"), await over("ben")], [true, false], kind.name);
     assert.ok(only !== null && only.every((op) => tool(nameOf(op)).use === "read"));
+    const finds = ["search", "tables_held", "calculations_of", "money_of", "subjects_named"].map(
+      (name) => tool(name).op,
+    );
+    assert.ok(!finds.some((op) => (only as readonly unknown[]).includes(op)));
   }
 });
 
