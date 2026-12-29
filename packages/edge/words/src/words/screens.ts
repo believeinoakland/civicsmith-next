@@ -10621,7 +10621,7 @@ export const SCREEN_WORDS = {
   "screen.ai.able-how": { en: "How to reach them" },
   "screen.ai.able-kept": { en: "These pass the test and the checks, but can't be used here:" },
   "screen.ai.able-leads": { en: "A plan's name leads to the steps for connecting it." },
-  "screen.ai.able-none": { en: "No AI in the list can be used for this yet." },
+  "screen.ai.able-none": { en: "No AI in the list can be used for this here yet." },
   "screen.ai.able-plans": {
     en: "At least one of these plans meets every check required here. What each plan answers is shown with it in the list of AIs.",
   },

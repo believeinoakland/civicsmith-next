@@ -41,7 +41,7 @@ import {
 
 type Reason = CatalogEntry["notOffered"][AiPart][number];
 type Verdict = PartResult["verdict"];
-type Account = Pick<AccountLine, "account" | "name" | "plan" | "ais">;
+type Account = Pick<AccountLine, "account" | "name" | "plan" | "ais" | "on">;
 
 const TEST_LACKS = {
   not_suitable: "part_not_passed",
@@ -71,6 +71,12 @@ const isReadersOwn = (reason: Reason, checks: readonly CheckStanding[] | null): 
     ({ check, required, acceptsExceptions }) =>
       check === reason.check && required && !(reason.why === "check_has_exceptions" && acceptsExceptions === true),
   );
+
+/** Whether an AI that a check of the reader's own leaves out can be used by nobody here all the same: its one plan has
+ *  ended, or fails a check that is required here. Of several plans the reasons don't say which has which. */
+const isOutForAll = (why: readonly Reason[], plans: number, checks: readonly CheckStanding[] | null): boolean =>
+  why.some((one) => one.why === "not_allowed" || one.why === "lapsed" || one.why === "retired") ||
+  (plans === 1 && why.some((one) => one.why === "plan_ended" || ("check" in one && !isReadersOwn(one, checks))));
 
 type Fitting = { readonly ai: AnyAi; readonly plans: readonly ListedPlan[]; readonly limited: boolean };
 type Able = {
@@ -102,7 +108,7 @@ function ableFor(part: AiPart, catalog: Catalog, checks: readonly CheckStanding[
     else if (
       passed.length > 0 &&
       why.some((one) => isReadersOwn(one, checks)) &&
-      !why.some((one) => one.why === "not_allowed" || one.why === "lapsed" || one.why === "retired")
+      !isOutForAll(why, reached.length, checks)
     )
       unsure.push(ai);
   }
@@ -136,9 +142,10 @@ function reaching({ can }: Able, { whose, accounts }: Reach, known: Known): View
     const words = isOwn(ai) ? called(inLanguage(name, known.language)) : called(planNamed(known, plan));
     return whose === null ? words : link(connectAt(plan, whose), words);
   };
+  const leads = whose !== null && can.some(({ plans }) => plans.length > 0);
   return layout(
     "stack",
-    layout("small", sentences(said("screen.ai.able-by-name"), whose === null ? null : said("screen.ai.able-leads"))),
+    layout("small", sentences(said("screen.ai.able-by-name"), leads ? said("screen.ai.able-leads") : null)),
     list(
       can.map(({ ai, plans }) => {
         const [only, ...more] = plans;
@@ -213,12 +220,25 @@ export function ableShown(part: AiPart, reach: Reach, known: Known): View {
   );
 }
 
-/** That the AIs in use go on with what else they can do; `null` where they can do nothing, or that can't be told. */
+/** That the AIs in use go on with what else they can do, by the accounts that are on; `null` where they can do nothing, or
+ *  that can't be told. */
 // canon:bw5c8w — A team whose AI isn't capable of a job is told which job and which AIs are, and nothing pushes it off its provider
-export const restShown = (ais: readonly AiId[], known: Known): View | null =>
-  ais.some((ai) => Object.values(entryOf(known, ai)?.notOffered ?? {}).some((why) => why.length === 0))
-    ? layout("small", said("screen.ai.able-rest"))
-    : null;
+export function restShown(accounts: readonly Account[], known: Known): View | null {
+  const canStill = accounts.some(
+    ({ on, ais, plan }) =>
+      on &&
+      ais.some((id) => {
+        const entry = entryOf(known, id);
+        return (
+          entry !== null &&
+          (Object.keys(entry.notOffered) as AiPart[]).some(
+            (part) => entry.notOffered[part].length === 0 && verdictsOn(entry.ai, plan, part).some(isPassed),
+          )
+        );
+      }),
+  );
+  return canStill ? layout("small", said("screen.ai.able-rest")) : null;
+}
 
 // ---- what the ones in use can't do ----
 
@@ -263,10 +283,7 @@ export function lacksShown(reach: Reach & { readonly checks: readonly CheckStand
   if (alike.size === 0) return null;
   return layout(
     "stack",
-    restShown(
-      inList.map(({ ai }) => ai),
-      known,
-    ),
+    restShown(accounts, known),
     layout(
       "sheet",
       ...[...alike.values()].map(({ lacks, parts: those }) =>
