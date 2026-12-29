@@ -318,8 +318,7 @@ export const Cases = casesObject({
       for (const { name } of db.exec(forbids, table.name).toArray()) db.exec(`DROP TRIGGER "${name}"`);
       let parted: unknown = null;
       for (const { write_order, rests } of db.exec(`SELECT * FROM "${table.name}" ORDER BY write_order`).toArray()) {
-        const { force, ...others } = JSON.parse(String(rests));
-        const { told, ...kept } = force;
+        const { force: kept, told, ...others } = JSON.parse(String(rests));
         const old = told === undefined ? (parted === null ? {} : { parted: [parted] }) : { to: "seers" };
         parted = { by: kept.by, events: kept.events };
         const as = JSON.stringify({ ...others, force: { ...kept, ...old } });

@@ -22,6 +22,7 @@ import {
   CAPTURE_PACKAGE,
   captureHold,
   captureLocked,
+  holdingOf,
   INFORMATION,
   startCapture,
   waitingFiles,
@@ -630,6 +631,7 @@ import {
 import {
   marksReader,
   registerGovernmentReader,
+  registerLimitedLooker,
   registerMarkable,
   registerStandingQuestions,
   registerSubjectsReader,
@@ -857,6 +859,7 @@ import { escalationReaders } from "./escalating.ts";
 import { filingsReaders, passagesRemoved } from "./filings.ts";
 import { governmentReader } from "./governments.ts";
 import { casesOf, holdFeeds, source } from "./holds.ts";
+import { limitedLooks, looksTested } from "./limited-looks.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { plansReaders, shortReader } from "./planning.ts";
@@ -1102,7 +1105,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         const found = await named(ctx, question);
         return found?.kind === "question" ? found.title : null;
       },
-      looksTested: () => false,
+      looksTested,
     }),
   );
   kept(registerKeepAway(projects, keepAwayReader(aiCatalog)));
@@ -2996,6 +2999,12 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerSubjectsReader(watches, (ctx, documents) => subjectsIn(finding, ctx, documents)));
   const governed = { ops: ownOps, entities, organisations, view: () => jurisdiction().view };
   kept(registerGovernmentReader(watches, governmentReader(governed)));
+  const limitedReads = {
+    ...{ assistant, text, held, inquiries, hidden: common.hidden, joined: common.joined, whole: common.whole },
+    holder: (document: Id<string>) => holdingOf(documents.captureHold, document).holder,
+    materialForAi: materialForAi(projects),
+  };
+  kept(registerLimitedLooker(watches, limitedLooks(limitedReads)));
 
   // ---- a copy taken, and a copy put back ----
 
