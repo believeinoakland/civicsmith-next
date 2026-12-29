@@ -1,4 +1,4 @@
-# What version 24.1 changed
+# What version 26.1 changed
 
 Bob approved new words for rule 14 on 29 December 2026 (`q2wntteky`, option 1). An AI may propose that an act broke or followed a rule, with all the evidence for and against, and leaves it to a member (`w98yh3`). It is told so when it writes, and now also when it looks through the record, in every part.
 

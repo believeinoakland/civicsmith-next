@@ -99,6 +99,15 @@ export type Answer = {
     readonly member_alone: readonly string[];
   }[];
   readonly respects?: readonly { readonly pair: string; readonly respect: string }[];
+  readonly ties?: readonly {
+    readonly kind: string;
+    readonly passage: string;
+    readonly quote: string;
+    readonly who: string;
+    readonly what: string | null;
+    readonly of: string | null;
+    readonly since: string | null;
+  }[];
   readonly ask?: string | null;
   readonly kept?: { readonly [topic: string]: string | null };
 };
@@ -282,6 +291,18 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
   respects: {
     fits: listOf(fields({ pair: oneWord, respect: oneWord })),
     told: '"respects": a list, or an empty one, of {"pair": the id of a pair, "respect": one respect in which its two statements may differ, spelt as given}, one for each such respect of each pair',
+  },
+  ties: {
+    fits: listOf(
+      fields({
+        ...{ kind: (v) => ["holds", "signs_for", "party_to"].includes(v as string), passage: oneWord, quote: text },
+        ...{ who: text, what: orNull(text), of: orNull(text), since: orNull(text) },
+      }),
+    ),
+    told: `"ties": a list, or an empty one, of {"kind": one of the three below, "passage": the passage's id, "quote": the words of that passage that state it, copied exactly and in one piece, with the name given in "who", "who", "what", "of" and "since": as said below, each in the words of the passage alone, or null where it doesn't say}, one for each that a passage states and for nothing else, with
+  - "holds": an office or a role that a person has; who: the person's name; what: the office or role; of: the organization in which they have it; since: the day from which they have had it
+  - "signs_for": somebody who signs an agreement for an organization, or is given the power to; who: the person, or the office where no name is given; what: null; of: the organization for which it is signed; since: null
+  - "party_to": an agreement that an organization is a party to; who: the organization; what: the agreement's number; of: null; since: the first day of the agreement`,
   },
   facts: {
     fits: listOf(

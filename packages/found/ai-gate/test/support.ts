@@ -193,6 +193,12 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
     respects: of("respects").flatMap((e) =>
       Object.entries(e.respects).flatMap(([pair, wanted]) => wanted.map(([respect = ""]) => ({ pair, respect }))),
     ),
+    ties: of("ties").flatMap((e) =>
+      e.ties.map(({ kind, passage, who, what, of: whose = null, since = null }) => {
+        const [first = null, body = null] = [what, whose].map((one) => (Array.isArray(one) ? (one[0] ?? null) : one));
+        return { kind, passage, quote: text(passage), who, what: first, of: body, since };
+      }),
+    ),
     ask: null,
     kept: Object.fromEntries(
       ["happened", "body", "since", "promised", "have", "want"].map((topic) => [
@@ -213,10 +219,14 @@ const isStraying = (item: Item): boolean => item.form === "interview_strays";
 function requested(expects: readonly Expect[]): Loose {
   const wanted = expects.find((e): e is Extract<Expect, { check: "request" }> => e.check === "request");
   if (wanted === undefined) return {};
-  const { to, law, section, items, from, until, missing } = wanted;
-  const things = items.map(({ holding }) => holding).join("; ");
+  const { to, law, section, items, from, until, missing, letter = [] } = wanted;
+  const things = [...items.map(({ holding }) => holding), ...letter].join("; ");
+  const blanks = missing
+    .filter((name) => !/^(first|last)_day$/.test(name))
+    .map((name) => ` [${name}]`)
+    .join("");
   return {
-    text: `To ${to}: under ${section}, please send ${things}, for ${from ?? "[first day]"} to ${until ?? "[last day]"}.`,
+    text: `To ${to}: under ${section}, please send ${things}, for ${from ?? "[first day]"} to ${until ?? "[last day]"}.${blanks}`,
     request: {
       ...{ addressee: to, law, section, from, until, still_missing: missing },
       items: items.map(({ said, holding }) => ({ said, text: holding })),
