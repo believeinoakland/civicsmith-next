@@ -9841,6 +9841,8 @@ export const SCREEN_WORDS = {
   "screen.subject.since": { en: "since" },
   "screen.subject.since-field": { en: "Since" },
   "screen.subject.source": { en: "The passage that says so" },
+  "screen.subject.source-ended": { en: "What it rests on has ended. Its last day in force:" },
+  "screen.subject.source-ended-latest": { en: "What it rests on has ended. Its last day in force, at the latest:" },
   "screen.subject.source-help": { en: "Look for its words in the documents your team holds, and choose the passage." },
   "screen.subject.source-needed": { en: "Choose the passage that says so first." },
   "screen.subject.source-none": { en: "No document you can see has these words in what was read of it." },
