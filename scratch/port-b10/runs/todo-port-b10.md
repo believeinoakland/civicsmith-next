@@ -31,3 +31,6 @@
 - 7a all commits READ by me; 1160 LANDS (land-1160.log). 7b builder to merge sharing in
 - 7b built a540ec539, PR opened; reader STARTED -> p19/b10-offers/read.md. Handover worker STARTED (sm-b10-paper)
 - handover written dc80f7b58 (sm-b10-paper), corrected and landed last
+- 7b READ, sound (121e98146, f8b160a27 by me); reader now builds: ONE item per question (173kb6, yhdy2t); then I read, land 1161 (n7d02th5x), then the handover
+- 1160: MERGED 1160
+- e1669881f READ by me, sound; 1161 LANDS (land-1161.log); then handover corrected and landed
