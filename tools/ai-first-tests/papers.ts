@@ -89,7 +89,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   real_worth_citing: {
     part: "extract",
     answer: ["quotes", "labels"],
-    read: "Each quote answers the question asked: no page is copied whole; each begins where its sentence or item does and runs to its end, with its conditions, figures and exceptions; and no other item or rule of a page that bears on it is quoted.",
+    read: "Each quote answers the question asked: no page is copied whole; each begins where its sentence or item does and runs to its end, with its conditions, figures and exceptions; no sentence or item that answers a part of the question is left out, and no other item or rule of a page that bears on it is quoted.",
   },
   // Pairs of statements, under the product's five labels and its respects of difference (`slice/contradiction`).
   real_pairs: { part: "check", answer: ["labels", "respects"] },
