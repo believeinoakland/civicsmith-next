@@ -46,3 +46,5 @@
 - Arch #31 agreed: Port #32 mends nks0t6wat (item 1193) and tells me; then: main into sm-b11-plans (slow-case already merged locally, NOT pushed), one push, open.sh plans 1211, bg.sh 1211 ids; close 1219 with a line, keep its branch
 - 1224 hook on main: pnpm once <file>; BOB_ASKED_FOR never by a session
 - Bob 29 Dec: refresh cleanly. Closing: third worker told to stop; handover PR; successor Port B #12
+- handover PR opened, reader STARTED; then merge, save, start #12, tell Arch + Port #32, stop
+- 1211 PUSHED with 1228 (mend) + 1219 inside; 1219 closed; ci runs; ids in b11-plans/ids.txt
