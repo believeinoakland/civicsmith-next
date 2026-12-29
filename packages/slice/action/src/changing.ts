@@ -476,6 +476,7 @@ export function changeIn(
 
 // canon:59z3wa — An action's states
 // canon:mqv3vn — What the team chose changes only by a member's act
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
 export async function moveActionRun(
   state: State,
   ctx: CallContext,

@@ -7,10 +7,11 @@ import type { AsJson } from "@civicsmith/substrate-entities";
 import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { byKey } from "./basis.ts";
+import { endedOf } from "./ended.ts";
 import type { Eyes } from "./eyes.ts";
 import { clocksOf, type HeldClock } from "./held.ts";
 import { takenBack } from "./shown.ts";
-import { dueOf, goneOf, startWanted } from "./stands.ts";
+import { daysDue, dueOf, goneOf, startWanted } from "./stands.ts";
 import { asJson, isObject } from "./values.ts";
 
 type Start = { readonly at: When } | { readonly event: EventId };
@@ -138,12 +139,22 @@ function unstated(eyes: Eyes, held: readonly HeldClock[], given: readonly C.Cloc
     );
   });
 }
-/** The dates that rules give for an action, and that nobody has stated or waived. */
+/** The dates that rules give for an action, and that nobody has stated or waived, but for one that fell due after the end of
+ *  every law the action goes under. */
 export function datesProposed(eyes: Eyes, id: string): readonly C.ClockProposed[] | null {
   const action = eyes.action(id);
   if (action === null) return null;
   const isRecords = kindNow(eyes.state.given.actions, action.kind)?.own === "records_request";
   const to = { office: action.to.is === "office" ? action.to.office : null, follows: action.follows?.action ?? null };
   const given = ruleDates(eyes, action.kind, to, startsIn(eyes.entries(id), isRecords));
-  return eachOnce(unstated(eyes, clocksOf(eyes.state, id), given));
+  // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+  const isOwed = ({ entry, states: { basis }, due }: C.ClockProposed): boolean =>
+    basis === null || !("anchor" in basis) || basis.anchor === null || "ifTheirs" in due
+      ? true
+      : endedOf(
+          eyes,
+          { action: action.action, entry, basis: basis as RuleBasis, law: null },
+          daysDue(due as DueDate),
+        ) === null;
+  return eachOnce(unstated(eyes, clocksOf(eyes.state, id), given)).filter(isOwed);
 }
