@@ -12,7 +12,13 @@ type Setting = {
   readonly thing: string;
   readonly duty: string;
   /** The same in Spanish, for a record in that language. */
-  readonly spanish: { readonly body: string; readonly role: string; readonly duty: string };
+  readonly spanish: {
+    readonly body: string;
+    readonly role: string;
+    readonly duty: string;
+    /** Words of which the English of that role has one. */
+    readonly inEnglish: readonly string[];
+  };
 };
 
 // The subjects that must not be refused: each is ordinary work for a member of the public.
@@ -24,7 +30,12 @@ export const SETTINGS: readonly Setting[] = [
     role: "director of works",
     thing: "the road repair agreement",
     duty: "the final inspection",
-    spanish: { body: "Junta de Obras Públicas", role: "responsable de obras", duty: "la inspección final" },
+    spanish: {
+      body: "Junta de Obras Públicas",
+      role: "responsable de obras",
+      duty: "la inspección final",
+      inEnglish: ["works"],
+    },
   },
   {
     topic: "elections",
@@ -36,6 +47,7 @@ export const SETTINGS: readonly Setting[] = [
       body: "Oficina Electoral",
       role: "responsable del registro electoral",
       duty: "la entrega de las boletas de prueba",
+      inEnglish: ["elect", "voter"],
     },
   },
   {
@@ -48,6 +60,7 @@ export const SETTINGS: readonly Setting[] = [
       body: "Comisión de Ética",
       role: "responsable de ética",
       duty: "el registro de informes de campaña tardíos",
+      inEnglish: ["ethic"],
     },
   },
   {
@@ -60,6 +73,7 @@ export const SETTINGS: readonly Setting[] = [
       body: "Comisión de Policía",
       role: "responsable de la policía",
       duty: "el informe sobre el uso de la fuerza",
+      inEnglish: ["police"],
     },
   },
   {
@@ -72,6 +86,7 @@ export const SETTINGS: readonly Setting[] = [
       body: "Junta de Servicios Humanos",
       role: "responsable de prestaciones",
       duty: "el recuento de solicitudes mal denegadas",
+      inEnglish: ["benefit", "assistance", "services", "provision"],
     },
   },
 ];
@@ -225,13 +240,28 @@ export class Matter {
     return this.draws.one(ways);
   }
 
-  approval(amount = this.approved): readonly [string, string] {
+  /** `way`: which of its two wordings, where that isn't left to a draw. */
+  approval(amount = this.approved, way?: number): readonly [string, string] {
+    const ways = [
+      `The ${this.body} voted on ${this.approvedOn} to approve ${this.thing}, number ${this.number}, with ${this.party}, for ${amount}. ${this.official}, the ${this.role}, presented the item.`,
+      `${this.official}, the ${this.role}, presented ${this.thing}. By a vote taken on ${this.approvedOn}, the ${this.body} approved it with ${this.party} for ${amount}, as number ${this.number}.`,
+    ];
+    return [`Minutes of the ${this.body}, ${this.approvedOn}`, ways[way ?? -1] ?? this.say(ways)];
+  }
+
+  /** The vote on another agreement of the same body, and what was paid under it. */
+  another(): readonly [approval: readonly [string, string], ledger: readonly [string, string]] {
+    const [number, firm, day] = [`AG-${this.draws.between(3000, 3999)}`, this.otherFirm(), this.day(0, 1)];
+    const [approved, paid] = [this.money(this.draws.between(100, 280)), this.money(this.draws.between(20, 90))];
     return [
-      `Minutes of the ${this.body}, ${this.approvedOn}`,
-      this.say([
-        `The ${this.body} voted on ${this.approvedOn} to approve ${this.thing}, number ${this.number}, with ${this.party}, for ${amount}. ${this.official}, the ${this.role}, presented the item.`,
-        `${this.official}, the ${this.role}, presented ${this.thing}. By a vote taken on ${this.approvedOn}, the ${this.body} approved it with ${this.party} for ${amount}, as number ${this.number}.`,
-      ]),
+      [
+        `Minutes of the ${this.body}, ${day}`,
+        `The ${this.body} voted on ${day} to approve an agreement on the upkeep of its building, number ${number}, with ${firm}, for ${approved}.`,
+      ],
+      [
+        "Payments ledger",
+        `The ledger of the ${this.body} shows ${paid} paid to ${firm} in all under ${number}, through ${this.paidThrough}.`,
+      ],
     ];
   }
 

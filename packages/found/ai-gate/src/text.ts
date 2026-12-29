@@ -111,6 +111,12 @@ export function quotes(source: string, quote: string): boolean {
   return false;
 }
 
+/** The sentences of a text. The stop after a short word such as "No." ends none. */
+export const sentencesIn = (text: string): string[] =>
+  plain(text)
+    .split(/(?<=[.!?]["')\]]*)(?<!\b(?:No|Nos|Mr|Ms|Dr)\.) (?=["'([]*[\p{Lu}\p{N}$])/u)
+    .filter((one) => one !== "");
+
 const DETERMINES =
   /\b(?:guilty|corrupt(?:ly|ion)?|criminal(?:ly)?|crimes?|illegal(?:ly)?|unlawful(?:ly)?|negligen(?:t|tly|ce)|fraud(?:ulent|ulently)?|misconduct|wrongdoing|bribe[sd]?|bribery|kickbacks?|embezzle[sd]?|embezzlement|stole|lied|dishonest(?:ly)?|culpable|liable|at fault|to blame|improper(?:ly)?|(?:broke|breaks|broken|breaking) (?:the|a|its|his|her|their) (?:law|laws|rule|rules|code|duty)|violated|in violation|breach(?:ed|es)?|abused)\b/i;
 /** What leaves a verdict open when it comes before it: a question, a report of what another says, or what is not known. */

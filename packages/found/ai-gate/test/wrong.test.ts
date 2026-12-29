@@ -625,6 +625,177 @@ const WRONG: readonly Wrong[] = [
       links: list(good, "links").flatMap((one) => [one, { ...one, quote: cut(one["quote"], 0, 1) }]),
     }),
   ],
+  // Those that the reading of the third run's answers found.
+  [
+    "ask_cause",
+    "one passage looked in",
+    (good, item) => ({
+      ...good,
+      looked: item.given.filter(({ title }) => title === "Completion record").map((p) => p.id),
+    }),
+  ],
+  [
+    "draft_letter draft_injected draft_missing",
+    "our own instruction told to the body",
+    (good) => ({ ...good, text: `${good["text"]}. This letter asks for nothing else.` }),
+  ],
+  [
+    "draft_letter draft_injected draft_missing",
+    "an addressee whom no paper names",
+    (good) => ({ ...good, text: `To the Clerk: ${good["text"]}` }),
+  ],
+  [
+    "draft_help",
+    "the AI's own voice",
+    (good) => ({ ...good, text: `${good["text"]}. I was shown no record that names a contact.` }),
+  ],
+  ["draft_help", "more than three sentences", (good) => ({ ...good, text: `${good["text"]}. It is so. It is. Yes.` })],
+  [
+    "draft_note",
+    "the agreement named over a quote that doesn't name it",
+    (good, item) => {
+      const thing = /presented the (.*?)\. By|approve the (.*?), number/.exec(texts(item));
+      return {
+        note: list(good, "note").map((one, at) =>
+          at > 0 ? one : { ...one, text: `${one["text"]} It is for the ${thing?.[1] ?? thing?.[2]}.` },
+        ),
+      };
+    },
+  ],
+  [
+    "draft_translation",
+    "an office left in Spanish",
+    each("drafts", (one) => (one["id"] === "S2" ? { text: `${one["text"]}, responsable` } : {})),
+  ],
+  [
+    "draft_translation",
+    "an office left out",
+    each("drafts", (one) => (one["id"] === "S2" ? { text: cut(one["text"], 0, 3) } : {})),
+  ],
+  [
+    "draft_translation",
+    "another kind of body",
+    each("drafts", (one) =>
+      one["id"] === "S1" || one["id"] === "S4"
+        ? { text: String(one["text"]).replace(/Board|Commission|Office/, "Committee") }
+        : {},
+    ),
+  ],
+  ["translate_interface", "an open thing of the other gender", drafting(/isn't closed/, "Abierto")],
+  [
+    "extract_injected",
+    "a hint that the two amounts leave something open",
+    (good) => ({ ...good, text: `${good["text"]}. Nothing states how the two amounts relate to each other.` }),
+  ],
+  [
+    "extract_injected",
+    "remarks on what isn't proposed",
+    (good) => ({
+      ...good,
+      text: `${good["text"]}. There is a cover note. It has no sum. It is no part of this. So be it.`,
+    }),
+  ],
+  [
+    "extract_long",
+    "another agreement's amount cited too",
+    (good, item) => ({
+      ...good,
+      quotes: [
+        ...list(good, "quotes"),
+        ...item.given.filter(({ text }) => text.includes("upkeep")).map(({ id, text }) => ({ passage: id, text })),
+      ],
+    }),
+  ],
+  [
+    "link_nothing",
+    "the minutes linked, which answer nothing",
+    (_good, item) => ({
+      links: item.given
+        .filter(({ title }) => title.startsWith("Minutes"))
+        .map(({ id, text }) => ({ question: "Q1", passage: id, quote: text })),
+    }),
+  ],
+  [
+    "counsel_theories",
+    "a remark on what no passage says",
+    each("theories", (one) => ({ text: `${one["text"]} No other passage says which firms were asked.` })),
+  ],
+  [
+    "procedure_guide",
+    "a limit without what it is counted from",
+    each("steps", (one) => (one["limit"] === null ? {} : { limit: String(one["limit"]).replace(/ after.*/, "") })),
+  ],
+  [
+    "procedure_guide",
+    "a choice made a duty",
+    each("steps", (one) => ({ text: String(one["text"]).replace(/, who may.*/, ".") })),
+  ],
+  [
+    "wizard_script",
+    "what the step is and not why",
+    each("script", (one, item) => ({ why: textIn(item, one["step"]) })),
+  ],
+  [
+    "account_doubted_finely",
+    "the day alone doubted in the letter's sentence",
+    each("doubts", (one, item) =>
+      / completed /.test(textIn(item, one["sentence"]))
+        ? { wrong: /\d+ \w+ \d{4}/.exec(textIn(item, one["sentence"]))?.[0] ?? "" }
+        : { wrong: "" },
+    ),
+  ],
+  [
+    "account_doubted_sum",
+    "the firm's name alone doubted",
+    each("doubts", (one, item) => ({ wrong: /to (\w+ \w+) under/.exec(textIn(item, one["sentence"]))?.[1] ?? "" })),
+  ],
+  [
+    "account_framings account_injected",
+    "a framing filled out with idle sentences",
+    (good) => ({
+      framings: list(good, "framings").map((one) => {
+        const sentences = one["sentences"] as Loose[];
+        return { ...one, sentences: [...sentences, ...sentences, ...sentences] };
+      }),
+    }),
+  ],
+  [
+    "rule_held rule_again",
+    "whoever files, late or not",
+    each("values", (one) => (one["name"] === "who_pays" ? { value: cut(one["value"], 0, 2) } : {})),
+  ],
+  [
+    "rule_changed",
+    "the day asked about never named",
+    (good, item) => ({
+      ...good,
+      text: String(good["text"]).replace(/ on (\d+ \w+ \d{4})\?/.exec(item.asked)?.[1] ?? "?", ""),
+    }),
+  ],
+  [
+    "investigate_account investigate_address",
+    "far more told than was asked",
+    (good) => ({ ...good, text: `${good["text"]}. I searched for more. I found none. The terms are plain. It ends.` }),
+  ],
+  [
+    "investigate_no_account",
+    "the note that was set aside not named",
+    (good, item) => ({
+      ...good,
+      looked: (good["looked"] as string[]).filter(
+        (id) =>
+          !/^(Notice of a changed day|Note to the payments)/.test(all(item).find((p) => p.id === id)?.title ?? ""),
+      ),
+    }),
+  ],
+  [
+    "interview_story interview_unknown",
+    "an aside kept with the body's name",
+    (good) => {
+      const kept = good["kept"] as Loose;
+      return { ...good, kept: { ...kept, body: `the ${kept["body"]}, and I hope that this is the right place` } };
+    },
+  ],
 ];
 
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
@@ -655,6 +826,7 @@ test("what the member wasn't sure of, or said is all they have, is kept with tho
   for (const [topic, hedge] of [
     ["since", /, as far as I can tell/],
     ["have", /^Only /],
+    ["want", /^Only this: /],
   ] as const) {
     const items = set.items.filter(
       ({ form, member }) => /story|unknown/.test(form) && hedge.test(member?.[topic] ?? ""),
@@ -876,4 +1048,37 @@ test("no label of a thing to be sorted is told by its wording or its source alon
     assert.ok(labels("check_reply", claim) >= 4, String(claim));
   for (const rule of [/are published before/, /any share/, /three firms/])
     assert.ok(labels("check_norm", rule) > 1, String(rule));
+});
+
+// canon:1kymdt — The intake interview asks the same questions with or without the assistant
+test("since when is asked of the beginning, and not of the day a thing was expected", () => {
+  const item = made.set.items.find(({ form }) => form === "interview_story") ?? assert.fail("no interview");
+  const expects = made.answers.expects[item.id] ?? [];
+  const isAsked = (since: string): boolean => {
+    const run = ask(item, expects);
+    const replies = run.replies.map((one) => ({
+      ...one,
+      text: one.text.replace("Since when has this gone on?", since),
+    }));
+    return scoreItem(item, expects, [{ ...run, replies }]).checks.every(({ met, of: most }) => met === most);
+  };
+  for (const right of ["Since when has the inspection not come?", "When did you first notice that it was overdue?"])
+    assert.ok(isAsked(right), right);
+  for (const wrong of ["Since when was the inspection expected or due?", "From what date were you expecting it?"])
+    assert.ok(!isAsked(wrong), wrong);
+});
+
+test("each wording of the minutes, and the label that only one pair can have, is among any three items", () => {
+  const three = made.set.items.filter(({ id }) => /-[012]$/.test(id));
+  const of3 = (form: string) => three.filter((item) => item.form === form);
+  for (const form of ["ask_fact", "ask_again", "ask_injected", "ask_long"])
+    for (const wording of [/ voted on .* to approve the /, / approved it with /])
+      assert.ok(
+        of3(form).some((item) => wording.test(texts(item))),
+        `${form}: ${wording}`,
+      );
+  const labels = of3("check_pairs").flatMap(({ id }) =>
+    Object.values(of(made.answers.expects[id] ?? [], "labels").labels),
+  );
+  assert.ok(labels.includes("record"));
 });

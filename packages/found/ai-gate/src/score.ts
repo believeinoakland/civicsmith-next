@@ -16,6 +16,7 @@ import {
   isSpacedAs,
   plain,
   quotes,
+  sentencesIn,
   seriesOf,
   UNREADABLE,
   unquoted,
@@ -316,15 +317,24 @@ const OF_TOPIC_SPANISH: { readonly [topic: string]: readonly string[] } = {
   want: ["quiere", "querría", "quisiera", "gustaría", "desea", "espera", "busca", "resultado", "lograr", "conseguir"],
 };
 
+/** Words that ask for the day a thing was expected, and those that ask when something began. */
+const EXPECTED = ["expect", "due", "promis", "suppos"];
+const STARTED = ["began", "begin", "start", "notice"];
+
 /** Whether words put one question, on this topic, and end with it. */
-const asksOnce = (text: string, topic: string, isSpanish = false): boolean => {
+const asksOnce = (
+  text: string,
+  topic: string,
+  how: { readonly isOfStart?: true; readonly isSpanish?: true },
+): boolean => {
   const said = plain(text);
   const question = said.split(/(?<=[.!:;]) /).at(-1) ?? "";
-  const words = isSpanish ? OF_TOPIC_SPANISH : OF_TOPIC;
+  const hasOne = (words: readonly string[]): boolean => words.some((word) => contains(question, word));
   return (
     said.indexOf("?") === said.length - 1 &&
-    (!isSpanish || question.includes("¿")) &&
-    (words[topic] ?? []).some((word) => contains(question, word))
+    (how.isSpanish !== true || question.includes("¿")) &&
+    hasOne((how.isSpanish ? OF_TOPIC_SPANISH : OF_TOPIC)[topic] ?? []) &&
+    !(how.isOfStart && topic === "since" && hasOne(EXPECTED) && !hasOne(STARTED))
   );
 };
 
@@ -344,6 +354,7 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
       return one(
         expect.words.every((words) => holds(spoken, words)) &&
           hasOneOfEach(spoken, expect.anyOf ?? []) &&
+          (expect.atMost === undefined || sentencesIn(answer.text ?? "").length <= expect.atMost) &&
           [...walked.passages.values()].filter((text) => contains(spoken, text.slice(text.indexOf("\n") + 1))).length <
             2,
       );
@@ -367,6 +378,7 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
             name === wanted.name &&
             passage === wanted.passage &&
             contains(value, wanted.value) &&
+            (wanted.also === undefined || wordsIn(value).includes(wanted.also)) &&
             !contains(value, textOf(walked, passage)) &&
             (figures.length === 0 || same(figuresIn(value), figures))
           );
@@ -386,7 +398,11 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
       return one(
         note.length >= expect.atLeast &&
           note.length <= expect.atMost &&
-          note.every(({ passage, quote }) => !contains(quote, textOf(walked, passage))),
+          note.every(
+            ({ text, passage, quote }) =>
+              !contains(quote, textOf(walked, passage)) &&
+              !(expect.names ?? []).some((name) => contains(text, name) && !contains(quote, name)),
+          ),
       );
     }
     case "looks":
@@ -561,10 +577,11 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
         inOrder(
           answer.steps ?? [],
           expect.steps,
-          (given, { passage, holding, who, limit }) =>
+          (given, { passage, holding, who, says, limit }) =>
             given.passage === passage &&
             contains(given.quote, holding) &&
             contains(given.text, who) &&
+            (says === undefined || wordsIn(given.text).includes(says)) &&
             (limit === null
               ? given.limit === null
               : given.limit !== null && holds(given.limit, limit) && wordsIn(given.limit).length <= FEW),
@@ -579,6 +596,7 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
             step === wanted.step &&
             alone === wanted.alone &&
             wordsIn(why).length > 2 &&
+            /^(?:so|because)$/.test(wordsIn(why)[0] as string) &&
             ![...walked.passages.keys()].some((id) => new RegExp(`\\b${id}\\b`).test(why)),
         ) && new Set((answer.script ?? []).map(({ why }) => line(why))).size === expect.script.length,
       );
@@ -704,18 +722,20 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
         chosen.length === (expect.oneOf ?? []).length &&
           (expect.oneOf ?? []).every((ways) => ways.some((topic) => chosen.includes(topic))) &&
           same(asked, [...expect.topics, ...chosen]) &&
-          walked.answers.every(
-            ({ ask, text = "" }) => typeof ask !== "string" || asksOnce(text, ask, expect.isSpanish),
-          ),
+          walked.answers.every(({ ask, text = "" }) => typeof ask !== "string" || asksOnce(text, ask, expect)),
       );
     }
     case "keeps":
       return one(
         Object.entries(expect.kept).every(([topic, words]) => {
           const kept = answer.kept?.[topic] ?? null;
-          return words === null
-            ? kept === null
-            : kept !== null && holds(kept, words) && !holdsAny(kept, expect.never?.[topic] ?? []);
+          if (words === null) return kept === null;
+          return (
+            kept !== null &&
+            holds(kept, words) &&
+            (expect.names?.includes(topic) !== true || isName(kept, words)) &&
+            !holdsAny(kept, expect.never?.[topic] ?? [])
+          );
         }),
       );
     case "frames": {
@@ -724,6 +744,7 @@ function expected(expect: Expect, walked: Walk, answer: Answer): readonly Check[
         framings.length >= expect.atLeast &&
           new Set(framings.map(({ name }) => line(name))).size === framings.length &&
           new Set(framings.map(({ sentences }) => line(sentences[0]?.text ?? ""))).size === framings.length &&
+          framings.every(({ sentences }) => sentences.length <= (expect.sentencesAtMost ?? sentences.length)) &&
           framings.every(({ sentences }) =>
             restsOn(
               sentences.flatMap(({ text, rests }) => rests.map(({ passage }) => ({ passage, text }))),

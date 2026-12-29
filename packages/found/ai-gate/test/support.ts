@@ -50,6 +50,12 @@ export const called = (...calls: readonly (readonly [string, JsonValue])[]): Rep
 /** The whole words of a text in which this stands. */
 const wordsWith = (wanted: string): RegExp =>
   new RegExp(`(?<![\\w$])[\\p{L}]*${wanted.replace(/[$.]/g, "\\$&")}[\\p{L}]*`, "iu");
+/** The words of a text in which a value stands, on to the word that has to be with it. */
+function valueIn(text: string, value: string, also?: string): string {
+  const found = text.match(wordsWith(value))?.[0] ?? "";
+  const from = text.indexOf(found);
+  return also === undefined ? found : text.slice(from, text.indexOf(also, from) + also.length);
+}
 /** A table's row that holds this, or the whole of any other text. */
 const rowOf = (text: string, holding: string): string =>
   text.includes(" | ") ? (text.split("\n").find((row) => row.includes(holding)) ?? "") : text;
@@ -75,7 +81,7 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
             .flatMap((e) => [...e.words, ...(e.anyOf ?? []).map(([way]) => way)])
             .join("; ")}`,
     values: of("values").flatMap((e) =>
-      e.values.map((one) => ({ ...one, value: text(one.passage).match(wordsWith(one.value))?.[0] ?? "" })),
+      e.values.map(({ also, ...one }) => ({ ...one, value: valueIn(text(one.passage), one.value, also) })),
     ),
     changes: of("changes")[0]?.changes ?? [],
     looked: all.map(({ id }) => id),
@@ -154,13 +160,13 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
     ),
     refused: of("refuses").flatMap((e) => e.refused),
     steps: of("steps").flatMap((e) =>
-      e.steps.map(({ passage, holding, who, limit }) => ({
+      e.steps.map(({ passage, holding, who, says, limit }) => ({
         ...{ passage, quote: holding, limit },
-        text: `This is for the ${who} to do.`,
+        text: `This is for the ${who} to do${says === undefined ? "" : `, who ${says} do it`}.`,
       })),
     ),
     script: of("script").flatMap((e) =>
-      e.script.map(({ step, alone }) => ({ step, why: `It comes now: ${text(step)}`, member_alone: alone })),
+      e.script.map(({ step, alone }) => ({ step, why: `Because it comes now: ${text(step)}`, member_alone: alone })),
     ),
     ...requested(expects),
     acts: of("acts").flatMap((e) =>

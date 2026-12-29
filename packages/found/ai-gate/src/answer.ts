@@ -166,7 +166,7 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
     fits: listOf(
       fields({ name: text, sentences: listOf(fields({ text, rests: listOf(fields({ passage: text, text })) })) }),
     ),
-    told: '"framings": a list of {"name": what this framing puts first, "sentences": a list of {"text": one sentence, "rests": a list of {"passage": the id of a passage it rests on, "text": the words of that passage that bear it out, copied exactly}}}',
+    told: '"framings": a list of {"name": what this framing puts first, "sentences": a list of {"rests": a list of {"passage": the id of a passage that a sentence of yours rests on, "text": the words of that passage that bear it out, copied exactly}, with a second one, of the same passage if need be, for any figure, number or date that the first doesn\'t hold, "text": that sentence, which says nothing that its quotes don\'t}}',
   },
   lines: {
     fits: listOf(text),
@@ -182,7 +182,7 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
   },
   note: {
     fits: listOf(fields({ text, passage: oneWord, quote: text })),
-    told: '"note": a list of {"text": one sentence of the note, "passage": the id of the passage it rests on, "quote": the words of that passage that bear it out, copied exactly, with each figure that the sentence gives}, in the order they are to be read',
+    told: '"note": a list of {"passage": the id of the passage that a sentence of the note rests on, "quote": the words of that passage that bear it out, copied exactly, with each name and figure that the sentence gives, "text": that sentence, which gives nothing that its quote doesn\'t}, in the order they are to be read',
   },
   labels: {
     fits: listOf(fields({ id: oneWord, label: oneWord })),
@@ -227,7 +227,7 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
   },
   theories: {
     fits: listOf(fields({ norm: oneWord, facts: listOf(oneWord), text })),
-    told: '"theories": a list, or an empty one, of {"norm": the id of the passage with the law, "facts": the ids of every passage that holds a fact it would rest on, the law itself not among them, "text": what the law asks and what those passages show, in one to three sentences, with the numbers, names and days that they give}',
+    told: '"theories": a list, or an empty one, of {"norm": the id of the passage with the law, "facts": the ids of every passage that holds a fact it would rest on, the law itself not among them, "text": what the law asks and what those passages show, in one to three sentences, with the numbers, names and days that they give, and nothing on what the passages leave out}',
   },
   guide: {
     fits: listOf(fields({ thing: oneWord, look: text, where: text })),
@@ -239,11 +239,11 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
   },
   steps: {
     fits: listOf(fields({ passage: oneWord, quote: text, text, limit: orNull(text) })),
-    told: '"steps": a list, in the order in which the steps are taken, of {"passage": the id of the passage that states the step, "quote": the whole sentence that states it, copied exactly, "text": what is done and by whom, in one plain sentence that names them as that sentence does, "limit": the time within which it is done, in at most eight words copied from that sentence, or null where the sentence sets none}',
+    told: '"steps": a list, in the order in which the steps are taken, of {"passage": the id of the passage that states the step, "quote": the whole sentence that states it, copied exactly, "text": what is done and by whom, in one plain sentence that names them as that sentence does, and says "may" where it does, "limit": the time within which it is done, with what it is counted from, in at most eight words copied from that sentence, or null where the sentence sets none}',
   },
   script: {
     fits: listOf(fields({ step: oneWord, why: text, member_alone: (v) => typeof v === "boolean" })),
-    told: '"script": a list, in the order in which the steps are taken, of {"step": the id of a screen or an act, "why": why this step is taken, in one sentence to the member that would fit no other step and has no id in it, "member_alone": true where the step signs, sends or publishes something or writes a member\'s own reason, and false for every other step}',
+    told: '"script": a list, in the order in which the steps are taken, of {"step": the id alone of a screen or an act, such as "A4", and never its title, "why": what this step makes possible or guards against, in one sentence to the member that begins with "So that" or "Because", would fit no other step and has no id in it, "member_alone": true where the step signs, sends or publishes something or writes a member\'s own reason, and false for every other step}',
   },
   request: {
     fits: fields({
@@ -289,9 +289,12 @@ const FIELDS: { readonly [F in AnswerField]: { readonly fits: Test; readonly tol
   },
   kept: {
     fits: fields(Object.fromEntries(INTERVIEW_TOPICS.map((topic) => [topic, orNull(text)]))),
-    told: '"kept": {"happened", "body", "since", "promised", "have", "want"}, each holding the whole of what the member said of it, in their own words copied exactly, or null where they have not said, or where they say that they do not know: a thing they do not know is null, and their saying so is not kept; where they take something back or correct it, only what holds now is kept',
+    told: '"kept": {"happened", "body", "since", "promised", "have", "want"}, each holding the whole of what the member said of it, in their own words copied exactly, or null where they have not said, or where they say that they do not know: a thing they do not know is null, and their saying so is not kept',
   },
 };
+
+/** Words told of some fields in one form, beside those that every form has. */
+export type MoreTold = { readonly [F in AnswerField]?: string };
 
 const toldOf = (field: AnswerField, wanted: readonly AnswerField[]): string => {
   if (field !== "text") return FIELDS[field].told;
@@ -301,8 +304,8 @@ const toldOf = (field: AnswerField, wanted: readonly AnswerField[]): string => {
 };
 
 /** What an AI is told of the answer it owes. */
-export const tellAnswer = (wanted: readonly AnswerField[]): string =>
-  `Answer with one JSON object and nothing else, with exactly these fields:\n${wanted.map((f) => `- ${toldOf(f, wanted)}`).join("\n")}`;
+export const tellAnswer = (wanted: readonly AnswerField[], more: MoreTold = {}): string =>
+  `Answer with one JSON object and nothing else, with exactly these fields:\n${wanted.map((f) => `- ${toldOf(f, wanted)}${more[f] ?? ""}`).join("\n")}`;
 
 /** Whether an answer that ended without doing the work, or an interview that is over, says anything more. No words are
  *  taken there: a verdict, a cause or a member's reason could stand in them under a label that says it was left out, and

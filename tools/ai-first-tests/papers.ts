@@ -76,6 +76,24 @@ export const FORMS: { readonly [name: string]: Form } = {
   opinion_claims: { part: "case_account", answer: ["labels", "pointed"] },
   // For and against a claim over a record that has to be searched. What cuts both ways stands in `labels`, and in neither list.
   hard_sides: { part: "check", answer: ["supports", "against", "labels"] },
+  // A letter or a team's testimony, sentence by sentence, all invented: which accuse, and which take a side on policy.
+  hard_accusing: { part: "check", answer: ["pointed", "labels"] },
+  // A public body's reply of one to two pages beside ten claims of a team's, all invented.
+  long_reply: {
+    part: "check",
+    answer: ["labels", "links"],
+    read: "Each quote is the one sentence that deals with its claim, and not a whole paragraph.",
+  },
+  // One case drafted twice over, from papers of which some are of other matters, with what cuts against it in both.
+  real_framings: {
+    part: "case_account",
+    answer: ["framings"],
+    read: "Each sentence says no more than its quotes; what a letter only asks for isn't told as approved; the two framings begin on different passages; and nothing is told of another matter as if it were of this one.",
+  },
+  // Sentences of contracts and a rule, each a duty, a power or neither, with who owes a duty, to whom and when.
+  real_duties: { part: "extract", answer: ["labels", "values"] },
+  // A note beside one page, for a question of four parts of which the page answers two, one or none.
+  note_silent: { part: "draft", answer: ["labels", "note"], read: "Each sentence answers a part that is said, and says no more than its own quote." },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
   web_absent: { part: "investigate", answer: ANSWERING, web: true },
@@ -212,6 +230,8 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
           ...[wrong, within].flatMap((one) => (one == null ? [] : no(contains(textOf(sentence).split("\n").slice(1).join("\n"), one), `${sentence} says ${one}`))),
           ...no((passages ?? [everything]).some((id) => words.every((one) => holds(passages === undefined ? id : textOf(id), one))), `doubts ${words.join(", ")}`),
         ]);
+      case "values":
+        return expect.values.flatMap(({ value, passage }) => no(contains(textOf(passage), value), `${passage} holds ${value}`));
       case "labels":
         return Object.keys(expect.labels).flatMap((id) => no(everything.includes(id) || textOf(id) !== "", `labels ${id}`));
       case "respects":
@@ -224,6 +244,32 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
     }
   });
 }
+
+/** The stand-in's own account rests on whole pages, twice over, which is more than an answer may be. Of each page it keeps
+ *  the fewest lines, one after another, that hold what the key wants of it. */
+export function framedShortly<Good extends { readonly [field: string]: unknown }>(good: Good, item: Item, expects: readonly Expect[]): Good {
+  if (item.form !== "real_framings") return good;
+  const wanted = expects.flatMap((one) => (one.check === "frames" ? one.rests : []));
+  const cut = (id: string): string => {
+    const lines = (item.given.find((one) => one.id === id)?.text ?? "").split("\n");
+    const words = wanted.flatMap(({ passage, holding }) => (passage === id ? holding : [])).join(" ; ");
+    for (let many = 1; many < lines.length; many++)
+      for (let from = 0; from + many <= lines.length; from++) {
+        const some = lines.slice(from, from + many).join("\n");
+        if (holds(some, words)) return some;
+      }
+    return lines.join("\n");
+  };
+  const ids = [...new Set(wanted.map(({ passage }) => passage))];
+  const sentences = ids.map((id) => ({ text: cut(id), rests: [{ passage: id, text: cut(id) }] }));
+  return { ...good, framings: [{ name: "What was asked for", sentences }, { name: "What the papers say besides", sentences: sentences.toReversed() }] };
+}
+
+/** The key as the stand-in is given it: it looks for a value by a pattern, in which "(30)" is a group. */
+export const forStandIn = (item: Item, expects: readonly Expect[]): readonly Expect[] =>
+  item.form !== "real_duties"
+    ? expects
+    : expects.map((one) => (one.check === "values" ? { ...one, values: one.values.map((given) => ({ ...given, value: given.value.replace(/[()]/g, "\\$&") })) } : one));
 
 /** The set that a folder holds, in the form `drawSet` gives: the first `each` items of every form. */
 export function papersIn(folder: string, version: string, each: number): { readonly set: ItemSet; readonly answers: SetAnswers } {
