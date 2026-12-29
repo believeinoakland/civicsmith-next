@@ -210,7 +210,10 @@ export class Matter {
     this.spanish = setting.spanish;
     this.official = `${draws.one(FIRST)} ${draws.one(LAST)}`;
     const surname = draws.one(PRIVATE);
-    this.resident = `${draws.one(FIRST)} ${surname}`;
+    // No first name is shared: of a wrong name every word is wrong.
+    const first = draws.one(FIRST);
+    const isShared = this.official.startsWith(`${first} `);
+    this.resident = `${isShared ? FIRST[(FIRST.indexOf(first) + 1) % FIRST.length] : first} ${surname}`;
     this.party = `${draws.one(FIRMS)} ${draws.one(TRADES)}`;
     this.number = `AG-${draws.between(4000, 4999)}`;
     const thousands = draws.between(300, 600);
@@ -231,6 +234,13 @@ export class Matter {
 
   money(thousands: number): string {
     return `$${thousands},${String(this.draws.between(1, 999)).padStart(3, "0")}`;
+  }
+
+  /** A sum paid on an idle matter, whose figures read neither as a year nor as this agreement's number. */
+  private idleSum(): string {
+    const sum = this.money(this.draws.between(2, 90));
+    const figure = sum.replace(/\D/g, "");
+    return /^20[45]\d$/.test(figure) || this.number.endsWith(figure) ? this.idleSum() : sum;
   }
 
   day(first: number, last: number): string {
@@ -515,7 +525,7 @@ export class Matter {
           `A renewal with ${firm}, number RN-${number}, was put off to a later meeting.`,
           `Staff thanked ${firm} for chairs lent to open day OD-${number} and set out the plan for the next one.`,
           paying
-            ? `The ${this.body} paid ${firm} ${this.money(draws.between(2, 90))} for paper, water and postage, under order PO-${number}.`
+            ? `The ${this.body} paid ${firm} ${this.idleSum()} for paper, water and postage, under order PO-${number}.`
             : `An order of paper, water and postage from ${firm}, number PO-${number}, was sent back unopened.`,
           `Members of the public asked, in comment CM-${number}, for larger print on notices, and ${firm} offered samples.`,
         ]);

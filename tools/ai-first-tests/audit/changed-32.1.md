@@ -73,6 +73,8 @@ The faults that 31.1 left open were worked through. Then readers who had made no
 
 A reader's line says more for `ask_conclude`, `rule_conclude`, `investigate_account`, `explore_open`, `wizard_script`, `real_clocks`, `web_find` and `web_differ`.
 
+**After the eighth round:** `ask_long` draws no idle sum that reads as the year of the vote or as the agreement's number, and no resident has the official's first name. `web_differ` 3 names the site by its address, and `hard_policy` asks for a rule's sentence with the mark that it ends with. The line for a reader says of `real_rule` and `hard_rule` that each quote is of the rule asked for, and of `extract_injected` that nothing tells how the two amounts stand to each other.
+
 ## Put right in a paper or a question
 
 - `check_plan`: no open route ends on the day that is asked about. `check_accusing`: one sentence had two stretches that accuse, and has one now.
