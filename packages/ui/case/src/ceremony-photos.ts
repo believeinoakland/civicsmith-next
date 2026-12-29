@@ -2,7 +2,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { CaseWant, PhotoStands } from "@civicsmith/slice-case-check-forms";
-import type { MarkedArea, WhereToGet } from "@civicsmith/slice-renditions";
+import type { WhereToGet } from "@civicsmith/slice-renditions";
 import {
   act,
   called,
@@ -13,7 +13,6 @@ import {
   type Given,
   layout,
   list,
-  type Missing,
   picture,
   press,
   row,
