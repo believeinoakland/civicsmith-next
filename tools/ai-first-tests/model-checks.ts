@@ -1,6 +1,6 @@
 // `model.ts` and `rescore.ts` over a store on this machine, which is the real one's own code, with a stand-in for the model:
 // claiming, waiting, being broken off and going on, and scoring again. No model is asked, and nothing leaves this machine.
-//   node --no-warnings tools/ai-first-tests/model-checks.ts [--store=<path of canon.mjs>] [--part=<1-23>]
+//   node --no-warnings tools/ai-first-tests/model-checks.ts [--store=<path of canon.mjs>] [--part=<1-25>]
 // Without `--part` all of it is run, two parts at a time.
 import assert from "node:assert/strict";
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
@@ -311,7 +311,7 @@ async function waitsForOthers(): Promise<void> {
   areWhole(db, ["page_clear"]);
   store(db, "other", "claim", other.id);
   register(db, "page_clear", { text: (text) => `${text}\nmore` });
-  const vain = await model(db, ["--only=page_clear"]).over;
+  const vain = await model(db, ["--only=page_clear", "--anew"]).over;
   assert.equal(vain.code, 1, vain.out);
   says(vain, /stopped: as many ask openai already/);
   assert.equal(answersIn(db).length, 10);
@@ -442,7 +442,13 @@ async function passesOver(): Promise<void> {
   assert.equal(aside.code, 4, aside.out);
   says(aside, /0 tests to ask, 0 that can't be, 1 that have all/, /set aside: check_tier: Not capable\./);
   says(await begin("model.ts", not, ["--model=claude-haiku-5-5", "--drafts", "--only=page_clear", "--dry"]).over, /1 tests to ask/);
-  console.log("a test of another scoring, one stored as if code could judge it, and one whose form stands in two folders aren't asked, and it is said why");
+  // A draft isn't asked unless that is said, and the run doesn't end as if all were there.
+  for (const args of [["--only=page_clear"], []]) {
+    const drafts = await begin("model.ts", not, [`--model=${MODEL}`, ...args]).over;
+    assert.equal(drafts.code, 4, drafts.out);
+    says(drafts, /0 tests to ask/, /not asked: .*page_clear.*: a draft, which waits for its confirming: with --drafts/);
+  }
+  console.log("a draft, a test of another scoring, one stored as if code could judge it, and one whose form stands in two folders aren't asked, and it is said why");
 }
 
 /** An item on papers is the same one whoever asks it. */
@@ -457,7 +463,8 @@ async function keepsPapersOnce(): Promise<void> {
   forms = paperForms(folder);
   for (const more of ["", "\nA new version."]) {
     register(db, "real_fact", { material: sha256(held), text: (text) => text + more });
-    const came = await model(db).over;
+    if (more !== "") says(await model(db).over, /not asked: real_fact: real_fact@2 lacks 1 answers that an earlier version has/);
+    const came = await model(db, ["--anew"]).over;
     assert.equal(came.code, 0, came.out);
     says(came, /1 answers stored/, /9 missing: its folder holds only 1 items/);
   }
@@ -545,18 +552,18 @@ async function scoresAgain(): Promise<void> {
   const keeps = () => begin("rescore.ts", db, ["--test=check_tier", "--keep"]).over;
   const kept = await keeps();
   assert.equal(kept.code, 4, "three can't be stored");
-  says(kept, /12 answers are stored under their test's present version; 0 stood there already; 3 are not stored/);
+  says(kept, /10 answers are stored under their test's present version; 2 stood there already; 3 are not stored/);
   const now = answersIn(db).filter(({ version }) => version === 2);
-  // The one that turned to falling short, and not the one that did before.
-  assert.deepEqual([now.length, now.filter(({ failed }) => failed !== "[]").map(({ item, failed }) => `${item} ${failed}`)], [12, ['check_tier-1 ["right_answer (labels) 0/1"]']]);
+  // Of two answers to an item the latest: the one that turned to falling short, and not the one that did before.
+  assert.deepEqual([now.length, now.filter(({ failed }) => failed !== "[]").map(({ item, failed }) => `${item} ${failed}`)], [10, ['check_tier-1 ["right_answer (labels) 0/1"]']]);
   assert.ok(now.every(({ run }) => /-again-2-scored-\w{8}$/.test(run)));
   assert.equal(inside(db, "SELECT * FROM ai_money WHERE kind = 'hold'").length, 2, "no money is held or spent for it");
-  says(await keeps(), /0 answers are stored under their test's present version; 24 stood there already/);
-  assert.equal(answersIn(db).filter(({ version }) => version === 2).length, 12);
+  says(await keeps(), /0 answers are stored under their test's present version; 22 stood there already/);
+  assert.equal(answersIn(db).filter(({ version }) => version === 2).length, 10);
   // A third version takes each answer once, whether it comes from the first or the second.
   register(db, "check_tier", { text: (text) => `${text}\nA third version.` });
-  says(await keeps(), /12 answers are stored under their test's present version; 12 stood there already/);
-  assert.equal(answersIn(db).filter(({ version }) => version === 3).length, 12);
+  says(await keeps(), /10 answers are stored under their test's present version; 12 stood there already/);
+  assert.equal(answersIn(db).filter(({ version }) => version === 3).length, 10);
   const whole = store(db, "one", "read", answersIn(db).find(({ version }) => version === 3)?.id ?? "");
   assert.equal(JSON.parse(whole.whole).asked_as, "check_tier@1");
   // From the folder, and to a store whose test is of another scoring than this program's.
@@ -704,6 +711,11 @@ async function meetsProviders(): Promise<void> {
   const once = await trial(db, ["--forms=ask_fact"], "silent_once:2").over;
   assert.equal(once.code, 0, once.out);
   assert.equal(answersIn(db).find(({ test }) => test === "ask_fact")?.cost, null, "one of its calls may have been charged, and nobody knows how much");
+  for (const pace of ["abc", "0", "-1"]) {
+    const none = await trial(null, ["--forms=page_clear", `--pace=${pace}`]).over;
+    assert.ok(none.code === 1 && /--pace is to be a number of tokens/.test(none.out) && !/calls:/.test(none.out), none.out);
+  }
+  says(await trial(null, ["--forms=page_clear", "--pace=100"]).over, /why \(pace\): it is too large for the pace, and was not sent; namely page_clear-0$/m);
   const uncounted = await trial(db, ["--forms=page_clear", "--each=10", "--pace=3500"], "uncounted").over;
   assert.equal(uncounted.code, 4, uncounted.out);
   assert.ok(Number(/(\d+) sent: status 200/.exec(uncounted.out)?.[1]) <= 6, uncounted.out);
@@ -875,11 +887,30 @@ async function tellsOfChange(): Promise<void> {
   assert.doesNotMatch((await model(db, ["--dry"]).over).out, /scored by another state/);
   register(db, "check_tier");
   const dry = await model(db, ["--dry"]).over;
-  says(dry, /check_tier@3 lacks 10 answers that an earlier version has.*rescore\.ts .*--test=check_tier --keep/);
+  const old = /not asked: check_tier: check_tier@3 lacks 10 answers that an earlier version has.*rescore\.ts .*--test=check_tier --keep.*--anew/;
+  says(dry, old, /^0 items of 0 tests/m);
+  // It isn't paid for while they may be taken over.
+  const waits = await model(db).over;
+  assert.equal(waits.code, 4, waits.out);
+  says(waits, old);
+  assert.equal(answersIn(db).length, 20);
   assert.equal((await begin("rescore.ts", db, ["--test=check_tier@1", "--keep"]).over).code, 0);
   const done = await model(db).over;
   assert.equal(done.code, 0, done.out);
   says(done, /0 tests to ask, 0 that can't be, 1 that have all their answers/);
+
+  // Those that were asked otherwise than now can't be taken over, and keep no test from being asked; nor do any with --anew.
+  const other2 = storeWith(["check_tier", "page_clear"]);
+  assert.equal((await model(other2, ["--only=page_clear"]).over).code, 0);
+  const asked = wholeOf("check_tier", 2) as Item;
+  store(other2, "one", "answer", file("about.json", JSON.stringify({ test: "check_tier@1", model: MODEL, protocol: "plain", item: "check_tier-2", run: "trial-of-old-scored-01234567", failed: [], cost: 0.001, ms: 5 })), file("whole.json", JSON.stringify({ ...asked, asked: `${asked.asked} Please.` })));
+  for (const name of ["check_tier", "page_clear"]) register(other2, name, { text: (text) => `${text}\nA new version.` });
+  const both = await model(other2).over;
+  assert.equal(both.code, 4, both.out);
+  says(both, /check_tier@2 lacks 1 answers that an earlier version has, and none of them can be taken over: it was asked otherwise than now, in asked/, /not asked: page_clear: page_clear@2 lacks 10 answers/, /check_tier@2 +10 +10 /);
+  const paid = await model(other2, ["--anew"]).over;
+  assert.equal(paid.code, 0, paid.out);
+  says(paid, /page_clear@2 +10 +10 /);
   console.log("a test of another scoring is told also where it has its answers, with what to do, and what an earlier version has is told before it is paid for again");
 }
 
@@ -1073,7 +1104,60 @@ async function waitsApart(): Promise<void> {
   console.log("what a provider was waited for isn't taken from the time for a place or for money");
 }
 
-const PARTS = [asksAndGoesOn, isKilled, waitsForOthers, areTwo, meetsRefusals, passesOver, scoresAgain, keepsPapersOnce, keepsToProtocol, losesItsClaim, settlesWhatIsLeft, meetsProviders, goesOnWithoutThem, isRefused, agrees, tellsOfChange, stopsInTime, goesOnAfterThem, findsItsTask, triesAgain, stopsItOnce, countsItemsOnce, waitsApart];
+/** One item in nine whose request is refused is named, and why, and says nothing of the next test. */
+async function namesTheRefused(): Promise<void> {
+  const names = [...invented.keys()].filter((name) => /^check_/.test(name)).slice(0, 9);
+  const db = storeWith(names);
+  const first = await model(db, [], "one", "form:-3$").over;
+  assert.equal(first.code, 4, first.out);
+  assert.equal(answersIn(db).length, 81, first.out);
+  for (const name of names) says(first, new RegExp(`${name}@1 .*1 missing: the provider refuses the form of the request; namely ${name}-3$`, "m"));
+  assert.doesNotMatch(first.out, /^stopped/m);
+  // Each lacks that one alone by now.
+  const again = await model(db, [], "one", "form:-3$").over;
+  assert.equal(again.code, 4, again.out);
+  assert.doesNotMatch(again.out, /^stopped|not reached/m);
+  says(again, new RegExp(`${names.at(-1)}@1 .*1 missing: passed over: ${names.at(-1)}-3: the provider refuses the form of the request$`, "m"));
+  // Beside one that is given up it is named too.
+  const both = await trial(null, ["--forms=check_tier", "--each=6"], "form:-3$|gone:-4$").over;
+  says(both, /why \(given_up\): .*given up after 3: check_tier-4; then the provider refuses the form of the request; namely check_tier-3$/m);
+  console.log("an item whose request is refused among others is named at once, and tests of which one item is refused don't end the run");
+}
+
+/** Two models beside each other on one machine, where the store is slow to take an answer. */
+async function leavesOthersAnswers(): Promise<void> {
+  const db = storeWith(["page_clear", "check_tier"]);
+  howIs(db, { answer: { nth: 3, waits: 9_000 } });
+  const first = model(db, ["--only=page_clear"]);
+  await comesTo(db);
+  await new Promise((done) => setTimeout(done, 2_200));
+  assert.ok(keptIn(db).length > 0);
+  const second = await begin("model.ts", db, ["--model=claude-haiku-5-5", "--drafts", "--only=check_tier"]).over;
+  assert.equal(second.code, 0, second.out);
+  assert.doesNotMatch(second.out, /earlier run/);
+  assert.equal(first.child.exitCode, null, "the first one goes on");
+  const came = await first.over;
+  assert.equal(came.code, 0, came.out);
+  areWhole(db, ["page_clear", "check_tier"]);
+
+  // One of a run that is over, which another program sends at the same time.
+  const gone = storeWith(["page_clear"]);
+  const folder = join(`${gone}.tmp-one`, "ai-trial-to-store");
+  mkdirSync(folder, { recursive: true });
+  const about = { test: "page_clear@1", model: MODEL, protocol: "plain", item: "page_clear-3", run: "trial-before", failed: [], cost: 0.001, ms: 5, pid: process.pid, born: "0" };
+  for (const [end, held] of [[".json", about], [".whole.json", {}]] as const) writeFileSync(join(folder, `one${end}`), JSON.stringify(held));
+  await new Promise((done) => setTimeout(done, 2_100));
+  howIs(gone, { answer: { nth: 1, waits: 1_000 } });
+  const meets = model(gone);
+  await comesTo(gone);
+  for (const end of [".json", ".whole.json"]) rmSync(join(folder, `one${end}`));
+  const on = await meets.over;
+  assert.equal(on.code, 0, on.out);
+  areWhole(gone, ["page_clear"]);
+  console.log("an answer that a run still going on is about to send is left to it, and one that another program sent meanwhile stops nobody");
+}
+
+const PARTS = [asksAndGoesOn, isKilled, waitsForOthers, areTwo, meetsRefusals, passesOver, scoresAgain, keepsPapersOnce, keepsToProtocol, losesItsClaim, settlesWhatIsLeft, meetsProviders, goesOnWithoutThem, isRefused, agrees, tellsOfChange, stopsInTime, goesOnAfterThem, findsItsTask, triesAgain, stopsItOnce, countsItemsOnce, waitsApart, namesTheRefused, leavesOthersAnswers];
 const part = option("part");
 try {
   if (part !== undefined) await (PARTS[Number(part) - 1] ?? assert.fail(`there is no part ${part}`))();

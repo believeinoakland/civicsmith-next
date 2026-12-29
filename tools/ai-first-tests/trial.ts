@@ -52,6 +52,7 @@ const { words, enlarged = 1, effort, detail } = PROTOCOLS[protocol ?? ""] ?? {};
 if ((effort ?? detail) !== undefined && provider !== "openai") throw new Error(`${protocol} is of OpenAI's settings alone`);
 /** `--each=<items>`: how many items of every form. A full set has ten. */
 const EACH = Number(option("each") ?? 1);
+if (!(Number.isSafeInteger(EACH) && EACH > 0)) throw new Error("--each is to be a whole number of items");
 /** `--most=<dollars>`: a lower ceiling for this run. */
 const CEILING = lowered(EACH > 1 || option("papers") !== undefined ? FULL_TRIAL : TRIAL, option("most"));
 /** As the main program sends every call: none kept, none paid from Cloudflare's credits, none sent twice. */
@@ -326,9 +327,12 @@ async function sleptOver(): Promise<void> {
 }
 /** Whether an answer names the model that was asked: by its id, or by that and a day or number of its own. */
 const isAsked = (name: string): boolean => name.replace(/^models\//, "").startsWith(model) && /^(-\d[\d-]*)?$/.test(name.replace(/^models\//, "").slice(model.length));
+/** Why an item brings no answer though none of its calls is lost: the provider refuses them, or none may go out. */
+const turned = new Map<string, string>();
 /** `--pace=<tokens>`: no more than so many go out in a minute, for an account that lets in few. What is larger by itself is
  *  not sent, and its item isn't reached. */
-const pace = Number(option("pace") ?? 0);
+const pace = Number(option("pace") ?? Number.POSITIVE_INFINITY);
+if (!(pace > 0)) throw new Error("--pace is to be a number of tokens");
 const MINUTE = isReal ? 61_000 : 60;
 const gone: { at: number; tokens: number }[] = [];
 let turn: Promise<unknown> = Promise.resolve();
@@ -416,15 +420,16 @@ const test = runTest(
   },
   {
     send: async (_, { headers, body }) => {
-      if (pace > 0) {
+      const { id } = itemIn(body);
+      if (pace < Number.POSITIVE_INFINITY) {
         const tokens = weighed(body);
         if (tokens > pace) {
+          turned.set(id, "pace");
           told.set("too large for the pace, not sent", (told.get("too large for the pace, not sent") ?? 0) + 1);
           return Response.json({ error: { code: "rate_limit_exceeded" } }, { status: 429, headers: { "retry-after": "0" } });
         }
         await paced(tokens);
       }
-      const { id } = itemIn(body);
       if ((vain.get(id) ?? 0) >= VAIN_OF_ITEM) return Response.json({ error: { type: "invalid_request_error", code: null, message: "asked in vain" } }, { status: 400 });
       await sleptOver();
       const call = { step, provider, endpoint: DOORS[provider], headers: { ...headers, ...GATEWAY }, query: withProtocol(body) };
@@ -458,6 +463,9 @@ const test = runTest(
       const inVain = !(answer instanceof Response) ? (answer instanceof Error ? answer.name : "failure") : answer.status >= 500 ? `status ${answer.status}` : isAnswer && read === null ? "answer that can't be read" : null;
       const [cost, before] = [isAnswer ? statedCost(model, read) : null, costs.get(id)];
       if (!isFree) costs.set(id, cost === null || before === null ? null : (before ?? 0) + cost);
+      // The last of its calls tells: one that was turned away may come through as it is sent again.
+      if (isAnswer) turned.delete(id);
+      else if (answer instanceof Response && inVain === null) turned.set(id, answer.status === 429 ? "too_fast" : "form_refused");
       if (inVain !== null) {
         lost.set(inVain, (lost.get(inVain) ?? 0) + 1);
         vain.set(id, (vain.get(id) ?? 0) + 1);
@@ -506,16 +514,24 @@ const MEANS: { readonly [code: string]: string } = {
   credit_spent: "the account at the provider has no credit left, or is at its limit",
   model_unknown: "the provider doesn't know this model, or doesn't let this account ask it",
   form_refused: "the provider refuses the form of the request",
+  too_fast: "the provider turned calls away for coming too fast, however often they were sent",
+  pace: "it is too large for the pace, and was not sent",
   provider_unreachable: "the provider can't be reached, or was too busy each time",
   ceiling: "the ceiling left no room for another call",
 };
 /** Says why not all came through, by its first cause: a call that was lost is told before what followed from it. */
 function sayWhy(ended: { readonly code: string; readonly why: string } | null, other: string | null): void {
   const givenUp = [...vain].filter(([, count]) => count >= VAIN_OF_ITEM).map(([id]) => id);
-  const code = ended?.code ?? (givenUp.length > 0 ? "given_up" : other) ?? (lost.size > 0 ? "lost" : "unknown");
+  // Those that were asked in vain have their own cause, and those that came through none.
+  const without = [...turned].filter(([id]) => !givenUp.includes(id) && (through.get(id)?.length ?? 0) < (chosen.find((item) => item.id === id)?.times ?? 0));
+  const kinds = Map.groupBy(without, ([, one]) => one);
+  const kind = kinds.has("form_refused") ? "form_refused" : without[0]?.[1];
+  // The tester takes a call that was turned away for one that didn't get through.
+  const code = ended?.code ?? (givenUp.length > 0 ? "given_up" : other === "provider_unreachable" ? (kind ?? other) : other) ?? kind ?? (lost.size > 0 ? "lost" : "unknown");
   const losses = lost.size === 0 ? "" : `calls that brought no answer, and may each have been charged: ${inWords(lost)}${givenUp.length > 0 ? `; given up after ${VAIN_OF_ITEM}: ${givenUp.join(", ")}` : ""}`;
-  const rest = ended?.why ?? (code === "given_up" || code === "lost" ? "" : (MEANS[code] ?? code));
-  console.log(`why (${code}): ${[losses, rest].filter((words) => words !== "").join("; then ")}`);
+  const named = [...kinds].map(([one, items]) => `${MEANS[one]}; namely ${items.map(([id]) => id).join(", ")}`);
+  const rest = ended === null ? [code === "given_up" || code === "lost" || kinds.has(code) ? "" : (MEANS[code] ?? code), ...named] : [ended.why];
+  console.log(`why (${code}): ${[losses, ...rest].filter((words) => words !== "").join("; then ")}`);
 }
 if (came.state !== "found") {
   sayWhy(ended, came.state === "failed" ? came.because : null);

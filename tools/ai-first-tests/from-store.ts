@@ -3,9 +3,13 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
+import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
+import { type Expect, type Item, type ItemSet, type Run, type SetAnswers, scoreItem } from "../../packages/found/ai-gate/contract.ts";
+import { redrawSet } from "../../packages/found/ai-gate/src/set.ts";
 import { commandOf, isOf, keptAt } from "./store.ts";
-import { type FormAsked, inventedForms, paperForms } from "./test-file.ts";
-import { scoringState } from "./tried.ts";
+import { type FormAsked, inventedForms, paperForms, sha256 } from "./test-file.ts";
+import { scoringState, shownIn } from "./tried.ts";
 
 export type Test = { readonly name: string; readonly version: number; readonly state: string; readonly digest: string; readonly to_read?: number };
 /** An answer as the store lists it. `failed` is a list of the checks, as JSON. */
@@ -160,5 +164,63 @@ export function formsIn(ask: Ask, scratch: string): (test: Test) => Promise<Foun
     const other = isOf(form, words, test);
     if (other !== null) throw new Error(other);
     return { form, folder: found[0]?.folder ?? null };
+  };
+}
+
+/** What `trial.ts` stores of an item. Answers of before 29 December 2026 lack much of it. */
+export type Whole = Partial<Item> & {
+  readonly id: string;
+  readonly form: string;
+  readonly run?: string;
+  readonly expects: readonly Expect[];
+  readonly failed: readonly { readonly ability: string; readonly check: string; readonly met: number; readonly of: number }[];
+  readonly runs: readonly Run[];
+  readonly drawn?: { readonly version: string; readonly secret: string; readonly number: number } | null;
+  readonly shown?: readonly string[];
+  /** The state of the scoring by which `failed` came about. */
+  readonly scoring?: string;
+  /** The test at the version that it was asked by, where it stands under a later one. */
+  readonly asked_as?: string;
+};
+export type Failed = Whole["failed"];
+export type Keyed = { readonly item: Item; readonly expects: readonly Expect[] };
+/** What an AI was shown of an item, and what bounded its asking. */
+const SHOWN = ["told", "asked", "given", "held", "tools", "page", "member", "answer", "times", "turns"] as const satisfies readonly (keyof Item)[];
+/** Scores a stored answer by the present key, or says why it can't be: only one that was asked the same to the letter is.
+ *  `onPapers` gives the present items of a form on papers, or says why there are none. */
+export function scoringAgain(onPapers: (form: string) => Promise<readonly Keyed[] | string>): (whole: Whole) => Promise<{ readonly keyed: Keyed; readonly failed: Failed } | string> {
+  /** A set is drawn again whole, so it is kept for the other answers to it. */
+  const sets = new Map<string, { readonly set: ItemSet; readonly answers: SetAnswers }>();
+  /** The item that an answer is to, as this program has it now, or why there is none. */
+  async function keyOf({ id, form, drawn }: Whole): Promise<Keyed | string> {
+    if (drawn === undefined) return "it was stored without what its item was drawn from or whether that was on papers";
+    if (drawn === null) {
+      const items = await onPapers(form);
+      if (typeof items === "string") return `its papers aren't there: ${items}`;
+      return items.find(({ item }) => item.id === id) ?? "its papers have no such item now";
+    }
+    const { version, secret, number } = drawn;
+    const name = `${version} ${secret} ${number}`;
+    let set = sets.get(name);
+    if (set === undefined) {
+      const made = redrawSet(version, secret, number + 1, sha256, instructionsFor, [version]);
+      if (!made.ok) return `its set can't be drawn: ${made.code}`;
+      set = made;
+      sets.set(name, set);
+    }
+    const item = set.set.items.find((one) => one.id === id);
+    return item === undefined ? "this program has no such form now" : { item, expects: set.answers.expects[id] ?? [] };
+  }
+  return async (whole) => {
+    const lacks = [...SHOWN, "shown" as const].filter((part) => whole[part] === undefined);
+    // What it lacks is never taken from the present item: that would only suppose that it was asked the same.
+    if (lacks.length > 0) return `it was stored without ${lacks.join(", ")}`;
+    const keyed = await keyOf(whole);
+    if (typeof keyed === "string") return keyed;
+    const item: Item = JSON.parse(JSON.stringify(keyed.item));
+    const others = SHOWN.filter((part) => !isDeepStrictEqual(item[part], whole[part]));
+    if (others.length > 0) return `it was asked otherwise than now, in ${others.join(", ")}`;
+    if (!isDeepStrictEqual(whole.runs.map(({ replies }) => shownIn(item, replies)), whole.shown)) return "its page would be drawn otherwise now, or its tools answer otherwise";
+    return { keyed, failed: scoreItem(item, keyed.expects, whole.runs).checks.filter(({ met, of }) => met < of) };
   };
 }

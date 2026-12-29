@@ -1,17 +1,17 @@
 // The workflow for one model: asks it every test that has no ten answers of it in the tests' store, and stores what it says.
 // Several sessions may run it at once, on as many accounts: a test is claimed before it is asked, so they share the tests.
 //   node --no-warnings tools/ai-first-tests/model.ts --model=<id> --store=<path of canon.mjs>
-//     --most=<dollars for the whole of it> [--drafts] [--only=<test,test>] [--dry]
+//     --most=<dollars for the whole of it> [--drafts] [--only=<test,test>] [--anew] [--dry]
 // It asks the real model, for money, unless `CANON_DB` names a store on this machine: then a stand-in answers.
 import { spawn } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { askOf, formsIn, inTurn, type Listed, once, presentOf, Refused, sayOtherwise, scoredOtherwise, Stop, type Test } from "./from-store.ts";
+import { askOf, formsIn, inTurn, type Listed, once, presentOf, Refused, sayOtherwise, scoredOtherwise, scoringAgain, Stop, type Test, type Whole } from "./from-store.ts";
 import { PROTOCOLS, saidOf } from "./protocols.ts";
 import { FULL_TRIAL, INCOMPLETE, inDollars, lowered, modelOf, PICTURE, type Provider, TRIAL_WRITES, VAIN_OF_ITEM } from "./settings.ts";
-import { commandOf, keptAt, NAMED, settleLeft, UNREACHED } from "./store.ts";
+import { commandOf, keptAt, NAMED, runsOn, settleLeft, UNREACHED } from "./store.ts";
 import type { FormAsked } from "./test-file.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -23,7 +23,7 @@ const MOST_REACHED = 8;
 const ALIAS: { readonly [P in Provider]: string } = { openai: "first-tests", anthropic: "default", "google-ai-studio": "default" };
 
 const given = process.argv.slice(2);
-const unknown = given.find((one) => !/^--(drafts|dry|(model|store|only|most)=.+)$/.test(one));
+const unknown = given.find((one) => !/^--(drafts|anew|dry|(model|store|only|most)=.+)$/.test(one));
 if (unknown !== undefined) throw new Error(`there is no option ${unknown}`);
 const names = given.map((one) => one.split("=")[0]);
 if (new Set(names).size !== names.length) throw new Error("an option is given twice, and one would be passed over");
@@ -36,7 +36,7 @@ const isReal = !process.env.CANON_DB;
 if (isReal && !isDry && most === Number.POSITIVE_INFINITY) throw new Error("it asks for money: give the most that all of it may cost, --most=<dollars>");
 /** How long is waited for a place or for money that others hold: between two looks, and in the whole run. */
 const [PAUSE, WAITS] = isReal ? [30_000, 30 * 60_000] : [200, 5_000];
-/** After so long an answer that is still kept here is on its way from no other run. */
+/** After so long an answer that is kept here and doesn't say whose it is is on its way from no other run. */
 const OLD = isReal ? 2 * 60_000 : 2_000;
 /** A claim holds for twenty minutes. */
 const [RENEWS, LAPSES] = [isReal ? 5 * 60_000 : 2_000, 15 * 60_000];
@@ -162,7 +162,8 @@ type Wanted = {
   isOver: boolean;
   why: string;
 };
-/** Its answers as the store counts them: an item that has two is there twice. */
+/** Its answers as the store counts them. A store that isn't redeployed yet has an item twice that has two (`tools/canon`,
+ *  migration 0006), so which items have one is asked by `answered`. */
 function countOf({ answers }: Status, { test, version, way }: { test: string; version: number; way: string }) {
   const own = answers.find((one) => one.test === test && one.version === version && one.protocol === way);
   const byCode = own?.by_code ?? 0;
@@ -202,6 +203,31 @@ function needOf({ form, protocol }: Wanted, items: number): { readonly least: nu
   // The guard holds a token for each byte, and counts afterwards what was sent.
   const least = Math.ceil(Math.min(4, items * times) * costOf(sent, TRIAL_WRITES));
   return { least, full: Math.ceil(least + VAIN_OF_ITEM * costOf(sent, TRIAL_WRITES) + items * times * calls * costOf(sent / 3, 3_000)) };
+}
+
+/** Leaves out the tests whose old answers will do as well after a new version, for nothing. An answer that can't be taken
+ *  over, since it was asked otherwise than now, keeps no test from being asked. */
+async function leaveOld(tests: readonly Test[]): Promise<void> {
+  const again = scoringAgain(async (form) => wanted.find(({ test }) => test === form)?.form.items ?? "it isn't asked");
+  await inTurn([...wanted], AT_ONCE, async (one) => {
+    const older = (await Promise.all(tests.filter(({ name, version }) => name === one.test && version < one.version).map(({ version }) => ask<{ answers: readonly Listed[] }>("answers", `${one.test}@${version}`, model ?? "", "--protocol", one.way)))).flatMap(({ answers }) => answers);
+    const mine = one.before === 0 ? new Set<string>() : await answered(one);
+    // Those of before the item was kept whole can't be scored again.
+    const some = older.filter(({ run, item }) => /-scored-\w{8}$/.test(run) && !mine.has(item)).sort((a, b) => (a.at < b.at ? 1 : -1));
+    if (some.length === 0) return;
+    const said = `${one.test}@${one.version} lacks ${new Set(some.map(({ item }) => item)).size} answers that an earlier version has`;
+    let why = "";
+    for (const { id } of some) {
+      const came = await again(JSON.parse((await ask<{ whole: string }>("read", id)).whole) as Whole);
+      if (typeof came !== "string") {
+        wanted.splice(wanted.indexOf(one), 1);
+        not.push([one.test, `${said}. Before they are paid for again: rescore.ts --store=<path of canon.mjs> --test=${one.test} --keep, and then this again; or --anew, which asks them for money`]);
+        return;
+      }
+      why = came;
+    }
+    console.log(`  ${said}, and none of them can be taken over: ${why}`);
+  }, () => stopped !== null);
 }
 
 // ---------- the money and the claims ----------
@@ -436,14 +462,17 @@ async function work(one: Wanted): Promise<number> {
     one.passed += now.passed - before.passed;
     one.why = came < items.length ? why || "an item didn't come through" : "";
     if (FOR_ALL.has(code)) throw new Stop(why);
-    for (const n of givenUp) over.set(n, why.replace(/; given up after .*/, ""));
+    const cause = why.replace(/; (given up after|namely) .*/, "");
+    for (const n of givenUp) over.set(n, cause);
     // Of several that were asked at once nobody knows which was refused.
     const isRefused = isFirst && came === 0 && code === "form_refused";
-    if (isRefused) over.set(items[0] ?? 0, why);
+    if (isRefused) over.set(items[0] ?? 0, cause);
+    // One item that is refused says nothing of the next test, for which the run would be ended.
+    if (code === "form_refused" && (came > 0 || over.size < 2)) one.code = "";
     // The calls of an item are over in seconds, and a provider is overloaded for longer. The same test is then tried again.
     if ((code === "too_fast" || code === "silent" || (givenUp.length > 0 && /status 5\d\d/.test(why))) && isPatient && stopped === null) {
       isPatient = false;
-      for (let turn = 0; turn < 2; turn++) await pauses(`${one.test}: ${why.replace(/; given up after .*/, "")}`);
+      for (let turn = 0; turn < 2; turn++) await pauses(`${one.test}: ${cause}`);
       continue;
     }
     // One item says nothing of the others. Where two brought no answer the test is left.
@@ -483,6 +512,20 @@ function waitingFor({ test, version, way }: Wanted): ReadonlySet<string> {
     }),
   );
 }
+/** The program that keeps an answer, by what stands in it, or `null` where that isn't told or it is gone by now. */
+function keeperOf(file: string): { readonly pid: number; readonly born: string | null } | null {
+  try {
+    const { pid, born } = JSON.parse(readFileSync(`${file}.json`, "utf8"));
+    return typeof pid === "number" ? { pid, born } : null;
+  } catch {
+    return null;
+  }
+}
+/** Whether a kept answer is of a run that goes on, and sends it itself. */
+function isAnothers(file: string): boolean {
+  const keeper = keeperOf(file);
+  return keeper !== null && runsOn(keeper);
+}
 /** What the store says of an answer that it will never take. */
 const OF_THE_ANSWER = /\((?:no_such_test|no_words|no_such_protocol|answer_exists|holds_a_key|bad_input|too_large)\)$/;
 /** Why a kept answer can't be sent, where its own files are broken. */
@@ -501,7 +544,8 @@ function brokenOf(file: string): string | null {
 async function sendKept(): Promise<void> {
   if (!existsSync(KEPT)) return;
   const isOld = (file: string) => Date.now() - (statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? Date.now()) > OLD;
-  for (const file of keptFiles().filter((one) => isOld(`${one}.json`))) {
+  for (const file of keptFiles()) {
+    if (isAnothers(file) || (keeperOf(file) === null && !isOld(`${file}.json`))) continue;
     const broken = brokenOf(file);
     if (broken !== null) {
       setAside(file, broken);
@@ -511,7 +555,8 @@ async function sendKept(): Promise<void> {
     if (code === 0) {
       for (const end of [".json", ".whole.json"]) rmSync(file + end, { force: true });
       console.log(`  an answer of an earlier run is now in the store: ${file}`);
-    } else if (OF_THE_ANSWER.test(why)) setAside(file, why);
+    } else if (!existsSync(`${file}.json`)) continue; // Another program sent it meanwhile.
+    else if (OF_THE_ANSWER.test(why)) setAside(file, why);
     // Any other reason is of the store or of this session, as where it isn't signed in, and passes.
     else throw new Stop(`${file}.json, an answer of an earlier run, waits to be sent: ${why}`);
   }
@@ -550,6 +595,7 @@ try {
   const setAsides = new Map((await ask<{ missing: readonly Missing[] }>("missing", model, "--all")).missing.flatMap(({ test, set_aside: why }) => (why === null ? [] : [[test, why] as const])));
   for (const name of only ?? []) if (!present.some((test) => test.name === name)) not.push([name, "it is retired"]);
   const drafts = given.includes("--drafts") ? [] : present.filter(({ state }) => state === "draft");
+  for (const { name } of drafts) not.push([name, "a draft, which waits for its confirming: with --drafts it is asked all the same"]);
   if (!isDry) await settleLeft(command, HOLDS);
   const began = await status();
   await inTurn(present.filter((one) => !drafts.includes(one)), AT_ONCE, async (one) => {
@@ -566,20 +612,12 @@ try {
       not.push([one.name, failure instanceof Error ? (failure.message.split("\n")[0] ?? "") : "unknown"]);
     }
   }, () => stopped !== null);
+  if (!given.includes("--anew")) await leaveOld(tests);
   // Those that lack only what brought no answer before come last.
   wanted.sort((a, b) => a.before - b.before || (a.test < b.test ? -1 : 1));
-  console.log(`${model}, ${isReal ? "asked for money" : "a stand-in"}: ${wanted.length} tests to ask, ${not.length} that can't be, ${complete} that have all their answers${drafts.length > 0 ? `, and ${drafts.length} drafts that wait for their confirming` : ""}`);
+  console.log(`${model}, ${isReal ? "asked for money" : "a stand-in"}: ${wanted.length} tests to ask, ${not.length} that can't be, ${complete} that have all their answers`);
 
   sayOtherwise(await scoredOtherwise(ask, present.filter(({ name, version }) => began.answers.some((one) => one.test === name && one.version === version)), [model]));
-
-  // After a new version its old answers may do as well, for nothing.
-  for (const one of wanted) {
-    const older = (await Promise.all(tests.filter(({ name, version }) => name === one.test && version < one.version).map(({ version }) => ask<{ answers: readonly Listed[] }>("answers", `${one.test}@${version}`, model, "--protocol", one.way)))).flatMap(({ answers }) => answers);
-    const mine = one.before === 0 ? new Set<string>() : await answered(one);
-    // Those of before the item was kept whole can't be scored again.
-    const some = new Set(older.filter(({ run, item }) => /-scored-\w{8}$/.test(run) && !mine.has(item)).map(({ item }) => item));
-    if (some.size > 0) console.log(`  ${one.test}@${one.version} lacks ${some.size} answers that an earlier version has. Before they are paid for again: rescore.ts --store=<path of canon.mjs> --test=${one.test} --keep`);
-  }
 
   if (isDry) {
     const rows = wanted.map((one) => {
@@ -621,7 +659,7 @@ try {
       if (alike >= (ENOUGH_ALIKE[last] ?? Number.POSITIVE_INFINITY)) throw new Stop(`${alike} tests in a row ended alike: ${one.why}`);
     }
     // Those that were too new to be sent at the beginning.
-    for (const until = Date.now() + 2 * OLD; keptFiles().length > 0 && Date.now() < until && stopped === null; ) {
+    for (const until = Date.now() + 2 * OLD; keptFiles().some((file) => !isAnothers(file)) && Date.now() < until && stopped === null; ) {
       await sleep(OLD / 10);
       await sendKept();
     }

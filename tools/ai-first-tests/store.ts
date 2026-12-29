@@ -64,7 +64,8 @@ export const keptAt = (isReal: boolean): { readonly folder: string; readonly hol
 const dollars = (billionths: number): string => (billionths / 1e9).toFixed(9);
 /** What this machine knows of a run's hold, from before it is asked for until it is settled: by the run's name it stands in
  *  the store, and by its step in the ledger. */
-type Known = { readonly run: string; readonly step: string; readonly ledger: string; readonly pid: number; readonly born: string | null };
+type Program = { readonly pid: number; readonly born: string | null };
+type Known = Program & { readonly run: string; readonly step: string; readonly ledger: string };
 type OpenHold = { readonly id: string; readonly what: string; readonly by: string; readonly provider: string };
 /** When a program began, by which it is told from a later one with its number, or `null` where it is gone. A system that
  *  doesn't tell says "there" of one that is. */
@@ -84,6 +85,8 @@ function bornOf(pid: number): string | null {
     return null;
   }
 }
+/** Whether a program that wrote down its number and when it began still runs. */
+export const runsOn = ({ pid, born }: Program): boolean => born !== null && bornOf(pid) === born;
 /** Settles the holds that runs on this machine left open, each with what the ledger counts for it: a call whose cost was
  *  never written counts as all it could cost. A run that goes on is left alone. Answers how many are still open. */
 export async function settleLeft(command: ReturnType<typeof commandOf>, holds: string, own = ""): Promise<number> {
@@ -93,7 +96,7 @@ export async function settleLeft(command: ReturnType<typeof commandOf>, holds: s
   for (const file of files) {
     try {
       const { run, step, ledger, pid, born }: Known = JSON.parse(readFileSync(file, "utf8"));
-      if (run !== own && born !== null && bornOf(pid) === born) continue;
+      if (run !== own && runsOn({ pid, born })) continue;
       left += 1;
       if (open === null) {
         const { code, out, why } = await command("status", "--json");
@@ -197,6 +200,8 @@ export function storeAt({ canon, provider, model, protocol, run, isPractice, fol
   let isStopping = false;
   let counted: () => number = () => 0;
   const calls = new Set<Promise<unknown>>();
+  /** Stands with the hold and with each answer that is kept, so that no other program takes them while this one goes on. */
+  const self: Program = { pid: process.pid, born: bornOf(process.pid) };
   const record = join(holds, `${run}.json`);
 
   function loud(why: string): void {
@@ -286,7 +291,7 @@ export function storeAt({ canon, provider, model, protocol, run, isPractice, fol
     });
     await settleLeft(command, holds);
     mkdirSync(holds, { recursive: true, mode: 0o700 });
-    writeFileSync(record, JSON.stringify({ run, step, ledger, pid: process.pid, born: bornOf(process.pid) } satisfies Known), { mode: 0o600 });
+    writeFileSync(record, JSON.stringify({ run, step, ledger, ...self } satisfies Known), { mode: 0o600 });
     holding = command("hold", NAMED[provider], dollars(ceiling), "--for", `${run}: ${model}`).then((told) => {
       if (told.code === 0) hold = /^h\w+/.exec(told.out)?.[0] ?? null;
       return told;
@@ -360,7 +365,7 @@ export function storeAt({ canon, provider, model, protocol, run, isPractice, fol
       return;
     }
     const name = `${run}-${item.replace(/[^\w.-]/g, "_")}`;
-    const about = { test: tests.get(form), model, protocol: way, item, run, failed, cost: cost === null ? null : cost / 1e9, ms };
+    const about = { test: tests.get(form), model, protocol: way, item, run, failed, cost: cost === null ? null : cost / 1e9, ms, ...self };
     const written = { name, about: JSON.stringify(about), whole };
     const file = write(written);
     if (file === null) return void unwritten.push(written);

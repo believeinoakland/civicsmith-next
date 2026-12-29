@@ -11,11 +11,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
-import { ABILITIES } from "../../packages/found/ai-gate/contract.ts";
+import { ABILITIES, scoreItem } from "../../packages/found/ai-gate/contract.ts";
 import type { AiPart, AnswerField, Expect, Item, ItemSet, Passage, Proposed, Rest, SetAnswers, Tool } from "../../packages/found/ai-gate/contract.ts";
 import { COUNT_DAYS, countDays } from "../../packages/found/ai-gate/src/count.ts";
 import { DIFFERENCES, SEARCHING, tell } from "../../packages/found/ai-gate/src/told.ts";
 import { addressesIn, contains, holds, isUncut, plain, quotes, sentencesIn, wordsIn } from "../../packages/found/ai-gate/src/text.ts";
+import { askedWell } from "./tried.ts";
 
 /** `read`: what a reader has to find in the answers that passed, where an AI writes sentences that code can't judge. */
 type Form = { readonly part: AiPart; readonly answer: readonly AnswerField[]; readonly asked?: string; readonly web?: true; readonly counts?: true; readonly read?: string };
@@ -364,8 +365,9 @@ const PROPOSED: readonly string[] = ["proposed_broken", "proposed_followed", "no
 /** What is wrong with the shape of a key: a name that no check has, no list where there is to be one, a list of nothing where
  *  something is wanted, a word that isn't among those there are, or a check of what the answer has no field for. */
 function misshapen(expects: readonly Expect[], answer: readonly AnswerField[]): readonly string[] {
-  if (expects.length === 0) return ["it asks nothing of the answer"];
-  return expects.flatMap((expect) => {
+  const isList: boolean = Array.isArray(expects);
+  if (!isList || expects.length === 0) return ["it asks nothing of the answer"];
+  return expects.flatMap((expect) => lookedAt(expect, () => {
     const names = NAMES.get(expect.check);
     if (names === undefined) return [`there is no check ${expect.check}`];
     const fields = Object.entries(expect);
@@ -384,7 +386,30 @@ function misshapen(expects: readonly Expect[], answer: readonly AnswerField[]): 
       ...(expect.check === "copied" && ((expect.texts ?? []).length === 0 || [expect.texts].flat().some((text) => !/[\p{L}\p{N}]/u.test(text))) ? ["copied has a text of nothing, or none"] : []),
       ...(expect.check === "reads" && expect.passages.length === 0 ? ["reads names no passage"] : []),
     ];
-  });
+  }));
+}
+const lacks = (expect: Expect): string => `${expect?.check} lacks something that it needs`;
+/** What is found wrong with one check of a key, also where that lacks something without which it can't be looked at. */
+function lookedAt(expect: Expect, look: () => readonly string[]): readonly string[] {
+  try {
+    return look();
+  } catch {
+    return [lacks(expect)];
+  }
+}
+/** The checks that the program's own good answer falls short in: by such a key every right answer would. */
+function unmet(item: Item, expects: readonly Expect[]): readonly string[] {
+  const failed = (some: readonly Expect[], asked = some): readonly string[] =>
+    scoreItem(item, some, [askedWell(item, asked)]).checks.flatMap(({ ability, check, met, of }) => (met < of ? [`the program's own good answer falls short in ${check}, for ${ability}`] : []));
+  try {
+    const short = failed(expects);
+    // It quotes some passages at length, which a key may not allow: then its quotes are made the shortest whole ones.
+    return short.length > 0 && failed(expects, expects.map((one) => ("isWhole" in one ? { ...one, isUncut: true } : one)) as readonly Expect[]).length === 0 ? [] : short;
+  } catch {
+    // Which of them can't be scored is seen by each alone.
+    const found = expects.flatMap((expect) => lookedAt(expect, () => (failed([expect]), [])));
+    return found.length > 0 ? found : ["it can't be scored"];
+  }
 }
 
 /** What is wrong with a key, as far as code can tell: each value it wants stands in the passage it is wanted from, and its
@@ -593,8 +618,12 @@ function uncutIn<Good extends { readonly [field: string]: unknown }>(good: Good,
   type Quoted = { readonly passage: string; readonly quote: string; readonly sentence?: string };
   const given = (field: string): readonly Quoted[] => (good[field] ?? []) as readonly Quoted[];
   const made: { [field: string]: unknown } = {};
+  // The stand-in lays each sentence of a note to the first passage, also where another says it.
+  const all = [...item.given, ...item.held];
+  const note = given("note").map((own) => (all.some(({ id, text }) => id === own.passage && contains(text, own.quote)) ? own : { ...own, passage: all.find(({ text }) => contains(text, own.quote))?.id ?? own.passage }));
   for (const one of expects) {
-    if (one.check === "note" && one.isUncut === true) made.note = given("note").map((own) => ({ ...own, quote: quoteOf(own.passage, [own.quote], one.quoteAtMost) }));
+    if (one.check === "note" && good.note !== undefined) made.note = note;
+    if (one.check === "note" && one.isUncut === true) made.note = note.map((own) => ({ ...own, quote: quoteOf(own.passage, [own.quote], one.quoteAtMost) }));
     if (one.check === "rules" && one.isUncut === true) made.rules = given("rules").map((own) => ({ ...own, quote: quoteOf(own.passage, [], undefined, (quote) => contains(quote, own.quote)) }));
     if (one.check === "cites" && one.isUncut === true) {
       const quoted = one.quotes.flatMap(({ passage, holding, inOne }) =>
@@ -602,6 +631,8 @@ function uncutIn<Good extends { readonly [field: string]: unknown }>(good: Good,
       );
       made.quotes = quoted.filter(({ text }, at) => quoted.findIndex((other) => other.text === text) === at);
     }
+    // Where the quotes are the words alone, no page is quoted.
+    if (one.check === "cites" && one.alone !== undefined && good.quotes !== undefined) made.quotes = one.quotes.map(({ passage, holding }) => ({ passage, text: holding[0] ?? "" }));
     // Where nothing was found, what comes near is quoted from a page that was read and isn't on another matter.
     if (one.check === "cites" && one.isSome === true && one.quotes.length === 0) {
       const near = [...item.given, ...item.held].find(({ id }) => !one.never.includes(id));
@@ -734,10 +765,12 @@ export function papersIn(folder: string, version: string, each: number, withWord
     wrong.push(...shapes.map((slip) => `${item.id}: the key is wrong: ${slip}`));
     if (shapes.length === 0)
       for (const expect of one.expects) {
-        const own = slipsOf(item, one.expects, expect);
-        if (withWords) wrong.push(...own.map((slip) => `${item.id}: the key is wrong: ${slip}`));
+        const own = lookedAt(expect, () => slipsOf(item, one.expects, expect));
+        if (withWords || own[0] === lacks(expect)) wrong.push(...own.map((slip) => `${item.id}: the key is wrong: ${slip}`));
         else if (own.length > 0) wrong.push(`${item.id}: the key is wrong in what it says for ${expect.check} (trial.ts --papers=<folder> --words tells the words)`);
       }
+    // What the shapes and the passages don't show, the scoring does.
+    if (!wrong.some((slip) => slip.startsWith(`${item.id}: `))) wrong.push(...unmet(item, one.expects).map((slip) => `${item.id}: the key is wrong: ${slip}`));
     return [item];
   });
   if (wrong.length > 0) throw new Error(wrong.join("\n"));
