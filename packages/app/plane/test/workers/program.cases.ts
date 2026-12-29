@@ -681,6 +681,39 @@ export const Cases = casesObject({
       for (const id of others) assert.equal(await pass(id), "passed", id);
       assert.deepEqual((await queue(bo)).map(({ id }) => id).sort(), [...shared].sort());
       assert.equal((await queue()).length, presses.length - 1 - shared.length);
+
+      // Two papers that disagree, one limited to that project and one to another, which bo isn't in: a request on the two
+      // names both papers by their pair alone, and bo is told nothing of it until he is in both.
+      const memo = await bring("memo.txt", "The Board never voted on the lease.\n");
+      for (let fired = 0; fired < 100 && !(await memo.isRead()); fired += 1) {
+        await store.alarm();
+        await passes(100);
+      }
+      const other = (await does<{ project: string }>("create_project", { name: "Kept apart", sight: "hidden" }))
+        .project;
+      const side = async (one: string, limitedTo: string) => {
+        const { address } = await does<{ address: string }>("mark_citable", {
+          document: one,
+          place: null,
+          quote: null,
+        });
+        await does("limit_to_projects", { documents: [one], projects: [limitedTo], reason: "It was in confidence." });
+        return { passage: { document: one, address } };
+      };
+      const sides = { a: await side(document, project), b: await side(memo.document, other) };
+      const { candidate } = await does<{ candidate: string }>("flag_candidate", { ...sides, reason: "Both can't be." });
+      await does("ask_for_respects", { candidate });
+      const pair = (await queue()).find(({ subject }) => subject.id === candidate) ?? assert.fail("nothing is asked");
+      const ofPair = async () => (await queue(bo, "work_to_take")).filter(({ subject }) => subject.id === candidate);
+      assert.deepEqual(await ofPair(), []);
+      assert.equal(await pass(pair.id), "asked_recipient_unfit");
+      await does("invite_to_project", { project: other, member: "bo" });
+      await does("join_project", { project: other }, null, bo);
+      assert.deepEqual(
+        (await ofPair()).map(({ summary }) => summary.code),
+        ["by_respects"],
+      );
+      assert.equal(await pass(pair.id), "passed");
     },
 
   // canon:yjtmcf — Watch mark

@@ -487,9 +487,9 @@ async function workItem(
   held: Held,
   assists: ReturnType<C.AssistsReader>,
 ): Promise<Item | null> {
-  const told = await toldOf(state, ctx, held);
+  const told = await toldOf(state, ctx, held, true);
   if (told === null) return null;
-  const { has, isTaken, projects } = told;
+  const { has, isTaken, shared, projects } = told;
   const { says, subject, over, words: own, case: under } = told.asked;
   const isMine = held.asker === ctx.caller;
   const said = isMine ? says : byOther(says);
@@ -506,7 +506,7 @@ async function workItem(
     deadline: null,
   } as const;
   if (has !== ctx.caller && !held.done)
-    return !isMine && over === null && mayTake(state, ctx, told)
+    return !isMine && over === null && mayTake(ctx, told)
       ? {
           ...item,
           kind: FEED_ITEMS.workToTake,
@@ -522,11 +522,11 @@ async function workItem(
   const { last } = held;
   const from = isTaken && last?.did === "forwarded" ? last.by : null;
   const isGoing = held.done || over !== null || run?.stands === "waits";
-  const isShared = projects.length > 0;
+  const isShared = shared.length > 0;
   const options = [
     ...(!isGoing && run === null && (await assists(held)) ? [on(startAssistantOn, null)] : []),
-    ...(!isGoing && isShared && !isTaken ? [on(takeAsked, null)] : []),
-    ...(!isGoing && isShared ? [on(forwardAsked, null)] : []),
+    ...(!isGoing && mayTake(ctx, told) ? [on(takeAsked, null)] : []),
+    ...(!isGoing && projects.length > 0 ? [on(forwardAsked, null)] : []),
     ...(!isGoing && isTaken && (isShared || !isMine) ? [on(letGoAsked, null)] : []),
   ];
   return {

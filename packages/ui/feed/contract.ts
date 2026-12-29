@@ -194,10 +194,8 @@ export type FeedWaiting = {
 
 /** Of a request for work, what the composition root tells, which alone knows what each kind of work names: which sentence
  *  says it (`says`); what it is about, whose page it leads to, and the question or project it bears on; the member's own
- *  words in it, `null` where it holds none; every thing it names, and each document behind one, by its id; why it
- *  can't be done any more, `null` where it can; and with whom it is shared: `asker` for a kind that stays with whoever asked
- *  alone, else each project it concerns, hidden ones included, none where it concerns none. Of a request on a question
- *  those are the projects that draw on it, or that it is limited to. That list is shown to nobody. */
+ *  words in it, `null` where it holds none; every thing it names, and each document behind one, by its id; and why it
+ *  can't be done any more, `null` where it can. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export type AskedOf = {
   readonly says: AskedSays;
@@ -206,7 +204,6 @@ export type AskedOf = {
   readonly words: string | null;
   readonly names: readonly string[];
   readonly over: AskedOver | null;
-  readonly sharedWith: "asker" | readonly Id<string>[];
 };
 /** Answers a request, for a call, or `null` where the call may not see every thing it names: one thing hidden hides all
  *  of it, and nothing says that there is more. It is asked at each look and act, and no answer is kept. */
@@ -216,6 +213,16 @@ export type AskedReader = (
   ctx: Parameters<ContributeReader>[0],
   request: Pick<WorkRequest, "kind" | "ask" | "subject">,
 ) => Promise<AskedOf | null>;
+
+/** Answers with whom a request is shared: `null` for one that stays with whoever asked, else each project it concerns,
+ *  hidden ones included, none where it concerns none. Of a request on a question those are the projects that draw on it,
+ *  or that it is limited to. It is asked of every open request at each look, so it looks up no more than that, and judges
+ *  nothing: of one that the call may not see (`AskedReader`) the answer means nothing. It is shown to nobody. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export type SharedWithReader = (
+  ctx: Parameters<ContributeReader>[0],
+  request: Pick<WorkRequest, "kind" | "ask" | "subject">,
+) => Promise<readonly Id<string>[] | null>;
 
 /** Answers whether a member, who need not be calling, may see every thing that a request names which the call sees: asked
  *  of whoever has it, and of whoever is to have it, each time, and kept nowhere. */
@@ -270,7 +277,7 @@ export type AssistsReader = (
 /** What the feed is given at startup: its store handle; its holds on ops, the record, the scheduler and items, bound
  *  with `FEED_ITEMS`; the catalog's reader; provenance's handle; authority's readers; what waits in the packages below;
  *  the requests to join a caller answered; what a thing is called, and what stands above it; what a request for work
- *  is of, whether a member may see all of it, how the assistant's run for one stands, and whether it could take one; which kinds of lawful demand the profiles list; how long to wait for a producer; the team's zone, in which a day
+ *  is of, with whom it is shared, whether a member may see all of it, how the assistant's run for one stands, and whether it could take one; which kinds of lawful demand the profiles list; how long to wait for a producer; the team's zone, in which a day
  *  begins; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type FeedStart = {
@@ -294,6 +301,7 @@ export type FeedStart = {
   readonly named: NameReader;
   readonly above: AboveReader;
   readonly asked: AskedReader;
+  readonly sharedWith: SharedWithReader;
   readonly mayBeAsked: MayBeAskedReader;
   readonly run: AskedRunReader;
   readonly assists: AssistsReader;
@@ -900,11 +908,13 @@ export const checksOf: Op<
 //
 // The members who have joined a project it concerns, and may see all it names, are told of it as a Status item while
 // nobody has taken it, and the first who takes it has it (`takeAsked`): it is then a to-do of theirs, and leaves the
-// others' lists, that of whoever asked too. They may let it go, or pass it on. Once they let it go,
-// leave the team or may no longer see all it names, it is as it was before: with whoever asked, or with nobody where
-// they have left, or may not see it either; and the others may take it. One that concerns no project stays with whoever
+// others' lists, that of whoever asked too. They may let it go, or pass it on. Once they let it go, leave the team, are
+// in no project it concerns while there is one, or may no longer see all it names, it is as it was before: with whoever
+// asked, or with nobody where they have left, or may not see it either; and the others may take it. One that concerns no project stays with whoever
 // asked, and is told to others only on the page of what it is about (`askedOfThing`). One of a kind that is its asker's
-// alone is told to nobody else.
+// alone is told to nobody else. That a hidden project draws on a question is told to nobody outside it: such a project
+// counts only where whoever asked is in it, and a request that one of its members has is told, but for whoever asked, to
+// nobody who isn't in it either.
 //
 // Where the assistant could take it, whoever has it may start it on the request (`startAssistantOn`). The run then waits until they
 // have seen what it would take. How it stands is asked of the run at each look: while it works there is nothing for the
@@ -973,7 +983,8 @@ export type AskedIsOver = "asked_over";
 // canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
 export type NotForAssistant = "not_for_assistant";
 /** Another has it, whom the detail names where the caller may know of them: one of a project it concerns that the caller is
- *  in too, or whoever asked. */
+ *  in too, or whoever asked. Where a member of a hidden project has it whom the caller may not know of, that isn't said
+ *  to anybody but whoever asked: it is `asked_unknown`. */
 export type AskedTaken = "asked_taken";
 /** The caller hasn't taken it, so it is not theirs to let go or pass on. */
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
@@ -984,7 +995,7 @@ export type AskedNotShared = "asked_not_shared";
 /** The assistant has it, at work or waiting for the caller, who stops the run first. */
 export type AskedWithAssistant = "asked_with_assistant";
 
-/** Whom it is to go to is not active, has joined no project it concerns that the caller knows of, or may not see all it
+/** Whom it is to go to is not active, has joined no project it concerns that the caller is in too, or may not see all it
  *  names; which it is isn't told. */
 export type AskedRecipientUnfit = "asked_recipient_unfit";
 
@@ -1007,7 +1018,7 @@ export const letGoAsked: Op<
   "authored"
 > = letGoAskedImpl;
 /** `forward_asked`. Takes a request that the caller has and a member, and gives it to them: one who is active, has joined a
- *  project it concerns that the caller is in too, or knows of as whoever asked, and may see all it names. */
+ *  project it concerns that the caller is in too, and may see all it names. */
 export const forwardAsked: Op<
   { readonly item: string; readonly to: string },
   { readonly item: string; readonly to: Actor },

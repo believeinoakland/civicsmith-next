@@ -826,7 +826,7 @@ import { askedExpungedUnderHold, FEED_ITEMS, FEED_PACKAGE, memberRoute, startFee
 
 import type { Installed, Release } from "../contract.ts";
 import { aboveReader, instanceNamer, nameReader } from "./above.ts";
-import { askedReader, assertAsked, mayBeAskedReader } from "./asked.ts";
+import { askedReader, assertAsked, mayBeAskedReader, sharedWithReader } from "./asked.ts";
 import { askedRunReader, assistsReader } from "./asked-runs.ts";
 import {
   assistantReaders,
@@ -3105,6 +3105,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       named,
       above: aboveReader({ ...reads, projects: recordOf(PLANE_PROJECTS), everyProject, whole: wholeNow, named }),
       asked: askedReader(readsAsked),
+      sharedWith: sharedWithReader(readsAsked),
       mayBeAsked: mayBeAskedReader(readsAsked, ops, away),
       run: askedRunReader(ownOps),
       assists: assistsReader({

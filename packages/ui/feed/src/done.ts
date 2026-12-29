@@ -2,9 +2,9 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { ItemId, ReadItem } from "@civicsmith/kernel-notice";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { Transaction } from "@civicsmith/kernel-store";
+import type { Actor, Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { heldOf, withAnother } from "./asked-whose.ts";
+import { heldOf, isStillWith, withAnother } from "./asked-whose.ts";
 import { doneBy } from "./marks.ts";
 import { kindIn, notFound } from "./quiet.ts";
 import { mayEnd, type Read, readProducers } from "./reading.ts";
@@ -40,10 +40,10 @@ async function theirs(state: State, ctx: CallContext, read: Read, id: string) {
   return (await mayEnd(state, ctx, item)) ? accept(item) : refuse("item_anothers", { facts: withWhom(item) });
 }
 
-/** Whether another took the request that an item is of, since whose it was was read. */
-const wasTaken = (state: State, ctx: CallContext, id: string, before: number | undefined): boolean => {
-  const last = heldOf(state, id)?.last ?? null;
-  return last !== null && last.line !== before && last.to !== null && last.to !== ctx.caller;
+/** Whether the request that an item is of went out of the caller's hands since it was read, by whom it was with then. */
+const isGone = (state: State, ctx: CallContext, id: string, before: Actor | null): boolean => {
+  const now = heldOf(state, id);
+  return now !== null && !isStillWith(now, before, ctx.caller);
 };
 
 function mark(state: State, tx: Transaction, ctx: CallContext, did: "done" | "taken_back", item: ReadItem): string {
@@ -62,7 +62,7 @@ export async function markDoneRun(state: State, ctx: CallContext, args: { readon
   const asked = [...new Set(args.items)];
   const kinds = new Set(asked.map(kindIn));
   const [only] = kinds;
-  const lines = new Map(asked.map((id) => [id, heldOf(state, id)?.last?.line]));
+  const were = new Map(asked.map((id) => [id, heldOf(state, id)?.last?.to ?? null]));
   const read = await readProducers(state, ctx, kinds.size === 1 ? (only ?? null) : null);
   const judged = await Promise.all(
     asked.map(async (id) => {
@@ -75,7 +75,7 @@ export async function markDoneRun(state: State, ctx: CallContext, args: { readon
       judged.map(({ id: given, item }) => {
         const id = given as Id<string>;
         if (!item.ok) return { item: id, outcome: item };
-        if (wasTaken(state, ctx, given, lines.get(given))) return { item: id, outcome: refuse("item_anothers") };
+        if (isGone(state, ctx, given, were.get(given) ?? null)) return { item: id, outcome: refuse("item_anothers") };
         // Another may have marked it while the items were read.
         if (doneBy(state, item.value) !== null) return { item: id, outcome: refuse("item_done") };
         const made = mark(state, tx, ctx, "done", item.value);

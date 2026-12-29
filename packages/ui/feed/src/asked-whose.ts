@@ -60,7 +60,7 @@ function heldIn(row: Row): Held {
     asker: String(row.asker) as Actor,
     handedBy: JSON.parse(String(row.handed)) as readonly Actor[],
     last: line === undefined || did === undefined || by === undefined ? null : { line, did, by, to: to ?? null },
-    done: (textOrNull(row.mark) ?? "").startsWith("done "),
+    done: row.mark === "done",
   };
 }
 type Sought = {
@@ -68,7 +68,8 @@ type Sought = {
   readonly request?: string;
   /** What it names, or its kind, for one that names nothing. */
   readonly names?: string;
-  /** Leaves out what was marked done before then. */
+  /** Leaves out what was marked done before then, before anything else is read of it: what was asked stays for good, so
+   *  most of it is long done. */
   readonly since?: Instant;
 };
 /** The requests sought, in the order they were asked, all of whose things still have their row. */
@@ -78,16 +79,16 @@ const requests = ({
   names = null,
   since = null,
 }: Partial<Record<keyof Sought, string | null>>) =>
-  sql`SELECT * FROM (
-    SELECT a.*, w.ask, w.subject,
+  sql`SELECT a.*, w.ask, w.subject,
       (SELECT json_group_array(h.by_actor) FROM ${ASKED_HANDED} h WHERE h.request = a.request) AS handed,
       (SELECT json_array(l.line, l.did, l.by_actor, l.to_actor) FROM ${ASKED_LINE} l WHERE l.request = a.request ORDER BY l.line DESC LIMIT 1) AS last,
-      (SELECT d.did || ' ' || d.at FROM ${DONE} d WHERE d.item = ${ITEM} || a.request ORDER BY d.write_order DESC LIMIT 1) AS mark
+      (SELECT d.did FROM ${DONE} d WHERE d.item = ${ITEM} || a.request ORDER BY d.write_order DESC LIMIT 1) AS mark
     FROM ${ASKED} a JOIN ${ASKED_WHAT} w ON w.request = a.request
     WHERE (${asker} IS NULL OR a.asker = ${asker}) AND (${request} IS NULL OR a.request = ${request})
+      AND (${since} IS NULL OR coalesce((SELECT d.did = 'done' AND d.at < ${since} FROM ${DONE} d WHERE d.item = ${ITEM} || a.request ORDER BY d.write_order DESC LIMIT 1), 0) = 0)
       AND (${names} IS NULL OR a.kind = ${names} OR a.request IN (SELECT request FROM ${ASKED_OF} WHERE id = ${names}))
       AND a.names = (SELECT count(*) FROM ${ASKED_OF} o WHERE o.request = a.request)
-  ) WHERE ${since} IS NULL OR mark IS NULL OR mark NOT LIKE 'done %' OR mark >= 'done ' || ${since} ORDER BY n`;
+    ORDER BY a.n`;
 export const held = (state: State, sought: Sought, tx: Transaction | null = null): readonly Held[] =>
   (tx === null ? state.rows(requests(sought)) : runIn(tx, requests(sought))).map(heldIn);
 /** The request an item is of, whether or not the call may be told of it. */
@@ -111,12 +112,14 @@ export const isAskedAlready = (
 // ---- whose one is ----
 
 /** A request as a call is told of it: what it is of; who has it, by an act of theirs or another's (`isTaken`) or as whoever
- *  asked, `null` while neither can act on it; and the projects whose joined members may take it. */
+ *  asked, `null` while neither can act on it; the projects whose joined members may take it (`shared`), and those of them
+ *  that the caller has joined (`projects`), of whose members alone they may be told anything. */
 export type Told = {
   readonly held: Held;
   readonly asked: C.AskedOf;
   readonly has: Actor | null;
   readonly isTaken: boolean;
+  readonly shared: readonly Id<string>[];
   readonly projects: readonly Id<string>[];
 };
 
@@ -124,48 +127,80 @@ export type Told = {
 const mayHave = async (state: State, ctx: CallContext, member: Actor, of: Held): Promise<boolean> =>
   member === ctx.caller || (state.given.activeMember(member) && (await state.given.mayBeAsked(ctx, member, of)));
 
-/** The projects a request concerns of which whoever asked knows. One that draws on their question and that they never
- *  joined isn't among them while it is hidden: that a member of it took their request would tell them of it. */
-// canon:yw3b6b — A hidden project answers as an id that names nothing
-const projectsOf = (state: State, { asker }: Held, { sharedWith }: C.AskedOf): readonly Id<string>[] =>
-  sharedWith === "asker"
-    ? []
-    : sharedWith.filter(
-        (project) => state.given.lastJoined(project, asker) !== null || state.given.hidden(project)?.hidden === false,
-      );
 const isJoined = (state: State, projects: readonly Id<string>[], member: Actor): boolean =>
   projects.some((project) => state.given.joined(project, member));
+const isVisible = (state: State, project: Id<string>): boolean => state.given.hidden(project)?.hidden === false;
+
+/** The projects a request is shared with, or `null` for one that is its asker's alone. That a hidden project draws on a
+ *  question is for its own members to know, and a request taken by one of them would tell its asker. So a hidden one
+ *  counts only while the asker is in it, or, for one who was, once the asker is told nothing of the request at all. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+async function sharedOf(state: State, ctx: CallContext, one: Held): Promise<readonly Id<string>[] | null> {
+  const { asker } = one;
+  const concerned = await state.given.sharedWith(ctx, one);
+  if (concerned === null) return null;
+  const counted: Id<string>[] = [];
+  for (const project of concerned) {
+    const isCounted =
+      isVisible(state, project) ||
+      state.given.joined(project, asker) ||
+      (state.given.lastJoined(project, asker) !== null && !(await mayHave(state, ctx, asker, one)));
+    if (isCounted) counted.push(project);
+  }
+  return counted;
+}
 
 /** What the call is told of a request, or `null` for nothing. The call has to see all it names. Then it is told to whoever
- *  asked and to whoever has it; to the joined members of a project it concerns; and one that concerns none, on the page of
- *  what it is about, to everybody. One that is its asker's alone is told to no other. */
+ *  asked and to whoever has it; and, until it is done, to the joined members of a project it is shared with; and one that
+ *  is shared with none, on the page of what it is about, to everybody. One that is its asker's alone is told to no other,
+ *  nor is one that a member of a hidden project has whom the caller may not know of: that somebody has it would tell of
+ *  that project. A list (`listed`) has no place for what the caller can't take and doesn't have, so of that no more is
+ *  asked than it takes to know so: a list looks at every open request of the team. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
-export async function toldOf(state: State, ctx: CallContext, one: Held | null): Promise<Told | null> {
+export async function toldOf(state: State, ctx: CallContext, one: Held | null, listed = false): Promise<Told | null> {
   if (one === null) return null;
-  const { asker, last } = one;
+  const { asker, last, done } = one;
+  const { caller } = ctx;
+  const given = last?.to ?? null;
+  const isParty = caller === asker || caller === given;
+  if (done && !isParty) return null;
+  const sharedWith = await sharedOf(state, ctx, one);
+  const shared = sharedWith ?? [];
+  const isOpen = sharedWith !== null && (isJoined(state, shared, caller) || (shared.length === 0 && !listed));
+  if (!isParty && !isOpen) return null;
+  // Whoever has it is in a project it is shared with, while there is one: who left that has it no more.
+  const isTaken =
+    given !== null &&
+    (given === asker || shared.length === 0 || isJoined(state, shared, given)) &&
+    (await mayHave(state, ctx, given, one));
+  if (listed && !done && isTaken && caller !== given) return null;
+  if (isTaken && !mayKnow(state, ctx, { held: one, shared }, given)) return null;
   const asked = await state.given.asked(ctx, one);
   if (asked === null) return null;
-  const projects = projectsOf(state, one, asked);
-  const given = last?.to ?? null;
-  const isOpen = asked.sharedWith !== "asker" && (projects.length === 0 || isJoined(state, projects, ctx.caller));
-  if (ctx.caller !== asker && ctx.caller !== given && !isOpen) return null;
-  const isTaken = given !== null && (await mayHave(state, ctx, given, one));
   const has = isTaken ? given : (await mayHave(state, ctx, asker, one)) ? asker : null;
-  return { held: one, asked, has, isTaken, projects };
+  const projects = shared.filter((project) => state.given.joined(project, caller));
+  return { held: one, asked, has, isTaken, shared, projects };
 }
 /** Whether the call may take a request that nobody took: as whoever asked, or a joined member of a project it concerns. */
-export const mayTake = (state: State, ctx: CallContext, { held: of, isTaken, projects }: Told): boolean =>
-  !isTaken && projects.length > 0 && (of.asker === ctx.caller || isJoined(state, projects, ctx.caller));
+export const mayTake = ({ caller }: CallContext, { held: of, isTaken, shared, projects }: Told): boolean =>
+  !isTaken && (projects.length > 0 || (of.asker === caller && shared.length > 0));
 
 /** Whether a member who has a request is named to the call: themself, whoever asked, or one who is in a project it
- *  concerns together with the caller. Of any other it is said that somebody has it: their name would tell that a project
- *  draws on this which the caller may know nothing of. */
+ *  concerns together with the caller. Of any other it is said at most that somebody has it: their name would tell of a
+ *  project that the caller isn't in, and who is. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-const isNamed = (state: State, ctx: CallContext, { held: of, projects }: Told, member: Actor): boolean =>
-  member === ctx.caller ||
+const isNamed = (state: State, { caller }: CallContext, { held: of, shared }: Whose, member: Actor): boolean =>
+  member === caller ||
   member === of.asker ||
-  projects.some((project) => state.given.joined(project, ctx.caller) && state.given.joined(project, member));
+  shared.some((project) => state.given.joined(project, caller) && state.given.joined(project, member));
+type Whose = Pick<Told, "held" | "shared">;
+/** Whether the call may know that a member has a request: whoever asked may, and else one to whom that member is named, or
+ *  where they are in a project that everybody may find. */
+const mayKnow = (state: State, ctx: CallContext, of: Whose, member: Actor): boolean =>
+  ctx.caller === of.held.asker ||
+  isNamed(state, ctx, of, member) ||
+  of.shared.some((project) => isVisible(state, project) && state.given.joined(project, member));
 const naming = (state: State, ctx: CallContext, told: Told, member: Actor) =>
   isNamed(state, ctx, told, member) ? { items: [member as string as Id<string>] } : {};
 
@@ -204,18 +239,24 @@ export function writeLine(
   );
   return line;
 }
-/** The request as the transaction finds it, where it is as it was judged: another may have taken it while the call waited,
- *  and the first has it. */
+/** Whether a request is still with whom it was with as it was judged for the caller, by whoever it had last gone to then
+ *  (`before`), or has come to the caller since: another may have taken it, or the caller let it go, while the call
+ *  waited. */
+export const isStillWith = ({ asker, last }: Held, before: Actor | null, caller: Actor): boolean => {
+  const to = last?.to ?? null;
+  return to === before || to === caller || (to === null && (asker === caller || before !== caller));
+};
+/** The request as the transaction finds it, where it is as it was judged; of two who take it at once the first has it. */
 export function stillSo(state: State, ctx: CallContext, tx: Transaction, told: Told) {
   const { request, last } = told.held;
   const [now] = held(state, { request }, tx);
   if (now === undefined) return refuse("asked_unknown");
   if (now.done) return refuse("item_done");
-  if (now.last?.line === last?.line) return accept(told);
+  if (isStillWith(now, last?.to ?? null, ctx.caller)) return accept({ ...told, held: now });
   const to = now.last?.to ?? null;
-  return to === null || to === ctx.caller
-    ? accept({ ...told, held: now })
-    : refuse("asked_taken", naming(state, ctx, told, to));
+  return to !== null && mayKnow(state, ctx, told, to)
+    ? refuse("asked_taken", naming(state, ctx, told, to))
+    : refuse("asked_unknown");
 }
 /** What the call is told of an item's request that is still to do. */
 async function openTo(state: State, ctx: CallContext, item: string) {
@@ -246,11 +287,13 @@ export async function takeAskedRun(state: State, ctx: CallContext, { item }: { r
   const { has, isTaken } = told.value;
   if (isTaken && has !== null)
     return has === ctx.caller ? accept(itemOf(told.value)) : refuse("asked_taken", naming(state, ctx, told.value, has));
-  if (!mayTake(state, ctx, told.value)) return refuse("asked_not_shared");
+  if (!mayTake(ctx, told.value)) return refuse("asked_not_shared");
+  const { held: of, projects } = told.value;
+  const isStillIn = () => of.asker === ctx.caller || isJoined(state, projects, ctx.caller);
   return state.transact(ctx, (tx) => {
     const now = stillSo(state, ctx, tx, told.value);
     if (!now.ok) return now;
-    if (!mayTake(state, ctx, now.value)) return refuse("asked_not_shared");
+    if (!isStillIn()) return refuse("asked_not_shared");
     writeLine(state, tx, now.value, ctx, "taken", ctx.caller);
     return accept(itemOf(now.value));
   });
@@ -275,11 +318,8 @@ export async function forwardAskedRun(
   if (!told.ok) return told;
   if (told.value.projects.length === 0) return refuse("asked_not_shared");
   const to = asked as Actor;
-  // Only what the caller knows of is gone by, so that a refusal tells of no project they may know nothing of.
-  const known = told.value.projects.filter(
-    (project) => told.value.held.asker === ctx.caller || state.given.joined(project, ctx.caller),
-  );
-  const isFit = () => isJoined(state, known, to);
+  // Only by the projects that the caller is in, so that no answer tells who is in another.
+  const isFit = () => isJoined(state, told.value.projects, to);
   if (!isFit() || !(await mayHave(state, ctx, to, told.value.held))) return refuse("asked_recipient_unfit");
   return state.transact(ctx, (tx) => {
     const now = stillSo(state, ctx, tx, told.value);
@@ -308,7 +348,7 @@ export async function askedOfThingRun(
 ) {
   if (!isSession(ctx)) return refuse("not_a_session");
   const asked: C.AskedShown[] = [];
-  for (const one of held(state, { names: of.id }).toReversed()) {
+  for (const one of held(state, { names: of.id, since: state.instant() }).toReversed()) {
     const told = one.done ? null : await toldOf(state, ctx, one);
     if (told === null || told.asked.subject.id !== of.id || told.asked.subject.kind !== of.kind) continue;
     const { says, over, words } = told.asked;
@@ -318,7 +358,7 @@ export async function askedOfThingRun(
       item: `${ITEM}${one.request}`,
       ...{ request: one.request, by: one.asker, at: one.at, says, over, words, taken: isTaken },
       with: has !== null && isNamed(state, ctx, told, has) ? has : null,
-      mayTake: mayTake(state, ctx, told),
+      mayTake: mayTake(ctx, told),
       run: isTheirs ? await runOf(state, ctx, one, says) : null,
       handed: has !== null && one.handedBy.includes(has),
     });

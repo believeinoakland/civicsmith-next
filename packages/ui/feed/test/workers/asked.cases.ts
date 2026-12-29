@@ -193,6 +193,26 @@ export const Cases = casesObject({
       assert.equal(await w.refused("bo", forwardAsked, { item: other, to: "cy" }), "asked_not_shared");
       dues.hidden = false;
       assert.deepEqual(await toTake(w, "cy"), [WAITS]);
+
+      // Of a hidden one that bo is in and dee isn't, dee is told nothing, not even that somebody has it, and an id that
+      // names nothing is refused no otherwise.
+      w.said.questions.set(PIER, { title: "Who let the pier?" });
+      dues.hidden = true;
+      dues.joined.add("bo");
+      w.said.drawing = [TIPS, DUES];
+      assert.deepEqual(await toTake(w, "dee"), [WAITS]);
+      await w.done("cy", takeAsked, { item: other });
+      assert.equal((await w.done("bo", askedOfThing, { of })).asked[0]?.with, "cy");
+      assert.deepEqual([await toTake(w, "dee"), (await w.done("dee", askedOfThing, { of })).asked], [[], []]);
+      const none = "feed-10:no-such-request";
+      for (const one of [other, none]) assert.equal(await w.refused("dee", takeAsked, { item: one }), "asked_unknown");
+
+      // Once bo has left that one, nothing goes by it any more, and once it is done it is told to nobody else.
+      dues.joined.delete("bo");
+      w.said.left.add(`bo ${DUES}`);
+      assert.deepEqual([await queue(w, "cy"), await queue(w, "bo"), await toTake(w, "dee")], [[], [other], [WAITS]]);
+      await w.done("bo", markItemsDone, { items: [other] });
+      assert.equal(await w.refused("dee", takeAsked, { item: other }), "asked_unknown");
     },
 
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started

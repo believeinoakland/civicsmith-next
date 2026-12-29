@@ -81,7 +81,7 @@ One reader, which the root makes (`AskedReader`, §8), answers of a request, for
 | each act on it: done, brought back, handed over | the reader, and who has it now: an item not in the caller's queue can't be acted on | the feed |
 | its words expunged | the reader, and who asked: they are the asker's own | the feed |
 | taking it, or being passed it (part 4) | the reader for whoever takes it, `mayBeAsked` for whoever is passed it; and whether they have joined a project it concerns | the feed, `asked_unknown`, `asked_recipient_unfit` |
-| each look at whose it is (part 4) | `mayBeAsked` of whoever took it | the feed: it is the asker's again |
+| each look at whose it is (part 4) | `mayBeAsked` of whoever took it, and whether they are in a project it concerns | the feed: it is the asker's again |
 | handing over | the three above; then `mayHandOver`, what is kept from AI, and whether a run could read it, all in `assistantRoute`, unchanged | the assistant's own code, passed on |
 | what comes back | the receiving op, as today | its package |
 
@@ -104,7 +104,7 @@ A row holds who asked, when, the kind and what is asked. How it ended is the mar
 | **material out of sight** | limited since, or the member left its project | gone, and back once they see it again | nothing: not even that there was one. *Cost:* the asker may wonder where it went; a hint would tell of the limit |
 | **material expunged or purged** | a thing it names is gone | gone for good | nothing; what was asked is removed (§7) |
 | **the asker gone** | no longer an active member | in nobody's queue | nothing, while requests are the asker's alone; it is theirs again if they return. In part 4 a shared one stays with the project, whose members may take it |
-| **whoever took it gone** (part 4) | as above, or no longer able to see all of it | the asker's again at once, as a task is nobody's (`holderOf`), and the others may take it | nothing: why would tell of a limit |
+| **whoever took it gone** (part 4) | as above, or no longer able to see all of it, or in no project it concerns while there is one | the asker's again at once, as a task is nobody's (`holderOf`), and the others may take it | nothing: why would tell of a limit |
 | whoever took it back in sight of it, or on the team | as above | theirs again, unless another took it meanwhile | - |
 | its run stopped, refused or its member gone | the run's own table | as before the hand-over | "The assistant stopped", with the run's own reason to its own member |
 
@@ -160,7 +160,7 @@ Reading, marking done and bringing back need none of their own in part 1: the it
 
 **Whose act it is once another has it (part 4),** settled by `72p2gr` ("the first who takes it has it"), `8q441g` and `9vk4q9`: marking it done, bringing it back, starting the assistant on it, passing it on and letting it go are for whoever has it. Removing its words for good is the asker's alone, whoever has it, since the words are theirs; a member whose run holds a copy is named to them, for each removes their own. While a run goes on or waits, a request stays with that run's member; once it has ended the request may be passed on, and its new holder may start the assistant for themself, on their own account.
 
-**Which projects a request concerns** is the root's to say (`sharedWith`): those it names, else that of the action or the determination it is about, else those that draw on its question, with those that its question or document is limited to. One of these that the asker never joined doesn't count while it is hidden: that one of its members took the request would tell the asker of it (`yw3b6b`). For the same reason whoever has a request is named only to the asker's own fellow members in a project it concerns; to anybody else it is said that somebody has it.
+**Which projects a request concerns** is the root's to say (`sharedWith`): those it names, else that of the action or the determination it is about, else those that draw on its question, with those that its question or document is limited to. A hidden one counts only while the asker is in it: that one of its members took the request would tell the asker of it (`yw3b6b`). Where the asker was in it and has left, it counts again only if they are told nothing of the request any more, so that its members can still take what was asked there. For the same reason whoever has a request is named only to who is in a project it concerns together with them; to the asker, and to others where that project can be found by all, it is said that somebody has it; and where only a member of a hidden project has it, the others are told nothing, and are refused as for an id that names nothing. So is one marked done, to all but whoever asked and whoever had it. It is passed on only within a project that whoever has it is in, so that no answer tells who is in another.
 
 Outside the ops: `memberRoute(feed)`, the route that the root registers. Its `take` writes the three tables in one transaction and starts nothing. Its `registered` keeps the hand-over from part 2 on.
 
@@ -198,7 +198,7 @@ Outside the ops: `memberRoute(feed)`, the route that the root registers. Its `ta
 
 **Port B's packages are not changed.** `slice/assistant` and `slice/run-kinds` stand as they are. The row for `slice/plan-replies` stands since 1231. With part 4 it is `shared` for `askForOptions`, and the asker's alone where a reply is named, since that run begins by itself and a teammate would do the work twice; one that a recorded reply began has a sentence of its own, `plan_options_reply`.
 
-6. `mayBeAsked` (part 4): whether a member who isn't calling may see all that a request names, by their own sight as it stands (`awayCredentials` of `kernel/credentials`, which reads and reaches no op). What it names is found by the call that asks. A wizard's script is open to every member, and a pair of sides is judged by its sides.
+6. `mayBeAsked` (part 4): whether a member who isn't calling may see all that a request names, by their own sight as it stands (`awayCredentials` of `kernel/credentials`, which reads and reaches no op). What it names is found by the call that asks. That sight is made once in a call for each member, as the caller's own is. `sharedWith` says with whom a request is shared and looks up nothing else, since every list looks at every open request of the team: of those the caller could neither take nor has, no title is read and no op is asked, but for a pair of sides. A wizard's script is open to every member, and a pair of sides is judged by its sides.
 
 ## 9. What needs an AI
 

@@ -1793,7 +1793,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "ui/feed": {
     names: ["FeedConsumer"],
     starting: ["RegistrationRefused"],
-    between_packages: ["AskedOf", "AskedRun"],
+    between_packages: ["AskedRun"],
     shape: ["CaseShown", "Named", "QuietShown"],
   },
 };

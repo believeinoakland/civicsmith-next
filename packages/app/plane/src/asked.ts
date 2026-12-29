@@ -48,7 +48,7 @@ import { OBLIGATIONS_WORK_KINDS } from "@civicsmith/substrate-obligations";
 import { ORGANISATIONS_WORK_KINDS } from "@civicsmith/substrate-organisations";
 import { THEME_PLACEMENT_WORK } from "@civicsmith/substrate-ties";
 import { TIME_WORK_KIND } from "@civicsmith/substrate-time";
-import type { AskedOver, AskedReader, AskedSays, MayBeAskedReader } from "@civicsmith/ui-feed";
+import type { AskedOver, AskedReader, AskedSays, MayBeAskedReader, SharedWithReader } from "@civicsmith/ui-feed";
 import { PLANE_PACKAGE } from "./own.ts";
 
 type Reads = {
@@ -239,7 +239,8 @@ const ASKED: ReadonlyMap<string, Row<JsonValue>> = new Map([
     says: "respects",
     names: ({ candidate }) => [as("judged")(candidate)],
     about: { kind: "contradiction" },
-    // One that only a hidden project's members see yet is seen by its sides alone where that project is named.
+    // Whether a member may see it is judged by its sides, and by the project that the request names. One that only a
+    // hidden project's members see yet needs that project, so where none is named it stays with whoever asked.
     // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
     behind: async ({ ops }, ctx, { candidate }, project) => {
       const read = await told(ops, ctx, readCandidate, { candidate });
@@ -451,18 +452,45 @@ function projectsOf(
  *  `kernel/credentials`). What it names is found by the call that asks, which sees it all. One who has left sees nothing. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
-export const mayBeAskedReader =
-  (reads: Reads, ops: Parameters<typeof admitCaller>[0], away: AwayCredentials): MayBeAskedReader =>
-  async (ctx, member, request) => {
-    const admitted = await admitCaller(ops, away(member));
-    if (!admitted.ok) return false;
-    const theirs = admitted.value;
+export const mayBeAskedReader = (
+  reads: Reads,
+  ops: Parameters<typeof admitCaller>[0],
+  away: AwayCredentials,
+): MayBeAskedReader => {
+  // A call's own sight is made once, as it begins; so is another's within it, for one list asks of the same few members
+  // for each request. It goes with the call.
+  const made = new WeakMap<CallContext, Map<string, Promise<CallContext | null>>>();
+  const sightOf = (ctx: CallContext, member: Parameters<AwayCredentials>[0]) => {
+    const held = made.get(ctx) ?? new Map<string, Promise<CallContext | null>>();
+    made.set(ctx, held);
+    const theirs = held.get(member) ?? admitCaller(ops, away(member)).then((one) => (one.ok ? one.value : null));
+    held.set(member, theirs);
+    return theirs;
+  };
+  return async (ctx, member, request) => {
+    const theirs = await sightOf(ctx, member);
+    if (theirs === null) return false;
     const row = rowOf(request.kind);
     const besides = row.behind === undefined ? [] : await row.behind(reads, ctx, request.ask, request.subject);
     if (besides === null) return false;
     const things = [...namedBy(reads, ctx, request), ...besides];
     for (const { is, id } of things) if (!(await SEES[is](reads, theirs, id))) return false;
     return row.seen?.(reads, theirs, request.ask) ?? true;
+  };
+};
+
+/** The projects a request concerns, or `null` where it stays with whoever asked. It looks up no title and judges nothing
+ *  else, since the feed asks it of every open request of the team, and of most of them asks no more. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const sharedWithReader =
+  (reads: Reads): SharedWithReader =>
+  async (ctx, request) => {
+    const { kind, ask, subject } = request;
+    const row = rowOf(kind);
+    if (typeof row.alone === "function" ? row.alone(ask) : row.alone === true) return null;
+    const besides = row.behind === undefined ? [] : await row.behind(reads, ctx, ask, subject);
+    if (besides === null) return null;
+    return projectsOf(reads, ctx, [...namedBy(reads, ctx, request), ...besides], row.within?.(reads, ctx, ask) ?? null);
   };
 
 /** What a request is of, as the feed is told it for a call. */
@@ -485,8 +513,6 @@ export const askedReader =
     if (of === null) return null;
     const over = (await row.over?.(reads, ctx, ask, subject)) ?? null;
     if (over === "hidden") return null;
-    const isAlone = typeof row.alone === "function" ? row.alone(ask) : row.alone === true;
-    const besides = isAlone ? null : row.behind === undefined ? [] : await row.behind(reads, ctx, ask, subject);
     // Last, once nothing more is waited for but another package's look at a script.
     for (const { is, id } of things) if (!(await SEES[is](reads, ctx, id))) return null;
     const words = row.words?.(ask) ?? "";
@@ -505,7 +531,6 @@ export const askedReader =
         const documents = things.flatMap((one) => behind(reads, ctx, one));
         return [...things.map(({ id }) => id), ...documents, ...(action == null ? [] : [action])];
       },
-      sharedWith: besides === null ? "asker" : projectsOf(reads, ctx, [...things, ...besides], within),
       over: project !== null && activeProject(project as Id<string>) === false ? "project_closed" : over,
     };
 
