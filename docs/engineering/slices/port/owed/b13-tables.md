@@ -11,7 +11,7 @@ Unit 3 of [`like-cases.md`](like-cases.md) (item 1221), on the cut of item 1220.
 ## Must act
 
 - `substrate/datasets` `freezeUses`, `DatasetsStart`, `startDatasets` -> none: `substrate/analysis`, `slice/question-reading`, `app/plane` and the test worlds (`tools/world-analysis`) give the new arguments and handles in the same pull request.
-- `substrate/datasets` `freezeOccurrences`, `frozenStands`, `Table` -> none: no screen freezes acts before unit 5 of `like-cases.md`, which a notice on `ui/subjects` tells.
+- `substrate/datasets` `freezeOccurrences`, `frozenStands`, `Table` -> none: no screen freezes acts before unit 5 of `like-cases.md`, which notice `nk11dd1v5` tells.
 - `substrate/datasets` `actsOfTable` -> none: new. `slice/use-counts` words its columns as they stand here, and `slice/policy-use` is on paper alone.
 - `substrate/datasets` `CellWhy`, `RefusedPart` -> none: `edge/words` has their words here, and the screens take them from there.
 - `substrate/analysis` `gradeFactsOf`, `InputDocuments` -> none: comments.
