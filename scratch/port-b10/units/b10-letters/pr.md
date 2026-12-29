@@ -2,7 +2,7 @@
 
 **The program says which documents are letters that the team sent.** `app/plane` registers `sentLetters` of `slice/filings` with `intake/withholding`, once both have started. From then on, when a document is expunged, its passage also goes from the team's own copy of a letter it was sent in. Until now `removePassage` refused every document.
 
-Looked at first, in the notices' full text and against the code on `main`: every package that `n3127b7gv` names has its own notice on the removed passage closed, and its code hands the note on. That holds for `n58w9e95y` (`slice/action-keeping`, `slice/action`) and `nv6r4x9fw` (`slice/action-dates`) too. No open notice of any package asks for anything before this call. `ui/action` has four notices on showing the notes and isn't on `main`, so nobody reads an action by a page yet.
+Looked at first, in the notices' full text and against the code on `main`: every package that `n3127b7gv` names has its own notice on the removed passage closed, and its code hands the note on. That holds for `n58w9e95y` (`slice/action-keeping`, `slice/action`) and `nv6r4x9fw` (`slice/action-dates`) too. One package isn't on that list, since it came onto `main` later: `slice/assistant` keeps what its runs read in a letter's old file after a passage went from the letter, a find's words for good. Its first reader raised that as `nc2qhkg7v`; by the condition of `n3127b7gv`, this call waits for its mend. `ui/action` has four notices on showing the notes and isn't on `main`, so nobody reads an action by a page yet.
 
 What it removes can't be brought back. The rules it follows are built and unchanged: item 1105 (`1kgn89`) for a passage under 16 letters, item 1027 for scans.
 

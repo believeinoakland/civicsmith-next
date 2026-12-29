@@ -35,7 +35,7 @@ The other notices open on these packages are other units'.
 
 ## Who must act
 
-Nobody by this change (`docs/engineering/slices/port/owed/sm-b10-found-basis.md`): every item only says more. The case's own gate can ask `supportOf`; the packages it falls to have their notices of `ang3nk` already.
+Nobody by this change (`docs/engineering/slices/port/owed/sm-b10-found-basis.md`): every item only says more. The case's own gate can ask `supportOf`; `slice/case-judging` has its notice of `ang3nk` already (`ntzkmesay`).
 
 ## Tests
 

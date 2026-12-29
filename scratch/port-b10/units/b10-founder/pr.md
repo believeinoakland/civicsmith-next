@@ -43,6 +43,8 @@ Old titles alone (49): `nmtyvwdqy` e2e/journeys, `n0sac2xdr` intake/gathering, `
 
 It leaves `nebxk0z4n` (`edge/words`) open: three of its four sentences are mended here, and `screen.publish.owners-say` waits for every owner's agreement to a case.
 
+**Closed with it by number alone (214):** notices of changed entries that ask nothing of their packages and that no pull request built. A worker who didn't sort them held each against the code and the canon.
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_012hdw2V9yPUx14YRWPPheyQ

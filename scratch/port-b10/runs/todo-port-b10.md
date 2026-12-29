@@ -6,3 +6,8 @@
 - plane worker (registerSentLetters, then the analysis tool) STARTED. Then counsel-packets B, then unit 2, then design 7
 - unit 1 built 569f8c6d7, PR opened (ci runs), reader STARTED -> p19/b10-founder/read.md; not to merge before it
 - unit 4 = 1152 reader STARTED (read.md); letters, analysis-tool PRs opened (see numbers by gh), one reader STARTED for both. nbxh6a7e9 raised. Next: packets-b builder, then unit 2 after 1150 merges
+- 1150 READ, sound; landing (land-1150.log) with ids-1150.txt. Decision 5 of pr.md (vote of one who stepped down) told to Bob at the end
+- 1152 READ, sound (626257c19 read by me); flaw on Transition raised; lands behind 1150 (land-1152.log)
+- unit 3 built 59f83ae81 PR opened, reader STARTED. Unit 2 builder STARTED (sm-b10-reset-link, on top of founder)
+- 1153 (letters) READ, code sound, but WAITS: flaw nc2qhkg7v on slice/assistant (keeps what runs read in the old file). Asked Bob whether to mend slice/assistant here. NOT to merge before.
+- 1154 (analysis tool): 1a0bcab50 read by me, sound; reader resumed: no search/list for recipe work (vq7txc). Then read that commit, land with n1jr9mq6e
