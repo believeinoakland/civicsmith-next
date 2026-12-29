@@ -26,9 +26,10 @@ const LIST = ".turbo/beneath";
 /** What the tests of each package of the checkout at `root` rest on beneath it, by the package's folder: one line for
  *  each thing, with its digest. They are the items it uses of contracts, and what these refer to at any depth, without
  *  their comments, told by the file that states them; the whole of a contract whose package it names by path; and what the lockfile gives the
- *  tools it uses. With `whole` it is all the code beneath, for a run that relies on no contract. */
+ *  tools it uses. With `whole` it is all the code beneath, for a run that relies on no contract; with `only` it is of the
+ *  package in that folder alone. */
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
-export function beneathOf(root: string, whole = false): Map<string, string> {
+export function beneathOf(root: string, whole = false, only?: string): Map<string, string> {
   const packages = packagesOf(root);
   const byName = new Map(packages.map((each) => [each.manifest.name, each]));
   const lockfile = new Lockfile(root);
@@ -72,7 +73,8 @@ export function beneathOf(root: string, whole = false): Map<string, string> {
       ...[...toolsOf(each)].map(given),
     ];
   };
-  return new Map(packages.map((each) => [each.folder, linesOf(each).sort().join("\n")]));
+  const asked = packages.filter(({ folder }) => only === undefined || folder === only);
+  return new Map(asked.map((each) => [each.folder, linesOf(each).sort().join("\n")]));
 }
 
 /** Writes each package's list where Turborepo counts it, and answers whether they all still stand as written: another
