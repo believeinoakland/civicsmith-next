@@ -4,7 +4,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
-import { type Expect, GATE_VERSION, type Item, READ_FORMS } from "../../packages/found/ai-gate/contract.ts";
+import { type Expect, GATE_VERSION, type Item, READ_FORMS, toRead } from "../../packages/found/ai-gate/contract.ts";
 import { redrawSet } from "../../packages/found/ai-gate/src/set.ts";
 import { FORMS, papersIn } from "./papers.ts";
 import { triedOn } from "./tried.ts";
@@ -54,10 +54,15 @@ export function inventedForms(anew: readonly string[] = []): ReadonlyMap<string,
   if (!drawn.ok) throw new Error(`no set was drawn: ${drawn.code}`);
   return byForm(drawn.set.items, drawn.answers.expects, (form) => READ_FORMS[form], anew);
 }
+/** What a reader has to find in the answers to a form on real papers, or nothing where code compares all that they hold. */
+export function paperNote(form: string): string | undefined {
+  const known = FORMS[form];
+  return known === undefined ? undefined : toRead(known.answer, known.read);
+}
 /** The forms of a folder of real papers, by every item it holds. */
 export function paperForms(folder: string, anew: readonly string[] = []): ReadonlyMap<string, FormAsked> {
   const { set, answers } = papersIn(folder, GATE_VERSION, Number.POSITIVE_INFINITY);
-  return byForm(set.items, answers.expects, (form) => FORMS[form]?.read, anew);
+  return byForm(set.items, answers.expects, paperNote, anew);
 }
 
 /** What each check looks for, as the gate's contract says it, taken from its text so that the two can't part. */

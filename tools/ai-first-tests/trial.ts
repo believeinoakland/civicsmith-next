@@ -12,13 +12,13 @@ import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
 import { runTest } from "../../packages/fleet/ai-tester/container/run.ts";
 import { AI_PARTS, drawSet, type Expect, GATE_VERSION, type Item, nextTurn, READ_FORMS, type Reply, type Run, scoreItem } from "../../packages/found/ai-gate/contract.ts";
 import { guard, newLedger, statedCost } from "./guard.ts";
-import { FORMS, papersIn, pictureOf } from "./papers.ts";
+import { papersIn, pictureOf } from "./papers.ts";
 import { type Print, printed } from "./print.ts";
 import { PROTOCOLS } from "./protocols.ts";
 import { type Call, DOORS, overHttps, sent } from "./send.ts";
 import { FULL_TRIAL, inDollars, lowered, MODEL, modelOf, type Provider, TRIAL, TRIAL_BYTES, TRIAL_WRITES } from "./settings.ts";
 import { storeAt } from "./store.ts";
-import { inventedForms, paperForms } from "./test-file.ts";
+import { inventedForms, paperForms, paperNote } from "./test-file.ts";
 import { askedWell, shownIn } from "./tried.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -439,7 +439,7 @@ for (const form of new Set(chosen.map((item) => item.form))) {
   }
   const stated = own.flatMap(({ cost }) => cost ?? []);
   const cost = stated.length === 0 ? "not stated" : inDollars(stated.reduce((sum, one) => sum + one, 0) / stated.length);
-  console.log(`  ${form}: ${own.length}, ${own.filter(({ failed }) => failed.length === 0).length}, ${Math.round(middle(own.map(({ ms }) => ms)))}, ${cost}${(papers === undefined ? READ_FORMS[form] : FORMS[form]?.read) === undefined ? "" : "; to be read"}`);
+  console.log(`  ${form}: ${own.length}, ${own.filter(({ failed }) => failed.length === 0).length}, ${Math.round(middle(own.map(({ ms }) => ms)))}, ${cost}${(papers === undefined ? READ_FORMS[form] : paperNote(form)) === undefined ? "" : "; to be read"}`);
 }
 // A page's lines as they were scored, with each that doesn't stand in the copy.
 const pages = ran.flatMap(({ id, form, expects: all, runs }) => {
