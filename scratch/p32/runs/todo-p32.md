@@ -15,3 +15,5 @@
 - nks0t6wat STAYS OPEN after 1228: its first half (what a case is told of an act) is act-named's; merge26 runs without ids. The notice's own counts: statements to the database fall to about a fifth.
 - 17:37 1229 (nxm6pafvn, slice/norm-answers) READ by me, waits its turn after 1211; item number asked. STARTED: 10f second half, what stands by itself, claude/br-10f-2 (on claude/small-p32-1).
 - 17:39 1228 MERGED (1193). Arch and Port B told. HOLD: land no code until 1211 (with 1219) is in.
+- 17:41 1229 = item 1194 (next free 1195). chain-1211.sh runs: waits for 1211, then 1225, 1227 (no ids), 1229, one after the other. Then tell Arch each with entries to fold. PORT B #12 follows #11.
+- 17:55 1211 MERGED (with 1219). PORT B #12 = session_012hdw2UytA65A6dDZ3VVQoA; it adds the row for PLAN_WORK if 1227 lands first. The chain runs.
