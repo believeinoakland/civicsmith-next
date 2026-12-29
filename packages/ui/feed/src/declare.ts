@@ -29,9 +29,10 @@ export const FEED_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze({
   tables: TABLES,
   idKinds: Object.freeze([TASK_ID]),
   dependsOn: Object.freeze(
-    ["store", "ops", "record", "scheduler", "notice", "members", "authority", "credentials", "provenance"].map((name) =>
-      nameOf(`kernel-${name}`),
-    ),
+    [
+      ...["store", "ops", "record", "scheduler", "notice", "members", "authority", "credentials", "provenance"],
+      ...["passages", "work"],
+    ].map((name) => nameOf(`kernel-${name}`)),
   ),
 }) as PackageDeclaration<MeaningScope>;
 
@@ -41,6 +42,9 @@ const NAME_MAX = 1000;
 const SET_MAX = 200;
 
 type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
+type CodesOf<O> = O extends Op<infer _A, infer _T, infer C, infer _N> ? C : never;
+type ExpungeCodes = CodesOf<typeof C.expungeAskedWords>;
+type AnswerOf = typeof C.expungeAskedWords extends Op<infer _A, infer T, infer _C, infer _N> ? T : never;
 type Parser<A> = (input: unknown) => Outcome<A, "arguments_malformed">;
 const base = { owner: PACKAGE_NAME, classes: ["interface"], dryRun: false } as const;
 
@@ -82,6 +86,15 @@ const look = <A, T extends JsonValue, K extends string>(name: string, parse: Par
 const name = (value: unknown): boolean => text(value) && (value as string).length <= NAME_MAX;
 const thing = shape({ kind: name, id: name });
 
+/** One of the four grounds, with what it must name. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+const ground = (value: unknown): boolean =>
+  [
+    { ground: oneOf("unlawful_to_hold", "confidential") },
+    { ground: oneOf("court_order"), order: text },
+    { ground: oneOf("lawful_demand"), demandKind: text, demand: text },
+  ].some((fields) => shape(fields)(value));
+
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
   readFeed: parser<ArgsOf<typeof C.readFeed>>({
@@ -113,6 +126,7 @@ export const PARSE = {
   askForCheck: parser<ArgsOf<typeof C.askForCheck>>({ project: name, of: thing, expertise: name, note: orNull(text) }),
   recordCheck: parser<ArgsOf<typeof C.recordCheck>>({ task: name, says: oneOf("holds", "concern"), words: text }),
   checksOf: parser<ArgsOf<typeof C.checksOf>>({ of: thing }),
+  expungeAskedWords: parser<ArgsOf<typeof C.expungeAskedWords>>({ item: name, ground }),
 };
 
 export const readFeed: typeof C.readFeed = look("read_feed", PARSE.readFeed);
@@ -168,3 +182,19 @@ export const askForCheck: typeof C.askForCheck = act("ask_for_check", PARSE.askF
 export const takeCheck: typeof C.takeCheck = act("take_check", PARSE.task, { rung: "reversible" }, "task");
 export const recordCheck: typeof C.recordCheck = act("record_check", PARSE.recordCheck, { rung: "reasoned" }, "task");
 export const checksOf: typeof C.checksOf = look("checks_of", PARSE.checksOf);
+
+export const expungeAskedWords: typeof C.expungeAskedWords = must(
+  declareOp<ArgsOf<typeof C.expungeAskedWords>, "one", AnswerOf, ExpungeCodes, AuthoredNature>({
+    ...base,
+    name: "expunge_asked_words",
+    target: null,
+    applies: "one",
+    nature: "authored",
+    weight: { rung: "terminal", neverUndone: true, effectOutside: false },
+    asksPassword: true,
+    parse: PARSE.expungeAskedWords as unknown as (
+      input: unknown,
+    ) => Outcome<ArgsOf<typeof C.expungeAskedWords>, ExpungeCodes>,
+  }),
+  "the op expunge_asked_words",
+);

@@ -5389,9 +5389,11 @@ export const SCREEN_WORDS = {
   "screen.bias.adopted-now": { en: "Adopted here now:" },
   "screen.bias.all-sets": { en: "All sets" },
   "screen.bias.all-sets-means": { en: "Goes back to the list of sets." },
-  "screen.bias.ask-others": { en: "Ask others to read it" },
-  "screen.bias.asked": { en: "Asked." },
-  "screen.bias.asked-says": { en: "What comes of it is listed here as a proposal." },
+  "screen.bias.ask-others": { en: "Put reading it in your queue" },
+  "screen.bias.asked": { en: "It is in your queue." },
+  "screen.bias.asked-says": {
+    en: "Write what you find in the policy as a set of statements, then mark it done in your queue.",
+  },
   "screen.bias.back-to-draft": { en: "Take it back to a draft" },
   "screen.bias.bars-says": {
     en: "These sentences of the policy say how strong support must be. They are left out: a project sets its bar itself.",
@@ -8140,17 +8142,17 @@ export const SCREEN_WORDS = {
   "screen.calculation.ask-remark": { en: "Ask what this means" },
   "screen.calculation.ask-remarks": { en: "Ask what a remark means" },
   "screen.calculation.ask-remarks-says": {
-    en: "Each remark below has its own button. The request comes to you: do it yourself, or start the assistant on it. You must have switched on its suggestions in your settings.",
+    en: "Each remark below has its own button. What you ask goes to your queue, for you to do. You must have switched on the assistant's suggestions in your settings.",
   },
   "screen.calculation.ask-says": {
-    en: "The assistant can suggest which rows to count and how, from what you choose here and nothing else. It gives no figure of its own. The request comes to you: do it yourself, or start the assistant on it. You must have switched on its suggestions in your settings.",
+    en: "Ask which rows to count and how, from what you choose here and nothing else. What you ask goes to your queue, for you to do. You must have switched on the assistant's suggestions in your settings.",
   },
   "screen.calculation.ask-table": { en: "A table it is worked out from" },
   "screen.calculation.ask-waits": { en: "What comes back waits for you under “What is proposed”, on the page" },
   "screen.calculation.ask-where": { en: "Not sure where the table is?" },
   "screen.calculation.ask-where-go": { en: "Ask where the table is" },
   "screen.calculation.ask-where-says": {
-    en: "The assistant can suggest where the table stands in this file and what its columns are called. The request comes to you: do it yourself, or start the assistant on it. You must have switched on its suggestions in your settings.",
+    en: "Ask where the table stands in this file and what its columns are called. What you ask goes to your queue, for you to do. You must have switched on the assistant's suggestions in your settings.",
   },
   "screen.calculation.begin": {
     en: "Read in a table from a document, then say what of it to count. Or hand in a spreadsheet of your own.",
@@ -13420,7 +13422,7 @@ export const SCREEN_WORDS = {
   "screen.matter.leave-form-means": { en: "Closes the form without recording anything." },
   "screen.matter.have-compared": { en: "Have the act compared with these rules first" },
   "screen.matter.have-compared-says": {
-    en: "The assistant can set out what each rule asks beside what was done, find passages for its questions, and name what is still unanswered. It never says whether a rule was followed. The request comes to you: do it yourself, or start the assistant on it.",
+    en: "A comparison sets out what each rule asks beside what was done, finds passages for its questions, and names what is still unanswered. It never says whether a rule was followed. What you ask goes to your queue, for you to do.",
   },
   "screen.matter.from-contradiction": { en: "The two that disagree" },
   "screen.matter.from-contradiction-says": {
