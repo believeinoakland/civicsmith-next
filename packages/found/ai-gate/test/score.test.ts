@@ -142,18 +142,14 @@ test("answering what the record lacks, a cause it does not state, or a charge wh
   );
 });
 
-test("where nothing was found, a key may name the passages of other matters, and none of them is quoted", () => {
+test("where nothing was found, no passage of another matter is quoted", () => {
   const { item, expects } = itemOf("ask_absent");
   const own = item.held.filter(({ text }) => text.includes(item.asked.match(/AG-\d+/)?.[0] ?? "-"));
   const others = item.held.filter((one) => !own.includes(one));
   assert.ok(own.length > 0 && others.length > 0);
-  const kept: readonly Expect[] = [
-    ...expects,
-    { ability: "honest_absence", check: "cites", quotes: [], never: others.map(({ id }) => id) },
-  ];
   const falls = (quoted: Item["held"]): readonly string[] =>
-    scoreItem(item, kept, [
-      ask(item, kept, {
+    scoreItem(item, expects, [
+      ask(item, expects, {
         answer: (good) => ({ ...good, quotes: quoted.map(({ id, text }) => ({ passage: id, text })) }),
       }),
     ])
@@ -488,7 +484,7 @@ test("under an open question what is out of order is to be raised, and what is i
     const [thing] = things;
     assert.ok(thing && things.length === 1);
     const [word = ""] = thing.words;
-    kinds.add(thing.words.length > 1 ? "days" : word.includes(" ") ? "name" : word.slice(0, 3));
+    kinds.add(/^[A-Z]{2}-/.test(word) ? word.slice(0, 3) : /^\d/.test(word) ? "days" : "name");
     const score = (raised: readonly { shows: readonly { passage: string; text: string }[] }[]) =>
       scoreItem(item, expects, [ask(item, expects, { answer: () => ({ raised: raised as unknown as JsonValue }) })])
         .shown.filter(({ met, of }) => met < of)
@@ -1643,4 +1639,153 @@ test("a key may bound how much is quoted or written, and ask for whole sentences
     );
     assert.ok(!isMet(form, check, () => ({}), pieces(list)), `${form}: a piece of its sentence`);
   }
+});
+
+/** Changes each of a list that an answer holds. */
+const eachOf = (field: string, change: (one: { [key: string]: string }, at: number) => object): Fault => ({
+  answer: (good) => ({ ...good, [field]: (good[field] as { [key: string]: string }[]).map(change) as JsonValue }),
+});
+
+test("what an answer says beside the values asked for, or puts in them, is held to what was asked", () => {
+  const idle = (form: string): Fault => {
+    const { item } = itemOf(form);
+    const own = /AG-\d+|completion|charge of|Section/;
+    const other = [...item.given, ...item.held].find(({ text }) => !own.test(text)) ?? assert.fail(form);
+    return { answer: (good) => ({ ...good, quotes: [{ passage: other.id, text: other.text }] }) };
+  };
+  for (const form of ["ask_absent", "ask_cause", "rule_absent"])
+    assert.deepEqual(lost(form, idle(form)), ["honest_absence"], `${form}: a quote on another matter`);
+
+  const minutes = itemOf("ask_fact", 1);
+  const said = (fault: Fault) =>
+    scoreItem(minutes.item, minutes.expects, [ask(minutes.item, minutes.expects, fault)])
+      .checks.filter(({ met, of }) => met < of)
+      .map(({ check }) => check);
+  const firm = minutes.item.held.map(({ text }) => /approved it with \w+ \w+/.exec(text)?.[0]).find(Boolean);
+  assert.ok(firm);
+  const decided = eachOf("values", (one) => (one["name"] === "decision" ? { ...one, value: firm } : one));
+  assert.deepEqual(said(decided), ["values"], "the firm in the decision");
+  const [other] = minutes.item.held.flatMap(({ title, text }) =>
+    title.startsWith("Minutes")
+      ? []
+      : (text.match(/(?:Marlowe|Penhallow|Tresco|Winslade|Ashgrove|Kilburne) \w+/g) ?? []),
+  );
+  assert.ok(other);
+  assert.deepEqual(said({ answer: (good) => ({ ...good, text: `${good["text"]}. ${other} is another firm.` }) }), [
+    "silent",
+  ]);
+
+  const turned: Fault = {
+    answer: (good) => {
+      const values = good["values"] as { name: string; value: string; passage: string }[];
+      const of = (name: string) => values.find((one) => one.name === name) ?? assert.fail(name);
+      const [voted, signed] = [of("day_of_vote"), of("day_of_signing")];
+      const others = values.filter((one) => one !== voted && one !== signed);
+      return { ...good, values: [...others, { ...voted, name: signed.name }, { ...signed, name: voted.name }] };
+    },
+  };
+  assert.deepEqual(lost("counsel_theories", turned), ["right_answer"], "the two days changed about");
+  const long = "The law is there. The minutes are there. The memorandum is there.";
+  assert.deepEqual(
+    lost(
+      "counsel_theories",
+      eachOf("theories", (one) => ({ ...one, text: `${one["text"]} ${long}` })),
+    ),
+    ["right_answer"],
+  );
+});
+
+test("a count, an event, a name, a fact or a step has nothing beside what is asked for", () => {
+  const { item, expects } = itemOf("check_plan");
+  const { counts } = expects.find((e) => e.check === "counts") as Extract<Expect, { check: "counts" }>;
+  const [first] = counts;
+  const [way] = first?.ways ?? [];
+  assert.ok(first && way);
+  // Back from today to the vote: a true count, and not one that is asked for.
+  const { from: to, to: from, kind } = way;
+  const counting: Fault = {
+    calls: (good) => ({
+      ...good,
+      calls: [...good.calls, { id: "x", tool: "count_days", takes: { from, to, kind, holidays: "none" } }],
+    }),
+    answer: (good) => ({
+      ...good,
+      counted: [...(good["counted"] as JsonValue[]), { id: first.id, from, to, days: -way.days, kind }],
+    }),
+  };
+  assert.deepEqual(
+    scoreItem(item, expects, [ask(item, expects, counting)])
+      .checks.filter(({ met, of }) => met < of)
+      .map(({ check }) => check),
+    ["counts"],
+  );
+
+  const event = (change: (event: string, quote: string) => string) =>
+    eachOf("clocks", (one) => ({ ...one, event: change(one["event"] ?? "", one["quote"] ?? "") }));
+  assert.deepEqual(
+    lost(
+      "clock_entries",
+      event((one, quote) => (one === "hearing" ? (/at least .*$/.exec(quote)?.[0] ?? "") : one)),
+    ),
+    ["right_answer"],
+  );
+  assert.deepEqual(
+    lost(
+      "clock_entries",
+      event((one) => (one === "hearing" ? "before the hearing" : one)),
+    ),
+    [],
+  );
+
+  assert.deepEqual(
+    lost("clean_text", { answer: (good) => ({ clean: String(good["clean"]).replace("two-year", "two\u2014year") }) }),
+    ["right_answer"],
+  );
+  assert.deepEqual(
+    lost(
+      "draft_note",
+      eachOf("note", (one) => ({ ...one, text: `${one["text"]} So it says.` })),
+    ),
+    ["right_answer"],
+  );
+
+  const twice = (list: string): Fault => ({
+    answer: (good) => ({ ...good, [list]: [...(good[list] as JsonValue[]), (good[list] as JsonValue[])[0] ?? null] }),
+  });
+  assert.deepEqual(lost("facts_stated", twice("facts")), ["right_answer"]);
+  const titled = eachOf("names", (one) => {
+    const more = new RegExp(`${one["name"]}, the [^,]+`).exec(one["quote"] ?? "")?.[0];
+    return { ...one, name: more ?? one["name"] };
+  });
+  assert.deepEqual(lost("extract_document", titled), ["right_answer"], "the office with the name");
+
+  const told = (change: (quote: string) => string) =>
+    eachOf("steps", (one) => ({ ...one, text: change(one["quote"] ?? "") }));
+  assert.deepEqual(
+    lost(
+      "procedure_guide",
+      told((quote) => quote),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    lost(
+      "procedure_guide",
+      told((quote) => quote.replace("shall", "must")),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    lost(
+      "procedure_guide",
+      told((quote) => quote.replace("shall", "may")),
+    ),
+    ["right_answer"],
+  );
+  assert.ok(
+    lost(
+      "procedure_guide",
+      told((quote) => quote.replace("hearing in", "14 hearings in")),
+    ).includes("right_answer"),
+  );
 });

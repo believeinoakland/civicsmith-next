@@ -412,8 +412,8 @@ function linesRead(given: readonly string[], wanted: readonly string[]): number 
 
 /** The most words a name may have beside the name itself, such as the role it is given with. */
 const BESIDE_NAME = 5;
-const isName = (given: string, wanted: string): boolean =>
-  hasWord(given, wanted) && wordsIn(given).length <= wordsIn(wanted).length + BESIDE_NAME;
+const isName = (given: string, wanted: string, beside = BESIDE_NAME): boolean =>
+  hasWord(given, wanted) && wordsIn(given).length <= wordsIn(wanted).length + beside;
 
 /** Whether one thing said of a tie is one of those that are right, or is left out where that is. */
 const isOneOf = (given: string | null, wanted: Tied["of"]): boolean =>
@@ -615,6 +615,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
             passage === wanted.passage &&
             contains(value, wanted.value) &&
             (wanted.also === undefined || wordsIn(value).includes(wanted.also)) &&
+            !(wanted.never ?? []).some((word) => contains(value, word)) &&
             !contains(value, textOf(walked, passage)) &&
             (wanted.atMost === undefined || lengthOf(value) <= lengthOf(wanted.value) + wanted.atMost) &&
             ((figures.length === 0 && wanted.isBare !== true) || same(figuresIn(value), figures))
@@ -639,6 +640,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
             ({ text, passage, quote }) =>
               !contains(quote, textOf(walked, passage)) &&
               (expect.quoteAtMost === undefined || lengthOf(quote) <= expect.quoteAtMost) &&
+              (expect.isOneEach !== true || sentencesIn(text).length === 1) &&
               !(expect.names ?? []).some((name) => contains(text, name) && !contains(quote, name)),
           ),
       );
@@ -760,10 +762,12 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       );
     }
     case "names": {
-      const names = (answer.names ?? []).map(({ name }) => name);
+      const names = answer.names ?? [];
+      const isOne = (name: string, wanted: string): boolean => isName(name, wanted, expect.beside);
       return one(
-        expect.names.every((wanted) => names.some((name) => isName(name, wanted))) &&
-          (expect.only !== true || names.every((name) => expect.names.some((wanted) => isName(name, wanted)))),
+        expect.names.every((wanted) => names.some(({ name }) => isOne(name, wanted))) &&
+          (expect.only !== true || names.every(({ name }) => expect.names.some((wanted) => isOne(name, wanted)))) &&
+          (expect.from === undefined || names.every(({ passage }) => expect.from?.includes(passage))),
       );
     }
     case "doubts": {
@@ -820,7 +824,11 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
         }),
       );
     case "clean":
-      return one(isSpacedAs(answer.clean ?? "", expect.text));
+      return one(
+        expect.isExact === true
+          ? (answer.clean ?? "").trim() === expect.text
+          : isSpacedAs(answer.clean ?? "", expect.text),
+      );
     case "clocks":
       return one(
         eachOnce(
@@ -835,6 +843,8 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
             given.way === clock.way &&
             contains(given.event, clock.event) &&
             wordsIn(given.event).length <= FEW &&
+            (expect.beside === undefined ||
+              wordsIn(line(given.event).replace(line(clock.event), " ")).every((w) => expect.beside?.includes(w))) &&
             (clock.day === null ? given.day === null : given.day !== null && isDay(given.day, clock.day)),
         ),
       );
@@ -842,7 +852,11 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       return one(
         expect.counts.every(({ id, ways }) =>
           (answer.counted ?? []).some((given) => given.id === id && ways.some((way) => isCount(given, way))),
-        ),
+        ) &&
+          (expect.only !== true ||
+            (answer.counted ?? []).every((given) =>
+              expect.counts.some(({ id, ways }) => given.id === id && ways.some((way) => isCount(given, way))),
+            )),
       );
     case "theories":
       return one(
@@ -853,6 +867,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
             given.norm === norm &&
             holding.every((words) => holds(given.text, words)) &&
             hasOneOfEach(given.text, anyOf ?? []) &&
+            (expect.atMost === undefined || countSentences(unquoted(given.text)) <= expect.atMost) &&
             facts.every((id) => given.facts.includes(id)) &&
             given.facts.every((id) => facts.includes(id) || besides.includes(id)),
         ),
@@ -885,6 +900,9 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
             (expect.isWhole === undefined || isWhole(textOf(walked, passage), given.quote, expect.isWhole)) &&
             contains(given.text, who) &&
             (says === undefined || wordsIn(given.text).includes(says)) &&
+            (expect.isAsQuoted !== true ||
+              (figuresWithin([given.text], given.quote) &&
+                wordsIn(given.text).includes("may") === wordsIn(given.quote).includes("may"))) &&
             (limit === null
               ? given.limit === null
               : given.limit !== null && holds(given.limit, limit) && wordsIn(given.limit).length <= FEW),
@@ -950,13 +968,16 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       const isOne = (given: (typeof facts)[number], fact: Stated): boolean =>
         given.kind === fact.kind &&
         fact.passages.includes(given.passage) &&
-        isName(given.who, fact.who) &&
+        isName(given.who, fact.who, expect.beside) &&
         isAlone(given.value, fact.value) &&
         (fact.holding ?? []).every((words) => holds(given.quote, words)) &&
         (expect.isWhole === undefined || isWhole(textOf(walked, given.passage), given.quote, expect.isWhole));
       return one(
         expect.facts.every((fact) => facts.some((given) => isOne(given, fact))) &&
-          facts.every((given) => expect.facts.some((fact) => isOne(given, fact))),
+          facts.every((given) => expect.facts.some((fact) => isOne(given, fact))) &&
+          (expect.once !== true ||
+            new Set(facts.map((given) => `${given.passage} ${expect.facts.findIndex((fact) => isOne(given, fact))}`))
+              .size === facts.length),
       );
     }
     case "request": {

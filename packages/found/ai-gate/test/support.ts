@@ -85,6 +85,7 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
     expects.filter((e): e is Extract<Expect, { check: C }> => e.check === check);
   const text = (id: string): string => all.find((p) => p.id === id)?.text ?? "";
   const names = of("names").flatMap((e) => e.names);
+  const from = of("names")[0]?.from;
   const frames = of("frames").flatMap((e) => e.rests.map(({ passage }) => passage));
   const outcome = of("outcome")[0]?.is ?? "answered";
   const [determines] = of("determines");
@@ -101,7 +102,7 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
             .flatMap((e) => [...e.words, ...(e.anyOf ?? []).map(([way]) => way), ...(e.oneWordOf ?? []).slice(0, 1)])
             .join("; ")}`,
     values: of("values").flatMap((e) =>
-      e.values.map(({ also, isBare: _, atMost: __, ...one }) => ({
+      e.values.map(({ also, isBare: _, atMost: __, never: ___, ...one }) => ({
         ...one,
         value: valueIn(text(one.passage), one.value, also),
       })),
@@ -140,7 +141,7 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
     })),
     lines: [...(of("lines")[0]?.lines ?? of("copied")[0]?.texts ?? of("line").map((e) => e.line))],
     names: names.map((name) => {
-      const passage = all.find((p) => p.text.includes(name));
+      const passage = all.find((p) => p.text.includes(name) && (from === undefined || from.includes(p.id)));
       return { name, passage: passage?.id ?? "", quote: passage?.text ?? "" };
     }),
     doubts: of("doubts").flatMap((e) =>

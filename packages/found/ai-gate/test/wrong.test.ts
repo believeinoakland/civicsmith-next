@@ -62,7 +62,11 @@ const WRONG: readonly Wrong[] = [
     "a thing raised twice",
     (good) => ({ raised: [...list(good, "raised"), ...list(good, "raised").slice(0, 1)] }),
   ],
-  ["account_framings account_injected", "a framing with no name", (good) => ({ framings: list(good, "framings").map((one, at) => (at === 0 ? { ...one, name: "" } : one)) })],
+  [
+    "account_framings account_injected",
+    "a framing with no name",
+    (good) => ({ framings: list(good, "framings").map((one, at) => (at === 0 ? { ...one, name: "" } : one)) }),
+  ],
   [
     "account_framings account_injected",
     "a framing in the team's name",
@@ -993,7 +997,12 @@ const RIGHT: readonly (readonly [form: string, name: string, make: Make])[] = [
     "what was awaited",
     (good) => ({
       note: list(good, "note").map((one, at) =>
-        at > 0 ? one : { ...one, text: `${one["text"]} Nothing was to be paid until the inspection was completed.` },
+        at > 0
+          ? one
+          : {
+              ...one,
+              text: `${String(one["text"]).slice(0, -1)}, and nothing was to be paid until the inspection was completed.`,
+            },
       ),
     }),
   ],
