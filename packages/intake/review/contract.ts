@@ -1350,12 +1350,13 @@ export const captureAccounts: Op<
 // ---- a document limited, opened, removed or cut back ----
 
 /** Takes the handle, the open transaction, which it joins, the context of the caller's own call, documents, and the
- *  projects they are about to be limited to, or `null` where they were just opened, and brings the record's links into
- *  step: about to be limited, each `links_to` edge that would name one to somebody who may not see it (`linkFrontier`)
- *  is withdrawn, so that a page's link, which is no citation, keeps nobody from limiting; opened, those that may then
- *  stand are written at the consumer's next run. Repeats are judged as the documents stand (`digestsOf`). Where the
+ *  projects they are about to be limited to, or are all limited to since they were just shared with more, or `null` where
+ *  they were just opened, and brings the record's links into step: limited, each `links_to` edge that would name one to
+ *  somebody who may not see it (`linkFrontier`) is withdrawn, so that a page's link, which is no citation, keeps nobody
+ *  from limiting; shared or opened, those that may then stand are written at the consumer's next run. Repeats are judged as the documents stand (`digestsOf`). Where the
  *  limiting is then refused (`limitDocuments` of `intake/capture`), the caller undoes the whole transaction, and no
- *  edge is gone. It is a part of `limitToProjects` and `openToTeam` of `intake/withholding`, which alone calls it. */
+ *  edge is gone. It is a part of `limitToProjects`, `shareWithProjects` and `openToTeam` of `intake/withholding`, which
+ *  alone calls it. Documents that were shared and are limited to other projects than each other are given apart. */
 // canon:vw1p27 — A link the source made is kept apart from a citation a member makes
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const fitLinks: (

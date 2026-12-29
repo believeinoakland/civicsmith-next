@@ -7,7 +7,7 @@ import { type CallContext, type Nature, type OffendingItems, type Op, provideOp 
 import { arm, registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
 import { clearConsumer } from "./clearing.ts";
-import { handRun, limitedRun, openRun } from "./confiding.ts";
+import { handRun, limitedRun, openRun, shareRun } from "./confiding.ts";
 import * as D from "./declare.ts";
 import { producer } from "./items.ts";
 import { limitRun } from "./limiting.ts";
@@ -49,6 +49,7 @@ export const startWithholding: typeof C.startWithholding = (start) => {
   const { PARSE } = D;
   const provided = [
     provide(D.limitedDocuments, PARSE.limitedDocuments, limitedRun),
+    provide(D.shareWithProjects, PARSE.shareWithProjects, shareRun),
     provide(D.openToTeam, PARSE.openToTeam, openRun),
     provide(D.handOver, PARSE.handOver, handRun),
     provide(D.limitToProjects, PARSE.limitToProjects, limitRun),

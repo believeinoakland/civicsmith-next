@@ -93,6 +93,7 @@ import {
 } from "@civicsmith/intake-text";
 import {
   heldInConfidence,
+  heldInProject,
   passageToldOf,
   type RestingReader,
   registerDocumentForgetter,
@@ -471,6 +472,7 @@ import {
   PROJECT_JOURNAL_TEAM_TEXTS,
   PROJECT_JOURNAL_TYPES,
   projectsTimeline,
+  registerConfidential,
   startProjectJournal,
 } from "@civicsmith/slice-project-journal";
 import {
@@ -2689,6 +2691,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   for (const level of ["internet", "documents"] as const)
     kept(registerFrontierSource(looks, level, "proposal", placesProposed(runWeb, level)));
   kept(registerConfidentialReader(members, heldInConfidence(withholding)));
+  kept(registerConfidential(journal, heldInProject(withholding)));
   kept(registerPauseReader(members, "sweep", actsBehind(acts, "sweep")));
   kept(
     registerPauseReader(members, "watch", async (member) => {
@@ -2714,7 +2717,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const { whole: wholeNow } = common;
   // How whatever the record names stands once documents are limited. A norm's fact and a published case are told of by
   // their own readers, and a theme names no document. A slice's rows are given no reader, so they can't be told.
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   const apart = () => () => "apart" as const;
   const stands: OutsideReader = (asked) =>
     standsOutside(own, {
