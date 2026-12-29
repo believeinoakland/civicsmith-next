@@ -4461,6 +4461,38 @@ export const SCREEN_WORDS = {
   "screen.document.links-says": {
     en: "A site outside your team's record is as it is today, and may differ from what this page pointed to.",
   },
+  "screen.document.looks": { en: "Whether it bears on other projects' questions" },
+  "screen.document.looks-allow": { en: "Let an AI look by itself" },
+  "screen.document.looks-bears": { en: "An AI thinks that it bears on these questions:" },
+  "screen.document.looks-check": {
+    en: "A machine read some of these words from a picture. They are marked so. Check them against the page before you rely on them.",
+  },
+  "screen.document.looks-hint": { en: "An AI read the document beside each question by itself." },
+  "screen.document.looks-left-out": {
+    en: "Not every question is listed here. You may still be told of one that isn't, by the names in the document or because it rests on the document already.",
+  },
+  "screen.document.looks-named": {
+    en: "It names {named}. Had no AI judged it, that name could have brought you a notice of this question.",
+  },
+  "screen.document.looks-no-passage": { en: "The passage can't be shown now." },
+  "screen.document.looks-none": { en: "There is no question to show here that an AI thinks it bears on." },
+  "screen.document.looks-not": {
+    en: "An AI thinks that it doesn't bear on these, so this document brings you no notice of them. The AI can be wrong.",
+  },
+  "screen.document.looks-not-title": { en: "Questions that an AI thinks it doesn't bear on" },
+  "screen.document.looks-only-you": {
+    en: "While you hold the document, only you are shown what an AI found in it. If you hand it on, whoever holds it then may be shown that. Nobody else is told what you choose here.",
+  },
+  "screen.document.looks-read-part": { en: "A part of it was read by" },
+  "screen.document.looks-read-whole": { en: "All of it was read by" },
+  "screen.document.looks-stop": { en: "Keep AI from looking by itself" },
+  "screen.document.looks-unread": {
+    en: "There is no look by an AI through this document that counts now. The names in it decide.",
+  },
+  "screen.document.looks-untested": {
+    en: "No AI has been tested for this work yet, so nothing is looked through now, whatever you choose here. Your choice holds once one is.",
+  },
+  "screen.document.looks-why": { en: "Why it thinks so:" },
   "screen.document.machine-read": { en: "Read by a machine" },
   "screen.document.machine-read-says": {
     en: "A machine read these words from a picture of the page. Check them against the page before you rely on them.",
@@ -10836,6 +10868,9 @@ export const SCREEN_WORDS = {
   "screen.ai.limit-does": { en: "When it is reached" },
   "screen.ai.limit-does-needed": { en: "Choose what happens when it is reached first." },
   "screen.ai.limit-for": { en: "Set a limit for {name}" },
+  "screen.ai.limit-looks-everyone": {
+    en: "This work is counted for no member by name. Choose all members together.",
+  },
   "screen.ai.limit-most": { en: "The most" },
   "screen.ai.limit-on": { en: "What it limits" },
   "screen.ai.limit-per": { en: "For how long" },
@@ -10874,6 +10909,20 @@ export const SCREEN_WORDS = {
   "screen.ai.list-unread": { en: "because the list of AIs can't be read just now" },
   "screen.ai.list-unreadable": { en: "This release of Civicsmith can't read these in the list:" },
   "screen.ai.look-at": { en: "Account to look at" },
+  "screen.ai.looks": { en: "Looking through documents kept to certain projects" },
+  "screen.ai.looks-came-to": { en: "What this took in" },
+  "screen.ai.looks-nothing": { en: "nothing" },
+  "screen.ai.looks-on-says": {
+    en: "An AI on this account may do this by itself, and what it reads goes to the provider. You can switch it off among the work that the account pays for.",
+  },
+  "screen.ai.looks-one-sum": {
+    en: "This is one sum for the month, without names, days or a number of documents, since those could tell who holds such a document. A limit for all members together counts it. One for each member doesn't.",
+  },
+  "screen.ai.looks-part": { en: "The provider didn't tell what a part of it took." },
+  "screen.ai.looks-says": {
+    en: "In looking through documents kept to certain projects, an AI works by itself, with nobody asking. It reads such a document beside the open questions of other projects, and only the member who holds the document is told which of them it bears on. The document goes to the provider. This uses up some of the account, the more so the more documents and questions there are, and never more than its limits allow. A member's own subscription pays for it only once that member switches it on.",
+  },
+  "screen.ai.looks-untested": { en: "No AI has been tested for this work yet, so nothing is read." },
   "screen.ai.made-by": { en: "Made by" },
   "screen.ai.measured-over": { en: "measured over this many pieces of work: {count}" },
   "screen.ai.move-down": { en: "Move down" },
@@ -11007,7 +11056,7 @@ export const SCREEN_WORDS = {
   "screen.ai.unattended-if": { en: "The provider allows this on a condition, which is yours to keep:" },
   "screen.ai.unattended-judge": { en: "You decide whether to switch such work on." },
   "screen.ai.unattended-ruled-out": {
-    en: "The provider doesn't allow work while nobody is there. Standing questions and exploring don't run on this account, even when they are switched on.",
+    en: "The provider doesn't allow work while nobody is there. Standing questions, exploring and looking through documents kept to certain projects don't run on this account, even when they are switched on.",
   },
   "screen.ai.unattended-unclear": { en: "It isn't clear whether the provider allows work while nobody is there," },
   "screen.ai.until": { en: "It takes more from" },
@@ -11028,7 +11077,7 @@ export const SCREEN_WORDS = {
   "screen.ai.use-day": { en: "Day" },
   "screen.ai.use-member": { en: "Member" },
   "screen.ai.use-nobody": { en: "No one member" },
-  "screen.ai.use-none": { en: "The account wasn't used in these thirty days." },
+  "screen.ai.use-none": { en: "There is no use to list in these thirty days." },
   "screen.ai.use-none-yours": { en: "You used no AI in these thirty days." },
   "screen.ai.use-of": { en: "What {name} was used for" },
   "screen.ai.use-type": { en: "Work" },

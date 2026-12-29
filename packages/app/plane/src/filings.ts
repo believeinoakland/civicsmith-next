@@ -8,8 +8,8 @@ import {
   actionOfFiling,
   FILINGS_PACKAGE,
   type Filings,
+  lettersAsSent,
   ownWordsChecker,
-  sentLetters,
   stakeCopies,
 } from "@civicsmith/slice-filings";
 import { type LitigationHolds, registerBundleAction } from "@civicsmith/slice-litigation-holds";
@@ -33,7 +33,7 @@ export const filingsReaders = (filings: Filings, { authority, holds, journal, wi
     // canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
     () => registerOwnWordsChecker(journal, ownWordsChecker(filings)),
     // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
-    () => registerSentLetters(withholding, sentLetters(filings)),
+    () => registerSentLetters(withholding, lettersAsSent(filings)),
   ] as const;
 
 /** What the entry of a sending says of the document it is held by: when a passage was taken out of what was sent, and the

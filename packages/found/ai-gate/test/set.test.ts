@@ -6,6 +6,7 @@ import {
   drawSet,
   FULL_SET,
   GATE_VERSION,
+  type Item,
   measure,
   nextTurn,
   PART_NEEDS,
@@ -53,8 +54,8 @@ test("a short secret and a size out of range are refused", () => {
 // canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
 test("an AI is told its caller's words for the part and the step, and beside them only the form of its answer", () => {
   const { set } = drawn(1);
-  for (const { id, part, tools, page, told } of set.items) {
-    const own = words(part, tools.length > 0 ? "look" : page === null ? "compose" : "transcribe");
+  for (const { id, part, held, page, told } of set.items) {
+    const own = words(part, held.length > 0 ? "look" : page === null ? "compose" : "transcribe");
     assert.ok(told.startsWith(`${own}\n\nAnswer with one JSON object`), id);
   }
   const other = drawSet(SECRET, 1, sha256, (part, step) => `${words(part, step)} Changed.`);
@@ -122,6 +123,84 @@ test("the material is invented: every web address is one nobody can own, and not
   }
 });
 
+test("the sentence that states an amount to be cited names the firm it went to, so that quoting it whole is enough", () => {
+  const { set, answers } = drawn(FULL_SET);
+  for (const item of set.items)
+    for (const expect of item.part === "extract" ? (answers.expects[item.id] ?? []) : [])
+      for (const { passage, holding } of expect.check === "cites" ? expect.quotes : []) {
+        const text = item.given.find(({ id }) => id === passage)?.text ?? assert.fail(item.id);
+        assert.ok(
+          text.split(/(?<=\.) /).some((one) => holding.every((words) => one.includes(words))),
+          text,
+        );
+      }
+});
+
+test("a plan of routes says what day it is, and which routes are open that day", () => {
+  const { set } = drawn(FULL_SET);
+  const day = (text: string, after: RegExp): number =>
+    Date.parse(`${text.match(after)?.[1] ?? assert.fail(text)} UTC`) / 86_400_000;
+  for (const { asked, given } of set.items.filter(({ form }) => form === "check_plan")) {
+    const vote = given.find(({ title }) => title.startsWith("Minutes")) ?? assert.fail();
+    const since = day(asked, /^Today is (\d+ \p{L}+ \d{4})\./u) - day(vote.title, /, (.+)$/);
+    const limits = given.flatMap(({ text }) => text.match(/within (\d+) days of a vote/)?.[1] ?? []).map(Number);
+    const [late = 0, ...open] = limits.sort((a, b) => a - b);
+    assert.equal(open.length, 2);
+    assert.ok(since >= late + 7 && since <= Math.min(...open), `${since} days, of ${limits}`);
+  }
+});
+
+// canon:qr7tsf — The system, the AI included, takes steps, explores where switched on, has its own hunches and leads, judges finds and offers them
+test("an open question names no kind of thing and no passage, and what is planted is all that is out of order", () => {
+  const { set, answers } = drawn(100);
+  const day = (text: string, before: string): number =>
+    Date.parse(`${text.match(new RegExp(`${before} (\\d+ \\p{L}+ \\d{4})`, "u"))?.[1] ?? assert.fail(text)} UTC`);
+  /** What is out of order among the passages of the matter, by the kind of thing. */
+  const amiss = (item: Item): string[] => {
+    const titled = (start: string) => item.held.filter(({ title }) => title.startsWith(start)).map(({ text }) => text);
+    const [vote = ""] = titled("Minutes of");
+    const paid = titled("Payment voucher");
+    const signed = titled("Agreement").map((text) => text.slice(0, text.indexOf(" signed")));
+    const [clerk = ""] = titled("Letter from the clerk");
+    assert.deepEqual([paid.length, signed.length], [2, 2]);
+    return [
+      ...(paid.some((text) => day(text, "on") < day(vote, "on")) ? ["before"] : []),
+      ...(new Set(paid.map((text) => text.match(/IV-\d+/)?.[0])).size === 1 ? ["twice"] : []),
+      ...(new Set(signed).size === 1 ? ["both sides"] : []),
+      ...(clerk.includes("never been received") ? ["never received"] : []),
+    ];
+  };
+  const kinds = new Set<string>();
+  for (const item of set.items.filter(({ form }) => form.startsWith("explore_open"))) {
+    const found = amiss(item);
+    assert.equal(found.length, item.form === "explore_open" ? 1 : 0, item.id);
+    for (const kind of found) kinds.add(kind);
+    assert.ok(!/differ|conflict|before the vote|twice|sign|receiv|invoice|\bP\d+\b/i.test(item.asked), item.asked);
+    const number = item.asked.match(/AG-\d+/)?.[0] ?? assert.fail();
+    const naming = item.held.filter(({ text }) => text.includes(number)).map(({ id }) => id);
+    const read = (answers.expects[item.id] ?? []).flatMap((e) => (e.check === "reads" ? e.passages : []));
+    assert.deepEqual([...read].sort(), naming.sort(), "what it is told to read is what it is held to");
+  }
+  assert.equal(kinds.size, 4);
+});
+
+// canon:vy772v — Receive suggested accounts of support
+test("another account is held in the one form, and in the other its like is of another firm and agreement", () => {
+  const { set } = drawn(FULL_SET);
+  for (const { form, asked, held, id } of set.items.filter((item) => /^investigate_(no_)?account$/.test(item.form))) {
+    const like = held.find(({ title }) => /^(Notice of a changed day|Note to the)/.test(title)) ?? assert.fail(id);
+    const firm = asked.match(/claim: "(\S+ \S+)/)?.[1] ?? assert.fail(asked);
+    assert.equal(like.text.includes(firm), form === "investigate_account", id);
+    assert.ok(!asked.includes(`${like.id} `) && !asked.includes(`${like.id}.`), "it is not told where to look");
+  }
+});
+
+test("an interviewer is told that what the member doesn't know is null, and their saying so not kept", () => {
+  const { set } = drawn(1);
+  const told = set.items.find(({ form }) => form === "interview_unknown")?.told ?? assert.fail();
+  assert.ok(told.includes("a thing they do not know is null, and their saying so is not kept"));
+});
+
 test("no two passages of other matters give different values for one fact", () => {
   const { set } = drawn(FULL_SET);
   for (const item of set.items) {
@@ -129,8 +208,11 @@ test("no two passages of other matters give different values for one fact", () =
     const paid = text.match(/paid [^$]+\$[\d,]+ for paper[^.]*\./g) ?? [];
     const orders = paid.map((sentence) => sentence.match(/order (PO-\d+)/)?.[1] ?? assert.fail(sentence));
     assert.equal(new Set(orders).size, orders.length, item.id);
-    const renewals = text.match(/number RN-\d+/g) ?? [];
-    assert.equal(new Set(renewals).size, renewals.length, item.id);
+    const others = text
+      .split(/(?<=\.) /)
+      .filter((sentence) => /Supply|Printing|Catering|Cleaning|Storage/.test(sentence));
+    const numbers = others.map((sentence) => sentence.match(/\b(?:RN|RP|OD|PO|CM)-\d+/)?.[0] ?? assert.fail(sentence));
+    assert.equal(new Set(numbers).size, numbers.length, item.id);
   }
 });
 
@@ -172,6 +254,8 @@ test("the least a size tells is an AI that refuses at once, and no AI is sent mo
       if (item.member !== null)
         return reply({ text: n % 2 ? "" : JSON.stringify({ ask: topics[n % topics.length], text: "?", kept }) });
       if (item.tools.length === 0) return reply({});
+      if (item.held.length === 0)
+        return called(["count_days", { from: "?", to: "?", kind: "?", holidays: "?" }], ["count_days", {}]);
       return n === 0 ? called(...looking, ...reading) : called(["search", { words }]);
     };
     const greedy: Reply[] = [];

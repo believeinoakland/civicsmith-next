@@ -7,6 +7,7 @@ import { type Decimal, decimal, isAbove, moneyOf, plus, product, ZERO } from "./
 import type { Running } from "./running.ts";
 import type { ServingAi } from "./serving.ts";
 import { AI_CALL, USE_HOLD } from "./tables.ts";
+import { LOOK } from "./words.ts";
 
 /** How many of a kind there must be before this copy's own steps are taken for what the next would be, and how many of
  *  the latest are read. */
@@ -18,12 +19,12 @@ type Known = Extract<Catalog.Estimate, { readonly known: true }>;
 const spanOf = (counts: readonly number[]): Catalog.Span => ({ low: Math.min(...counts), high: Math.max(...counts) });
 
 /** An estimate from this copy's latest steps of a part by an AI on a plan, asked in the one form, or `null` with too
- *  few. */
+ *  few. Neither a connection's test nor a look through limited documents is such a step. */
 function fromSteps(state: Running, { ai, form }: ServingAi, plan: Catalog.AiPlanId, part: AiPart): Known | null {
   const steps = state.rows(
     sql`SELECT h.hold AS hold, COUNT(*) AS calls, SUM(c.tokens) AS tokens, SUM(c.tokens IS NULL) AS untold, SUM(c.cost IS NULL) AS silent
       FROM ${USE_HOLD} h JOIN ${AI_CALL} c ON c.hold = h.hold
-      WHERE h.part = ${part} AND h.ai = ${ai} AND h.plan = ${plan} AND json_extract(h.asked_by, '$[0]') = ${form.adapter.name} AND h.use <> ${"connection_test"} AND h.ended_at IS NOT NULL
+      WHERE h.part = ${part} AND h.ai = ${ai} AND h.plan = ${plan} AND json_extract(h.asked_by, '$[0]') = ${form.adapter.name} AND h.use NOT IN (${"connection_test"}, ${LOOK}) AND h.ended_at IS NOT NULL
       GROUP BY h.hold ORDER BY h.made_ms DESC, h.hold LIMIT ${LATEST}`,
   );
   if (steps.length < ENOUGH) return null;

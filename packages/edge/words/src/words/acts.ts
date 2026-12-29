@@ -628,6 +628,10 @@ export const ACTS = {
   mark_watched: ["Watch", "You are told when it changes. Only you see that you watch it."],
   name_meetings: ["Say whose meetings this is about", "Civicsmith then looks at it before that body meets."],
   propose_follow: ["Propose to follow", "It waits until a member decides."],
+  set_limited_looks: [
+    "Say whether an AI may look through what you hold in confidence",
+    "It holds for all that you hold, now and later. Only you are told.",
+  ],
   set_follow_end: ["Set its last day", "After that day it is no longer read."],
   stop_follow: ["Stop following", "It is no longer read. What came in stays."],
   take_over_follow: ["Take over", "From now on its site is asked under your name in the record."],
@@ -1495,7 +1499,7 @@ export const WARNED_ACTS = {
   set_find_aside: ["Set this find aside", "It is kept, and offered to nobody again. What was found stays as it is."],
   expunge_from_assistant: [
     "Remove these words for good",
-    "What was asked, searched for, found and answered is destroyed here, and work still going on ends. A copy on somebody's own device is not reached. That it was removed, by whom and on what ground, stays. What it proposed is removed where that is held. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+    "What was asked, searched for, found and answered is destroyed here, and work still going on ends. If it was for something you asked for in your queue, the same goes for every other time the assistant had that. A copy on somebody's own device is not reached. That it was removed, by whom and on what ground, stays. What it proposed is removed where that is held. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
   sign_case: [
     "Sign and publish",

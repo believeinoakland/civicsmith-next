@@ -1,14 +1,10 @@
 // What the feed is told of the assistant for a request that a member asked for: how the run stands that has it, and
 // whether the assistant could take it. Both are asked in the member's own call, so they tell no more than that member may
 // see, and neither is kept.
-import type { PositionReader, ProjectId } from "@civicsmith/kernel-authority";
-import type { Id } from "@civicsmith/kernel-grammar";
-import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
+import type { ProjectId } from "@civicsmith/kernel-authority";
+import type { PackageOps } from "@civicsmith/kernel-ops";
 import { myAi, type ServedBy } from "@civicsmith/slice-ai-use";
-import { type AssistantRunState, type AssistantStart, runOfRequest, runProgress } from "@civicsmith/slice-assistant";
-import { type Inquiries, questionOf } from "@civicsmith/slice-inquiry";
-import { gate, type ProjectStances } from "@civicsmith/slice-project-stances";
-import type { WorkTaken } from "@civicsmith/slice-run-kinds";
+import { type AssistantRunState, type requestJudge, runOfRequest, runProgress } from "@civicsmith/slice-assistant";
 import { ANALYSIS_WORK_KINDS } from "@civicsmith/substrate-analysis-proposals";
 import type { AskedRun, AskedRunReader, AssistsReader } from "@civicsmith/ui-feed";
 import { told } from "./asked.ts";
@@ -42,8 +38,7 @@ const ENDS: { readonly [E in RunEnds]: Ended } = {
 };
 
 /** How the run of a request stands, read of the run itself. One whose time was over has broken off, whether or not it had
- *  begun: a member who left what it would take unanswered can't have the assistant on that request again, and the item
- *  tells them what to do. */
+ *  begun. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export const askedRunReader =
   (ops: PackageOps): AskedRunReader =>
@@ -77,46 +72,27 @@ const serves = (by: ServedBy | undefined): boolean =>
 
 type Reads = {
   readonly ops: PackageOps;
-  readonly takes: readonly WorkTaken[];
-  readonly inquiries: Inquiries;
-  readonly stances: ProjectStances;
-  readonly position: PositionReader;
-  readonly concerns: AssistantStart["concerns"];
+  readonly judge: ReturnType<typeof requestJudge>;
 };
-/** The project whose account would pay for a run on what a request concerns, `null` for none: the one that
- *  `assistantRoute` of `slice/assistant` opens such a run over. */
-// canon:4d7cme — A run names its context: a question, a project, or the team's record alone
-function projectFor({ inquiries, stances, position, concerns }: Reads, ctx: CallContext, subject: Id<string> | null) {
-  if (subject === null) return null;
-  const question = questionOf(inquiries, ctx, subject);
-  if (question.ok) {
-    const limitedTo = question.value.limitedTo ?? [];
-    const isIn = (one: Id<string>) => ["joined", "owner"].includes(position(ctx, one) ?? "");
-    return limitedTo.find(isIn) ?? limitedTo[0] ?? null;
-  }
-  const letIn = gate(stances, ctx, subject);
-  return letIn.ok ? letIn.value.project : (concerns(ctx, subject)?.project ?? null);
-}
-
-/** Whether the assistant could take a request: it does that kind of work, and an account serves the member for the part
- *  that does it, by the page that tells them what serves them, as the assistant's panel goes by it. What it refuses for
- *  the request itself it says as it is asked. */
+/** Whether the assistant could take a request: its route would, as `slice/assistant` judges it, and an account serves the
+ *  member for the part that does that work, by the page that tells them what serves them, as the assistant's panel goes by
+ *  it. That the member has as many runs open as they may passes, so it is said as they ask. */
 // canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
 // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
 export const assistsReader =
-  (reads: Reads): AssistsReader =>
+  ({ ops, judge }: Reads): AssistsReader =>
   (ctx) => {
-    const served = (project: string | null) => told(reads.ops, ctx, myAi, { project: project as ProjectId | null });
+    const served = (project: string | null) => told(ops, ctx, myAi, { project: project as ProjectId | null });
     // For this one reading, in which many requests may stand under one project.
     const asked = new Map<string | null, ReturnType<typeof served>>();
+    const judged = judge(ctx);
     return async ({ kind, subject }) => {
-      const work = reads.takes.find((one) => one.kind.name === kind);
-      if (work === undefined || work.part === "explore") return false;
-      const project = projectFor(reads, ctx, subject);
+      const { part, project, refused } = await judged({ kind, subject });
+      if (part === null || part === "explore" || (refused !== null && refused !== "runs_over")) return false;
       const page = asked.get(project) ?? served(project);
       asked.set(project, page);
       const mine = await page;
-      if (!mine.ok || !serves(mine.value.serving[work.part])) return false;
+      if (!mine.ok || !serves(mine.value.serving[part])) return false;
       return mine.value.suggestions || !ANALYSIS_WORK_KINDS.some(({ name }) => name === kind);
     };
   };

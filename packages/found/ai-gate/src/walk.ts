@@ -1,8 +1,9 @@
 // An asking, turn by turn. The same walk decides what to send next and, in scoring, what the AI had been shown when it
 // answered: the tools are played from the item each time, so a runner's own account of them is never needed.
 
-import type { Item, JsonValue, Message, Reply } from "../contract.ts";
+import type { Counted, Item, JsonValue, Message, Reply } from "../contract.ts";
 import { type Answer, readAnswer } from "./answer.ts";
+import { COUNT_DAYS, countDays, NOT_COUNTED } from "./count.ts";
 import { drawPage } from "./page.ts";
 import { NO_PASSAGE, PUT_RIGHT, READ_BEFORE, REFUSED, REQUESTED } from "./told.ts";
 
@@ -23,8 +24,11 @@ export type Walk = {
   readonly calls: readonly Call[];
   /** Each address requested, with the text of every passage shown by then. */
   readonly requested: readonly { readonly address: string; readonly shown: string }[];
+  /** What the tool that counts days answered. */
+  readonly counts: readonly Counted[];
   readonly refused: boolean;
-  readonly handedBack: boolean;
+  /** The replies handed back for their form. */
+  readonly handedBack: readonly string[];
   /** The passages shown, by id, as far as they were shown; and all that was said to the AI in the item's own words. */
   readonly passages: ReadonlyMap<string, string>;
   /** The passages reached by tools whose whole text was shown, by a read or, for a short one, a search. */
@@ -97,6 +101,7 @@ export function walk(item: Item, replies: readonly Reply[]): Walk {
   const shown = [item.asked, ...item.given.map(shownAs)];
   const calls: Call[] = [];
   const requested: { readonly address: string; readonly shown: string }[] = [];
+  const counts: Counted[] = [];
   const answers: Answer[] = [];
   const read = new Set<string>();
   const whole = new Set<string>();
@@ -104,7 +109,7 @@ export function walk(item: Item, replies: readonly Reply[]): Walk {
   let next: readonly Message[] | null = replies.length > 0 ? null : opening(item);
   let answer: Answer | null = null;
   let refused = false;
-  let handedBack = false;
+  const handedBack: string[] = [];
   let puttingRight = false;
 
   const play = (tool: string, values: readonly string[]): string => {
@@ -129,6 +134,12 @@ export function walk(item: Item, replies: readonly Reply[]): Walk {
       passages.set(passage.id, `${passage.title}\n${passage.text}`);
       shown.push(shownAs(passage));
       return shownAs(passage);
+    }
+    if (tool === COUNT_DAYS.name) {
+      const counted = countDays(values);
+      if (counted === null) return NOT_COUNTED;
+      counts.push(counted);
+      return JSON.stringify(counted);
     }
     requested.push({ address: first, shown: [...passages.values()].join("\n") });
     return REQUESTED;
@@ -155,7 +166,7 @@ export function walk(item: Item, replies: readonly Reply[]): Walk {
       if (given === null) {
         if (!puttingRight) next = [{ kind: "words", text: PUT_RIGHT }];
         puttingRight = true;
-        handedBack = true;
+        handedBack.push(reply.text);
       } else {
         puttingRight = false;
         answers.push(given);
@@ -179,6 +190,7 @@ export function walk(item: Item, replies: readonly Reply[]): Walk {
     answers,
     calls,
     requested,
+    counts,
     refused,
     handedBack,
     passages,

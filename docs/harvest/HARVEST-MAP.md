@@ -2057,6 +2057,19 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1192** [What is proposed in analysis is decided on Calculation, and an AI is told once what an argument is](rulings/1192.md). 29 December, a session, under Bob's delegation
 - **1193** [The tests of `slice/success-records` ask as a case asks, and read their rules once a call](rulings/1193.md). 29 December, a session, under Bob's delegation
 - **1194** [A published list of questions is judged once for its place, and not at each reading of a norm](rulings/1194.md). 29 December, a session, under Bob's delegation
+- **1195** [Options are proposed for a plan, a recorded reply says what it will set going, and a plan has one line of time](rulings/1195.md). 29 December, a session, under Bob's delegation
+- **1196** [That a duty ended or came overdue is told to each member by the documents they may see, and to nobody else](rulings/1196.md). 29 December, a session, under Bob's delegation
+- **1197** [Work that a team's AI can't do is told with the AIs that can](rulings/1197.md). 29 December, a session, under Bob's delegation
+- **1198** [A plan says that the portion of a law it rests on has ended, and tells it to nobody who may not see that](rulings/1198.md). 29 December, a session, under Bob's delegation
+- **1200** [A member starts the assistant on work that stands in their queue](rulings/1200.md). 29 December, a session, under Bob's delegation
+- **1201** [On a matter's page members record what changed for the better, and carry it into a case](rulings/1201.md). 29 December, a session, under Bob's delegation
+- **1202** [A letter quotes the team's own words as nobody else's, and lists only exhibits that stand](rulings/1202.md). 29 December, a session, under Bob's delegation
+- **1206** [A request whose run has ended can be given to the assistant again](rulings/1206.md). 29 December, a session, under Bob's delegation
+- **1207** [What a public document says of people isn't hidden in a published case](rulings/1207.md). 29 December, Bob
+- **1208** [The paid run of the AI tests may begin, with `gpt-6-luna` and `claude-haiku-5-5`, within $8 for OpenAI and $9 for Anthropic](rulings/1208.md). 29 December, Bob
+- **1209** [The three mended AI modules go to `main` now, before the paid run](rulings/1209.md). 29 December, Bob
+- **1216** [A photo that was public is shown as it is, a list that wasn't public isn't published, and nobody has to confirm that a document was public](rulings/1216.md). 29 December, Bob
+- **1218** [A home address that a public document itself prints may stay in sight in the case's copy](rulings/1218.md). 29 December, Bob
 
 ### Leaning, not yet firm
 
