@@ -253,7 +253,7 @@ export const Cases = casesObject({
     const of = await statementOn(w, one);
     const stating = await w.done("ann", beforeStarting, { states: states(office, { states: [of] }), countedFrom });
     assert.deepEqual([told.states, stating.refusedFor], [[], []]);
-    assert.deepEqual(stating.states, [{ ...of, gave: "not_followed", stands: "stands" }]);
+    assert.deepEqual(stating.states, [{ ...of, gave: "not_followed", part: null, stands: "stands" }]);
     assert.deepEqual([stating.rests, stating.discloses], [carried.rests, carried.discloses]);
     const from = { starts: "received", event: "EVT-2026-none" };
     assert.equal(await w.refused("ann", beforeStarting, { states: asked, countedFrom: from }), "event_unknown");

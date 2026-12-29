@@ -45,6 +45,7 @@ import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { actor, world as begin, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { arrivedAt } from "@civicsmith/world/intake-capture";
 import { sourcesOf } from "@civicsmith/world/intake-sources";
+import { casesOf, stateInCase } from "@civicsmith/world/stated-cases";
 import { biasOf } from "@civicsmith/world/slice-bias";
 import { citingOf, inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
@@ -84,6 +85,7 @@ const kept = starter("slice-action-keeping", (w) => {
       entities: entitiesOf(w),
       organisations: organisationsOf(w),
       sources: sourcesOf(w),
+      cases: casesOf(w),
       stances: stancesOf(w),
       joined: authority.joined,
       owners: authority.owners,
@@ -264,6 +266,7 @@ export const rested = (state: DurableObjectState) => state.storage.sync();
  *  every paper that it rests on somebody says that no one gave it. */
 export async function statementOn(w: World, { office, determination, norm }: OneOfEach): Promise<StatesAsked> {
   const of = { determination, norm, portion: null };
+  stateInCase(w, of);
   const ann = await w.as("ann");
   const [refused] = value(judgeStated(actionsOf(w), ann, states(office, { states: [of] }))).refusedFor;
   const { items = [] } = (refused ?? {}) as { readonly items?: readonly string[] };

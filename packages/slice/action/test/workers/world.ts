@@ -14,6 +14,7 @@ import { declareProgression } from "@civicsmith/substrate-calendar";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, packageName, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { sourcesOf } from "@civicsmith/world/intake-sources";
+import { casesOf } from "@civicsmith/world/stated-cases";
 import { citingOf, inquiriesOf, openerOf } from "@civicsmith/world/slice-inquiry";
 import { calendarOf } from "@civicsmith/world/substrate-calendar";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
@@ -58,6 +59,7 @@ const kept = starter("slice-action-keeping", (w) => {
       entities: entitiesOf(w),
       organisations: organisationsOf(w),
       sources: sourcesOf(w),
+      cases: casesOf(w),
       stances: stancesOf(w),
       joined: authority.joined,
       owners: authority.owners,

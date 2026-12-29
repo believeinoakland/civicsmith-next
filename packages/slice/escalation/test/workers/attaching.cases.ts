@@ -68,7 +68,7 @@ export const Cases = casesObject({
       });
       // Whatever it carries, one that only seeks evidence or thanks presses nothing.
       const states = [
-        { determination: one.determination, norm: one.norm, portion: null, gave: "not_followed" },
+        { determination: one.determination, norm: one.norm, portion: null, gave: "not_followed", part: null },
       ] as never;
       for (const kind of ["records_request", "recognition_letter"])
         await refused(w, at, await started(w, one, { kind, claimsBreach: false, states }), ["not_of_this_breach"]);

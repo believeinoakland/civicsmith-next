@@ -57,7 +57,7 @@ export const Cases = casesObject({
         false,
         {
           determination: one.determination,
-          breach: { is: "live", norms: [{ norm: one.norm, portion: null }] },
+          breach: { is: "live", norms: [{ norm: one.norm, portion: null, part: null }] },
           removed: [],
         },
       ],
@@ -91,7 +91,7 @@ export const Cases = casesObject({
       const { rests: shows, withheld } = await shown(w, action, "dee");
       return [shows.map(({ on }) => ("determination" in on ? on.breach : null)), withheld];
     };
-    assert.deepEqual(await read(), [[{ is: "live", norms: [{ norm: one.norm, portion: null }] }], false]);
+    assert.deepEqual(await read(), [[{ is: "live", norms: [{ norm: one.norm, portion: null, part: null }] }], false]);
     tells.add(one.norm);
     // Whether there is a breach would be told by anything else that is said here.
     assert.deepEqual(await read(), [[null], true]);
@@ -110,7 +110,7 @@ export const Cases = casesObject({
     const w = world(state, env);
     const one = await oneOfEach(w, { project: MINE });
     const { determination } = one;
-    const of = { determination, norm: one.norm, portion: null } as unknown as Omit<StatementKept, "gave">;
+    const of = { determination, norm: one.norm, portion: null, part: null } as unknown as Omit<StatementKept, "gave">;
     const carrying = (gave: StatementKept["gave"]) =>
       opened(w, one.office, { project: MINE, states: [{ ...of, gave }] });
     const [broken, other] = [await carrying("not_followed"), await carrying("followed")];
@@ -150,7 +150,7 @@ export const Cases = casesObject({
       const w = world(state, env);
       const one = await oneOfEach(w);
       const { determination, event, office } = one;
-      const of = { determination, norm: one.norm, portion: null } as unknown as Omit<StatementKept, "gave">;
+      const of = { determination, norm: one.norm, portion: null, part: null } as unknown as Omit<StatementKept, "gave">;
       const action = await opened(w, office, { states: [{ ...of, gave: "followed" }] });
       aboveOf(w).opened.set(TIPS, "team");
       const read = async () => {
@@ -159,7 +159,7 @@ export const Cases = casesObject({
       };
       assert.deepEqual(await read(), [[{ ...of, gave: "followed", stands: "moved" }], ["live"], true]);
       const { norm } = await w.done("ann", readNormAnswers, {
-        ...{ project: TIPS, event, office, norm: one.norm, portion: null },
+        ...{ project: TIPS, event, office, norm: one.norm, portion: null, part: null },
       } as never);
       const paper = norm.answers.flatMap(({ laid }) => laid.flatMap(({ documents }) => documents))[0]?.document;
       if (paper == null) assert.fail("nothing was laid");
