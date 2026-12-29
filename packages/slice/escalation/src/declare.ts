@@ -26,8 +26,6 @@ import { must } from "./values.ts";
 const nameOf = (words: string) => must(parsePackageName(`@civicsmith/${words}`), words);
 export const PACKAGE_NAME = nameOf("slice-escalation");
 export const DETERMINATIONS_NAME = nameOf("slice-determinations");
-/** Whose words an outcome of a rule is told in. */
-export const RULE_QUESTIONS_NAME = nameOf("found-rule-questions");
 /** What every write names as its producer. */
 export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
 

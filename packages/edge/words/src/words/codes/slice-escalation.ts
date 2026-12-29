@@ -47,6 +47,7 @@ export const escalation = vocabulary<Met | Told, Readonly<Record<never, never>>,
     ended: "Ended",
     restored: "All that there was to put right was put right, and so was what the breach did.",
     no_breach: "The evidence shows that there was no breach.",
+    none_shown: "The evidence shows no breach now. That isn't to say that there was none.",
 
     official_request: "To ask an elected office to act on the breach",
     oversight_request: "To ask for oversight",
