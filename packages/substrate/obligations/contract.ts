@@ -117,9 +117,11 @@ import {
   changeLimits as changeLimitsImpl,
   changeSeen as changeSeenImpl,
   commitmentsReader as commitmentsReaderImpl,
+  dutiesEnded as dutiesEndedImpl,
   everyDutyMet as everyDutyMetImpl,
   heldUses as heldUsesImpl,
   liveDeadlines as liveDeadlinesImpl,
+  normEnded as normEndedImpl,
   obligationKinds as obligationKindsImpl,
   obligationOf as obligationOfImpl,
   obligationRests as obligationRestsImpl,
@@ -941,8 +943,8 @@ export type StartedOccurrences = {
 /** Takes the handle, the call's context, the name a trigger source is registered under, the source's own id of one item
  *  (`TriggerItem.ref`) and the instant it is read as of, and answers, for each obligation the call may see whose
  *  current version that source sets running, the occurrence the item started, derived as `occurrenceAt` derives it, so
- *  that both say the same of one occurrence; or refuses. Internal: read by `slice/action`, which asks which adopted
- *  duty tells of a date.
+ *  that both say the same of one occurrence; or refuses. Internal: read by `slice/action-dates`, which asks which
+ *  adopted duty tells of a date, and whether what that rests on has ended. It answers at once.
  *
  *  The source is asked for the item as `TriggerAsk.ref` has it, whatever the item's date is now, once for each of those
  *  obligations. An item it doesn't answer to this call starts nothing, whether the source holds none or the call may
@@ -963,7 +965,36 @@ export const startedBy: (
   source: string,
   item: Id<string>,
   asOf: string,
-) => Promise<Outcome<StartedOccurrences, DateMalformed>> = startedByImpl;
+) => Outcome<StartedOccurrences, DateMalformed> = startedByImpl;
+
+/** Takes the handle, the call's context, a held norm, the first day that something resting on the whole of it may be due, and
+ *  the day it is asked on, both local days (YYYY-MM-DD), and answers at once whether the norm had ended before that due day
+ *  and has by the day of asking: with the last day it was in force, exactly as `Derivation.sourceEnded` has it of a duty;
+ *  or `null` where it had not, that can't be told, or the call may not see the norm. It is the one judge of this, for
+ *  whoever above rests a day on a norm that no duty names. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+// canon:8ghvb1 — Undetermined is a first-class answer
+export const normEnded: (
+  obligations: Obligations,
+  ctx: CallContext,
+  norm: NormId,
+  due: string,
+  today: string,
+) => SourceEnded | null = normEndedImpl;
+
+/** Takes the handle, the call's context, the name a trigger source is registered under, and a local day (YYYY-MM-DD), and
+ *  answers at once the obligations the call may see, not withdrawn, whose current version that source sets running and
+ *  whose norm or order was over by that day: those of which alone an occurrence of `startedBy` can say `sourceEnded`. It
+ *  derives nothing and asks the source nothing, so that whoever reads many items asks `startedBy` only where one is
+ *  answered. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+export const dutiesEnded: (
+  obligations: Obligations,
+  ctx: CallContext,
+  source: string,
+  today: string,
+) => readonly ObligationId[] = dutiesEndedImpl;
 
 /** The exception named is not one the obligation's current version holds. */
 export type ExceptionUnknown = "exception_unknown";

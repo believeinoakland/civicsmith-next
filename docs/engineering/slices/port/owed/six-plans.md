@@ -26,7 +26,7 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - `slice/plans`: `nj7xbd4jr`: a determined matter shows what the evidence shows (`MatterShown.about.reads`), and no outcome that a member gave.
 - `slice/plans`: `n04cyysz6`: recognition is offered while a cure stands, and tells an act undone as undone, with the part of the norm that was broken.
 - `slice/plans`: `n5kr9f1d5`, `ncz8w2jsw`: which norms an escalation pursues is asked of `pursues`; `ended` may be `null` for one that ended; an outcome is told with its part.
-- `slice/plans`: `nfxc2pq10`: a start of an option takes `states`, and `beforeStartingOption` proposes them.
+- `slice/plans`: `nfxc2pq10`, `n627j6xc5`, `nyqmhh343`: a start of an option takes `states`, and `beforeStartingOption` proposes them, but one that no case states; why another is refused (`no_case`) is handed on; and an outcome is told with its part.
 - `slice/plans`: `n35xa0x9b`, `nw6e1shts`: the reasons of `changePlan`, `closePlan`, `writeOption`, `decideOptions`, `setScenarioAside`, `startOption` (`whyFirst`) and why nobody is addressed yet take no draft's mark.
 - `slice/plans`: `n1eb0j4mz`: a phase that waits for what its duty owes no more says that the source ended, and on what day (`sourceEnded`), and no day of that occurrence counts.
 - `slice/plans`, of "Every package that raises items": the values that come with each code are below, under "Decided".
