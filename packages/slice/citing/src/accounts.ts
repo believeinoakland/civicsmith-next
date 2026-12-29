@@ -136,7 +136,7 @@ export function versionToDerive(state: State, ctx: CallContext, question: HeldQu
   const found = versionNamed(state, ctx, question, name);
   if (found === null) return refuse("version_unknown");
   if ("held" in found) return accept(found.held);
-  // What a member set aside is final: it is no version, and nothing is made of it.
+  // What a member set aside is no version, and nothing is made of it until one takes it up.
   return refuse(found.suggested.aside === null ? "version_undecided" : "version_unknown");
 }
 

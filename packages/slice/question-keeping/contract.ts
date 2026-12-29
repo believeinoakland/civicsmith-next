@@ -592,7 +592,7 @@ export const legsLimit: (
 //   it stands     what moves it                                         its legs' edges   closes a circle,   to stand on
 //                                                                                         hears of moves
 //   suggested     `acceptSuggestedVersion`: accepted; set aside:        none: it is no    no                 no
-//                   rejected, for good                                    part of it yet
+//                   rejected, until it is taken up                        part of it yet
 //   considering   `moveVersion`: accepted or rejected                   severed           yes                no
 //   accepted      `moveVersion`: considering or rejected                confirmed         yes                yes
 //   rejected      `moveVersion`, its legs judged anew                   severed           no                 no
@@ -918,9 +918,8 @@ export type ActSaid = {
   readonly wait: WaitId | null;
   readonly suggestion: SuggestionActed | null;
 };
-/** An account suggested and never taken up, as the line of the act that set it aside or expunged it keeps it, so that
- *  the line is told to whoever may see the account and to nobody else. None of it is ever shown. It is: its proposal's
- *  id; `over`, the project of the run it came of, where that alone sees it, else `null`; to whom each thing its legs
+/** An account suggested, as the line of the act that set it aside or expunged it keeps it, so that the line is told to
+ *  whoever may see the account and to nobody else. None of it is ever shown. It is: its proposal's id; `over`, the project of the run it came of, where that alone sees it, else `null`; to whom each thing its legs
  *  name was limited (`legsLimit`), as it was set aside or, once it is gone, as it went; and whether it `stands`: while
  *  `slice/citing` still holds it, that says who sees it now. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
