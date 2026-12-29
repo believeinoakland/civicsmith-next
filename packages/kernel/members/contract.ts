@@ -1410,8 +1410,9 @@ export type MemberWordsExpungedPosition = Branded<number, "MemberWordsExpungedPo
  *
  *  While a vote to remove the member as an administrator is open, the reasons given in it stay, whoever asks and on
  *  whatever ground. The member's other words go, and `waiting` then says that those reasons stayed, to be asked for again
- *  once the vote is over; where nothing but them is held, the act is refused. The vote of one who administers no more is
- *  no part of it, and its reason goes with the other words. A vote on the founder, or on whoever is the last
+ *  once the vote is over; where nothing but them is held, the act is refused. The reason of a voter who administers no
+ *  more stays with them, though their vote counts no more and its reason is told to nobody. The vote is over once
+ *  nobody's vote counts, or the one it is on administers no more. A vote on the founder, or on whoever is the last
  *  administrator, is not open (`voteAdministratorRemoval`).
  *
  *  Admitted to the session of an administrator, who holds contribute always. It asks for the member's password. While
