@@ -69,3 +69,6 @@
 - 19:30 ARCH: 1245 (AI modules, 1210) lands next by itself: NO CODE of ours before it. merge26 of 1242 and 1239 STOPPED. After 1245: 1242, Port B's 1244, 1239, X, as ready.
 - 19:31 act-named STOPPED half built (5ddacaaad; state in its owed page and left.md).
 - 19:33 route-3 BUILT (e10dc74c2), unread; check cut off: see HANDOFF.
+- 19:33 HANDOFF = PR 1247 (ed6aad8e6); its reader STARTED, then merge26 1247 (no ids), then start Port #33.
+- 19:34 1245 MERGED: the way is free (1242, 1244, 1239, X, as ready). ITEM 1217 is folded (jbyp51, k8jkfx, PR 1246), Port #33's after Y; the label 'Faces, plates and camera details removed' changes with it.
+- 19:37 X (1208) PUSHED at 6badbc74f; to be read by somebody new: 682291434, 4e58b9305 (account-x.md); closes nymfre95t alone. ALL WORKERS DONE but the handoff's reader.

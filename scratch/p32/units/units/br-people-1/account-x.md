@@ -22,3 +22,9 @@ case-people-answers.md has a new head that governs; its body is as it was, for Y
 ## Where it is decided that an address or a number must be covered
 One rule, one place, for a document in a case: `coversOf` in packages/slice/case-evidence/src/look.ts (everything found that no member said is no person's, and what was marked). It doesn't ask whether the document was public. Nothing was changed for that question. Its answer is kept with the look (`look.covers`), and `lookOf` gives that to `materialIn`; so a new rule must also void looks from before or read them anew.
 Apart, and not by that rule: a review copy's words of a document that nobody looked through lose what has the form of an address or a number (`coveredByForm`, slice/case-checks/src/copied.ts), and a docket entry goes by what the member says of it (slice/docket).
+## Checks
+At 83d012675, pnpm check: found/redaction, found/images, edge/words, slice/case-facts, slice/renditions, slice/case-checks, slice/case-document and slice/case-evidence, all passed, no failure and no timeout. Typechecks of what uses found/redaction, found/images, edge/words and case-facts passed with them.
+After it: a merge of origin/main, one test's formatting (which stopped ci at biome on 83d012675) and the key list of renditions (wzpvt6's title changed in the canon meanwhile). Nothing was run again for those; package-keys and biome are clean.
+Not run here, open again since case-facts changed, ci shows them: the suites of case-judging, case-check-forms, review-copies, case-signing, case-preparation, success-records, tool/case-checker, ui/case, app/plane.
+Pushed at 6badbc74f.
+wzpvt6 now speaks of "every photo in a case that wasn't public": the code's behaviour for photos of public documents is not looked at here.
