@@ -12,6 +12,7 @@ import {
   expungeDocument,
   handOver,
   heldInConfidence,
+  heldInProject,
   limitedDocuments,
   limitToProjects,
   openToTeam,
@@ -171,6 +172,8 @@ export const Cases = casesObject({
       assert.deepEqual(codes(value(await share(w, "bo", [DUES], other))), ["done"]);
       assert.deepEqual([limitedTo(w, other), limitedTo(w, archive)], [[TIPS, DUES], [TIPS]]);
       assert.deepEqual(await listed(w, "cy"), [[other, [DUES], false]]);
+      const inEach = [TIPS, DUES].map((one) => heldInProject(w.withholding)(one, actor("bo")));
+      assert.deepEqual(inEach, [2, 1], "in the first the archive and the copy, in the other the file");
 
       const [whole] = value(await share(w, "bo", [TIPS, DUES], archive));
       assert.ok(whole?.outcome.ok);

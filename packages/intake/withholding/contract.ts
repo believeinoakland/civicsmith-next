@@ -98,7 +98,11 @@ import type {
   Transaction,
 } from "@civicsmith/kernel-store";
 import type { Looks } from "@civicsmith/slice-looks";
-import { heldInConfidence as heldInConfidenceImpl, whoMayOpen as whoMayOpenImpl } from "./src/confiding.ts";
+import {
+  heldInConfidence as heldInConfidenceImpl,
+  heldInProject as heldInProjectImpl,
+  whoMayOpen as whoMayOpenImpl,
+} from "./src/confiding.ts";
 import { cutPaidAddress as cutPaidAddressImpl } from "./src/cutting.ts";
 import {
   approveRedaction as approveRedactionImpl,
@@ -606,6 +610,12 @@ export const handOver: Op<
  *  confidential material that member holds. An archive is one piece with the files cut from it that they hold. */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export const heldInConfidence: (withholding: WithholdingActs) => ConfidentialReader = heldInConfidenceImpl;
+
+/** Takes the handle, and returns the reader `slice/project-journal` asks before a member leaves a project
+ *  (`registerConfidential`): how many pieces of the material limited to that project the member holds, counted alike. */
+// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+export const heldInProject: (withholding: WithholdingActs) => (project: Id<string>, member: Actor) => number =
+  heldInProjectImpl;
 
 /** Whether the caller could open a limited document to the team now, and whom to ask who can: the member who holds it,
  *  or, for whoever holds an archive a file of which they do not, the member who holds that; or `nobody` once that one

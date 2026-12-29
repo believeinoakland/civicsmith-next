@@ -790,7 +790,8 @@ test("whoever holds limited material may share it, hand it on or open it, and wh
   const own = [
     { project: "PROJ-1", name: "The lease", position: "owner" },
     { project: "PROJ-3", name: "Dredging", position: "joined" },
-    { project: "PROJ-4", name: "Only invited", position: "invited" },
+    { project: "PROJ-4", name: "Only invited", position: "invited", sight: "hidden" },
+    { project: "PROJ-6", name: "Invited, listed", position: "invited", sight: "discoverable" },
   ];
   const listed = (after: string, more: boolean) => ({
     entries: [{ project: after, name: `Listed ${after}`, request: null }],
@@ -803,8 +804,8 @@ test("whoever holds limited material may share it, hand it on or open it, and wh
   const shares = confided({}, { confiding: "share", listedOn: ["PROJ-2"] }, readings);
   assert.ok(shares.acts.includes("share_with_projects") && !shares.acts.includes("open_to_team"));
   const offers = (name: string) => shares.text.includes(`"${name}"`);
-  const names = ["Dredging", "Listed PROJ-5", "The lease", "Listed PROJ-2", "Only invited"];
-  assert.deepEqual(names.map(offers), [true, true, false, false, false]);
+  const names = ["Dredging", "Invited, listed", "Listed PROJ-5", "The lease", "Listed PROJ-2", "Only invited"];
+  assert.deepEqual(names.map(offers), [true, true, true, false, false, false]);
   for (const key of ["ai", "along"]) assert.ok(shares.about.includes(`screen.document.share-${key}`), key);
   assert.ok(!shares.about.includes("screen.document.share-more"), "there is no page after the last");
 

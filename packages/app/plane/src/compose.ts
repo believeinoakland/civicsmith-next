@@ -93,6 +93,7 @@ import {
 } from "@civicsmith/intake-text";
 import {
   heldInConfidence,
+  heldInProject,
   passageToldOf,
   type RestingReader,
   registerDocumentForgetter,
@@ -471,6 +472,7 @@ import {
   PROJECT_JOURNAL_TEAM_TEXTS,
   PROJECT_JOURNAL_TYPES,
   projectsTimeline,
+  registerConfidential,
   startProjectJournal,
 } from "@civicsmith/slice-project-journal";
 import {
@@ -2687,6 +2689,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   for (const level of ["internet", "documents"] as const)
     kept(registerFrontierSource(looks, level, "proposal", placesProposed(runWeb, level)));
   kept(registerConfidentialReader(members, heldInConfidence(withholding)));
+  kept(registerConfidential(journal, heldInProject(withholding)));
   kept(registerPauseReader(members, "sweep", actsBehind(acts, "sweep")));
   kept(
     registerPauseReader(members, "watch", async (member) => {
