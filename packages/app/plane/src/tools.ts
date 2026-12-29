@@ -166,7 +166,7 @@ export const ofJudging = <T>(...given: readonly T[]): readonly T[] => (IS_JUDGIN
  *  what works something out by an AI's own recipe. What every one of a part's looks tells, with its web and its captures
  *  where it has them, is to be under three quarters of what its usual tokens leave each of its usual calls, at three
  *  bytes a token (`PART_BOUNDS` of `fleet/agent`), so that a quarter is left for the conversation itself: measure it
- *  before one is added. On 29 December 2026 asking and checking stood at 79 hundredths and 80, and at 76 and 77 without
+ *  before one is added. On 29 December 2026 asking and checking stood at 80 hundredths and 79, and at 76 and 77 without
  *  `workOutDeadline`, so another there takes the place of one. A tenth of every tool's text is what `orNull` of
  *  `kernel/ops` tells twice; told once, they would stand at 73 and 72. */
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
