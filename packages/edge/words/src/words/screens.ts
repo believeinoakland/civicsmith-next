@@ -4469,23 +4469,26 @@ export const SCREEN_WORDS = {
   },
   "screen.document.looks-hint": { en: "An AI read the document beside each question by itself." },
   "screen.document.looks-left-out": {
-    en: "A question that isn't listed here wasn't judged, or rests on this document already. For one that wasn't judged, the names in the document decide.",
+    en: "Not every question is listed here. You may still be told of one that isn't, by the names in the document or because it rests on the document already.",
   },
   "screen.document.looks-named": {
-    en: "It names {named}. By that name alone you would have been told of this question.",
+    en: "It names {named}. Had no AI judged it, that name could have brought you a notice of this question.",
   },
   "screen.document.looks-no-passage": { en: "The passage can't be shown now." },
-  "screen.document.looks-none": { en: "Among the questions it judged, an AI found none that this bears on." },
+  "screen.document.looks-none": { en: "There is no question to show here that an AI thinks it bears on." },
   "screen.document.looks-not": {
-    en: "An AI thinks that it doesn't bear on these, so no notice of them comes. It can be wrong.",
+    en: "An AI thinks that it doesn't bear on these, so this document brings you no notice of them. The AI can be wrong.",
   },
+  "screen.document.looks-not-title": { en: "Questions that an AI thinks it doesn't bear on" },
   "screen.document.looks-only-you": {
-    en: "Only you see this part. Nobody else is told what an AI found in the document, or what you choose here.",
+    en: "While you hold the document, only you are shown what an AI found in it. If you hand it on, whoever holds it then may be shown that. Nobody else is told what you choose here.",
   },
   "screen.document.looks-read-part": { en: "A part of it was read by" },
   "screen.document.looks-read-whole": { en: "All of it was read by" },
   "screen.document.looks-stop": { en: "Keep AI from looking by itself" },
-  "screen.document.looks-unread": { en: "No AI has looked through this. The names in it decide." },
+  "screen.document.looks-unread": {
+    en: "There is no look by an AI through this document that counts now. The names in it decide.",
+  },
   "screen.document.looks-untested": {
     en: "No AI has been tested for this work yet, so nothing is looked through now, whatever you choose here. Your choice holds once one is.",
   },

@@ -870,6 +870,7 @@ test("an AI's look through limited material is told to its holder alone, with bo
 
   // Whoever reads it and doesn't hold it is shown none of it, though an answer from before it was handed on still stood.
   assert.deepEqual(told(confided({ holder: "ben", mayOpen: false }, {}, looked(look))), []);
+  assert.deepEqual(told(confided({ mayOpen: false }, {}, looked(look))), []);
 });
 
 // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine

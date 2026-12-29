@@ -503,7 +503,7 @@ function confided(view: DocumentView, one: Confided, standings: Parameters<typeo
               })
             : null,
         ),
-    confiding === null ? looksFor(view) : null,
+    confiding === null && mayOpen ? looksFor(view) : null,
   );
 }
 

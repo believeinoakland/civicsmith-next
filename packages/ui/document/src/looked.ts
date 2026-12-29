@@ -7,6 +7,7 @@ import {
   act,
   called,
   each,
+  fold,
   hint,
   layout,
   link,
@@ -25,7 +26,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { joined, line, placeOf, sentences, space } from "./parts.ts";
+import { joined, line, placeOf, space } from "./parts.ts";
 import type { DocumentView, Reads } from "./seen.ts";
 
 type Look = NonNullable<Answer<"limitedLook">>;
@@ -85,20 +86,25 @@ const bearing = (bears: Look["bears"]): View =>
         layout("note", said("screen.document.looks-check")),
       );
 
-/** Those that it was judged not to bear on, of which no notice comes: a wrong "no" is seen here or nowhere. */
+/** Those that it was judged not to bear on, of which no notice comes: a wrong "no" is seen here or nowhere. They can be
+ *  hundreds, so they are folded. */
 const notBearing = (not: Look["not"]): View | null =>
   not.length === 0
     ? null
-    : together(
-        paragraph(said("screen.document.looks-not")),
-        layout(
-          "sheet",
-          ...not.map(({ question, words, named }) =>
-            row({
-              key: `looks-not-${question}`,
-              words: asking(question, words),
-              ...(named !== null && { says: said({ key: "screen.document.looks-named", values: { named } }) }),
-            }),
+    : fold(
+        "looks-not",
+        "screen.document.looks-not-title",
+        together(
+          paragraph(said("screen.document.looks-not")),
+          layout(
+            "sheet",
+            ...not.map(({ question, words, named }) =>
+              row({
+                key: `looks-not-${question}`,
+                words: asking(question, words),
+                ...(named !== null && { says: said({ key: "screen.document.looks-named", values: { named } }) }),
+              }),
+            ),
           ),
         ),
       );
@@ -121,8 +127,8 @@ const mayLook = (looks: Look["looks"], isUntested: boolean): View =>
     ),
   );
 
-/** Of one that nothing was read of, one sentence says so whatever the cause: a cause could tell of a hidden project, or
- *  of somebody's limit. */
+/** Where nothing was read, or what was judged counts no more, one sentence says so whatever the cause: a cause could
+ *  tell of a hidden project, or of somebody's limit. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 const shown = ({ looks, read, bears, not }: Look): View =>
   subsection(
@@ -130,12 +136,7 @@ const shown = ({ looks, read, bears, not }: Look): View =>
     layout("small", said("screen.document.looks-only-you")),
     ...(read === null
       ? [paragraph(said("screen.document.looks-unread"))]
-      : [
-          readBy(read),
-          bearing(bears),
-          notBearing(not),
-          layout("note", sentences(said("screen.document.looks-left-out"))),
-        ]),
+      : [readBy(read), bearing(bears), notBearing(not), layout("note", said("screen.document.looks-left-out"))]),
     mayLook(looks, read === null),
   );
 
