@@ -43,3 +43,6 @@
 - 1153 LANDS (land-1153.log). Then: raise flaw on slice/assistant of the small older two (after merge, since nc2qhkg7v is on the same item), PR of sm-b10-paper2, tell Arch #27, stop
 - 1153 MERGED; flaw raised on startAssistant; handover PR opened
 - 1170 MERGED. Port B #10 STOPS, waits for qfavkzxx0
+- 07:30 Arch #27: decision 5 of 1150 is a flaw against 1084; mend STARTED on sm-b10-votes; then a reader, land, correct the handover's lines (1150 (5), For Bob)
+- votes 630d0d9f7 built, PR opened, I read it
+- 1172 READ, lands (land-1172.log); then PR of sm-b10-paper3; then stop
