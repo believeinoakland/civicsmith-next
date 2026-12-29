@@ -16,7 +16,15 @@ import {
   type SettingAside,
   type Uptake,
 } from "@civicsmith/kernel-work";
-import { ACTION_MAX, ACTION_TEXT_MAX, type ChangeIn, changeIn, kindNow, type Wording } from "@civicsmith/slice-action";
+import {
+  ACTION_MAX,
+  ACTION_TEXT_MAX,
+  type ChangeIn,
+  changeIn,
+  kindNow,
+  type Reason,
+  type Wording,
+} from "@civicsmith/slice-action";
 import { progressionOf } from "@civicsmith/substrate-calendar";
 import { entityOf } from "@civicsmith/substrate-entities";
 import { normOf } from "@civicsmith/substrate-norms";
@@ -247,7 +255,7 @@ type Accepting = {
   readonly proposal: string;
   readonly taken: Uptake<C.ActionProposal>;
   readonly seen: string;
-  readonly reason: Wording | null;
+  readonly reason: Reason | null;
 };
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:6yerxn — A member takes every act that commits the team

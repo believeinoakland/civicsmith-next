@@ -140,7 +140,7 @@ const isAskRefused = (code: string): code is keyof typeof ASK_REFUSED => Object.
 /** Opens a question in the action's project and links it to the entry it is asked of, in one commit. Each asking is a
  *  question of its own, however like another its words are, so it is opened under a name drawn for it. */
 // canon:j4zh0b — A response that may itself be an infraction becomes a new suspected matter, linked both ways
-// canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+// canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 export async function askFromActionRun(
   state: State,

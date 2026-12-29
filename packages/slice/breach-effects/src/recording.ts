@@ -64,6 +64,7 @@ import {
   overBound,
   parser,
   piece,
+  reasonGiven,
   refuse,
   shape,
   text,
@@ -101,12 +102,12 @@ const STATES = shape({
 });
 export const PARSE = {
   record: parser<ArgsOf<typeof C.recordConsequence>>({ determination: text, states: STATES }),
-  revise: parser<ArgsOf<typeof C.reviseConsequence>>({ consequence: text, states: STATES, reason: wording }),
+  revise: parser<ArgsOf<typeof C.reviseConsequence>>({ consequence: text, states: STATES, reason: reasonGiven }),
   state: parser<ArgsOf<typeof C.stateAddressed>>({
     consequence: text,
     addressed: flag,
     how: orNull(oneOf("remedied", "mitigated", "compensated", "acknowledged", "cannot_be_undone")),
-    why: wording,
+    why: reasonGiven,
     shownBy: listOf(evidence),
   }),
   read: parser<ArgsOf<typeof C.consequencesOf>>({ determination: text }),

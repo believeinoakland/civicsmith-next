@@ -148,6 +148,7 @@ import type {
   NothingChanged,
   NothingThere,
   PositionMalformed,
+  Reason,
   ReceivedAsked,
   RegistrationRefused,
   ReplyRefused,
@@ -444,7 +445,7 @@ export const settleClock: Op<
   {
     readonly clock: string;
     readonly as: { readonly met: string } | { readonly waived: true } | { readonly open: true };
-    readonly why: Wording | null;
+    readonly why: Reason | null;
   },
   { readonly clock: ClockShown },
   ActRefused | ClockUnknown | ClockSettled | DayMalformed,
@@ -796,7 +797,7 @@ export const courseOf: (
  *  shows how long the law leaves, whether or not there is a statement of Civicsmith's to carry; how each thing it rests on
  *  stands, with what went of a determination's grounds since (`removed`); each statement it would carry, with the outcome
  *  that gives; what everything prepared from it would disclose; and the open actions with the same office. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:tz8j21 — Bias is factored out of the action options, and a hunch is never shown as an option's support
 export const beforeStarting: Op<
@@ -913,7 +914,7 @@ export type ProposalUnknown = "proposal_unknown";
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:6yerxn — A member takes every act that commits the team
 export const acceptForAction: Op<
-  Acceptance<ActionProposal> & { readonly seen: string; readonly reason: Wording | null },
+  Acceptance<ActionProposal> & { readonly seen: string; readonly reason: Reason | null },
   { readonly action: ActionShown },
   | ActRefused
   | ActionMoved
@@ -1161,9 +1162,8 @@ export const registerOutwardActSource: (
 // ---- readers the root hands on ----
 
 /** Takes the handle, and returns what `slice/case-checks` asks for a case (`registerOutwardActs`). `read` answers
- *  the project's outward acts, each with the id of its action: each sending and each action's end, with
- *  evidence-seeking ones that tell of no breach
- *  as context, those of every source registered, and the risk of its actions that tell of one, which carry a statement
+ *  the project's outward acts, each with the id of its action: each sending, and each action's end as what the team
+ *  did, since a member picks it and shows nothing for it; with evidence-seeking ones that tell of no breach as context, those of every source registered, and the risk of its actions that tell of one, which carry a statement
  *  that gave `not_followed`, whatever it reads since. That is
  *  `not_without_counsel` where it governs (`TierShown`) one whose risk a member stated; else `undetermined` where
  *  there is none, or nobody stated the risk of one; else the strictest that governs any. No act is of an action that
@@ -1253,5 +1253,5 @@ export const markableActions: (dates: ActionDates) => MarkableReader = markableA
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
  *  some projects (`registerRestingReader`): the dates, of actions seen by somebody outside those projects, whose
  *  basis cites a passage of one of the documents. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const datesResting: (dates: ActionDates) => RestingReader = datesRestingImpl;
