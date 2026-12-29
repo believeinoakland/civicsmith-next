@@ -32,7 +32,10 @@ const USAGE = `canon ai-tests <command> [args] [--by <session>] [--json]
   answers <test>[@<version>] <model> [--protocol <protocol>]   one model's answers, to go on from or to score again
   read <task>              a reading task's answers
   read <answer> [--out <file>]                   the answer, whole
-  read <answer> <misled|missed|form|none|key> <file: why> [--second]       --second: refused to who asked
+  read <answer> <misled|missed|form|none|key> <file: why> [--second] [--knows-spanish]
+                           --second: refused to who asked. none for an answer that failed clears it, and it counts as
+                           flawless: refused to who asked, for one that may break a rule, and, of a test with Spanish
+                           in it, to a reader who doesn't say that they know it
   status [<model>]         counts by test and model, the queue and the money
   import <folder> [--as-counted]      jobs.csv, forms.csv, judged.csv and models.csv of the map, as history;
                            --as-counted: as answers of each test's present version, where its words haven't changed;
@@ -42,7 +45,7 @@ const USAGE = `canon ai-tests <command> [args] [--by <session>] [--json]
 Exits 1 for a refusal, 2 for a command it doesn't know, and ${UNREACHED} where the store can't be reached.`;
 
 const VALUES = { next: ["can"], done: ["note"], task: ["test", "model", "protocol", "priority"], answers: ["protocol"], test: ["job", "note"], material: ["for", "out"], hold: ["for"], settle: ["for"], read: ["out"], limit: ["at-once"] };
-const FLAGS = { done: ["set-aside"], test: ["retire", "to-read"], missing: ["all", "queue"], settle: ["before"], read: ["second"], import: ["as-counted"] };
+const FLAGS = { done: ["set-aside"], test: ["retire", "to-read"], missing: ["all", "queue"], settle: ["before"], read: ["second", "knows-spanish"], import: ["as-counted"] };
 
 function parse(given) {
   const at = given.indexOf("ai-tests"), rest = [...given.slice(0, at), ...given.slice(at + 1)];
@@ -125,8 +128,8 @@ function mapOut(folder, { jobs, forms, judged }) {
   const write = (name, head, rows) => writeFileSync(join(folder, name), toCsv(head, rows));
   write("jobs.csv", ["job", "stage", "name", "what", "part", "covers", "tested"], jobs);
   write("judged.csv", ["job", "model", "verdict", "why"], judged);
-  write("forms.csv", ["job", "form", "model", "flawless", "items", "misleading", "missed", "misformed", "basis", "gate", "protocol", "cost", "seconds", "file"], forms.map((r) => ({
-    ...r, form: r.test, misleading: r.misled, misformed: r.form, protocol: r.protocol === "plain" ? "" : r.protocol.replace(/@1$/, ""),
+  write("forms.csv", ["job", "form", "model", "flawless", "cleared", "items", "misleading", "missed", "misformed", "basis", "gate", "protocol", "cost", "seconds", "file"], forms.map((r) => ({
+    ...r, form: r.test, cleared: r.cleared_counted, misleading: r.misled, misformed: r.form, protocol: r.protocol === "plain" ? "" : r.protocol.replace(/@1$/, ""),
     cost: r.cost === null ? "" : (r.cost / DOLLAR).toFixed(6), seconds: r.ms === null ? "" : (r.ms / 1000).toFixed(1),
   })));
 }
@@ -166,8 +169,8 @@ const printTask = (t) => [
   ...(t.answers ? printAnswers(t.answers) : []),
 ].join("\n");
 function printStatus({ answers, imported, queue, money }) {
-  const rows = [...answers, ...imported].map((r) => [r.job, `${r.test}@${r.version ?? "-"}`, r.model, r.protocol, r.items, r.flawless, r.misled, r.missed, r.form, r.cleared ?? "-", r.key ?? "-", r.unread ?? "-", r.by_code ?? "-", r.from === "answers" ? "" : r.counts ? "imported, counts" : "imported"]);
-  return [rows.length ? table([["job", "test", "model", "protocol", "items", "flawless", "misled", "missed", "form", "cleared", "key", "unread", "by code", ""], ...rows]) : "no answers yet", printQueue(queue), printMoney(money)].join("\n\n");
+  const rows = [...answers, ...imported].map((r) => [r.job, `${r.test}@${r.version ?? "-"}`, r.model, r.protocol, r.items, r.flawless, r.cleared_counted ?? "-", r.misled, r.missed, r.form, r.cleared ?? "-", r.key ?? "-", r.unread ?? "-", r.by_code ?? "-", r.from === "answers" ? "" : r.counts ? "imported, counts" : "imported"]);
+  return [rows.length ? table([["job", "test", "model", "protocol", "items", "flawless", "of them cleared", "misled", "missed", "form", "cleared, not counted", "key", "unread", "by code", ""], ...rows]) : "no answers yet", printQueue(queue), printMoney(money)].join("\n\n");
 }
 
 // ---------- the commands ----------
@@ -228,7 +231,7 @@ export async function run(given) {
     }
     case "read": {
       const id = need(rest[0], "an answer or a task");
-      if (rest[1]) return print(await api.post("reading", { answer: id, verdict: rest[1], why: words(need(rest[2], "a file that says why")), second: args.second === true }), (r) => `${id}  ${r.verdict}${r.second ? ", by a second reader" : ""}`);
+      if (rest[1]) return print(await api.post("reading", { answer: id, verdict: rest[1], why: words(need(rest[2], "a file that says why")), second: args.second === true, knows_spanish: args["knows-spanish"] === true }), (r) => `${id}  ${r.verdict}${r.second ? ", by a second reader" : ""}`);
       if (id.startsWith("k")) return print(await api.get("task", { id }), printTask);
       const found = await api.get("answer", { id }), whole = await api.file(found.digest);
       if (args.out) return writeFileSync(args.out, whole);

@@ -239,7 +239,8 @@ CREATE TABLE IF NOT EXISTS ai_reading (      -- several may stand; the latest by
   why     TEXT NOT NULL,
   by      TEXT NOT NULL,
   second  INTEGER NOT NULL,                  -- 1 where the reader isn't who asked
-  at      TEXT NOT NULL
+  at      TEXT NOT NULL,
+  spanish INTEGER NOT NULL DEFAULT 0         -- 1 where the reader said that they know Spanish
 );
 CREATE INDEX IF NOT EXISTS ai_reading_answer ON ai_reading(answer, second, id);
 CREATE TRIGGER IF NOT EXISTS ai_reading_kept BEFORE UPDATE ON ai_reading BEGIN SELECT RAISE(ABORT, 'a reading is never changed'); END;
