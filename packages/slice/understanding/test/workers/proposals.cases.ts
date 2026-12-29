@@ -50,6 +50,18 @@ const proposed = async (w: World, who: Who, question: string, given: Partial<Pro
 };
 const openTo = async (w: World, who: Who, question: string | null, request: string | null = null) =>
   w.done(who, openHypothesisProposals, { question, request, after: null, limit: 50 });
+/** Those a reader is told were set aside: by whom, why, and who took each up since. */
+const apart = async (w: World, who: Who, about: readonly string[] | null = null) =>
+  (
+    await w.done(who, openHypothesisProposals, {
+      question: null,
+      request: null,
+      after: null,
+      limit: 50,
+      aside: true,
+      about,
+    })
+  ).map((one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by]);
 const read = (w: World, who: Who, id: string) => w.done(who, readHypothesisProposal, { proposal: id });
 /** How a proposal stands for a reader: whether it is open, and what they are told was decided; or that it is unknown. */
 const stands = async (w: World, who: Who, id: string): Promise<string> => {
@@ -108,7 +120,7 @@ export const Cases = casesObject({
     const aside = await proposed(w, AI, question);
     assert.equal(await setAside("dee", aside), "accepted");
     assert.deepEqual(await told(aside), ["closed set_aside", "closed set_aside", "closed set_aside"]);
-    assert.equal(await takeUp("bo", aside, TIPS), NAMED_NOTHING);
+    assert.equal(await setAside("bo", aside), NAMED_NOTHING);
 
     // Kept to a hidden project.
     const outside = [NAMED_NOTHING, NAMED_NOTHING];
@@ -172,6 +184,61 @@ export const Cases = casesObject({
 
   // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
   // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
+  "one set aside stands apart, and may be taken up, as far as each may learn of the acts": async (state, env) => {
+    const w = measured(state, env);
+    const question = await opened(w, "Who was paid for the lease?");
+    const tips = w.here.projects.get(TIPS);
+    assert.ok(tips);
+    tips.hidden = true;
+    const setAside = (who: Who, id: string, reason: string) =>
+      w.done(who, setHypothesisAside, { proposal: id as never, reason });
+    const takeUp = (id: string, project: string | null) => ({ ...AS_PROPOSED, proposal: id as never, project });
+    const [first, second] = [await proposed(w, AI, question), await proposed(w, aiIn(TIPS), question)];
+    await setAside("dee", first, "Another payment.");
+    await setAside("bo", second, "Not in June.");
+    const told = async () => [await apart(w, "bo"), await apart(w, "dee")];
+    const [ofFirst, ofSecond] = [
+      [first, "dee", "Another payment."],
+      [second, "bo", "Not in June."],
+    ];
+    const both = [
+      [...ofFirst, undefined],
+      [...ofSecond, undefined],
+    ];
+    assert.deepEqual(await told(), [both, [both[0]]]);
+    assert.deepEqual(await openTo(w, "bo", question), []);
+    assert.deepEqual([await apart(w, "bo", [TIPS]), await apart(w, "dee", [TIPS])], [[both[1]], []]);
+    assert.deepEqual(await apart(w, "dee", [question]), [both[0]]);
+    // Taken up for the hidden project, it stands set aside for everybody else, who may take it up too.
+    await w.done("bo", takeUpHypothesis, takeUp(first, TIPS));
+    assert.deepEqual(await told(), [[[...ofFirst, "bo"], both[1]], [both[0]]]);
+    await w.done("dee", takeUpHypothesis, takeUp(first, null));
+    assert.equal(await w.refused("dee", takeUpHypothesis, takeUp(first, null)), NAMED_NOTHING);
+    assert.deepEqual((await told())[1], [[...ofFirst, "dee"]]);
+    // Opened to the team, it isn't told that a hidden project had set it aside.
+    await w.done("bo", takeUpHypothesisForTeam, { ...AS_PROPOSED, proposal: second, reason: said("All ask it.") });
+    assert.deepEqual(await told(), [
+      [
+        [...ofFirst, "bo"],
+        [...ofSecond, "bo"],
+      ],
+      [[...ofFirst, "dee"]],
+    ]);
+    assert.equal(await stands(w, "dee", second), "closed taken_up");
+    assert.deepEqual(await apart(w, "dee", [TIPS]), []);
+    // One whose document is gone is in neither, and isn't taken up.
+    const { document } = await bring(w, "The Board approved the lease.\n");
+    const third = await proposed(w, AI, question, { about: [{ record: document }] });
+    await setAside("dee", third, "It says page 4.");
+    assert.equal((await apart(w, "dee")).length, 2);
+    const ground = { ground: "unlawful_to_hold" } as const;
+    await w.done("ann", expungeDocument, { document, ground, reason: "It is unlawful." });
+    assert.deepEqual([(await apart(w, "dee")).length, await openTo(w, "dee", question)], [1, []]);
+    assert.equal(await w.refused("dee", takeUpHypothesis, takeUp(third, null)), NAMED_NOTHING);
+    const [decided] = (await read(w, "dee", third)).decided;
+    assert.equal(decided?.did === "set_aside" ? decided.aside.reason : "taken up", null);
+  },
+
   "the assistant's is held only where its AI was measured well enough, with how it was worked out": async (
     state,
     env,

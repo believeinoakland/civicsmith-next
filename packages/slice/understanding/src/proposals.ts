@@ -8,6 +8,7 @@ import {
   judgeUptake,
   newProposalId,
   parseWorkProposalId,
+  type SetAside,
   type Uptake,
   type WorkProposalId,
   type WorkRequestId,
@@ -74,8 +75,9 @@ export type ProposalSeen = {
   /** Its texts by their parts; `null` once they were expunged, from the moment a document it names is gone, and once the
    *  same words were expunged from what was taken up from it. */
   readonly words: ReadonlyMap<string, string> | null;
-  /** Whether a member may still take it up or set it aside, as far as the call may see. */
-  readonly open: boolean;
+  /** How it stands, as far as the call may see: `open`, a member may take it up or set it aside; `aside`, one set it
+   *  aside, and one may still take it up; `closed`, it was taken up, or its words are gone. */
+  readonly stands: "open" | "aside" | "closed";
 };
 
 /** Whether the call may see a proposal, and how it stands for it: its question; the project it is kept to while that is
@@ -121,8 +123,13 @@ export function proposalIn(look: Look, tables: ProposalTables, row: Row): Propos
     keptTo: isOpened ? null : keptTo(state, project),
     decided,
     words: isTold ? words : null,
-    open: isTold && decided.length === 0,
+    stands: isTold ? standsBy(decided) : "closed",
   };
+}
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+function standsBy(decided: readonly Decided[]): ProposalSeen["stands"] {
+  if (decided.length === 0) return "open";
+  return decided.some(({ did }) => did === "taken_up") ? "closed" : "aside";
 }
 const decidedIn = (row: Row): Decided => ({
   n: Number(row.n),
@@ -164,6 +171,15 @@ function proposedIn(look: Look, seen: ProposalSeen): C.HypothesisProposed | null
     falseAlarms: seen.falseAlarms,
     keptTo: seen.keptTo as Id<string> | null,
   };
+}
+/** What became of a proposal that the call sees was set aside: who did it, when and why, and who took it up, where the
+ *  call may learn that somebody did; or `null` for one it doesn't see set aside. */
+function asideIn({ decided, words }: ProposalSeen): Pick<C.HypothesisProposed, "aside" | "taken"> | null {
+  const set = decided.find(({ did }) => did === "set_aside");
+  if (set === undefined) return null;
+  const aside: SetAside = { by: set.by, at: set.at, reason: words?.get(asideOf(set.n)) ?? null };
+  const taken = decided.find(({ did }) => did === "taken_up");
+  return { aside, ...(taken === undefined ? {} : { taken: { by: taken.by, at: taken.at } }) };
 }
 
 // ---- proposing ----
@@ -263,26 +279,26 @@ function batchAfter(state: State, question: string | null, [at, id]: readonly [s
 }
 type Place = readonly [at: string, proposal: string];
 const PROPOSALS_START: Place = ["", ""];
-/** The proposals of a question, or of any, that are open to the call, oldest first, after a place. */
-export function* openAfter(
-  look: Look,
-  question: string | null,
-  from: Place = PROPOSALS_START,
-): Generator<ProposalSeen> {
+/** The proposals of a question, or of any, that the call may see, oldest first, after a place. */
+function* seenAfter(look: Look, question: string | null, from: Place = PROPOSALS_START): Generator<ProposalSeen> {
   for (let after = from; ; ) {
     const rows = batchAfter(look.state, question, after);
     for (const row of rows) {
       after = [String(row.at), String(row.proposal)];
       const seen = proposalIn(look, Number(row.is_taken) === 1 ? TAKEN : OFFERED, row);
-      if (seen?.open === true) yield seen;
+      if (seen !== null) yield seen;
     }
     if (rows.length < BATCH) return;
   }
 }
+/** Those of them that are open to the call. */
+export function* openAfter(...asked: Parameters<typeof seenAfter>): Generator<ProposalSeen> {
+  for (const seen of seenAfter(...asked)) if (seen.stands === "open") yield seen;
+}
 /** A page is filled past the proposals the call may not see, so that its length tells of none. */
 // canon:m3nb22 — A count is a disclosure
 export async function openRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.openHypothesisProposals>) {
-  const { question, request } = args;
+  const { question, request, aside = false, about = null } = args;
   if (question !== null && !questionOf(state.given.inquiries, ctx, question).ok) return refuse("question_unknown");
   const look = new Look(state, ctx);
   let from = PROPOSALS_START;
@@ -293,13 +309,19 @@ export async function openRun(state: State, ctx: CallContext, args: ArgsOf<typeo
     from = [last.at, last.id];
   }
   const limit = limitOf(args.limit, UNDERSTANDING_PAGE_MAX);
-  const open: C.HypothesisProposed[] = [];
-  for (const seen of openAfter(look, question, from)) {
-    if (request !== null && seen.request !== request) continue;
-    const shown = proposedIn(look, seen);
-    if (shown !== null && open.push(shown) === limit) break;
+  // Of a project the call may not learn of it finds nothing, though the proposal is opened to it.
+  const isAbout = ({ question: on, project }: ProposalSeen): boolean =>
+    about === null ||
+    about.includes(on) ||
+    (project !== null && about.includes(project) && projectOpen(state, ctx, project));
+  const found: C.HypothesisProposed[] = [];
+  for (const seen of aside ? seenAfter(look, question, from) : openAfter(look, question, from)) {
+    if ((request !== null && seen.request !== request) || !isAbout(seen)) continue;
+    const became = aside ? asideIn(seen) : {};
+    const shown = became === null ? null : proposedIn(look, seen);
+    if (shown !== null && found.push({ ...shown, ...became }) === limit) break;
   }
-  return accept(open);
+  return accept(found);
 }
 
 export async function readProposalRun(state: State, ctx: CallContext, args: ArgsOf<typeof C.readHypothesisProposal>) {
@@ -343,8 +365,9 @@ type Becomes =
       readonly opens?: true;
     }
   | { readonly refused: "proposal_not_kept" };
-/** What becomes of a proposal that is open to the call, by whether it is kept to a hidden project now: the table in
- *  `contract.ts`. One that is not open to it, for whichever reason, is unknown to every act. */
+/** What becomes of a proposal that is open to the call, or set aside and taken up by it, by whether it is kept to a
+ *  hidden project now: the table in `contract.ts`. One that is neither, for whichever reason, is unknown to every act.
+ *  */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:wtjztg — The evidence stays shared, with named exceptions
 const BECOMES: Readonly<Record<"the team's" | "kept", Readonly<Record<Deciding, Becomes>>>> = {
@@ -368,7 +391,8 @@ function decidable<A extends Deciding>(
   project: string | null,
 ): Outcome<Decidable, C.ProposalUnknown | RefusedOf[A]> {
   const seen = proposalFor(look, asked);
-  if (seen === null || !seen.open) return refuse("proposal_unknown");
+  if (seen === null || !(seen.stands === "open" || (seen.stands === "aside" && act !== "set_aside")))
+    return refuse("proposal_unknown");
   const to = BECOMES[seen.keptTo === null ? "the team's" : "kept"][act];
   if ("refused" in to) return refuse(to.refused as RefusedOf[A]);
   if (to.elsewhere !== undefined && project !== seen.keptTo) return refuse(to.elsewhere as RefusedOf[A]);
