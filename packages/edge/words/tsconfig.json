@@ -400,6 +400,9 @@
       "path": "../../substrate/contracts"
     },
     {
+      "path": "../../substrate/dataset-forms"
+    },
+    {
       "path": "../../substrate/datasets"
     },
     {

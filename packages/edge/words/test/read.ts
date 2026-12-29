@@ -8,6 +8,7 @@ import type { VocabularyName } from "../contract.ts";
  *  and kinds of item are those that refuse with them and say them. */
 export const TOLD_AS: Readonly<Record<string, string>> = {
   "slice/case-check-forms": "slice/case-checks",
+  "substrate/dataset-forms": "substrate/datasets",
   "substrate/organisation-forms": "substrate/organisations",
 };
 
@@ -405,20 +406,13 @@ export const READ_AS: Readonly<
     "money-sums": ["MoneyLeftOut", "MoneyWaitsOn"],
     refusal: ["PositionMalformed"],
   },
-  "substrate/datasets": {
+  "substrate/dataset-forms": {
     // What a member reads of a table or a sample has its words beside those of what is worked out from it.
-    analysis: [
-      "CellWhy",
-      "Column",
-      "Estimate",
-      "FigureLocale",
-      "Finding",
-      "ResolutionWhy",
-      "SourceExtent",
-      "StandingWhy",
-      "ValidOn",
-    ],
+    analysis: ["CellWhy", "Column", "FigureLocale", "ResolutionWhy", "SourceExtent", "StandingWhy"],
     "calc.standing": ["TableSaid", "TableStanding"],
+  },
+  "substrate/datasets": {
+    analysis: ["Estimate", "Finding", "ValidOn"],
   },
   "substrate/entities": {
     refusal: ["PassageJudge"],
