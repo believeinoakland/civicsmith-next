@@ -48,7 +48,7 @@ For Arch; the other three of the ten rules are on [the other page](held-to.md). 
 
 ## Units, in order
 
-1. **What was said and decided:** `substrate/office-acts`, `edge/words`, `app/plane`.
+1. **What was said and decided:** `substrate/office-acts`, `edge/words`, `app/plane`. *Built by Port B #13, 29 December 2026.* Unit 3 reads it by `saidOfActs`, with the office of each use, counts reported statements apart from the office's own, and takes a phase below 28 for `substrate/datasets`' own following of expunged documents, which must run before office-acts'. Units 4 and 6 tell groups of reasons outside the team only as they tell a column by race or the like (`wg6dga`).
 2. **Which acts a provision covers:** `substrate/obligation-forms`, `substrate/obligations`, `edge/words`, and `ui/subjects` where a duty is stated. **Built** but for the screen: [`b13-condition.md`](b13-condition.md).
 3. **The tables:** `substrate/datasets`, `edge/words`, `app/plane`. Closes `n33c4cax9`.
 4. **The measures:** `substrate/like-cases`, `edge/words`, `app/plane`.
@@ -72,3 +72,7 @@ Units 7 to 12, on [the page beside this](held-to.md), follow: a policy holds for
 **By Bob** (item [973](../../../../harvest/rulings/973.md)): race, ethnicity, sex, age or the like may be the class, inside the team (`1q03pn`). Outside it they are given only anonymized, as aggregated figures, or both (`wg6dga`). By the session's readings: only where a held, cited document states it of that person (`7cyfr6`), the rest counted as "not stated" (`7xt021`); and outside, under ten as "fewer than ten", with no total beside it from which the number can be worked out (`rh116q`), and an act once in public ([held-to](held-to.md), ruling 17).
 
 **By Bob too** (item [984](../../../../harvest/rulings/984.md)): in the published copy of a document that lists private persons with their race, ethnicity, sex, age or the like, such as the city's list of applicants, what tells who they are is covered, and the race or the like stays, so that the figures can still be checked (`6mfsp9`); since item [1180](../../../../harvest/rulings/1180.md) only where it is material to the case ([`material-trait.md`](material-trait.md)); and since item [1207](../../../../harvest/rulings/1207.md) all of this only where the document wasn't public, so a list that the city published travels with its names. Officials named for what they did stay visible, and a member looks before it goes out. It goes for any case that relies on such a list, not for comparisons alone, and **until it is built a case can be published without it.** A covered copy knows home addresses and telephone numbers only (`HomeDetail`, `slice/case-facts`). What each package adds: the notice `nv1kw2js3`; and `ui/case`, on `main` since, draws the look (`src/case-details.ts`).
+
+## Must act
+
+- `substrate/office-acts` * -> none: the package is new, and nobody reads it yet.
