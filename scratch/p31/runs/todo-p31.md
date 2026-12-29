@@ -24,3 +24,5 @@
 - 14:47 ARCH #30 = session_012hdw2R4xeDef5HRbuLHDJZ leads (Arch #29 stopped); writes 1163. Next free 1165.
 - 15:00 br-law-ended READ (c7dc9a2ac by me): PR 1201, merge26 runs. STARTED: unit 6 (claude/br-ai-queue). NEXT: unit 9's thanks when 1201 is in; n57qwv19m.
 - 15:01 PEOPLE 2a WRITTEN (71879076a, a2081d87d); blind reader and lander STARTED.
+- 15:05 UNIT 17 WRITTEN (f182adc98); blind reader and lander STARTED.
+- 15:13 PEOPLE part 1 WRITTEN (e3d3a4171, b7b149d23, 62e63227d); blind reader and lander STARTED. Then part 2b (S/p19/units/br-people-2a/left.md has ten points for it; njgrz556e with it).

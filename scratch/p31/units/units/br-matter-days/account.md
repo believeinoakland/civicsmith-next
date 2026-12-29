@@ -6,4 +6,4 @@
 - edge/words: goes-by-day, goes-by-days, both `-alone`, goes-by-means, not-read-whole.
 - Old titles: dwfzth, q7x94s (ui/document test), n8e337 (slice/contradiction-acts, comments).
 - claude/br-duty-ended was merged in first for its words; it is on main since.
-- Checked at merge fbcf69914: pnpm check of the six folders, 207 tasks, 0 failed. Main (to b7ed2938f) was merged in once more after it and pushed without another run; package-keys was run again on that and is clean.
+- Checked at the pushed head 41f7b6911 (main at b7ed2938f merged in): pnpm check of the six folders, 207 tasks, 0 failed; package-keys and biome clean.
