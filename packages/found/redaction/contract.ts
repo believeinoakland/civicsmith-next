@@ -132,11 +132,12 @@ export type LeftOut =
  * page's copy holds nothing that was not read, and a text in which something can't be is refused.
  *
  * `followed` lists, by their index, the places of a PDF given by a rectangle of the page's own space by which the page
- * still shows how wide the words were, so that whoever knows them for one of a few could measure which: those right after
- * which a letter, or a drawing no higher than a few lines, begins on the line, less than about two letters' width on, to
- * the left where a script written from the right stays; and those on a line that isn't level, over which the black is the
- * higher the longer they were. One that nearly fills its column is among them, though the next may begin there anyway. A
- * larger area drawn there by hand hides it. Of any other file it is empty.
+ * still shows how wide the words were, so that whoever knows them for one of a few could measure which: those right
+ * after which a letter, or a drawing, a comment or a field no higher than a few lines, begins on the line, less than
+ * about two letters' width on, to the left where a script written from the right stays, or right after which another
+ * such place begins that is listed; and those on a line that isn't level, over which the black is the higher the longer
+ * they were. One that nearly fills its column is among them, though the next may begin there anyway. A larger area
+ * drawn there by hand hides it. Of any other file it is empty.
  *
  * Not looked for: a passage of one word, or of fewer than eight letters or digits, where it is run on to another word
  * (any other is found run on too, but for a figure run on to a figure); a word or a figure among the format's own, such

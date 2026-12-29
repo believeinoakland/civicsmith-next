@@ -9,7 +9,8 @@ import { annotationsOf, contentOf, type Sheet } from "./redact.ts";
 const SAME = [1, 0, 0, 1, 0, 0] as const;
 /** How near what follows words is held to stand where they ended, in heights of a capital: about two letters' widths. */
 const NEAR = 1.5;
-/** How high a drawing on a line of words is at most, in the same: a higher one is a page's or a table's own. */
+/** How high a drawing, a comment or a field on a line of words is at most, in the same: a higher one is a page's or a
+ *  table's own. */
 const LOW = 3;
 
 /** Which way a letter's line goes on along an axis of the page: as the pen does; where letters stand one beneath another,
@@ -53,7 +54,7 @@ export async function withBlack(
   const kept = letters.filter(({ box }) => stays(box));
   const shapes = drawn.filter((box) => stays(box) && !lines.some((l, i) => l && isFittedTo(box, areas[i]!.rect, l)));
   const beside = [...shapes, ...laid.filter(stays)];
-  const followed: number[] = [];
+  const told = new Set<number>();
   const all = areas.map((area, i): Area => {
     const line = lines[i];
     if (!line) return area;
@@ -67,11 +68,23 @@ export async function withBlack(
       if (one[along] < rect[along]) from = Math.max(from, Math.min(one[along + 2]!, rect[along]));
       else to = Math.min(to, Math.max(one[along]!, rect[along + 2]!));
     }
-    if (isSlanted(rect, along, gone) || isFollowed(rect, line, onLine, shapes)) followed.push(area.place);
+    if (isSlanted(rect, along, gone) || isFollowed(rect, line, onLine, beside)) told.add(i);
     const black: Rect = along === 0 ? [from, rect[1], to, rect[3]] : [rect[0], from, rect[2], to];
     return { ...area, line: { along, goes, black } };
   });
-  return { areas: all, followed };
+  // Words that go right after others on their line leave one gap with them, and tell nothing of their own: figures are as
+  // wide whichever they were. So what stays close behind the last of them tells of each.
+  for (let had = -1; had < told.size; ) {
+    had = told.size;
+    for (const [i, line] of lines.entries()) {
+      if (!line || told.has(i)) continue;
+      const { rect } = areas[i]!;
+      const isNext = (at: number): boolean =>
+        isOnLine(areas[at]!.rect, rect, line.along) && isBehind(areas[at]!.rect, rect, line.along, line.goes);
+      if ([...told].some(isNext)) told.add(i);
+    }
+  }
+  return { areas: all, followed: areas.flatMap(({ place }, i) => (told.has(i) ? [place] : [])) };
 }
 
 /** Whether the words of an area stood on a line that isn't level: the longer they were, the higher the area is. */
@@ -92,26 +105,30 @@ function isOnLine(box: Rect, rect: Rect, along: 0 | 1): boolean {
   return high - low > Math.min(box[across + 2]! - box[across], rect[across + 2]! - rect[across]) / 2;
 }
 
-/** Whether a letter of its line, or a low drawing on it or by it, begins close behind an area. */
+/** Whether a rectangle begins close behind an area, the way a line goes on. */
+function isBehind(box: Rect, rect: Rect, along: 0 | 1, goes: 1 | -1): boolean {
+  const across = along === 0 ? 1 : 0;
+  const high = rect[across + 2]! - rect[across];
+  const gap = goes > 0 ? box[along] - rect[along + 2]! : rect[along] - box[along + 2]!;
+  return gap > -high / 20 && gap < NEAR * high;
+}
+
+/** Whether a letter of its line, or a low drawing, comment or field on it or by it, begins close behind an area. */
 function isFollowed(
   rect: Rect,
   { along, goes: own }: { readonly along: 0 | 1; readonly goes: 1 | -1 },
   onLine: readonly Letter[],
-  shapes: readonly Rect[],
+  beside: readonly Rect[],
 ): boolean {
   const across = along === 0 ? 1 : 0;
   const high = rect[across + 2]! - rect[across];
-  const isBehind = (box: Rect, goes: 1 | -1): boolean => {
-    const gap = goes > 0 ? box[along] - rect[along + 2]! : rect[along] - box[along + 2]!;
-    return gap > -high / 20 && gap < NEAR * high;
-  };
   const isLow = (box: Rect): boolean =>
     box[across] < rect[across + 2]! + high &&
     box[across + 2]! > rect[across] - high &&
     box[across + 2]! - box[across] <= LOW * high;
   // A letter goes by its own way: words written from the right stand to the left of a street's name that they follow.
   return (
-    onLine.some((one) => isBehind(one.box, goesOf(one, along))) ||
-    shapes.some((box) => isLow(box) && isBehind(box, own))
+    onLine.some((one) => isBehind(one.box, rect, along, goesOf(one, along))) ||
+    beside.some((box) => isLow(box) && isBehind(box, rect, along, own))
   );
 }
