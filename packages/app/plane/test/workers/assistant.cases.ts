@@ -234,10 +234,11 @@ export const Cases = casesObject({
       assert.deepEqual(await stands(wizard.id), ["script", []]);
       assert.equal((await sends("start_assistant_on", { item: wizard.id })).code, "not_for_assistant");
 
-      // Nothing is offered that its route would refuse.
+      // The assistant isn't offered where its route would refuse. What members do themselves stays: the request is still
+      // shared with the project.
       const kept = { what: { kind: "project", project }, reason: "It names a source." };
       await asks("keep_from_ai", { ...kept, on: true });
-      assert.deepEqual(await stands(item.id), ["hypotheses", []]);
+      assert.deepEqual(await stands(item.id), ["hypotheses", ["take_asked", "forward_asked"]]);
       await asks("keep_from_ai", { ...kept, on: false });
 
       await again();
