@@ -255,20 +255,26 @@ export async function expunges(
     );
   }
   const { n, request, member } = first.value.run;
-  // One being opened for the same request is waited for, and goes with the others.
-  if (request !== null) await state.starting.get(requestOf(ctx.caller, request))?.catch(() => undefined);
-  let left = await removesAll(state, ctx, what, first.value.run, { ground, by }, reason);
-  // What a request asked was given to each run it had.
+  const opening = () => state.starting.get(requestOf(ctx.caller, String(request)));
+  const own = await removesAll(state, ctx, what, first.value.run, { ground, by }, reason);
+  // Where a hold keeps the run they named, the act does nothing.
+  if (!own.ok) return own;
+  let left = own.value;
+  // What a request asked was given to each run it had. One being opened for it now is waited for, and goes too.
+  if (request !== null)
+    for (let under = opening(); under !== undefined; under = opening()) await under.catch(() => undefined);
   for (const row of state.rows(
     sql`SELECT n FROM ${RUN} WHERE request = ${request} AND member = ${member} AND n != ${n} ORDER BY n`,
   )) {
     const other = runAt(state, Number(row.n));
-    const kept = other === null ? null : await removesAll(state, ctx, what, other, { ground, by }, reason);
-    left ??= kept;
+    const went = other === null ? accept(null) : await removesAll(state, ctx, what, other, { ground, by }, reason);
+    left ??= went.ok ? went.value : went.code;
   }
   return left === null ? accept({ expunged: true }) : refuse(left);
 }
-/** Removes all of one run, and answers by what any of it was kept. The caller is judged again by `what` they named. */
+type NotRemoved = "not_a_session" | "capability_missing" | C.NothingThere | Kept;
+/** Removes all of one run: refused, with nothing of it gone, where its own words are kept; else it answers by what any of
+ *  the rest was. The caller is judged again by `what` they named. */
 async function removesAll(
   state: State,
   ctx: CallContext,
@@ -276,27 +282,27 @@ async function removesAll(
   { n, run: id, project }: Run,
   { ground, by }: Pick<ExpungingWith, "ground" | "by">,
   reason: string,
-): Promise<"not_a_session" | "capability_missing" | C.NothingThere | Kept | null> {
+): Promise<Outcome<NotRemoved | null, NotRemoved>> {
   const { store } = state.given;
   const over = holdOver({ project });
   const removed = await askHold(store, over, (hold) =>
-    state.transact(ctx, (tx): Outcome<boolean, "not_a_session" | "capability_missing" | C.NothingThere | Kept> => {
+    state.transact(ctx, (tx): Outcome<boolean, NotRemoved> => {
       const now = judge(state, ctx, what);
       if (!now.ok) return now;
       const run = runAt(state, n);
       return run === null ? refuse("nothing_there") : removesRun(state, tx, run, { ground, by, hold }, reason);
     }),
   );
-  if (!removed.ok) return removed.code;
+  if (!removed.ok) return removed;
   await carryOn(state, n);
-  if (id === null) return null;
+  if (id === null) return accept(null);
   // What of it was given back elsewhere, and what it had of the web, go last, so that the act, given again after a stop,
   // finds what is left of them.
   const given = await removesGivenBack(state, { ground, by }, id, reason);
   const kept = await removesWeb(state, { ground, by }, over, (tx, expunging) =>
     forgetRunWeb(state.given.web, tx, { run: id, answer: null }, expunging),
   );
-  return given ?? kept;
+  return accept(given ?? kept);
 }
 
 export const assistantExpungedUnderHold: typeof C.assistantExpungedUnderHold = (assistant, after, limit) => {

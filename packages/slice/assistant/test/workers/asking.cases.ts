@@ -591,6 +591,16 @@ export const Cases = casesObject({
         assert.deepEqual(await requestJudge(w.assistant)(await w.as(who))({ kind, subject: "PLAN-2" as Id<string> }), {
           ...{ part: "investigate", project: TIPS, refused },
         });
+      // Of a project its member can't see, not even that it is kept away.
+      const hidden = id("PROJ-HIDDEN");
+      w.now.concerns.set("PLAN-4", { project: hidden as never, limitedTo: [] });
+      w.now.keptAway = { project: hidden };
+      const ofHidden = request({ subject: "PLAN-4" as Id<string> });
+      assert.deepEqual(await requestJudge(w.assistant)(await w.as("ann"))(ofHidden), {
+        ...{ part: "investigate", project: null, refused: "subject_absent" },
+      });
+      assert.equal(await take(ofHidden), "subject_absent");
+      w.now.keptAway = null;
       assert.equal(w.credentials.minted.size, 0);
       await Promise.all([take(given), take(given)]);
       assert.equal(await take(given), "accepted");

@@ -78,6 +78,10 @@ async function judged(
   if (work === null) return { work, over: { kind: "record" }, refused: "request_absent" };
   const over = overFor(state, ctx, request.subject);
   const is = (refused: C.RequestJudged["refused"]): Judged => ({ work, over, refused });
+  // First, since what else is refused would tell of a project its member can't see.
+  // canon:m8v6tg — A refusal never names a project the caller cannot see
+  const wrong = overWrong(state, ctx, over);
+  if (wrong !== null) return is(wrong.code);
   // Asked each time, before anything of the request is kept or told.
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   if ("id" in request && !(await state.given.mayHandOver(ctx, request, over.kind === "project" ? over.item : null)))
@@ -86,8 +90,7 @@ async function judged(
   if (!kept.ok) return is(foreign(kept.code));
   // Else its AI would be paid for work on what it never sees.
   if (request.subject !== null && !runMayRead(state, ctx, over, request.subject)) return is("request_absent");
-  const wrong = overWrong(state, ctx, over) ?? (await worker()) ?? tooMany(state, ctx.caller);
-  return is(wrong?.code ?? null);
+  return is(((await worker()) ?? tooMany(state, ctx.caller))?.code ?? null);
 }
 const isMembers = (ctx: CallContext) => ctx.class === "interface" && ctx.session !== null && !ctx.away;
 
@@ -137,7 +140,8 @@ export const requestJudge: typeof C.requestJudge = (assistant) => {
         worker ??= unavailable(state);
         return worker;
       });
-      return { part: work?.part ?? null, project: over.kind === "project" ? over.item : null, refused };
+      const seen = over.kind === "project" && refused !== "subject_absent" ? over.item : null;
+      return { part: work?.part ?? null, project: seen, refused };
     };
   };
 };

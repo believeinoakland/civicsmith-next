@@ -1065,7 +1065,8 @@ export type NothingThere = "nothing_there";
 /** Takes a run of the caller's own, or a find, with the ground and why, and removes its words for good: what was asked,
  *  searched for, found and answered, or how the find was judged and why it was set aside. It leaves a tombstone, and a
  *  verdict on an answer, which holds no words, still counts. A run that had not ended ends, as stopped by its member.
- *  With a run for a request go the words of every other the member had for it, since each was asked the same.
+ *  With a run for a request go the words of every other the member had for it, since each was asked the same; where the
+ *  run named is kept by a hold, none does.
  *
  *  The confidential ground waits, and the other three go on, while a litigation hold covers the project that the run is
  *  over; for a run over none and for a find, which belong to no project, while any stands; and for each where that
@@ -1415,7 +1416,7 @@ export const assistantRoute: (assistant: Assistant) => Extract<Route, { readonly
 /** A request to judge: whole, or by what is known of it. */
 export type RequestToJudge = WorkRequest | Pick<WorkRequest, "kind" | "subject">;
 /** What `assistantRoute` would do with a request: the part and the project of its run, each `null` for none, and the code
- *  it would refuse it by, `null` where it would take it. */
+ *  it would refuse it by, `null` where it would take it. A project that the caller can't see is none. */
 export type RequestJudged = {
   readonly part: AiPart | null;
   readonly project: Id<string> | null;
