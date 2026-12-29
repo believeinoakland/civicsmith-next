@@ -7998,7 +7998,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.outside-needed": { en: "Say what it is outside of: one rule, or the rules of a body." },
   "screen.person.outside-rule": { en: "One rule" },
   "screen.person.outside-says": {
-    en: "Each is recorded once, with the passage that shows it. It doesn't change yet what is said here of whether a rule binds this office or body.",
+    en: "Each is recorded once, with the passage that shows it. By it, what is made or adopted for the body's parts doesn't bind this office.",
   },
   "screen.person.outside-what": { en: "What is it outside of?" },
   "screen.person.outside-which": { en: "The rule" },
@@ -8676,7 +8676,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.calculation.take-up": { en: "Take it up as proposed" },
   "screen.calculation.take-up-changed": { en: "Take it up with your changes" },
   "screen.calculation.target-benchmark": {
-    en: "a comparison only: a member declared the target a benchmark for this body, which doesn't settle whether it binds it",
+    en: "a comparison only: this body is recorded as outside the target, or a member declared the target a benchmark for it, which doesn't settle whether it binds it",
   },
   "screen.calculation.test": { en: "How is it judged?" },
   "screen.calculation.test-between": { en: "is between" },
@@ -9768,7 +9768,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.standard.apart": { en: "Who relied on it, and who is outside it" },
   "screen.standard.apart-none": { en: "None is recorded that you can see." },
   "screen.standard.apart-says": {
-    en: "Each is recorded with the passage that shows it. Neither changes yet what is said here of whether this rule binds an office.",
+    en: "Each is recorded with the passage that shows it. An office that relied on it is held to it, and one that is outside it isn't, unless it took it on itself.",
   },
   "screen.standard.asked-by": { en: "Asked for by the request" },
   "screen.standard.before-start": { en: "It had not begun yet." },
@@ -14115,6 +14115,9 @@ const INSIDE_SCREEN_WORDS = {
   "screen.matter.mend-citation": { en: "Check how it is cited." },
   "screen.matter.mend-body": { en: "Record which body it was part of that day." },
   "screen.matter.mend-unread": { en: "Open the rule's document below and see whether it has been read." },
+  "screen.matter.outside": {
+    en: "It doesn't bind the office. The record shows that the office, or one it is part of, is outside this rule.",
+  },
   "screen.matter.compared-only": {
     en: "Compared only: a member declared it a benchmark for the office. That doesn't settle whether it binds.",
   },
