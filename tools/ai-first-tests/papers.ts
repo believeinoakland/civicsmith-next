@@ -50,10 +50,13 @@ export const FORMS: { readonly [name: string]: Form } = {
     answer: ["facts"],
     asked:
       "Read these passages. Give each fact of the five kinds that they state, and nothing that they don't. An amount is approved only where its passage shows that it was, and not where it is recommended alone; one that a body authorized to be paid is approved, and not yet paid. Let the quote of an approved amount run on, in one piece, from whom it goes to through the words that show the approval: in an item of the minutes, the line with its outcome. The principal of a firm holds no public office. Give an amount as the figure alone, such as \"$5,000\", without words such as \"not to exceed\". Between the first word of a quote and its last leave no line out, also not one that says nothing, such as the number of an attachment.",
-    read: "The quote of an approved amount runs on to the words that show that it was approved.",
   },
   real_links: { part: "extract", answer: ["links"], asked: wordsOf("Q1 to Q4 are the questions") },
-  real_policy: { part: "extract", answer: ["rules"], asked: wordsOf("Read this policy into its rules") },
+  real_policy: {
+    part: "extract",
+    answer: ["rules"],
+    asked: `${wordsOf("Read this policy into its rules")} Nor is one that says what a thing is or covers, or what follows where a rule isn't kept.`,
+  },
   real_note: { part: "draft", answer: ["note"], read: "Each sentence says no more than its own quote." },
   real_doubts: { part: "case_account", answer: ["doubts"], asked: wordsOf("S1 to S5 are the sentences") },
   // Harder ones, for what nearly all pass. Each item brings its own question.
