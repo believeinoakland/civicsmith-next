@@ -17,6 +17,23 @@ test("a plain text loses the characters named and keeps every other, its line en
   assert.equal(textOf(all.bytes), `${MARK}\r\n\r\nPhone: 510-555-0147 call\r\n\r\nEnd.`);
 });
 
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+test("neither the blanks after a name in a column nor what a page says of it beside its words tell which it was", async () => {
+  const copies: string[] = [];
+  for (const name of ["Jane Quigley", "Bo Li"]) {
+    const listed = utf8(`Name              Race\n\n${name.padEnd(18)}Black\n\nEnd.`);
+    copies.push(textOf(copied(await redactFile(listed, [para(1, [0, name.length])])).bytes));
+  }
+  assert.equal(copies[0], `Name              Race\n\n${MARK}  Black\n\nEnd.`);
+  assert.equal(copies[0], copies[1]);
+  const page = utf8(
+    '<html><body><main><p id="q-4711" title="Quigley, Jane A."><span aria-label="Ms. Q">Jane Quigley</span></p><p title="Kept">was heard</p></main></body></html>',
+  );
+  const r = copied(await redactFile(page, [para(0)]));
+  assert.doesNotMatch(textOf(r.bytes), /4711|Quigley|Ms\. Q/);
+  assert.match(textOf(r.bytes), /title="Kept"/);
+});
+
 test("a passage written with other spacing, dashes, case or accents is still found", async () => {
   for (const again of ["510 555 0147", "(510) 555–0147", "5105550147"]) {
     const no = await redactFile(utf8(`Call 510-555-0147 now\n\nOr ${again}, again`), [para(0, [5, 17])]);

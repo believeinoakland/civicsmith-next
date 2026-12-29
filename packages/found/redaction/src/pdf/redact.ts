@@ -36,6 +36,7 @@ import {
 import { Kept } from "./kept.ts";
 import { Names } from "./names.ts";
 import { bytesIn, checkPicture, cutPicture, isCoded } from "./pictures.ts";
+import { type Recoded, recodeContents } from "./recode.ts";
 import { isAsNamed, ownUnder, saidIn, tellsIn, tellsPacked, withFonts, withoutTags, wordsIn } from "./said.ts";
 import { scrubbed } from "./scrub.ts";
 import { Sight } from "./sight.ts";
@@ -178,6 +179,10 @@ export function* drawnBy(g: Graph, annotation: Entries): Generator<PdfValue> {
     if (isStream(g.get(v))) yield v;
     else for (const x of Object.values(g.dict(v) ?? {})) if (isStream(g.get(x))) yield x;
   }
+}
+
+function* annotationsDrawn(g: Graph): Generator<PdfValue> {
+  for (const page of g.pages) for (const a of annotationsOf(g, page)) yield* drawnBy(g, g.dict(a) ?? {});
 }
 
 /** The text a page shows, its annotations' included, and what it uses; `cut`, the page written again without that. */
@@ -335,7 +340,17 @@ export async function redactPdf(
   if (walk.cutShapes) leftOut.add("drawings");
   if (walk.cutDescriptions) leftOut.add("text_descriptions");
   removeFields(g, fields, passages);
-  for (const n of await cutFonts(g, walk.fonts, leftOut)) gone.add(n);
+  const recoded = new Map<number, NonNullable<ReturnType<Recoded["get"]>>>();
+  for (const n of await cutFonts(g, walk.fonts, leftOut, recoded)) gone.add(n);
+  await recodeContents(g, walk, recoded, annotationsDrawn(g), {
+    contentOf: (page) => contentOf(g, page),
+    setContent: async (page, plain) => {
+      const content = await g.addStream(copyOf({}), plain);
+      setPage(g, page, (d) => {
+        d.Contents = ref(content);
+      });
+    },
+  });
   for (const n of gone) g.objects.delete(n);
   const names = new Names(passages);
   await rest();
@@ -421,6 +436,7 @@ async function cutWhole(
     const held = walk.fonts.get(key);
     const into = held ?? { ...use, before: new Map<number, number>(), after: new Set<number>() };
     if (!held) walk.fonts.set(key, into);
+    into.isCut = true;
     for (const [code, bytes] of use.before) walk.note(into, code, bytes);
   }
   const annotations = annotationsOf(g, page).length > 0;

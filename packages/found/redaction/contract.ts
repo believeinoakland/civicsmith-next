@@ -126,8 +126,12 @@ export type LeftOut =
  * with their sounds between them (ruby).
  *
  * Not proved, since no reading of the copy can tell: that a person cannot work out what was removed from what is left,
- * such as a total beside the other figures, a sentence about it, or, in a line of a PDF, the width of the gap before a
- * letter that stays. Where none follows, the page's text operators say nothing of how far the removed letters reached.
+ * such as a total beside the other figures, a sentence about it, the place of a row in a list sorted by it, or, on a
+ * page of a PDF, the width of the gap before a letter that stays and of a column as wide as its longest cell. Where no
+ * letter follows, the page says nothing of how many went, where each stood or how far they reached. Nor do the fonts
+ * tell which letters went, or in which order they first came; nor a PNG's rows, by how they are written, what they
+ * showed; nor an office file, by its runs, the marks of its spelling checker and of languages, the widths that a program
+ * fits to a cell or a box, a column's filter, and where a removed cell's link leads.
  */
 export interface Redacted {
   readonly ok: true;
