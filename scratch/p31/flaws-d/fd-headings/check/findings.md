@@ -1,0 +1,11 @@
+V1 (gap) packages/found/register-files/src/headings.ts:21-26,71-92; packages/found/jurisdictions/contract.ts:498-502,516-519
+  The contract says a pattern of the four kinds is matched "against whole words of a heading". Address, street, joining, part and phone `word` patterns are tried on one word at a time, so a word of two never matches, though the validator takes it and `other_address_heading_words` does match one ("correo electrónico"). Probe: `lugar de residencia` valued `address` -> "Lugar de residencia" reads null; `número móvil` valued `word` -> "Número móvil" reads null (only `whole` works). Neither contract says which values are of one word. Breaks xh1y8s (the contract states its promise) and, for such a column, vkn739.
+V2 (gap) packages/found/register-files/src/headings.ts:88-96
+  A word of another kind of address is searched unanchored, then compared with word limits, so a pattern whose shorter alternative stands first misses the whole word. Probe: `correo|correos` in other_address_heading_words -> "Address correos" reads "address"; `correos|correo` -> null. The other three kinds are anchored and don't depend on order. Breaks contract.ts:501-502 (matched against whole words).
+V3 (gap) packages/found/register-files/src/headings.ts:12
+  Words are runs of \p{L} alone, so a letter written with a combining mark cuts its word: "Dirección" in decomposed form reads null where the composed form reads "address". It didn't matter while the words were English's; now other words come in from profiles. vkn739.
+V4 (standard) packages/found/register-files/test/contacts.test.ts:104,118-132
+  The name says "a heading in another language is read by the words given for it, and by no other language's"; the part with words given is of a view whose language is `en`, where English's words are read beside them. c5whws.
+Nothing found: about 337,000 headings, old code against new, on both shipped profiles: no answer differs.
+From the account:
+A1 (gap) account.md, "Technical decisions", first point: the stated ground of the convention, that it "lets a word of two parts stand in the list", holds only for other_address_heading_words. For the other three kinds such a word is taken by the validator and never read (V1), and neither the contract nor docs/engineering/slices/port/owed/fd-headings.md says so.

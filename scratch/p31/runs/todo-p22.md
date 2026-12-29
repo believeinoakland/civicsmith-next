@@ -1,0 +1,74 @@
+# Port #22 (newer than todo-p21.md and the handoff, and it governs)
+- 26 December 2026, 14:45 UTC: taken over from claude/p21-scratch on a new account.
+- 14:55 STARTED: land-six-determinations; wave13-pieces-4-join (say-w13-checks 1 to 5); a worker merges main into claude/w12-projects (then: python3 land.py wave12-pieces-5-projects w12-projects check); a worker writes small-p22-build.py, units A to H (runs small-p22-a..h, branches claude/sm-22-<letter>); start each of A, B, C when ready.
+- tree.sh <branch without claude/> makes a worktree.
+- DECIDED: the four gaps of action-dates, in say-w14-dates-join.txt: SAY="$(cat say-w14-dates-join.txt)" python3 pieces-on.py wave14-pieces-5-action-dates w14-action-dates build 2
+- 15:00 Bob got the prompt for Arch #15 (it writes when it has taken over). n7frxafb7 (project-journal, bringJournal) given to the worker on claude/w12-projects, to be read by projects' blind check and closed by its landing; np7wpnqy5 (contactFinder) to unit g1, now with a blind check.
+- (times above are some 25 min ahead of the clock.) ARCH #15 is session_018BhcecBZ1pkGVq7eACfatw, took over 14:25; NEXT FREE ITEM 866; it numbers. BOB, typed: "Full pace".
+- STARTED small-p22-a, -b, -c (units A, B, C).
+- Units D,E,F,g1,h ready (small-p22-<x>.js; worktrees made); g2 waits for determinations on main. B merges into success-records, no PR of its own. g1: parcel shape starting 0/1 stays unmarked: ACCEPTED. H lands when no other landing waits. Memory is the limit (13 of 15 GB at 6 jobs).
+- 14:32: two checks at once filled the memory and Biome was killed twice (a false failure): /root/.local/bin/pnpm now lets a second check run only with 6 GB free, a third with 9 (runs/pnpm-limit-p22.sh). D to H start when two of the six jobs have ended or only read.
+- Arch #15, 14:29: Bob considers a second porting session for E to H: START NONE of E, G, H until Arch writes. F has begun here (told). Write to no other porting session. Before a landing look at open PRs, wait while another that changes code is on its way.
+- Port B #1 (session_018BhcegKj1EgVTmKtMV5wac) has E, G (g1,g2), H: start none, never write to it; worktrees removed.
+- n5fpf425m (slice/watches, a comment) goes with litigation-holds: say-w14-holds-join.txt is its SAY.
+- nbcrska5v, nept3kvbn closed by 834: links only, the code (834) was written after the fold; m5zjpn is aspirations' now.
+- 868 (determinations) auto-merges, merged.sh runs; closes 10. Next in line: success-records with claude/sm-22-b. 15 new flaw notices of 14:32-14:43 on what an expunged document leaves (raised by unit F): need units; see `canon notices` when F ends.
+- 868 failed ci on formatting alone (Biome killed here for memory); mended, merged.sh again.
+- A done: 870 auto-merges, merged.sh runs. A worker plans units i, j, ... for the flaws raised today (small-p22-2-build.py).
+- STARTED check-w12-projects (halves), ddfc1667f.
+- C: 871 open, closes nqry8tjqm,nh3fz228s; a worker mends nzga4vztz (slice/network) in it and reads e254eb1de; then merged.sh 871. nmk948zbq stays open (second half: what substrate/contracts keeps of an expunged document) -> the units of small-p22-2.
+- 870 (A) MERGED.
+- 868 MERGED, 10 closed. Arch told of 868, 870.
+- UNITS I TO N (small-p22-2-build.py, 26 December; what an expunged document leaves behind). Of I to M two landings only, I and M, since each reruns all that stands above. I first.
+  - I: naaxp5a7b (exposes something: done first), na311530b; substrate/calendar, ui/subjects, kernel/passages (`whenExpunged`, which J to M use), substrate/time (uses it). Waits for 873, but for its first part, which can begin at once. Lands alone.
+  - J: nnkv475yw, nh6ngtmtb, nr991nqsq, n3bnaecag, nyf25jxyw, nbpt7z43f; substrate/entities, organisations, people, ties, money. Waits for I. No landing of its own.
+  - K: nk29qkpb8, n6x6sw42v, second half of nmk948zbq; substrate/norms, judgments, contracts, kernel/record and record-forms (`expungeHistory` for the scheduler, after a document's expunging; same file as H). Waits for I and 871. No landing of its own.
+  - L: nm0cjpkhb, n8zddmx2v, npgyc4c6c; substrate/norm-binding, money-sums, obligations. Waits for I; norm-binding for success-records with B. No landing of its own.
+  - M: n3j4w5ps3, n0yvv2abf; substrate/datasets, analysis, slice/determinations (comments and a case for n3bnaecag), app/plane (the consumers of entities and contracts). Waits for J, K, L checked, and success-records; merges the three in and lands all, closing every notice of J to M.
+  - N: nqc19yxcy; slice/public-docket, slice/docket-signing. Waits for claude/sm-22-e on main. Lands by itself; same packages as Port B's E.
+- F: 873 auto-merges, merged.sh runs, closes ntw3924qd.
+- 868 = item 866, 870 = item 867. Unit i = naaxp5a7b + na311530b (substrate/calendar), first. A cure in slice/network weekly list (868 point 5): the worker on 871 reads it.
+- STARTED small-p22-i (made from claude/sm-22-f).
+- DECIDED: J, K, L land inside M (one landing). N offered to Port B by Arch. Reading accepted: the words of an expunged document go everywhere, an identifier value read from it too; the citation of a norm and the number and typed description of a proceeding stay. ORDER: I runs; then J, K (871, H), L.
+- N is Port B's. Small repairs that touch no running package of ours can go to Port B: push the scripts, name them to Arch.
+- 873 (F) MERGED. case-checks joined, in its check; STARTED build2-w13-case-preparation.
+- D: 875 open, auto-merge OFF; a reader over its late commits; then merged.sh 875 nv5kt4fz5.
+- 871: its late commits (b9f7806ae, ba1326916) read by me, sound; merged.sh runs, closes nqry8tjqm,nh3fz228s,nzga4vztz. The cure (868 point 5) is mended in it.
+- 871 (C) MERGED.
+- D: 875 MERGED, nv5kt4fz5 closed. Raised a flaw on checkAnswer (a part told alone passes where no list knows the taking back): before six-10; offered to Port B.
+- H (874) on main; build cache mended (877): merge main into every branch before its next ci. Port B has net9gvh81, tools/build-cache, n41ymbjzx (slice/content, maybe intake/text, slice/find): touch none. K, J, L wait for I alone now.
+- STARTED build2-w14-litigation-holds (on case-preparation joined and w14-action).
+- Items: 868..873 = PRs 869,871,873,874,875,877; NEXT FREE 874. M also gets say-m.txt (blind read of 871 late commits + a case for curesWorked). RULE for landings: no known flaw under "left open" in a description: mend first or show that it is none.
+- B: written, checked, 3 of 5 findings mended (24ed7702f); 2 need substrate/organisations (n3bnaecag, added to) and nhekq2s1j (substrate/norms). STARTED small-p22-o on the same branch claude/sm-22-b: both, and determinations; then success-records lands with claude/sm-22-b. SAYs for J and K: say-j.txt, say-k.txt.
+- I: 880 open. STARTED small-p22-j, small-p22-k (made from claude/sm-22-i), build2-w14-action-dates. L waits for unit O (claude/sm-22-b).
+- 880 (I) auto-merges, merged.sh runs, closes naaxp5a7b,na311530b. ng4zddcz1 (kernel/record) goes with M (say-m.txt). WITHOUT A JOB: n3nxbtj6b (substrate/calendar asks for a new feed). app/plane owes calendarExpungedUnderHold to registerRemovedUnderHold: into litigation-holds' landing.
+- 880 failed ci (a code type without words; a budget test): a worker mends; then merged.sh again.
+- ORDER OF MERGES (Arch decides, Bob's word 16:00): what is ready goes; a PR whose ci failed has auto-merge OFF till ready. Main chain first, then repairs waited for, then leaks, then the rest. 881 (Port B), 880, success-records ahead of J K L M; projects and case-checks each as checked. K lands BY ITSELF once checked (Port B waits for substrate/norms); J, L, M together, when no piece of the chain is ready.
+- Arch: if K is ready while B still waits for O, K lands FIRST and claude/sm-22-b takes main in.
+- 880 mended (4ba4016d1, tests only); merged.sh runs.
+- 880 (I) MERGED.
+- 883 (Port B: eventMovedSeen of slice/determinations, nn1h913mj) before success-records: say-success-land.txt is in its landing SAY.
+- case-preparation (e2f289213) checked, mended (6); lands after case-checks: python3 land.py wave13-pieces-5-case-preparation w13-case-preparation land.
+- MAIN HAS A FAILING TEST since 873/880: slice/restore whole copy (tables of time, calendar that read deletions). Mend on claude/sm-22-p (cherry-pick a41c2b0c5, and the calendar's), to land at once; result in p18/restore.txt.
+- Port B: claude/sm-22-s before K; say-k-land.txt is K's landing SAY (K lands alone).
+- STARTED build2-six-case-signing, build3-six-escalation. NEXT when a place is free: filings: join 5 (SAY as escalation; analysis and obligations into FilingsStart).
+- 16:24 canon's citation index sent whole from main again (a worker had run sync-cites on an unmerged branch).
+- 887 = slice/projects, auto-merge OFF, a reader over 6767ee8ce and a84d03b13; it takes a41c2b0c5 (slice/restore's test) with it: sm-22-p is not needed. Then merged.sh 887 with: n7frxafb7,nwzv1bjhs,n2xjgvr41,nbp0kcj25,nyj7mze7j,najj84ra6,nx4d5j91g,nxwawgvxg,njcqem18t,nmy3fmpgq,ne8490zra,nvm6dcc9k,nn956x4st,np0pkbn1t,naxd8gcr2,neq4s5kca,nz0kstk0h,nvmkc26c1,n8h18r1bq,ncy91n66e,nds5cd6yc,nkdx0yz21,nnvjhraev,npf1yjmjx,npmcvxdwk,nqpje641a,nr3qv5asf,nrh2fjn0w,nt0kjwbmh,ny34jjad7,nz7h51e02
+- case-checks (37101bb12) checked, mended (39); lands once 883 is on main: SAY="$(cat say-checks-land.txt)" python3 land.py wave13-pieces-4-join w13-case-checks land. DECIDED: past n8k331wqm (slice/case-document; offered to Port B, before case-signing).
+- STARTED build5-six-filings.
+- Arch: case-checks lands after 887, NOT waiting for 883 (say-checks-land.txt says so).
+- litigation-holds joined, checked (10), mended, pushed; lands after case-preparation and action (left.md, pr.md). It does NOT land past nqfe2g4ne and nhycx3q0h, so:
+  - unit Q, on K's branch once K returns, before K lands (one kernel landing): nqfe2g4ne (focusOf of kernel/record looks in every project) and ng4zddcz1 (then M doesn't do it). check blind.
+  - unit R, on claude/six-success-records once O returns: merge claude/sm-22-b, claude/w13-case-checks (final 37101bb12) or main with it, then nhycx3q0h by its way (a) with src/for-cases.ts of claude/w14-litigation-holds; check blind; then success-records lands (after case-checks).
+- O done (7dba5165a). STARTED small-p22-r on claude/six-success-records (merges sm-22-b, case-checks; nhycx3q0h; blind check also reads 2c6a943b5; lands after case-checks). n3bnaecag closes with it.
+- STARTED small-p22-l (main with claude/sm-22-b).
+- Arch 16:48: success-records does NOT wait for 883. When R returns: say (one line, for nn1h913mj, Port B mends it after) where dt-1/sm-22-b tells a reader that an office, stake or binding moved since the last look, as eventMovedSeen does; do not mend it.
+- 887 read, sound; merged.sh runs. STARTED land-w13-case-checks.
+- J done (6e2a7ee8e), waits for M. nmsnp2n9k (entities, keptFrom) and n6zrg9fhd (organisations RosterNotReadCode): offered to Port B, from claude/sm-22-j. M starts once K and L are checked and success-records is on main.
+- Agreed: Port B mends those two on a branch from claude/sm-22-j (S and V in); Arch gives its name; M takes it in.
+- 887 (slice/projects) MERGED, 31 closed. WAVE 12 COMPLETE. Unit still to make: n3nxbtj6b (feed of stages in substrate/calendar + project-moves of slice/projects).
+- K done (8e2427719; ng4zddcz1 mended in it). STARTED small-p22-q on claude/sm-22-k (nqfe2g4ne), which then lands K by itself, after 888 (S). Arch asked to fold ja743p. Item 882's four notices on substrate/norms: Port B's, after K.
+- ja743p folded (crrhar3as): only to remove; the lander is told in pr.md of K. K goes first if 888 is not ready. PORT B #2: session_018BhcedE2NdB7SmU4kW4U9S, branches claude/sm-b2-<x>; the one for M: claude/sm-b2-x. It has n3nxbtj6b and item 882.
+- 895 = slice/case-checks; merged.sh runs. STARTED land-w13-case-preparation (merges it in).
+- 895 (slice/case-checks) MERGED, 21 closed. Tell Arch with the next landing.
+- 17:20 BOB asks for a refresh: Port #23 starts while this session finishes what runs. START NOTHING NEW HERE.

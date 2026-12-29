@@ -1,0 +1,15 @@
+# Findings on claude/sn-offices (blind)
+
+V1 defect packages/ui/entry/src/offices.ts:256-260 (officesStand). The part "The officials you deal with" says "Done" as soon as every office of the page turned to has been spoken for, though `next` says more pages wait. Probe: one confirmed office and next "p2" gives the same Done tag as next null. With more than 25 offices it is Done after the first page, and flips between Done and Optional as pages are turned. On the same view the part says "More offices follow on the next page. Each page is confirmed by itself." Source: 4wkwsy (confirm the list), f02fb3.
+
+V2 defect packages/ui/settings/src/offices.ts:164-178 and packages/ui/entry/src/offices.ts:123-135. Where A was corrected to B by rosa and B later to C by omar, A.latest is {by rosa, correctedTo B} and A.readAs is C. The row says "It is really another office: C, as the administrator rosa said, <rosa's time>". Rosa said B. `latest.correctedTo` is never read. Source: OfficeState and OfficeAct of substrate/organisations.
+
+V3 defect packages/edge/words/src/words/acts.ts:818, shown by the new acts at ui/settings/src/offices.ts:261 and ui/entry/src/offices.ts:204. What the act says it does is "It is no longer marked as named by a member." That is untrue of a seeded office, which never was so marked, and of a corrected one, where the act takes the correction back; and "Confirm the list" acts on several, mostly seeded. Source: rule "an office" of substrate/organisations (confirmed, from any other state); 33xz5s by ui/shell's act.
+
+V4 gap packages/ui/settings/src/offices.ts:227-230. Two offices of one name can't be told apart where the right one is chosen: a choice has the label and cameFrom alone, which is null for any unseeded office somebody has spoken for. Probe: two confirmed "City Clerk" draw as two identical choices. Nothing is said of who confirmed each and when. Source: task (c); jszacq's choice is then a guess.
+
+V5 defect (narrow) packages/ui/settings/src/offices.ts:181-183, 241, 263 and packages/ui/entry/src/offices.ts:208. `then` writes back `pending` as it stood when the act was drawn, even where the act has nothing to do with it. Two acts under way at once: an older one answering last puts back an office already confirmed ("isn't confirmed yet", and pressing again lists it as added twice), or wipes one just registered, so that where its confirming fails the next press registers it a second time. Source: ui/settings CLAUDE.md rule 20, ui/entry rule 3; ScreenView.remember changes only what it is given.
+
+V6 gap packages/ui/settings/src/places.ts:136 (and ui/entry/src/setup.ts:497, both older than this change, in files it changes). A chosen place that this release no longer holds is shown by its key (`called(id)`). Source: 8a58kc; the task ("never its key"); BUILDERS.md rules 6 and 7.
+
+V7 standard packages/ui/entry/CLAUDE.md, rule 6 still says that what departs from the drawing stands in the description of pull request 361, while this change starts a `ui/entry` section for it in docs/engineering/slices/port/ui-drawings.md. Source: s6cae3, rgtx4a.
