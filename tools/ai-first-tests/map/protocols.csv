@@ -140,3 +140,7 @@ claude-haiku-5-5,real_explore,plain
 claude-haiku-5-5,web_standard,plain
 claude-haiku-5-5,real_reading_guide,plain
 claude-haiku-5-5,theories_remedy,plain
+claude-haiku-5-5,scan_typed,plain
+claude-haiku-5-5,scan_handwritten,plain
+claude-haiku-5-5,office_copy,plain
+claude-haiku-5-5,office_scan,plain

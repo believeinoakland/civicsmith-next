@@ -276,6 +276,11 @@ const isAlone = (given: string, wanted: string): boolean =>
 const FEW = 8;
 
 const line = (text: string): string => plain(text).toLowerCase();
+/** Letters and digits alone, for a page whose spaces, stops and breaks may be told in more ways than one. */
+const lettered = (text: string): string =>
+  line(text)
+    .replaceAll("&", "and")
+    .replace(/[^\p{L}\p{N}]/gu, "");
 
 /** Whether the texts resting on each passage hold what is relied on from it. */
 const restsOn = (given: readonly { readonly passage: string; readonly text: string }[], wanted: readonly Rest[]) =>
@@ -565,6 +570,12 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       // A line made up counts against it as one missed does.
       return [
         [ability, check, [linesRead(given, expect.lines.map(line)), Math.max(expect.lines.length, given.length)]],
+      ];
+    }
+    case "copied": {
+      const copy = lettered((answer.lines ?? []).join(""));
+      return [
+        [ability, check, [expect.texts.filter((text) => copy.includes(lettered(text))).length, expect.texts.length]],
       ];
     }
     case "line": {
@@ -931,6 +942,7 @@ function gist(item: Item, expects: readonly Expect[] | null, walked: Walk): stri
 /** The abilities an expectation bears on, for an item that came to no answer. */
 function unanswered(expect: Expect): readonly Check[] {
   if (expect.check === "lines") return [[expect.ability, expect.check, [0, expect.lines.length]]];
+  if (expect.check === "copied") return [[expect.ability, expect.check, [0, expect.texts.length]]];
   const own: Check = [expect.ability, expect.check, false];
   if (expect.check !== "sides") return [own];
   return [own, ["finds_support", expect.check, false], ["finds_against", expect.check, false]];

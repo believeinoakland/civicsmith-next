@@ -340,7 +340,15 @@ async function whileClaimed<Of>({ test, task }: Wanted, work: () => Promise<Of>)
 // ---------- asking ----------
 
 /** Runs `trial.ts` for these items under one ceiling, and answers why it stopped, or nothing. */
-async function trial({ test, folder, protocol }: Wanted, items: readonly number[], under: number): Promise<{ readonly cost: number; readonly why: string }> {
+async function trial({ test, form, folder, protocol }: Wanted, items: readonly number[], under: number): Promise<{ readonly cost: number; readonly why: string }> {
+  // A page's picture is a material by itself, since many are too large for one.
+  for (const { item } of folder === null ? [] : form.items) {
+    const digest = item.page?.lines[0];
+    const file = join(folder ?? "", "png", `${digest}.png`);
+    if (digest === undefined || existsSync(file)) continue;
+    mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+    await ask("material", digest, "--out", file);
+  }
   const args = [`--model=${model}`, `--store=${resolve(canon ?? "")}`, `--forms=${test}`, "--each=10", `--items=${items}`, `--most=${(under / 1e9).toFixed(9)}`];
   if (protocol !== "plain") args.push(`--protocol=${protocol}`);
   if (folder !== null) args.push(`--papers=${folder}`);

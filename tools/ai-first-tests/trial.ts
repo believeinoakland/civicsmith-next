@@ -13,7 +13,7 @@ import { runTest } from "../../packages/fleet/ai-tester/container/run.ts";
 import { AI_PARTS, drawSet, GATE_VERSION, type Item, nextTurn, READ_FORMS, type Reply, type Run, scoreItem } from "../../packages/found/ai-gate/contract.ts";
 import { ask } from "../../packages/found/ai-gate/test/support.ts";
 import { guard, newLedger, statedCost } from "./guard.ts";
-import { FORMS, forStandIn, framedShortly, papersIn } from "./papers.ts";
+import { FORMS, forStandIn, framedShortly, papersIn, pictureOf } from "./papers.ts";
 import { type Print, printed } from "./print.ts";
 import { PROTOCOLS } from "./protocols.ts";
 import { type Call, DOORS, overHttps, sent } from "./send.ts";
@@ -112,13 +112,17 @@ const openings = new Map(
 const grown = new Map<string, string>();
 /** `--print=typed` or `--print=copied`: each page's words are sent as an ordinary page has them, and not as the test draws them. */
 const print = option("print");
+const drawnPages = chosen.flatMap((item) => (item.page == null ? [] : [{ page: item.page, from: openings.get(item)?.find((one) => one.startsWith("iVBORw0KGgo")) ?? "" }]));
+if (papers !== undefined && drawnPages.length > 0) {
+  if (print !== undefined || enlarged !== 1) throw new Error("a real page is sent as it is");
+  for (const { page, from } of drawnPages) grown.set(pictureOf(papers, page.lines[0] ?? ""), from);
+}
 if (print !== undefined) {
   if (print !== "typed" && print !== "copied") throw new Error(`there is no print ${print}`);
   if (enlarged !== 1) throw new Error("a page that is printed isn't enlarged too");
-  const drawn = chosen.flatMap((item) => (item.page == null ? [] : [{ page: item.page, from: openings.get(item)?.find((one) => one.startsWith("iVBORw0KGgo")) ?? "" }]));
-  if (drawn.some(({ page }) => page.stains.length > 0)) throw new Error("a stain can't be printed");
-  const pictures = await printed(drawn.map(({ page }) => page.lines), print satisfies Print);
-  for (const [n, { from }] of drawn.entries()) grown.set(pictures[n] ?? "", from);
+  if (drawnPages.some(({ page }) => page.stains.length > 0)) throw new Error("a stain can't be printed");
+  const pictures = await printed(drawnPages.map(({ page }) => page.lines), print satisfies Print);
+  for (const [n, { from }] of drawnPages.entries()) grown.set(pictures[n] ?? "", from);
 }
 /** A page's picture enlarged, its shades passing smoothly into each other as any program that enlarges one has them. */
 function enlarge(base64: string): string {
@@ -155,7 +159,7 @@ function enlarge(base64: string): string {
 }
 /** A request as the protocol has it asked: its words after what the AI is told, where each provider's form has that. */
 function withProtocol(whole: string): { [field: string]: unknown } {
-  const query = JSON.parse(enlarged === 1 && print === undefined ? whole : whole.replace(/iVBORw0KGgo[A-Za-z0-9+/=]*/g, enlarge));
+  const query = JSON.parse(enlarged === 1 && grown.size === 0 ? whole : whole.replace(/iVBORw0KGgo[A-Za-z0-9+/=]*/g, enlarge));
   if (effort !== undefined) query.reasoning = { ...query.reasoning, effort };
   if (detail !== undefined)
     for (const { content } of query.input) for (const one of Array.isArray(content) ? content : []) if (one.type === "input_image") one.detail = detail;

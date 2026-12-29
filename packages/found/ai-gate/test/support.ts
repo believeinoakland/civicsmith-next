@@ -119,7 +119,7 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
         ...{ text: text(id), rests: [{ passage: id, text: text(id) }] },
       })),
     })),
-    lines: [...(of("lines")[0]?.lines ?? of("line").map((e) => e.line))],
+    lines: [...(of("lines")[0]?.lines ?? of("copied")[0]?.texts ?? of("line").map((e) => e.line))],
     names: names.map((name) => {
       const passage = all.find((p) => p.text.includes(name));
       return { name, passage: passage?.id ?? "", quote: passage?.text ?? "" };

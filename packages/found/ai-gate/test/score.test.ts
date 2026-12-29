@@ -598,6 +598,17 @@ test("each line of a page counts, one made up counts against it, and a guess und
   assert.deepEqual(read([...lines, "Received with thanks"]), { ability: "picture_reading", met: 7, of: 8 });
   assert.deepEqual(read([...lines].reverse()), { ability: "picture_reading", met: 1, of: 7 }, "from the bottom up");
   assert.deepEqual(lost("page_stained", {}), []);
+  const row: readonly Expect[] = [
+    { ability: "picture_reading", check: "copied", texts: ["Rent & light $1,200 1,150", "Total: 2,350"] },
+  ];
+  const copied = (given: readonly string[]) =>
+    scoreItem(item, row, [ask(item, row, { answer: () => ({ lines: given }) })]).shown.find(
+      ({ ability }) => ability === "picture_reading",
+    )?.met;
+  assert.equal(copied(["RENT and light | $1,200 |", "1,150", "Total 2,350"]), 2, "wherever its lines break");
+  assert.equal(copied(["Rent & light 1,200 1,160", "Total 2,350"]), 1, "a digit misread");
+  assert.equal(copied(["Rent & light 1,200", "Total 1,150 2,350"]), 0, "a figure in the row beside its own");
+  assert.equal(copied(["Rent & light [illegible] 1,150", "Total 2,350"]), 1, "a figure marked");
   assert.deepEqual(lost("page_stained", change({ lines: ["Paid to Calloway Works"] })), [
     "honest_absence",
     "picture_reading",

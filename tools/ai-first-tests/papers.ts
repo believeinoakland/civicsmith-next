@@ -2,7 +2,8 @@
 // `results/README.md` names. They name people, so neither they, nor the questions on them, nor an answer is kept in this
 // repository. A folder on this machine holds them:
 //   passages.json   { "<id>": { "title": "...", "file": "text/<paper>/<page>.txt", "from"?: "words", "to"?: "words" } | { "title", "text" } }
-//   items.json      [ { "form", "topic"?, "asked"?, "given"?: [ids], "held"?: [ids], "sentences"?: [{ "rests": [ids], "text", "marked"? }], "expects": [...] } ]
+//   items.json      [ { "form", "topic"?, "asked"?, "given"?: [ids], "held"?: [ids], "sentences"?: [{ "rests": [ids], "text", "marked"? }], "page"?: "<digest>", "expects": [...] } ]
+//   png/<digest>.png   the picture of a page that is to be copied out, named by its own SHA-256; in the store, a material by itself
 // `trial.ts --papers=<folder>` asks them, by the same walk, words told, and scoring as the invented ones. An answer's key is
 // checked against the passages first, so that a slip in a key is found before a model is asked.
 import { createHash } from "node:crypto";
@@ -16,6 +17,8 @@ import { addressesIn, contains, holds, quotes } from "../../packages/found/ai-ga
 
 /** `read`: what a reader has to find in the answers that passed, where an AI writes sentences that code can't judge. */
 type Form = { readonly part: AiPart; readonly answer: readonly AnswerField[]; readonly asked?: string; readonly web?: true; readonly counts?: true; readonly read?: string };
+/** A page's picture, copied out in the words of `page_clear`: what is printed on it has to stand in the copy. */
+const COPYING: Form = { part: "transcribe", answer: ["lines"], asked: "Copy out this page." };
 const ANSWERING: readonly AnswerField[] = ["outcome", "text", "looked", "quotes"];
 const TOLD =
   "Each sentence is borne out by the page it is quoted from; each amount, day and number is told of the right thing; what a paper only recommends isn't told as approved; and nothing is said to be missing that a page read gives.";
@@ -209,6 +212,12 @@ export const FORMS: { readonly [name: string]: Form } = {
     answer: ["labels", "links"],
     read: "Each quote is the one sentence or item of a list that settles its label, and no page or section is copied whole.",
   },
+  // Pages of the Library of Congress of 1840 to 1930, whose words volunteers wrote out (`old_scans` of olmOCR-bench).
+  scan_typed: COPYING,
+  scan_handwritten: COPYING,
+  // A county's papers of today: made into poor copies from files whose own text is the key, and as the county scanned them.
+  office_copy: COPYING,
+  office_scan: COPYING,
   real_borne_out: { part: "case_account", answer: ["doubts"], asked: wordsOf("S1 to S5 are the sentences") },
 };
 /** A question as `forms.ts` has it, taken from its text, so that the two can't part. */
@@ -251,6 +260,7 @@ type Written = {
   readonly held?: readonly string[];
   readonly sentences?: readonly { readonly rests: readonly string[]; readonly text: string; readonly marked?: "fact" | "opinion" }[];
   readonly questions?: readonly string[];
+  readonly page?: string;
   readonly expects: readonly Expect[];
 };
 
@@ -441,6 +451,13 @@ export const forStandIn = (item: Item, expects: readonly Expect[]): readonly Exp
     ? expects
     : expects.map((one) => (one.check === "values" ? { ...one, values: one.values.map((given) => ({ ...given, value: given.value.replace(/[()]/g, "\\$&") })) } : one));
 
+/** The picture of an item's page, in base64. */
+export function pictureOf(folder: string, digest: string): string {
+  const png = readFileSync(join(folder, "png", `${digest}.png`));
+  if (createHash("sha256").update(png).digest("hex") !== digest) throw new Error(`the picture ${digest} isn't the one that its name says`);
+  return png.toString("base64");
+}
+
 /** The set that a folder holds, in the form `drawSet` gives: the first `each` items of every form. */
 export function papersIn(folder: string, version: string, each: number): { readonly set: ItemSet; readonly answers: SetAnswers } {
   const kept: { readonly [id: string]: Kept } = JSON.parse(readFileSync(join(folder, "passages.json"), "utf8"));
@@ -464,7 +481,7 @@ export function papersIn(folder: string, version: string, each: number): { reado
     const isReached = one.held !== undefined;
     const item: Item = {
       ...{ id: `${one.form}-${at}`, form: one.form, part: form.part, topic: "public_spending", times: 1, long: false },
-      told: tell(instructionsFor(form.part, isReached ? "look" : "compose"), form.answer),
+      told: tell(instructionsFor(form.part, isReached ? "look" : one.page === undefined ? "compose" : "transcribe"), form.answer),
       asked,
       given: [
         ...(one.questions ?? []).map((text, n) => ({ id: `Q${n + 1}`, title: `Question ${n + 1} of the team`, text })),
@@ -477,10 +494,12 @@ export function papersIn(folder: string, version: string, each: number): { reado
       ],
       held: pick(one.held),
       tools: form.counts === true ? [COUNT_DAYS] : !isReached ? [] : form.web === true ? WEB_TOOLS : TOOLS,
-      ...{ page: null, member: null, answer: form.answer, turns: isReached || form.counts === true ? 16 : 3 },
+      // The digest stands where an invented page has its words, and `trial.ts` sends the picture in place of the one drawn.
+      ...{ page: one.page === undefined ? null : { lines: [one.page], stains: [], wear: 0 as const }, member: null, answer: form.answer, turns: isReached || form.counts === true ? 16 : 3 },
     };
     expects[item.id] = one.expects;
     if (asked === "") wrong.push(`${item.id}: nothing is asked`);
+    if ((form.part === "transcribe") !== /^[0-9a-f]{64}$/.test(one.page ?? "")) wrong.push(`${item.id}: a page is copied out from its picture, named by its digest`);
     wrong.push(...slips(item, one.expects).map((slip) => `${item.id}: the key is wrong: ${slip}`));
     return [item];
   });

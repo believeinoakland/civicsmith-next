@@ -3,7 +3,9 @@
 // ODC-BY 1.0), which stays out of this repository. A folder holds them: `t.jsonl`, and `png/<id>.png`, each page in grey
 // with 1,800 dots on its longer side (`pdftoppm -gray -png -singlefile -scale-to 1800`).
 //   node --no-warnings tools/ai-first-tests/scans.ts --folder=<path> --pages=<id,id|print|hand|mixed> [--model=] [--most=] [--real-ai] [--poor]
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+// With `--form=<scan_typed|scan_handwritten> --to=<folder>` it asks nothing, and writes these pages as a folder of `papers.ts`.
+import { createHash } from "node:crypto";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +19,7 @@ import { inDollars, lowered, MODEL, modelOf, TRIAL, TRIAL_WRITES } from "./setti
 
 const here = dirname(fileURLToPath(import.meta.url));
 const given = process.argv.slice(2);
-const unknown = given.find((one) => !/^--(real-ai|poor|(folder|pages|model|most|again|protocol)=.+)$/.test(one));
+const unknown = given.find((one) => !/^--(real-ai|poor|(folder|pages|model|most|again|protocol|to|form)=.+)$/.test(one));
 if (unknown !== undefined) throw new Error(`there is no option ${unknown}`);
 const option = (name: string): string | undefined => given.find((one) => one.startsWith(`--${name}=`))?.slice(name.length + 3);
 const [isReal, isPoor] = [given.includes("--real-ai"), given.includes("--poor")];
@@ -32,7 +34,7 @@ const MIXED = "18 22 74 78 88 90 94 95".split(" ");
 /** `o…` and `r…`: papers of today's offices, made into poor copies or scanned by the office itself. */
 const kindOf = (id: string): "print" | "mixed" | "hand" | "office" | "office_scan" => (id.startsWith("o") ? "office" : id.startsWith("r") ? "office_scan" : PRINT.includes(id) ? "print" : MIXED.includes(id) ? "mixed" : "hand");
 
-type Line = { readonly pdf: string; readonly type: string; readonly text?: string; readonly max_diffs: number; readonly case_sensitive?: boolean };
+type Line = { readonly id: string; readonly pdf: string; readonly type: string; readonly text?: string; readonly max_diffs: number; readonly case_sensitive?: boolean };
 const all: readonly (Line & { readonly page: string })[] = readFileSync(join(folder, "t.jsonl"), "utf8")
   .trim()
   .split("\n")
@@ -40,8 +42,25 @@ const all: readonly (Line & { readonly page: string })[] = readFileSync(join(fol
   .map((one) => ({ ...one, page: one.pdf.replace(/^.*\/|\.pdf$/g, "") }));
 const asked = option("pages") ?? "print";
 // Page numbers and headings are left out by that test's own rule, and here every line is to be copied: only what must stand counts.
-const lines = all.filter(({ type }) => type === "present");
+/** Lines that the set has otherwise than their page, looked up there on 28 December 2026. */
+const WRONG = ["6_449898", "28_340776", "60_469381", "61_77136", "68_700993", "70_365784"];
+const lines = all.filter(({ id, type }) => type === "present" && !WRONG.includes(id));
 const ids = /^(print|hand|mixed)$/.test(asked) ? [...new Set(lines.map(({ page }) => page))].filter((id) => kindOf(id) === asked) : asked.split(",");
+const [to, form] = [option("to"), option("form")];
+if (to !== undefined) {
+  mkdirSync(join(to, "png"), { recursive: true });
+  const items = ids.map((id) => {
+    const texts = lines.filter(({ page }) => page === id).map(({ text }) => text);
+    if (texts.length === 0) throw new Error(`the set has no line of page ${id}`);
+    const png = join(folder, "png", `${id}.png`);
+    const page = createHash("sha256").update(readFileSync(png)).digest("hex");
+    copyFileSync(png, join(to, "png", `${page}.png`));
+    return { form, page, expects: [{ ability: "picture_reading", check: "copied", texts }] };
+  });
+  writeFileSync(join(to, "items.json"), JSON.stringify(items, null, 1));
+  writeFileSync(join(to, "passages.json"), "{}");
+  process.exit();
+}
 
 const set = drawSet("x".repeat(40), 1, sha256, instructionsFor);
 const item = set.ok ? set.set.items.find(({ form }) => form === "page_clear") : undefined;
