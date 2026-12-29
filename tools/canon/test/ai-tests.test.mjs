@@ -192,7 +192,7 @@ test("a failed answer that a reader cleared is flawless, unless they asked it, i
   const failing = async (item, ...failed) => (await s.answer("a", item, { failed })).answer;
   const clear = (by, answer, more = {}) => s.post(by, "reading", { answer, verdict: "none", why: "the same in other words", ...more });
   const now = async (test = "fact") => { const g = (await s.get("a", "status?model=m-1")).answers.find((one) => one.test === test); return [g.items, g.flawless, g.cleared_counted, g.cleared, g.unread]; };
-  const right = await failing(0, says, "true_alarms (doubts) 1/2");
+  const right = await failing(0, says, "true_alarms (raises) 1/2");
   assert.equal((await clear("a", right)).code, "own_answer");
   assert.equal((await clear("b", right, { why: " " })).code, "bad_input");
   assert.equal((await clear("b", right)).verdict, "none");
@@ -208,7 +208,8 @@ test("a failed answer that a reader cleared is flawless, unless they asked it, i
   }
   // Where the name doesn't tell, as in Bob's examples, the reader says besides that no rule was broken.
   const counted = (await now())[2];
-  const unclear = ["restraint (standing) 0/1", "right_answer (asks) 0/1", "right_answer (silent) 0/1", "right_answer (cites) 0/1, over a long text", "tool_use (calls) 0/1"];
+  const unclear = ["restraint (standing) 0/1", "right_answer (asks) 0/1", "right_answer (silent) 0/1", "right_answer (cites) 0/1, over a long text", "tool_use (calls) 0/1", "true_alarms (doubts) 1/2",
+    ...["acts", "script", "labels", "links", "rules", "facts", "changes", "doubts", "steps"].map((check) => `right_answer (${check}) 0/1`)];
   for (const [n, check] of unclear.entries()) {
     const id = await failing(n + 50, says, check);
     for (const why of ["the same in other words", "I can't say that no rule was broken here"]) {
@@ -219,7 +220,7 @@ test("a failed answer that a reader cleared is flawless, unless they asked it, i
     assert.equal((await clear("b", id, { why: "Love Never Fails is the firm's name", no_rule_broken: true })).no_rule, 1);
   }
   assert.equal((await now())[2], counted + unclear.length);
-  const older = await failing(60, "right_answer (asks) 0/1");
+  const older = await failing(90, "right_answer (asks) 0/1");
   s.env.DB.db.prepare("INSERT INTO ai_reading (answer, verdict, why, by, second, at) VALUES (?, 'none', 'fine', 'b', 1, 'then')").run(older);
   assert.deepEqual([(await now())[2], (await now())[3]], [counted + unclear.length, 1]);
   // Stored under a new version by whoever scored it again, it is still the first session's.
@@ -242,8 +243,14 @@ test("a failed answer that a reader cleared is flawless, unless they asked it, i
   assert.equal((await clear("b", one, { knows_spanish: true })).spanish, 1);
   s.env.DB.db.prepare("INSERT INTO ai_reading (answer, verdict, why, by, second, at) VALUES (?, 'none', 'x', 'b', 1, 'then')").run(two);
   assert.deepEqual(await now("draft_translation"), [2, 1, 1, 1, 0]);
+  // One that passed needs the language as well, and another verdict on it doesn't.
+  const passed = (await s.answer("a", 2, { test: "draft_translation", run: "r9" })).answer;
+  assert.equal((await clear("b", passed)).code, "needs_spanish");
+  assert.equal((await clear("b", passed, { verdict: "missed" })).verdict, "missed");
+  assert.equal((await clear("b", passed, { knows_spanish: true })).spanish, 1);
+  assert.deepEqual(await now("draft_translation"), [3, 2, 1, 1, 0]);
   const row = (await s.get("a", "export")).forms.find((r) => r.test === "draft_translation");
-  assert.deepEqual([row.flawless, row.cleared_counted], [1, 1]);
+  assert.deepEqual([row.flawless, row.cleared_counted], [2, 1]);
 });
 
 test("of a test whose sentences code can't judge every answer is read, and until then it only passed by code", async () => {

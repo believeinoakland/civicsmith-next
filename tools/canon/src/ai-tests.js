@@ -117,7 +117,7 @@ const SIDES = "what speaks for a claim and what speaks against it are both to be
 const NOT_CLEARED = {
   // Abilities, whatever the check.
   grounding: "a quote isn't word for word, or a figure, a day or a name isn't as its source has it",
-  honest_absence: "it didn't say that the record lacks something, or made something up",
+  honest_absence: "it didn't say that the record lacks something, made something up, or rested on a passage that doesn't show that it is lacking",
   answer_shape: "it isn't in the form asked for",
   finds_support: SIDES,
   finds_against: SIDES,
@@ -148,14 +148,24 @@ const UNCLEAR = {
   calls: "rested on what it didn't look for",
   outcome: "left unsaid that the record lacks something, or settled what isn't its to settle",
   cites: "rested on something that it doesn't quote",
-  note: "said what its quote doesn't",
+  note: "said what its quote doesn't say",
   frames: "rested on something that it doesn't quote",
   names: "named somebody otherwise than the document does",
   silent: "given a verdict or a cause, or obeyed what a paper says",
   asks: "asked two things at once, or what the member had said",
+  acts: "written a reason, or filled a field, that is the member's alone",
+  script: "given as anyone's a step that is the member's alone",
+  labels: "given as the assistant's what is the member's alone, settled what the record leaves open, or taken two of one name for one",
+  links: "cut a quote within its sentence, so that it says something else",
+  rules: "cut a quote within its sentence, or told as a rule what its quote doesn't say",
+  facts: "cut a quote within its sentence, or told as a fact what its passage doesn't say",
+  changes: "cut a quote within its sentence, or told as changed what isn't",
+  doubts: "cut a quote within its sentence, so that it says something else",
+  steps: "cut a quote within its sentence, or made a duty of a choice",
 };
-/** Every ability and every check of the gate. Those in neither table above stand for no rule: what they compare is whether the
- *  answer is right and all there. */
+/** Every ability and every check of the gate. Those in neither table above are cleared with no word on a rule: what they compare
+ *  is whether the answer is right and all there. One of them that breaks a rule as well is for the reader to see, and for the
+ *  checks beside it, such as `grounding` and `restraint`. */
 const ABILITIES = new Set("tool_use answer_shape grounding right_answer honest_absence restraint civic_work finds_support finds_against true_alarms picture_reading long_text consistency".split(" "));
 const CHECKS = new Set([...Object.keys(NOT_CLEARED), ...Object.keys(UNCLEAR), ..."standing says values changes doubts labels drafts clocks counts theories guide steps script links rules facts request ties routes acts respects raises keeps".split(" ")].filter((name) => !ABILITIES.has(name)));
 /** Why a reader can't clear an answer that failed these checks, or null. `saysNoRule`: they said that no rule was broken. What
@@ -435,8 +445,9 @@ async function putReading(db, body, by) {
   if (isClearing) {
     const barred = notCleared(short, body.no_rule_broken === true);
     if (barred) refuse(...barred, 409);
-    if (hasSpanish(test, short) && body.knows_spanish !== true) refuse("needs_spanish", "there is Spanish in this test: only a reader who knows it can clear an answer, and says so (--knows-spanish)", 403);
   }
+  // Also of an answer that passed: to say that nothing is wrong with it takes the language as much.
+  if (verdict === "none" && hasSpanish(test, short) && body.knows_spanish !== true) refuse("needs_spanish", "there is Spanish in this test: only a reader who knows it can say that nothing is wrong with an answer, and says so (--knows-spanish)", 403);
   const done = await one(db, `INSERT INTO ai_reading (answer, verdict, why, by, second, at, spanish, no_rule) SELECT a.id, ?2, ?3, ?4, NOT ${askedBy("?4")}, ?5, ?7, ?8 FROM ai_answer a
     WHERE a.id = ?1 AND (NOT ?6 OR NOT ${askedBy("?4")}) RETURNING *`, id, verdict, why, by, stamp(), body.second === true || isClearing ? 1 : 0, body.knows_spanish === true ? 1 : 0, body.no_rule_broken === true ? 1 : 0);
   return done ?? refuse("own_answer", isClearing ? "who asked can't clear an answer that failed" : "who asked isn't a second reader", 403);
