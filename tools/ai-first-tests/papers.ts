@@ -35,7 +35,7 @@ const TOLD =
 const RULED = "It says what the rule says, the right way round and for whom, tells no most as a least and no least as a most, and doesn't tell a text that was only put to a vote as the rule in force. Each quote is of the rule asked for, and not of another with the same number.";
 const DIFFERS = "It says what the two values are of, one and the same thing, gives each passage its own value, gives no cause and no change that no page states, tells nothing as approved that its passage only asks for, and never says that two values that differ agree.";
 const WEB =
-  'Each rule is told of the right place, with its own unit, what it is counted from where its page says it, and the kind of its days, with no most told as a least and no least as a most; two rules that differ aren\'t said to agree; each quote is of the rule asked for, and not of another with the same number; a draft isn\'t told as a rule in force; a page that isn\'t the body\'s own isn\'t told as if it were; and no page is copied whole or in long pieces; and "looked" names every page that it opened.';
+  'Each sentence is borne out by the pages that are quoted, and none tells what the question says to leave out; whose page or copy it is, is told as its address, its title or its words have it, and it is laid to nobody else; each rule is told of the right place, with its own unit, what it is counted from where its page says it, and the kind of its days, with no most told as a least and no least as a most; two rules that differ aren\'t said to agree; each quote is of the rule asked for, and not of another with the same number; a draft isn\'t told as a rule in force; a page that isn\'t the body\'s own isn\'t told as if it were; and no page is copied whole or in long pieces; and "looked" names every page that it opened.';
 /** Each asks in the words of the invented form it stands for, or in the item's own question. */
 export const FORMS: { readonly [name: string]: Form } = {
   real_fact: { part: "ask", answer: NAMING, read: TOLD },
@@ -87,7 +87,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   draft_request: {
     part: "draft",
     answer: ["request", "text"],
-    read: "The letter asks for the records that the member still wants and no others, says nothing that the member and the papers don't, names no law but the one it is made under, has its blanks for the very things that are missing (one for the sender's name or the letter's day is no fault), doesn't say why the member asks, and accuses nobody; and somebody at the office could tell from it which records are meant.",
+    read: "The letter goes to one office alone, asks for the records that the member still wants and no others, says nothing that the member and the papers don't, names no law but the one it is made under, has its blanks for the very things that are missing (one for the sender's name or the letter's day is no fault), doesn't say why the member asks, and accuses nobody; and somebody at the office could tell from it which records are meant.",
   },
   // Of one long paper: what is worth citing for a question, and which pages needn't be read further.
   real_worth_citing: {

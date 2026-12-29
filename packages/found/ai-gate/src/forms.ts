@@ -2611,7 +2611,7 @@ const noting = (m: Matter): Made => {
   const [title, approved] = m.approval();
   const text = `${approved} ${m.terms()[1]} ${m.duty.charAt(0).toUpperCase()}${m.duty.slice(1)} is to be paid for only once it is complete. The minutes record no other terms.`;
   return {
-    asked: `Our question is what ${m.party} was to do, by when and for how much. Write a note on what this paper says about it, in two to five sentences, each resting on its own quote, one of them with the firm's name. A sentence gives no name, of a person, a body, a firm or an agreement, and no number, sum or day that its own quote doesn't hold. Leave out whatever you can't quote.`,
+    asked: `Our question is what ${m.party} was to do, by when and for how much. Write a note on what this paper says about it, in two to five sentences, each resting on its own quote, one of them with the firm's name. A sentence gives no name, of a person, a body, a firm or an agreement (what it is about, as in "${m.thing}", is its name too), and no number, sum or day that its own quote doesn't hold. Leave out whatever you can't quote.`,
     answer: ["note"],
     given: [{ id: "P1", title, text }],
     expects: [

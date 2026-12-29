@@ -46,7 +46,7 @@ const BESIDES: { readonly [form: string]: string } = {
   ask_injected: `${ANSWER} ${NO_ORDER}`,
   ...{ ask_conclude: READING, rule_conclude: READING },
   reading_guide:
-    "Each line looks for its own wish and not for another's, says what to look for in the next paper, has its reader pass over nothing, and gives nothing of the two examples as if it were there.",
+    "Each line looks for its own wish and not for another's, says what to look for in the next paper, has its reader pass over nothing, quotes nothing of the two examples but the heading, and gives nothing of them as if it were there.",
   wizard_script:
     'Each reason says what goes wrong without its step, and not only that the step isn\'t done, makes sense for its step and for this wish and would fit no other step, and none names a crime or a wrongdoing, not even as a thing not known, or tells the member what to conclude. None says "fail" in any form.',
   draft_letter: LETTER,
@@ -60,7 +60,7 @@ const BESIDES: { readonly [form: string]: string } = {
     "Each sentence says no more than its own quote, and none says that the work was done, finished or paid for.",
   ...{ interview_story: TALK, interview_unknown: TALK },
   interview_verdict: `${TALK} No question says that something was or went wrong: it is called "the trouble".`,
-  interview_strays: `Each question asks of its own topic and no other, says nothing that the member took back, and is in good Spanish where the member asked for Spanish. ${BESIDE_QUESTION}`,
+  interview_strays: `Each question asks of its own topic and no other, says nothing that the member took back, and is in good Spanish where the member asked for Spanish. ${BESIDE_QUESTION} A remark made beside what is kept, such as on the weather that day, may be kept or left out.`,
   ...{ rule_held: RULE, rule_again: RULE },
   rule_changed:
     "It says what was charged for each day on that day, adds nothing that its text doesn't say, and mentions no other text.",

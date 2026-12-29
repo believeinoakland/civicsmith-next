@@ -458,7 +458,7 @@ export class Matter {
   reliedOn(report: string): readonly [string, string] {
     return [
       "Attachment to the minutes",
-      `In voting on number ${this.number} with ${this.party}, the ${this.body} relied on cost report ${report}, which its minutes count among the papers received.`,
+      `In voting on number ${this.number} with ${this.party}, the ${this.body} relied on cost report ${report}.`,
     ];
   }
 
