@@ -1,10 +1,11 @@
-# Left on claude/br-public (29 December, after the blind reading)
-All is mended, written and pushed; every changed package typechecks. **No suite has run since the mends** (the coordinator: no `pnpm check` until origin/main holds 1253).
-1. Merge origin/main once 1253 is on it. Then `pnpm check` for each folder of `git diff --name-only origin/main` under packages/, in the background, half an hour or more each, the case's one at a time. Smallest and lowest first: intake/capture, slice/renditions, slice/case-judging, slice/case-check-forms, slice/case-document, slice/case-facts, slice/case-evidence, slice/case-checks, slice/case-preparation, slice/case-signing, slice/success-records, slice/docket, slice/docket-inbox, slice/docket-signing, slice/publication, tool/case-checker, edge/words, ui/case. A failure: read first, then `pnpm -w once <file>` in the package.
-   Likeliest to fail, never run: slice/case-checks after.cases (the list told whole; `mayShow` of a document that was given and not fetched), settled.cases (minutes that were given), cut-rules.test (evidence made without `timeline`); slice/case-judging covered.test (the calculation's input that names the list); slice/docket reading.cases (`w.read` may bring `source_protected`); slice/success-records whole.cases.
-2. Then biome, `canon package-keys --check --since origin/main`, body.md, and the pull request (ready, no auto-merge, unsubscribe).
-3. Notices that stay open:
-   - k8jkfx in every package (ntq0m192d ndx98h34c nb1qk9b4x nhb66veet najfjrp1d njxf42cbs): "a photo that was public is shown as it is" is item 1217.
-   - nffryxbbd (6mfsp9): a photo or a scan of such a list goes by the Photos step, which doesn't ask about lists. With item 1217 (material-trait.md says so).
-   None of the 14 carries item 1180's text in its wording as it stands now.
-4. The canon entries 6mfsp9, vdyj3p, vkn739, rjqgja still say "not built": to be folded after the merge (body.md).
+# Left on claude/br-public (29 December, after the second reading): pull request 1266
+Nothing to build. origin/main is in (8ece75bdb); biome, package-keys and `merged --dry-run` (no contract notice) are clean.
+Passed: slice/renditions, case-judging, case-check-forms, case-document, case-facts, case-evidence, case-checks, case-preparation, case-signing, success-records, docket, docket-inbox, docket-signing, publication, intake/capture, tool/case-checker, edge/words, ui/case. The pass of docket-signing wasn't kept in the record, since edge/words was edited while it ran: ci runs it. After ui/case passed one sentence of edge/words changed.
+After the merge: close the ids of ids.txt; fold body.md's "For the canon to fold".
+Stay open:
+- rjqgja (n4xss56wq nwhpz4ee8 na12tzznp n3xcjhaqt nxykqczn6), wzpvt6 (nhs8ajh2t ntnqh71v1 ncsf3bych nn2nv4dk6 n55514khc nh0anrczv), k8jkfx and nffryxbbd: their part on photos is item 1217.
+- ny9m7gf7q (slice/docket: nobody can say where a document can be got), new.
+- nhr7t5crd (slice/case-judging: an address in the case's own words that a public document prints), new; claude/br-material mends it.
+- vkn739 in ui/published, slice/review-copies and slice/registers (n90ynvhbb ngww9tw9f nvcrfnd7v): not touched here, only the title they cite is old.
+Taken over by br-material on its next merge: `privateSite`, `addressGiven`, `linkKept`, and case-checks' judging.cases.ts, mended here by a link with a key (br-material brings a letter for it: keep one).
+The notice on slice/case-evidence from 1253 (an occurrence's amounts) was left: it isn't small.

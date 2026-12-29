@@ -62,3 +62,17 @@
 - 21:43 suggestedAgainst also gives exploring's cuts_against (Arch); Port B #14 told.
 - 21:44 material-trait READ THRICE (bdc0198f7; the own words now go by one table over the case's type). Closes also nhr7t5crd. Flaw ny98cshqq raised (names in a signed account). I read bdc0198f7. Lands after Y: main in, checks, PR (body.md ready).
 - 21:45 CONTEXT 44%: no large unit begun any more. STARTED: cells (1226), claude/br-cells on claude/br-after-x. Then land, hand over at 50%.
+- 21:45 BOB (by Arch): owners are told of set-aside suggestions as far as each may see; the CASE NAMES each set-aside one with its reason (option 3); untaken ones not named. Open: 2jr8tk, must owners decide on each untaken one before signing. Items 1232-1237, next free 1238. All in 12a (design-12.md).
+- 21:50 act-named A = PR 1264 (1602a0a83), all read; merge26 runs. After it: read ndmzyet1e, npeg6hj43, n52ed6agt against it and close; four folds in its description; tell Port B #14 (determinations free). MORE NEEDLESS RUNS: slice/filings' second run took nine files that had passed; slice/success-records runs again in ci since a test file was touched while it ran. TOLD BOB.
+- 21:52 1232-1237 on main (1263); limits of sight for set-aside suggestions in design-12.md; open question qxp0c7258.
+- 21:56 both reads for 12a agreed (set-aside-beside.diff, claude/sm-b14-aside).
+- 21:57 12a lands after Port B's 2a (reads + the notice that a reason may be published).
+- 21:56 Y = PR 1266; LAST SHORT READER STARTED (6f5f65c09, f998be3d6); then merge26 1266 with the ids of ids.txt; folds in its description. A pass of slice/docket-signing not kept (edited while it ran).
+- 21:56 HANDOVER being drafted by a worker (claude/p33-handoff); resumed with the last state before I stop. The four: Y's last reader, photos (2nd reader), cells, handover.
+- 21:58 CELLS (1226) WRITTEN (4ca8ff5c5); blind reader STARTED, who also closes the leak by formulas that read a covered cell (on main too).
+- 21:58 PHOTOS READ TWICE (48a5a9a19: public GIF, WebP, any JPEG go too); SHORT THIRD READER and lander STARTED; all 21 ids close on merging; fdjans (pixels null) to settle.
+- 22:00 1264 MERGED (1157 A, c3c964f53); ndmzyet1e, n52ed6agt closed (read by me). Port B #14: determinations free.
+- npeg6hj43 closed by 1264.
+- 22:01 HANDOVER DRAFTED (claude/p33-handoff, 2e96a9d2d; state of 22:00). For its last round: 1264 merged; holds 1217 and 1226's formulas CONFIRMED; bdc0198f7 was read by me; Bob WAS told in chat of the readings of design-12 (conflict refuses) and design-14 (three), no answer to them yet. n0x0z867a closes with 1224, not 1266.
+- 22:01 1224: short reader of 2266cb27b STARTED (lands it if 1266 is in by then).
+- 22:04 1224 READ thrice; 4dffc8db5 read by me; waits for 1266; landing steps in units/br-after-x/left.md.

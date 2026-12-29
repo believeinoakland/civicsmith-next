@@ -25,8 +25,8 @@ The check for an address told twice (`home_detail_told`) no longer holds a case 
 
 ## Not here
 - **A photo or a scan kept as a picture (a jpg of a printed roster) of such a list.** It goes by the Photos step, which doesn't ask about lists: item 1217, with photos that were public (notice nffryxbbd).
-- **On a docket nobody can say where anybody can get a document.** One that Civicsmith didn't fetch from an open address counts as not public there, so a public list handed in on paper can't be put on it (notice on `slice/docket`). Nothing private leaves by it.
-- No check finds, in the case's own words, an address that a public document prints: with the rest of `material-trait`.
+- **On a docket nobody can say where anybody can get a document.** One that Civicsmith didn't fetch from an open address counts as not public there, so a public list handed in on paper can't be put on it (notice ny9m7gf7q on `slice/docket`). Nothing private leaves by it.
+- No check finds, in the case's own words, an address that a public document prints (notice nhr7t5crd on `slice/case-judging`): the unit `material-trait` mends it.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

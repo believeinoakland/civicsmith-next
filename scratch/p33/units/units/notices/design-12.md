@@ -98,3 +98,11 @@ If 12a passes 350,000 tokens before `ui/published`, it stops there and a fresh w
 **Settled with Port B #14, 21:43 UTC:** the AI's open suggestions come by one look of its own, `suggestedAgainst` (up to 20 questions) in slice/citing, which ui/case calls itself; slice/case-checks and case-check-forms need nothing for it. Drawn in port/owed/set-aside.md on claude/sm-b14-aside.
 
 **Arch #32, 21:42 UTC:** the owners are shown also what the AI's exploring judged `cuts_against` a claim's question and no member took up; `suggestedAgainst` gives both (asked of Port B #14).
+
+**BOB'S ANSWERS, by Arch #32, 21:46 UTC (items 1232 to 1237; read the rulings on main before building; they go over everything above on suggestions):** `qp7hd160h` (21:39 UTC), "As recommended.": at signing the owners are told of the set-aside suggestions against the case's claims, as far as each may see them. `qmq8p7kxw` (21:42 UTC), "option 3": "The case names each, with the reason where one was given." So the PUBLISHED CASE names every set-aside AI suggestion against its claims, with its reason; it still doesn't mention those that nobody took up (`qh1pyjqna`). So the form of the case, slice/case-checks, the checker and the published page need them after all, and Port B's read must give the reason. A new question stands on `2jr8tk`: must the owners decide on each untaken one before signing? What depends on it waits for Arch's word.
+
+**Arch #32, 21:51 UTC:** 1232 to 1237 are on main (1263). The published case names a set-aside suggestion only where all that it rests on is open to the whole project; of one that rests on something limited it says nothing, not even that there was one; the owners who may see it are told at signing. The open question is `qxp0c7258`.
+
+**Reads agreed with Port B #14, 21:56 UTC:** docs/engineering/slices/contracts/set-aside-beside.diff on claude/sm-b14-aside (8ed22c5a0): `suggestedAgainst` (ui/case, the owner's sight) and `setAsideAgainst` with a `mark` (slice/case-checks, the project's sight), both in slice/citing. Built after its kernel/work part, which lands after 1221.
+
+**Order (Arch, by Port B #14):** 12a lands only after Port B's 2a, which holds the two reads and the notice, where a member writes a reason, that it may be published in a case.

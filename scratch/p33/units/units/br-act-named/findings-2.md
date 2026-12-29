@@ -13,3 +13,6 @@ Judged, and left:
 - casesAccepted: newest first, a newer known edition or a withdrawal bars, each finding's acceptance in force, no other edition's finding, an outcome with no finding never counts. Read as right. Still tested by nothing until B.
 - A registry's name for a thing isn't checked against the paper it came from: known limit, now in body.md.
 - Details told: by the project's sight, a paper only where all its passages may go, a member's word only where no paper that the project sees attests the event. Right.
+
+After 1253: `eventSaid` of ui/subjects tells an event as ui/matter does; `idSpaces` had gained `contract` without a word for it in ui/subjects (`SPACES`), now there.
+Runs: slice/filings failed once in given.cases.ts by a storage timeout at over 90% of memory; the second run took all ten of its files, nine of which had passed on the same code. slice/success-records passed, but its pass wasn't kept, since I touched a test file of ui/subjects while it ran.

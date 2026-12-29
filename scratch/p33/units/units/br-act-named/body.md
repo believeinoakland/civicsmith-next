@@ -31,6 +31,8 @@ A case, a letter and a page say which government act they speak of: part A, all 
 - `s4een1`: outside the team a person who is the other party, or whom the act concerned, is told as "a person", and a thing in whose name a person's stands by its number.
 - `hy2tqr`: a letter whose statement stands by another team's case names that team and its declared stake, as one that rests on its findings does.
 
+**Run here:** each package that this changes passed on this branch: `found/jurisdictions`, `substrate/time` and `slice/import-keeping` before the last joins of `main`, `edge/words` before the last one, which added words of `ui/case` to it, the rest as they are now. `slice/filings` failed once by a storage timeout while the machine was short of memory, and passed after. The pass of `slice/success-records` wasn't kept by the record, so `ci` runs it again. `casesAccepted` of `app/plane` is tested by nothing yet (above).
+
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
 https://claude.ai/code/session_012hdw2ScGbbMhxLZdVMPTka
