@@ -18,3 +18,6 @@
 - look-asked READ (53baa6fda read by me: sound). Joint pr.md + ids.txt in p19/b12-look-asked (pieces 1+2); open12.sh look-asked AFTER 1236 (merge main first); take asked-again in too if read by then
 - asked-again BUILT 1bf98c2e9, blind reader going; number asked of Arch
 - asked-again = item 1206, next free 1207. Arch's condition on From: being checked by look-asked's reader
+- asked-again READ (a7fa9cc99 read by me: sound), look-asked 77d3cbb1a read, both joined in claude/sm-b12-asked-again; its pr.md/ids.txt are the JOINT ones: after 1236: merge main, push, open12.sh asked-again, bg.sh
+- 1236 MERGED, told both. 1238 = pieces 1+2 of 1199 + 1206, bg.sh runs, ids p19/b12-asked-again/ids.txt; after it tell Port #32 (unit 22 free) and Arch
+- 19:08 Bob: 'Give me the prompt. I'll refresh you to keep the session depth at a minimum' => HE starts #13, I don't. Handover on claude/sm-b12-handover (unread by another, not merged). 1238 lander runs in THIS container only: if it hasn't merged, #13 lands it
