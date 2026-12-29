@@ -11944,7 +11944,9 @@ export const SCREEN_WORDS = {
     en: "Civicsmith doesn't know this document to have been public. If anybody can get it, say where, and the case carries it as it is, with all that it says of people. That can't be taken back.",
   },
   "screen.case.home-public-at": { en: "The web address where anybody can open it without signing in" },
-  "screen.case.home-public-at-help": { en: "Not a private link, which opens only for those who were given it." },
+  "screen.case.home-public-at-help": {
+    en: "A link that was only sent to you doesn't count. One that stands on a public page does.",
+  },
   "screen.case.home-public-office": { en: "Or the office that gives it to anybody who asks" },
   "screen.case.home-public-office-help": {
     en: "If you leave both empty, it counts as not public, and the next question needs an answer.",

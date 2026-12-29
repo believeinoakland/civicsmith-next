@@ -397,6 +397,8 @@ function wordsCarried(making: Making, one: Stated, read: Read, isCarried: boolea
     case "cannot":
     case "held":
       return cannotCarry(one) === null ? "waits" : null;
+    case "private_list":
+      return null;
     case "photo_copy":
       return travels.copy.covered ? null : read;
     case "unchecked":

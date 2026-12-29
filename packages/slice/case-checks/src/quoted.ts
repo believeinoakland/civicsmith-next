@@ -5,9 +5,10 @@ import { canonicalJson, type Sha256Hex, sha256 } from "@civicsmith/kernel-gramma
 import { type CitedPassage, COVERED_MARK, type ExtractedUnit } from "@civicsmith/slice-case-facts";
 import { checkPassage, writeExtractedText } from "@civicsmith/slice-case-judging";
 import { contentNamed } from "@civicsmith/slice-content";
-import { coveredText } from "@civicsmith/slice-renditions";
+import { coveredText, privateSite } from "@civicsmith/slice-renditions";
 import type { At } from "./legs.ts";
 import type { Making, Quoted, Stated } from "./making.ts";
+import { linkKept } from "./said.ts";
 import type { State } from "./state.ts";
 import { asJson } from "./values.ts";
 
@@ -49,6 +50,14 @@ export function asCarried(
   if (carried === "unread") return null;
   if (carried === null && at !== null) making.want({ want: "cited_again", finding: at.question as never, leg: at.leg });
   return carried;
+}
+/** The address of a document as the case may give it: of one of which something is left out, and that wasn't public, a
+ *  link that opens it to whoever is given it is named by its site alone, since the case would else hand out the whole. */
+// canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
+// canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+export function addressGiven({ sealed, covers }: Stated, address: string): string {
+  const site = sealed && covers.publicBy === null ? privateSite(address) : null;
+  return site === null ? address : linkKept(site);
 }
 /** Whether a member typed what a chain gives, so that it states the digest of all they typed. */
 export const isTyped = (chain: string | null): boolean =>

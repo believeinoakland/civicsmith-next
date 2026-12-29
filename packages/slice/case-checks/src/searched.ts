@@ -17,6 +17,7 @@ import type { CopyMaterial } from "@civicsmith/slice-review-copies";
 import { entityOf } from "@civicsmith/substrate-entities";
 import type { ChainMade } from "./chain.ts";
 import { citeKey, type Held, type Making } from "./making.ts";
+import { addressGiven } from "./quoted.ts";
 import { FOUND, OPEN_WEB } from "./said.ts";
 import { tellsUnfree } from "./unfree.ts";
 import { STATEMENTS, sentencesOf } from "./words.ts";
@@ -196,8 +197,11 @@ const isRelied = (chain: NonNullable<ChainMade["chain"]>, stated: unknown, words
 function askedFor(making: Making, subject: SubjectSeen): string | null {
   switch (subject.kind) {
     case "address":
-    case "cut_address":
-      return subject.address;
+    case "cut_address": {
+      const at = [...making.held].find(([, { address }]) => address === subject.address)?.[0];
+      const one = at === undefined ? null : making.stated(at);
+      return one === null || subject.address === null ? subject.address : addressGiven(one, subject.address);
+    }
     case "described":
     case "lead":
       return subject.words;

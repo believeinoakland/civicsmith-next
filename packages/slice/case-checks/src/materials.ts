@@ -21,6 +21,7 @@ import { readObservation } from "@civicsmith/slice-content";
 import { extractOf } from "@civicsmith/slice-registers";
 import type { CopyMaterial } from "@civicsmith/slice-review-copies";
 import { type Making, type Stated, thingKey } from "./making.ts";
+import { addressGiven } from "./quoted.ts";
 import {
   AUTHOR_UNTOLD,
   authorSupplied,
@@ -312,8 +313,8 @@ async function documentStated(
   const taking = { who: { member: making.creditOf(receipt.by) }, at: receipt.at };
   const giver = "named" in source ? { named: source.named } : { withheld: true as const, reason: NOT_NAMED };
   const isUnheld = rests === "no_source";
-  const origin = withheld || !isUnheld ? null : held.address;
-  making.held.set(one.material, { own: one.own, address: held.addressCut ? null : origin, entered: held.entered });
+  const address = withheld || !isUnheld ? null : held.address;
+  making.held.set(one.material, { own: one.own, address: held.addressCut ? null : address, entered: held.entered });
   const custody = !isUnheld
     ? [{ who: giver, did: GAVE, ...(withheld ? { day: null } : { at: null }) }, on({ ...taking, did: TOOK_IN })]
     : hopsStated(making, receipt);
@@ -339,7 +340,7 @@ async function documentStated(
           ? { ...undetermined, day: dayOf(authority.at) }
           : { ...undetermined, asOf: making.moment(authority.at) },
     source,
-    origin,
+    origin: address === null ? null : addressGiven(one, address),
     // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
     ...(withheld ? {} : { cutFromServed: confirmed.cutFromServed }),
     // A copy of the archive file that a document was cut from is attested, and is no copy of the document's own.

@@ -247,10 +247,16 @@ export const Cases = casesObject({
       assert.equal(await told(made), 1);
       // Beside another document it may support a finding.
       const { document: minutes } = await capture(w, "https://port.example.gov/minutes", MINUTES);
-      const beside = await finding(w, [quoting, { document: minutes, place: paragraph(0) }]);
-      const both = [roll.document, minutes];
-      const sound = await composed(w, await drafted(w, [beside], both, { lists: true }), {}, "ann", worded(beside));
+      // A link that somebody shared opens it to whoever is given the link, so the case gives its site alone.
+      const link = "https://www.dropbox.com/scl/roll.txt?rlkey=f7";
+      const { document: shared } = await capture(w, link, "Rosa Lind, Black\n");
+      const rests = [quoting, shared, { document: minutes, place: paragraph(0) }];
+      const beside = await finding(w, rests);
+      const all = [roll.document, shared, minutes];
+      const sound = await composed(w, await drafted(w, [beside], all, { lists: true }), {}, "ann", worded(beside));
       assert.equal(await told(sound), 0);
+      assert.ok(sound.text?.includes("https://www.dropbox.com (a private link"), wants(sound).join());
+      assert.doesNotMatch(sound.text ?? "", /rlkey|Rosa/);
 
       // A copy gives no figure made from it, before anybody looked through it too.
       const target = { kind: "calculation", calculation };

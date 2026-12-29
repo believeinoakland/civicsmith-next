@@ -876,6 +876,7 @@ export type ReleasedFromHold = {
  *  and its archived copy's. A withheld source has neither, but its receipts, and its document states every when by the
  *  day, and what is said of an earlier timestamp. It is a photo or a document a member supplied, since what this team's
  *  copy fetched has the site for its source: so its file travels only as a copy, without the dates inside the original.
+ *  Of a document that isn't shown whole a private link (`privateSite` of `slice/renditions`) isn't given: `origin` says so beside its site.
  *  Every document states its capture grade, how faithfully its copy was obtained, by the record's own letter whoever
  *  its source is, `null` where the record cannot tell it; the page says what it counts for, one lower for a withheld
  *  source's not shown to be genuine. It states who relies on it though self-attested only, `null` where all that is

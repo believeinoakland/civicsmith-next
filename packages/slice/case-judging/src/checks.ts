@@ -537,7 +537,8 @@ function sourcesOf({ people, lists }: Reading, leg: CaseLeg): ReadonlySet<string
     ...materials.flatMap(({ sha256, document, origin }) => [
       `capture ${sha256}`,
       `document ${document}`,
-      ...(origin === null ? [] : [`address ${origin}`]),
+      // One that isn't given is named by its site alone, which many documents share.
+      ...(origin === null || /\s/.test(origin) ? [] : [`address ${origin}`]),
     ]),
     ...[...speakersOf(people, materials)].map((name) => `word of ${name}`),
   ]);

@@ -115,11 +115,15 @@ export const archivesOf = (state: RenditionsState, document: Id<string>): readon
 const KEYED =
   /[?&;#](?:[\w.~-]*(?:token|signature|secret|passw(?:or)?d|credential)[\w.~-]*|sig|pwd|authkey|rlkey|resourcekey|api_?key|access_?key)=/i;
 const SHARED =
-  /^https?:\/\/(?:(?:drive|docs)\.google\.com|(?:[\w-]+\.)*(?:dropbox\.com|sharepoint\.com|box\.com|sharefile\.com|icloud\.com)|1drv\.ms|onedrive\.live\.com|we\.tl|(?:[\w-]+\.)*wetransfer\.com|mega\.nz)(?=[:/?#]|$)/i;
+  /^https?:\/\/(?:(?:drive|docs|photos)\.google\.com|(?:[\w-]+\.)*(?:dropbox(?:usercontent)?\.com|(?:sharepoint|sharefile|onedrive|egnyte|hightail|mediafire|wetransfer)\.com|box(?:cloud)?\.com|icloud(?:-content)?\.com|googleusercontent\.com|drive\.usercontent\.google\.com|1drv\.com)|1drv\.ms|onedrive\.live\.com|photos\.app\.goo\.gl|we\.tl|drive\.proton\.me|mega\.nz)(?=[:/?#]|$)/i;
+const isPrivateLink = (address: string): boolean => KEYED.test(address) || SHARED.test(address);
+/** The site of a private link, `null` for an address that is none. */
+export const privateSite = (address: string): string | null =>
+  isPrivateLink(address) ? (/^https?:\/\/[^/?#]+/i.exec(address)?.[0].replace(/\/\/[^/]*@/, "//") ?? "") : null;
 /** Whether an arrival's address is one that anybody may come to: whole, since what was cut off one may be what let it in,
  *  and none that lets in by itself whoever was given it. */
 const isOpenAddress = ({ address, addressCut, signedIn }: Arrived): boolean =>
-  address !== null && !addressCut && signedIn === false && !KEYED.test(address) && !SHARED.test(address);
+  address !== null && !addressCut && signedIn === false && !isPrivateLink(address);
 /** Whether anybody could get a document: this team's copy itself fetched it, or an archive file that it was cut from,
  *  without signing in, of its publisher or of a web archive, from such an address; or it came so as a part of a page that
  *  anybody could get. */

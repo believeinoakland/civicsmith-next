@@ -1437,23 +1437,23 @@ export const cutArrivals: (
 
 // ---- for the packages above ----
 
-/** One arrival of a document, whether it brought the document in or was a second sighting of it: its id, the same in a
+/** One arrival of a document, whether it brought the document in or was a second sighting: its id, the same in a
  *  team's copy put back; when, no two arrivals of one document having the same instant; the member who brought it or
  *  whom the fetch presented as, and of a redacted copy whoever made it, which need not be who approved it, `null` where
  *  no member stood behind it; how it came, `cited` being a source with no bytes, and `with_page`, `unpacked` and
  *  `redacted` one made from the document that `from` names, the page, the archive or the original, as is a
- *  `register_part` where the record holds the register's file it was kept from as a document; `null` for the rest; of a
+ *  `register_part` where the record holds the register's file it was kept from; `null` for the rest; of a
  *  file cut from an archive, whether that archive was the team's own redacted copy; whether it came signed in, `null`
- *  where that cannot be told; and its own address, as it is kept now, `null` for none and of a `register_part`, and
- *  whether that was cut back (`cutArrivals`).
+ *  where untold; and its own address, as it is kept now, `null` for none and of a `register_part`, and
+ *  whether it was cut back.
  *
  *  `fromCopy` is `null` for every arrival but one `unpacked`. An archive counts as the team's own copy where its first
  *  arrival is `redacted`; and where every arrival before the first `redacted` one, or every arrival if it has none, is
  *  a cutting from an archive that counts so. So one that the team made counts though somebody sent the same later, and
  *  one sent before the team made the same doesn't, nor does an archive inside a copy that another arrival of it brought
- *  too. A way that no arrival says changes nothing here (`arrivalsUntold`). While the archive is held this is judged at
- *  each reading, and may turn to `false` and never back; once it is expunged it stays as it was then. `false` never
- *  says that somebody sent it. `true` tells that there was a covered archive, and is shown to nobody who may not see
+ *  too. A way that no arrival says changes nothing (`arrivalsUntold`). While the archive is held this is judged at
+ *  each reading, and may turn to `false`, never back; once expunged it stays as it was. `false` never says that
+ *  somebody sent it. `true` tells that there was a covered archive, and is shown to nobody who may not see
  *  what `from` names. */
 // canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
 // canon:d5fzkw — Source and disclosure
@@ -1482,7 +1482,7 @@ export type Arrived = {
   readonly addressCut: boolean;
 };
 
-/** Takes the handle and a document, and returns its arrivals, the first first; none for a document that is not held. It
+/** Takes the handle and a document, and returns its arrivals, the first first; none where it is not held. It
  *  is for `intake/sources`, which keeps who gave each and which were paid for, and for `intake/acquisition`, which
  *  tells the member who brought a document in how its first reading ended: what it says of a member and of an origin is
  *  in no answer of this package's. One that would tell the document's readers of a document they may not see is not
@@ -1498,7 +1498,7 @@ export const arrivalsOf: (capturing: Capturing, document: Id<string>) => readonl
  *  `intake/withholding`). One that brought in so not this document but an archive it was cut from, at any depth, is
  *  named as well. Each is named still once it is expunged, as a document that gave way always is, and nothing then says
  *  whether an archive was the team's redacted copy. Where there is any, `arrivalsOf` is not every way the bytes came:
- *  whoever takes the only arrival for the one that was meant asks this too, and tells of such a document to nobody who
+ *  whoever takes the only arrival for the one meant asks this too, and tells of such a document to nobody who
  *  may not see it. Internal. */
 // canon:d5fzkw — Source and disclosure
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
