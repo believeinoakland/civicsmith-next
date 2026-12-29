@@ -48,6 +48,7 @@
     "@civicsmith/slice-guides": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
     "@civicsmith/slice-network": "workspace:*",
+    "@civicsmith/slice-plan-replies": "workspace:*",
     "@civicsmith/slice-public-docket": "workspace:*",
     "@civicsmith/slice-public-read": "workspace:*",
     "@civicsmith/slice-publication": "workspace:*",

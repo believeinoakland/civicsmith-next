@@ -650,6 +650,13 @@ export const ITEMS = {
     name: "A reminder you asked for",
     says: { reminder: "You asked to be reminded on {day} of a date that an option of this plan hangs on." },
   },
+  plan_marked: {
+    name: "A plan to look at after a reply",
+    says: {
+      marked_after_reply:
+        "After a reply that was recorded, something in this plan is marked: a date, what an option rests on, a phase that can start, or next steps. Look at it, and decide what to do.",
+    },
+  },
   plan_member_left: {
     name: "What was with somebody who left",
     says: {
@@ -660,12 +667,16 @@ export const ITEMS = {
     },
   },
   plan_source_ended: {
-    name: "A law or an order that a plan waits on has ended",
+    name: "A law or an order that a plan waits on, or a part of one, has ended",
     says: {
       source_ended:
         "{source} has ended: its last day in force was {day}. Phases of this plan that wait for what is therefore owed no more: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
       source_ended_by:
         "{source} has ended: its last day in force was {day} at the latest. Phases of this plan that wait for what is therefore owed no more: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
+      portion_ended:
+        "Provision {portion} of {source} has ended: its last day in force was {day}. Phases of this plan that wait for what is therefore owed no more: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
+      portion_ended_by:
+        "Provision {portion} of {source} has ended: its last day in force was {day} at the latest. Phases of this plan that wait for what is therefore owed no more: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
     },
   },
   determination_undetermined: {
@@ -1114,11 +1125,13 @@ export const ITEMS = {
       script: "You asked for a wizard.",
       registers: "You asked for something in the public registers.",
       plan_options: "You asked for options for this plan.",
+      plan_options_reply: "When you recorded a reply, options for this plan were asked for.",
       question_divided: "This can't be done any more: the question was divided.",
       project_closed: "This can't be done while the project is closed.",
       action_closed: "This can't be done any more: the action is over.",
       text_sent: "This can't be done any more: the letter was sent.",
       draft_closed: "This can't be done any more: the draft was published or set aside.",
+      plan_closed: "This can't be done any more: the plan is closed.",
       sides_changed: "This can't be done any more: the two were decided, or aren't held as they were.",
       file_waits: "This waits: something it rests on can't be used now.",
     },

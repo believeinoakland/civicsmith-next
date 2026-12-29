@@ -28,7 +28,7 @@ import { obligorBinding } from "./fields.ts";
 import { forceReader } from "./force.ts";
 import { fieldsOf, goneNow, type Held, inForceOn, seenHeld } from "./held.ts";
 import { oneEach } from "./matched.ts";
-import { dutiesEndedRead, occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
+import { dutiesEndedRead, dutyEndedRead, occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
 import { allMet, occurrencesRun } from "./occurrence-reads.ts";
 import { dayOf } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -229,6 +229,9 @@ export const normEnded: typeof C.normEnded = (obligations, ctx, norm, due, today
     due,
     today,
   );
+
+export const dutyEnded: typeof C.dutyEnded = (obligations, ctx, obligation, today) =>
+  dutyEndedRead(ObligationsState.of(obligations).serve(), ctx, obligation, today);
 
 export const dutiesEnded: typeof C.dutiesEnded = (obligations, ctx, source, today) =>
   dutiesEndedRead(ObligationsState.of(obligations).serve(), ctx, source, today);

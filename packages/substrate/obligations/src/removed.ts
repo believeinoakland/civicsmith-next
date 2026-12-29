@@ -158,7 +158,8 @@ function changeRead(row: Row, texts: ReadonlySet<string>): ReadThen {
   const trigger = json<OccurrenceTrigger>(row.trigger);
   const { sourceInForce } = json<{ readonly sourceInForce: unknown }>(row.derivation);
   const force = forceOf(row);
-  const turnedOn = force?.to === "seers" ? force : null;
+  const isToSome = force?.told !== undefined && !force.told.sets.some((set) => set.length === 0);
+  const turnedOn = force?.to === "seers" || isToSome ? force : null;
   const { eventBeside: beside = { entity: concerning, governing: null, status: null } } = rests;
   return {
     readIn: asIds(documents.filter((one) => !texts.has(one))),

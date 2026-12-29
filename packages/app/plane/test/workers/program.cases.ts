@@ -581,6 +581,11 @@ export const Cases = casesObject({
       });
       const { draft } = await does<{ draft: string }>("start_case_draft", { project, case: null, title: "The pier" });
       const source = { name: "The lease policy", address: null, retrieved: null, sha256: null };
+      const title = { words: "The way to a vote", drafted: null };
+      const matters = [{ about: { question, infraction: true }, arose: null }];
+      const { plan, seen } = (
+        await does<{ plan: { plan: string; seen: string } }>("open_plan", { project, title, matters })
+      ).plan;
       // Each is pressed as its page presses it, and answered with the sentence, the thing and the words it is told by.
       const presses: readonly (readonly [op: string, args: object, told: readonly (string | null)[]])[] = [
         ["ask_for_steps", { over: "question", id: question }, ["next_step", question, null]],
@@ -606,6 +611,7 @@ export const Cases = casesObject({
           ["policy", project, source.name],
         ],
         ["ask_for_theories", { project, about: [{ question }] }, ["theories", project, null]],
+        ["ask_for_options", { plan }, ["plan_options", plan, null]],
       ];
       type Told = {
         readonly id: string;
@@ -630,8 +636,8 @@ export const Cases = casesObject({
       );
 
       const place = { on: "questions", questions: [question] };
-      const plan = { work: "Ask the clerk for the lease", place, project: null, day: null, apart: [], start: false };
-      assert.ok(await does("plan_step", plan));
+      const step = { work: "Ask the clerk for the lease", place, project: null, day: null, apart: [], start: false };
+      assert.ok(await does("plan_step", step));
       const isIt = ({ summary, subject }: Told) => summary.code === "next_step" && subject.id === question;
       const item = waiting.find(isIt)?.id ?? assert.fail("what was asked is not in the queue");
       const [done] = await does<{ outcome: { ok: boolean } }[]>("mark_items_done", { items: [item] });
@@ -642,6 +648,10 @@ export const Cases = casesObject({
         resolved.map((one) => one.item),
         [item],
       );
+      const reason = { words: "It went to a vote.", drafted: null };
+      await does("close_plan", { plan, seen, reason, differently: null });
+      const closed = (await queue()).find(({ subject }) => subject.id === plan);
+      assert.deepEqual([closed?.summary.code, closed?.detail.code], ["plan_options", "plan_closed"]);
     },
 
   // canon:yjtmcf — Watch mark

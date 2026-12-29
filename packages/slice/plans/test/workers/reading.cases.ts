@@ -10,7 +10,7 @@ import { declareObligation, occurrencesOf } from "@civicsmith/substrate-obligati
 import { recordLine } from "@civicsmith/substrate-organisations";
 import { askForDate, attest, holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { aiIn, DUES, MINE, TIPS, type Who, type World } from "@civicsmith/world";
+import { aiIn, DAY, DUES, MINE, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
@@ -309,10 +309,48 @@ export const Cases = casesObject({
     await closes(w, plan.plan);
     const kept = async (who: Who) => (await copy(w, plan.plan, who)).waits.map((one) => one.clock);
     assert.deepEqual([await kept("ann"), await kept("cy")], [[], [clock]]);
-    // Its end turning out to be none doesn't put into the copy what wasn't awaited then.
+    // Its end turning out to be none, the date reads as corrected, and goes from the copy of nobody who read it there.
     await deeds.endsBy(w, event, "2030-12-31", null);
-    assert.deepEqual(await kept("ann"), []);
+    assert.deepEqual([await kept("ann"), await kept("cy")], [[clock], [clock]]);
   },
+
+  // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "a closed plan keeps the checkpoints of phases that waited on a law's end as each who may not see that end read them":
+    async (state, env) => {
+      const w = world(state, env);
+      const question = await asked(w, "Was the pier leased twice?");
+      const { plan } = await opens(w, { project: null, about: [suspecting(question)] });
+      const office = await entity(w, "office", "Harbour Master", "ann");
+      const { event, norm } = await deeds.lawUntold(w, office);
+      const law = { kind: "norm", norm, path: null };
+      const obligation = await deeds.duty(w, office, "2026-12-01", "2026-12-23", undefined, law);
+      const window = { obligation, asOf: "2026-12-22T20:00:00Z", from: null, to: null };
+      const occurrence = String((await w.done("ann", occurrencesOf, window)).occurrences[0]?.key);
+      const starts = { on: "occurrence", obligation, occurrence, state: "overdue" } as const;
+      const { scenario } = await lays(w, plan.plan, [
+        phase("late", { starts, checkpoint: checkpoint(0) }),
+        phase("next", { starts: { on: "after", phase: "late" }, checkpoint: checkpoint(3) }),
+        phase("also", { starts, checkpoint: checkpoint(1) }),
+      ]);
+      await deeds.endsBy(w, event, "2026-12-15", [TIPS]);
+      await deeds.breathe();
+      w.clock.advance(3 * DAY);
+      await w.settle();
+      await w.done("cy", judgeCheckpoint, await judging(w, plan.plan, scenario, "late", true, null, "cy"));
+      const days = ({ checkpoints, withheld }: WhereItStands) => [
+        ...checkpoints.map(({ phase: key, day }) => [key, day]),
+        withheld,
+      ];
+      const stood = async (who: Who) => days(await stands(w, plan.plan, who));
+      const before = { ann: await stood("ann"), cy: await stood("cy") };
+      const sees = [["late", null], ["next", null], ["also", null], false];
+      const less = [["next", "2026-12-28"], ["also", "2026-12-26"], false];
+      assert.deepEqual(before, { ann: sees, cy: less });
+      await closes(w, plan.plan);
+      const kept = async (who: Who) => days(await copy(w, plan.plan, who));
+      assert.deepEqual({ ann: await kept("ann"), cy: await kept("cy") }, before);
+    },
 
   // canon:m3nb22 — A count is a disclosure
   "a cure that a member may not see is told by nothing of a closed plan, and by all of it to who sees it": async (

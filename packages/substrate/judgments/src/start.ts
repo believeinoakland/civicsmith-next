@@ -44,7 +44,6 @@ type Run<T extends JsonValue, Codes extends string> = (
 // canon:ztny68 — A regulator's or agency's decision in a proceeding is a judgment, with the agency as its forum
 const KINDS: readonly KindRegistration[] = D.JUDGMENT_KINDS.map((kind) => ({
   kind,
-  unbound: "undetermined",
   imposes: false,
   restrictable: false,
   textKeptInTeam: null,
