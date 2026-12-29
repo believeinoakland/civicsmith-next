@@ -1,0 +1,117 @@
+nk4tx04k2  requirement  6gpj97  Removing an administrator takes a majority of all administrators  (open)
+  change cwqnb2emx: Harvest map §6 item 1083 (Bob, 27 December 2026, 15:09:57 UTC, "option 2" on qhkday6kv): the founder of a team can never be voted out as an administrator. It overturns item 1001, which a session had decided while he was away.
+    body before:
+      No single administrator may strip another. An administrator is removed once more than half of all administrators agree. The one concerned is counted, and votes like any other administrator. A tie doesn't remove.
+    body now:
+      No single administrator may strip another. An administrator is removed once more than half of all administrators agree. The one concerned is counted, and votes like any other administrator. A tie doesn't remove. The founder of the team is never removed by a vote.
+  cited at: packages/kernel/members/contract.ts (RemovalStanding), packages/kernel/members/contract.ts ((file)), packages/kernel/members/contract.ts (AdministratorRemoval), packages/kernel/members/src/administrators.ts ((file)), packages/kernel/members/src/administrators.ts ((file)), packages/kernel/members/src/administrators.ts (provideAdministrators), packages/kernel/members/test/workers/administrators.cases.ts (Cases.removal takes a majority of all administrators, the one concerned counted and voting like any other), packages/kernel/members/test/workers/administrators.cases.ts (Cases.a removal counts only the votes of administrators as they stand), packages/kernel/members/test/workers/administrators.cases.ts (Cases.a removal that has its majority because an administrator left carries when one who voted votes again), packages/kernel/members/test/workers/administrators.cases.ts (Cases.a removed administrator's own votes close with their removal)
+
+n5hp2mhcp  requirement  9vk4q9  Expunging is a named member's act on one of four grounds  (open)
+  change czbhz82j6: Harvest map §6 item 1084 (Bob, 27 December 2026, 15:11:03 UTC, "option 3" on q3gmgt43r): nobody may remove, for good, the reasons given in a vote on a removal while that vote is open, for the owners of a project and the administrators of a team alike.
+    body before:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+    body now:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release. On all four grounds, the reasons given in a vote to remove an owner or an administrator wait until that vote is over.
+  cited at: packages/kernel/members/contract.ts (WordsExpunged), packages/kernel/members/contract.ts (DemandKindReader), packages/kernel/members/contract.ts (MembersAsked.grounded), packages/kernel/members/contract.ts (DemandKindUnlisted), packages/kernel/members/contract.ts ((file)), packages/kernel/members/src/expunge.ts (groundRefused), packages/kernel/members/src/expunge.ts ((file)), packages/kernel/members/src/tables.ts ((file)), packages/kernel/members/test/workers/expunge.cases.ts (Cases.an administrator expunges why a member was deactivated, and why votes were cast to remove one who administers)
+
+nb6wnecv4  requirement  yf9zdg  While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted  (open)
+  change czbhz82j6: Harvest map §6 item 1084 (Bob, 27 December 2026, 15:11:03 UTC, "option 3" on q3gmgt43r): nobody may remove, for good, the reasons given in a vote on a removal while that vote is open, for the owners of a project and the administrators of a team alike.
+    body before:
+      While a vote to remove an administrator is open, every administrator sees that it is, who began it, the reason given and who has voted. The administrator it is about sees the same as the others.
+    body now:
+      While a vote to remove an administrator is open, every administrator sees that it is, who began it, the reason given and who has voted. The administrator it is about sees the same as the others.
+      
+      Nobody may remove for good a reason given in the vote while it is open, on any ground, neither the administrator it is about nor another. Once the vote is over, the rules on expunging hold for it as for anything else.
+  cited at: packages/kernel/members/contract.ts (AdministratorRemoval), packages/kernel/members/contract.ts ((file)), packages/kernel/members/contract.ts (AdministratorBallotsReader), packages/kernel/members/contract.ts (OwnRemovalVoteOpen), packages/kernel/members/contract.ts ((file)), packages/kernel/members/src/administrators.ts (openBallots), packages/kernel/members/src/expunge.ts ((file)), packages/kernel/members/test/workers/administrators.cases.ts (Cases.a removal counts only the votes of administrators as they stand), packages/kernel/members/test/workers/administrators.cases.ts (Cases.every administrator reads the open ballots on who administers, with who has acted, who is awaited and how many it takes), packages/kernel/members/test/workers/expunge.cases.ts (Cases.one whose removal is voted on can't expunge the reasons while the vote is open, and can once it is gone)
+
+n2y17jcqj  flaw  voteAdministratorRemoval  (open)
+  from: report by Arch #19 2026-12-27T16:02:40.767Z
+      What goes wrong: the founder of a team can be removed as an administrator by a vote. `voteAdministratorRemoval` refuses only the team's last administrator, so once more than half agree, the founder is removed like any other.
+      
+      What it breaks: `6gpj97` and `c6wr2r`, by Bob's ruling of 27 December 2026 ("option 2" on `qhkday6kv`; harvest map §6 item 1083): the founder can never be voted out as an administrator.
+      
+      What would mend it: `voteAdministratorRemoval` refuses where the one named is the founder, with a refusal of its own that says why and names the remedy (the hosting account), worded in `edge/words`; no vote on the founder opens, and one that is open already never carries. The screens that offer the vote (`ui/settings`, `ui/home`, `ui/feed`) don't offer it on the founder. The founder may still step down, and still counts and votes on others. An administrator can't be deactivated by one administrator's act, so the founder is kept from that way round too, as long as they administer.
+      
+      How sure: read in `src/administrators.ts` and `src/access.ts` on 27 December 2026; not run.
+
+n2ekz55f1  flaw  expungeMemberWords  (open)
+  from: report by Arch #19 2026-12-27T16:02:41.130Z
+      What goes wrong: while a vote to remove an administrator is open, any other administrator can remove for good the reasons given in it. `find` in `src/expunge.ts` refuses only the member whose removal is voted on (`own_removal_vote_open`).
+      
+      What it breaks: `yf9zdg` and `9vk4q9`, by Bob's ruling of 27 December 2026 ("option 3" on `q3gmgt43r`; harvest map §6 item 1084): nobody may, on any of the four grounds, while the vote is open. The tradeoff he took: words that the law or a court says must go stay for as long as the vote does.
+      
+      What would mend it: the same check, made for every caller of `expungeMemberWords`; its refusal and its sentence in `edge/words` say so to anybody ("wait until the vote is over", and no longer "ask another who votes"). All words about a member go together in that act, so while the vote is open the older ones wait too, or the act leaves the open vote's reasons out: the builder's choice, to be said in the refusal. The same flaw stands in `kernel/authority`, for the owners of a project, with a notice of its own.
+      
+      How sure: read in the code on 27 December 2026; not run.
+
+ndtjzz55v  requirement  zfxwwe  A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it  (open)
+  change cnq8gbqhy: Harvest map §6 item 1096 (Bob, 27 December 2026, typed in chat to Arch Q, to qkm4h3vs8 and q4m4fvvzx): whoever holds material limited to some projects is told of the discoverable projects whose question it bears on, and can share it with those they pick.
+    body before:
+      A member who has limited confidential material to named projects can hand it to another member of those projects, who then stands in their place: that member alone can open it to the team, or let it go to an outside security company. A member who is leaving the team, or a project the material is limited to, hands off what they hold before they go. If they leave without doing so, the members of the named projects still read the material, and nobody can open it any further. Whoever removes a member is first shown how many pieces of confidential material that member holds, as a count alone.
+    body now:
+      A member who has limited confidential material to named projects can hand it to another member of those projects, who then stands in their place: that member alone can share it with more projects, open it to the team, or let it go to an outside security company. A member who is leaving the team, or a project the material is limited to, hands off what they hold before they go. If they leave without doing so, the members of the named projects still read the material, and nobody can open it any further. Whoever removes a member is first shown how many pieces of confidential material that member holds, as a count alone.
+  cited at: packages/kernel/members/contract.ts (ConfidentialReader), packages/kernel/members/contract.ts ((file)), packages/kernel/members/contract.ts (MemberPauses), packages/kernel/members/src/pauses.ts (registerConfidentialReader), packages/kernel/members/src/pauses.ts ((file)), packages/kernel/members/test/workers/pauses.cases.ts (Cases.whoever deactivates a member is first shown how much they hold in confidence, as a count, which keeps nobody in), packages/kernel/members/test/workers/pauses.cases.ts (Cases.until what members hold in confidence has its reader nobody is deactivated, and there is one)
+
+ncwakde2t  requirement  rhk8yx  A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before  (open)
+  change czfkrzpzt: Harvest map §6 item 1097 (Bob, 27 December 2026, in the canon viewer, his own words, to qggegaq87): the reset link that an administrator makes for another reaches only the one who lost their password.
+  change cja4s3kkv: Harvest map §6 item 1110 (Bob, 28 December 2026, "Only a known browser" on q7m9sr8fg, typed in chat to Arch Q): a reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before.
+  new entry:
+    title:
+      A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      Civicsmith sends no email, so the link passes through whoever makes it, and must do nothing for them.
+    body:
+      A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before. In any other browser it does nothing, and says why. The administrator who made it may pass it on. Whoever has lost every such browser, and their recovery codes too, is helped only by whoever holds the team's hosting account. A link for a member who is no administrator opens in any browser.
+  cited at: (nowhere in this package)
+
+nhc02443w  requirement  dn5rkf  A reset link that an administrator makes for another administrator works only for the one who lost their password  (open)
+  change czfkrzpzt: Harvest map §6 item 1097 (Bob, 27 December 2026, in the canon viewer, his own words, to qggegaq87): the reset link that an administrator makes for another reaches only the one who lost their password.
+  change cja4s3kkv: Harvest map §6 item 1110 (Bob, 28 December 2026, "Only a known browser" on q7m9sr8fg, typed in chat to Arch Q): a reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before.
+  new entry:
+    title:
+      A reset link that an administrator makes for another administrator works only for the one who lost their password
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      Otherwise one administrator could sign in as another and vote in their name, for their removal too.
+    body:
+      Where an administrator makes a reset link for another administrator, only the one who lost their password can use it. The administrator who made it may see it and pass it on, but it does nothing for them or for anybody else.
+  cited at: (nowhere in this package)
+
+nssn79kn1  requirement  ben2x2  A case is committed only under an owner's signature  (open)
+  change c3mxs2e9d: Harvest map §6 item 1090 (Bob, 28 December 2026, 00:52 UTC, on qw7736zt4, typed in chat): "All owners must agree on what goes into a case." One of them still signs; that is the session's reading.
+    why before:
+      Publication binds the team; an owner of the publishing project stands behind it.
+    why now:
+      Publication binds the team; the owners of the publishing project stand behind it.
+    body before:
+      A case is committed only under the signature of an owner of the publishing project.
+    body now:
+      A case is committed only under the signature of an owner of the publishing project, once every owner of it has agreed to what the case holds.
+  cited at: (nowhere in this package)
+
+n56qhvb7x  requirement  9w0rm1  After a team's copy is put back, one of its present administrators gets in first  (open)
+  change cja4s3kkv: Harvest map §6 item 1110 (Bob, 28 December 2026, "Only a known browser" on q7m9sr8fg, typed in chat to Arch Q): a reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before.
+    body before:
+      No password travels in a team's copy, so nobody can sign in once it is put back. Whoever puts it back names one of the administrators the copy already has: the founder where they still are one, or, with a reason, another present administrator. The one-time password lets that administrator choose a new password, and they then make a link for each other member. Every administrator is told who was let in, when, and any reason given, the founder included.
+    body now:
+      No password travels in a team's copy, so nobody can sign in once it is put back. Whoever puts it back names one of the administrators the copy already has: the founder where they still are one, or, with a reason, another present administrator. The one-time password lets that administrator choose a new password, and they then make a link for each other member who is no administrator. No browser is known in a copy just put back, so each other administrator is let in by whoever put it back, as the first one was. Every administrator is told who was let in, when, and any reason given, the founder included.
+  cited at: packages/kernel/members/src/members.ts ((file)), packages/kernel/members/test/workers/put-back.cases.ts (Cases.a copy put back answers as the old one did, and its founder can't be claimed again)
+
+nvda4j8r5  requirement  y830vm  An administrator's powers beyond membership, and nothing else  (open)
+  change cb52cj6jg: Harvest map §6 item 1122 (Bob, 28 December 2026, in the viewer, on qxf1any7b: "This should be a setting available for administrators to control. The default should be that pages with tables should be AI scanned as described above."): scanned pages that seem to hold a table are read by the team's AIs too, by default, and an administrator can turn that off.
+    body before:
+      Beyond membership, an administrator may: adopt a bias set for the team, change or retire it once adopted, and take its adoption back; declare, revise or retire the team's aspiration; enable, test or remove a file safety tool, set how much it may be used, and ask for new signatures; turn the doorbell's gatekeeper on or off; choose whether members are told about court orders; grant translation of a language to named members; pause and resume unattended fetching; set whether captures ask a public archive to save the address; resolve a To-do, or decide a task, whose subject they may see, and receive a task no owner can; record the team's slug at setup, once; choose the team's jurisdiction profiles; confirm the offices the team deals with, and confirm or correct one that a member named; set the team's default evidence bar, which is offered to a project's owner and never applied by itself; set the team's display name and logo, record the team's web domain, and list the team in civicsmith.org's list of teams; declare what the team has at stake; say what kind of team it is, its focus and why it exists, and who sees that; choose the release an update installs; sign for a complete copy of the team's record, and withdraw one; correct the team's time zone, which the founder sets at setup; state, correct or withdraw the team's own fiscal year, which the founder may state at setup; clear an AI account stopped for a credits charge, and switch off re-testing they pay for; record a pattern's false-alarm rate; choose the engine that searches the web for the team, and give or remove the key of one that takes a key. Nothing else is an administrator's.
+    body now:
+      Beyond membership, an administrator may: adopt a bias set for the team, change or retire it once adopted, and take its adoption back; declare, revise or retire the team's aspiration; enable, test or remove a file safety tool, set how much it may be used, and ask for new signatures; turn the doorbell's gatekeeper on or off; choose whether members are told about court orders; grant translation of a language to named members; pause and resume unattended fetching; set whether captures ask a public archive to save the address; resolve a To-do, or decide a task, whose subject they may see, and receive a task no owner can; record the team's slug at setup, once; choose the team's jurisdiction profiles; confirm the offices the team deals with, and confirm or correct one that a member named; set the team's default evidence bar, which is offered to a project's owner and never applied by itself; set the team's display name and logo, record the team's web domain, and list the team in civicsmith.org's list of teams; declare what the team has at stake; say what kind of team it is, its focus and why it exists, and who sees that; choose the release an update installs; sign for a complete copy of the team's record, and withdraw one; correct the team's time zone, which the founder sets at setup; state, correct or withdraw the team's own fiscal year, which the founder may state at setup; clear an AI account stopped for a credits charge, and switch off re-testing they pay for; record a pattern's false-alarm rate; choose the engine that searches the web for the team, and give or remove the key of one that takes a key; say whether scanned pages that seem to hold a table are read by the team's AIs too. Nothing else is an administrator's.
+  cited at: (nowhere in this package)

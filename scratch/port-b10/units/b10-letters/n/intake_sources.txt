@@ -1,0 +1,76 @@
+nkzshf6ye  requirement  9vk4q9  Expunging is a named member's act on one of four grounds  (open)
+  change czbhz82j6: Harvest map §6 item 1084 (Bob, 27 December 2026, 15:11:03 UTC, "option 3" on q3gmgt43r): nobody may remove, for good, the reasons given in a vote on a removal while that vote is open, for the owners of a project and the administrators of a team alike.
+    body before:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+    body now:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release. On all four grounds, the reasons given in a vote to remove an owner or an administrator wait until that vote is over.
+  cited at: packages/intake/sources/contract.ts ((file)), packages/intake/sources/src/removing.ts (expungeDetail), packages/intake/sources/src/start.ts (provide), packages/intake/sources/test/declared.test.ts (what destroys is terminal and never undone, and what only keeps that something happened carries no rung), packages/intake/sources/test/workers/refusals.cases.ts (Cases.an act with no reason, or an expunging on a ground that names too little, is refused), packages/intake/sources/test/workers/removing.cases.ts (Cases.expunging a detail takes it and every evidence of it from every reader, and leaves that it was known)
+
+n9kg4cy3d  requirement  72kdx3  A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later  (open)
+  change cnq8gbqhy: Harvest map §6 item 1096 (Bob, 27 December 2026, typed in chat to Arch Q, to qkm4h3vs8 and q4m4fvvzx): whoever holds material limited to some projects is told of the discoverable projects whose question it bears on, and can share it with those they pick.
+    title before:
+      A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+    title now:
+      A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+    body before:
+      A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may open it to the team later; nobody else can. Material fetched from a public source is never limited this way. A link to the material that Civicsmith itself wrote on another page doesn't prevent the limit: it is taken out, and that page's history names the member who limited the material, as it does for every automatic change.
+    body now:
+      A member who is handed material in confidence, or uploads it, may limit the material itself, not only the identity of who gave it, to the members of projects they name. They may do so when bringing it in, or afterward for as long as nothing outside the projects they name rests on it. When it is limited afterward, the screen says that others may already have read it, and the open redacted copies made from it are limited with it, what rests on one of them counting as resting on it. A member may not limit material that another member also brought in. Where something outside those projects rests on it, or that cannot be checked, the limit is refused in one sentence that is always the same: "Something outside those projects may rest on this." It adds only what the member can see. That member, or the one they handed it to, may later share it with more projects that they pick, or open it to the team; nobody else can, and neither can be taken back. Material fetched from a public source is never limited this way. A link to the material that Civicsmith itself wrote on another page doesn't prevent the limit: it is taken out, and that page's history names the member who limited the material, as it does for every automatic change.
+  cited at: packages/intake/sources/contract.ts (SourceUnknown), packages/intake/sources/contract.ts (SourceEntry), packages/intake/sources/contract.ts ((file)), packages/intake/sources/contract.ts ((file)), packages/intake/sources/src/arrivals.ts (arrivalsGiven), packages/intake/sources/src/attribution.ts (seenByAllWhoSee), packages/intake/sources/src/attribution.ts (sourcesBehind), packages/intake/sources/src/disclose.ts (recordDisclosure), packages/intake/sources/src/givers.ts (sourcesOf), packages/intake/sources/src/locked.ts (Part.#learned), packages/intake/sources/src/origin.ts (originOf), packages/intake/sources/src/put-back.ts ((file)), packages/intake/sources/src/tables.ts ((file)), packages/intake/sources/src/telling.ts (givenByThoseLearnedOf), packages/intake/sources/src/view.ts (View.document), packages/intake/sources/src/view.ts (View.entry), packages/intake/sources/test/workers/arrivals.cases.ts (Cases.arrivals are told to a member's session alone, and never one of a document they may not see), packages/intake/sources/test/workers/arrivals.cases.ts (Cases.a file that came again in a limited archive is told to whoever sees that, and is whole for nobody else), packages/intake/sources/test/workers/history.cases.ts (Cases.what was learned through limited material stays with its readers, though the source knocks again for all), packages/intake/sources/test/workers/parts.cases.ts (Cases.while what an entry was learned from is in a closed part, its recorder and readers alone see the entry), packages/intake/sources/test/workers/through-inbox.cases.ts (Cases.a knock pulled for named projects is absent for everyone else from its sender's other material), packages/intake/sources/test/workers/told.cases.ts (Cases.a copy made from what the caller may not see says so, and never that nobody gave it), packages/intake/sources/test/workers/told.cases.ts (Cases.what only some members were told is public is not told to a case's other readers), packages/intake/sources/test/workers/told.cases.ts (Cases.limiting or opening what a public detail was learned from is told of all its source gave)
+
+nkk7fapq0  requirement  bas156  Published case  (open)
+  change cwsq4nha8: Harvest map §6 items 1087 to 1090 and 1095 (Bob, 27 and 28 December 2026): what the publishing ceremony and the screens of a case show, now that a case marks its opinions, says what evidence against it was left out, gives the reason where it states no outcome of a rule, and is agreed to by every owner.
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+    body before:
+      The public page: findings, strengths, timeline, people named, evidence; checkable without the team.
+      
+      **Acts:** Check the signature; Read the case; Show only findings this strong; Back to the whole case; Print the case; Details of this work.
+      
+      **It must show:**
+      - Each finding's frozen pair per axis and role (load-bearing or supporting); where cases disagree, each case's own pair.
+      - The exclusion statement, its writer, its acknowledgments (list / nobody but the author / document silent: three states).
+      - The bias manifest and authored acknowledgment.
+      - Signer and deliverer; deliverer undetermined stated for older records.
+      - Edition and supersession, surfaced not followed.
+      - The team's identity: display name with short name; its web domain only while verified, with the date.
+      - Evidence package risk classification.
+      - Visuals that open layer by layer on screen, and a print version that carries the whole case.
+      - Each document's capture grade and whether it is co-attested, or 'self-attested only' with the acknowledgment and the capturing member's signed accounts, verifiable from the document alone.
+      - Each unresolved record contradiction, disclosed and attributed, reaching one level and saying so; one whose other side was not seen, highlighted without naming that record.
+      - For a finding against an office: Criteria, Condition, Cause or 'cause not established', Effect, Recommendation.
+      - The origin mark on work from other teams.
+      - A source only as the source consented or as already public; otherwise 'an unnamed source' with the receipt's fingerprint and the day it came in, never the time. A timestamp on their material is the one asked after that day had ended; the case says that an earlier one is held and left out because it would tell the hour, or that it has no timestamp it can show.
+      
+      **It must never show or do:**
+      - Never show working material or that a fence exists.
+      - Never compose a case score.
+      - Never drop qualifiers when compressing ('records suggest' never becomes 'the city did').
+    body now:
+      The public page: findings, strengths, timeline, people named, evidence; checkable without the team.
+      
+      **Acts:** Check the signature; Read the case; Show only findings this strong; Back to the whole case; Print the case; Details of this work.
+      
+      **It must show:**
+      - Each finding's frozen pair per axis and role (load-bearing or supporting); where cases disagree, each case's own pair.
+      - The exclusion statement, its writer, its acknowledgments (list / nobody but the author / document silent: three states).
+      - The bias manifest and authored acknowledgment.
+      - Each opinion marked as its author's, and never to be taken for what the evidence shows.
+      - The evidence left out that points the other way, named, or only that something was left out.
+      - With each outcome of a rule, the part of the rule it speaks of and what wasn't looked at.
+      - The reason, where no outcome is stated of a rule.
+      - Signer and deliverer; deliverer undetermined stated for older records.
+      - Edition and supersession, surfaced not followed.
+      - The team's identity: display name with short name; its web domain only while verified, with the date.
+      - Evidence package risk classification.
+      - Visuals that open layer by layer on screen, and a print version that carries the whole case.
+      - Each document's capture grade and whether it is co-attested, or 'self-attested only' with the acknowledgment and the capturing member's signed accounts, verifiable from the document alone.
+      - Each unresolved record contradiction, disclosed and attributed, reaching one level and saying so; one whose other side was not seen, highlighted without naming that record.
+      - For a finding against an office: Criteria, Condition, Cause or 'cause not established', Effect, Recommendation.
+      - The origin mark on work from other teams.
+      - A source only as the source consented or as already public; otherwise 'an unnamed source' with the receipt's fingerprint and the day it came in, never the time. A timestamp on their material is the one asked after that day had ended; the case says that an earlier one is held and left out because it would tell the hour, or that it has no timestamp it can show.
+      
+      **It must never show or do:**
+      - Never show working material or that a fence exists.
+      - Never compose a case score.
+      - Never drop qualifiers when compressing ('records suggest' never becomes 'the city did').
+  cited at: packages/intake/sources/contract.ts (SourceTold), packages/intake/sources/src/attribution.ts ((file)), packages/intake/sources/test/workers/told.cases.ts (Cases.a knock's document stands on its sender, withheld with a fingerprint and a day until they may be named)

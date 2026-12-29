@@ -1,0 +1,201 @@
+nxp9y5zqd  requirement  9vk4q9  Expunging is a named member's act on one of four grounds  (open)
+  change czbhz82j6: Harvest map §6 item 1084 (Bob, 27 December 2026, 15:11:03 UTC, "option 3" on q3gmgt43r): nobody may remove, for good, the reasons given in a vote on a removal while that vote is open, for the owners of a project and the administrators of a team alike.
+    body before:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release.
+    body now:
+      Expunging is the one sanctioned exception to the accretive store for material that may not be held. It is a named member's act, never a machine's, on one of four grounds: unlawful to hold; confidential; a recorded court order, which it names; or a lawful demand of a kind the jurisdiction profile lists, which it names. Any other ground is refused. Under a litigation hold the confidential ground waits for the hold's release. On all four grounds, the reasons given in a vote to remove an owner or an administrator wait until that vote is over.
+  cited at: packages/ui/matter/src/removing.ts (grounds)
+
+nvs6yrwea  requirement  nh6ewp  The published form of an obligation-against-act finding  (open)
+  change c9gqbfer6: Harvest map §6 item 1087 (Bob, 28 December 2026, 00:40 UTC, on q9zqa6fwr, typed in chat): a published case consists of two separate and clearly declared types of content, what is based on facts, and opinion. Opinions make no claims and are never in a conclusion. On this point it takes back his item 990.
+    body before:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position.
+    body now:
+      In the published form of a finding against an office, criteria and condition are filled as facts from the two sides: what the office had to do, and what it did. Civicsmith's statement of what the evidence shows stands with them whole, marked as Civicsmith's. Where the finding rests on the uneven use of a policy, the condition is how often it was followed and how often it wasn't, out of how many, and what the ones left out have in common. Where the finding is about a difference from a standard or policy that the office hasn't taken on, the criteria name it as what the office is compared with, never as what it had to do. Cause and effect are claims of their own, each published only with its evidence. Without evidence for the cause, the published form reads "cause not established". A recommendation is limited to a proposed action, never a policy position, and is marked as a suggestion, apart from what the evidence shows.
+  cited at: packages/ui/matter/src/cause.ts ((file)), packages/ui/matter/src/published-form.ts (publishedForm), packages/ui/matter/src/published-form.ts (publishedForm), packages/ui/matter/test/matter.test.ts (why it happened is asked and told only while a rule wasn't followed, and what was said of it can still be removed)
+
+new3ajvqs  requirement  m8t6ry  What the team's record holds on a question counts, whether or not a member cited it  (open)
+  change crxxj14h8: Harvest map §6 item 1095 (Bob, 27 December 2026, on qfyvrj1mv, qvbxdr79y and q0yjp3ex9, typed in chat): some cases claim no broken rule; where a case cites a rule and can state no outcome, it gives the reason; the owner is warned first, and may take the rule out. With it, findings 7 and 8 of docs/engineering/slices/port/owed/duality-canon.md.
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      No outcome is stated before every question that matters is answered, the exceptions included. What the team's record holds on a question counts, whether or not a member cited it. Where an outcome needs something that counts for the case's own project and can't be published, or would be changed by it, the case states no outcome, and only a member who may see that thing is told why; an outcome that reads the same without it is stated.
+    body now:
+      No outcome is stated before every question that matters to the part of the norm it speaks of is answered, the exceptions included. What the team's record holds on a question counts, whether or not a member cited it. Where an outcome needs something that counts for the case's own project and can't be published, or would be changed by it, the case states no outcome, and gives as the reason that the team holds something it can't publish. Only a member who may see that thing is told what it is. An outcome that reads the same without it is stated.
+  cited at: packages/ui/matter/src/leaving-out.ts (lookedFor), packages/ui/matter/src/question.ts (unreadShown)
+
+nvy5aycg6  requirement  cyhzyr  Matter  (open)
+  change cthr20728: Harvest map §6 item 1113 (Bob, 28 December 2026, 04:35 UTC, on qea7gb1zf, typed in chat): a copy of Civicsmith comes to write a standardized description of a flaw, of a few thousand bytes at most, dropped in some manner to civicsmith.dev; it is added just before the first general release.
+  change c22jzr636: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): what a case, a letter, a count, a cure and recognition say of an outcome that speaks of a part of a rule. With it, a sentence of item 1095 that stood against his answer on qk0wcfwf2 goes.
+    body before:
+      One government act: determination, consequences, escalation, actions.
+      
+      **Acts:** Open an escalation; Advance; Decline to escalate, with a reason; End; Stop pursuing, with a reason; Reopen where it stopped; Record a determination; Say which passage answers a question; Report a fault in a standard's list; Record what the breach did; Revise a consequence, with a reason; Say whether a consequence was addressed; Record a success; Attach an action to this stage; Hold at this stage, with a reason; Pause, with a reason; Resume; Record the government's response; Help me write this.
+      
+      **It must show:**
+      - Each standard's own captured words and whether it was in force on a date (undetermined stated).
+      - Outcomes per standard, never one verdict; findings with their frozen pairs.
+      - Consequence parts by state (computed, assessed, undetermined), causation established or unproven, totals only within a state.
+      - Escalation stage, each proposed edge with its trigger and what is missing, declines and their age; exit conditions separately.
+      - Of an ended escalation, which ending it was: compliance restored, by what; or no breach, with what the evidence now shows, by what and since when, and never as something put right.
+      - A flag that a basis changed, naming its causes.
+      - Why the team is pursuing a breach (the opening reason), or why it declined to (a reasoned "decline to escalate"), in the member's own words; whether each determination was escalated, declined or neither.
+      - For a finding of an act against an obligation: Criteria, Condition, Cause (only when evidenced, else "cause not established"), Effect, Recommendation (a proposed action).
+      - A comparison started from a contradiction inquiry: the member names which side states the standard (never defaulted); each side with its source, date and text, labeled the record's; that outcomes differ, stated quietly, when the outcomes per standard differ.
+      - Per standard: what it requires, what the act did, each question with its answer and the passage that gives it, what is missing, and the outcome as what the evidence shows; that it was followed with the same care.
+      - "No significance or priority is recorded here; that judgment lives in the team's acts and reasons."
+      - Consequences by class, or a harmed person a document names where the rules on naming people allow; undetermined never read as zero.
+      - The proposed stage with its trigger's age; advance, or decline with a reason; exit conditions each shown.
+      - Available actions at legal tools from the profile, as facts: 'Nothing here is a recommendation.'
+      
+      **It must never show or do:**
+      - Never a significance, severity, priority or urgency recorded as a fact, and never a score standing for a judgment. A ranking by a stated, measured quantity is analysis; a machine's judgment signal (a hint) shows only in the hypothesis layer with its method and false-alarm rate, never here as a fact.
+      - In Civicsmith's own words and on published surfaces, name a person only as the rules on naming people allow; members' screens show people as the record holds them.
+      - Never advance a stage by machine; a proposal is never an advance.
+      - Never default a tier to 1.
+      - A significance, severity, priority or score recorded as a fact (a machine's hint appears only in the hypothesis layer).
+    body now:
+      One government act: determination, consequences, escalation, actions.
+      
+      **Acts:** Open an escalation; Advance; Decline to escalate, with a reason; End; Stop pursuing, with a reason; Reopen where it stopped; Record a determination; Say which passage answers a question; Report a fault in a standard's list (once that is built, just before the first general release); Record what the breach did; Revise a consequence, with a reason; Say whether a consequence was addressed; Record a success; Attach an action to this stage; Hold at this stage, with a reason; Pause, with a reason; Resume; Record the government's response; Help me write this.
+      
+      **It must show:**
+      - Each standard's own captured words and whether it was in force on a date (undetermined stated).
+      - Outcomes per standard, each with the part of the standard it speaks of and what wasn't looked at, never one verdict; findings with their frozen pairs.
+      - Consequence parts by state (computed, assessed, undetermined), causation established or unproven, totals only within a state.
+      - Escalation stage, each proposed edge with its trigger and what is missing, declines and their age; exit conditions separately.
+      - Of an ended escalation, which ending it was: compliance restored, by what; or no breach, with what the evidence now shows, by what and since when, and never as something put right.
+      - A flag that a basis changed, naming its causes.
+      - Why the team is pursuing a breach (the opening reason), or why it declined to (a reasoned "decline to escalate"), in the member's own words; whether each determination was escalated, declined or neither.
+      - For a finding of an act against an obligation: Criteria, Condition, Cause (only when evidenced, else "cause not established"), Effect, Recommendation (a proposed action).
+      - A comparison started from a contradiction inquiry: the member names which side states the standard (never defaulted); each side with its source, date and text, labeled the record's; that outcomes differ, stated quietly, when the outcomes per standard differ.
+      - Per standard: what it requires, what the act did, each question with its answer and the passage that gives it, what is missing, and the outcome as what the evidence shows; that it was followed with the same care.
+      - "No significance or priority is recorded here; that judgment lives in the team's acts and reasons."
+      - Consequences by class, or a harmed person a document names where the rules on naming people allow; undetermined never read as zero.
+      - The proposed stage with its trigger's age; advance, or decline with a reason; exit conditions each shown.
+      - Available actions at legal tools from the profile, as facts: 'Nothing here is a recommendation.'
+      
+      **It must never show or do:**
+      - Never a significance, severity, priority or urgency recorded as a fact, and never a score standing for a judgment. A ranking by a stated, measured quantity is analysis; a machine's judgment signal (a hint) shows only in the hypothesis layer with its method and false-alarm rate, never here as a fact.
+      - In Civicsmith's own words and on published surfaces, name a person only as the rules on naming people allow; members' screens show people as the record holds them.
+      - Never advance a stage by machine; a proposal is never an advance.
+      - Never default a tier to 1.
+      - A significance, severity, priority or score recorded as a fact (a machine's hint appears only in the hypothesis layer).
+  cited at: packages/ui/matter/CLAUDE.md (package), packages/ui/matter/contract.ts ((file)), packages/ui/matter/src/matter.ts ((file)), packages/ui/matter/src/question.ts (questionShown), packages/ui/matter/src/rule.ts (ruleShown), packages/ui/matter/src/standing.ts ((file)), packages/ui/matter/src/standing.ts (howItStands)
+
+nf3ccjs3s  requirement  c4nwjv  A determination names one act and one or more norms, with one of five outcomes for each norm  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      A determination names one government act and one or more norms. For each norm it states one outcome, and never one verdict for all of them:
+      
+      - **Followed.**
+      - **Not followed.**
+      - **It asked nothing of this act:** the act isn't one that the norm covers.
+      - **Undetermined:** the evidence can't tell, and what is missing is named.
+      - **No measure:** the norm's words give nothing to measure by, such as "promptly". Its words and what was done stand side by side, and no more is said, unless a binding text or a court has set a number.
+    body now:
+      A determination names one government act and one or more norms. For each norm it states one outcome, and never one verdict for all of them. The outcome names the part of the norm it speaks of, with what wasn't looked at beside it:
+      
+      - **Followed.**
+      - **Not followed.**
+      - **It asked nothing of this act:** the act isn't one that the norm covers.
+      - **Undetermined:** the evidence can't tell of what the list asks, and what is missing is named.
+      - **No measure:** the norm's words give nothing to measure by, such as "promptly". Its words and what was done stand side by side, and no more is said, unless a binding text or a court has set a number.
+  cited at: packages/ui/matter/src/making.ts (theAct), packages/ui/matter/src/standing.ts ((file))
+
+nhckjv7jd  requirement  qqqxdc  A norm without a published list gets no outcome: its words stand beside the facts  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      Where Civicsmith has published no list for a norm, no outcome is stated. The norm's words stand beside what was done. So it is where the record holds a law that overrides the norm and the list doesn't cover it.
+    body now:
+      Where Civicsmith has published no list for a norm, no outcome is stated. The norm's words stand beside what was done. So it is where the record holds a law that overrides the norm and the list doesn't cover it. Where a list asks about a part of the norm, no outcome is stated of the rest, which is named as not looked at.
+  cited at: packages/ui/matter/src/again.ts ((file)), packages/ui/matter/src/making.ts (knownAlready), packages/ui/matter/src/rule.ts ((file)), packages/ui/matter/test/matter.test.ts (where no outcome is stated the page says why, what to do about it, and no outcome)
+
+nj8ajht3w  requirement  0bwqpp  What a norm turns on is asked in one published list of questions, the same for everybody  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      A determination uses the list of questions that Civicsmith has published for the norm, the same in every copy. It is tied to the norm's exact text. Each question quotes the words it comes from, asks only what a document can settle, such as an amount against a limit, a day against a deadline, or how a vote went, and says which document counts for the answer. Every exception has its question, one that stands in another law too. Where the words need a judgment that no binding text or court has made, the list says so, and nobody answers that question. If the outcome turns on it alone, the outcome is "no measure"; if something else that matters is missing too, it is undetermined.
+    body now:
+      A determination uses the list of questions that Civicsmith has published for the norm, the same in every copy. It is tied to the norm's exact text. Each question quotes the words it comes from, asks only what a document can settle, such as an amount against a limit, a day against a deadline, or how a vote went, and says which document counts for the answer. Every exception has its question, one that stands in another law too. Where the words need a judgment that no binding text or court has made, the list says so, and nobody answers that question. If the outcome turns on it alone, the outcome is "no measure"; if something else that matters is missing too, it is undetermined.
+      
+      A list may ask about a part of the norm only. It then names that part, and names what it doesn't ask about. Every question that decides whether that part was followed is in it, each exception that bears on the part included, so its outcome can come out either way.
+  cited at: packages/ui/matter/src/laying.ts ((file)), packages/ui/matter/src/question.ts (questionShown), packages/ui/matter/src/rule.ts (workedOutBy), packages/ui/matter/test/matter.test.ts (the form for a question asks for what the list takes for it, and nothing more)
+
+nmjktasgj  requirement  7kx8wp  A compliant determination is recorded with the same care as a noncompliant one, and may start a plan  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      That a norm was followed is stated and kept with the same care as that it wasn't, and may start a plan.
+    body now:
+      That a norm was followed is stated and kept with the same care as that it wasn't, and may start a plan. So a list that can show that its part of a norm wasn't followed can also show that it was.
+  cited at: packages/ui/matter/src/rule.ts (ruleShown), packages/ui/matter/src/standing.ts ((file)), packages/ui/matter/test/matter.test.ts (whatever the evidence shows, the statement stands as it was given, with no outcome beside it but its own)
+
+nqjazh1wv  requirement  d738cc  An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+  new entry:
+    title:
+      An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      An office that did right and one that didn't are treated alike, and a reader is told what nobody looked at.
+    body:
+      Where a norm's list doesn't ask about all of the norm, its outcome names the part it speaks of, whichever way it comes out: "On when and where the agenda was posted: followed. Not looked at: what the agenda says of each item." Where it asks about all of it, the outcome says so.
+      
+      Civicsmith never shows, counts or quotes an outcome on a part without naming the part and what wasn't looked at: on a screen, in a case, a letter or a filing, in print or in a file. Where there is no room for both, it doesn't give the outcome there. Least of all does it say "followed" of a part as if it were the whole norm.
+      
+      Of what wasn't looked at nothing is said either way. It isn't something missing, and it makes no outcome undetermined.
+  cited at: (nowhere in this package)
+
+nsqs30f0q  requirement  n6hchy  Reaching a determination: the evidence answers the norm's questions, and the outcome follows, norm by norm  (open)
+  change cx140x919: Harvest map §6 item 1114 (Bob, 28 December 2026, 01:31 UTC, in the canon viewer, on qgd915vf8, "As recommended."): an outcome names the part of the rule it speaks of, whichever way it comes out, and the part not looked at always stands beside it. What a list and an outcome are.
+    body before:
+      A member names the government act and the norms to set beside it, and brings in the documents. The norm's published list asks what decides whether it was followed, every exception included. Each question is answered yes, no or not known, from captured documents. An AI may find the passage that answers a question, or name what is missing; that counts for nothing until a member has taken it up. An amount or a date is then read from the passage itself.
+      
+      The outcome follows from the answers by fixed steps. So the evidence decides, and Civicsmith states what the evidence shows. A member who disagrees corrects an answer, by the document that shows it, or reports a fault in the list, and never changes the outcome itself.
+      
+      - **Followed:** documented with the same care. It starts no escalation. It may start a plan, and recognition may rest on it.
+      - **Not followed:** its consequences may be assessed. It may be pursued by an escalation if the team chooses to pursue it.
+      - **It asked nothing of this act:** nothing follows from it.
+      - **Undetermined:** names what is missing and sends each open question back to an inquiry. This may lead to records requests or further research.
+      - **No measure:** the norm's words and what was done, side by side.
+      
+      Whether an act that didn't follow a norm warrants action is the member's judgment, made with the consequences in front of them.
+    body now:
+      A member names the government act and the norms to set beside it, and brings in the documents. The norm's published list asks what decides whether it, or the part of it that the list names, was followed, every exception that bears on it included. Each question is answered yes, no or not known, from captured documents. An AI may find the passage that answers a question, or name what is missing; that counts for nothing until a member has taken it up. An amount or a date is then read from the passage itself.
+      
+      The outcome follows from the answers by fixed steps, and names the part of the norm it speaks of and what wasn't looked at. So the evidence decides, and Civicsmith states what the evidence shows. A member who disagrees corrects an answer, by the document that shows it, or reports a fault in the list, and never changes the outcome itself.
+      
+      - **Followed:** documented with the same care. It starts no escalation. It may start a plan, and recognition may rest on it.
+      - **Not followed:** its consequences may be assessed. It may be pursued by an escalation if the team chooses to pursue it.
+      - **It asked nothing of this act:** nothing follows from it.
+      - **Undetermined:** names what is missing and sends each open question back to an inquiry. This may lead to records requests or further research.
+      - **No measure:** the norm's words and what was done, side by side.
+      
+      Whether an act that didn't follow a norm warrants action is the member's judgment, made with the consequences in front of them.
+  cited at: packages/ui/matter/src/laying-seen.ts (foundBegun), packages/ui/matter/src/laying.ts (layingPresses), packages/ui/matter/src/making-from.ts (sideShown), packages/ui/matter/src/making.ts (oneRule), packages/ui/matter/src/question.ts (foundShown), packages/ui/matter/test/matter.test.ts (no act, field or choice of the page or of its form takes an outcome, a yes or a no)
+
+ng37yd101  requirement  dwfzth  An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal  (open)
+  change c2dew6x5v: Harvest map §6 item 1125 (Bob, 28 December 2026, his own words in the viewer): an AI may propose that a rule was broken, as a proposed interpretation of the facts, with all the evidence for and against, and a member must explicitly agree. It governs as the later over items 990 to 995 where they conflict, and only there. How it is read is the session's. Whether an agreed proposal may leave the team is open (q0z6b04kq).
+    title before:
+      An AI's comparison of an act against a norm never yields a breach, a verdict or a determination
+    title now:
+      An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal
+    body before:
+      An AI's comparison of an act against a norm never yields "breach", "within powers", a verdict or a determination. A proposal cannot determine. What Civicsmith states in a determination is no such comparison: it follows by fixed steps from answers that rest on captured documents and that members have taken up.
+    body now:
+      An AI's comparison of an act against a norm settles nothing. That the act broke the norm, or followed it, an AI may say only as a proposed determination, with all the evidence for and against, and it counts for nothing until a member explicitly agrees. What Civicsmith states in a determination is no such proposal: it follows by fixed steps from answers that rest on captured documents and that members have taken up.
+  cited at: packages/ui/matter/src/making-from.ts (waitingComparisons), packages/ui/matter/src/making.ts (askTheAssistant)
+
+n40fb714k  contract  slice/norm-answers.NormRead, ActDated, daysGiven  (open)
+  from: report by ci 2026-12-29T03:20:04.760Z
+      In the contract of twrmqr:
+      Its author says who must act, and how (merge b8725c913202): `slice/norm-answers` `NormRead`, `ActDated`, `daysGiven` -> `ui/matter`: where the days that an outcome goes by are others than the event gives, show them with the outcome.
+      
+      NormRead, changed.
+      Before:
+      /** One norm and one act as they are read. `reads` is the outcome now, `null` where none is stated; `had` are the * outcomes before, the newest first; `answers` holds an entry for each question of the list, in its order; `asked`, * the team's questions that members opened for what is missing, of those the call may see; `removedSince`, told to a * call that may lay here alone, how many documents that it could see were removed from the team's record for good since * the act's first day, `null` for any other call and where the act has no day: one that nobody had set beside the norm * before it went is not known to have mattered (rule: a removal gives no outcome), and it is told once the scheduler * heard of it; `list`, what the list and each other law of it are called and where the words of each were read, by the * key that `needs` and a quotation name a law by, `null` where none is found; and `withheld`, whether anything of it is * withheld from the call (rule: what is withheld of it), which the list, being public, never is. */ export type NormRead = NormThen & { readonly norm: NormId; readonly portion: PortionPath | null; readonly reads: OutcomeKind | null; readonly shows: Shows; readonly had: readonly OutcomeHad[]; readonly answers: readonly QuestionShown[]; readonly asked: readonly { readonly needs: AsJson<Needed>; readonly question: QuestionId }[]; readonly removedSince: number | null; readonly list: (LawNamed & { readonly laws: readonly (LawNamed & { readonly law: string })[] }) | null; readonly withheld: boolean; };
+      After:
+      /** One norm and one act as they are read. `reads` is the outcome now, `null` where none is stated; `dated`, the act's days * that it was worked out for, `null` where the norm has no list; `had` are the * outcomes before, the newest first; `answers` holds an entry for each question of the list, in its order; `asked`, * the team's questions that members opened for what is missing, of those the call may see; `removedSince`, told to a * call that may lay here alone, how many documents that it could see were removed from the team's record for good since * the act's first day, `null` for any other call and where the act has no day: one that nobody had set beside the norm * before it went is not known to have mattered (rule: a removal gives no outcome), and it is told once the scheduler * heard of it; `list`, what the list and each other law of it are called and where the words of each were read, by the * key that `needs` and a quotation name a law by, `null` where none is found; and `withheld`, whether anything of it is * withheld from the call (rule: what is withheld of it), which the list, being public, never is. */ export type NormRead = NormThen & { readonly norm: NormId; readonly portion: PortionPath | null; readonly reads: OutcomeKind | null; readonly shows: Shows; readonly dated: ActDated | null; readonly had: readonly OutcomeHad[]; readonly answers: readonly QuestionShown[]; readonly asked: readonly { readonly needs: AsJson<Needed>; readonly question: QuestionId }[]; readonly removedSince: number | null; readonly list: (LawNamed & { readonly laws: readonly (LawNamed & { readonly law: string })[] }) | null; readonly withheld: boolean; };

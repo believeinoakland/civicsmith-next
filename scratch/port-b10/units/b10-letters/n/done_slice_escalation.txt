@@ -1,0 +1,419 @@
+n1mmhvftj  requirement  s0wwq3  An escalation pursues one noncompliant determination, and each determined breach keeps its own  (done)
+  change cqwrjhana: Escalation: which evaluation and which sending count once a stage is entered again, and an escalation whose determination another takes the place of. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243); the discussion session read it against his rulings.
+    body before:
+      An escalation pursues one noncompliant determination. Each determined breach keeps its own.
+    body now:
+      An escalation pursues one noncompliant determination. Where another determination takes that one's place, the escalation goes on with it. While the evidence no longer shows of any norm pursued that it was not followed, no further stage is proposed. The escalation then stands until a member stops it, or ends it with "no breach" once the evidence shows that there was none. Each determined breach keeps its own.
+  cited at: packages/slice/escalation/contract.ts ((file)), packages/slice/escalation/contract.ts (EdgeShown), packages/slice/escalation/contract.ts (EscalationListed), packages/slice/escalation/src/edges.ts (edgesOf), packages/slice/escalation/src/line.ts (lineFrom), packages/slice/escalation/src/opening.ts ((file)), packages/slice/escalation/test/workers/pursuit.cases.ts (Cases.an escalation goes on with each determination that takes the last one's place, and ends only once every norm it pursues is shown complied with)
+
+npygnc7zg  requirement  jd70fs  At stage 4 a member evaluates each response, with a reason, and evaluations are never edited  (done)
+  change cqwrjhana: Escalation: which evaluation and which sending count once a stage is entered again, and an escalation whose determination another takes the place of. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243); the discussion session read it against his rulings.
+    body before:
+      At stage 4 a member evaluates each response, with a reason: complied, partial, denied, or none (nothing came back by the clock). Evaluations are never edited; the latest is the one in force. "Complied" proposes no next stage and points to ending.
+    body now:
+      At stage 4 a member evaluates each response, with a reason: complied, partial, denied, or none (nothing came back by the clock). One evaluation may judge several responses, which it names; a response waits until an evaluation judges it. Evaluations are never edited; the latest is the one in force, until stage 4 is entered again on a new reply. "Complied" proposes no next stage and points to ending.
+  cited at: packages/slice/escalation/contract.ts (Evaluation), packages/slice/escalation/contract.ts (NotEvaluating), packages/slice/escalation/contract.ts (NotUnanswered), packages/slice/escalation/contract.ts ((file)), packages/slice/escalation/contract.ts (EscalationShown), packages/slice/escalation/src/attached.ts (waitingOf), packages/slice/escalation/src/judging.ts (notJudged), packages/slice/escalation/src/stages.ts ((file)), packages/slice/escalation/test/contract-types.ts ((file)), packages/slice/escalation/test/workers/stages.cases.ts (Cases.silence moves an escalation only once a date the office owes passed for certain, or a member recorded that nothing came), packages/slice/escalation/test/workers/stages.cases.ts (Cases.a decline answers the replies it was made on and no other, and each reply waits until a member judges it by name)
+
+nt01859ph  requirement  ksjztj  Each stage: how it is entered, its acts, and the trigger to the next  (done)
+  change cqwrjhana: Escalation: which evaluation and which sending count once a stage is entered again, and an escalation whose determination another takes the place of. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243); the discussion session read it against his rulings.
+    body before:
+      Each trigger is a fact about the record; a met trigger proposes, and a member moves.
+      
+      1. **Documentation.** Entered by a member opening the escalation, with a reason. Its acts: the findings the determination rests on, and the determination. To 2: the determination is live and the act's actor is an office, so a notice has an addressee. An actor whose office is not held still triggers, and the read says it is unresolved.
+      2. **Notification.** From 1. A breach action to the actor's office, attached by a member. To 3: that action is recorded as sent.
+      3. **Clock.** From 2. A clock entry with its basis on the notification, stated by a member (the system may propose it). To 4: after the sending, a reply or a recorded non-response, or the earliest pending clock date is past. With no clock entry, or on an action stating that no reply is owed, it never triggers by time, and the read says so.
+      4. **Response Evaluation.** From 3, 6 or 7. A member's evaluation of the response. To 5 and to 7: the evaluation in force reads denied, partial or none. "Complied" proposes no stage.
+      5. **Legal Tools.** From 4. Breach actions attached with their filings or counsel packets; what is available is listed by tier from the profile. To 6: an attached action is sent. To 7: as from stage 4.
+      6. **Sustained Attention.** From 5. No acts of its own; monitoring watches the attached actions' clocks and the office's responses. To 4: a reply on an attached action later than the latest evaluation.
+      7. **Political Accountability.** From 4 or 5. Breach actions attached with one of five purposes. To 4: as from stage 6.
+      
+      No timeline is stated for any stage but stage 3, whose clock a member states; there is no waiting time between a met trigger and its proposal, and no exit from stage 6 except a new response. Partial compliance is recorded and does not stop the clock or end the escalation.
+    body now:
+      Each trigger is a fact about the record; a met trigger proposes, and a member moves.
+      
+      1. **Documentation.** Entered by a member opening the escalation, with a reason. Its acts: the findings the determination rests on, and the determination. To 2: the determination is live and the act's actor is an office, so a notice has an addressee.
+      2. **Notification.** From 1. A breach action to the actor's office, attached by a member. To 3: that action is recorded as sent.
+      3. **Clock.** From 2. A clock entry with its basis on the notification, stated by a member (the system may propose it). To 4: after the sending, a reply or a recorded non-response, or the earliest pending clock date is past. With no clock entry, or on an action stating that no reply is owed, it never triggers by time, and the read says so.
+      4. **Response Evaluation.** From 3, 6 or 7. A member's evaluation of the response. To 5 and to 7: the evaluation in force, made since stage 4 was last entered, reads denied, partial or none. "Complied" proposes no stage.
+      5. **Legal Tools.** From 4. Breach actions attached with their filings or counsel packets; what is available is listed by tier from the profile. To 6: something was sent under an action attached since stage 5 was last entered, whenever it was sent; or was sent since then under one attached at stage 5 earlier. To 7: as from stage 4, shown on the page; no To-do asks for it, since the member has just passed it over.
+      6. **Sustained Attention.** From 5. No acts of its own; monitoring watches the attached actions' clocks and the office's responses. To 4: a reply on an attached action that no evaluation has judged.
+      7. **Political Accountability.** From 4 or 5. Breach actions attached with one of five purposes. To 4: as from stage 6.
+      
+      No timeline is stated for any stage but stage 3, whose clock a member states; there is no waiting time between a met trigger and its proposal, and no exit from stage 6 except a new response. Partial compliance is recorded and does not stop the clock or end the escalation.
+  cited at: packages/slice/escalation/contract.ts (NotTheOffice), packages/slice/escalation/contract.ts (StillLacks), packages/slice/escalation/contract.ts (EdgeShown), packages/slice/escalation/src/attaching.ts (judged), packages/slice/escalation/src/edges.ts ((file)), packages/slice/escalation/src/items.ts (askedBy), packages/slice/escalation/test/workers/attaching.cases.ts (Cases.an action is attached once, at a stage that takes it, where it claims this very breach to the office that acted), packages/slice/escalation/test/workers/stages.cases.ts (Cases.an escalation goes through its stages twice, each time only by what the record holds, and ends once nothing is left to press)
+
+nx5503d77  contract  kernel/record.EdgeKind  (done)
+  from: merge c13f4a474c96
+      In the contract of `kernel/record`: the bundle, the one write path, the check gate and the change feed, changed by merge c13f4a474c96.
+      Before:
+      /** A kind of edge, registered by the reviewed package that adds it, with its meaning: lower-case words of `[a-z0-9]` * joined by underscores, such as `cites`. Made only by `registerEdgeKind`. */ export type EdgeKind = Branded<string, "EdgeKind">;
+      After:
+      /** A kind of edge, registered by the reviewed package that adds it, with its meaning: lower-case words of `[a-z0-9]` * joined by underscores. Made only by `registerEdgeKind`, but for the record's own (`CITES`). */ export type EdgeKind = Branded<string, "EdgeKind">;
+
+n8n2ps8yr  requirement  s0wwq3  An escalation pursues one noncompliant determination, and each determined breach keeps its own  (done)
+  change cwgvsytgb: What becomes of an escalation once the determination it goes on with finds no breach. Decided by the session under Bob's delegation (harvest map §6 items 208 and 243). Found by the blind check of cqwrjhana.
+    body before:
+      An escalation pursues one noncompliant determination. Where another determination takes that one's place, the escalation goes on with it. Each determined breach keeps its own.
+    body now:
+      An escalation pursues one noncompliant determination. Where another determination takes that one's place, the escalation goes on with it. While the evidence no longer shows of any norm pursued that it was not followed, no further stage is proposed. The escalation then stands until a member stops it, or ends it with "no breach" once the evidence shows that there was none. Each determined breach keeps its own.
+  cited at: packages/slice/escalation/contract.ts ((file)), packages/slice/escalation/contract.ts (EdgeShown), packages/slice/escalation/contract.ts (EscalationListed), packages/slice/escalation/src/edges.ts (edgesOf), packages/slice/escalation/src/line.ts (lineFrom), packages/slice/escalation/src/opening.ts ((file)), packages/slice/escalation/test/workers/pursuit.cases.ts (Cases.an escalation goes on with each determination that takes the last one's place, and ends only once every norm it pursues is shown complied with)
+
+n8hfsx3v3  flaw  EdgeShown  (done)
+  from: report by a11-notices 2026-12-24T23:16:17.486Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C2 and C3).
+      
+      What goes wrong: 1. An answer can be passed over for good: only a reply later than the latest evaluation counts, so where two wait and one is judged, the other proposes nothing to anybody.
+      2. What was sent before its action was attached never counts towards `sustained_attention`.
+      
+      What it breaks: What the edges are for: a met trigger proposes, and none is lost. The canon's ksjztj words both as the contract does, by a session's own decision (item 372 (12)), so the architecture role folds it first.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/escalation-build.md, section 5, C2 and C3.
+
+n6gg5r8h0  flaw  escalationActs  (done)
+  from: report by a11-notices 2026-12-24T23:16:17.797Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C4 and C5).
+      
+      What goes wrong: 1. A published case would tell of an action that is only planned and was never sent.
+      2. It would tell of an escalation whose determination rests on a finding not yet published, and so of the breach.
+      
+      What it breaks: mdzrps; m6s7s4.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/escalation-build.md, section 5, C4 and C5.
+
+ne97yxsmq  flaw  Written  (done)
+  from: report by a11-notices 2026-12-24T23:16:18.156Z
+      A known flaw of main (docs/engineering/slices/port/faults-now.md, section 2, C12).
+      
+      What goes wrong: Words that are withheld from the reader and words that were removed look alike: both are `null`.
+      
+      What it breaks: 2fvj3r, d5kpaf.
+      
+      How sure: Stated in the contract; no run was made.
+      
+      Who mends it, and when: After wave 14 of splits/ORDER.md: the contract job of the package changes the contract before any code is written (531). There is no code and no branch; the design is in docs/engineering/slices/contracts/escalation-build.md, section 5, C12.
+
+npaewvjgj  requirement  j69h1r  An export carries every declared table by its export class, naming what travels without rows  (done)
+  change c6b88sc25: Harvest map §6 item 556 (Bob, 25 December 2026, on qrsq7qgqv): a team's copy is of two kinds, a complete one with an administrator's signature and its sources locked, and a reduced one without. What he didn't say is marked in the item as the session's reading.
+  change cq5v1vj7c: Harvest map §6 item 753 (Bob, 25 December 2026, "As recommended." on qs50tj6m6): words that may name who gave the team something are locked with the source part of a complete copy.
+    body before:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A table that can be rebuilt travels as its rule, not its rows.
+    body now:
+      The export carries every table a package has declared, by its export class. One marked never-exported travels with no rows and is named in the manifest; it is never omitted silently. A source's tables travel locked in a complete copy, and in a reduced one with no rows, as never-exported. Words that may name who gave the team something, though every reader of their document sees them, travel in the same two ways; after a move members see that such words exist, and read them once a member who holds a passphrase has opened that part. A table that can be rebuilt travels as its rule, not its rows.
+  cited at: packages/slice/escalation/contract.ts ((file)), packages/slice/escalation/contract.ts ((file)), packages/slice/escalation/test/workers/told.cases.ts (Cases.what was removed under a hold is told once for each thing the hold was asked of, in a copy put back too)
+
+n71yx1faq  requirement  8bxtem  Ending, stopping and suspending  (done)
+  change cwxktjc0f: Harvest map §6 item 598 (b) (Bob, 25 December 2026, "As recommended." on qtf3kk4sw): an escalation can end because there was no breach after all; and what shows that a breach was put right.
+    body before:
+      An escalation ends only when compliance is restored and the consequences are addressed; stopping and suspending are a member's acts and never an ending.
+    body now:
+      An escalation ends only when compliance is restored and the consequences are addressed, or when there was no breach after all; stopping and suspending are a member's acts and never an ending.
+  cited at: (nowhere in this package)
+
+ncp3tfywf  requirement  pra5kr  An escalation ends only when compliance is restored and the consequences are addressed, or when there was no breach after all  (done)
+  change cwxktjc0f: Harvest map §6 item 598 (b) (Bob, 25 December 2026, "As recommended." on qtf3kk4sw): an escalation can end because there was no breach after all; and what shows that a breach was put right.
+    title before:
+      An escalation ends only when compliance is restored and the consequences are addressed
+    title now:
+      An escalation ends only when compliance is restored and the consequences are addressed, or when there was no breach after all
+    body before:
+      An escalation ends only when compliance is restored and the consequences are addressed.
+    body now:
+      An escalation ends when compliance is restored and the consequences are addressed. It can also end because the evidence, as it now stands, shows that there was no breach; that ending is never counted or shown as something put right.
+  cited at: packages/slice/escalation/contract.ts (EscalationState), packages/slice/escalation/contract.ts (EscalationEnding), packages/slice/escalation/contract.ts ((file))
+
+ncvmgtagf  requirement  v2vz12  Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach  (done)
+  change cwxktjc0f: Harvest map §6 item 598 (b) (Bob, 25 December 2026, "As recommended." on qtf3kk4sw): an escalation can end because there was no breach after all; and what shows that a breach was put right.
+  change c9p4xg57d: Harvest map §6 item 763 (c) to (e) (Bob, 25 December 2026, "As recommended." on q05mpyjet, qczjnxtbn and qk0f223vx): where harm stands after a new judgment, what a next edition says of harm put right, and how an escalation of two rules ends.
+    title before:
+      Ending is a member's act, refused unless every pursued norm has a later compliant determination and the consequences read addressed
+    title now:
+      Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
+    body before:
+      Ending is a member's act. It is refused, naming what is missing, unless for every norm the escalation pursues a live compliant determination, recorded after it opened, exists of the same act or of a curing act; and unless the consequences of the determination read addressed. Consequences never recorded read undetermined and block the end. A team that judges the breach did no harm records an assessed part saying so, and addresses it. An ended escalation is never reopened; a new breach is a new determination.
+    body now:
+      Ending is a member's act. It is refused, naming what is missing, unless one of two things holds.
+      
+      - **Restored.** Every norm the escalation pursues is settled, and the consequences read addressed. A norm is settled by a recorded cure of either kind (a later act that followed it, or the act undone by the office), one made before the escalation opened too; or because the evidence now shows that it was not broken. At least one is settled by a cure. The page says of each cure whether the norm was followed or the act undone.
+      - **No breach.** The evidence now shows of every norm pursued that it was not broken: it was followed, or it asked nothing of the act. Nothing is asked of the consequences then.
+      
+      A new determination of the same act never shows that a breach was put right, since the evidence on one act reads alike in all its determinations. An undetermined outcome shows neither ending.
+      
+      The consequences stay with the breach, whichever determination of the act is the newest. While the evidence shows the breach, one that was cured too, members add to them and say that they were put right. Where it comes to show no breach, they stay and say so, and nothing is added. They are then no harm of any breach: no total adds them up. The one change they still take is to be settled as measuring zero, by a member, where the norm is shown to have been followed or to have asked nothing. If the breach is shown again, that zero reads undetermined until a member revises it. Consequences never recorded read undetermined and block the end as restored. A team that judges the breach did no harm records an assessed part saying so, and addresses it.
+      
+      Where one norm was never broken and another was put right, it ends as restored: the page says of each norm what shows it, and never that the office put right the one it hadn't broken, and what was recorded as harm for that one is settled first, as measuring zero. An ended escalation is never reopened; a new breach is a new determination.
+  cited at: packages/slice/escalation/contract.ts (BreachEnded), packages/slice/escalation/contract.ts (ExitShown), packages/slice/escalation/contract.ts (ComplianceNotRestored), packages/slice/escalation/contract.ts (ConsequencesNotAddressed), packages/slice/escalation/contract.ts ((file)), packages/slice/escalation/src/exit.ts (exitNow), packages/slice/escalation/src/opening.ts (inTheWay), packages/slice/escalation/src/pursuing.ts (notEnding), packages/slice/escalation/test/contract-types.ts ((file)), packages/slice/escalation/test/workers/pursuit.cases.ts (Cases.an escalation goes on with each determination that takes the last one's place, and ends only once every norm it pursues is shown complied with)
+
+nda0r8wpa  requirement  s0wwq3  An escalation pursues one noncompliant determination, and each determined breach keeps its own  (done)
+  change cwxktjc0f: Harvest map §6 item 598 (b) (Bob, 25 December 2026, "As recommended." on qtf3kk4sw): an escalation can end because there was no breach after all; and what shows that a breach was put right.
+  change cxv5x4vhv: Harvest map §6 item 686 (a session, under Bob's delegation, items 208 and 243): the contract of slice/escalation on paper (pull request #659), brought into line with item 598 (b) (Bob, 25 December 2026). What triggers a stage, what a member says who ends an escalation after a new judgment, and what of one is public. jd70fs isn't touched, nor is it said that a published end tells which ending it was: they wait for Bob's answers to q4s27xpmw and q0qa8n273.
+    body before:
+      An escalation pursues one noncompliant determination. Where another determination takes that one's place, the escalation goes on with it. Where the new one finds no breach, no further stage is proposed, and the escalation stands until a member ends or stops it. Each determined breach keeps its own.
+    body now:
+      An escalation pursues one noncompliant determination. Where another determination takes that one's place, the escalation goes on with it. While the evidence no longer shows of any norm pursued that it was not followed, no further stage is proposed. The escalation then stands until a member stops it, or ends it with "no breach" once the evidence shows that there was none. Each determined breach keeps its own.
+  cited at: packages/slice/escalation/contract.ts ((file)), packages/slice/escalation/contract.ts (EdgeShown), packages/slice/escalation/contract.ts (EscalationListed), packages/slice/escalation/src/edges.ts (edgesOf), packages/slice/escalation/src/line.ts (lineFrom), packages/slice/escalation/src/opening.ts ((file)), packages/slice/escalation/test/workers/pursuit.cases.ts (Cases.an escalation goes on with each determination that takes the last one's place, and ends only once every norm it pursues is shown complied with)
+
+ngbd0v77z  requirement  kx7enk  An escalation can end with "no breach", which says what the evidence now shows, by what, and since when  (done)
+  change cwxktjc0f: Harvest map §6 item 598 (b) (Bob, 25 December 2026, "As recommended." on qtf3kk4sw): an escalation can end because there was no breach after all; and what shows that a breach was put right.
+  new entry:
+    title:
+      An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
+    kind:
+      rule
+    standing:
+      settled
+    status:
+      current
+    why:
+      A breach shown as pursued and dropped, where there was none, is unfair to the body.
+    body:
+      Where the evidence, once more of it is held or an answer was corrected, shows that no rule was broken, a member can end the escalation with "no breach". It says which answer changed, by which document and when, and who ended the escalation. It is never counted or shown as something the body put right, in the team's own pages, in a plan or in a published record of actions. Nothing is asked of the consequences then, since there was no breach to have any.
+  cited at: packages/slice/escalation/contract.ts (EscalationEnding), packages/slice/escalation/contract.ts (JudgedAnew), packages/slice/escalation/contract.ts (BreachNotCleared), packages/slice/escalation/contract.ts ((file)), packages/slice/escalation/contract.ts (EscalationListed), packages/slice/escalation/contract.ts (EscalationAct), packages/slice/escalation/contract.ts ((file)), packages/slice/escalation/contract.ts ((file)), packages/slice/escalation/src/exit.ts ((file)), packages/slice/escalation/src/outward.ts (saidOf), packages/slice/escalation/src/pursuing.ts (notEnding), packages/slice/escalation/test/contract-types.ts ((file)), packages/slice/escalation/test/contract-types.ts ((file)), packages/slice/escalation/test/contract-types.ts ((file)), packages/slice/escalation/test/workers/pursuit.cases.ts (Cases.an escalation stands as its table says, and ends for good with who judged anew that there was no breach), packages/slice/escalation/test/workers/pursuit.cases.ts (Cases.a norm that can't be told any more is pursued before that is noted), packages/slice/escalation/test/workers/told.cases.ts (Cases.a case is given what the team did outwardly once the breach may be told of, and is told of each change, though it was undone)
+
+nkqygqs1w  requirement  pwvwan  The ending "no breach", and what counts as putting a breach right, are not built  (done)
+  change cwxktjc0f: Harvest map §6 item 598 (b) (Bob, 25 December 2026, "As recommended." on qtf3kk4sw): an escalation can end because there was no breach after all; and what shows that a breach was put right.
+  new entry:
+    title:
+      The ending "no breach", and what counts as putting a breach right, are not built
+    kind:
+      rule
+    standing:
+      open
+    status:
+      retired
+    body:
+      Ruled and not built: that an escalation can end with "no breach"; and that compliance is shown restored only by a new determination in the old one's place or by a recorded cure, one from before the opening too. Escalation has a contract, and no code yet.
+  cited at: (nowhere in this package)
+
+nsmqwa96x  requirement  vs0tsj  Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act  (done)
+  change cwxktjc0f: Harvest map §6 item 598 (b) (Bob, 25 December 2026, "As recommended." on qtf3kk4sw): an escalation can end because there was no breach after all; and what shows that a breach was put right.
+    title before:
+      Compliance is restored by a cure: a later act determined compliant and linked by a member as the cure
+    title now:
+      Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+    body before:
+      Compliance is restored by a cure: a later act of the same office, determined compliant against the same norm and linked by a member as the cure. A fix, once determined compliant and linked by a member as the cure, restores compliance. Ending still needs the consequences addressed.
+    body now:
+      Compliance is restored by a cure, linked by a member to the breach. There are two kinds.
+      
+      - **Followed.** A later act of the same office, determined compliant against the same norm, on the part that was broken. A fix, once determined compliant, is one.
+      - **Undone.** The office cancelled, withdrew or reversed the act that broke the norm, and its own document in the record shows so. That the document is the office's own is told by what it states itself: that the office wrote, sent or signed it. It is dated after the act. It is told as "undone", never as "followed".
+      
+      A cure of either kind counts also where it came before the escalation was opened. Nothing else shows compliance restored. That an office merely stops, or doesn't do it again, doesn't. A new determination of the act that broke the norm doesn't: where it shows no breach, there was none. A promise to do better, or to undo the act, doesn't either. Ending still needs the consequences addressed.
+  cited at: packages/slice/escalation/contract.ts (OpeningFacts), packages/slice/escalation/contract.ts (ExitShown), packages/slice/escalation/src/exit.ts (curesSeen), packages/slice/escalation/test/workers/pursuit.cases.ts (Cases.a cure from before the opening restores what it cures, to whoever may see it, and to nobody else)
+
+n55hsd0ts  requirement  vgb53y  A stage's timeline is the clock entries on its attached actions, each with its basis; a stage with none says so  (done)
+  change cxv5x4vhv: Harvest map §6 item 686 (a session, under Bob's delegation, items 208 and 243): the contract of slice/escalation on paper (pull request #659), brought into line with item 598 (b) (Bob, 25 December 2026). What triggers a stage, what a member says who ends an escalation after a new judgment, and what of one is public. jd70fs isn't touched, nor is it said that a published end tells which ending it was: they wait for Bob's answers to q4s27xpmw and q0qa8n273.
+    standing before:
+      provisional
+    standing now:
+      settled
+  cited at: packages/slice/escalation/contract.ts (Attached), packages/slice/escalation/contract.ts (EscalationShown), packages/slice/escalation/src/stages.ts (attachedShown), packages/slice/escalation/test/contract-types.ts ((file)), packages/slice/escalation/test/contract-types.ts ((file))
+
+n962bj657  requirement  ksjztj  Each stage: how it is entered, its acts, and the trigger to the next  (done)
+  change cxv5x4vhv: Harvest map §6 item 686 (a session, under Bob's delegation, items 208 and 243): the contract of slice/escalation on paper (pull request #659), brought into line with item 598 (b) (Bob, 25 December 2026). What triggers a stage, what a member says who ends an escalation after a new judgment, and what of one is public. jd70fs isn't touched, nor is it said that a published end tells which ending it was: they wait for Bob's answers to q4s27xpmw and q0qa8n273.
+    body before:
+      Each trigger is a fact about the record; a met trigger proposes, and a member moves.
+      
+      1. **Documentation.** Entered by a member opening the escalation, with a reason. Its acts: the findings the determination rests on, and the determination. To 2: the determination is live and the act's actor is an office, so a notice has an addressee. An actor whose office is not held still triggers, and the read says it is unresolved.
+      2. **Notification.** From 1. A breach action to the actor's office, attached by a member. To 3: that action is recorded as sent.
+      3. **Clock.** From 2. A clock entry with its basis on the notification, stated by a member (the system may propose it). To 4: after the sending, a reply or a recorded non-response, or the earliest pending clock date is past. With no clock entry, or on an action stating that no reply is owed, it never triggers by time, and the read says so.
+      4. **Response Evaluation.** From 3, 6 or 7. A member's evaluation of the response. To 5 and to 7: the evaluation in force, made since stage 4 was last entered, reads denied, partial or none. "Complied" proposes no stage.
+      5. **Legal Tools.** From 4. Breach actions attached with their filings or counsel packets; what is available is listed by tier from the profile. To 6: an attached action is sent, counting only what was sent since stage 5 was last entered. To 7: as from stage 4.
+      6. **Sustained Attention.** From 5. No acts of its own; monitoring watches the attached actions' clocks and the office's responses. To 4: a reply on an attached action later than the latest evaluation.
+      7. **Political Accountability.** From 4 or 5. Breach actions attached with one of five purposes. To 4: as from stage 6.
+      
+      No timeline is stated for any stage but stage 3, whose clock a member states; there is no waiting time between a met trigger and its proposal, and no exit from stage 6 except a new response. Partial compliance is recorded and does not stop the clock or end the escalation.
+    body now:
+      Each trigger is a fact about the record; a met trigger proposes, and a member moves.
+      
+      1. **Documentation.** Entered by a member opening the escalation, with a reason. Its acts: the findings the determination rests on, and the determination. To 2: the determination is live and the act's actor is an office, so a notice has an addressee.
+      2. **Notification.** From 1. A breach action to the actor's office, attached by a member. To 3: that action is recorded as sent.
+      3. **Clock.** From 2. A clock entry with its basis on the notification, stated by a member (the system may propose it). To 4: after the sending, a reply or a recorded non-response, or the earliest pending clock date is past. With no clock entry, or on an action stating that no reply is owed, it never triggers by time, and the read says so.
+      4. **Response Evaluation.** From 3, 6 or 7. A member's evaluation of the response. To 5 and to 7: the evaluation in force, made since stage 4 was last entered, reads denied, partial or none. "Complied" proposes no stage.
+      5. **Legal Tools.** From 4. Breach actions attached with their filings or counsel packets; what is available is listed by tier from the profile. To 6: something was sent under an action attached since stage 5 was last entered, whenever it was sent; or was sent since then under one attached at stage 5 earlier. To 7: as from stage 4, shown on the page; no To-do asks for it, since the member has just passed it over.
+      6. **Sustained Attention.** From 5. No acts of its own; monitoring watches the attached actions' clocks and the office's responses. To 4: a reply on an attached action that no evaluation has judged.
+      7. **Political Accountability.** From 4 or 5. Breach actions attached with one of five purposes. To 4: as from stage 6.
+      
+      No timeline is stated for any stage but stage 3, whose clock a member states; there is no waiting time between a met trigger and its proposal, and no exit from stage 6 except a new response. Partial compliance is recorded and does not stop the clock or end the escalation.
+  cited at: packages/slice/escalation/contract.ts (NotTheOffice), packages/slice/escalation/contract.ts (StillLacks), packages/slice/escalation/contract.ts (EdgeShown), packages/slice/escalation/src/attaching.ts (judged), packages/slice/escalation/src/edges.ts ((file)), packages/slice/escalation/src/items.ts (askedBy), packages/slice/escalation/test/workers/attaching.cases.ts (Cases.an action is attached once, at a stage that takes it, where it claims this very breach to the office that acted), packages/slice/escalation/test/workers/stages.cases.ts (Cases.an escalation goes through its stages twice, each time only by what the record holds, and ends once nothing is left to press)
+
+nc47n2mad  requirement  62dj9f  Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context  (done)
+  change cxv5x4vhv: Harvest map §6 item 686 (a session, under Bob's delegation, items 208 and 243): the contract of slice/escalation on paper (pull request #659), brought into line with item 598 (b) (Bob, 25 December 2026). What triggers a stage, what a member says who ends an escalation after a new judgment, and what of one is public. jd70fs isn't touched, nor is it said that a published end tells which ending it was: they wait for Bob's answers to q4s27xpmw and q0qa8n273.
+  change cffcsr0q2: Harvest map §6 item 763 (b) (Bob, 25 December 2026, "As recommended." on q0qa8n273): what a published case tells when an escalation ended because there was no breach.
+    standing before:
+      provisional
+    standing now:
+      settled
+    body before:
+      An escalation's openings, stage moves, attachments, ends, stops and reopenings are public in the published record of actions; its evaluations, declines and suspensions are the team's deliberation and are not. Evidence-seeking actions that rest on the determination (records requests, requests for comment) are shown beside it as context, never as stage acts, and never meet a trigger.
+    body now:
+      An escalation's openings, stage moves, attachments, ends, stops and reopenings are public in the published record of actions; its evaluations, declines and suspensions are the team's deliberation and are not. The attaching of an action is public only once something was sent under it and while it may be told outside the team; and nothing is public of an escalation whose determination rests on a finding not yet published. An end says which ending it was. Of "no breach" it says that the evidence now shows none, with both dates; who ended the escalation, and their reason, stay inside, unless a member writes it into the case. Evidence-seeking actions that rest on the determination (records requests, requests for comment) are shown beside it as context, never as stage acts, and never meet a trigger.
+  cited at: packages/slice/escalation/contract.ts (EscalationShown), packages/slice/escalation/contract.ts ((file)), packages/slice/escalation/contract.ts ((file)), packages/slice/escalation/src/attaching.ts (ofThisBreach), packages/slice/escalation/src/effects.ts (Effects), packages/slice/escalation/src/outward.ts (actsOf), packages/slice/escalation/src/stages.ts ((file)), packages/slice/escalation/src/timeline.ts ((file)), packages/slice/escalation/test/contract-types.ts ((file)), packages/slice/escalation/test/workers/told.cases.ts (Cases.a case is given what the team did outwardly once the breach may be told of, and is told of each change, though it was undone), packages/slice/escalation/test/workers/told.cases.ts (Cases.the timeline of the event or the office has what the team did to press it, as whoever asks may see it)
+
+njp6e954h  requirement  e2accy  A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away  (done)
+  change cm2v4td8e: Harvest map §6 item 717 (Bob, 25 December 2026, "As recommended." on q6nvarze9): a judgment that an act broke a rule which turns out not to have applied reads undetermined until a member looks again.
+  change c0ab0cdy6: Harvest map §6 item 763 (a) (Bob, 25 December 2026, "As recommended." on qngg4eeww): a judgment that the office complied reads undetermined too where its rule turns out not to have been in force, or was changed twice. What q6nvarze9 settled was applied before (item 717).
+    title before:
+      A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
+    title now:
+      A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+    body before:
+      A determination reads "undetermined" until a member re-evaluates it when the check behind its held findings is voided by a change to the evidence, when the source team withdraws or revises the accepted edition, or when the team's own edition it rests on is withdrawn or deleted. Every action resting on it is marked meanwhile.
+    body now:
+      A determination is worked out anew when an answer it rests on changes, or when its norm's list is corrected. It reads "undetermined" while something it needs has fallen away: when the check behind its held findings is voided by a change to the evidence, when the source team withdraws or revises the accepted edition, when the team's own edition it rests on is withdrawn or deleted, or when it can no longer be told whether a norm it names was in force on the day of the act or bound the office. Where the record shows that a norm was not in force that day, or did not bind the office, the norm asked nothing of the act. The outcome it had, with its dates, stays in its history. Every action resting on it is marked meanwhile.
+  cited at: packages/slice/escalation/contract.ts (EscalationListed)
+
+nw465shyz  requirement  jd70fs  At stage 4 a member evaluates each response, with a reason, and evaluations are never edited  (done)
+  change cqbbze6r5: Harvest map §6 item 766 (a) (Bob, 25 December 2026, "As recommended." on q4s27xpmw): one judgment covers the answers it names.
+    body before:
+      At stage 4 a member evaluates each response, with a reason: complied, partial, denied, or none (nothing came back by the clock). Evaluations are never edited; the latest is the one in force, until stage 4 is entered again on a new reply. "Complied" proposes no next stage and points to ending.
+    body now:
+      At stage 4 a member evaluates each response, with a reason: complied, partial, denied, or none (nothing came back by the clock). One evaluation may judge several responses, which it names; a response waits until an evaluation judges it. Evaluations are never edited; the latest is the one in force, until stage 4 is entered again on a new reply. "Complied" proposes no next stage and points to ending.
+  cited at: packages/slice/escalation/contract.ts (Evaluation), packages/slice/escalation/contract.ts (NotEvaluating), packages/slice/escalation/contract.ts (NotUnanswered), packages/slice/escalation/contract.ts ((file)), packages/slice/escalation/contract.ts (EscalationShown), packages/slice/escalation/src/attached.ts (waitingOf), packages/slice/escalation/src/judging.ts (notJudged), packages/slice/escalation/src/stages.ts ((file)), packages/slice/escalation/test/contract-types.ts ((file)), packages/slice/escalation/test/workers/stages.cases.ts (Cases.silence moves an escalation only once a date the office owes passed for certain, or a member recorded that nothing came), packages/slice/escalation/test/workers/stages.cases.ts (Cases.a decline answers the replies it was made on and no other, and each reply waits until a member judges it by name)
+
+n1rrf0z3y  requirement  0ww3af  Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again  (done)
+  change cy6wyrq05: Harvest map §6 items 727, 731 and 734 (Bob, 25 December 2026, "There's no need for Civicsmith to support this situation."): the rules on carrying out a court order about something published go, with the code on main that carried them out (docs/engineering/slices/port/owed/court-orders.md). Material that is unlawful to possess keeps its rules, by Bob's answer to qr37stc50 (item 772). The words of slice/docket on orders go with fold-529-w10-docket-2-pieces, which is applied before this one.
+    body before:
+      These acts always ask for the member's password again:
+      
+      - changing the team's administrators;
+      - giving someone access: approving a signing key, one's own included, inviting a member, bringing back a removed member, setting what a member may do, and opening the join link or creating a website key;
+      - removing something for ever, as every expunging does;
+      - releasing a litigation hold, since what it alone kept may go at once;
+      - releasing a policy;
+      - publishing, and each act that changes a published case's public docket: placing an entry, withdrawing an edition, entering a court order, and deleting for cause.
+      
+      Any other act that can never be undone, such as opening a document to the whole team, shows that it can't be, and asks for no password.
+      
+      An act that gives someone access also tells all the team's administrators, by a Noticed item.
+    body now:
+      These acts always ask for the member's password again:
+      
+      - changing the team's administrators;
+      - giving someone access: approving a signing key, one's own included, inviting a member, bringing back a removed member, setting what a member may do, and opening the join link or creating a website key;
+      - removing something for ever, as every expunging does;
+      - releasing a litigation hold, since what it alone kept may go at once;
+      - releasing a policy;
+      - publishing, and each act that changes a published case's public docket: placing an entry, withdrawing an edition, and deleting for cause.
+      
+      Any other act that can never be undone, such as opening a document to the whole team, shows that it can't be, and asks for no password.
+      
+      An act that gives someone access also tells all the team's administrators, by a Noticed item.
+  cited at: packages/slice/escalation/contract.ts ((file)), packages/slice/escalation/src/expunging.ts ((file))
+
+namfe72f7  contract  slice/determinations.DeterminationsChanged, determinationsChangedAfter  (done)
+  from: report by ci 2026-12-26T19:19:46.811Z
+      In the contract of sevvc7:
+      Its author says who must act, and how (merge 88d84ea2c472): `slice/determinations` `DeterminationsChanged`, `determinationsChangedAfter` -> `slice/escalation`: `movedAfter` of `escalationActs` reads `restsOnUnpublished` off the feed in place of what `stoodBetween` of `src/outward.ts` works out, and that function goes, with `happenedTo`. How an escalation stood at a position is what the position itself kept of it when everything was read (`open` of its `Place`), and never what the last change up to there says: between a case's publishing and the consumer's round that one still says `true` though the escalation already reads public, and the `false` told after it would then count as a move, which voids a held check for good. From that start on, each change after the position says how the determination stands until the next. Of an escalation opened since, there is no such start: it was not public before, and the changes since its opening are read in the same way. `null` is a change from before this was kept, and stays "can't be told". `republished` is now told of a superseded determination too, and before the `settled`, `superseded` and `made` of an act that came between the publishing and the consumer's round.
+      
+      DeterminationsChanged, changed.
+      Before:
+      /** Something that happened to a determination: what, which, its project and when. `superseded` names the earlier one, * and `made` the new. `unsettled` is that it came to read undetermined; `settled`, that it was looked at again, or * came back by itself; `republished`, that a held case it rests on was published; `cured`, `cure_ended` and * `cure_moved`, each told of the breach, that a cure was linked, was ended, or came to stand or no longer to; * `consequence`, that a part was recorded, revised or said to be addressed. `expunged` is that words of it, or of its * harm, were removed for good, and `cause_expunged` the same where those of its cause were among them. */ export type DeterminationsChanged = { readonly position: DeterminationsPosition; readonly determination: DeterminationId; readonly project: Id<string>; readonly did: | "made" | "superseded" | "unsettled" | "settled" | "republished" | "cured" | "cure_ended" | "cure_moved" | "consequence" | "expunged" | "cause_expunged"; readonly at: Instant; };
+      After:
+      /** Something that happened to a determination. `superseded` names the earlier one, and `made` the new. `unsettled`: it * came to read undetermined; `settled`: it was looked at again, or came back by itself; `republished`: a held case it * rests on was published, told of a superseded one too, and later than its `rests` reads so; `cured`, `cure_ended` and * `cure_moved`, each told of the breach: a cure was linked, was ended, or came to stand or no longer to; * `consequence`: a part was recorded, revised or said to be addressed; `expunged`: words of it, or of its harm, were * removed for good; `cause_expunged`: the same, those of its cause among them. * * `restsOnUnpublished`: whether, from then on, it rests on a held finding not yet published, one hidden from a caller * too: a member is answered by the `rests` and `withheld` that `determinationOf` gives their call, never by this. * `null`: told before this was kept. */ export type DeterminationsChanged = { readonly position: DeterminationsPosition; readonly determination: DeterminationId; readonly project: Id<string>; readonly did: | "made" | "superseded" | "unsettled" | "settled" | "republished" | "cured" | "cure_ended" | "cure_moved" | "consequence" | "expunged" | "cause_expunged"; readonly at: Instant; readonly restsOnUnpublished: boolean | null; };
+      
+      determinationsChangedAfter, changed.
+      Before:
+      /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what happened since, in * order. What rests on a determination is marked by this alone: neither its falling nor its being superseded sets the * record's flag. Internal: it applies no sight. */ export const determinationsChangedAfter: ( determinations: Determinations, after: DeterminationsPosition | null, limit: number, ) => { readonly changes: readonly DeterminationsChanged[]; readonly next: DeterminationsPosition | null };
+      After:
+      /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what happened since, in * order. This alone marks what rests on a determination: neither its falling nor its being superseded sets the * record's flag. Internal: it applies no sight. */ export const determinationsChangedAfter: ( determinations: Determinations, after: DeterminationsPosition | null, limit: number, ) => { readonly changes: readonly DeterminationsChanged[]; readonly next: DeterminationsPosition | null };
+
+nv3rc4ezc  flaw  escalationHistory  (done)
+  from: report by vm:16341 2026-12-26T20:00:05.417Z
+      A flaw found as slice/plans was written and checked (claude/six-plans).
+      
+      What goes wrong: when an escalation came to a stage or a state is told by `escalationHistory` alone, an op that admits a member's session and the assistant. `escalationsOf`, which answers a call of any class at once, tells how it stands now and not since when, nor what it passed through.
+      
+      What it breaks: a phase of a plan may wait until a matter's escalation reaches a stage, or the matter is stopped or ended (`PhaseStart` of slice/plans). The plans' consumer compares each phase after a reply by the whole record, under the scheduler's context, and is refused the history there. So any phase that waits on a matter with an escalation pursuing its norm reads `undetermined`, and is never marked as opened (`phase_opened`), nor told in an item made for a member who is away. Members' own reads are right (89dx9s, g9q390).
+      
+      Wanted: `EscalationListed` tells it, answered at once: `reached`, each stage and state the escalation came to, with when, in order, `open` and `documentation` first. `movesOf` of packages/slice/plans/src/done.ts then reads that in the op's place.
+      
+      How sure: run: a phase that waits on `documentation`, an escalation opened a day later, then a reply: started to the member, and no mark.
+
+nhm11a234  contract  slice/action-dates.OutwardActSource  (done)
+  from: report by ci 2026-12-26T20:00:34.645Z
+      In the contract of 3gmqax:
+      Its author says who must act, and how (merge 3b49d6c2582d): `slice/action-dates` `OutwardActSource` -> `slice/escalation`: `read` of `escalationActs` gives each act as `{ action, act }`, `action` being the escalation's id, by which a draft cites it, with `expunged` in what moved, whether any words it gave were removed for good; and it answers `sees`: for a call, whether it sees the escalation; for `null`, whether anything of it is public. On `main` it has no code, and its contract type-checks as it stands; the code is on `claude/six-escalation` (`src/outward.ts`).
+      
+      OutwardActSource, changed.
+      Before:
+      /** A team's outward acts of another package, for the record of actions of a project's case. `read` answers them as * `outwardActs` gives this family's, or `null` where they can't be read. `movedAfter` tells, after a position of * its own (`null` for the start), whether anything `read` would give of the project has changed, though it was * changed back, and the position to ask from next; or `null` where that can't be told, which is taken as moved. */ export type OutwardActSource = { readonly read: (ctx: CallContext, project: Id<string>) => readonly OutwardAct[] | null; readonly movedAfter: ( project: Id<string>, after: string | null, ) => { readonly moved: boolean; readonly next: string } | null; };
+      After:
+      /** A team's outward acts of another package, for the record of actions of a project's case. `read` answers them as * `outwardActs` gives this family's, each with the id of what it was done on, by which a draft cites it, or `null` * where they can't be read. `sees` answers at once whether a call, or, for `null`, a reader outside the team, may be * told of each such id, and no for one that isn't its own. `movedAfter` tells, after a position of * its own (`null` for the start), whether anything `read` would give of the project has changed, though it was * changed back; whether any words it gave were removed for good since (`expunged`); and the position to ask from * next; or `null` where that can't be told, which is taken as moved. */ export type OutwardActSource = { readonly read: ( ctx: CallContext, project: Id<string>, ) => readonly { readonly action: Id<string>; readonly act: OutwardAct }[] | null; readonly sees: (ctx: CallContext | null, project: Id<string>, acts: readonly Id<string>[]) => readonly boolean[]; readonly movedAfter: ( project: Id<string>, after: string | null, ) => { readonly moved: boolean; readonly expunged: boolean; readonly next: string } | null; };
+
+nj6da1qem  requirement  pwvwan  The ending "no breach", and what counts as putting a breach right, are not built  (done)
+  change ce92zxbhj: Harvest map §6 item 939 (a session, under Bob's delegation): slice/escalation has its code on main (pull request #949, merged 26 December 2026), so what stood as ruled and not built, that an escalation can end with "no breach", and what alone shows compliance restored (item 598 (b), Bob, 25 December 2026), is built. The entry that said so is retired; the rules themselves, kx7enk, v2vz12 and vs0tsj, stand as worded. Technical (items 208 and 243).
+    status before:
+      current
+    status now:
+      retired
+  cited at: (nowhere in this package)
+
+nsq4z07h9  flaw  OfficeStanding  (done)
+  from: report by vm:9434 2026-12-27T01:38:00.666Z
+      What goes wrong: once a passage was removed from a letter that the team sent, an older statement may count again, and pull request 935 has the answer say so in a note, "something read from this letter was removed". slice/escalation takes `linesConcerning`. It doesn't hand that note on.
+      
+      What a member would wrongly read: "Nobody oversees this office", untold that a line went.
+      
+      What it breaks: `tnxf4b`, that what rested on something that went is told, and Arch's condition on items 930 and 931 that nobody builds on such an answer without having been told.
+      
+      What to do: `removed` with the offices found. A note is one call's: nothing kept, sealed, digested or compared may hold it.
+      
+      When it shows: not yet. It takes a passage removed from a letter that the team sent, and `removePassage` of intake/withholding refuses every document until app/plane calls `registerSentLetters`, which waits for this. To whom the note goes, and the limit for persons and organisations: items 930 and 931, and the answers of Arch in pull request 935's description.
+      
+      How sure: read in the code on claude/sm-23-g at cbaf43f00, 27 December 2026; nothing was run. Port B #4 mends it after pull request 935, on whose branch the note stands.
+
+nv5m73n1s  contract  substrate/organisations.linesOf, HolderAt, LinesConcerning  (done)
+  from: report by ci 2026-12-27T04:02:45.570Z
+      In the contract of 4c80v3:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/organisations` `linesOf`, `HolderAt`, `LinesConcerning` -> `slice/escalation`, `slice/action`, `slice/action-keeping`: "nobody held it" may carry `removed`, where the event that bounded a line went; hand it on with what is built on it.
+      
+      HolderAt, changed.
+      Before:
+      /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming * the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither * includes nor excludes the date (`line_undetermined`), or the read was cut. */ export type HolderAt = | { readonly holder: EntityId; readonly line: Line } | { readonly holder: null; readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated"; readonly lines: readonly LineId[]; };
+      After:
+      /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming * the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither * includes nor excludes the date (`line_undetermined`), or the read was cut. `removed` is of the office's `holds` lines, * whatever their dates, until one that covers the date is recorded after. */ export type HolderAt = | ({ readonly holder: EntityId; readonly line: Line } & Removed) | ({ readonly holder: null; readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated"; readonly lines: readonly LineId[]; } & Removed);
+      
+      LinesConcerning, changed.
+      Before:
+      /** An entity's lines as one read answers them, in the order recorded, and whether the call may see more of them. */ export type LinesConcerning = { readonly lines: readonly Line[]; readonly more: boolean };
+      After:
+      /** An entity's lines as one read answers them, in the order recorded, and whether the call may see more of them. */ export type LinesConcerning = { readonly lines: readonly Line[]; readonly more: boolean } & Removed;
+      
+      linesOf, changed.
+      Before:
+      /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines * are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a * member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Lines are * not walked here: a chain is a preset of the one exploration. */ export const linesOf: Op< { readonly entity: string; readonly kinds: readonly string[] | null; readonly direction: "from" | "to" | "both"; readonly withdrawn: boolean; readonly after: string | null; readonly limit: number; }, Page<Line>, ArgumentsMalformed | EntityRefused | VocabularyUnknown | PositionMalformed, "look" >;
+      After:
+      /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines * are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a * member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Here, as * in each read below, `removed` is of every line at the entity asked and of the events that bound them, and on a page * the first alone gives it. */ export const linesOf: Op< { readonly entity: string; readonly kinds: readonly string[] | null; readonly direction: "from" | "to" | "both"; readonly withdrawn: boolean; readonly after: string | null; readonly limit: number; }, Page<Line> & Removed, ArgumentsMalformed | EntityRefused | VocabularyUnknown | PositionMalformed, "look" >;
+
+nrh735f29  contract  substrate/organisations.LinesConcerning, HolderAt, linesOf  (done)
+  from: report by ci 2026-12-27T04:02:53.306Z
+      In the contract of 4c80v3:
+      Its author says who must act, and how (merge 23dbbbe7b2a3): `substrate/organisations` `LinesConcerning`, `HolderAt`, `linesOf` -> `slice/escalation`, `slice/action`, `slice/action-keeping`: where who holds an office, or a line, is a premise, hand `removed` on with what is built on it.
+      
+      HolderAt, changed.
+      Before:
+      /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming * the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither * includes nor excludes the date (`line_undetermined`), or the read was cut. */ export type HolderAt = | { readonly holder: EntityId; readonly line: Line } | { readonly holder: null; readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated"; readonly lines: readonly LineId[]; };
+      After:
+      /** Who held an office on a date: the person, with the one `holds` line that covers the date; or undetermined, naming * the lines it read and why: no line covers the date, two cover it, a line may cover it but its validity neither * includes nor excludes the date (`line_undetermined`), or the read was cut. `removed` is of the office's `holds` lines, * whatever their dates, until one that covers the date is recorded after. */ export type HolderAt = | ({ readonly holder: EntityId; readonly line: Line } & Removed) | ({ readonly holder: null; readonly undetermined: "no_line_covers" | "lines_overlap" | "line_undetermined" | "read_truncated"; readonly lines: readonly LineId[]; } & Removed);
+      
+      LinesConcerning, changed.
+      Before:
+      /** An entity's lines as one read answers them, in the order recorded, and whether the call may see more of them. */ export type LinesConcerning = { readonly lines: readonly Line[]; readonly more: boolean };
+      After:
+      /** An entity's lines as one read answers them, in the order recorded, and whether the call may see more of them. */ export type LinesConcerning = { readonly lines: readonly Line[]; readonly more: boolean } & Removed;
+      
+      linesOf, changed.
+      Before:
+      /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines * are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a * member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Lines are * not walked here: a chain is a preset of the one exploration. */ export const linesOf: Op< { readonly entity: string; readonly kinds: readonly string[] | null; readonly direction: "from" | "to" | "both"; readonly withdrawn: boolean; readonly after: string | null; readonly limit: number; }, Page<Line>, ArgumentsMalformed | EntityRefused | VocabularyUnknown | PositionMalformed, "look" >;
+      After:
+      /** Takes an entity, the kinds (or `null` for all), the direction (from it, to it, or both), whether withdrawn lines * are listed, a position and a limit (at most 500), and answers a page of its lines, in the order recorded, never a * member's declared tie (`LineEnd`); the position is the last line answered, so it counts nothing withheld. Here, as * in each read below, `removed` is of every line at the entity asked and of the events that bound them, and on a page * the first alone gives it. */ export const linesOf: Op< { readonly entity: string; readonly kinds: readonly string[] | null; readonly direction: "from" | "to" | "both"; readonly withdrawn: boolean; readonly after: string | null; readonly limit: number; }, Page<Line> & Removed, ArgumentsMalformed | EntityRefused | VocabularyUnknown | PositionMalformed, "look" >;
+
+nnpqf7m1q  contract  slice/determinations.DeterminationHeld, determinationOf, determinationWhole  (done)
+  from: report by ci 2026-12-27T06:00:52.830Z
+      In the contract of sevvc7:
+      Its author says who must act, and how (merge 4c199ad3294f): `slice/determinations` `DeterminationHeld`, `determinationOf`, `determinationWhole` -> `slice/action`, `slice/action-dates`, `slice/action-keeping`, `slice/escalation`: whoever is shown a breach to act on is told what went of the norm and of the act's day, in that member's own sight; none of it is kept, sealed or sent.
