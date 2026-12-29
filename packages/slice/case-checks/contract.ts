@@ -552,7 +552,8 @@ export type CaseMoved = {
  *    since the case might state more now.
  *    It is never a cause, nor `expunged`: the case says nothing of that document.
  *  - *Something of a document that was judged and may go, and that the case doesn't carry* (any feed, alike):
- *    `untold` too, since an outcome may rest on what can go no more; and `determination_changed` where it was itself
+ *    `untold` too, since an outcome may rest on what can go no more, as where one is found to hold a text that is sold
+ *    while the case names a rule as left out; and `determination_changed` where it was itself
  *    removed, is out of use or was limited to projects since; `expunged` with it where it was removed and the case gives
  *    words of it, as a rule's own.
  *  - *A determination* that waits for a held case to be published is no change (`DeterminationsForCases`).
@@ -889,7 +890,8 @@ export type RulesAsked = {
  *    told. By that the composer judges whether a reader outside may be, who is told of nothing whose words were
  *    removed, since a sentence may repeat them; a copy without them stands.
  *  - `removed` answers of each, in the order given, the letters and documents with which something it rests on went, as this call is
- *    told: apart from `read`, since a case is sealed.
+ *    told, of its rules by those in `rules` alone, which the case states or names as
+ *    left out: apart from `read`, since a case is sealed.
  *  - `published` takes a project, outcomes it gave as stated and the edition that states them, after which they wait
  *    for none. It is called once the closing of the case is committed, since `slice/success-records` lives in another
  *    scope, and again until it returned. A second call changes nothing.
@@ -983,6 +985,7 @@ export type DeterminationsForCases = {
     ctx: CallContext,
     project: Id<string>,
     named: readonly Waiting[],
+    rules: readonly RuleOf[],
   ) => readonly (readonly RemovedNote[])[];
   readonly published: (project: Id<string>, carried: readonly string[], as: EditionRef) => void;
   readonly movedAfter: (

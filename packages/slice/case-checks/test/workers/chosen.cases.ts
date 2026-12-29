@@ -79,7 +79,7 @@ export const Cases = casesObject({
       await composed(w, draft);
       const asked = () => Object.entries(slots.asked).sort();
       const by = (rules: readonly RuleOf[]) =>
-        ["couldBring", "movedAfter", "offices", "read", "settles"].map((one) => [one, rules]);
+        ["couldBring", "movedAfter", "offices", "read", "removed", "settles"].map((one) => [one, rules]);
       assert.deepEqual(asked(), by([]));
       await written(w, draft, { rules: [CHOSEN] });
       // Whoever looks through a document of the case is asked for those of these rules alone.
@@ -178,6 +178,8 @@ export const Cases = casesObject({
       const { facts } = made.evidence;
       assert.deepEqual([made.document?.rulesLeftOut, facts.rulesLeftOut], [LEFT_OUT, LEFT_OUT]);
       assert.deepEqual([pinned(made).named, pinned(made).determinations], [[LEFT], [DETERMINED]]);
+      // What went of these alone is asked after, so that nothing is told of a rule that the case says nothing of.
+      assert.deepEqual(slots.asked.removed, [CHOSEN, LEFT]);
       const unseen = async () => C.seenOfCase(checksOf(w), await w.as("ann"), made.pins).unseen;
       assert.equal(await unseen(), false);
 

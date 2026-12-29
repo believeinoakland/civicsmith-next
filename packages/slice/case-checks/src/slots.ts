@@ -59,7 +59,7 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
           "determinations",
           () => determinations?.read(making.ctx, making.project, of, statedIn(making, chain, judged)) ?? null,
         );
-  if (answered !== null) await making.part("determinations", () => leftUnder(making, answered));
+  if (answered !== null) await making.part("determinations", () => leftUnder(making, answered, of.rules));
   // One made over another team's work that the case couldn't state says of it what isn't so.
   const read = making.undrawn.has("determinations") ? null : answered;
   if (read === null) making.unread("outcomes");
@@ -99,9 +99,7 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
     determinations: read?.determinations ?? null,
     outcomes: read?.outcomes ?? null,
     rulesLeftOut: read?.leftOut ?? null,
-    named: (read?.against ?? []).flatMap(({ named, determination, norm, portion }) =>
-      named ? [{ determination, norm, portion }] : [],
-    ),
+    named: namedIn(read?.against ?? []),
     acts: acts?.acts.map(({ action }) => action) ?? [],
     stated: read?.determinations.map(({ determination }) => determination) ?? [],
     causes:
@@ -114,17 +112,28 @@ export async function slotsStated(making: Making, chain: ChainMade, of: OfCase):
   };
 }
 
+/** The rules that the case names as left out. */
+const namedIn = (against: Read["against"]): readonly RuleOf[] =>
+  against.flatMap(({ named, determination, norm, portion }) => (named ? [{ determination, norm, portion }] : []));
+
 /** Keeps for the owner what went of the determinations and the outcomes that the case states, or leaves out since they
- *  hold no more or wait for another case. */
+ *  hold no more or wait for another case, and of the rules that it names as left out; of no other rule of these. */
 // canon:tnxf4b — The removal of cited material is never silent
-function leftUnder(making: Making, { determinations, undetermined, carried, ended, waiting }: Read): true | null {
+function leftUnder(
+  making: Making,
+  { determinations, undetermined, carried, ended, waiting, against }: Read,
+  chosen: readonly RuleOf[],
+): true | null {
+  const leftOut = namedIn(against);
+  const its = new Set([...determinations.map(({ determination }) => determination), ...undetermined]);
+  const beside = new Set(leftOut.flatMap(({ determination }) => (its.has(determination) ? [] : [determination])));
   const named: Parameters<C.DeterminationsForCases["sees"]>[2] = [
     ...determinations.map(({ determination }) => ({ determination })),
-    ...undetermined.map((determination) => ({ determination })),
+    ...[...undetermined, ...beside].map((determination) => ({ determination })),
     ...[...carried, ...ended].map((act) => ({ carried: act })),
     ...waiting,
   ];
-  const all = making.state.determinations?.removed(making.ctx, making.project, named);
+  const all = making.state.determinations?.removed(making.ctx, making.project, named, [...chosen, ...leftOut]);
   if (all?.length !== named.length) return null;
   named.forEach((one, place) => {
     making.restsOnLeft(one, all[place] ?? []);
