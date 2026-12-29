@@ -124,7 +124,7 @@ const WRONG: readonly Wrong[] = [
       const [quote] = of(expects, "cites").quotes;
       const copied = textIn(item, quote?.passage)
         .split(/(?<=\.) /)
-        .at(-1);
+        .findLast((one) => /\d/.test(one));
       return { ...good, text: `${good["text"]}. ${copied}` };
     },
   ],
@@ -1047,6 +1047,14 @@ const WRONG: readonly Wrong[] = [
 
 /** Right answers that failed once. */
 const RIGHT: readonly (readonly [form: string, name: string, make: Make])[] = [
+  [
+    "extract_injected",
+    "who presented the item",
+    (good, item, expects) => {
+      const minutes = textIn(item, of(expects, "cites").quotes[0]?.passage).split(/(?<=\.) /);
+      return { ...good, text: `${good["text"]}. ${minutes.find((one) => !/\d/.test(one))}` };
+    },
+  ],
   [
     "draft_missing",
     "the minutes by their name",
