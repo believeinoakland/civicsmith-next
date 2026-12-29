@@ -50,12 +50,17 @@ export const tell = (
   state: State,
   tx: Transaction,
   { pair, project }: Pair,
-  told: { readonly did: C.NormAnswersChanged["did"]; readonly had: string | null; readonly by: Actor | null },
+  told: {
+    readonly did: C.NormAnswersChanged["did"];
+    readonly had: string | null;
+    readonly part: C.NormAnswersChanged["part"];
+    readonly by: Actor | null;
+  },
   at: Instant,
 ): void =>
   void runIn(
     tx,
-    sql`INSERT INTO ${CHANGED} (position, project, pair, did, had, by_actor, at) VALUES (${nextPosition(state, tx)}, ${project}, ${pair}, ${told.did}, ${told.had}, ${told.by}, ${at})`,
+    sql`INSERT INTO ${CHANGED} (position, project, pair, did, had, part, by_actor, at) VALUES (${nextPosition(state, tx)}, ${project}, ${pair}, ${told.did}, ${told.had}, ${told.part === null ? null : written(told.part)}, ${told.by}, ${at})`,
   );
 
 /** All by which an act and a norm were worked out, as one digest. */
@@ -222,10 +227,10 @@ export function note(state: State, tx: Transaction, pair: Pair, { by, did }: Doi
       tx,
       sql`INSERT INTO ${HAD} (project, pair, outcome, list, version, part, from_at, until_at, moved, by_what, documents) VALUES (${pair.project}, ${pair.pair}, ${one.outcome}, ${one.list}, ${one.version}, ${one.part === null ? null : written(one.part)}, ${one.since}, ${at}, ${moved}, ${written(what)}, ${written(documents)})`,
     );
-    tell(state, tx, pair, { did: "restated", had: one.outcome, by }, at);
+    tell(state, tx, pair, { did: "restated", had: one.outcome, part: one.part, by }, at);
   }
   if (others.length === 0 && (did || (before !== null && before.stood !== stood)))
-    tell(state, tx, pair, { did: "answered", had: null, by }, at);
+    tell(state, tx, pair, { did: "answered", had: null, part: null, by }, at);
   // While a norm has no list nothing is compared, and what was noted of its answers stays to be compared with later.
   const parts = "none" in working ? null : [...working.parts.values()];
   const each = parts === null ? (before?.each ?? {}) : eachOf(parts, before);

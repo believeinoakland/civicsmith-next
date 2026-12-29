@@ -70,6 +70,7 @@ export const noticeOfASpecialMeeting: rq.RuleList = {
     key: "posting",
     speaksOf: "when and where the notice was posted",
     notLookedAt: [
+      "who called the meeting",
       "whether each member and the press were given the notice in time",
       "which hour, place and business of the meeting the notice names",
       "whether other business was taken up",
@@ -237,7 +238,8 @@ export const noticeOfASpecialMeeting: rq.RuleList = {
   excepted: [s1.excepted],
   parts: [
     ...parts("rule", SPECIAL_MEETING, [
-      ["(a) (1) A special meeting may be called at any time", { by: ["legislative_body", "special"] }],
+      ["(a) (1) A special meeting may be called at any time", { by: ["special"] }],
+      ["by the presiding officer", { other: "It is who may call the meeting, and not the posting." }],
       ["by delivering written notice", { other: "It is the notice given to each member and to the press." }],
       ["posting a notice", { by: ["has_website", "posted_online", "websites_hours"] }],
       ["The notice shall be delivered", { other: "It is the notice given to each member and to the press." }],

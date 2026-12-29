@@ -926,7 +926,8 @@ export const mayBeLaid: (
 
 /** A position in the feed of what happened here. Positions only increase. */
 export type NormAnswersPosition = Branded<number, "NormAnswersPosition">;
-/** Something that happened to an act and a norm: its outcome came to be another (`restated`), with the one it had, or
+/** Something that happened to an act and a norm: its outcome came to be another (`restated`), with the one it had and the
+ *  `part` of the norm that one spoke of, `null` for all of it and where none was stated, or
  *  something was laid, left out, asked for, removed or came to bear on it, and no outcome changed (`answered`). `by` is
  *  the member whose act it was, `null` for none. */
 export type NormAnswersChanged = {
@@ -934,6 +935,7 @@ export type NormAnswersChanged = {
   readonly of: ActAndNormRead;
   readonly did: "restated" | "answered";
   readonly had: OutcomeKind | null;
+  readonly part: ListPart | null;
   readonly by: Actor | null;
   readonly at: Instant;
 };

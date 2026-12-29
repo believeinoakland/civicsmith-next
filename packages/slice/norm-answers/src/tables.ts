@@ -155,7 +155,7 @@ export const FOUND = table(
 export const CHANGED = table(
   "answers_changed",
   (t) => [
-    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, project TEXT NOT NULL, pair TEXT NOT NULL, did TEXT NOT NULL, had TEXT, by_actor TEXT, at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, project TEXT NOT NULL, pair TEXT NOT NULL, did TEXT NOT NULL, had TEXT, part TEXT, by_actor TEXT, at TEXT NOT NULL)`,
   ],
   "never",
 );
