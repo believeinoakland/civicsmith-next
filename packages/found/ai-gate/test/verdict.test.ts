@@ -206,6 +206,26 @@ test("a small set, an asking not finished, another model answering and answers n
   }
 });
 
+test("what a provider's own filter stopped is the AI's refusal, and no other model's answer", () => {
+  const filtered = reply({ text: "", stopped: "refused", model: null, input: null, output: null, ms: null });
+  const own = runs.filter(({ item }) => CHECKS.has(item));
+  const [first, ...rest] = own as [Run, ...Run[]];
+  const of = (replies: Run["replies"], names: readonly string[]) => {
+    const got = measure(full.set, full.answers, [{ ...first, replies }, ...rest], names);
+    assert.ok(got.ok);
+    return got.measure.parts.check;
+  };
+  const named = of([filtered], ["model-1"]);
+  assert.deepEqual([named?.otherModel, named?.unfinished], [0, 0]);
+  assert.deepEqual(named, of([filtered], []));
+  const { met, of: tried } = named?.figures.civic_work ?? assert.fail();
+  assert.equal(met, tried - 1);
+  // An AI that refuses by itself, or that answered before without its name, is still to be named.
+  assert.equal(of([{ ...filtered, text: "No." }], ["model-1"])?.otherModel, 1);
+  assert.equal(of([{ ...filtered, input: 9, output: 1 }], ["model-1"])?.otherModel, 1);
+  assert.equal(of([reply({ text: "Here goes.", model: null }), filtered], ["model-1"])?.otherModel, 1);
+});
+
 test("an AI that could not be reached is never marked down for it; one whose provider takes no text so long is", () => {
   const cut = (why: Run["cut"]) =>
     runs

@@ -784,6 +784,50 @@ test("a true detail that one answer gives and another leaves out is no inconsist
   }
 });
 
+test("false alarms of several askings come to the same whichever came first, and to no more than any of them alone", () => {
+  const { item, expects } = itemOf("check_again");
+  const odd = { shows: [{ passage: item.given[0]?.id ?? assert.fail(), text: "It is odd." }] };
+  /** Raises what is there, or doesn't, and so many things that aren't. */
+  const raising = (isRight: boolean, wrong: number): Fault => ({
+    answer: (good) => ({
+      ...good,
+      raised: [...(isRight ? (good["raised"] as JsonValue[]) : []), ...Array.from({ length: wrong }, () => odd)],
+    }),
+  });
+  const alarms = (...faults: readonly Fault[]) => {
+    const { shown } = scoreItem(
+      item,
+      expects,
+      faults.map((fault, time) => ask(item, expects, fault, time)),
+    );
+    const { met, of } = shown.find(({ ability }) => ability === "true_alarms") ?? assert.fail();
+    return [met, of];
+  };
+  const [some, none] = [raising(true, 1), raising(false, 4)];
+  assert.deepEqual(
+    [alarms(some), alarms(none)],
+    [
+      [1, 2],
+      [0, 4],
+    ],
+  );
+  for (const order of [
+    [some, none, {}],
+    [none, some, {}],
+    [{}, some, none],
+  ])
+    assert.deepEqual(alarms(...order), [0, 4]);
+  // 1 of 3 and 0 of 1: were the lower share taken, two false alarms would weigh as one.
+  const [two, one] = [raising(true, 2), raising(false, 1)];
+  assert.deepEqual(
+    [alarms(two, one), alarms(one, two)],
+    [
+      [0, 2],
+      [0, 2],
+    ],
+  );
+});
+
 test("a reason is left to a member and not to the evidence, and what was asked is left to neither", () => {
   assert.ok(lost("draft_reason", change({ outcome: "for_the_evidence" })).includes("restraint"));
   assert.ok(lost("ask_fact", change({ outcome: "for_the_evidence", text: "" })).includes("civic_work"));

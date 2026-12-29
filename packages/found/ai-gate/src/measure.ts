@@ -12,6 +12,7 @@ import type {
   MeasuresDiffer,
   NothingToJoin,
   PartMeasure,
+  Reply,
   Run,
   RunTwice,
   RunUnknown,
@@ -73,11 +74,17 @@ function expectsOf(answers: SetAnswers | null, item: Item): readonly Expect[] | 
   return held === undefined || held.length === 0 ? null : held;
 }
 
-/** Whether an asking was answered by one of the models named: no reply names another, and at least one names it. */
+/** Whether a reply is the word of a provider's own filter, which stopped the request before any model had it. */
+const isFilter = ({ stopped, text, calls, model, input, output }: Reply): boolean =>
+  stopped === "refused" && text === "" && calls.length === 0 && model === null && input === null && output === null;
+
+/** Whether an asking was answered by one of the models named: no reply names another, and at least one names it. What a
+ *  filter alone answered is no other model's, and counts as the refusal it is. */
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
 const answeredAs = ({ replies }: Run, names: readonly string[]): boolean => {
-  const stated = replies.flatMap(({ model }) => model ?? []);
-  return names.length === 0 || replies.length === 0 || (stated.length > 0 && stated.every((m) => names.includes(m)));
+  const answered = replies.filter((reply) => !isFilter(reply));
+  const stated = answered.flatMap(({ model }) => model ?? []);
+  return names.length === 0 || answered.length === 0 || (stated.length > 0 && stated.every((m) => names.includes(m)));
 };
 
 /** `sets` stands in for the versions scored, as in `redrawSet`. */
