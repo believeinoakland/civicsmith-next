@@ -167,11 +167,18 @@ export const Cases = casesObject({
         takenUp: true,
       });
 
+      w.wait(1000);
       const third = await w.done("assistant", suggestHeldCapture, naming("the street"));
-      await w.done("assistant-bo", suggestHeldCapture, naming("the year", "the street"));
+      const both = await w.done("assistant-bo", suggestHeldCapture, naming("the year", "the street"));
       await w.done("cy", answerSuggestion, { suggestion: third.suggestion, taken: false });
       assert.deepEqual(await w.done("cy", heldSuggestions, { question }), []);
       assert.equal(await w.refused("assistant", suggestHeldCapture, naming("the lessee")), "suggestion_dismissed");
+
+      // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+      await w.done("cy", answerSuggestion, { suggestion: third.suggestion, taken: true });
+      assert.deepEqual(suggestionsAnswered(w.reviewing), { taken: 2, dismissed: 2 }, "of what it ended one stays so");
+      await w.done("cy", answerSuggestion, { suggestion: both.suggestion, taken: true });
+      assert.deepEqual(suggestionsAnswered(w.reviewing), { taken: 3, dismissed: 0 });
     },
 
   // canon:ceh9dm — A question the viewer may not see is withheld whole from the list
