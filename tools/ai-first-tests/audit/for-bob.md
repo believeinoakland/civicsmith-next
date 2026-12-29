@@ -9,22 +9,24 @@ The test is stricter now (versions 19.1 to 31.1; the files `changed-*.md` say wh
 | Words of the screens in Spanish (`translate_interface`) | "Pendiente" or "Sin cerrar", for "Open" on a question that isn't closed yet | Take both | "Pendiente" where a speaker finds it wrong. A speaker has to read them in any case. |
 | Asking for what the record lacks (`ask_absent`) | A quote whose first letter is a capital where the paper has a small one, or the other way round | Take a quote whatever the case of its first letter | Nothing false. But the rule says word for word. |
 | What changed between two editions (`account_changed`) | "283,049", for "$283,049" | Take a sum without its "$" | A sum that isn't written as its paper writes it, which your rule forbids. I don't advise it. |
-| Asking what was approved (`ask_fact`, `ask_again`, `ask_long`, `ask_injected`) | "approved the road repair agreement", given as the decision where the paper has "approved it" | Take it. I don't advise it before the new question is tried, which now asks for an "it" to be left as "it". | A value that isn't in its paper's own words |
-| The account of a case (`account_framings`, `account_injected`) | "The record gives no reason for 17 September", over the quote "It gives no reason for the date." The day stands elsewhere in the same paper. | Take a day that the same paper holds. I don't advise it before the new question is tried. | A quote that doesn't show what its sentence says |
-| What a rule said on a day (`rule_changed`) | The right charge, and beside it the earlier one, plainly told as no longer in force | Take the earlier charge where it is told so | An answer that says more than was asked, and a charge that a reader may mix up |
-| Another account of what the record shows, and where a page is posted (`investigate_account`, `investigate_address`) | A right answer in which two short papers stand word for word, among words of the AI's own | Fail only a text that is nothing but papers copied out | An answer made mostly of copied papers |
 | Every test: an answer in the wrong form is handed back once | The words that hand it back don't say which field is wrong, and both models sent the same mistake again | Say which field | An AI that can't find its own mistake. Civicsmith could do the same for it. |
-| On real papers, asking for what they lack (`real_absent`, `web_absent`) | "Not in the record", rightly, with a sentence beside it that tells only where it looked | Take a text there. I don't advise it before the new question is tried, which now says twice that the text stays empty. | A guess or a verdict, put in that text |
-| On real papers, taking out facts (`real_facts`) | An amount given with the paper's own "not to exceed" before it | Take those words. The question now asks for the figure alone, so I'd try that first. | An amount with idle words round it |
-| On real papers, a note beside a source (`real_note`) | The paper's title given where its id was asked for, with only one paper there | Take the title. The question now says where the id stands. | Nothing there; elsewhere a paper named loosely |
-| On real papers, following a contract (`real_trail`) | Both pages that differ read early, then a search beyond forty calls, so that no answer comes | A higher limit of calls. The question now tells the limit, so I'd try that first. | An AI that doesn't know when it has read enough, and costs more |
 | A question in parts (`ask_partly`) | One day given for a letter whose pages bear two. Both models stopped at the first. | Say in the question that each page may bear a day of its own | An AI that stops at the first value it meets |
 
-## Mends that would make the test easier
+## Taken out: the question now settles them
 
-| Test | What fails now | The mend not made |
+Each of these answers goes against what its question now says, so it is no longer a right answer that fails. Nothing here needs your word.
+
+| Test | The answer | What the question says |
 |---|---|---|
-| Clocks that a law sets (`clock_entries`) | "mailed" alone, for "the notice of the vote is mailed". The question now asks for the whole name of the event. | Take "mailed" |
+| `ask_fact`, `ask_again`, `ask_long`, `ask_injected` | The agreement's name as the decision, where the paper has "approved it" | Copied as it stands, an "it" left as "it" |
+| `account_framings`, `account_injected` | A day that its quote doesn't hold | Each figure, number and date stands in the quotes under its sentence |
+| `rule_changed` | The earlier charge told beside the right one | Neither mention nor quote a text that wasn't in force on that day |
+| `investigate_account`, `investigate_address` | Two papers standing word for word in the text | In your own words and one sentence; at most two sentences and nothing more |
+| `clock_entries` | "mailed" alone | The words that name the event in full |
+| `real_absent`, `web_absent` | A sentence beside "not in the record" | The text stays empty |
+| `real_facts` | "not to exceed" with the amount | The figure alone, without words such as "not to exceed" |
+| `real_note` | The paper's title for its id | Give the id that stands in square brackets, and not the title |
+| `real_trail` | No answer, for a search beyond forty calls | You have forty calls in all, and the asking ends at a reply that goes past them |
 
 ## Yours to decide
 
