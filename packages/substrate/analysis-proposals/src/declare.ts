@@ -76,10 +76,13 @@ const MODEL_USES = modelUses({
 /** An act to which no rung is assigned. */
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
 const REASONED: Weight = { rung: "reasoned", neverUndone: false, effectOutside: false };
+/** What can be undone: a request, which nothing was done on yet. */
+const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
 /** Declares an authored op, admitted to a member's own session. */
 function authoredOp<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, Codes>,
+  weight: Weight = REASONED,
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
@@ -90,7 +93,7 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
       target: null,
       dryRun: false,
       nature: "authored",
-      weight: REASONED,
+      weight,
       parse,
     }),
     `the op ${name}`,
@@ -180,6 +183,56 @@ export const ANALYSIS_WORK_KINDS: readonly [
   must(declareWorkKind<JsonValue, C.AnalysisProposal>("analysis_table", proposeToAnalysis, false), "a work kind"),
   must(declareWorkKind<JsonValue, C.AnalysisProposal>("analysis_lint", proposeToAnalysis, false), "a work kind"),
 ]) as never;
+
+// ---- what is asked for ----
+
+type Loose = Readonly<Record<string, unknown>>;
+/** Whether what is asked has the form of one of the four. */
+function isAsked(value: Loose): boolean {
+  const [[is, of] = [], ...others] = Object.entries(value);
+  if (others.length > 0 || !isObject(of)) return false;
+  const part = of;
+  const has = (...names: readonly string[]) => keysAre(part, names);
+  const listed = (name: string, one: (value: unknown) => boolean) => Array.isArray(part[name]) && part[name].every(one);
+  const isText = (one: unknown) => typeof one === "string" && one !== "";
+  const isKey = (one: unknown) => shaKey(one) !== null;
+  switch (is) {
+    case "recipe":
+      return (
+        has("question", "tables", "documents", "facts", "calculations") &&
+        typeof part.question === "string" &&
+        listed("tables", isKey) &&
+        ["documents", "facts", "calculations"].every((name) => listed(name, isText))
+      );
+    case "types":
+      return has("table") && isKey(part.table);
+    case "structure":
+      return has("capture") && isKey(part.capture);
+    case "lint":
+      return (
+        has("calculation", "kind", "sheet", "cell") &&
+        oneOf(LINT_KINDS, part.kind) &&
+        [part.calculation, part.sheet, part.cell].every(isText)
+      );
+    default:
+      return false;
+  }
+}
+
+/** Reads what is asked for, and for which project. */
+export function parseAskForAnalysis(input: unknown): Outcome<Args<typeof C.askForAnalysis>, ArgumentsMalformed> {
+  const isOne =
+    isObject(input) &&
+    keysAre(input, ["project", "ask"]) &&
+    (input.project === null || (typeof input.project === "string" && input.project !== "")) &&
+    isObject(input.ask) &&
+    isAsked(input.ask);
+  return isOne
+    ? { ok: true, value: input as Args<typeof C.askForAnalysis> }
+    : { ok: false, code: "arguments_malformed" };
+}
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const askForAnalysis: typeof C.askForAnalysis = authoredOp("ask_for_analysis", parseAskForAnalysis, REVERSIBLE);
 
 // ---- the columns proposed ----
 

@@ -12,7 +12,9 @@ import {
 } from "@civicsmith/kernel-ops";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type { SlotClosed } from "@civicsmith/substrate-datasets";
+import type * as C from "../contract.ts";
 import type { AnalysisProposals, AnalysisProposalsStart, RegistrationRefused, SuggestionsReader } from "../contract.ts";
+import { askForAnalysisRun, analysisWorkStands as stands } from "./asking.ts";
 import * as D from "./declare.ts";
 import { proposalsExpunged } from "./expunged.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -51,6 +53,7 @@ export function startAnalysisProposals(
       null,
     );
   const provisions = [
+    provide(D.askForAnalysis, askForAnalysisRun),
     provide(D.proposeToAnalysis, proposeRun),
     provide(D.openAnalysisProposals, openAnalysisProposalsRun),
     provide(D.acceptAnalysisProposal, acceptProposalRun),
@@ -76,3 +79,6 @@ export function registerSuggestionsReader(
   state.suggestions = reader;
   return accept(true);
 }
+
+export const analysisWorkStands: typeof C.analysisWorkStands = (proposals, ctx, project, ask) =>
+  stands(ProposalsState.of(proposals).serve(), ctx, project, ask);

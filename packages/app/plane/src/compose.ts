@@ -633,6 +633,7 @@ import {
 import {
   ANALYSIS_PROPOSALS_PACKAGE,
   ANALYSIS_WORK_KINDS,
+  analysisWorkStands,
   registerSuggestionsReader,
   startAnalysisProposals,
 } from "@civicsmith/substrate-analysis-proposals";
@@ -2644,6 +2645,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       concerns: requestConcerns(read),
       mayHandOver: handOverJudge(
         ...([contradictionActs, read.record, keepAwayReader(aiCatalog), suggestionsReader(aiAccounts)] as const),
+        (ctx, project, ask) => analysisWorkStands(analysisProposals, ctx, project, ask),
       ),
     }),
   );

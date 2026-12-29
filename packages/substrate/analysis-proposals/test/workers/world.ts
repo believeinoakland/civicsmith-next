@@ -1,7 +1,13 @@
 // The world of this package's cases: that of `substrate/analysis`' own, with this package started above it as the
 // composition root would, and the reader of members' suggestions a set that a case changes.
 import assert from "node:assert/strict";
-import type { WorkRequestId } from "@civicsmith/kernel-work";
+import {
+  bindWorkPackage,
+  createWork,
+  registerRoute,
+  type WorkRequest,
+  type WorkRequestId,
+} from "@civicsmith/kernel-work";
 import {
   type Options as Beneath,
   value,
@@ -23,19 +29,32 @@ export type World = WorldBeneath & {
   readonly proposals: AnalysisProposals;
   /** The members who switched the assistant's suggestions on; none until a case adds one. */
   readonly suggesting: Set<string>;
+  /** The requests that the member's route took, the latest last. */
+  readonly requests: WorkRequest[];
 };
 
 export type Options = Pick<Beneath, "passageReader"> & {
   /** Leaves the reader of members' suggestions unfilled. */
   readonly suggestionsReader?: boolean;
+  /** Leaves the member's route unregistered. */
+  readonly route?: boolean;
 };
 
 /** Starts everything, and this package last. */
 export async function world(
   state: DurableObjectState,
-  { suggestionsReader, ...options }: Options = {},
+  { suggestionsReader, route, ...options }: Options = {},
 ): Promise<World> {
   const suggesting = new Set<string>();
+  // A work kernel of its own, since the world beneath registers no route.
+  const requests: WorkRequest[] = [];
+  const kernel = createWork({ fill: (bytes) => crypto.getRandomValues(bytes) });
+  const work = value(bindWorkPackage(kernel, ANALYSIS_PROPOSALS_PACKAGE.name, ANALYSIS_WORK_KINDS as never));
+  const take = async (_ctx: unknown, request: WorkRequest) => {
+    requests.push(request);
+    return { ok: true, value: true } as const;
+  };
+  if (route !== false) value(registerRoute(kernel, { route: "member", registered: () => undefined, take }));
   let proposals: AnalysisProposals | null = null;
   const w = await worldBeneath(state, {
     ...options,
@@ -43,13 +62,13 @@ export async function world(
       of: ANALYSIS_PROPOSALS_PACKAGE,
       kinds: ANALYSIS_WORK_KINDS,
       start: (holds) => {
-        proposals = value(startAnalysisProposals(holds));
+        proposals = value(startAnalysisProposals({ ...holds, work }));
       },
     },
   });
   if (proposals === null) assert.fail("the package was started");
   if (suggestionsReader !== false) value(registerSuggestionsReader(proposals, (member) => suggesting.has(member)));
-  return { ...w, proposals, suggesting };
+  return { ...w, proposals, suggesting, requests };
 }
 
 /** A request id in the form `kernel/work` makes. */
