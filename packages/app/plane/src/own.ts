@@ -273,6 +273,7 @@ import { ENTITIES_PACKAGE, ENTITIES_READINGS } from "@civicsmith/substrate-entit
 import { INTEREST_CHECKS_PACKAGE, INTEREST_CHECKS_READINGS } from "@civicsmith/substrate-interest-checks";
 import { JUDGMENTS_PACKAGE, JUDGMENTS_READINGS } from "@civicsmith/substrate-judgments";
 import { LAW_PACKAGE } from "@civicsmith/substrate-law";
+import { LIKE_CASES_PACKAGE } from "@civicsmith/substrate-like-cases";
 import { MONEY_PACKAGE, MONEY_READINGS } from "@civicsmith/substrate-money";
 import { MONEY_SUMS_PACKAGE, MONEY_SUMS_READINGS } from "@civicsmith/substrate-money-sums";
 import { NORM_BINDING_PACKAGE, NORM_BINDING_READINGS } from "@civicsmith/substrate-norm-binding";
@@ -351,6 +352,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   OFFICE_ACTS_PACKAGE,
   DATASETS_PACKAGE,
   ANALYSIS_PACKAGE,
+  LIKE_CASES_PACKAGE,
   ANALYSIS_PROPOSALS_PACKAGE,
   PATTERNS_PACKAGE,
   BIAS_PACKAGE,
