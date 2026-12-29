@@ -9,6 +9,7 @@
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHeld, purgedBundle } from "@civicsmith/kernel-record";
+import { sql } from "@civicsmith/kernel-store";
 import { clauseAt } from "@civicsmith/substrate-contracts";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
@@ -34,11 +35,12 @@ import type {
   Transition,
 } from "../contract.ts";
 import { factIn } from "./behind.ts";
-import { type ForceReader, type ForceRests, forceReader, forceSeen, isToldOf } from "./force.ts";
+import { type Force, type ForceReader, type ForceRests, forceReader, forceSeen, isToldOf } from "./force.ts";
 import { type Gone, goneSeen, seenBy, seenHeld } from "./held.ts";
 import { dayOf } from "./occurrences.ts";
 import { canonical, dayBand, isObject, json, placeless, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
+import { TRANSITION } from "./tables.ts";
 
 /** An event that dates what is met, or leaves it undated, as read: the attestation that governed its when, and, where
  *  it was put off or canceled, the one that says so (each `null` where there was none). */
@@ -225,7 +227,7 @@ function restsSeen(
   ctx: CallContext,
   row: Record<string, unknown>,
   gone: ReturnType<Gone>,
-  own: (rests: ForceRests, row: Record<string, unknown>) => OnSource,
+  own: OwnReading,
 ): OnSource | null {
   const documents = documentsOf(row);
   if (!daysStand(state, row, gone)) return null;
@@ -252,7 +254,7 @@ function restsSeen(
   if (!periodSeen(state, ctx, sourceInForce, documents, gone)) return null;
   if (!triggerSeen(state, ctx, text(row.obligation), json<OccurrenceTrigger>(row.trigger), rests)) return null;
   if (force === null) return recorded;
-  if (!isToldOf(state, ctx, force, gone)) return null;
+  if (!isToldOf(state, ctx, force, gone, (by) => leadsTo(state, ctx, row, gone, own, by))) return null;
   if (forceSeen(state, ctx, force, gone) === "seen") return recorded;
   const { sourceInForce: mine, sourceEnded: ended } = own(force, row);
   return {
@@ -278,9 +280,62 @@ export function isTheirs(
   ctx: CallContext,
   row: Record<string, unknown>,
   gone: ReturnType<Gone>,
+  own: OwnReading,
 ): boolean {
   const force = forceOf(row);
-  return force === null || isToldOf(state, ctx, force, gone);
+  return force === null || isToldOf(state, ctx, force, gone, (by) => leadsTo(state, ctx, row, gone, own, by));
+}
+
+/** What a call reads itself of the source of a recorded change, for the same days: whether it held on them beside. */
+type OwnReading = (rests: ForceRests, row: Record<string, unknown>) => OnSource & Pick<Force, "holds">;
+/** Answers that, memoised for one read by the source. */
+export function ownReading(state: ObligationsState, ctx: CallContext): OwnReading {
+  const forces = new Map<string, ForceReader>();
+  return ({ source, days }, row) => {
+    const key = canonical(source);
+    const force = forces.get(key) ?? forceReader(state, ctx, { source });
+    forces.set(key, force);
+    const { dueDate } = json<Derivation>(row.derivation);
+    const dueFrom = dueDate === null ? null : dayBand(dueDate).earliest;
+    const sourceEnded = dueFrom === null ? null : force.ended(dueFrom, dayOf(state, text(row.as_of)));
+    const { read, holds } = force(days);
+    return { sourceInForce: read, holds, ...(sourceEnded === null ? {} : { sourceEnded }) };
+  };
+}
+/** Whether what a call reads of the source itself gives the state that a change records. What was met, or is owed by
+ *  nobody for another reason, stays so though the source ended. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+function givesIt(row: Record<string, unknown>, { holds, sourceEnded }: ReturnType<OwnReading>): boolean {
+  const took = takenBack(row);
+  if (holds === "no" || took === "back") return holds === "no" && took === "back";
+  const isEnded = sourceEnded !== undefined;
+  return took === "ended" ? isEnded : !isEnded || row.state === "met" || row.state === "discharged";
+}
+/** Whether a recorded change is one to the call: it isn't what they were told last, having kept that while the answers said
+ *  otherwise, and, where they go by their own reading (`by`), that gives its state. */
+// canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+function leadsTo(
+  state: ObligationsState,
+  ctx: CallContext,
+  row: Record<string, unknown>,
+  gone: ReturnType<Gone>,
+  own: OwnReading,
+  by: "line" | "own",
+): boolean {
+  let told: string | null = null;
+  const said = (one: Record<string, unknown>) => `${text(one.state)} ${takenBack(one)}`;
+  const isNew = (one: Record<string, unknown>, force: ForceRests, how: "line" | "own") =>
+    told !== said(one) && (how === "line" || givesIt(one, own(force, one)));
+  const before = state.rows(
+    sql`SELECT * FROM ${TRANSITION} WHERE obligation = ${text(row.obligation)} AND occurrence = ${text(row.occurrence)} AND write_order < ${Number(row.write_order)} ORDER BY write_order`,
+  );
+  for (const one of before) {
+    const force = forceOf(one);
+    const isTold = force === null || isToldOf(state, ctx, force, gone, (how) => isNew(one, force, how));
+    if (isTold && daysStand(state, one, gone)) told = said(one);
+  }
+  const force = forceOf(row);
+  return force === null || isNew(row, force, by);
 }
 
 const withoutSource = ({ sourceInForce: _, sourceEnded: __, ...rest }: Derivation) => rest;
@@ -307,16 +362,7 @@ export function transitionSight(
   ctx: CallContext,
 ): (row: Record<string, unknown>) => Transition | null {
   const memo = new Map<string, Gone | null>();
-  const forces = new Map<string, ForceReader>();
-  const own = ({ source, days }: ForceRests, row: Record<string, unknown>): OnSource => {
-    const key = canonical(source);
-    const force = forces.get(key) ?? forceReader(state, ctx, { source });
-    forces.set(key, force);
-    const { dueDate } = json<Derivation>(row.derivation);
-    const dueFrom = dueDate === null ? null : dayBand(dueDate).earliest;
-    const sourceEnded = dueFrom === null ? null : force.ended(dueFrom, dayOf(state, text(row.as_of)));
-    return { sourceInForce: force(days).read, ...(sourceEnded === null ? {} : { sourceEnded }) };
-  };
+  const own = ownReading(state, ctx);
   return (row) => {
     const obligation = text(row.obligation);
     let seen = memo.get(obligation);
@@ -377,9 +423,7 @@ export function limitsOf(state: ObligationsState, whole: CallContext, row: Recor
       ? normOf(state.norms, whole, id as NormId).ok
       : bundleHeld(state.record, id as Id<string>) ||
         (!purgedBundle(state.record, id as Id<string>) && limitedTo(state.time, id as Id<string>).length > 0));
-  const { parted = [], whole: turned = force } = (force ?? {}) as Partial<ForceRests> & {
-    readonly whole?: Pick<ForceRests, "by" | "events">;
-  };
+  const { parted = [], whole: turned = force } = force ?? {};
   const isForAll = force === null || (force.to === undefined && parted.length === 0);
   const parts = isForAll ? [] : [force, ...parted, ...(turned === null ? [] : [turned])];
   const turnedOn = [...new Set(parts.flatMap((part) => part.by))];

@@ -52,6 +52,7 @@ type Owned = Pick<
   Pick<typeof kernelMembers, "membership"> &
   Pick<
     typeof credentials,
+    | "administratorLinksUsed"
     | "changePassword"
     | "endSignIn"
     | "issueRecoveryCodes"
@@ -157,6 +158,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   acceptStatements: opRef("accept_statements"),
   addSecurityTool: opRef("add_security_tool"),
   administratorBallots: opRef("administrator_ballots"),
+  administratorLinksUsed: opRef("administrator_links_used"),
   adoptBiasSet: opRef("adopt_bias_set"),
   askForCompleteCopy: opRef("ask_for_complete_copy"),
   askForPolicyReading: opRef("ask_for_policy_reading"),

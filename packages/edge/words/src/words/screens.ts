@@ -150,6 +150,9 @@ export const SCREEN_WORDS = {
     en: "The provider sets this limit itself. It ends by itself, and nobody here can change it.",
   },
   "screen.assistant.login-add": { en: "Add the page yourself" },
+  "screen.assistant.login-address-gone": {
+    en: "A site asks for a sign-in. Its address isn't shown, because it may come from something you can no longer see.",
+  },
   "screen.assistant.login-at": { en: "A site asks for a sign-in at" },
   "screen.assistant.login-says": {
     en: "The assistant has no sign-in there, and none can be given to it here. If you have an account there, sign in and read the page yourself, then add what matters to what your team holds. The work can't go on without it, so stop it if you don't need the rest.",
@@ -5785,6 +5788,12 @@ export const SCREEN_WORDS = {
   "screen.members.left-says": {
     en: "They have left. What they did stands under their handle, and they can come back as the same person.",
   },
+  "screen.members.link-used": {
+    en: "A new password was chosen for this account by a reset link that {member} made:",
+  },
+  "screen.members.link-used-ask": {
+    en: "You may want to ask {member} in person whether they did that themselves.",
+  },
   "screen.members.look-at-leaving": { en: "See what stops if they leave" },
   "screen.members.look-at-leaving-means": {
     en: "Shows what runs under their name, and what they alone can open, before you decide.",
@@ -9841,6 +9850,8 @@ export const SCREEN_WORDS = {
   "screen.subject.since": { en: "since" },
   "screen.subject.since-field": { en: "Since" },
   "screen.subject.source": { en: "The passage that says so" },
+  "screen.subject.source-ended": { en: "What it rests on has ended. Its last day in force:" },
+  "screen.subject.source-ended-latest": { en: "What it rests on has ended. Its last day in force, at the latest:" },
   "screen.subject.source-help": { en: "Look for its words in the documents your team holds, and choose the passage." },
   "screen.subject.source-needed": { en: "Choose the passage that says so first." },
   "screen.subject.source-none": { en: "No document you can see has these words in what was read of it." },

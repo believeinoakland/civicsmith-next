@@ -4,6 +4,7 @@
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type { DueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson } from "@civicsmith/substrate-entities";
+import type { Occurrence } from "@civicsmith/substrate-obligations";
 import {
   called,
   figure,
@@ -281,6 +282,18 @@ export function workedOut(told: DueTold, cited: ViewPart = null): View {
     ),
   );
 }
+
+/** That what a duty rests on ended before the day, so that nothing is owed any more, with the last day it was in force, or
+ *  the latest day that may have been; nothing where it didn't end. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+export const endedSaid = (ended: Occurrence["derivation"]["sourceEnded"]): View | null =>
+  ended === undefined
+    ? null
+    : together(
+        said(ended.exact ? "screen.subject.source-ended" : "screen.subject.source-ended-latest"),
+        gapless,
+        dateShown(ended.lastDay),
+      );
 
 /** A due date in a line, wherever one is named: its day, or why it has none. */
 export const dueInLine = (told: DueTold): View =>

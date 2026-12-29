@@ -4059,8 +4059,8 @@ const REASON_TEXT_MALFORMED = [
 export const OWNERS_REFUSALS = {
   "counsel-packets": {
     words_accuse: [
-      "These words say whether somebody followed a rule. No member says that: the evidence decides it, and Civicsmith states it.",
-      'Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted. In a theory for a lawyer, write "whether". Words you quote from a rule must stand in a passage of it that the determination relies on.',
+      "These words say whether somebody followed a rule, or give themselves out as Civicsmith's. No member says that: the evidence decides it, and Civicsmith states it.",
+      'Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted. In a theory for a lawyer, write "whether". Words you quote must stand, in quotation marks, in a passage that a determination of this packet was made on.',
     ],
   },
   action: {

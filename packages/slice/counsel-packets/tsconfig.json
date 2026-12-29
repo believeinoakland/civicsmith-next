@@ -7,13 +7,10 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
-      "path": "../../found/civil-time"
-    },
-    {
       "path": "../../found/jurisdictions"
     },
     {
-      "path": "../../found/rule-questions"
+      "path": "../../found/passages"
     },
     {
       "path": "../../intake/file-safety"

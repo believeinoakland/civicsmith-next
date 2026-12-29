@@ -832,7 +832,7 @@ import { casesOf, holdFeeds } from "./holds.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { PACKAGES, PLANE_PACKAGE, PLANE_PROJECTS, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { plansReaders, shortReader } from "./planning.ts";
-import { heldCasesOf, preparationsWorked } from "./prepared.ts";
+import { casesStating, heldCasesOf, preparationsWorked } from "./prepared.ts";
 import { jurisdictionOf } from "./profiles.ts";
 import { archivesHolding, digestsOfDocuments } from "./published.ts";
 import { SCREENS } from "./screens.ts";
@@ -2297,6 +2297,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       entities,
       organisations,
       sources,
+      cases: later(() => (casesMade === null ? undefined : casesStating(casesMade.preparing))),
       stances,
       profiles: jurisdiction,
     }),

@@ -36,6 +36,7 @@ import {
   forceOf,
   isTheirs,
   limitsOf,
+  ownReading,
   type Rests,
   SEEN_BY_NOBODY,
   sameMatch,
@@ -237,7 +238,10 @@ async function recordPart(
     if (next === null) runIn(tx, sql`DELETE FROM ${EVENTS_UNREAD} WHERE obligation = ${id} AND why = 'truncated'`);
     else markUnread(tx, id, { why: "truncated", code: null }, asOf);
     for (const { occurrence, isOwed, stands, endBy, rests: read } of derived) {
-      const { key, derivation } = occurrence;
+      const { key } = occurrence;
+      const { sourceEnded: _, ...own } = occurrence.derivation;
+      // What an exception had excused already is changed by no end, so none is recorded of it.
+      const derivation: Occurrence["derivation"] = stands === "discharged" ? own : occurrence.derivation;
       const force = read.force ?? null;
       const read_ = force && toAll(force.days);
       const open = read_ && occurrence.trigger.when === null ? { ...read_, holds: "yes" as const } : read_;
@@ -268,26 +272,27 @@ async function recordPart(
         if (runIn(tx, same).length > 0) return;
         // What everybody may read is recorded as they read it, and so goes with nothing that they don't see.
         const isOpen = open !== null && (to === "others" || (to === undefined && isGone));
-        const { sourceEnded: _, ...own } = derivation;
         const openly = { ...own, sourceInForce: open?.read ?? own.sourceInForce };
         const told = !isOpen ? derivation : openEnd === null ? openly : { ...openly, sourceEnded: openEnd };
         const behind = (by: CallContext, { sourceInForce }: Occurrence["derivation"]) =>
           force && forceBehind(state, by, force.source, sourceInForce, force.days, withEnd);
         const bears = behind(isOpen ? everybody : ctx, told);
-        // One line's change turns on what parts the two, or did when they parted.
-        const parted =
-          to === undefined || isParted
-            ? []
-            : Object.values(lasts).flatMap((last) => {
-                // Who sees what an older one turned on was told the seers' next after it.
-                const isOlder = Number(last?.write_order) < Number(lasts.seers?.write_order);
-                const before = last === undefined || (line === "seers" && isOlder) ? null : forceOf(last);
-                return before?.to === undefined ? [] : (before.parted ?? [{ by: before.by, events: before.events }]);
-              });
+        // One line's change turns on what parts the two, or did when they parted; and one that both give keeps that.
+        const all = isParted
+          ? []
+          : Object.values(lasts).flatMap((last) => {
+              // Who sees what an older one turned on was told the seers' next after it.
+              const isOlder = Number(last?.write_order) < Number(lasts.seers?.write_order);
+              const before = last === undefined || (line === "seers" && isOlder) ? null : forceOf(last);
+              if (before === null || (before.to === undefined && to !== undefined)) return [];
+              return before.parted ?? (before.to === undefined ? [] : [{ by: before.by, events: before.events }]);
+            });
+        const parted = [...new Map(all.map((one) => [canonical(one), one])).values()];
         const parts = [
           to === undefined ? bears : behind(ctx, derivation),
-          ...parted.map(({ by, events }) => ({ documents: by, norms: [], events })),
+          ...(to === undefined ? [] : parted).map(({ by, events }) => ({ documents: by, norms: [], events })),
         ].filter((one) => one !== null);
+        const whole = to === undefined && parted.length > 0 ? behind(ctx, derivation) : null;
         const rests: Rests = {
           ...read,
           force: force && {
@@ -298,6 +303,9 @@ async function recordPart(
             ...(back[line] === "ended" ? { ended: true as const } : {}),
             ...(to === undefined ? {} : { to }),
             ...(parted.length === 0 ? {} : { parted }),
+            ...(whole === null
+              ? {}
+              : { whole: { by: [...whole.documents, ...whole.norms].sort(), events: whole.events } }),
           },
         };
         // Only what is owed no more goes with whatever its source's answer turned on: no other state rests on that.
@@ -633,6 +641,7 @@ export function liveDeadlinesRead(
 ): Outcome<readonly LiveDeadline[], ForeignCode> {
   const seen = transitionSight(state, ctx);
   const benchmarked = benchmarkedFor(state, ctx);
+  const own = ownReading(state, ctx);
   const out: LiveDeadline[] = [];
   const byObligation = new Map<string, Held | null>();
   for (const latest of state.rows(
@@ -644,7 +653,7 @@ export function liveDeadlinesRead(
     if (held === null) continue;
     // The last may be one that stands no more, which a hold keeps, or one told to others alone: it counts for nothing, and
     // the one before it for all.
-    const isOne = (one: Row) => isTheirs(state, ctx, one, held.gone(text(one.recorded_at) as Instant));
+    const isOne = (one: Row) => isTheirs(state, ctx, one, held.gone(text(one.recorded_at) as Instant), own);
     const stands = daysStand(state, latest, held.gone(text(latest.recorded_at) as Instant)) && isOne(latest);
     const row = stands ? latest : lastRecorded(state, held, text(latest.occurrence), isOne);
     if (row === undefined || !LIVE.has(text(row.state)) || benchmarked(obligation) || seen(row) === null) continue;

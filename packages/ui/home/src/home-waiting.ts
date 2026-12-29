@@ -119,8 +119,9 @@ export const invitations = (view: HomeView): readonly View[] => {
 };
 
 /** The photos the member brought in that nobody has vouched for, with the way to the list where that is done. No item tells
- *  of them, since nothing about a capture still held is ever notified, so nothing else here counts them. Where none is
- *  among those looked through and there are more, that is said, as others may wait. */
+ *  of them, and nothing else here counts them, since nothing about a capture still held is ever notified, but for one
+ *  thing: whoever holds material limited to some projects is told of another project's question that it bears on. Where no
+ *  photo is among those looked through and there are more, that is said, as others may wait. */
 // canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified
 function photos({ readings: { held } }: HomeView): readonly View[] {
   const all = held?.is === "read" ? held.value : undefined;
