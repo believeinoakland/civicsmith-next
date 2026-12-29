@@ -1,0 +1,6 @@
+# br-7b (unit 7b), 27 December 2026
+Built and pushed on claude/br-7b; no pull request (7a-2, #1088, lands first). Read blind to bddeb1a23 (findings.md): no fault in the code. The reader's 99137090a (words of a test's head and of §6 of the paper) and 52372d13f (merge of main, no conflict) are read by nobody else. body.md is the description, account.md what was decided. Head of 7a-2 taken: eebe3956c; of main: 496e4ac97.
+Before the pull request: once 1088 is on main, merge origin/main (expect a conflict in one line of slice/citing CLAUDE.md, if at all: leave out "the form of a conclusion still has the field, written `null`"), put 1088's words in body.md in step if they changed.
+At the merge, notices-done --by <pr>: naa488ms6,nv5agyh24,n735ksgtd,nvphw4n3w,nspj3cvdt,n3chj4epc,npw959sew,nwbba8s22,nnzwaa6ep,nmxf3r21e,n2e20n366,nbbzwce4q,n6xb5w2nt,n39jdgp21,naxnbsczd,nwyw5nag6,n7qm1r3nf,nnv4cxtbc (§6 of the paper), and, read and asking nothing here: nqsea9phk,ns320rrdr,n4rjde5mc,n6jd5359e (g8fs3a; the last, of slice/citing, unless 1088 closed it), n3v75vvcs (4v8k5m).
+For the architecture session: nothing. ghfdbc, c02xkd, 77gvnq and 3w90h4 say already what is built, so there is no for-arch.md.
+Next: 12b, after 10.
