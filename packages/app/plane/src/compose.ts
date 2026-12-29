@@ -2712,7 +2712,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   const { whole: wholeNow } = common;
   // How whatever the record names stands once documents are limited. A norm's fact and a published case are told of by
   // their own readers, and a theme names no document. A slice's rows are given no reader, so they can't be told.
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   const apart = () => () => "apart" as const;
   const stands: OutsideReader = (asked) =>
     standsOutside(own, {

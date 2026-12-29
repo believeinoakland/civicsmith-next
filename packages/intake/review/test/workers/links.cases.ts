@@ -312,6 +312,23 @@ export const Cases = casesObject({
     assert.deepEqual(await linking(w, given), [pages[1]]);
   },
 
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+  "a page shared with more projects names what isn't until that is shared too": async (state, env) => {
+    const w = await site(state, env);
+    const plan = await w.fetched("ann", PLAN, "the plan");
+    const page = await w.fetched("ann", PAGE, '<a href="/plan">plan</a>');
+    await w.settle();
+    await w.restrict(page, [TIPS]);
+    await w.restrict(plan, [TIPS]);
+    assert.deepEqual(await linking(w, plan), [page]);
+    await w.open("ann", [page], [DUES]);
+    await w.settle();
+    assert.deepEqual(await linking(w, plan), [], "Cy would read there what is kept from them");
+    await w.open("ann", [plan], [DUES]);
+    await w.settle();
+    assert.deepEqual(await linking(w, plan, "cy"), [page]);
+  },
+
   // canon:0jk819 — The frontier has two sources: derived and authored
   // canon:d06ah1 — An archive's index record is an immutable historical fact, never fetched again for an answer the record holds
   "the log is told of what held pages link to, and of what lies beside a held document": async (state, env) => {

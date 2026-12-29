@@ -1,4 +1,4 @@
-// What is limited to named projects: who holds it, and so may open it to the team or hand it on.
+// What is limited to named projects: who holds it, and so may share it with more, open it to the team or hand it on.
 import {
   armCapture,
   arrivalsOf,
@@ -81,7 +81,7 @@ export const heldInConfidence: typeof C.heldInConfidence = (withholding) => asyn
 
 /** Judges each document by itself as all of them stand before the act, and then does the act once, over all that goes
  *  with those that passed. So a file named beside its archive is answered as if it were named alone. */
-async function each<K extends string, T extends JsonValue>(
+async function each<K extends string, T extends JsonValue, F extends string = never>(
   state: State,
   ctx: CallContext,
   documents: readonly string[],
@@ -89,11 +89,15 @@ async function each<K extends string, T extends JsonValue>(
   judge: (document: Document) => readonly Document[] | K,
   write: (tx: Transaction, documents: readonly Document[]) => void,
   answer: (documents: readonly Document[]) => T,
-): Promise<Outcome<readonly ItemOutcome<T, K>[], "not_a_session" | "words_malformed">> {
+  /** Why the whole act is refused, before any document is judged. */
+  refusal: () => F | null = () => null,
+): Promise<Outcome<readonly ItemOutcome<T, K>[], "not_a_session" | "words_malformed" | F>> {
   const done = state.transact(ctx, (tx) => {
     if (!isSession(ctx)) return refuse("not_a_session");
     const isAddress = documents.some((document) => addressIn(state, ctx, document, reason.given) !== null);
     if (!reason.isKept || isAddress) return refuse("words_malformed");
+    const refused = refusal();
+    if (refused !== null) return refuse<F>(refused);
     const judged = (documents as readonly Document[]).map((item) => ({ item, found: judge(item) }));
     const all = new Set(judged.flatMap(({ found }) => (typeof found === "string" ? [] : found)));
     if (all.size > 0) write(tx, [...all]);
@@ -132,11 +136,77 @@ export const openRun = (
       return mayOpen(state, ctx, document).caller ? [document, ...limitedWithin(state, document)] : "not_the_receiver";
     },
     (tx, opened) => {
-      openDocuments(state.given.captureHold, tx, ctx, opened, reason);
+      openDocuments(state.given.captureHold, tx, ctx, opened, reason, null);
       fitLinks(state.given.reviewing, tx, ctx, opened, null);
     },
     (opened) => ({ opened: opened as readonly InformationId[] }),
   );
+
+/** What goes on with a limited document to the members it is handed to or shared with: the limited files cut from it and
+ *  the limited copies made from any of them, as far as the caller holds and sees them. */
+const alongWith = (state: State, ctx: CallContext, document: Document): readonly Document[] => [
+  document,
+  ...limitedAmong(state, withAll(state, [document])).filter(
+    (one) => holderOf(state, one) === ctx.caller && isSeen(state, ctx, one),
+  ),
+];
+
+/** Every project a document is limited to. */
+const wholeLimits = (state: State, document: Document): readonly Id<string>[] =>
+  holdingOf(state.given.captureHold, document).limitedTo ?? [];
+
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export const shareRun = (
+  state: State,
+  ctx: CallContext,
+  args: { readonly documents: readonly string[]; readonly projects: readonly string[]; readonly reason: string },
+) => {
+  const { documents, reason } = args;
+  const projects = args.projects as readonly Id<string>[];
+  const isNew = (document: Document): boolean => {
+    const limits = wholeLimits(state, document);
+    return projects.some((project) => !limits.includes(project));
+  };
+  return each<
+    NotHeld | C.SharedAlready,
+    { readonly shared: readonly InformationId[] },
+    "restriction_malformed" | "restriction_unseen"
+  >(
+    state,
+    ctx,
+    documents,
+    { given: reason, isKept: isLine(reason, REASON_MAX) && isReason(reason) },
+    (document) => {
+      const refused = notHeld(state, ctx, document);
+      if (refused !== null) return refused;
+      if (!mayOpen(state, ctx, document).caller) return "not_the_receiver";
+      const shared = alongWith(state, ctx, document).filter(isNew);
+      return shared.length === 0 ? "shared_already" : shared;
+    },
+    (tx, shared) => {
+      openDocuments(state.given.captureHold, tx, ctx, shared, reason, projects);
+      // Each has its own projects beside those named, so the links are fitted for those that have the same.
+      const alike = new Map<string, { readonly within: readonly Id<string>[]; readonly documents: Document[] }>();
+      for (const document of shared) {
+        const within = wholeLimits(state, document);
+        const key = JSON.stringify([...within].sort());
+        const found = alike.get(key);
+        if (found === undefined) alike.set(key, { within, documents: [document] });
+        else found.documents.push(document);
+      }
+      for (const { within, documents: fitted } of alike.values())
+        fitLinks(state.given.reviewing, tx, ctx, fitted, within);
+    },
+    (shared) => ({ shared: shared as readonly InformationId[] }),
+    () => {
+      const isNamed = projects.every((project) => project !== "" && project.trim() === project);
+      if (!isNamed || projects.length === 0 || new Set(projects).size !== projects.length)
+        return "restriction_malformed";
+      return projects.every((project) => state.given.fence(ctx, project) === "open") ? null : "restriction_unseen";
+    },
+  );
+};
 
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 export const handRun = (
@@ -152,37 +222,65 @@ export const handRun = (
     (document) => {
       const refused = notHeld(state, ctx, document);
       if (refused !== null) return refused;
-      const along = limitedAmong(state, withAll(state, [document])).filter(
-        (one) => holderOf(state, one) === ctx.caller && isSeen(state, ctx, one),
-      );
-      const handed = [document, ...along];
+      const handed = alongWith(state, ctx, document);
       const isTheirs = handed.every((one) => projectsSeen(state, ctx, one).some((p) => state.given.joined(p, to)));
       return to !== ctx.caller && state.given.activeMember(to) && isTheirs ? handed : "cannot_hold";
     },
     (tx, handed) => passDocuments(state.given.captureHold, tx, ctx, handed, to, reason),
     (handed) => ({ handed: handed as readonly InformationId[] }),
   );
-/** The projects a document is limited to that the call sees. */
+/** The projects a document is limited to that the call sees in full. By these alone it is judged whom it may be handed
+ *  to: a refusal by any other would tell who takes part in it. */
 const projectsSeen = (state: State, ctx: CallContext, document: Document): readonly Id<string>[] =>
   documentsSeen(state.given.captureHold, ctx, [document])[0]?.limitedTo ?? [];
 
 // ---- the list ----
 
-// canon:wtjztg — The evidence stays shared, with named exceptions
-export async function limitedRun(
+/** The projects a limited document is told to be limited to: those the call sees; and to its holder, who picked them,
+ *  those too that everybody may learn of. */
+// canon:aw74y2 — A discoverable project shows its existence and name, and accepts requests
+const projectsTold = (state: State, ctx: CallContext, document: Document): readonly Id<string>[] =>
+  holderOf(state, document) === ctx.caller
+    ? wholeLimits(state, document).filter((project) => state.given.fence(ctx, project) === "open")
+    : projectsSeen(state, ctx, document);
+
+type Listed = { readonly document: string | null; readonly mine: boolean; readonly after: string | null };
+/** The page of limited documents asked for: the one named, where the call sees it; or, page by page, all or the caller's
+ *  own. */
+function pageAsked(
   state: State,
   ctx: CallContext,
-  { after, limit }: { readonly after: string | null; readonly limit: number },
-) {
+  { document, mine, after }: Listed,
+  most: number,
+): ReturnType<typeof limitedSeen> {
+  const isListed = (one: Document): boolean => !mine || holderOf(state, one) === ctx.caller;
+  if (document !== null) {
+    const one = document as InformationId;
+    const isThere = most > 0 && isSeen(state, ctx, one) && limitedAmong(state, [one]).length > 0 && isListed(one);
+    return accept({ items: isThere ? [one] : [], next: null });
+  }
+  const items: InformationId[] = [];
+  let next = after;
+  do {
+    const page = limitedSeen(state.given.captureHold, ctx, next, most - items.length);
+    if (!page.ok) return page;
+    items.push(...page.value.items.filter(isListed));
+    next = page.value.next;
+  } while (next !== null && items.length < most);
+  return accept({ items, next });
+}
+
+// canon:wtjztg — The evidence stays shared, with named exceptions
+export async function limitedRun(state: State, ctx: CallContext, asked: Listed & { readonly limit: number }) {
   if (!isSession(ctx)) return refuse("not_a_session");
-  const page = limitedSeen(state.given.captureHold, ctx, after, limitOf(limit, CAPTURE_PAGE_MAX));
+  const page = pageAsked(state, ctx, asked, limitOf(asked.limit, CAPTURE_PAGE_MAX));
   if (!page.ok) return page;
   const { items: documents, next } = page.value;
   const items = documents.map((document) => {
     const holding = holdingOf(state.given.captureHold, document);
     return {
       document,
-      limitedTo: projectsSeen(state, ctx, document),
+      limitedTo: projectsTold(state, ctx, document),
       receivedBy: holding.receivedBy ?? holding.holder ?? nobody(),
       at: holding.at,
       holder: holding.holder,
