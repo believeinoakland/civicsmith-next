@@ -203,8 +203,8 @@
 //   for what by its nature has one day, as a signing;
 // - a part that says less than it seems to (`RuleList.part`): an exception that bears on it, or a question that decides
 //   it, named among what wasn't looked at; or a `key` kept where another version, or a list for another wording, asks
-//   about more or less. And where words without a measure keep a list from ever coming to "followed", ask whether they
-//   are another part, which the list should name as not looked at;
+//   about more or less. `readList` refuses a list that words without a measure keep from "followed" while it can come to
+//   "not followed" (`one_way`); ask whether what then names them as not looked at left out an exception with them;
 // - samples made up. Each is to be copied from a document of that body, the ordinary form first: a list whose words don't
 //   read how that clerk writes a vote leaves everything undetermined.
 //
@@ -380,9 +380,11 @@ export type AbsenceFrom = {
  *    favor against those voting for or against, those present, or the seats that the list states; short of it, it
  *    was lost. A vote can be taken again, so `once` is never true of one (`field_invalid`).
  *  - `named`: yes or no by which of the names the document gives itself.
- *  - `judgment`: words that ask for a judgment that no binding text and no court has given a measure ("promptly").
- *    It is never answered. `beside` are the questions whose readings are set beside it, and `span` two of them whose
- *    days are counted from one to the other.
+ *  - `judgment`: words that ask for a judgment that no binding text and no court has given a measure ("promptly"),
+ *    where the whole rule turns on them, or `covers` or an exception does. Those that ask for one thing beside others
+ *    that can be checked, as in "within ten days, and promptly", have no question: they are `not_looked_at`, and the
+ *    list's part names them, for which the law gives no measure (`one_way`). It is never answered. `beside` are the
+ *    questions whose readings are set beside it, and `span` two of them whose days are counted from one to the other.
  *  - `open`: what the list itself leaves open. It is never answered, and an outcome that turns on it is
  *    `undetermined` and never `no_measure`. `because` is `readings`, that the words can be held in more ways than
  *    one and nobody binding has said which, or `form`, that a document could tell and this form can't ask it: an
@@ -501,6 +503,7 @@ export const coversPart: (later: ListPart | null, broken: ListPart | null) => bo
 /** One stretch of a law's text and what was made of it. All stretches of a text, joined, are the text: nothing is
  *  passed over in silence. `asked` names the questions or exceptions it stands in; `asks_nothing` says why;
  *  `not_looked_at` says what other duty the words are, or why an exception in them doesn't bear on the list's part.
+ *  Words without a measure, beside others that can be checked, are `not_looked_at` too.
  *  `judgment` is for words that no document can answer, never for what a document could answer and this form can't
  *  ask, since "no measure" would be untrue of it: such a part is `asked` by a question that is `open`. */
 // canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
@@ -600,8 +603,14 @@ export type ListFaultCode =
    *  round. */
   | "part_untold"
   /** The list can come to "not followed" and never to "followed", or the other way round, because of a question that it
-   *  leaves open itself (`open`). What a rule's own words give no measure for (`judgment`) is none of the list's doing. */
+   *  leaves open itself (`open`). Or words that the law gives no measure for (`judgment`) stand in `kept` beside what can
+   *  be checked, so that a check can show it wasn't followed and nothing that it was. Then take their question out of
+   *  `kept`, mark the words `not_looked_at` (`TextPart`), and name them in the list's `part`; where `covers` or an
+   *  exception rests on them too, their question stays there. Taken all the same is a list whose `kept` turns on such
+   *  words altogether; one where what can be checked is enough by itself; and one where they stand only in `covers` or an
+   *  exception, since to leave that out could call "not followed" what the law excuses. */
   // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
+  // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
   | "one_way"
   /** A turn, a part, a day, a span or an example names no question or exception of the list; a turn uses a day question
    *  without a test as a yes; a day is counted from a question that gives none; or an example reads a question that is
@@ -624,7 +633,8 @@ export type ListFaultCode =
   | "example_differs"
   /** No example comes to one of the outcomes that the list's questions can lead to (`asked_nothing` where it has
    *  `covers` or an exception, `undetermined` always, `no_measure` where a judgment can decide), or none has one of its
-   *  exceptions hold; or a term, or a thing done or voted, has no sample that shows it. */
+   *  exceptions hold, unless words without a measure alone keep every act from being seen to; or a term, or a thing done
+   *  or voted, has no sample that shows it. */
   | "example_missing"
   /** Nobody but its writer has read this version; or it is disputed and no lawyer has. */
   | "reading_missing"
