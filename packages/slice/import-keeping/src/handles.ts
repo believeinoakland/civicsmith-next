@@ -130,7 +130,7 @@ export const editionsWith: typeof C.editionsWith = (held, document) => {
   return editionsFiled(state, document).map((edition) => inHand(state, edition));
 };
 export const documentInHand: typeof C.documentInHand = (held, _ctx, at) => documentRead(readingOf(held), at);
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const importsResting: typeof C.importsResting = (held) => {
   const state = readingOf(held);
   // Every member sees an imported case, so whatever one rests on is seen by somebody outside any projects.

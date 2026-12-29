@@ -48,9 +48,9 @@ async function oversees(w: World, from: string, to: string, until: string | null
 
 export const Cases = casesObject({
   // canon:jytemd — A member attaches a breach action to its escalation with a reason, only at stage 2, 5 or 7, and once
-  // canon:q2r0v7 — An action sent on the override grounds is attached only once a member's revision makes it rest on the determination
+  // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
   // canon:ksjztj — Each stage: how it is entered, its acts, and the trigger to the next
-  "an action is attached once, at a stage that takes it, where it claims this very breach to the office that acted":
+  "an action is attached once, at a stage that takes it, where it presses this very breach to the office that acted, with Civicsmith's statement or without":
     async (state, env) => {
       const w = world(state, env);
       const one = await breach(w);
@@ -66,7 +66,12 @@ export const Cases = casesObject({
         purpose: "testimony",
         norms: [{ norm: one.norm, portion: null }],
       });
-      await refused(w, at, await started(w, one, { claimsBreach: false }), ["not_of_this_breach"]);
+      // Whatever it carries, one that only seeks evidence or thanks presses nothing.
+      const states = [
+        { determination: one.determination, norm: one.norm, portion: null, gave: "not_followed" },
+      ] as never;
+      for (const kind of ["records_request", "recognition_letter"])
+        await refused(w, at, await started(w, one, { kind, claimsBreach: false, states }), ["not_of_this_breach"]);
       const ground = { ground: "legal_deadline", cites: wrote("The appeal is due."), day: "2026-12-24" } as const;
       const override = { ground, reason: wrote("It can't wait.") };
       await refused(w, at, await started(w, one, { rests: [], override }), ["not_of_this_breach"]);
@@ -79,12 +84,12 @@ export const Cases = casesObject({
       // The office that a corrected one is read as is the office that acted.
       await w.done("ann", correctOffice, { office: one.office, to: other });
       const rests = [{ on: { determination: one.determination }, as: "rests_on" }] as const;
-      const early = await started(w, { ...one, office: other }, { rests, override });
+      const early = await started(w, { ...one, office: other }, { rests, claimsBreach: false, states });
       at = await attached(w, at, early);
       const [held] = at.attached;
       assert.deepEqual(
-        [held?.stage, held?.by, held?.override?.ground.ground],
-        ["notification", "ann", "legal_deadline"],
+        [held?.stage, held?.by, held?.states],
+        ["notification", "ann", [{ ...(states[0] as object), stands: "stands" }]],
       );
       assert.deepEqual([held?.purpose, held?.norms, held?.office, held?.dates], [null, [], null, []]);
       const twice = await w.ask("ann", attachAction, attaching(at, early));

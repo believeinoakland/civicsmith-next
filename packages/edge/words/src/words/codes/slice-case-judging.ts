@@ -78,7 +78,7 @@ export const caseJudging = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     statement_missing: "One of the statements every case makes about itself is missing.",
     tie_unattested: "A tie is told that nobody vouched for.",
     sentence_framed: "A sentence is framed by the declared bias.",
-    sentence_unsupported: "A sentence states a fact and cites nothing that shows it.",
+    sentence_unsupported: "A sentence states a fact and cites nothing, or cites something that isn't there.",
     sentence_fact_not_cited: "A quotation, date, figure or name in a sentence is in nothing it cites.",
     sentence_contradicted: "A sentence says something other than what the record holds.",
     counsel_matter: "The project is a counsel matter, so nothing of it is published.",

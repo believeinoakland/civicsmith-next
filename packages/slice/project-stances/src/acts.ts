@@ -27,7 +27,7 @@ import { listed } from "./shown.ts";
 import { isAllShown, namesIn } from "./stamps.ts";
 import { isSamePlace, isSameVersion, refusedFrom, type STANCE, type Stance } from "./stance-table.ts";
 import type { State } from "./state.ts";
-import { appliedShown, judgeEffect } from "./strength.ts";
+import { appliedShown, judgeEffect, readingUnder } from "./strength.ts";
 import { accept, must, refuse, textOf } from "./values.ts";
 import { TEXT_MAX } from "./words.ts";
 
@@ -303,7 +303,10 @@ export async function concludeRun(state: State, ctx: CallContext, args: Conclude
   await armCiting(given.citing);
   if (!wrote.ok) return wrote;
   await workFinished(given.bias);
-  return accept(await answered(state, again.value));
+  // canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+  const now = await after(state, again.value);
+  const { support } = await readingUnder(now.reader, now.question.id, now.stance);
+  return accept({ stance: await listed(now.reader, now.stance, now.question), support });
 }
 
 // canon:0cca4v — Withdraw a project's conclusion

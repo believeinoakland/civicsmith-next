@@ -196,6 +196,26 @@ export const Cases = casesObject({
     );
     assert.equal(same, mark, "a browser stays known by what it holds");
 
+    // canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+    const asksLink = { op: "issue_reset_link", args: { member: "fay" }, password: PASSWORD };
+    const { link } = (
+      (await told(await post(asksLink, { cookie }))) as unknown as {
+        readonly value: Written<{ readonly link: string }>;
+      }
+    ).value.written;
+    const held = mark.split(";")[0] ?? "";
+    const reset = { op: "reset_password", args: { link, password: "short", browser: held.split("=")[1] } };
+    assert.deepEqual(
+      await refusal(await post(reset)),
+      [200, "reset_browser_unknown"],
+      "a page can't say what it holds",
+    );
+    assert.deepEqual(
+      await refusal(await post(reset, { cookie: held })),
+      [200, "password_weak"],
+      "the browser is known",
+    );
+
     // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
     const invite = { op: "invite_member", args: { cover: "Ann", capabilities: [] } };
     assert.deepEqual(await refusal(await post(invite, { cookie })), [200, "password_required"]);
@@ -272,7 +292,11 @@ export const Cases = casesObject({
       ),
     )) as unknown as { readonly value: { readonly totals: { readonly counts: object } } };
     const none = { signin: 0, rate: 0, handover: 0, through: 0 };
-    assert.deepEqual(period.value.totals.counts, { ...none, credential: 2, total: 2 }, "the token and the invitation");
+    assert.deepEqual(
+      period.value.totals.counts,
+      { ...none, signin: 1, credential: 2, total: 3 },
+      "the link, the token and the invitation",
+    );
 
     const operator = { authorization: `Bearer ${OPERATOR}` };
     const progress = await told(await post({ op: "restoration_progress", args: {} }, operator));
@@ -614,6 +638,120 @@ export const Cases = casesObject({
     assert.deepEqual(await noticed(fay), [[{ ...item, title: words }, "words_changed"]]);
     assert.deepEqual(await noticed(bo), []);
   },
+
+  // canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
+  // canon:m3nb22 — A count is a disclosure
+  "a name read in limited material tells its holder alone of a discoverable project's question, and of no hidden one":
+    async (state, env) => {
+      const { post, store } = await started(state, env, {
+        CLAIM,
+        PROFILES: '["oakland-alameda"]',
+        FILE_SCANNER: { fetch: findingNothing } as never,
+      });
+      const enter = async (handle: string): Promise<string> => {
+        const entered = await post({ op: "sign_in", args: { handle, password: PASSWORD } });
+        return entered.headers.getSetCookie()[0]?.split(";")[0] ?? "";
+      };
+      const does = async <T>(cookie: string, op: string, args: object, file: string | null = null): Promise<T> => {
+        const line = JSON.stringify({ op, args, password: PASSWORD, ...(file === null ? {} : { bytesAt: ["bytes"] }) });
+        const said = await told(
+          file === null ? await post(line, { cookie }) : await post(`${line}\n${file}`, { ...FRAMED, cookie }),
+        );
+        assert.ok(said.ok, `${op}: ${JSON.stringify(said)}`);
+        const value = said.value as { readonly written?: unknown };
+        return (value.written ?? value) as T;
+      };
+      const claim = { oneTime: CLAIM, handle: "fay", password: PASSWORD };
+      assert.ok((await told(await post({ op: "claim", args: claim }))).ok);
+      const fay = await enter("fay");
+      await does(fay, "record_team", { team: "harbor-watch" });
+      const capabilities = ["contribute", "create_projects"];
+      const { secret } = await does<{ secret: string }>(fay, "invite_member", { cover: "Bo", capabilities });
+      const enrolled = await post({ op: "enroll", args: { invitation: secret, handle: "bo", password: PASSWORD } });
+      assert.ok((await told(enrolled)).ok);
+      const bo = await enter("bo");
+
+      const project = async (cookie: string, name: string, sight: string) =>
+        (await does<{ project: string }>(cookie, "create_project", { name, sight })).project;
+      const dues = await project(fay, "Dues", "discoverable");
+      const secrets = await project(fay, "Nobody hears of this", "hidden");
+      const mine = await project(bo, "Bo's own hidden one", "hidden");
+      const tips = await project(bo, "Tips", "discoverable");
+      const { entity } = await does<{ entity: string }>(fay, "create_entity", {
+        kind: "office",
+        label: "Harbor Clerk",
+        aliases: [],
+      });
+      const asks = { project: null, about: [{ entity }], requirement: null, acknowledged: [], drafted: null };
+      const asked = "Who signed the lease?";
+      const { question } = await does<{ question: string }>(fay, "open_question", { question: asked, ...asks });
+      await does(fay, "draw_on_question", { project: secrets, question });
+      await does(bo, "draw_on_question", { project: mine, question });
+
+      const bytes = "I saw the Harbor Clerk sign it.\n";
+      const { upload } = await does<{ upload: string }>(bo, "begin_upload", {
+        sha256: createHash("sha256").update(bytes).digest("hex"),
+        bytes: bytes.length,
+        name: "letter.txt",
+        mediaType: null,
+        arrival: { came: "given", from: "a clerk at the counter", where: null },
+        evidence: "document",
+        letter: "B",
+        weighing: { classification: "fact", criticality: "supporting" },
+        purpose: { question: null, project: null },
+        limitedTo: null,
+      });
+      await does(bo, "put_upload_part", { upload, index: 0 }, bytes);
+      const { document } = await does<{ document: string }>(bo, "finish_upload", { upload });
+      const until = async (isSo: () => Promise<boolean>) => {
+        for (let fired = 0; fired < 100 && !(await isSo()); fired += 1) {
+          await store.alarm();
+          await passes(100);
+        }
+        assert.ok(await isSo());
+      };
+      // It is limited once it is read, since names are looked for once a day.
+      await until(async () => {
+        const { state } = await does<{ state: { text: string; complete?: string } }>(bo, "text_of", { document });
+        return state.text === "read" && state.complete === "whole";
+      });
+      await does(bo, "limit_to_projects", { documents: [document], projects: [tips], reason: "It was in confidence." });
+
+      type Said = { readonly code: string; readonly values: Readonly<Record<string, unknown>> };
+      type Item = {
+        readonly kind: string;
+        readonly instances: readonly { readonly id: string }[];
+        readonly summary: Said;
+        readonly detail: Said;
+      };
+      const noticed = async (cookie: string) => {
+        const args = { order: "usual", class: "noticed", after: null, limit: 50 };
+        const { items } = await does<{ items: readonly Item[] }>(cookie, "read_feed", args);
+        return items
+          .filter(({ kind }) => kind === "limited_bears")
+          .map(({ instances, summary, detail }) => [
+            instances.map(({ id }) => id),
+            summary.values,
+            detail.code,
+            detail.values,
+          ]);
+      };
+      const bearings = (cookie: string) => does<readonly object[]>(cookie, "limited_bearings", { document });
+      // While hidden projects alone draw on it, nothing is told, though what the document names is looked through.
+      for (let fired = 0; fired < 10; fired += 1) {
+        await store.alarm();
+        await passes(100);
+      }
+      assert.deepEqual([await noticed(bo), await bearings(bo)], [[], []]);
+      await does(fay, "draw_on_question", { project: dues, question });
+      await until(async () => (await noticed(bo)).length > 0);
+      assert.deepEqual(await noticed(bo), [
+        [[document], { question: asked, projects: "Dues" }, "named_there", { names: "Harbor Clerk" }],
+      ]);
+      const projects = [{ project: dues, name: "Dues" }];
+      assert.deepEqual(await bearings(bo), [{ question, words: asked, projects }]);
+      assert.deepEqual([await noticed(fay), await bearings(fay)], [[], []]);
+    },
 
   // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
   "a register that a member names at the federal commission's site is under the federal limit, whatever the team's profiles state":

@@ -649,14 +649,14 @@ export type DayRefused = "day_refused";
 /** The document is limited to projects, and the watch or request to be judged against it is for none of them, so that
  *  its looks would name to others a document they may not see. Told only to a caller who sees the document. One limited
  *  afterward has none that stands either (`actsResting`). */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type DocumentLimited = "document_limited";
 
 /** What is said of a watch that stands and that the caller may not see, since its looks are judged against a document
  *  withheld from them: that the address they named is watched. It has no id here, since `readWatch` answers them
  *  `act_unknown` for it; `against` names no document; and neither who is behind it nor anything done to it is told. */
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type WatchUnseen = { readonly watch: null; readonly address: string; readonly against: null };
 
 /** Takes a document, the project it is watched for (`null` for the team at large), how a page is captured, whether a
@@ -1235,7 +1235,7 @@ export const newsAfter: (
  *  named, whose looks are judged against one of them. So none is lost to its members without a word: whoever would
  *  limit the document stops those they see first. A stopped one holds nothing back, and is no longer shown to who may
  *  not see the document. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const actsResting: (operating: Operating) => LimitReader = actsRestingImpl;
 
 /** One watch read by its id, for the package that links watches to plans. `seen` answers whether the call may see it, as

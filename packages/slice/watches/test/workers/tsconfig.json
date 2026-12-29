@@ -114,6 +114,9 @@
       "path": "../../../../slice/operations"
     },
     {
+      "path": "../../../../slice/question-reading"
+    },
+    {
       "path": "../../../../slice/standing-acts"
     },
     {

@@ -89,6 +89,26 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
         : [look(OPS.heldAt, { at: { address }, after: pageAt(turnedIn(memory, "versions")), limit: PAGE })],
     ),
     limits: each(look(OPS.heldDocument, { document }), ({ limitedTo }) => (limitedTo ?? []).map(standingOf)),
+    confided: each(look(OPS.heldDocument, { document }), ({ limitedTo }) =>
+      limitedTo === null
+        ? []
+        : [
+            withProjects(look(OPS.limitedDocuments, { document, mine: false, after: null, limit: 1 }), ({ items }) =>
+              items.flatMap((one) => one.limitedTo),
+            ),
+          ],
+    ),
+    ...(memory.confiding === "share" && {
+      ownProjects: look(OPS.ownProjects, {}),
+      bearings: look(OPS.limitedBearings, { document }),
+      listed: each(look(OPS.directory, { after: null, limit: PAGE }), () =>
+        memory.listedOn.map((after) => look(OPS.directory, { after, limit: PAGE })),
+      ),
+    }),
+    ...(memory.confiding === "hand" &&
+      memory.handle !== null && {
+        members: look(OPS.membersByHandle, { beginning: memory.handle || null, after: null, limit: PAGE }),
+      }),
     // A member learns that a later state is held as soon as somebody says what the figures here are.
     // canon:y353p0 — Alive means live: what changes shows promptly, unless the update would disrupt the member
     brought: each(refreshed(look(OPS.whyBroughtIn, { documents: [document] })), ([why]) =>

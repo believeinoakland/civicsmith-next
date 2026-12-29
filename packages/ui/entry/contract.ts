@@ -40,7 +40,9 @@ export const setup: AnyScreen = defineScreen(setupImpl);
 // canon:4bdaaa — Forgot your password
 export const forgot: AnyScreen = defineScreen(forgotImpl);
 
-/** Choosing a new password by an administrator's one-time link, at `/new-password` with its secret. */
+/** Choosing a new password by a one-time link, at `/new-password` with its secret. It says that a link one administrator
+ *  made for another opens only in a browser where that one signed in before, and, where it was refused for that, what
+ *  else they can do. */
 // canon:91cyry — Choose a new password
 export const chooseNewPassword: AnyScreen = defineScreen(chooseNewPasswordImpl);
 

@@ -116,10 +116,10 @@ export const READ_AS: Readonly<
     refusal: ["ReadingUnderWay"],
   },
   "intake/withholding": {
-    refusal: ["AddressNotCut"],
+    refusal: ["AddressNotCut", "SharedAlready"],
   },
   "kernel/credentials": {
-    refusal: ["AdministratorAbsent", "AlreadyEntered", "SealKeyMissing", "SecretUnreadable"],
+    refusal: ["AdministratorAbsent", "SealKeyMissing", "SecretUnreadable"],
   },
   "kernel/dimension": {
     refusal: ["AnswerNonconforming"],

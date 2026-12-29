@@ -239,7 +239,7 @@ export async function openTimeProposalsRun(
  *  it proposes; the uptake is kept with what it made, in the act's own transaction. The passage it cites is judged
  *  again first, since its document may have been withdrawn since it was proposed; the proposal is read once that is
  *  answered, and nothing waits between reading it undecided and the transaction. */
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 // canon:6kg9g3 — Who does what in time and events: the member, the system and the assistant
 export async function acceptTimeProposalRun(
   state: TimeState,

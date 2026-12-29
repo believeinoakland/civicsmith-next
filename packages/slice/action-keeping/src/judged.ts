@@ -27,7 +27,7 @@ export const breachOf = (state: State, determination: DeterminationId): BreachSt
   breachStands(state.given.determinations, determination);
 
 /** What carries an action's claim, by the parts of it that are held. */
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:5b700g — Without a determination, an act asserting a breach proceeds only on one of two grounds, with the member's reason
 export function claimStands(state: State, action: string): ReturnType<typeof C.claimStands> {
   const held = heldAction(state, action);
@@ -54,7 +54,7 @@ export function standsBy(
   if (judged?.standing.is !== "live" || norm === null || norm.reads === null) return "gone";
   return norm.reads === gave ? "stands" : "moved";
 }
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 export function statementsCarried(
   state: State,
   action: string,

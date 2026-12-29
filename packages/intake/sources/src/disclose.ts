@@ -122,7 +122,7 @@ export function recordDisclosure(
   const entry = state.drawn() as EntryId;
   const isDetail = revealed.kind === "name" || revealed.kind === "attribute";
   const value = isDetail ? (revealed.value?.trim() ?? null) : null;
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   const learnedFrom = new Set(
     givenOf(state, source)
       .filter((one) => view.given(one))

@@ -15,7 +15,7 @@ import {
 import { heldDocument, linksOf, suggestHeldCapture } from "@civicsmith/intake-review";
 import { besideText, readText, unreadOf } from "@civicsmith/intake-text";
 import { flagForRedaction } from "@civicsmith/intake-withholding";
-import { type Id, type Instant, type JsonValue } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { correspondence } from "@civicsmith/slice-action";
 import { actions, clocks, openActionProposals, proposeForAction, readAction } from "@civicsmith/slice-action-dates";
 import { openStatementProposals, proposeStatements, readLens } from "@civicsmith/slice-bias";
@@ -66,7 +66,8 @@ import {
   proposeHypothesis,
   surfaceNoticed,
 } from "@civicsmith/slice-understanding";
-import { calculationsOf, readCalculation } from "@civicsmith/substrate-analysis";
+import { calculationsOf, readCalculation, readWorkbook, trialEvaluation } from "@civicsmith/substrate-analysis";
+import { openAnalysisProposals, proposeToAnalysis } from "@civicsmith/substrate-analysis-proposals";
 import { readContract } from "@civicsmith/substrate-contracts";
 import { readTable, tablesHeld } from "@civicsmith/substrate-datasets";
 import {
@@ -262,9 +263,11 @@ const LOOKS_OF: { readonly [P in AiPart]?: readonly unknown[] } = {
     ...[themes, readFrontier, registers, ...ofRegisters<unknown>(searchRegisters, readRow)],
   ],
 };
-/** What comes with one kind of work alone, whose judge sees nothing else. */
+/** What comes with one kind of work alone: what shows a judge its two sides, who sees nothing else; what tries a recipe,
+ *  which tells more at every call than any other look; and what tells lint, which that work alone explains. */
 // canon:qtt0qv — The judgment sees only the two sides and their immediate context
-const WITH_ITS_WORK: readonly unknown[] = ofJudging<unknown>(pairsToJudge);
+// canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
+const WITH_ITS_WORK: readonly unknown[] = [...ofJudging<unknown>(pairsToJudge), trialEvaluation, readWorkbook];
 const partsOf = (op: unknown): readonly AiPart[] =>
   (Object.keys(LOOKS_OF) as AiPart[]).filter((part) => LOOKS_OF[part]?.includes(op));
 
@@ -311,6 +314,15 @@ const OWN_WORDS: readonly (readonly [op: unknown, parts: (args: Json, answer: Js
     readContent,
     (_args, answer) => placed([{ address: textAt(answer, "address"), words: textAt(answer, "text", "words") }]),
   ],
+];
+
+/** What answers calculations, with the file of each that is a workbook, which it names by its digest alone: its words
+ *  are of whichever document holds that too. */
+// canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
+const WITH_WORKBOOK: readonly (readonly [op: unknown, files: (answer: Json) => readonly (string | null)[]])[] = [
+  [readWorkbook, (answer) => [textAt(answer, "capture")]],
+  [readCalculation, (answer) => [textAt(answer, "workbook")]],
+  [calculationsOf, (answer) => itemsOf(answer).map((one) => textAt(one, "workbook"))],
 ];
 
 /** What looks for one thing of the registry through every document that this call may see, and at which level. By words,
@@ -374,6 +386,25 @@ const compared = (comparison: Json): Json => ({
     })),
   })),
 });
+
+/** What of something proposed in analysis tells that it is the same: of a table's place in a file its headings go by how
+ *  many they are, and the sheet, as that of a finding of lint, is left out, since each is held without a telephone number
+ *  or a street address, and a finding's sheet by the name its workbook holds it under. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+const inAnalysis = (proposal: Json): Json => {
+  const [structure, lint] = [at(proposal, "structure"), at(proposal, "lint")];
+  if (structure !== null)
+    return {
+      structure: {
+        ...{ capture: at(structure, "capture"), headings: listAt(structure, "header").length },
+        ...{ whole: at(structure, "extent", "whole"), range: at(structure, "extent", "range") },
+        said: at(structure, "said"),
+      },
+    };
+  if (lint === null) return proposal;
+  const { calculation, kind, cell, words } = lint as { readonly [name: string]: Json };
+  return { lint: { calculation: calculation ?? null, kind: kind ?? null, cell: cell ?? null, words: words ?? null } };
+};
 
 /** The most that any owner lists at once. */
 const PAGE = 200;
@@ -460,6 +491,8 @@ type Proposal = readonly [
     /** The parts it is offered to, where not to all that have its use: those given what names a thing it takes; or
      *  none, for one that is offered with the work alone that it receives. */
     readonly parts?: readonly AiPart[];
+    /** The digest of a file it names by nothing else, `null` for none: it is of whichever document holds that. */
+    readonly file?: (sent: Json) => string | null;
   },
 ];
 /** Each op that proposes. Where `open` is `null` its owner holds one of a thing, and given the same again makes no
@@ -536,6 +569,25 @@ const PROPOSALS: readonly Proposal[] = [
     { parts: [], named: ["label"], worded: AS_NAMED },
   ],
   [proposeToTime, "propose_reading", listed(openTimeProposals), { parts: [] }],
+  // It comes with its work alone, since a member who hasn't switched suggestions on is given none, and no run's call
+  // says whose it is (`handOverJudge`). Its owner has the project of the run itself.
+  // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+  [
+    proposeToAnalysis,
+    "propose_calculation",
+    listed(openAnalysisProposals, undefined, inAnalysis),
+    {
+      parts: [],
+      // Of what a source says of its data the words are its own; `words` of a finding of lint are the AI's.
+      quotes: ["standing.words"],
+      cells: ["header"],
+      repeats: ["recipe.question", "terms.definition", "columns.name", "extent.sheet", "lint.sheet"],
+      named: ["body"],
+      worded:
+        'Give the question as the member asked it, a column\'s name and a sheet\'s as they were read, and each heading as read_text has it. Name each input and each step of a recipe in one word. Say what counts as an instruction: "Count each payment." Explain a finding of lint as what may be so or what to look at: "It may leave out a row."',
+      file: (sent) => textAt(sent, "proposal", "structure", "capture"),
+    },
+  ],
   [surfaceQuestion, "propose_question", null, { made: (answer) => thingOf(textAt(answer, "question")) }],
   // It names a finding by the key that `noticedFindings` answers.
   [
@@ -613,7 +665,8 @@ export function toolsGiven(known: Known, now: () => Instant): readonly ToolGiven
     reads: of,
     proposes: null,
   });
-  const apart = new Set([...PUBLISHED, ...OWN_WORDS.map(([op]) => op), ...LOOKS.map(([op]) => op)]);
+  const apart = new Set([...PUBLISHED, ...[...OWN_WORDS, ...WITH_WORKBOOK, ...LOOKS].map(([op]) => op)]);
+  const holding = (file: string | null) => (file === null ? [] : known.holding(file as Sha256Hex));
   const plain = new Set([...Object.values(LOOKS_OF).flat(), ...WITH_ITS_WORK].filter((op) => !apart.has(op)));
   return [
     ...[...plain].map((op) => reads(op, plainly(ofRecord))),
@@ -629,6 +682,9 @@ export function toolsGiven(known: Known, now: () => Instant): readonly ToolGiven
         };
       }),
     ),
+    ...WITH_WORKBOOK.map(([op, files]) =>
+      reads(op, (args, answer) => plainly(ofRecord)(args, [answer, ...files(answer).flatMap(holding)])),
+    ),
     ...LOOKS.map(([op, level]) =>
       reads(op, (args, answer) => ({
         ...ofRecord(args, answer),
@@ -640,12 +696,15 @@ export function toolsGiven(known: Known, now: () => Instant): readonly ToolGiven
     { op: readWebPage as unknown as Of<"web">["op"], parts: null, use: "web", reads: null, proposes: null },
     { op: requestCapture as unknown as Of<"capture">["op"], parts: null, use: "capture", reads: null, proposes: null },
     ...PROPOSALS.map(
-      ([op, use, open, { made = held, ofProject = null, parts = null, ...worded } = {}]): ToolGiven => ({
+      ([op, use, open, { made = held, ofProject = null, parts = null, file, ...worded } = {}]): ToolGiven => ({
         op: op as Proposing["op"],
         parts,
         use,
         reads: plainly(ofRecord),
-        proposes: { ofProject, made, ...worded, names: (sent) => ofRecord(sent), open },
+        proposes: {
+          ...{ ofProject, made, ...worded, open },
+          names: (sent) => ofRecord(sent, holding(file?.(sent) ?? null)),
+        },
       }),
     ),
   ];

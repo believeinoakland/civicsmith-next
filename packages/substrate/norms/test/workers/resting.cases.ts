@@ -36,7 +36,7 @@ function resting(w: World, doc: string): readonly string[] | null {
 }
 
 export const Cases = casesObject({
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a norm seen outside the projects rests on a document its text, a bound or its detail names": async (s) => {
     const w = await world(s);
     const doc = captured(w);
@@ -50,7 +50,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, doc), [byText, byBound, byEvent, byDetail, byItsEvent].map((one) => one.id).sort());
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a norm rests on a document by a fact recorded of it, by its row or its detail, until the fact is withdrawn": async (
     s,
   ) => {
@@ -82,7 +82,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, doc), []);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   "a policy kept to the projects leaves nothing behind, and one released to the team does": async (s) => {
     const w = await world(s);
@@ -93,7 +93,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, doc), [open.id]);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a fact nobody outside the projects sees, for an event it names, leaves nothing behind": async (s) => {
     const w = await world(s);
     const doc = captured(w);

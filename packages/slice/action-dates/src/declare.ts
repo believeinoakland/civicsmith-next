@@ -70,6 +70,9 @@ export const ACTION_DATES_PACKAGE: PackageDeclaration<MeaningScope> = Object.fre
 // ---- the shapes that arguments are of ----
 
 const wording: Check = holding({ words: text, drafted: (value) => parseDraftMark(value).ok });
+/** Why a member does something, which no machine drafts. */
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+const reasonGiven: Check = holding({ words: text, drafted: (value) => value === null });
 const heldAs: Check = either(holding({ document: text }), holding({ account: wording }));
 export const OWED_BY = ["them", "us", "undetermined"] as const satisfies readonly C.OwedBy[];
 /** A dated entry. Its basis is judged by a code of its own (`basis.ts`). */
@@ -120,7 +123,7 @@ export const PARSE = {
   settleClock: parser<ArgsOf<typeof C.settleClock>>({
     clock: text,
     as: either(holding({ met: text }), holding({ waived: oneOf(true) }), holding({ open: oneOf(true) })),
-    why: orNull(wording),
+    why: orNull(reasonGiven),
   }),
   clocks: parser<ArgsOf<typeof C.clocks>>({
     ...{ project: orNull(text), action: orNull(text), owedBy: orNull(oneOf(...OWED_BY)) },
@@ -168,7 +171,7 @@ export const PARSE = {
           holding({ is: oneOf("press"), role: text, outlet: text, name: orNull(text) }),
           holding({ is: oneOf("organization", "civic_team"), role: text, of: text }),
           holding({ is: oneOf("audience"), described: wording }),
-          holding({ is: oneOf("undetermined"), why: wording }),
+          holding({ is: oneOf("undetermined"), why: reasonGiven }),
         ),
         rests: listOf(
           holding({
@@ -183,7 +186,7 @@ export const PARSE = {
               holding({ ground: oneOf("legal_deadline"), cites: wording, day: text }),
               holding({ ground: oneOf("irreversible_act"), what: wording, when: wording }),
             ),
-            reason: wording,
+            reason: reasonGiven,
           }),
         ),
         replyOwed: orNull(truth),
@@ -206,7 +209,7 @@ export const PARSE = {
     const accepting = parseAcceptance<C.ActionProposal>(taking);
     if (!accepting.ok) return accepting;
     const { taken } = accepting.value;
-    if (!text(seen) || !orNull(wording)(reason) || ("content" in taken && !isProposal(taken.content)))
+    if (!text(seen) || !orNull(reasonGiven)(reason) || ("content" in taken && !isProposal(taken.content)))
       return refuse("arguments_malformed");
     return accept({ ...accepting.value, seen, reason } as ArgsOf<typeof C.acceptForAction>);
   },

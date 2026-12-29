@@ -86,7 +86,10 @@ export const ACTS = {
   finish_upload: ["Finish", "The file becomes a document in your team's record."],
   flag_for_redaction: ["Mark for covering", "A member looks at these places. Nothing is covered yet."],
   hand_over_material: ["Hand over to another member", "From now on that member alone decides who may see this."],
-  limit_to_projects: ["Limit to projects", "Only members of these projects see it from now on."],
+  limit_to_projects: [
+    "Limit to projects",
+    "From now on only members of these projects see it, and the administrators and the founder, unless all of them are hidden.",
+  ],
   pass_over_candidates: ["Pass over", "These places are not suggested again."],
   put_upload_part: ["Send the next piece", "The next piece of your file is sent."],
   record_uncaptured: [
@@ -962,7 +965,7 @@ export const ACTS = {
   give_copy_part: ["Give a part of the list of contents", "It is taken in and compared with the fingerprint you gave."],
   judge_copy: ["Check the whole copy", "You are told whether anything is missing or was changed."],
   let_first_in: [
-    "Let the first administrator in",
+    "Let an administrator in",
     "A link is made with which this administrator sets a password. It is shown once.",
   ],
   write_copy_page: ["Put back a page", "Its rows are written as they were."],
@@ -1508,6 +1511,10 @@ export const WARNED_ACTS = {
     "You sign that each document appears to be what it claims to be, never that it is accurate. It can then be cited.",
   ],
   retire_document: ["Retire", "Nothing new can cite this document. It stays readable, with its history."],
+  share_with_projects: [
+    "Share with more projects",
+    "Members of the projects you pick will see it too, with who gave it and what was noted about it. So will the administrators and the founder, unless all of these projects are hidden. This can never be undone.",
+  ],
   retry_capture_request: ["Try again", "The site is asked again."],
   take_over_capture_request: [
     "Take over",
@@ -1559,7 +1566,7 @@ export const WARNED_ACTS = {
   ],
   expunge_member_words: [
     "Remove what was written about this member for good",
-    "The reasons given each time they were deactivated or removed as an administrator, and with each vote to remove them, are destroyed. What was done, by whom and when, stays. This can never be undone.",
+    "The reasons given each time they were deactivated or removed as an administrator, and with each vote to remove them, are destroyed. The reasons given in a vote that is still open stay until it is over. What was done, by whom and when, stays. This can never be undone.",
   ],
   expunge_words: [
     "Remove these words for good",

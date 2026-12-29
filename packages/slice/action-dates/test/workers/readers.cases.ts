@@ -112,7 +112,7 @@ export const Cases = casesObject({
       what: [
         ...two.what,
         "Our complaint under the bylaws to City of Port Ellery",
-        "Our records request to City of Port Ellery ended: it was complied with",
+        "Our records request to City of Port Ellery ended: we closed it as answered",
       ],
       risk: "file_with_caution",
     });
@@ -229,7 +229,7 @@ export const Cases = casesObject({
     assert.equal(movedAfter(TIPS, OF, next), null);
   },
   // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   "what only asked for evidence is an act once it carries that a rule was not followed, and by nothing a member claims":
     async (state, env) => {
       const w = world(state, env);
@@ -309,7 +309,7 @@ export const Cases = casesObject({
   // canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
   // canon:c6qy4p — A confirmation lapses at its horizon, and the facts a live deadline reads that are due for confirmation are listed
   // canon:yjtmcf — Watch mark
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "the packages beneath are told of an action and its dates what they ask": async (state, env) => {
     const w = world(state, env);
     const office = await entity(w, "office", "Harbour Master", "ann");

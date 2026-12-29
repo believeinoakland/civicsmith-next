@@ -101,5 +101,5 @@ export function runIn(tx: Transaction, statement: Statement): readonly Row[] {
 export const placeOf = (row: Row): number => Number(row.place ?? row.write_order);
 
 /** Whether the call is a member acting in their own session. */
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const isMember = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;

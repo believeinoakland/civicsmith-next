@@ -294,8 +294,9 @@ function administering(view: Administering, one: RosterEntry, administrators: nu
     return subsection("screen.members.administering", layout("note", said("screen.members.last-administrator")));
   return subsection(
     "screen.members.administering",
-    layout("note", votesSaid(administrators)),
-    voting(view, one),
+    // canon:6gpj97 — Removing an administrator takes a majority of all administrators
+    layout("note", one.founder ? said("screen.members.founder-stays") : votesSaid(administrators)),
+    one.founder ? null : voting(view, one),
     one.member === view.me?.member ? act(OPS.stepDown, { args: () => ({}) }) : null,
   );
 }
@@ -344,7 +345,7 @@ function leaving(view: Administering, who: string): View {
   });
 }
 
-function membership(view: Administering, { member: who, active, administrator }: RosterEntry): View {
+function membership(view: Administering, { member: who, active, administrator, founder }: RosterEntry): View {
   const { memory, remember } = view;
   return subsection(
     "screen.members.membership",
@@ -354,7 +355,7 @@ function membership(view: Administering, { member: who, active, administrator }:
       ? act(OPS.reactivateMember, { args: () => ({ member: who }) })
       : administrator
         ? // canon:gxq6jx — Deactivating an administrator needs the removal vote
-          layout("note", said("screen.members.leaves-by-vote"))
+          layout("note", said(founder ? "screen.members.founder-leaves" : "screen.members.leaves-by-vote"))
         : memory.leaving === who
           ? leaving(view, who)
           : press({
@@ -368,12 +369,23 @@ function membership(view: Administering, { member: who, active, administrator }:
 
 // ---- getting back in ----
 
-function wayBackIn(view: Administering, who: string): View {
+// canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+// canon:dn5rkf — A reset link that an administrator makes for another administrator works only for the one who lost their password
+function wayBackIn(view: Administering, { member: who, administrator }: RosterEntry): View {
   const { memory, remember } = view;
   const made = memory.reset?.member === who ? memory.reset : null;
   return subsection(
     "screen.members.way-back-in",
     layout("note", said("screen.members.reset-says")),
+    who === view.me?.member
+      ? null
+      : layout(
+          "note",
+          said({
+            key: administrator ? "screen.members.reset-other" : "screen.members.reset-codes",
+            values: { member: who },
+          }),
+        ),
     made === null
       ? null
       : handed(
@@ -463,7 +475,7 @@ export function oneMember(view: Administering, one: RosterEntry, administrators:
             );
       }),
     ),
-    active ? wayBackIn(view, who) : null,
+    active ? wayBackIn(view, one) : null,
     active ? administering(view, one, administrators) : null,
     membership(view, one),
   );

@@ -61,7 +61,7 @@ export const litigationHoldsRebuild: typeof C.litigationHoldsRebuild = (handle) 
 
 /** What is seen by somebody of none of those projects, and names one of the documents. A case may be published, which
  *  the whole team then sees, so that a hold on one is always counted. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const holdsResting: typeof C.holdsResting = (handle) => (documents, within) => {
   const state = State.of(handle);
   const isOutside = (project: string | null) => project === null || !(within as readonly string[]).includes(project);

@@ -1034,6 +1034,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ResponseMissing",
       "Restricted",
       "RestrictionCited",
+      "RestrictionCovers",
       "RestrictionHeld",
       "RestrictionNotAllowed",
       "RowsExpunged",
@@ -1041,6 +1042,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "TransitionUnauthored",
       "VersionLive",
       "VersionUnknown",
+      "Widened",
     ],
   },
   "kernel/scheduler": {
@@ -1196,6 +1198,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "RegroupUnattributed",
       "RowMalformed",
       "RowOrphaned",
+      "Support",
       "VersionOriginRefused",
       "VersionUndescribed",
     ],

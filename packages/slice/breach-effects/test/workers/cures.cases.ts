@@ -1,6 +1,7 @@
 // What a later act cured: what may be linked as a cure, whether it stands, to whom it shows, and what it restores.
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-withholding";
+import { newDraftId } from "@civicsmith/kernel-work";
 import { DETERMINATIONS_PACKAGE, determinationsChangedAfter } from "@civicsmith/slice-determinations";
 import {
   askForDate,
@@ -24,6 +25,8 @@ import {
   linkCure,
   outcomeStands,
   recordConsequence,
+  reviseConsequence,
+  stateAddressed,
 } from "../../contract.ts";
 import { begun, day, entity, event, partOf, placed, recorded, says, seenBy } from "./support.ts";
 import { breachEffectsOf, determinationsOf, world } from "./world.ts";
@@ -302,6 +305,11 @@ export const Cases = casesObject({
           [[], 0, 0, "undetermined"],
         ],
       );
+      // So it is of what an ending asks: to him it is never none, nor that all was put right.
+      const { norms } = await seenBy(w, id);
+      const asked = async (who: Who) =>
+        breachEnded(breachEffectsOf(w), await w.as(who), id as never, norms)?.addressedSeen;
+      assert.deepEqual([await asked("ann"), await asked("bo")], ["not_addressed", "undetermined"]);
       assert.deepEqual(await cures(w, id), [[cure.cure, false]]);
       assert.equal(await w.refused("bo", endCure, { cure: cure.cure, why: says("No.") }), "cure_unknown");
     },
@@ -351,4 +359,25 @@ export const Cases = casesObject({
       assert.deepEqual([breach.norms[0]?.reads, other.norms[0]?.reads], ["not_followed", "followed"]);
       assert.deepEqual([await cures(w, id), breach.curedBy[0]?.because], [[[cure.cure, false]], "order_untold"]);
     },
+
+  // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+  "why a part is revised, said to be put right or cured takes no mark of a machine's draft": async (state, env) => {
+    const w = world(state, env);
+    const why = { words: "The vote was held.", drafted: { draft: newDraftId(w.randomness), edited: true } } as never;
+    const cure = { breach: "none", norm: "none", portion: null, cure: { by: "none" } } as const;
+    const said = { consequence: "none", addressed: true, how: null, shownBy: [] } as const;
+    assert.deepEqual(
+      [
+        await w.refused("ann", reviseConsequence, {
+          consequence: "none",
+          states: partOf({ norm: "none" }),
+          reason: why,
+        }),
+        await w.refused("ann", stateAddressed, { ...said, why }),
+        await w.refused("ann", linkCure, { ...cure, why }),
+        await w.refused("ann", endCure, { cure: "none", why }),
+      ],
+      Array(4).fill("arguments_malformed"),
+    );
+  },
 });

@@ -305,7 +305,7 @@ export const Cases = casesObject({
       ["cut", "headings_changed"],
     ]);
   },
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a reading and a count from a document rest on it for whoever would lose it": async (state, env) => {
     const w = world(state, env);
     const read = await named(w);

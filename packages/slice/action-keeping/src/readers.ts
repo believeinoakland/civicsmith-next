@@ -209,7 +209,7 @@ export const requestsSent: typeof C.requestsSent = (handle) => {
 };
 
 /** An action is restricted to its project, and one of none to nobody. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const actionsResting: typeof C.actionsResting = (handle) => {
   const state = State.of(handle);
   return (documents, within) => [
