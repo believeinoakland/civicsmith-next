@@ -78,10 +78,13 @@ function casesIn(view: MatterView): InCases {
   const whole = readOf(view, "waiting");
   return pagesIn(whole.is === "read" ? asked(whole.value.each[0]) : whole);
 }
-/** What members wrote of every outcome that they carried to a case, also of one that waits no more. */
-export function carriedIn(view: MatterView): readonly Pick<Past, "what" | "says">[] {
-  const { waits, past } = casesIn(view);
-  return [...waits.map(({ it }) => it), ...past];
+/** What members wrote of every outcome that they carried to a case, also of one that waits no more; and what of it wasn't
+ *  read. */
+export function carriedIn(view: MatterView): Pick<InCases, "reading"> & {
+  readonly carried: readonly Pick<Past, "what" | "says">[];
+} {
+  const { waits, past, reading } = casesIn(view);
+  return { carried: [...waits.map(({ it }) => it), ...past], reading };
 }
 
 /** Whether a harm put right or a cure of this rule may go into a case: only while the determination stands and the rule

@@ -23,13 +23,14 @@ import {
 } from "@civicsmith/ui-shell";
 import { carriedIn, carrying } from "./carrying.ts";
 import { figureShown } from "./figure-from.ts";
+import { goneForm } from "./laying.ts";
 import { harmOn, type Judged, type Known, type MatterView, readOf, showsOf } from "./matter-seen.ts";
 import { OPS } from "./ops.ts";
 import { byWhom, small, space, untold, valueIn, wordsOf } from "./parts.ts";
 import { groundOf, grounds } from "./removing.ts";
 import { valueShown } from "./rule.ts";
 import { isTold } from "./rule-seen.ts";
-import { NEW_SUCCESS, openSuccess, successForm, successPlace } from "./success-making.ts";
+import { isGoneSince, NEW_SUCCESS, openSuccess, successForm, successPlace } from "./success-making.ts";
 import { namedBySuccess, type Records, recordsIn, type Success } from "./successes-seen.ts";
 import { shownBy, type Things, thingsOf } from "./things.ts";
 
@@ -104,8 +105,8 @@ function recordShown(
   const { success, things } = knownOf(now);
   const { open } = view.memory;
   // Once somebody set this one right meanwhile, the form stays with what was typed in it, though nothing can be sent.
-  const isOpen = (one: Success) => open?.does === "success" && open.place === successPlace(one);
-  const isLate = earlier.some(({ given }) => isOpen(given.success));
+  const made = open?.does === "success" ? open : null;
+  const begun = [now, ...earlier].find(({ given }) => made?.place === successPlace(given.success));
   const into = (one: Success, may: boolean): View | null =>
     carrying(view, known, { success: String(one.success) }, { may, takesPart });
   return layout(
@@ -114,8 +115,10 @@ function recordShown(
       view,
       now,
       together(
-        open?.does === "success" && (isLate || isOpen(success))
-          ? together(isLate ? small(said("screen.matter.revised-meanwhile")) : null, successForm(view, open))
+        made !== null && begun !== undefined
+          ? isGoneSince(made, begun.given.success)
+            ? goneForm(view)
+            : together(begun === now ? null : small(said("screen.matter.revised-meanwhile")), successForm(view, made))
           : !mayAct
             ? null
             : layout(
@@ -193,7 +196,7 @@ function mayTell(
   view: MatterView,
   judged: Judged,
   all: readonly Records[],
-  what: ReturnType<typeof carriedIn>[number]["what"],
+  what: ReturnType<typeof carriedIn>["carried"][number]["what"],
 ) {
   if ("success" in what)
     return all.some(({ now, earlier }) =>
@@ -205,9 +208,8 @@ function mayTell(
     (part) => String(part.consequence) === String(what.addressed) && isTold(judged, part),
   );
 }
-/** Removing for good words of these records, and of what was carried to a case, also where it was taken back
- *  or an edition states it. One act wrote the words of
- *  a record, so they go together. */
+/** Removing for good words of these records, and of what was carried to a case, also where it was taken back or an edition
+ *  states it. One act wrote the words of a record, so they go together. What was carried and couldn't be read is told. */
 // canon:2fvj3r — Expunging
 function removingFromSuccesses(view: MatterView, judged: Judged, all: readonly Records[]): View | null {
   const records = all
@@ -222,7 +224,8 @@ function removingFromSuccesses(view: MatterView, judged: Judged, all: readonly R
         ...(success.replaces === null ? [] : [success.replaces.why]),
       ],
     }));
-  const carried = carriedIn(view)
+  const { carried: ofCases, reading } = carriedIn(view);
+  const carried = ofCases
     .filter(({ what }) => mayTell(view, judged, all, what))
     .map(({ says }) => ({ of: "screen.matter.carry-says" as const, written: [says] }));
   const written = [...records, ...carried].flatMap(({ of, written: texts }) => {
@@ -247,6 +250,7 @@ function removingFromSuccesses(view: MatterView, judged: Judged, all: readonly R
           })),
         },
       }),
+      reading.is === "read" ? null : small(said("screen.matter.carried-unread"), untold(reading)),
       grounds(ground, TEXTS, (to) => view.remember({ ground: to })),
       small(said("screen.intake.reason-stays")),
       layout(

@@ -29,6 +29,7 @@ import { cureForm, cureShown, curesOf, earlierRighted } from "./cures.ts";
 import { figureAsItWas, figureShown } from "./figure-from.ts";
 import { figureText } from "./figures.ts";
 import { harmForm } from "./harm-making.ts";
+import { goneForm } from "./laying.ts";
 import { openForm } from "./laying-seen.ts";
 import { type Harm, harmOn, isNamedLater, type Judged, type Known, type MatterView, showsOf } from "./matter-seen.ts";
 import { byWhom, line, lineApart, small, space, untold, wordsOf } from "./parts.ts";
@@ -36,7 +37,7 @@ import { rightedForm } from "./righting.ts";
 import { valueShown } from "./rule.ts";
 import { isWithheld, partsNotFollowed, type Rule, ruleKey } from "./rule-seen.ts";
 import { ruleOf, speaksOf } from "./standing.ts";
-import { harmPlace, NO_FIGURE, NOTHING_WAS, partPlace } from "./telling-seen.ts";
+import { type HarmMade, harmPlace, NO_FIGURE, NOTHING_WAS, partPlace, type RightedMade } from "./telling-seen.ts";
 import { entityNamed, pieceShown, plain, questionNamed, shownBy, type Things } from "./things.ts";
 
 export type Part = Harm["parts"][number];
@@ -199,13 +200,21 @@ const mayBeNothing = ({ standing }: Pick<Judged, "standing">, one: Rule, { breac
   partsNotFollowed(one).length === 0;
 const isNothing = ({ extent }: Part): boolean => extent.state === "assessed" && Number(extent.most) === 0;
 
+/** The form on a part, unless words of the part that it began with were removed for good since. */
+// canon:2fvj3r — Expunging
+function formOn(view: MatterView, made: HarmMade | RightedMade, { affected, measure }: Part): View {
+  if (made.does === "righted") return rightedForm(view, made);
+  const isGone =
+    (made.was.says !== "" && "says" in affected && affected.says.gone === "expunged") ||
+    (made.was.each !== "" && "each" in measure && measure.each.gone === "expunged");
+  return isGone ? goneForm(view) : harmForm(view, made);
+}
 /** What a member may do about one part, and the form for it where that is open. */
 function besidePart(view: MatterView, known: Known, things: Things, one: Rule, part: Part): View {
   const { judged } = known;
   const { open } = view.memory;
   const place = partPlace(part);
-  if (open?.place === place && open.does === "harm") return harmForm(view, open);
-  if (open?.place === place && open.does === "righted") return rightedForm(view, open);
+  if (open?.place === place && (open.does === "harm" || open.does === "righted")) return formOn(view, open, part);
   const id = String(part.consequence);
   const at = {
     place,
@@ -330,12 +339,10 @@ const isOf = (part: Part, one: Rule): boolean =>
 function lateForm(view: MatterView, earlier: readonly Part[]): View | null {
   const { open } = view.memory;
   if (open?.does !== "harm" && open?.does !== "righted") return null;
-  if (!earlier.some((part) => partPlace(part) === open.place)) return null;
-  return layout(
-    "stack",
-    small(said("screen.matter.revised-meanwhile")),
-    open.does === "harm" ? harmForm(view, open) : rightedForm(view, open),
-  );
+  const part = earlier.find((one) => partPlace(one) === open.place);
+  return part === undefined
+    ? null
+    : layout("stack", small(said("screen.matter.revised-meanwhile")), formOn(view, open, part));
 }
 /** What came of one rule: how it reads now, where that is no longer that it wasn't followed; the harm; and what cured it. */
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach

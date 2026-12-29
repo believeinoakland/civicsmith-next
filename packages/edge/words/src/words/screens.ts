@@ -14054,6 +14054,9 @@ export const SCREEN_WORDS = {
   "screen.matter.revised-meanwhile": {
     en: "Somebody set this record right while you were writing, so yours can't take its place. Copy what you wrote, close this form, and begin from the record as it stands now.",
   },
+  "screen.matter.words-gone-meanwhile": {
+    en: "The words that this form began with were removed for good while you were writing, so it can't be sent. Close it, and begin from the record as it stands now.",
+  },
   "screen.matter.question-left": {
     en: "A question that the earlier one rests on isn't listed here, so it isn't taken over.",
   },
@@ -14090,6 +14093,7 @@ export const SCREEN_WORDS = {
   "screen.matter.removing-success-says": {
     en: "For words your team may not hold. All the words of one record go together. Who wrote them and when stays. An edition already published keeps what it printed.",
   },
+  "screen.matter.carried-unread": { en: "Words written for a case may be missing from this list:" },
   "screen.matter.carry": { en: "Carry this into a case" },
   "screen.matter.carry-success-says": {
     en: "It waits for the next edition of a published case, where an owner decides. A case takes it only where something besides your team's own acts shows it.",

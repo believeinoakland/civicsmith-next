@@ -1147,8 +1147,18 @@ test("one said to have come to nothing keeps its facts, is sent as zero, and beg
 
 // ---- what changed for the better, and what goes into a case ----
 
-/** What is read of what members recorded as changed for the better, and of what waits for the project's cases. */
-const better = (records: readonly object[], waits: readonly object[] = []) => ({
+/** One record as it is read, with those it took the place of, the latest first. */
+const recordRead = ([one, ...earlier]: readonly object[]): object =>
+  yes({
+    given: { success: one },
+    each: [
+      yes({ of: "it", is: readingOf(whole({ success: one }, namedBySuccess)) }),
+      ...(earlier.length === 0 ? [] : [yes({ of: "earlier", is: readingOf(recordRead(earlier)) })]),
+    ],
+  });
+/** What is read of what members recorded as changed for the better, each alone or with those it took the place of, and of
+ *  what waits for the project's cases. */
+const better = (records: readonly (object | readonly object[])[], waits: readonly object[] = []) => ({
   better: yes({
     given: { determination: determination() },
     each: [
@@ -1156,12 +1166,7 @@ const better = (records: readonly object[], waits: readonly object[] = []) => ({
         of: "records",
         is: {
           given: { items: records, next: null },
-          each: records.map((one) =>
-            yes({
-              given: { success: one },
-              each: [yes({ of: "it", is: readingOf(whole({ success: one }, namedBySuccess)) })],
-            }),
-          ),
+          each: records.map((one) => recordRead([one].flat())),
         },
       }),
     ],
@@ -1259,6 +1264,60 @@ test("a record of what changed set out anew keeps its facts and the mark of its 
     cause: null,
     replaces: { success: "GAIN-1", why: "A slip" },
   });
+});
+
+// canon:2fvj3r — Expunging
+test("a form on a record that somebody replaced meanwhile stays with what was typed, and with none of the words that were removed for good since", () => {
+  const kept: Partial<Memory>[] = [];
+  const remember = (some: Partial<Memory>) => kept.push(some);
+  const { view } = matterOn({}, OWN, {}, harmed([part()]), better([success()]), remember);
+  for (const key of ["revise success GAIN-1", "revise HARM-1"])
+    givenTo<{ readonly does: () => void }>(view, key).does();
+  const [onSuccess, onHarm] = kept.map(({ open }) => ({ open }));
+  const later = success({
+    success: "GAIN-2",
+    replaces: { success: "GAIN-1", why: { act: "s-why", words: "A slip", gone: null } },
+  });
+  const removed = { words: null, gone: "expunged" };
+  const shown = [
+    ...[success(), success({ says: { ...success().says, ...removed }, figures: [], cause: null })].map((one) =>
+      matterOn({}, OWN, onSuccess, HARM, better([[later, one]])),
+    ),
+    ...[part(), part({ affected: { ...part().affected, says: { ...part().affected.says, ...removed } } })].map(
+      (one) => {
+        const parts = [{ ...one, replacedBy: "HARM-2" }, part({ consequence: "HARM-2" })];
+        return matterOn({}, OWN, onHarm, harmed(parts));
+      },
+    ),
+  ];
+  assert.deepEqual(
+    shown.map((page) => [
+      page.says("screen.matter.revised-meanwhile"),
+      page.fields.some(({ name }) => /^(success-says|harm-says)/.test(name)),
+      page.says("screen.matter.words-gone-meanwhile"),
+    ]),
+    [
+      [true, true, false],
+      [false, false, true],
+      [true, true, false],
+      [true, false, true],
+    ],
+  );
+});
+
+// canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
+test("what waits for a case beyond the first page of them is told, with the way to take it back", () => {
+  const waits = [carried({ success: "GAIN-1" })];
+  const page = (cases: readonly object[], next: string | null, each: readonly object[]) =>
+    yes({ given: { cases, next }, each });
+  const nothing = CASES.map(() => yes({ carried: [], past: [] }));
+  const later = page([{ case: "CASE-3", title: "The library" }], null, [yes({ carried: waits, past: [] })]);
+  const waiting = yes({
+    given: { determination: determination() },
+    each: [page(CASES, "more", [...nothing, later])],
+  });
+  const { acts, text } = matterOn({}, OWN, {}, HARM, { ...better([success()]), waiting });
+  assert.ok(acts.includes("withdraw_carried") && text.includes("The library"));
 });
 
 // canon:5f7ksw — A consequence is computed from the record where it holds the figures, and otherwise assessed by a member

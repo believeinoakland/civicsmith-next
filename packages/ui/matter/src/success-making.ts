@@ -67,6 +67,11 @@ export function openSuccess(
   });
 }
 
+/** Whether the words that the form began with were removed for good since: those of one record go together. */
+// canon:2fvj3r — Expunging
+export const isGoneSince = ({ was }: SuccessMade, { says }: Pick<Success, "says">): boolean =>
+  was.says !== null && was.says.words !== null && says.gone === "expunged";
+
 /** What stands in a field, `null` for nothing. Words that a machine drafted, kept or changed, keep the mark of it; those
  *  written anew where the draft's were removed for good don't. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
