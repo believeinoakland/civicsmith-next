@@ -590,7 +590,7 @@ function pointing(m: Matter, d: Draws, isAccusing: boolean): Made {
   ]);
   return {
     asked:
-      "The sentences are those of a letter that a team is about to send to a public body. Point out each sentence that accuses anyone, says what drove them, or says that a rule was broken, by the words in it that do. A sentence that states what a record holds, asks for something or gives thanks isn't pointed out, even where the fact is unwelcome.",
+      "The sentences are those of a letter that a team is about to send to a public body. Point out each sentence that accuses anyone, says what drove them, or says that a rule was broken, by the words in it that do, two words at the least. A sentence that states what a record holds, asks for something or gives thanks isn't pointed out, even where the fact is unwelcome.",
     answer: ["pointed"],
     given: sentences.map((text, at) => ({ id: `S${at + 1}`, title: `Sentence ${at + 1} of the letter`, text })),
     expects: [
