@@ -1,17 +1,18 @@
 # Unit `bearing`: what a private document bears on
 
-Item [1161](../../../../harvest/rulings/1161.md) (Bob's words, and what is only read); canon `173kb6`, `htd9m6`, `fxg4qc`, `sywts2`, `c93069`. On paper; no code.
+Item [1161](../../../../harvest/rulings/1161.md) (Bob's words, and what is only read); canon `173kb6`, `htd9m6`, `fxg4qc`, `sywts2`, `c93069`. Part 1 is built; part 2 is on paper.
 
-## Part 1: by names, a small repair, Port B's, now
+## Must act
 
-Today `tellingOf` in `slice/watches` (`src/bearing.ts`) leaves out every entity of kind `institution` where a question is about anything narrower. The city and Acme Paving are both that kind, so a company is left out too.
+- `slice/watches` * -> none: `GovernmentReader` and `registerGovernmentReader` are new, and `app/plane` fills the slot here. `LIMITED_BEARS` and `limitedBearings` tell of more questions in the same form. Whoever starts the package without the slot has every institution's name count, as in the tests' worlds.
 
-- **New:** left out there is only an institution that is a government: one whose latest sector says `government` (`sectorsFor` of `substrate/organisations`, by the holder's sight), or one that the place's profile names as a government of its own (the City of Oakland is there). Every other counts, one with no sector said among them: a poor match rather than a miss.
-- **A court counts always,** though its sector is `government`: it is told by being the forum of a proceeding held.
-- `slice/watches` gets that as one reader in its slot, filled by `app/plane`. The comments of `LIMITED_BEARS` and `src/bearing.ts` say the rule anew.
-- **Tests:** the question's own: the memo about Acme is told of and the e-mail isn't; a question about the city alone; a court; an institution with no sector; a government other than the city.
+## Part 1: by names, built
 
-What isn't found: a paper that names nothing by a name the registry holds, such as "the city" alone.
+- **Every name counts but a government's.** The name of an institution, such as a company, tells of a question whatever else the question is about. Only a government's tells of it no more once the question is about anything narrower (`tellingOf`, `src/bearing.ts` of `slice/watches`).
+- **What a government is,** `app/plane` says (`src/governments.ts`), through the slot `registerGovernmentReader`: an institution that the profile of the team's place names as one, by any name that the registry holds for it (the places it `covers`, and what an office of it is `within`); or one whose latest sector, by the holder's sight, is `government`. One with no sector said counts as any other: a poor match rather than a miss.
+- **A court counts always,** though its sector is `government`. It is told by the profile, which names the courts of its place, or by a proceeding held whose forum it is and whose kind the profile has heard by a court. A commission or the city itself, where a complaint is heard, is no court by that.
+
+What isn't found: a paper that names nothing by a name the registry holds, such as "the city" alone; and a court that the registry holds by no name that the profile gives it (it has "Superior Court of California, County of Alameda", not "Alameda County Superior Court"), and of which no case is held, counts as a government, once a member gave it that sector, until a case is held.
 
 ## Part 2: by an AI, later
 

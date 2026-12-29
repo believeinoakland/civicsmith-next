@@ -18,7 +18,7 @@ import {
   readQuestion,
   restingOn,
 } from "@civicsmith/slice-question-reading";
-import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
+import { type Entity, type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { type Asking, tellingOf } from "./bearing.ts";
 import { LIMITED_BEARS } from "./declare.ts";
@@ -71,6 +71,7 @@ class Offers {
   /** Every document of the pieces, each with the place of its piece. */
   readonly #documents: ReadonlyMap<string, number>;
   readonly #names = new Map<string, string | null>();
+  readonly #governments = new Map<EntityId, boolean>();
   readonly #asked = new Map<EntityId, readonly QuestionListed[]>();
   readonly #cited = new Map<string, InformationId[]>();
   #about: ReadonlyMap<string, QuestionListed> | null = null;
@@ -145,12 +146,22 @@ class Offers {
     return name === null ? null : { project: id, name };
   }
 
-  #asking({ about }: Pick<QuestionListed, "about">): Asking {
-    return about.flatMap((one): Asking => {
-      if (!("entity" in one)) return [{ entity: null, kind: "document" }];
-      const read = entityOf(this.#state.given.entities, this.#ctx, one.entity);
-      return read.ok ? [{ entity: read.value.id, kind: read.value.kind }] : [];
-    });
+  /** Whether an entity is a government, which none but an institution is. */
+  async #isGovernment({ id, kind }: Pick<Entity, "id" | "kind">): Promise<boolean> {
+    if (kind !== "institution") return false;
+    const known = this.#governments.get(id) ?? (await this.#state.isGovernment?.(this.#ctx, id)) ?? false;
+    this.#governments.set(id, known);
+    return known;
+  }
+
+  async #asking({ about }: Pick<QuestionListed, "about">): Promise<Asking> {
+    const all: Asking[number][] = [];
+    for (const one of about) {
+      const read = "entity" in one ? entityOf(this.#state.given.entities, this.#ctx, one.entity) : null;
+      if (read === null) all.push({ entity: null, isGovernment: false });
+      else if (read.ok) all.push({ entity: read.value.id, isGovernment: await this.#isGovernment(read.value) });
+    }
+    return all;
   }
 
   async #question(question: string): Promise<QuestionListed | null> {
@@ -163,7 +174,7 @@ class Offers {
     const question = this.#about?.get(id) ?? (await this.#question(id));
     if (question === null) return null;
     const cited = new Set<string>(this.#cited.get(id));
-    const telling = tellingOf(this.#asking(question));
+    const telling = tellingOf(await this.#asking(question));
     const named = new Map<string, NamedHere[]>();
     for (const one of namesOf(this.#state, telling))
       if (this.#documents.has(one.document)) named.set(one.document, [...(named.get(one.document) ?? []), one]);
