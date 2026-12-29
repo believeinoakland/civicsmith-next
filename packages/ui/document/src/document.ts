@@ -100,6 +100,7 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     ),
     ...(memory.confiding === "share" && {
       ownProjects: look(OPS.ownProjects, {}),
+      bearings: look(OPS.limitedBearings, { document }),
       listed: each(look(OPS.directory, { after: null, limit: PAGE }), () =>
         memory.listedOn.map((after) => look(OPS.directory, { after, limit: PAGE })),
       ),

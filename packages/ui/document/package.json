@@ -40,6 +40,7 @@
     "@civicsmith/slice-operations": "workspace:*",
     "@civicsmith/slice-question-reading": "workspace:*",
     "@civicsmith/slice-renditions": "workspace:*",
+    "@civicsmith/slice-watches": "workspace:*",
     "@civicsmith/substrate-datasets": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",

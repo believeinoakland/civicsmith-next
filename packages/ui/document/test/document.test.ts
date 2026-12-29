@@ -27,6 +27,7 @@ import * as inquiry from "@civicsmith/slice-inquiry";
 import * as operations from "@civicsmith/slice-operations";
 import * as questionReading from "@civicsmith/slice-question-reading";
 import * as renditions from "@civicsmith/slice-renditions";
+import * as watches from "@civicsmith/slice-watches";
 import * as datasets from "@civicsmith/substrate-datasets";
 import * as entities from "@civicsmith/substrate-entities";
 import * as money from "@civicsmith/substrate-money";
@@ -160,6 +161,7 @@ test("each op is asked for by its own name", () => {
     ...inquiry,
     ...find,
     ...operations,
+    ...watches,
     ...datasets,
     ...money,
     ...time,
@@ -801,12 +803,26 @@ test("whoever holds limited material may share it, hand it on or open it, and wh
     ownProjects: yes(own),
     listed: yes({ given: listed("PROJ-2", true), each: [yes(listed("PROJ-5", false))] }),
   };
-  const shares = confided({}, { confiding: "share", listedOn: ["PROJ-2"] }, readings);
+  const shares = confided(
+    {},
+    { confiding: "share", listedOn: ["PROJ-2"] },
+    {
+      ...readings,
+      bearings: yes([
+        { question: "INQ-1", words: "Who paid?", projects: [{ project: "PROJ-5", name: "Listed PROJ-5" }] },
+        { question: "INQ-2", words: "Since when?", projects: [{ project: "PROJ-7", name: "On no page yet" }] },
+      ]),
+    },
+  );
   assert.ok(shares.acts.includes("share_with_projects") && !shares.acts.includes("open_to_team"));
   const offers = (name: string) => shares.text.includes(`"${name}"`);
   const names = ["Dredging", "Invited, listed", "Listed PROJ-5", "The lease", "Listed PROJ-2", "Only invited"];
   assert.deepEqual(names.map(offers), [true, true, true, false, false, false]);
-  for (const key of ["ai", "along"]) assert.ok(shares.about.includes(`screen.document.share-${key}`), key);
+  // What it may bear on is told, and a project named there can be picked, once, though its page isn't read yet.
+  // canon:173kb6 — Whoever holds material limited to some projects is told of each discoverable project whose question it bears on, and can share it with those they pick
+  assert.ok(offers("On no page yet") && offers("Since when?") && shares.text.includes('"PROJ-7"'));
+  assert.equal(shares.text.split('"PROJ-5"').length, 2);
+  for (const key of ["ai", "along", "bears"]) assert.ok(shares.about.includes(`screen.document.share-${key}`), key);
   assert.ok(!shares.about.includes("screen.document.share-more"), "there is no page after the last");
 
   // An archive a file of which another member holds is theirs to hand on alone.

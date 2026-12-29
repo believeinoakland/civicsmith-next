@@ -4731,6 +4731,10 @@ export const SCREEN_WORDS = {
     en: "Any files in it, and any copies with parts covered that you hold, go with it.",
     protected: true,
   },
+  "screen.document.share-bears": {
+    en: "It may bear on these questions. Only you are told. These projects are told nothing until you share it, and never that you chose not to.",
+  },
+  "screen.document.share-bears-in": { en: "Projects that draw on it" },
   "screen.document.share-file": {
     en: "Another member holds a file in it, or you can't see one any more. Until that is settled, you can't share it or open it.",
   },
