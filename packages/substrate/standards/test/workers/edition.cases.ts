@@ -2,6 +2,7 @@
 // designation, with the adoption it rests on and the lag; undetermined, naming the adoptions, when none or two decide
 // or a start cannot be read.
 import assert from "node:assert/strict";
+import type { EntityId } from "@civicsmith/substrate-entities";
 import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import type { Norm } from "@civicsmith/substrate-norms";
 import { attest } from "@civicsmith/substrate-time";
@@ -71,6 +72,7 @@ export const Cases = casesObject({
       standard: code2020.id,
       edition: "2020",
       adoption: first.id,
+      through: null,
       lagDays: 547,
       removed: [],
     });
@@ -82,6 +84,7 @@ export const Cases = casesObject({
       standard: code2023.id,
       edition: "2023",
       adoption: later.id,
+      through: null,
       lagDays: null,
       removed: [],
     });
@@ -110,6 +113,37 @@ export const Cases = casesObject({
     await wrote(w, withdrawBinding, { fact: later.id, reason: "Recorded against the wrong board." });
     assert.equal((at("2025-01-01") as { edition?: string }).edition, "2020", "a withdrawn adoption decides nothing");
   },
+
+  // canon:kbbgga — A law that a body passed and a standard that it adopted hold for its departments too, on the same terms as its policies
+  "an edition that the city adopted holds for its departments; where a department adopted another, two decide, and of a body it is only perhaps part of it can't be told":
+    async (s) => {
+      const w = await world(s);
+      const [city, department, office] = [await entity(w), await entity(w), await entity(w)];
+      const [older, newer] = [await standard(w), await standard(w, { edition: "2023" }, { citation: "MHS 101-2023" })];
+      const byCity = await adopt(w, older, await ordinance(w, city), { date: "2021-07-01" });
+      w.parts.push({ line: "REL-2026-0001", from: department, of: city, to: "2030-12-31" });
+      w.parts.push({ line: "REL-2026-0002", from: office, of: city, to: null });
+      const at = (body: EntityId, date = "2024-01-01") =>
+        value(editionAt(w.standards, w.ctx.ann, { designation: "MHS 101", body, date }));
+      const through = { body: city, lines: ["REL-2026-0001"], part: "yes" };
+      const its = at(department);
+      assert.deepEqual(its.answer === "edition" && [its.edition, its.adoption, its.through], [
+        "2020",
+        byCity.id,
+        through,
+      ]);
+      const open = { answer: "undetermined", why: "part_undetermined", adoptions: [byCity.id], removed: [] };
+      assert.deepEqual(at(office), open);
+      await adopt(w, older, await ordinance(w, office), { date: "2022-01-01" });
+      assert.equal(at(office).answer, "edition", "the same edition, whatever the city's comes to");
+      const own = await adopt(w, newer, await ordinance(w, department), { date: "2023-01-01" });
+      const both = { answer: "undetermined", why: "two_decide", adoptions: [own.id, byCity.id], removed: [] };
+      const [asked, told] = [at(department), both];
+      assert.deepEqual(asked.answer === "undetermined" && { ...asked, adoptions: [...asked.adoptions].sort() }, {
+        ...told,
+        adoptions: [...told.adoptions].sort(),
+      });
+    },
 
   // canon:tnxf4b — The removal of cited material is never silent
   // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
