@@ -14,14 +14,16 @@
 3. **The widest reading sees the documents that were found to tell of the source, and not the whole record.** The design read the whole record there. If the search for these documents missed one, a change would so have reached who may not see it; now such a document is told of to nobody. *Tradeoff:* a missed document is silent until the search is widened (`limitsBehind`).
 4. **The projects of earlier changes stay the first ones,** and not all in id order as the design had it, so the four told apart never change for an occurrence.
 5. **The norms of a kind are listed once a firing for that search,** and not for each obligation, which would have slowed a team with many laws and duties.
-6. **Old rows are read by their old marks, with no migration.** *Tradeoff:* a member who had kept their own reading may see one old change a second time.
+6. **Old rows are read by their old marks, with no migration.** *Tradeoff:* a change recorded with the mark `parted`, which a member in one of the projects had been kept from since their own documents said otherwise, is now told to them too.
+7. **A purge takes a change from the readings that it touches, and from no other.** Each reading keeps what its own answer turned on (`Told.on`). Before, a purge of one project's document could take the change from another project, or leave it with the project whose document went.
+8. **A duty whose source a revision changes to one that is never asked whether it is in force** (a practice, a clause) is compared with what each reading was told last. If one of them lacks the change, it is recorded for all, as on `main`. *Tradeoff:* the others may be told the same state twice.
 
 ## The limit that is left
 
-- Past four projects, whoever is in some and not in all goes by the first four: told less than they see, never more.
+- Past four projects, whoever is in some and not in all goes by the first four: told less than they see, never more. If another project joins later, somebody who was in all of them before goes by the first four from then on, and a deadline they were told of then can stay with them until the first four are told a change.
 - Two sets of readers that come to `discharged` at one firing for different reasons (never in force, or ended) are told an hour apart, as before.
-- One "owed no more" may serve several projects and rests on one project's document. If that is deleted, the next firing records it again for the others.
-- Where a purged document was told to some alone, what turned on it goes; a member of both projects may then see `discharged` twice in a row.
+- One "owed no more" may serve several projects and rests on one project's document. If that is deleted, the change goes from the others too until the next firing records it again.
+- After such a purge, a member of both projects may then see `discharged` twice in a row.
 
 ## For the canon
 
@@ -29,7 +31,7 @@ Nothing is asked.
 
 ## Tests
 
-Four new cases in `parted.cases.ts`: the notice's own walk (with a public end after it, and whom each change may go to), its mirror, rows with the old marks, and a purge. No existing case changed. The new cases were not run against the old code. The tests of the packages that read these changes were not run here; `ci` runs them.
+Six new cases in `parted.cases.ts`: the notice's own walk (with a public end after it, and whom each change may go to), its mirror, rows with the old marks, a purge, a purge of one of two projects' documents behind one change, and a revision to a source that is no law. No existing case changed. The new cases were not run against the old code. No case walks more than four projects, `keptAway`, or a limited version of a law that superseded the source from another instrument; those were read in the code. The tests of the packages that read these changes were not run here; `ci` runs them.
 
 ## Notices
 
