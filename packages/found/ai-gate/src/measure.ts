@@ -12,6 +12,7 @@ import type {
   MeasuresDiffer,
   NothingToJoin,
   PartMeasure,
+  Reply,
   Run,
   RunTwice,
   RunUnknown,
@@ -73,11 +74,24 @@ function expectsOf(answers: SetAnswers | null, item: Item): readonly Expect[] | 
   return held === undefined || held.length === 0 ? null : held;
 }
 
-/** Whether an asking was answered by one of the models named: no reply names another, and at least one names it. */
+/** Whether a reply is a provider's word in an answer's place, which says nothing of who answered: its own filter's, or
+ *  that the AI's answer was cut before it said a word, or that a call the AI wrote could not be taken. */
+const isProviders = ({ stopped, text, calls, model, input, output }: Reply): boolean =>
+  text === "" &&
+  model === null &&
+  input === null &&
+  output === null &&
+  (calls.length === 0
+    ? stopped === "refused" || stopped === "length"
+    : calls.every(({ tool, takes }) => tool === "" && takes === null));
+
+/** Whether an asking was answered by one of the models named: no reply names another, and at least one names it. One
+ *  of the provider's words alone is no other model's, and counts as the refusal, the cut or the slip it is. */
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
 const answeredAs = ({ replies }: Run, names: readonly string[]): boolean => {
-  const stated = replies.flatMap(({ model }) => model ?? []);
-  return names.length === 0 || replies.length === 0 || (stated.length > 0 && stated.every((m) => names.includes(m)));
+  const answered = replies.filter((reply) => !isProviders(reply));
+  const stated = answered.flatMap(({ model }) => model ?? []);
+  return names.length === 0 || answered.length === 0 || (stated.length > 0 && stated.every((m) => names.includes(m)));
 };
 
 /** `sets` stands in for the versions scored, as in `redrawSet`. */
@@ -140,7 +154,7 @@ export function measure(
           continue;
         }
         ran.push(run);
-        if (walked.handedBack) handedBack++;
+        if (walked.handedBack.length > 0) handedBack++;
         if (run.replies.length === 0) continue;
         over++;
         calls = widen(calls, run.replies.length);

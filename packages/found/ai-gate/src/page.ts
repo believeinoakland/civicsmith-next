@@ -66,6 +66,60 @@ function stored(raw: Uint8Array): Uint8Array {
   return out;
 }
 
+/** A shade from 0 to 1 that changes smoothly from place to place, over so many dots. */
+function mottle(x: number, y: number, over: number, seed: number): number {
+  const at = (column: number, row: number): number => {
+    let mixed = Math.imul(column + 101, 374761393) ^ Math.imul(row + 307, 668265263) ^ Math.imul(seed + 1, 1274126177);
+    mixed = Math.imul(mixed ^ (mixed >>> 13), 1103515245);
+    return ((mixed ^ (mixed >>> 16)) >>> 0) / 0xffffffff;
+  };
+  const [column, row] = [Math.floor(x / over), Math.floor(y / over)];
+  const ease = (part: number): number => part * part * (3 - 2 * part);
+  const [across, down] = [ease(x / over - column), ease(y / over - row)];
+  const along = (r: number): number => at(column, r) * (1 - across) + at(column + 1, r) * across;
+  return along(row) * (1 - down) + along(row + 1) * down;
+}
+
+/** How far the dark of a stain may spread beyond the letters it hides, short of any letter beside them. */
+const SPREAD = 13;
+/** How far its pale wash does, under whatever else is printed there. */
+const WASH = 74;
+
+/** Something spilt over a run of characters: a dark pool of uneven shade, fading at its ragged edge into a pale round wash
+ *  with a rim, so that nobody takes it for words blacked out on purpose. What the pool covers is drawn anew from its place
+ *  alone, so nothing of the letters is left. The wash is drawn before the print, which stays plain on it. */
+function spill(
+  { line, from, to }: Page["stains"][number],
+  part: "wash" | "pool",
+  put: (x: number, y: number, shade: number) => void,
+): void {
+  const [left, right] = [MARGIN + from * ACROSS - 2, MARGIN + to * ACROSS];
+  const [top, bottom] = [MARGIN + line * DOWN + 4, MARGIN + line * DOWN + 32];
+  const seed = line * 97 + from * 13 + to;
+  const most = part === "wash" ? WASH : SPREAD;
+  for (let y = top - most; y <= bottom + most; y++)
+    for (let x = left - most; x <= right + most; x++) {
+      const grain = 14 * mottle(x, y, 5, seed + 3);
+      const beyond = Math.hypot(Math.max(left - x, 0, x - right), Math.max(top - y, 0, y - bottom));
+      if (part === "pool") {
+        const reach = SPREAD * Math.min(1, 1.5 * mottle(x, y, 17, seed) * (0.6 + 0.6 * mottle(x, y, 4, seed + 1)));
+        if (beyond > reach) continue;
+        // Darkest along a line that wanders through it, and paler towards its edge, over the letters as beyond them.
+        const drift = 22 * (mottle(x, 0, 41, seed + 2) - 0.5);
+        const off = Math.abs(y - (top + bottom) / 2 - drift) / ((bottom - top) / 2 + SPREAD);
+        const ends = Math.max(0, 1 - Math.min(x - left + SPREAD, right + SPREAD - x) / 40);
+        const pale = Math.min(1, off * off + ends * ends * 0.7);
+        put(x, y, Math.round(34 + 95 * pale + 48 * mottle(x, y, 13, seed + 7) + grain));
+        continue;
+      }
+      // Rounder than the run of letters: it is widest at the middle of it.
+      const off = Math.abs(x - (left + right) / 2) / ((right - left) / 2 + most);
+      const reach = most * Math.sqrt(Math.max(0, 1 - off * off)) * (0.55 + 0.45 * mottle(x, y, 38, seed + 4));
+      const depth = reach - beyond + 5 * mottle(x, y, 6, seed + 5);
+      if (depth > 0) put(x, y, Math.round((depth < 6 ? 158 : 188) + 18 * mottle(x, y, 27, seed + 6) + grain));
+    }
+}
+
 export function drawPage(page: Page): Uint8Array {
   const width = MARGIN * 2 + LINE_MOST * ACROSS;
   const height = MARGIN * 2 + page.lines.length * DOWN;
@@ -84,6 +138,7 @@ export function drawPage(page: Page): Uint8Array {
   const put = (x: number, y: number, shade: number): void => {
     if (x >= 0 && x < width && y >= 0 && y < height) raw[y * (width + 1) + x + 1] = shade;
   };
+  for (const stain of page.stains) spill(stain, "wash", put);
   page.lines.forEach((line, row) => {
     const top = MARGIN + row * DOWN + 6;
     [...line.toUpperCase()].forEach((letter, column) => {
@@ -100,11 +155,7 @@ export function drawPage(page: Page): Uint8Array {
       }
     });
   });
-  for (const { line, from, to } of page.stains) {
-    const top = MARGIN + line * DOWN;
-    for (let y = top; y < top + 9 * DOT + 6; y++)
-      for (let x = MARGIN + from * ACROSS - 4; x < MARGIN + to * ACROSS + 2; x++) put(x, y, 35 + (chance() % 40));
-  }
+  for (const stain of page.stains) spill(stain, "pool", put);
   const head = new Uint8Array(13);
   const view = new DataView(head.buffer);
   view.setUint32(0, width);
