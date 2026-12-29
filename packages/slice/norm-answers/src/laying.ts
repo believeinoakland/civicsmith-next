@@ -2,7 +2,7 @@
 // piece, and never what it comes to. An act judges first, waits for what must be waited for, and judges again in the
 // transaction that writes.
 import { accusingUnlessGiven, type RuleQuestion, readLaid } from "@civicsmith/found-rule-questions";
-import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
@@ -11,6 +11,7 @@ import { cite, contentNamed, type NotCitableNow, type PieceAsked, type PieceName
 import type * as C from "../contract.ts";
 import { countsHere } from "./counts.ts";
 import { NORM_ANSWERS_MAX } from "./declare.ts";
+import { searchedIn } from "./found.ts";
 import { letterOf, pieceRead, type Slot, slotsOf } from "./laid.ts";
 import { type Named, named } from "./named.ts";
 import { note, noteHeld } from "./noted.ts";
@@ -249,7 +250,17 @@ type Tried = {
   readonly question: C.QuestionShown["reads"];
   readonly reads: C.ReadsAs | null;
   readonly sums: readonly C.SumShown[];
+  readonly notReadWhole: readonly Id<string>[];
+  readonly notChecked: readonly Id<string>[];
 };
+/** The documents of a look that were read so far and no further, but those that a term alone is of. Whoever asks named
+ *  each of them. */
+const readThrough = (state: State, lays: C.LaidAsked, how: "part" | "unchecked"): readonly Id<string>[] =>
+  lays.lays !== "look"
+    ? []
+    : [...new Set([...lays.listed, ...lays.held.map(({ of }) => of)].map(({ document }) => document))]
+        .filter((document) => searchedIn(state, document).through === how)
+        .map(idOf);
 export async function runReadBeforeLaying(
   state: State,
   ctx: CallContext,
@@ -276,6 +287,8 @@ export async function runReadBeforeLaying(
     sums: sums.filter(({ document }) => document === from),
     question: isKept ? null : (reads as C.QuestionShown["reads"]),
     reads: read === null ? null : ((read.ok ? { value: read.value, day: read.day } : { why: read.why }) as C.ReadsAs),
+    notReadWhole: readThrough(state, lays, "part"),
+    notChecked: readThrough(state, lays, "unchecked"),
   });
 }
 export const mayBeLaid: typeof C.mayBeLaid = async (handle, ctx, of, lays) => {

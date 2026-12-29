@@ -23,7 +23,7 @@ import { type Eyes, Eyes as EyesOf, type Pin, pinsOf, type Why } from "./eyes.ts
 import { actsIn, determinationsIn, PACKET_MAX } from "./judge.ts";
 import { deadlinesOf, organizationsOf } from "./profile.ts";
 import { inSession, orderAfter, type PacketRow, positionAt, SLOTS, type State, type VersionRow } from "./state.ts";
-import { statesOf } from "./stated.ts";
+import { laidFor, statesOf } from "./stated.ts";
 import { PACKET, VERSION } from "./tables.ts";
 import { accept, keyOf, limitOf, must, refuse, refuseAt, utf8 } from "./values.ts";
 
@@ -97,6 +97,7 @@ async function holdsOf(
   const determinations: DeterminationShown[] = [];
   const went: (readonly RemovedNote[] | undefined)[] = [];
   const matters: C.PacketMatter[] = [];
+  const statedBy = new Set<string>();
   for (const { named } of of("matter")) {
     if (named.is === "determination") {
       const shown = await determinationWhole(given.determinations, ctx, named.determination);
@@ -107,6 +108,7 @@ async function holdsOf(
       for (const { inForce, binds, rows } of norms)
         went.push(inForce?.removed, binds?.removed, ...rows.map(({ removed }) => removed));
       const states = statesOf(state, ctx, shown.value);
+      for (const piece of laidFor(shown.value, states).flat()) statedBy.add(keyOf([determination, piece]));
       matters.push({ determination, standing, rests, norms: norms.map(({ norm }) => norm), states });
     } else if (named.is === "question") {
       const question = eyes.question(named.question);
@@ -136,7 +138,10 @@ async function holdsOf(
 
   const { removed: wentThere, ...chronology } = await chronologyOf(eyes, determinations, matters, action);
   went.push(wentThere);
-  const pieces = of("exhibit").flatMap(({ named }) => (named.is === "piece" ? [named.piece] : []));
+  // A passage that is there for Civicsmith's statement alone goes with it.
+  const pieces = of("exhibit").flatMap(({ named, under }) =>
+    named.is === "piece" && (under === null || statedBy.has(keyOf([under, named.piece]))) ? [named.piece] : [],
+  );
   // canon:bwetvc — Every filing and counsel packet shows each exhibit's grade beside the venue's standard, and says where a grade could be contested
   const {
     exhibits,
@@ -403,8 +408,10 @@ function isRewritten(before: Eyes, now: Eyes, known: Known, shown: C.PacketShown
     (late !== null && brief !== null && "blanks" in brief && filled(late) !== filled(brief)) ||
     (shown.holds?.matters ?? []).some((matter) => {
       if (!("states" in matter)) return false;
-      const held = now.determination(matter.determination);
-      return held === null || keyOf(statesOf(now.state, now.ctx, held)) !== keyOf(matter.states);
+      const [was, held] = [before, now].map((one) => one.determination(matter.determination));
+      if (was == null || held == null || keyOf(statesOf(now.state, now.ctx, held)) !== keyOf(matter.states))
+        return true;
+      return keyOf(laidFor(was, matter.states)) !== keyOf(laidFor(held, matter.states));
     }) ||
     pinsOf(now.state, packet.packet, shown.version).some((pin) => before.sees(pin, made) !== now.sees(pin, made))
   );
