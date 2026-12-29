@@ -42,3 +42,6 @@
 - 07:37 1162 MERGED (the part of a rule).
 - 08:11 9b-2 WRITTEN (claude/br-9b2 03b313d79); reader and lander STARTED. E of 6b-2 runs.
 - 09:00 9b-2 READ (6f235217b by me): PR 1176, merge26 runs. 9b-3 after 6b-2: S/p19/units/br-9b/left.md.
+- 09:11 1176's ci: one case of slice/counsel-packets needs a case in its world; its reader mends it, then merge26 again (ids in the line above's run).
+- 09:15 mended e9f730490 (read by me); merge26 of 1176 runs again.
+- 09:20 1176 MERGED (9b-2). 9b-3 waits for 6b-2.
