@@ -22,7 +22,7 @@ import type { Disclosure, EndedEarly, TestFailed, TestFound, TestResults, Unseal
 import { adapterOf, TEST_ADAPTERS } from "../src/adapters.ts";
 import { addressOf } from "../src/asked.ts";
 import type { Given, Said } from "../src/wire.ts";
-import { type Called, Caller, type CallerDeps, type Conversation } from "./caller.ts";
+import { type Called, Caller, type CallerDeps, type Conversation, WRITES_LEAST } from "./caller.ts";
 import { Purse } from "./money.ts";
 import { seal } from "./seal.ts";
 import { askChallenge, SEALED_MAX } from "./service.ts";
@@ -269,7 +269,7 @@ class Test {
   }
 
   /** Makes every asking of a part's items, and once more those in which the AI was not reached, but for those larger than
-   *  the account may send, which would be refused alike, or cut alike and paid for again. A part is left out where
+   *  the account may send, which would be refused alike, or cut alike and paid for again at the least bound there is. A part is left out where
    *  the provider refused the form of its requests and no asking of it was gone through; where others were, what was
    *  refused was that asking's own words, and it stays one that was not reached. */
   async #ask(part: AiPart, items: readonly Item[]): Promise<void> {
@@ -325,9 +325,11 @@ class Test {
       const called = await this.#caller.say(talk, messages);
       if (called.ok) {
         this.#silent = 0;
-        if (called.isHeldBack) {
+        if (called.heldBackAt !== null) {
           this.#isOverRate = true;
-          return { run: { ...run, cut: "unreached" }, why: "over_rate" };
+          // Above the least bound it is asked once more, since an AI that thinks may write less another time.
+          const isLast = called.heldBackAt <= WRITES_LEAST || this.#runs.has(keyOf(item, time));
+          return { run: { ...run, cut: "unreached" }, why: isLast ? "over_rate" : "unreached" };
         }
         run.replies.push(called.reply);
         continue;

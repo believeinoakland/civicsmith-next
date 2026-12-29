@@ -337,6 +337,31 @@ test("askings larger than the account may send, or cut for its sake, are no sile
   }
 });
 
+test("an asking cut for the account's sake above the least bound is asked once more, and all of it is charged", async () => {
+  const tried = (cuts: number) => {
+    const isCut: boolean[] = [];
+    const message = "Request too large for model-1 on tokens per min (TPM): Limit 9000, Requested 20000.";
+    return trying((one, call) => {
+      if (call !== 0 && one.most > 8_192) return refusal(429, { message, code: "rate_limit_exceeded" });
+      if (call === 0 || isCut.push(true) > cuts) return plain(one, call);
+      return { stopped: "length", output: one.most };
+    });
+  };
+  // Cut once: the first asking's answer the second time is a whole one.
+  const once = tried(1);
+  const { holds, spent } = await once.found();
+  assert.ok(holds?.runs.every(({ cut }) => cut === null));
+  const got = once.heard.filter(({ most }, call) => call === 0 || most <= 8_192).length;
+  assert.equal(spent.calls, got);
+  assert.equal(got, 1 + 1 + CALLS);
+  assert.equal(spent.tokens, got * 120 + 8_192 - 20);
+  // Cut each time: twice for each asking, and no more.
+  const ever = tried(Number.POSITIVE_INFINITY);
+  const state = await ever.over();
+  assert.ok(state?.state === "failed" && state.because === "account_limit", JSON.stringify(state));
+  assert.equal(ever.heard.filter(({ most }, call) => call > 0 && most === 8_192).length, 2 * ACCOUNTS);
+});
+
 test("an answer that came, though cut for the account's sake, breaks a run of askings that were not reached", async () => {
   const [[status, message]] = OVER;
   const seen: string[] = [];

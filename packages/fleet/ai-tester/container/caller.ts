@@ -24,6 +24,7 @@ export type Sender = (
 /** The most tokens an AI may write in one answer, from what a model that reasons first may need down to what the
  *  longest answer asked for takes. An AI that writes less at most is let less. */
 const WRITES = [16_384, 8_192, 4_096, 2_048] as const;
+export const WRITES_LEAST = Math.min(...WRITES);
 /** The tokens a page's picture is weighed at: more than any provider is known to count for one of its size, some models
  *  counting many times what others do. */
 const PICTURE = 30_000;
@@ -61,9 +62,9 @@ const UNSENT = new Set([
 export type Conversation = { readonly told: string; readonly tools: Item["tools"]; readonly history: Turn[] };
 export type Called =
   /** `isFiltered`: the provider's own filter answered in the AI's place, so that nothing says the AI had it.
-   *  `isHeldBack`: the answer was cut, or may have been, at a bound lowered for the account's sake, so that it is no
-   *  failure of the AI's and none of its answers. */
-  | { readonly ok: true; readonly reply: Reply; readonly isFiltered: boolean; readonly isHeldBack: boolean }
+   *  `heldBackAt`: the bound lowered for the account's sake at which the answer was cut, or may have been, so that it is no
+   *  failure of the AI's and none of its answers; `null` for any other. */
+  | { readonly ok: true; readonly reply: Reply; readonly isFiltered: boolean; readonly heldBackAt: number | null }
   /** `over_rate`: more than the account may send in a minute, whatever is let be written. The provider answers, so it is
    *  not one that is silent (`unreached`). */
   | { readonly ok: false; readonly why: EndedEarly | "too_long" | "unreached" | "over_rate" | "form_refused" };
@@ -257,13 +258,13 @@ export class Caller {
         const { kept, stopped } = got.answered;
         if (kept.length > 0) talk.history.push({ from: "ai", kept });
         const reply = this.#replyOf(got.answered, got.ms);
-        return { ok: true, reply, isFiltered: false, isHeldBack: isHeldBack && stopped === "length" };
+        return { ok: true, reply, isFiltered: false, heldBackAt: isHeldBack && stopped === "length" ? writes : null };
       }
       if ("miswritten" in got) {
         this.#answered = true;
         // A call cut at its length comes so too.
         const reply: Reply = { ...SILENT, calls: [MISWRITTEN], stopped: "calls", ms: got.ms };
-        return { ok: true, reply, isFiltered: false, isHeldBack };
+        return { ok: true, reply, isFiltered: false, heldBackAt: isHeldBack ? writes : null };
       }
       if ("key" in got) {
         if (got.key === "absent") return { ok: false, why: "key_absent" };
@@ -286,7 +287,7 @@ export class Caller {
       const lower = WRITES.find((most) => most < writes);
       switch (refused) {
         case "filtered":
-          return { ok: true, reply: { ...SILENT, stopped: "refused" }, isFiltered: true, isHeldBack: false };
+          return { ok: true, reply: { ...SILENT, stopped: "refused" }, isFiltered: true, heldBackAt: null };
         case "too_long":
           // Some count what may be written with what was sent.
           if (lower === undefined) return { ok: false, why: "too_long" };
