@@ -25,6 +25,8 @@ A document that lists private persons with their race, ethnicity, sex, age or th
 8. *A page that shows a picture, or letters no program can read, and on which a member marked an area, is not in the copy's text at all.* *Tradeoff:* a leg can't quote a letterhead page with a name covered by hand; the finding rests on another page, or the member covers what the program found.
 9. *In a gap that the copy's file has without a mark (a page of a PDF, a chart) the mark is put by setting the words that are left against the original's.* *Tradeoff:* where the same words stand before and after what is covered, the mark may stand a word off; no word is told that isn't in the file.
 
+10. *A cell goes whole from the copy, so it goes whole from its text.* *Tradeoff:* the town beside a covered address in one cell is told no more, and the table of a calculation that kept that town isn't carried, but named by its document, until part 3b carries it covered.
+
 Part 2b is to find names and columns by itself; what it covers will show in the text with no work of its own.
 
 ## For the canon (nothing folded)
