@@ -25,3 +25,6 @@
 - 1155 MERGED (05:14)
 - 1154: MERGED 1154
 - 7a built 1395757aa, PR opened; readers A (record..norms) and B (screens, feeds) STARTED; 7b builder STARTED (sm-b10-offers on top)
+- 1158: MERGED 1158
+- reader B: SOUND, f872a5ac6 to be read by me; A still at it
+- f872a5ac6 READ by me, sound. After reader A: pnpm check of changed packages, land 1160 with 20 notices of pr.md
