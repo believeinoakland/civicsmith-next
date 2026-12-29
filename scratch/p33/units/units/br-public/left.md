@@ -1,8 +1,10 @@
-# Left on claude/br-public
-1. **Fixtures not brought up to the rule.** Suites that capture a page openly and then expect `home_details_check`, `unchecked` or `covered_copy` now fail, rightly: such a page was public. Give them `asSignedIn(state, id)` (slice/case-evidence test/workers/support.ts). Expected in slice/case-checks (legs, settled, chosen, moved, beneath, against), slice/case-signing, slice/case-preparation, slice/success-records (whole.cases: "looked through once"), slice/docket (reading.cases: home_not_looked_for, home_to_cover), slice/docket-signing (preparing-filings), slice/case-evidence reach/still/removing. Not run.
-2. **Tests to write:** case-judging, `private_list_told` (a quoted passage, a calculation, a finding on the list and a standard alone; and the sound case), and the list of checks in test/checks.test.ts:164 needs the new name; case-checks, a leg on a list named whole in a case and in a copy, and calculations left out of a copy; renditions, `wasPublic` for a cut address, a signed-in fetch, a file cut from an open archive, and a given register with and without an address; docket, `private_list` and a public document.
-3. Then one `pnpm check` per changed package (git diff --name-only origin/main), after merging origin/main once 1208 is on it.
-4. contract key lists: written; `canon package-keys --check --since origin/main` after that merge.
-5. A public document still gives the "look through" button, as an option; its label speaks of looking for homes. Read ui/case once on a screen.
-6. ui/case (docket): the member may leave "what it prints" open for a public document, and the help beside it doesn't say so yet.
-7. Photos: `isPublic` serves 1217 as it is (`carriedPhoto`). n0725y7e7 stays with it.
+# Left on claude/br-public (29 December, after the blind reading)
+All is mended, written and pushed; every changed package typechecks. **No suite has run since the mends** (the coordinator: no `pnpm check` until origin/main holds 1253).
+1. Merge origin/main once 1253 is on it. Then `pnpm check` for each folder of `git diff --name-only origin/main` under packages/, in the background, half an hour or more each, the case's one at a time. Smallest and lowest first: intake/capture, slice/renditions, slice/case-judging, slice/case-check-forms, slice/case-document, slice/case-facts, slice/case-evidence, slice/case-checks, slice/case-preparation, slice/case-signing, slice/success-records, slice/docket, slice/docket-inbox, slice/docket-signing, slice/publication, tool/case-checker, edge/words, ui/case. A failure: read first, then `pnpm -w once <file>` in the package.
+   Likeliest to fail, never run: slice/case-checks after.cases (the list told whole; `mayShow` of a document that was given and not fetched), settled.cases (minutes that were given), cut-rules.test (evidence made without `timeline`); slice/case-judging covered.test (the calculation's input that names the list); slice/docket reading.cases (`w.read` may bring `source_protected`); slice/success-records whole.cases.
+2. Then biome, `canon package-keys --check --since origin/main`, body.md, and the pull request (ready, no auto-merge, unsubscribe).
+3. Notices that stay open:
+   - k8jkfx in every package (ntq0m192d ndx98h34c nb1qk9b4x nhb66veet najfjrp1d njxf42cbs): "a photo that was public is shown as it is" is item 1217.
+   - nffryxbbd (6mfsp9): a photo or a scan of such a list goes by the Photos step, which doesn't ask about lists. With item 1217 (material-trait.md says so).
+   None of the 14 carries item 1180's text in its wording as it stands now.
+4. The canon entries 6mfsp9, vdyj3p, vkn739, rjqgja still say "not built": to be folded after the merge (body.md).

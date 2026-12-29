@@ -13,3 +13,15 @@ Design: design.md. What differs from it: the new check is called `private_list_t
 - In a review copy a search's reference was given of a document nobody had looked through: kept back now.
 ## Ran and passed
 tables.test.ts and material.test.ts of slice/case-evidence (with a new case for the whole rule). Typechecks of app/plane, ui/published, tool/case-checker, case-evidence, case-checks, case-signing, success-records, docket passed after the last code change. No other suite was run.
+## The blind reading (29 December): found and mended
+- `isPublic` took a document for public by one arrival's address though another arrival's was cut back (it asked of the document, not the arrival): `Arrived.addressCut` of intake/capture, each arrival alone.
+- An address with a key or a signature, or of a file-sharing service, counted as public. It doesn't now; the member may say otherwise.
+- A page's part wasn't public though its page was. It is now, where its page is and its own address is open.
+- A register's file fetched or read signed in counted as public by having an address. Not now.
+- `home_detail_told` held a case back for an address that a public document prints, which nobody could mend. What the case gives of a public document is left out of that check; its own words aren't.
+- A leg on a list could state the address of a place in it, a fingerprint made of its words: `private_list_told` asks for the address of the whole document.
+- slice/docket-signing refused the answer `private_list` as malformed.
+- The docket's answer "none" didn't say that it is no such list either: its words do.
+- ui/case put `held` where a line takes `starts`: it didn't typecheck.
+## B
+`WhereToGet`: an address, or an office that gives it to anybody who asks. Two lines on the screen, one note. Unanswered: the look isn't saved, so nobody has looked and nothing goes; saved with the list question alone it counts as not public. Owners see before they prepare and sign, as a notice (`public_by_word`): the document, who said it, and where.

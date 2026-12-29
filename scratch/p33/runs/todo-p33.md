@@ -25,3 +25,16 @@
 - 20:39 after-x (1224) WRITTEN (a5566fb0c); blind reader and lander STARTED; about 25 packages cite vkn739 by its old title (account.md): mend each as it is opened, no run for a comment.
 - 20:41 ARCH #32 = session_012hdw2SBmCvC1jh4rAF9xig (follows #31). Order: 1204, 1223, 1224 (then 1217).
 - 20:41 STARTED: design paper for notices unit 12 (units/notices/design-12.md), no code. The four: Y, act-named, after-x, design 12.
+- 20:44 act-named A READ, wrong 'same' mended (8f1175df8); SECOND READER and lander STARTED (ui/subjects and the check after 1253).
+- 20:45 NEW FLAW (Arch #32): a cell with a covered address goes whole, town and ZIP lost, against vdyj3p: notice raised on found/redaction redactFile (units/br-cells/notice.md). A unit of its own, claude/br-cells, after 1224 (which has that package open).
+- 20:46 Y READ (035f8bff5): four leaks and more mended; SECOND READER and lander STARTED. For 1217: a photo or scan of a private list is never asked about.
+- 20:46 CAREFUL: the cells' flaw was JOINED into nam833n7m. When 1224 closes nam833n7m, raise units/br-cells/notice.md ANEW at once: canon notice found/redaction redactFile <file> --kind flaw.
+- 20:47 NUMBERS: cells = 1226; next free 1227 (1225 is Port B's). Order: 1204, 1223, 1224, 1226; act-named (1157) where ready between.
+- 20:48 DESIGN 12 WRITTEN (units/notices/design-12.md): 12a (R1, R2, the form; closes 41), 12b (R3-R6; closes 20), after 1204, 10d, act-named B, unit 11. QUESTION TO BOB qh1pyjqna on 2jr8tk (an AI's suggestion against a claim that nobody took up); 12a goes on by option 1. TELL HIM as a reading: a known conflict with left-out evidence refuses the case, even if disclosed.
+- 20:48 1253 RED: app/plane, "every package that has code of its own is started here…" (Port B's). STARTED: material-trait, claude/br-material on claude/br-public.
+- 20:48 1224 READ (7b8592819), more widths mended; NEXT READER judges the SHAPE too, then lands after 1253. The four: Y (2nd reader), act-named (2nd reader), 1224, material-trait.
+- 20:49 act-named READ TWICE (fb5fc42bb); after 1253: ui/subjects, the check, PR.
+- 20:49 fb5fc42bb read by me, sound. STARTED: design paper for notices units 14 and 15 (units/notices/design-14.md).
+- 20:53 1253 MERGED (Port B). Landing now: Y, 10d, 1224, act-named in turn.
+- 20:53 PORT B: 8a (norm-binding, time) goes on; 8b (norm-answers, determinations, case-checks, success-records, ui/matter at once) NOT YET, to settle when 8a lands. Port B #14 follows #13. #14 lands claude/sm-b13-tables next and asks first.
+- 20:55 1224 READ again, shape judged (2266cb27b unread by others); waits for Y, then resume/lander. Arch: 1223 first.
