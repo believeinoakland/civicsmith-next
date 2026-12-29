@@ -178,7 +178,7 @@ export const Cases = casesObject({
     refusedWith(await ask({ limit: 0 }), "arguments_malformed");
   },
 
-  // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+  // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
   "the held uses of powers are read for a table, an office's or every one, oldest first, with whether more were held":
     async (s) => {
       const w = await world(s);
@@ -202,6 +202,9 @@ export const Cases = casesObject({
         value(heldUses(w.obligations, w.ctx.ann, { office: null, from: null, to: null, limit: 1 })).more,
         true,
       );
+      // By a power alone, one that the limit would else leave out is found.
+      const its = { office: null, powers: [p.held], from: null, to: null, limit: 1 };
+      assert.deepEqual(value(heldUses(w.obligations, w.ctx.ann, its)), { uses: read.uses.slice(1), more: false });
       refusedWith(
         heldUses(w.obligations, w.ctx.ann, { office: null, from: "Feb", to: null, limit: 1 }),
         "date_malformed",
@@ -220,7 +223,7 @@ export const Cases = casesObject({
       assert.deepEqual([merged.uses.map((u) => u.event), merged.more], [[b.id, a.id], false]);
     },
 
-  // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+  // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
   // canon:ka8qc0 — Each exercise of discretion and each waiver a team can see is an event of the power used
   "two events linked to a power and merged since are one use of it, wherever its uses are read, and unlinked as one":
     async (s) => {
@@ -246,7 +249,7 @@ export const Cases = casesObject({
     },
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
-  // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+  // canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
   "a use put off or canceled is placed nowhere: read whatever the days asked, after every dated one": async (s) => {
     const w = await world(s);
     const p = await powers(w);
