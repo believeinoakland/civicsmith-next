@@ -535,7 +535,7 @@ export const Cases = casesObject({
       says({ question: 1, ...quoted });
       w.worker.isCut = true;
       assert.deepEqual(await look([String(cost)]), { ok: false, code: "unreadable" });
-      assert.deepEqual(passageIn("a (b)  c.", "x a (b)\nc. d"), { from: 2, to: 10 });
+      assert.deepEqual(passageIn("a-1/2 (b)  c.", "x a-1/2 (b)\nc. d"), { from: 2, to: 14 });
     },
 
   // canon:hjk254 — The assistant never reads material under a keep-away limit

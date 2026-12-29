@@ -160,7 +160,7 @@ export function passageIn(words: string, of: string): { readonly from: number; r
   if (!/[\p{L}\p{N}]/u.test(sought)) return null;
   const spaced = sought
     .split(/\s+/u)
-    .map((word) => word.replace(/[\\^$.*+?()[\]{}|/-]/gu, "\\$&"))
+    .map((word) => word.replace(/[\\^$.*+?()[\]{}|]/gu, "\\$&"))
     .join("\\s+");
   const begins = /^[\p{L}\p{N}]/u.test(sought) ? "(?<![\\p{L}\\p{N}])" : "";
   const ends = /[\p{L}\p{N}]$/u.test(sought) ? "(?![\\p{L}\\p{N}])" : "";
