@@ -685,14 +685,14 @@ export const peopleLocked: (people: People) => OwnerLocked<CallContext> = people
  *  goes with them, beside something that does not, a line since expunged not being left behind; and what cites,
  *  outside those projects, a claim or a person fact that goes. The composition root gives the reader to
  *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const peopleResting: (people: People) => RestingReader = peopleRestingImpl;
 
 /** Takes the handle, and returns the reader of how an identity claim or a person fact stands with whoever sees none
  *  of the projects named once the documents asked are limited to them: a withdrawn one as a standing one, and one not
  *  held `apart`. For the packages above, whose own records name them. Internal: it applies no sight. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const peopleOutside: (people: People) => OutsideReader = peopleOutsideImpl;
 
 /** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and

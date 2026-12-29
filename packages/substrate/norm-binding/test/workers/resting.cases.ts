@@ -6,7 +6,7 @@ import { bindingResting, declareBenchmark, recordAdoption, recordImposition, wit
 import { attestedEvent, captured, entity, hiddenEvent, norm, PROJECT_A, page, world, wrote } from "./support.ts";
 
 export const Cases = casesObject({
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a norm rests on a document by its adoption, imposition or adopting meeting, seen outside the projects, until withdrawn":
     async (s) => {
       const w = await world(s);
@@ -49,7 +49,7 @@ export const Cases = casesObject({
       assert.deepEqual(resting(), []);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "an adoption nobody outside the projects sees, for the event it starts at, leaves nothing behind": async (s) => {
     const w = await world(s);
     const board = await entity(w);

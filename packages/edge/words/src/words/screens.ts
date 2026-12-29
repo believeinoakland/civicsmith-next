@@ -322,7 +322,7 @@ export const SCREEN_WORDS = {
     en: "The budget counts the files a tool is sent. Its tests, its lists and its hourly figures are not counted.",
   },
   "screen.restore.let-in": {
-    en: "After your team's record was put back, {member} was let in first, on {at}, for this reason: {reason}",
+    en: "Whoever holds your team's hosting account let {member} in on {at}, for this reason: {reason}",
   },
   // What an owner is told of a case that the published record wasn't asked about (`CaseJudged.foreseen` of
   // `slice/case-checks`).
@@ -5698,6 +5698,12 @@ export const SCREEN_WORDS = {
   "screen.members.expertise": { en: "Expertise" },
   "screen.members.expertise-none": { en: "None stated." },
   "screen.members.founder": { en: "set up the team" },
+  "screen.members.founder-leaves": {
+    en: "They founded the team and administer it, so nobody here can make them leave.",
+  },
+  "screen.members.founder-stays": {
+    en: "The founder of the team is never voted out as an administrator. They can step down themself; anything else is for whoever holds the hosting account.",
+  },
   "screen.members.handle": { en: "A member's handle" },
   "screen.members.invitations": { en: "Invitations" },
   "screen.members.invitations-none": { en: "No invitation is waiting to be used." },
@@ -5773,8 +5779,15 @@ export const SCREEN_WORDS = {
   "screen.members.removal-open": {
     en: "{by} voted that {member} no longer be an administrator. {acted} of {needed} have voted for it.",
   },
+  "screen.members.reset-codes": {
+    en: "When {member} uses the link, their recovery codes stop working, and they make new ones once they have signed in.",
+  },
   "screen.members.reset-made": {
     en: "The link is shown only now. It works once. Civicsmith sends no email: give it to them yourself.",
+  },
+  "screen.members.reset-other": {
+    en: "This link opens only in a browser where {member} has signed in before, and never in one where you have. In any other it does nothing, for you or for anybody else. If they have lost every such browser and their recovery codes, only whoever holds your team's hosting account can let them in.",
+    protected: true,
   },
   "screen.members.reset-says": {
     en: "If they have lost their password, a link lets them choose a new one. They keep their handle and their work.",
@@ -5805,7 +5818,7 @@ export const SCREEN_WORDS = {
   "screen.members.votes-of": { en: "{needed} of {count}" },
   "screen.members.votes-open": { en: "Votes under way" },
   "screen.members.votes-rule": {
-    en: "It takes more than half of all administrators, the one concerned included. A tie removes nobody. Where there are two, both have to vote for it. While that vote is open, every administrator sees who began it, the reason given and who has voted.",
+    en: "It takes more than half of all administrators, the one concerned included. A tie removes nobody. Where there are two, both have to vote for it. While that vote is open, every administrator sees who began it, the reason given and who has voted. The founder of the team is never voted out.",
   },
   "screen.members.votes-title": { en: "What removing an administrator takes" },
   "screen.members.way-back-in": { en: "If they can't sign in" },
@@ -7584,11 +7597,11 @@ export const SCREEN_WORDS = {
   "screen.project.uninvite": { en: "Take the invitation back" },
   "screen.project.uninvite-means": { en: "They can no longer join until an owner invites them again." },
   "screen.project.votes-words": { en: "Reasons given with a vote that still waits" },
-  "screen.project.votes-words-own": {
-    en: "A vote to remove you is open. Until it is over, only another owner can remove the reasons given in it.",
-  },
   "screen.project.votes-words-says": {
-    en: "Of a vote to remove an owner, every owner sees the reason of the first vote that still counts, the one concerned too. Any other reason is shown to nobody while the vote is open, unless the votes before it fall away. If a reason may not be held, remove those about that member here. The votes still count.",
+    en: "Of a vote to remove an owner, every owner sees the reason of the first vote that still counts, the one concerned too. Any other reason is shown to nobody while the vote is open, unless the votes before it fall away. The reasons given with the other votes about a member can be removed here, if one may not be held. The votes still count.",
+  },
+  "screen.project.votes-words-wait": {
+    en: "A vote to remove an owner is open. Until it is over, nobody can remove the reasons given in it.",
   },
   "screen.project.watch": { en: "Watch its sources" },
   "screen.project.watch-needs-condition": {
@@ -11454,7 +11467,7 @@ export const SCREEN_WORDS = {
     en: "Nobody has said yet what this case leaves out. It can't be signed before that is written.",
   },
   "screen.case.left-out-silence": {
-    en: "If it leaves nothing important out, say so in a sentence. Silence isn't an answer.",
+    en: "If it leaves nothing out, say so in a sentence. Evidence that points the other way may be left out only if the case says that it was. Silence isn't an answer.",
   },
   "screen.case.left-out-write": { en: "What the case doesn't cover" },
   "screen.case.links-end": {
@@ -11587,7 +11600,7 @@ export const SCREEN_WORDS = {
   "screen.case.state-published": { en: "Published from this draft" },
   "screen.case.stated-as": { en: "How it is stated" },
   "screen.case.stated-as-help": {
-    en: "A fact needs something it rests on. Everything else is marked for the reader as what it is.",
+    en: "A fact needs something it rests on. An opinion makes no claim: whatever the evidence could show or refute is a claim, and needs its evidence, however it is marked.",
   },
   "screen.case.stated-as-needed": { en: "Choose how it is stated." },
   "screen.case.strength-not-drawn": { en: "because the evidence isn't drawn into the draft" },

@@ -461,7 +461,7 @@ export const Cases = casesObject({
       refusedWith(await act(w, importSourceLines, { rows: one, mark: "" }, w.ctx.scheduler), "arguments_malformed");
     },
 
-  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
   // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
   "a line a member withdrew is not written again until its source's row states otherwise": async (s) => {
     const w = await world(s);

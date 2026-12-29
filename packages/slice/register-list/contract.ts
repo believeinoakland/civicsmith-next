@@ -463,7 +463,7 @@ export type RegisterFound = {
 };
 
 /** The document is limited to named projects. Rows are the whole team's, so none is taken from it. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type DocumentLimited = "document_limited";
 
 /** Takes a file, at its address or as a document the record holds, which is how one behind an account or a fee is

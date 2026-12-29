@@ -1426,7 +1426,7 @@ export const standingBehind: (importing: RegisterImports) => PauseReader = stand
  *  one of the documents and is seen by somebody who sees none of those projects, from the commit in which it began.
  *  What rests on a document by rows held or being kept, which a cut does not stop, `slice/registers` says
  *  (`registersResting`). */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const registerImportsResting: (importing: RegisterImports) => RestingReader = registerImportsRestingImpl;
 
 // ---- what members are told ----

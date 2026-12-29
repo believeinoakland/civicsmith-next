@@ -317,7 +317,7 @@ export const Cases = casesObject({
 
   // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
   // canon:g27nkw — The machine may propose trail inclusions, labeled
-  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
   "the assistant's proposals are held apart, labeled, and a member's acceptance makes the fact or the inclusion":
     async (s) => {
       const w = await world(s);
