@@ -509,7 +509,7 @@ export const TEAM_COPY = {
   "program.may_enter":
     "{what} is an administrator too, whom only you can let in. Do it in the same way afterward, or first if the founder can't be reached. Every administrator is told each time, with the reason you give.",
   "program.let_in":
-    "{what} can sign in with this one-time password until {ends}: {password}. Give it to them yourself. It is shown only now.",
+    "{what} can sign in with this one-time password until {ends}: {password}. Give it to them yourself. It is shown only now. When it is used, any recovery codes they had stop working, and they make new ones once they have signed in.",
 } satisfies TeamCopyWords;
 
 export const FEED = {

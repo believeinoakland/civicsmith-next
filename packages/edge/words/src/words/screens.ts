@@ -5763,6 +5763,9 @@ export const SCREEN_WORDS = {
   "screen.members.removal-open": {
     en: "{by} voted that {member} no longer be an administrator. {acted} of {needed} have voted for it.",
   },
+  "screen.members.reset-codes": {
+    en: "When {member} uses the link, their recovery codes stop working, and they make new ones once they have signed in.",
+  },
   "screen.members.reset-made": {
     en: "The link is shown only now. It works once. Civicsmith sends no email: give it to them yourself.",
   },

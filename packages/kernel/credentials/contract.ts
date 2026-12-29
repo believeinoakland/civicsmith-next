@@ -447,6 +447,10 @@ export const withdrawResetLink: Op<
  *  was made, is refused `reset_browser_unknown`, and not spent, unless that member signed in from this browser in the
  *  last 400 days; and also where whoever made it for them signed in from it too, so that it does nothing for its maker.
  *  A link for any other member, and one made by whoever holds the hosting account (`FirstEntry`), opens in any browser.
+ *  Spent, such a link also voids the member's unspent recovery codes, and no browser they signed in from until then counts
+ *  as theirs for a link: so whatever somebody else gained by a link used in their place ends with the next one. They sign
+ *  in anew with the password just chosen, in this browser or any other, which counts from then on, and make new codes.
+ *  Whoever offers the link, and the page that opens it, say so first.
  *  Admitted to a caller with no credential. */
 // canon:91cyry — Choose a new password
 // canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before

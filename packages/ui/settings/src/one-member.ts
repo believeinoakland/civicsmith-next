@@ -377,9 +377,15 @@ function wayBackIn(view: Administering, { member: who, administrator }: RosterEn
   return subsection(
     "screen.members.way-back-in",
     layout("note", said("screen.members.reset-says")),
-    administrator && who !== view.me?.member
-      ? layout("note", said({ key: "screen.members.reset-other", values: { member: who } }))
-      : null,
+    who === view.me?.member
+      ? null
+      : layout(
+          "note",
+          said({
+            key: administrator ? "screen.members.reset-other" : "screen.members.reset-codes",
+            values: { member: who },
+          }),
+        ),
     made === null
       ? null
       : handed(

@@ -411,6 +411,45 @@ export const Cases = casesObject({
       assert.equal(await use(await made(again.session, "bo"), bos.browser), "reset_browser_unknown", "long unused");
     },
 
+  // canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+  "what somebody gained by a member's link ends with the member's next one, before anyone makes that member an administrator":
+    async (state) => {
+      const w = world(state);
+      const ann = await w.founded("ann");
+      const mel = await w.member("mel", ann);
+      await w.done(mel, issueRecoveryCodes, {});
+      const [HERS, LATEST] = ["a password that Ann chose", "a password that Mel chose"];
+      const linked = async () => (await w.done(ann, issueResetLink, { member: actor("mel") })).link;
+      const spend = async (password: string, browser?: string) =>
+        w.code(undefined, resetPassword, { link: await linked(), password, browser });
+      const enters = (password: string, browser?: string) =>
+        w.done(undefined, signIn, { handle: "mel", password, browser });
+
+      assert.equal(await spend(HERS), "accepted");
+      const clean = await enters(HERS);
+      assert.equal((await w.look(clean.session, recoveryCodesLeft, {})).left, 0, "Mel's own codes went");
+      const { codes } = await w.done(clean.session, issueRecoveryCodes, {});
+
+      // Mel comes back by a link too, while Ann signs in once more with the password it replaces.
+      const link = await linked();
+      const [back, late] = await Promise.all([
+        w.code(undefined, resetPassword, { link, password: LATEST }),
+        w.act(undefined, signIn, { handle: "mel", password: HERS, browser: clean.browser }),
+      ]);
+      assert.equal(back, "accepted");
+      for (const session of [clean.session, ...(late.ok ? [late.value.written.session] : [])])
+        refusedWith(await w.admitted(session), "credential_revoked");
+      const own = await enters(LATEST);
+      assert.equal((await w.look(own.session, recoveryCodesLeft, {})).left, 0);
+      const given = { handle: "mel", code: codes[0], password: HERS };
+      assert.equal(await w.code(undefined, recover, given), "recovery_refused");
+
+      await w.done(ann, endorseAdministrator, { candidate: { member: actor("mel") } });
+      assert.equal(await spend(HERS, clean.browser), "reset_browser_unknown");
+      assert.equal(await spend(PASSWORD, own.browser), "accepted", "Mel's own browser counts");
+      assert.equal((await enters(PASSWORD, own.browser)).browser, own.browser);
+    },
+
   // canon:szpcqh — A member is never deleted
   // canon:91cyry — Choose a new password
   "deactivation ends a member's sessions and withdraws their reset link for good, renewing nothing": async (state) => {
