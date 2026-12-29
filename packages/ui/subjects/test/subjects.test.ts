@@ -56,7 +56,7 @@ const UNREAD: Reading<never> = { is: "refused", refusal: { code: "failed" }, op:
 const NAMES = {
   entity: (id: string) => ({ label: `Name of ${id}`, kind: "office" }),
   document: () => ({ name: "City roster", address: null }),
-  event: () => ({ kind: "meeting", when: null, putOff: false, participants: [] }),
+  event: () => ({ kind: "meeting", when: null, putOff: false, participants: [], concerns: [] }),
 };
 const named = (given: unknown): Reading<never> => yes({ given, names: NAMES });
 const page = (...items: readonly unknown[]) => ({ items, next: null, removed: [] });
@@ -1833,6 +1833,7 @@ test("a figure whose source names no payee and no day says so, with what would h
             when: { value: "2022-06-30", precision: "day" },
             putOff: false,
             participants: [],
+            concerns: [],
           }),
         },
       }),
