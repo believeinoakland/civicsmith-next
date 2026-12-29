@@ -18,7 +18,7 @@ const THING =
   "(?:agenc(?:y|ies)|departments?|dept|divisions?|bureaus?|offices?|programs?|projects?|schools?|districts?|courses?|class(?:es)?|events?|meetings?|facilit(?:y|ies)|parks?|cit(?:y|ies)|towns?|count(?:y|ies)|states?|countr(?:y|ies)|neighborhoods?|beats?|areas?|zones?|regions?|locations?|sites?|places?|buildings?|files?|sheets?|forms?|documents?|doc|tables?|fields?|columns?|attachments?|reports?|products?|brands?|trade|items?|models?|systems?|servers?|hosts?|domains?|layers?|business(?:es)?|compan(?:y|ies)|firms?|entit(?:y|ies)|organi[sz]ations?|org|corporat(?:e|ions?)|corp|employers?|vendors?|contractors?|suppliers?|unions?|teams?|units?|groups?|positions?|jobs?|titles?|hospitals?|church(?:es)?|banks?|funds?|grants?|contracts?|polic(?:y|ies)|laws?|statutes?|charges?|offen[cs]es?|violations?|crimes?|species|common|scientific|vessels?|boats?|pets?|animals?|dogs?|commissions?|boards?|committees?|bod(?:y|ies)|courts?|codes?|status|types?|categor(?:y|ies)|stations?|routes?|lines?|stops?|race|ethnicity|gender|sex)";
 /** What is numbered and tells nobody: a part of a paper, of a town or of a race, and the badge of who acts for an office. */
 const COUNTED =
-  "(?:pages?|pg|items?|lines?|rooms?|rm|lots?|phases?|versions?|ver|revisions?|rev|steps?|grades?|seats?|shifts?|sections?|sec|chapters?|articles?|agenda|resolutions?|ordinances?|bills?|wards?|districts?|precincts?|beats?|zones?|areas?|tracts?|blocks?|routes?|bus|stations?|models?|parts?|questions?|exhibits?|attachments?|appendix|tables?|figures?|sheets?|columns?|rows?|weeks?|days?|months?|years?|quarters?|codes?|races?|ethnicity|gender|sex|agency|departments?|dept|divisions?|programs?|projects?|schools?|courses?|class|contracts?|funds?|facilit(?:y|ies)|sites?|locations?|buildings?|rfp|po|badges?|star|shield|total|sum|count)";
+  "(?:pages?|pg|items?|lines?|rooms?|rm|lots?|phases?|versions?|ver|revisions?|rev|steps?|grades?|seats?|shifts?|sections?|sec|chapters?|articles?|agenda|resolutions?|ordinances?|bills?|wards?|districts?|precincts?|beats?|zones?|areas?|tracts?|blocks?|routes?|bus|stations?|models?|parts?|questions?|exhibits?|attachments?|appendix|tables?|figures?|sheets?|columns?|rows?|weeks?|days?|months?|years?|quarters?|codes?|races?|ethnicity|gender|sex|agency|departments?|dept|divisions?|programs?|projects?|schools?|courses?|class|contracts?|funds?|facilit(?:y|ies)|sites?|locations?|buildings?|rfp|po|badges?|star|shield|total|sum|count|vendors?|suppliers?|contractors?|compan(?:y|ies)|firms?|business(?:es)?|corporations?|organi[sz]ations?|entit(?:y|ies)|employers?|unions?|statutes?|laws?|rules?|motions?|votes?|bids?|allegations?|zip)";
 /** Whoever acts for an office. */
 const OFFICER =
   "(?:officers?|ofcr?s?|off|deput(?:y|ies)|sergeants?|sgt|lieutenants?|lt|captains?|capt|detectives?|det|chiefs?|sheriffs?|troopers?|judges?|justices?|magistrates?|commissioners?|councilmembers?|directors?|managers?|supervisors?|supv|inspectors?|investigators?|examiners?|analysts?|planners?|clerks?)";
@@ -88,7 +88,8 @@ export const enPersonWords: readonly Word[] = [
     // A number by which another paper names the person, or what stands in it of them; of whatever it is a number, but for
     // what is known to tell nobody.
     `(?!${COUNTED} |${OFFICER} )[^ ]+ ${NO}`,
-    "[^ ]{2,}(?:number|nbr)|(?:id|ss|dl|dr|rd|case|report|incident)(?:no|num)|(?:ee|emp|net|user|unique|person|client)id|ssid|guid|tin|pin|oln|crn|ccn|spn",
+    `(?!(?:${COUNTED}|${OFFICER})(?:number|nbr)$)[^ ]{2,}(?:number|nbr)`,
+    "(?:id|ss|dl|dr|rd|case|report|incident)(?:no|num)|(?:ee|emp|net|user|unique|person|client)id|ssid|guid|tin|pin|oln|crn|ccn|spn",
     `emp(?:loyee)? badge(?: ?${NO})?`,
     `(?:cases?|complaints?|incidents?|reports?|citations?|tickets?|bookings?|arrests?|jail|dockets?|files?|applications?|appl?|claims?|accounts?|acct|permits?|licen[cs]es?|lic|records?|ref|references?|tracking|requests?|control|confirmation|registrations?|warrants?|cad|logs?|loans?|leases?|parcels?|certificates?|cert|passport|alien|medical record|identification|tax|taxpayer|plate) ?${NO}`,
     "dockets?|apns?|(?:tracking|confirmation) codes?",
@@ -111,6 +112,7 @@ export const enPersonWords: readonly Word[] = [
   // Whoever acts for an office: named for what they did, and their names stay.
   ...of(
     "official",
+    `${OFFICER}(?:names?|nm|number|nbr)|${OFFICER} (?:serial|personnel|payroll|emp|employee) ${NO}`,
     "(?:(?:accused|subject|involved|named|focus|reporting|arresting|citing|hearing|assigned|police|primary|backup|respondent|witness|responding|investigating|lead|training|field|case|code) )?(?:officers?|ofcr?s?|off|deput(?:y|ies)|sergeants?|sgt|lieutenants?|lt|captains?|capt|detectives?|det|chiefs?|sheriffs?|troopers?)",
     "judges?|justices?|magistrates?|commissioners?|(?:city )?council ?(?:members?|persons?|m[ae]n|wom[ae]n)|councill?ors?|(?:board|commission|committee|panel) ?members?|mayors?|directors?|managers?|supervisors?|supv|inspectors?|investigators?|examiners?|adjudicators?|analysts?|planners?|clerks?|administrators?|superintendents?|auditors?|assessors?|prosecutors?|public defenders?|officials?|case ?(?:workers?|managers?)|decision ?makers?",
     "(?:approved|reviewed|assigned|investigated|decided|determined|issued|signed|entered|taken|arrested|cited|inspected|processed|handled|adjudicated|authorized|prepared|stopped|searched) (?:by|to)",
@@ -124,6 +126,8 @@ export const enPersonWords: readonly Word[] = [
     "other",
     `${THING} ?(?:names?|nm)|names? of (?:the |your )?${THING}|(?:user|file|host|re) ?names? (?:type|field)`,
     `(?:${PLACE}|block) (?:location )?(?:address(?:es)?|addr)|(?:address(?:es)?|addr) of (?:the )?${PLACE}`,
+    // What a firm holds or is paid by, and what a council or a budget numbers.
+    `(?:business|contractors?|company|firm) (?:licen[cs]e|lic) ${NO}|(?:purchase order|council file|cost cent(?:er|re)|gl account) ${NO}`,
     // A badge is mostly an officer's, and heads nobody's name.
     "badges?|star|shield",
     "subject matter|(?:spanish|hispanic) surnames?|registered party",
