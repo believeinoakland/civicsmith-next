@@ -5,7 +5,22 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { Reading } from "@civicsmith/ui-shell";
 import { ceremony } from "../src/ceremony.ts";
 import { signaturesOf, textsOf } from "../src/ceremony-sign.ts";
-import { beside, checked, copy, DRAFT, draft, fault, PROJECT, page, refused, standing } from "./a-draft.ts";
+import {
+  beside,
+  checked,
+  copy,
+  DRAFT,
+  determined,
+  draft,
+  fault,
+  PROJECT,
+  page,
+  RULES,
+  refused,
+  ruled,
+  standing,
+  TOLD,
+} from "./a-draft.ts";
 import { AT, drawn, MEMBER, yes } from "./drawn.ts";
 
 const KEY = "AAAAkey";
@@ -207,4 +222,24 @@ test("where the case opens the project's thinking, only what was stamped before 
   });
   assert.equal(keys.filter((one) => one === "screen.publish.thinking-ask").length, 1);
   assert.ok(acts.includes("judge_thinking") && !keys.includes("screen.publish.thinking-reports"));
+});
+
+// canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+// canon:cg6zej — Publication ceremony
+test("the prepared text says what the case states of each rule, to every member, and the warnings go to the owners alone", () => {
+  const text = `one\n${JSON.stringify({ determinations: determined({ none: "held_back" }) })}\n`;
+  const its = (position: string, notices: unknown) => ({
+    ...{ draft: yes(draft({ rules: RULES })), ruled: ruled(position) },
+    prepared: holding(prepared({ is: "held" }, { text, notices })),
+  });
+  const owner = at(its("owner", TOLD));
+  const member = at(its("joined", null), "joined");
+  for (const one of [owner, member]) assert.ok(one.says("screen.published.rule-none-held_back"));
+  assert.ok(owner.says("screen.case.rule-owners-alone") && !member.says("screen.case.rule-owners-alone"));
+  assert.ok(owner.says("screen.case.take-out") && !member.says("screen.case.take-out"));
+  for (const { notice } of TOLD) {
+    const key = codeWord("case-checks.notice", notice as "left_out_others");
+    assert.equal(owner.keys.filter((one) => one === key).length, 1, notice);
+    assert.ok(!member.says(key), notice);
+  }
 });

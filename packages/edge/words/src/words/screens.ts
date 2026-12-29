@@ -11829,6 +11829,7 @@ export const SCREEN_WORDS = {
   "screen.case.rule-team-says-help": {
     en: "The case may have to say less, since it states only what may be published. What it says stands here once the rule is in it.",
   },
+  "screen.case.rule-owners-alone": { en: "Told to the project's owners alone" },
   "screen.case.rule-to-act": { en: "Open the act, where this can be mended" },
   "screen.case.rule-act-days": { en: "When the act was, or whether the rule was in force then" },
   "screen.case.rule-a-question": { en: "A question of this rule" },

@@ -3,7 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { CaseNotice, RuleUnstated } from "@civicsmith/slice-case-check-forms";
-import { called, layout, list, said, together, type View } from "@civicsmith/ui-shell";
+import { called, layout, list, said, strong, together, type View } from "@civicsmith/ui-shell";
 import { type CaseView, type Draft, documentsHeld, mayWrite } from "./case-seen.ts";
 import { saving } from "./case-writing.ts";
 import { documentAmong, isOwner, line, matterAt, publicCase, sentences, small, valueIn, way } from "./parts.ts";
@@ -153,35 +153,42 @@ export function rulesTold(view: CaseView, draft: Draft, notices: readonly CaseNo
   const { acts } = rulesHere(view, draft);
   const actOf = (id: string | null): Act | null => (id === null ? null : valueIn(acts.get(id)));
   const shown = (one: RuleNotice, above: string | null = null) => noticeTold(view, actOf(actNoticed(one)), one, above);
+  /** Set off from the case's own words, which everybody reads. */
+  const apart = (told: readonly View[]): readonly View[] =>
+    told.length === 0 ? [] : [small(strong(said("screen.case.rule-owners-alone"))), ...told];
   return {
     ofRule: (rule: RuleOf, above: string | null): readonly View[] =>
-      all
-        .filter((one) => {
-          const its = ruleNoticed(one);
-          return its !== null && isRule(its, rule);
-        })
-        .map((one) => shown(one, above)),
+      apart(
+        all
+          .filter((one) => {
+            const its = ruleNoticed(one);
+            return its !== null && isRule(its, rule);
+          })
+          .map((one) => shown(one, above)),
+      ),
     ofAct: (id: string): readonly View[] =>
-      all.filter((one) => ruleNoticed(one) === null && actNoticed(one) === id).map((one) => shown(one)),
+      apart(all.filter((one) => ruleNoticed(one) === null && actNoticed(one) === id).map((one) => shown(one))),
     /** Those of acts and rules other than these. */
     others: (rules: readonly RuleOf[]): readonly View[] =>
-      all
-        .filter((one) => {
-          const [its, id] = [ruleNoticed(one), actNoticed(one)];
-          return its !== null
-            ? !rules.some((each) => isRule(each, its))
-            : !rules.some(({ determination }) => determination === id);
-        })
-        .map((one) => {
-          const [its, id] = [ruleNoticed(one), actNoticed(one)];
-          return id === null
-            ? shown(one)
-            : layout(
-                "stack",
-                line(actNamed(id, actOf(id)), its === null ? null : ruleNamed(actOf(id), its)),
-                shown(one),
-              );
-        }),
+      apart(
+        all
+          .filter((one) => {
+            const [its, id] = [ruleNoticed(one), actNoticed(one)];
+            return its !== null
+              ? !rules.some((each) => isRule(each, its))
+              : !rules.some(({ determination }) => determination === id);
+          })
+          .map((one) => {
+            const [its, id] = [ruleNoticed(one), actNoticed(one)];
+            return id === null
+              ? shown(one)
+              : layout(
+                  "stack",
+                  small(strong(line(actNamed(id, actOf(id)), its === null ? null : ruleNamed(actOf(id), its)))),
+                  shown(one),
+                );
+          }),
+      ),
   };
 }
 /** Whether a rule stands in the draft as it is now. */

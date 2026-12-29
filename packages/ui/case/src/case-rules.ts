@@ -53,10 +53,11 @@ function teamSays({ given: { standing, determination } }: Act, one: Rule): View 
   const its = placeOf(String(determination), one);
   return layout(
     "stack",
-    sentences(
+    paragraph(
       reads === "undetermined"
         ? undetermined(said("screen.matter.because-missing"))
         : strong(said(codeWord("rule-questions", reads))),
+      called(" "),
       partSaid("by" in shows ? shows.part : null),
     ),
     fold(`says-${its.determination}-${its.norm}-${its.portion ?? ""}`, "screen.case.rule-team-says", [
@@ -73,6 +74,7 @@ function actBox(
   id: string,
   here: RulesHere,
   told: ReturnType<typeof rulesTold>,
+  offers: boolean,
 ): View | null {
   const reading = here.acts.get(id) ?? { is: "waiting" as const };
   const act = valueIn(reading);
@@ -82,7 +84,9 @@ function actBox(
   // One whose place another took is there to be chosen by that one.
   if (chosen.length === 0 && (act === null || (later !== null && here.acts.has(later)))) return null;
   const others =
-    !may || act === null ? [] : act.given.norms.filter((one) => !chosen.some((its) => isRule(its, placeOf(id, one))));
+    !offers || act === null
+      ? []
+      : act.given.norms.filter((one) => !chosen.some((its) => isRule(its, placeOf(id, one))));
   const tags = (rule: RuleOf, isIn: boolean): View => {
     const its = act?.given.norms.find((one) => isRule(rule, placeOf(id, one)));
     return line(
@@ -144,17 +148,21 @@ export function actsHere(view: CaseView, draft: Draft, notices: readonly CaseNot
   const chosen = chosenRules(draft);
   const own = [...new Set(chosen.map(({ determination }) => determination))];
   const may = mayChoose(view, draft);
-  const others = may && offers ? here.others : [];
+  const isOffered = may && offers;
+  const others = isOffered ? here.others : [];
   const isUnseen = (draft.parts.rules.words ?? []).some(({ rule }) => "unseen" in rule);
   const shown = [
     ...chosen,
-    ...others.flatMap((id) => (valueIn(here.acts.get(id))?.given.norms ?? []).map((one) => placeOf(id, one))),
+    ...(isOffered ? [...own, ...others] : []).flatMap((id) =>
+      (valueIn(here.acts.get(id))?.given.norms ?? []).map((one) => placeOf(id, one)),
+    ),
   ];
-  const boxes = [...own, ...others].map((id) => actBox(view, draft, id, here, told)).filter((one) => one !== null);
-  const choices =
-    !may || !offers
-      ? null
-      : choicesOf(...[...here.readings, ...here.acts.values()].map((one) => [one, here.isPart] as const));
+  const boxes = [...own, ...others]
+    .map((id) => actBox(view, draft, id, here, told, isOffered))
+    .filter((one) => one !== null);
+  const choices = !isOffered
+    ? null
+    : choicesOf(...[...here.readings, ...here.acts.values()].map((one) => [one, here.isPart] as const));
   return layout(
     "stack",
     chosen.length === 0 ? layout("note", said("screen.case.rules-none")) : null,

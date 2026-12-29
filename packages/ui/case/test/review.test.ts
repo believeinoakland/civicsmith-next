@@ -5,7 +5,7 @@ import { codeWord, say, type WordKey } from "@civicsmith/edge-words";
 import type { Reading } from "@civicsmith/ui-shell";
 import { reviewCopy } from "../src/review.ts";
 import { fileOf } from "../src/review-file.ts";
-import { beside, copy, DRAFT, draft, PROJECT, page, sentence, standing } from "./a-draft.ts";
+import { beside, copy, DRAFT, determined, draft, evidence, PROJECT, page, sentence, standing } from "./a-draft.ts";
 import { AT, drawn, yes } from "./drawn.ts";
 
 const statement = {
@@ -131,6 +131,7 @@ test("the file says how each sentence is stated, what began as a machine's draft
     read({
       words: { ...words, account: [{ ...sentence("They hid it.", [], "opinion"), framed: true }] },
       ...{ statement: null, removed: ["left_out"], began: [{ part: "account" }], absent: ["relied_on"] },
+      evidence: { facts: evidence({ determinations: determined({ says: "It was <i>followed</i>." }) }), undrawn: [] },
     }) as unknown as { value: { copy: object } }
   ).value;
   const { text } = fileOf({
@@ -146,6 +147,7 @@ test("the file says how each sentence is stated, what began as a machine's draft
     ...["The Lake Watch · lakeshore", said("screen.case.framed"), said(codeWord("case-drafts", "opinion"))],
     ...[said("screen.case.began-machine"), said("screen.shell.expunged"), said("screen.case.not-written")],
     said("screen.review-copy.absent", { count: 1 }),
+    "Civicsmith states what the evidence shows: It was &lt;i&gt;followed&lt;/i&gt;.",
   ])
     assert.ok(text.includes(one), one);
   assert.ok(!text.includes(said("screen.case.left-out-none")));

@@ -123,12 +123,14 @@ export function faultRow(view: CaseView, fault: Fault, nth: number, says: View |
     const question = questionByKey(view, finding);
     return question === null ? said("screen.case.a-finding") : findingHere(view, question);
   });
+  // What such a fault is of has places of its own, and nothing of these but the words that accuse.
+  const isPlaced = !("of" in fault) || fault.of.words !== null;
   const stated = "of" in fault ? statedPlace(view, fault) : null;
   return row({
     key: `fault-${nth}`,
     mark: withIcon("clock"),
     words: isUnmade ? undetermined(words) : words,
-    beneath: isUnmade ? said("screen.case.check-unmade") : line(place, stated),
+    beneath: isUnmade ? said("screen.case.check-unmade") : line(isPlaced ? place : null, stated),
     says: isClaim(fault) ? layout("stack", small(said("screen.case.rule-claim-again")), says) : says,
   });
 }
