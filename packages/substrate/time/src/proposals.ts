@@ -10,9 +10,10 @@ import {
   type OpenProposal,
   type ProposalSetAside,
   parseAcceptance,
-  parseOpenProposalsAsked,
+  parseProposalsAsked,
   parseProposed,
   parseSettingAside,
+  type SetAside,
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
@@ -47,7 +48,7 @@ import {
   uncheckedAt,
   uncheckedOf,
 } from "./shapes.ts";
-import { runIn, type TimeState } from "./state.ts";
+import { runIn, seesProject, type TimeState } from "./state.ts";
 import { DATED_FACT, PROPOSAL } from "./tables.ts";
 import { putAside, type Taking, takeUp } from "./uptake.ts";
 
@@ -134,12 +135,20 @@ const UNSEEN: readonly string[] = ["event_unknown", "entity_unknown", "passage_u
  *  neither read nor decided. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 function seen(state: TimeState, ctx: CallContext, row: Row): boolean {
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  if (row.project !== null && !seesProject(ctx, text(row.project))) return false;
   const held = json<TimeProposal | null>(row.proposal);
   const read = judged(state, ctx, held);
   if (typeof read === "string") return !UNSEEN.includes(read);
   const cited = passageOf(read);
   return cited === null || !state.wentBefore(cited.document, row.made_at);
 }
+
+/** The project that the assistant's run is over, kept with what it proposes there, since its words may tell of that
+ *  project; `null` for a run over none, and for a member's own call. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+const projectOfRun = (ctx: CallContext): string | null =>
+  ctx.class === "assistant" && ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
 
 /** Whether what the call sends is machine work, as the table keeps it: whatever no member sent in their own session. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -169,7 +178,7 @@ export async function proposeToTimeRun(
   return inTransaction(state, ctx, (tx) => {
     runIn(
       tx,
-      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, proposer, machine, unchecked, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${ctx.caller}, ${isMachine(ctx)}, ${heldBound(unchecked)}, ${state.readAt(passageOf(proposal)?.document ?? null)})`,
+      sql`INSERT INTO ${PROPOSAL} (id, request, proposal, project, proposer, machine, unchecked, made_at) VALUES (${id}, ${args.value.request}, ${canonicalJson(proposal as unknown as JsonValue)}, ${projectOfRun(ctx)}, ${ctx.caller}, ${isMachine(ctx)}, ${heldBound(unchecked)}, ${state.readAt(passageOf(proposal)?.document ?? null)})`,
     );
     return accept({ proposal: id, ...uncheckedAt(unchecked) });
   });
@@ -197,7 +206,7 @@ function documentAttestation(
   return facts.length === 1 && only !== undefined ? { datedFact: text(only.id), passage: at } : "part_unknown";
 }
 
-/** A page of the proposals not yet decided, oldest first, each only where the call may see all it names. */
+/** A page of the proposals not yet decided, or of those set aside, oldest first, each only where the call may see all it names. */
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export async function openTimeProposalsRun(
@@ -205,20 +214,23 @@ export async function openTimeProposalsRun(
   ctx: CallContext,
   given: unknown,
 ): Answer<Page<OpenProposal<TimeProposal> & Unchecked>, "arguments_malformed" | "position_malformed"> {
-  const args = parseOpenProposalsAsked(given);
+  const args = parseProposalsAsked(given);
   if (!args.ok) return args;
-  const { request, after, limit } = args.value;
+  const { request, after, limit, aside, about } = args.value;
+  // Nothing is proposed on a question here, so an id that is no project the call sees finds nothing.
+  const projects = about?.filter((project) => seesProject(ctx, project)) ?? null;
   let position = 0;
   if (after !== null) {
-    const [row] = state.rows(sql`SELECT seq, proposal, made_at FROM ${PROPOSAL} WHERE id = ${after}`);
+    const [row] = state.rows(sql`SELECT seq, proposal, project, made_at FROM ${PROPOSAL} WHERE id = ${after}`);
     if (row === undefined || !seen(state, ctx, row)) return refuse("position_malformed");
     position = Number(row.seq);
   }
   const rows = state.rows(
-    sql`SELECT * FROM ${PROPOSAL} WHERE uptake IS NULL AND aside_by IS NULL AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
+    sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, aside_by IS NOT NULL, uptake IS NULL AND aside_by IS NULL) AND seq > ${position} AND (${request} IS NULL OR request = ${request}) ORDER BY seq`,
   );
   const items: (OpenProposal<TimeProposal> & Unchecked)[] = [];
   for (const row of rows) {
+    if (projects !== null && !projects.includes(String(row.project))) continue;
     const held = json<TimeProposal>(row.proposal);
     if (!seen(state, ctx, row)) continue;
     if (items.length === limit) return accept({ items, next: items.at(-1)?.id ?? null });
@@ -230,10 +242,23 @@ export async function openTimeProposalsRun(
       machine: Number(row.machine) === 1,
       at: text(row.made_at) as Instant,
       ...uncheckedOf(row),
+      ...(aside ? asideOf(row) : {}),
     });
   }
   return accept({ items, next: null });
 }
+
+/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody did. */
+const asideOf = (row: Row): Pick<OpenProposal<TimeProposal>, "aside" | "taken"> => ({
+  aside: {
+    by: text(row.aside_by) as SetAside["by"],
+    at: text(row.aside_at) as Instant,
+    reason: textOrNull(row.aside_reason),
+  },
+  ...(row.uptake === null
+    ? {}
+    : { taken: { by: text(row.taken_by) as SetAside["by"], at: text(row.taken_at) as Instant } }),
+});
 
 /** Takes a proposal up as the member's own act, as proposed, edited, or in the member's own words, and performs what
  *  it proposes; the uptake is kept with what it made, in the act's own transaction. The passage it cites is judged
@@ -264,9 +289,9 @@ export async function acceptTimeProposalRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   const read = () => {
     const [row] = state.rows(
-      sql`SELECT proposal, uptake, aside_by, made_at FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`,
+      sql`SELECT proposal, project, uptake, made_at FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`,
     );
-    if (row === undefined || row.uptake !== null || row.aside_by !== null) return refuse("proposal_unknown");
+    if (row === undefined || row.uptake !== null) return refuse("proposal_unknown");
     const held = json<TimeProposal>(row.proposal);
     if (!seen(state, ctx, row)) return refuse("proposal_unknown");
     const uptake = judgeUptake(TIME_WORK_KIND, args.value.taken);
@@ -384,7 +409,7 @@ export async function setAsideTimeProposalRun(
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   if (args.value.reason !== null && beginsWithAddress(args.value.reason)) return refuse("text_malformed");
-  const [row] = state.rows(sql`SELECT proposal, made_at FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
+  const [row] = state.rows(sql`SELECT proposal, project, made_at FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || !seen(state, ctx, row)) return refuse("proposal_unknown");
   return inTransaction(state, ctx, (tx) => putAside(state, tx, ctx, args.value));
 }

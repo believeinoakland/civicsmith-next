@@ -39,7 +39,7 @@ import {
   text,
   uncheckedOf,
 } from "./shapes.ts";
-import { rowsIn, runIn, type TimeState } from "./state.ts";
+import { rowsIn, runIn, seesProject, type TimeState } from "./state.ts";
 import { ATTESTATION, DATED_FACT, DRAWN_FOR, EARNED, PROPOSAL, STALE } from "./tables.ts";
 
 export type Given = {
@@ -121,13 +121,16 @@ export function drawingsSeen(
   for (const row of rowsIn(
     state,
     tx,
-    sql`SELECT d.fact, d.asked_by, d.proposal, d.member, d.author, d.made_at, p.id AS proposed, p.request FROM ${DRAWN_FOR} d LEFT JOIN ${PROPOSAL} p ON d.proposal = 1 AND p.id = d.asked_by WHERE d.document = ${document} ORDER BY d.write_order`,
+    sql`SELECT d.fact, d.asked_by, d.proposal, d.member, d.author, d.made_at, p.id AS proposed, p.request, p.project FROM ${DRAWN_FOR} d LEFT JOIN ${PROPOSAL} p ON d.proposal = 1 AND p.id = d.asked_by WHERE d.document = ${document} ORDER BY d.write_order`,
   )) {
     const [asked, by] = [text(row.asked_by), text(row.author)];
     const proposal = Number(row.proposal) === 1;
     const member = Number(row.member) === 1;
     const told = proposal
-      ? by === ctx.caller || (row.proposed !== null && (row.request === null || sees(text(row.request))))
+      ? by === ctx.caller ||
+        (row.proposed !== null &&
+          (row.request === null || sees(text(row.request))) &&
+          (row.project === null || seesProject(ctx, text(row.project))))
       : member
         ? by === ctx.caller
         : sees(asked);
