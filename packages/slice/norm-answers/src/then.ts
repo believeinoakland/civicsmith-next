@@ -99,8 +99,12 @@ const bindsOver = (first: BindingRead, last: BindingRead): BindingRead => ({
 function bindsOnBoth(first: BindingRead, last: BindingRead): BindingRead {
   // That nothing is recorded for the one day is no reason where something recorded binds on the other.
   const unsure = [first, last].find((one) => one.answer === "undetermined" && one.why !== "not_recorded");
-  return unsure ?? (first.answer === last.answer ? first : undated);
+  if (unsure !== undefined) return unsure;
+  return first.answer === last.answer && isOutside(first) === isOutside(last) ? first : undated;
 }
+/** Whether the record shows that a norm doesn't reach the body, which is recorded as outside it. */
+export const isOutside = ({ answer, restsOn }: BindingRead): boolean =>
+  answer === "benchmark" && restsOn.some((one) => "outside" in one);
 
 /** What an act with no date comes to: it asks the norm nothing. */
 const askedNothing = (event: EventId): Said => ({

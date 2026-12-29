@@ -24,7 +24,7 @@
 // | what puts it in force, makes it bind the office or overrides it, on the act's day | the same: shown not in force, or not to bind, it reads `asked_nothing`; not known, `undetermined` | the same |
 // | a release corrects its list | the same, by the new version, in every copy alike | the same |
 // | a list ships for a norm that had none | reads by it for the first time, every question not known until something is laid | the same |
-// | what the office is part of on the act's day | reads by the list then found, or by none | the same |
+// | what the office is part of on the act's day, or a paper that shows it | reads by the list then found, or by none; and binds the office, or isn't known to, by what then holds for it | the same |
 // | any of these, and the outcome is the one it had | no history | `answered`, of the first alone |
 //
 // An outcome is noted by each act here and at the consumer's next firing. One that came and went between two of these
@@ -141,8 +141,12 @@
 // at both ends where that is less exact, and undetermined where they differ or there is none.
 //
 // Rule: whether it binds, for the outcome. By `binds` of `substrate/norm-binding`: `binds` is a yes; a benchmark is a
-// no only by a record which shows that the norm doesn't reach the office; one by a member's declaration alone, and
-// undetermined, are not known, with that reason. How the act compares is stated beside it (`compares`).
+// no only by a record which shows that the norm doesn't reach the office, which is one of the office as outside it
+// (`outside`); one by a member's declaration alone, and
+// undetermined, are not known, with that reason. Each fact on which it turns, an adoption by a body that the office is
+// part of among them, and each line by which it is part of one, counts by the document that it was read in, and a reliance
+// by its decision's too; it is asked with those that don't count here left out (`bindsWithout`). So an office recorded as
+// outside by a paper that doesn't count here is bound here as any other, and nothing says that there is one. How the act compares is stated beside it (`compares`).
 //
 // Rule: which list. By `ruleListFor` of `found/jurisdictions`, asked with the words of the norm, or of the portion at
 // issue; its citation, with the portion's path written after it, a blank between, where a portion is; and the office

@@ -5,7 +5,7 @@ import type { PortionPath } from "@civicsmith/found-passages";
 import { documentFacts, gradeOf, transportOf } from "@civicsmith/intake-capture";
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { adoptionsOf, bindingTurnsOn, bindsWithout } from "@civicsmith/substrate-norm-binding";
+import { bindingTurnsOn, bindsWithout, bodiesAbove } from "@civicsmith/substrate-norm-binding";
 import {
   inForce,
   knownThroughOf,
@@ -57,12 +57,23 @@ export const overridesHeld = (state: State, { norm, path, date }: OnDay & { read
 
 // ---- whom it binds ----
 
-export const adoptionsHeld = (state: State, norm: NormId) =>
-  onceHeld(state, named("adoptions", norm), () => adoptionsOf(state.given.bindings, state.given.whole(), norm));
-/** What it turns on whether a norm binds an office, each read in a corrected one's place among them. */
+/** Every body that a line leads to from an office, whatever its days, with the lines on every way there. */
+const aboveHeld = (state: State, office: EntityId) =>
+  onceHeld(state, named("above", office), () => {
+    const read = bodiesAbove(state.given.bindings, state.given.whole(), { body: office, date: null });
+    return read.ok ? read.value.above : [];
+  });
+/** What it turns on whether a norm binds an office, each read in a corrected one's place among them, and each body above
+ *  it. */
 export const turnsOnHeld = (state: State, norm: NormId, office: EntityId) =>
   onceHeld(state, named("turns on", [norm, office]), () =>
-    bindingTurnsOn(state.given.bindings, state.given.whole(), norm, (body) => officeNow(state, body) === office),
+    bindingTurnsOn(
+      state.given.bindings,
+      state.given.whole(),
+      norm,
+      (body) => officeNow(state, body) === office,
+      aboveHeld(state, office),
+    ),
   );
 export const boundHeld = (
   state: State,
