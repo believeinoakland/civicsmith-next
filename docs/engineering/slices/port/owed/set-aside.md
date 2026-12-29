@@ -1,6 +1,6 @@
 # `set-aside`: a suggestion that was set aside stays visible in the project, apart, and can be taken up later
 
-Item 1229, of Bob's item [1228](../../../../harvest/rulings/1228.md) (`b386fv`, `q0306b`, `cg6zej`, `2jr8tk`). Built in the first pull request: `kernel/work`, `intake/interpretation`, `intake/review` and the eight of `substrate/`, with their words in `edge/words`. Built in the second (2a): `slice/citing`, `slice/question-keeping`, `slice/assistant`, with what `ui/ai` and `ui/question` need of them. The rest is a design: the other packages of `slice/`, the screens and the project's list.
+Item 1229, of Bob's item [1228](../../../../harvest/rulings/1228.md) (`b386fv`, `q0306b`, `cg6zej`, `2jr8tk`). Built in the first pull request: `kernel/work`, `intake/interpretation`, `intake/review` and the eight of `substrate/`, with their words in `edge/words`. Built in the second (2a): `slice/citing`, `slice/question-keeping`, `slice/assistant`, with what `ui/ai` and `ui/question` need of them. Built of the third (2b): `slice/guides`, `slice/sweeps`, `slice/following`, `slice/bias`, `slice/steps`, `slice/understanding`, `slice/counsel-packets`, `slice/docket-inbox`, `slice/plan-replies` and `slice/wizard-scripts`. The rest is a design: of 2b `slice/operations`, `slice/register-imports`, `slice/contradiction` and `slice/contradiction-acts`; the screens and the project's list.
 
 The contract of `slice/operations` stands in [`set-aside-beside.diff`](../../contracts/set-aside-beside.diff), type-checked by applying it. Bob has answered all six readings of 1228 (items [1232](../../../../harvest/rulings/1232.md) to [1237](../../../../harvest/rulings/1237.md), 29 December 2026), so nothing waits. Two of his answers overturned what was drawn first: a published case names the suggestions against its claims that were set aside (1235), and a placement in a theme is proposed again once the theme's test or the document has changed (1237).
 
@@ -174,3 +174,13 @@ Goes in: `n2qxdsb3z` (this), `n5eqfrx7p` (`y3drm9`, the placement of 1237, which
 - `slice/assistant` * -> none: `ui/ai` asks for those set aside apart already.
 - `slice/question-keeping` * -> none: a comment says that one set aside may be taken up.
 - `slice/question-reading` * -> none: a comment says that one taken up after it was set aside is still answered, for its line in the history.
+- `slice/guides` * -> none: the read answers those set aside where it is asked with `aside`, and the accepting act no longer refuses them. The screens that show them are part 3 above.
+- `slice/sweeps` * -> none: as those of `slice/guides`.
+- `slice/following` * -> none: as those of `slice/guides`.
+- `slice/bias` * -> none: as those of `slice/guides`.
+- `slice/steps` * -> none: as those of `slice/guides`; that one of a hidden project's run was set aside is told in that project alone, once it is taken up too.
+- `slice/understanding` * -> none: as those of `slice/guides`; each act is told to its own side.
+- `slice/counsel-packets` * -> none: as those of `slice/guides`; one that a packet took is told of to whoever may know of the packet.
+- `slice/docket-inbox` * -> none: as those of `slice/guides`.
+- `slice/plan-replies` * -> none: `optionProposals` says of one set aside by whom, when and why (`aside`), and once it is adopted by whom and when (`taken`); `became` stays as it was.
+- `slice/wizard-scripts` * -> none: as those of `slice/guides`.
