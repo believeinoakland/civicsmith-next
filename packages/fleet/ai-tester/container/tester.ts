@@ -13,6 +13,17 @@ import { type Running, runTest } from "./run.ts";
 const LEFT_MS = 12 * 60_000;
 const ASKED_MOST_BYTES = 1024 * 1024;
 
+/** What has a call wait for as long as its own limit lets it. Node's `fetch` gives an answer up by itself where five
+ *  minutes bring no head of it, or nothing more, as may be while an AI thinks and nothing is streamed. Node offers no way
+ *  to say otherwise but a dispatcher of the kind it uses, which it makes with its first request and keeps here. */
+async function patience(): Promise<Pick<RequestInit, "dispatcher">> {
+  await fetch("data:,");
+  const own = (globalThis as { readonly [name: symbol]: object | undefined })[Symbol.for("undici.globalDispatcher.1")];
+  type Kind = new (options: object) => NonNullable<RequestInit["dispatcher"]>;
+  return own === undefined ? {} : { dispatcher: new (own.constructor as Kind)({ headersTimeout: 0, bodyTimeout: 0 }) };
+}
+const patient = await patience();
+
 const interrupted = new AbortController();
 let test: (Running & { readonly id: string }) | null = null;
 
@@ -20,7 +31,7 @@ function start({ asked, service, sealTo }: Given): void {
   const running = runTest(
     { asked, service, sealTo },
     {
-      send: (url, init) => fetch(url, init),
+      send: (url, init) => fetch(url, { ...init, ...patient }),
       now: () => Date.now(),
       pause: (ms, signal) => sleep(ms, undefined, { signal }).catch(() => {}),
       limit: (ms) => AbortSignal.timeout(ms),
