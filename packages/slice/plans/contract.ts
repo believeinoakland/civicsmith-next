@@ -535,7 +535,8 @@ export type StandingOffer =
  *  is shown; whether anything of how it reads, or once read, is withheld from the call; how the determination stands;
  *  and the question it was suspected by, or `null`. Then its support; whether it may be an infraction, on which what
  *  is offered turns: of a suspected one, what a member said; of a determined one, that it may, unless the evidence shows
- *  that the norm was followed or asked nothing, on every part that once read as not followed. Then whether it is still one to
+ *  that the norm was followed or asked nothing, on every part that once read as not followed, and nothing of how it reads is
+ *  withheld from the call. Then whether it is still one to
  *  plan for; what the team wants of it, or `null`; where it stands; what is offered; its escalation (rule: what was
  *  done about a matter), `null` for none that the call may see, with which ending it was, `null` for one that hasn't ended
  *  (`state`) and where the call may not be told that; the reply it arose from, likewise; and who added it. */
@@ -1246,7 +1247,8 @@ export const planNotes: Op<
  *
  *  The copy kept at closing holds what whoever closed the plan could see. Each word is kept with what it turned on,
  *  and reads `undetermined` to who may not see that, but for a cure (rule: what is withheld); a date is kept by its
- *  id and its day, its basis being read anew. */
+ *  id and its day, its basis being read anew; and one that whoever closed the plan saw owed no more, its law having ended,
+ *  is told to those alone who may not see that end. */
 // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
 // canon:06k47v — A closed plan keeps its reason, a frozen closing summary and an optional note
 // canon:pdvwdd — No ending is rated, and a matter's progress is a plain state

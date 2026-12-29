@@ -240,19 +240,38 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     const one = await deeds.breach(w);
-    const { plan } = await opens(w, { about: [by(one, one.determination)] });
-    const shown = async () => {
-      const { about, support, infraction, offers } = first(await reads(w, plan.plan));
+    const { plan } = await opens(w, { about: [by({ norm: one.vote }, one.determination)] });
+    const shown = async (who: Who = "ann") => {
+      const { about, support, infraction, offers } = first(await reads(w, plan.plan, who));
       assert.ok("determination" in about);
       return [about.reads, about.part?.key === undefined, support, infraction, offers.length];
     };
     assert.deepEqual(await shown(), ["not_followed", false, "established", true, 2]);
     const pressing = await deeds.open(w, one.determination);
-    await deeds.judgedAnew(w, one, { publish: "compliant", vote: "compliant" });
+    const next = await deeds.judgedAnew(w, one, { publish: "compliant", vote: "compliant" });
     assert.deepEqual(await shown(), ["followed", false, "established", false, 0]);
     await deeds.ended(w, pressing, "no_breach");
     const read = first(await reads(w, plan.plan));
     assert.deepEqual([read.stands, read.escalation?.ended], ["ended", "no_breach"]);
+
+    // Who may not see a paper that was laid isn't told that nothing is to be put right.
+    const back = await deeds.judgedAnew(w, one, { vote: "noncompliant" }, "ann", next);
+    await deeds.judgedAnew(w, one, { vote: "compliant" }, "ann", back);
+    const { norms } = (await w.done("ann", readDetermination, { determination: one.determination })).determination;
+    const left = norms.flatMap(({ norm, answers }) => (norm === one.vote ? answers.flatMap((its) => its.leftOut) : []));
+    const [paper = assert.fail("none was left out")] = left.flatMap(({ what }) =>
+      "laid" in what
+        ? what.laid.documents.flatMap(({ document, as }) => (as === "confirmed_minutes" ? (document ?? []) : []))
+        : [],
+    );
+    await limit(w, paper, [DUES]);
+    assert.deepEqual(
+      [await shown("bo"), await shown()],
+      [
+        ["followed", false, "established", true, 2],
+        ["followed", false, "established", false, 0],
+      ],
+    );
   },
 
   // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act

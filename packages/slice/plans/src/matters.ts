@@ -84,11 +84,12 @@ function readOf(eyes: Eyes, about: OfNorm): NormShown {
   if (read === null) throw new TypeError("plans: a matter was read that the call may not see");
   return read;
 }
-/** Whether the evidence shows that the act broke nothing of the norm: it reads so, on every part on which it once read
- *  as not followed and wasn't shown followed since. */
+/** Whether the evidence shows the call that the act broke nothing of the norm: it reads so, on every part on which it once
+ *  read as not followed and wasn't shown followed since; and nothing of that is withheld from the call, which else would
+ *  be told that there is nothing to put right by one who can't know it. */
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
-function isKept({ reads, shows, had }: NormShown): boolean {
-  if ((reads !== "followed" && reads !== "asked_nothing") || !("part" in shows)) return false;
+function isKept({ reads, shows, had, withheld }: NormShown): boolean {
+  if (withheld || (reads !== "followed" && reads !== "asked_nothing") || !("part" in shows)) return false;
   const kept: (ListPart | null)[] = [shows.part];
   // The newest first.
   for (const { outcome, part } of had)

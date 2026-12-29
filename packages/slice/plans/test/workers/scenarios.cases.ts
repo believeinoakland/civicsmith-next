@@ -440,5 +440,14 @@ export const Cases = casesObject({
     );
     await decides(w, plan.plan, [outward, lobbying], "declined");
     assert.deepEqual(await checks(), new Set());
+
+    // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
+    // It is 22 December, and that hour was the evening of the 21st here.
+    const cites = { document: one.document, extent: paragraph(0) };
+    const date = { value: "2026-12-22T03:00:00", precision: "second", zone: "UTC" };
+    const promised = { basis: "commitment", date, cites };
+    const dates = [{ date: null, says: words("They answer"), basis: promised }];
+    const { option: late } = await writes(w, plan.plan, option([broken], { dates }));
+    assert.ok((await checks()).has(`date_passed ${late} holds`));
   },
 });

@@ -21,6 +21,7 @@ import { doneFor, firstReached, isUntold } from "./done.ts";
 import { daysOfDue } from "./option-dates.ts";
 import type { ActHeld, JudgmentHeld, LayoutHeld, Named, PhaseHeld, PlanRows, ScenarioHeld, WordsAt } from "./rows.ts";
 import type { Door, Eyes } from "./sight.ts";
+import type { State } from "./state.ts";
 import { conditionSpelled, daysAfter, everyItem, laterDay, PLANS_PAGE_MAX } from "./values.ts";
 import { heldAt } from "./words.ts";
 
@@ -95,9 +96,9 @@ function setBy({ kind, ref }: Occurrence["trigger"]): readonly Named[] {
   if (kind === "event") return [{ kind, id: ref }];
   return kind === "source" ? [{ kind: "reply", id: ref }] : [];
 }
-const known = (obligation: string, occurrence: Occurrence): OccurrenceKnown => ({
+const known = (state: State, obligation: string, occurrence: Occurrence): OccurrenceKnown => ({
   triggered: occurrence.trigger.when?.value ?? null,
-  due: occurrence.state === "discharged" ? null : (daysOfDue(occurrence.due)?.first ?? null),
+  due: occurrence.state === "discharged" ? null : (daysOfDue((at) => state.today(at), occurrence.due)?.first ?? null),
   known: occurrence.transitions[0]?.at ?? null,
   changes: occurrence.transitions,
   state: occurrence.state,
@@ -121,7 +122,8 @@ async function readNamed(
   const ask = { obligation, occurrence, asOf };
   const read = await occurrenceAt(obligations, ctx, ask);
   const its = { removed: read.ok ? goneOf(read.value.occurrence) : [], named: obligation };
-  if (read.ok) return { occurrences: [known(obligation, read.value.occurrence)], whole: true, unseen: false, ...its };
+  if (read.ok)
+    return { occurrences: [known(state, obligation, read.value.occurrence)], whole: true, unseen: false, ...its };
   const recorded = (by: typeof ctx) =>
     everyItem((after) =>
       transitionsFor(obligations, by, { obligation, occurrence, knownOn: null, after, limit: PLANS_PAGE_MAX }),
@@ -148,7 +150,7 @@ async function readFrom({ state, ctx }: Eyes, obligation: string, from: string, 
   const { occurrences, undated, unread, removed } = near.value;
   return {
     occurrences: occurrences
-      .map((one) => known(obligation, one))
+      .map((one) => known(state, obligation, one))
       .toSorted((one, other) => (one.triggered ?? "").localeCompare(other.triggered ?? "")),
     whole: unread.length === 0 && undated.every(({ state: is }) => is === "discharged"),
     unseen: false,
