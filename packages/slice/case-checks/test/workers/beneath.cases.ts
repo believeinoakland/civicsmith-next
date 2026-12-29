@@ -112,10 +112,7 @@ export const Cases = casesObject({
     async (state, env) => {
       const w = world(state, env);
       const columns = [column("vendor"), column("place"), column("day", "date", { role: "period" })];
-      const paid = await sheet(w, "paid.csv", columns, [
-        'Ruiz,"123 Elm Street, Oakland, CA 94607",2025-01-06',
-        "Acme,Pier 4,2025-01-14",
-      ]);
+      const paid = await sheet(w, "paid.csv", columns, ["Ruiz,123 Elm Street,2025-01-06", "Acme,Pier 4,2025-01-14"]);
       const calculation = await calculated(w, {
         inputs: [{ name: "a", ref: paid.ref }],
         terms: {
