@@ -18,7 +18,7 @@ import type { Seeking } from "./choosing-seen.ts";
 import type { Picked } from "./making-seen.ts";
 import type { MatterView } from "./matter-seen.ts";
 import type { Taken } from "./ops.ts";
-import { asked, choicesOf, valueIn } from "./parts.ts";
+import { asked, choicesOf, small, valueIn } from "./parts.ts";
 
 type EvidenceAsked = Taken<"stateAddressed">["shownBy"][number];
 
@@ -49,6 +49,10 @@ export function evidenceToChoose<T extends Seeking & { readonly shownBy: readonl
   },
 ): View {
   const { all, beside, instead } = answeredIn(view);
+  // A question that the earlier one rests on may have lost its answer since: it is told that it isn't taken over.
+  const isLeft =
+    valueIn(asked(view.readings.answered)) !== null &&
+    held.some((one) => !all.some(({ question }) => String(question) === one));
   const keep = (shownBy: readonly Picked[]): Partial<T> => ({ shownBy }) as unknown as Partial<T>;
   return layout(
     "stack",
@@ -67,6 +71,7 @@ export function evidenceToChoose<T extends Seeking & { readonly shownBy: readonl
           }),
           beside,
         ),
+    isLeft ? small(said("screen.matter.question-left")) : null,
   );
 }
 /** The same as an op takes it. */

@@ -1589,8 +1589,8 @@ export const REFUSALS = {
     "Cite what somebody else said, did or recorded. Without that, you may still tell the order of events.",
   ],
   nothing_to_carry: [
-    "This is nothing that a case may state now: a later record took its place, it isn't said to be put right, or the evidence no longer shows that the rule wasn't followed.",
-    "Look at it as it now stands. If the rule is kept now, record what changed for the better, and carry that.",
+    "This is nothing that a case may state now: a later record took its place, it isn't said to be put right, nothing held shows it any more, the evidence no longer shows that the rule wasn't followed, or it is an act that the office undid.",
+    "Look at it as it now stands. If something changed for the better, record that, and carry it.",
   ],
   own_acts_unreadable: [
     "Whether this is your team's own act can't be told right now.",
@@ -4019,6 +4019,15 @@ export const REFUSALS = {
     "You asked for this already, and it is still in your queue.",
     "Do it from there, or mark it done and ask again.",
   ],
+  asked_over: ["This can't be done now, so the assistant isn't started on it.", "Your queue says why, beside it."],
+  asked_run_ended: [
+    "The assistant had this already, and has ended.",
+    "To have it try again, mark this done in your queue and ask anew.",
+  ],
+  not_for_assistant: [
+    "The assistant can't take this: it doesn't do this kind of work, or no AI account serves you for it.",
+    "Do it yourself. Everything can be done without the assistant.",
+  ],
   asked_unknown: [
     "What this is about is gone, or you can't see all of it.",
     "Open the page again to see what is there now.",
@@ -4248,6 +4257,11 @@ export const OWNERS_REFUSALS = {
     ],
   },
   feed: {
+    // What the assistant refuses a request with that is given to it.
+    request_absent: [
+      "The assistant can't take this: it may not read all that this is about.",
+      "Do it yourself, or ask for less at once.",
+    ],
     case_unknown: ["There is no such question or project that you can see.", "Go back to your list."],
   },
   "file-safety": {

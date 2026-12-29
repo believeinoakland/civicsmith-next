@@ -374,6 +374,11 @@ export const leavingForm = (view: MatterView): View =>
     does: () => view.remember({ open: null, naming: null }),
   });
 
+/** In the place of a form that began with words that were removed for good since: none of them is shown or sent again. */
+// canon:2fvj3r — Expunging
+export const goneForm = (view: MatterView): View =>
+  layout("stack", small(said("screen.matter.words-gone-meanwhile")), layout("acts", leavingForm(view)));
+
 const VOTES = [
   ["inFavor", "screen.matter.gives-in-favor"],
   ["against", "screen.matter.gives-against"],

@@ -827,6 +827,7 @@ import { askedExpungedUnderHold, FEED_ITEMS, FEED_PACKAGE, memberRoute, startFee
 import type { Installed, Release } from "../contract.ts";
 import { aboveReader, instanceNamer, nameReader } from "./above.ts";
 import { askedReader, assertAsked } from "./asked.ts";
+import { askedRunReader, assistsReader } from "./asked-runs.ts";
 import {
   assistantReaders,
   DRAFTED,
@@ -3102,6 +3103,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         ...{ record: own, ops: ownOps, instanceNamed, activeProject: common.activeProject, inquiries, norms, datasets },
         ...{ money, analysis, analysisProposals, safety, drafts, publication, actions: actionKeeping.held, filings },
         ...{ determinations: determining, plans },
+      }),
+      run: askedRunReader(ownOps),
+      assists: assistsReader({
+        ...{ ops: ownOps, takes: WORK_TAKEN, inquiries, stances, position, concerns: requestConcerns(read) },
       }),
       patience: (milliseconds) => {
         let waited: ReturnType<typeof setTimeout>;

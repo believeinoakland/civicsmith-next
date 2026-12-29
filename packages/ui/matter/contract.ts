@@ -27,6 +27,10 @@ import { matter as matterImpl } from "./src/matter.ts";
  *  It gives what came of the act, rule by rule: the harm, whether it was put right, and what cured it, a later act that
  *  followed the rule or the act undone, never the one told as the other. And it gives what the team does about it: an
  *  escalation opened, declined or neither, its stages with what each lacks, and the one ending that the evidence allows,
- *  each moved by a member's press and by nothing else. */
+ *  each moved by a member's press and by nothing else.
+ *
+ *  It gives what members recorded as changed for the better, with what shows it, apart from what came of the act. One of
+ *  these, a harm put right or a later act that followed the rule is carried from here into the next edition of a published
+ *  case of the project, where it waits for an owner, or is taken back; which of them wait is told beside each. */
 // canon:cyhzyr — Matter
 export const matter: AnyScreen = defineScreen(matterImpl);
