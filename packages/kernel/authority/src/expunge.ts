@@ -144,7 +144,7 @@ function find(
   auth: Authority,
   session: Session,
   item: C.WordsItem,
-): Outcome<Found, C.ProjectAbsent | C.NotAnOwner | C.OwnRemovalVoteOpen | C.NothingToExpunge> {
+): Outcome<Found, C.ProjectAbsent | C.NotAnOwner | C.RemovalVoteOpen | C.NothingToExpunge> {
   const { member } = session;
   let found: Found | null;
   const seen = seenBy(auth, member, item.project);
@@ -152,8 +152,7 @@ function find(
   if ("words" in item) found = named(auth, session, item.project, item.words);
   else if (seen?.position !== "owner") return refuse("not_an_owner");
   // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
-  else if (item.votesOn === member.member && removalBallot(auth, item.project, item.votesOn).votes.some(hasReason))
-    return refuse("own_removal_vote_open");
+  else if (removalBallot(auth, item.project, item.votesOn).votes.some(hasReason)) return refuse("removal_vote_open");
   else {
     const votes = auth.rows(
       sql`SELECT * FROM ${OWNER_VOTES} WHERE project = ${item.project} AND target = ${item.votesOn}

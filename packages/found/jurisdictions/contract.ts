@@ -1155,7 +1155,7 @@ export const federalLimitBasis: string = federalCampaignFinance.basis;
 // list of another id, or none, and the old list stays current for acts of the old text's days.
 
 /** A list as it is held: its id and version; the citation of its rule and its title; `holds`, the whole list as
- *  `readList` of `found/rule-questions` takes it, its basis among it; and `sha256`, the digest of its canonical JSON (keys
+ *  `readList` of `found/rule-questions` takes it, its basis among it and the part of the rule that it asks about; and `sha256`, the digest of its canonical JSON (keys
  *  in code-unit order at every depth, no whitespace), by which a case file's copy of it is known to be the one shipped. */
 // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
 // canon:twx33c — Rules, calendars, vocabularies, encodings and identifier forms are profile data with citations
@@ -1180,7 +1180,8 @@ export const sameRuleText: (a: string, b: string) => boolean = sameRuleTextImpl;
  *  for these very words, and none that names the records of the body whose act is at issue, or nothing given tells that
  *  it does; `other_citation`, that it has one for these very words and that body, and the citation given isn't that of
  *  one, tells not of which, or is none; or `none`. The first three hold those lists' ids, so that whoever holds the rule
- *  is told what stands in the way. Only `list` ever leads to an outcome. */
+ *  is told what stands in the way. Only `list` ever leads to an outcome, and only on the part that the list asks about
+ *  (`ListPart` of `found/rule-questions`): of the rest nothing is stated. */
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 export type RuleListFound =
   | { readonly found: "list"; readonly held: RuleListHeld }

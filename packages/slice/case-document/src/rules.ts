@@ -246,6 +246,15 @@ function calledBy(
 // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
 export const leftOutItem = (say: Say, rule: Named): Item =>
   item(say("rule.left_out_against", { cited_as: rule.citedAs }), [paragraph(calledBy(say, rule))]);
+/** The part of a rule that its outcome speaks of, with what wasn't looked at, or that it speaks of all of it; for where the
+ *  outcome is told of and Civicsmith's own sentences, which say it too, don't stand. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export const partLine = (say: Say, rule: CaseRule): string | null =>
+  "none" in rule
+    ? null
+    : rule.part === null
+      ? say("rule.whole")
+      : say("rule.part", { speaks_of: rule.part.speaksOf, not_looked_at: rule.part.notLookedAt.join("; ") });
 
 /** One rule of a determination. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it

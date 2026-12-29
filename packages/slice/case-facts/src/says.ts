@@ -5,6 +5,7 @@ import type { Figure } from "@civicsmith/found-calc";
 import {
   type AskedNothing,
   type DayFrom,
+  type ListPart,
   type Missing,
   type NotReadCode,
   type RuleList,
@@ -240,6 +241,13 @@ const COMPARED = {
     "Compared with what the rule asks, the act was not as it asks. That is a comparison, and not that the office had to follow the rule.",
 } as const;
 
+/** A sentence on how the act came out, on the part of the rule that the list asks about. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+const onPart = (part: ListPart | null, sentence: string): string =>
+  part === null ? sentence : `On ${part.speaksOf}: ${sentence.charAt(0).toLowerCase()}${sentence.slice(1)}`;
+const looked = (part: ListPart | null): string =>
+  part === null ? "This speaks of all that the rule asks." : `Not looked at: ${part.notLookedAt.join("; ")}.`;
+
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:xkhh58 — Neutral on policy: Civicsmith's words take no position and never characterize a person or office
 export function civicsmithSays(list: RuleList, worked: Worked, act: ActSaid): string {
@@ -257,13 +265,14 @@ export function civicsmithSays(list: RuleList, worked: Worked, act: ActSaid): st
       (key) => `The evidence answers this in two ways, and the outcome is the same by each: ${asked.get(key)?.asks}`,
     ),
     ...reasons(list, worked),
-    states.compares === null ? null : COMPARED[states.compares],
+    states.compares === null ? null : onPart(list.part, COMPARED[states.compares]),
     // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
     ...act.reaches.map(({ record, to }) => `Looked through: ${record}, whose days are known up to ${dayWords(to)}.`),
     act.leftOut === 0
       ? null
       : `The team left out ${act.leftOut} ${act.leftOut === 1 ? "document" : "documents"} as being about another act.`,
-    OUTCOMES[states.is],
+    onPart(list.part, OUTCOMES[states.is]),
+    looked(list.part),
   ];
   return [...new Set(said.filter((one) => one !== null))].join(" ");
 }

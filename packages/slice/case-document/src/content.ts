@@ -79,7 +79,7 @@ import { againstOfficeStated, cureStands, fellShort, statesNotFollowed } from ".
 import { capturesOf, chainFacts, isUnnamed, listsOf, rowsOf, withheldAs } from "./facts.ts";
 import { gradingMethodText } from "./method-text.ts";
 import { isDayAlone, statesDay } from "./moments.ts";
-import { againstBlocks, leftOutItem, type RuleTeller, ruleItem, sayInOneLine } from "./rules.ts";
+import { againstBlocks, leftOutItem, partLine, type RuleTeller, ruleItem, sayInOneLine } from "./rules.ts";
 import type { Say } from "./words.ts";
 
 export type Section = { readonly section: EditionSection; readonly heading: string; readonly blocks: readonly Block[] };
@@ -1141,6 +1141,15 @@ function judgedWords({ doc, inOneLine: say }: Teller, { determination, norm }: J
   return portion === null ? say("outcome.judged", said) : say("outcome.judged_portion", { ...said, portion });
 }
 
+/** A rule that an outcome is of, with the part of it that was not followed, or was. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+function judgedLine(teller: Teller, key: "outcome.breach" | "outcome.cured_by", at: JudgedRef): string | Item {
+  const said = teller.say(key, { judged: judgedWords(teller, at) });
+  const rule = teller.doc.determinations[at.determination]?.rules?.[at.norm];
+  const part = rule === undefined ? null : partLine(teller.inOneLine, rule);
+  return part === null ? said : item(said, [paragraph(part)]);
+}
+
 function outcomeLines(teller: Teller, one: CaseOutcome): readonly (string | Item)[] {
   const { say } = teller;
   switch (one.is) {
@@ -1148,13 +1157,13 @@ function outcomeLines(teller: Teller, one: CaseOutcome): readonly (string | Item
       return [];
     case "harm_addressed":
       return [
-        say("outcome.breach", { judged: judgedWords(teller, one.breach) }),
+        judgedLine(teller, "outcome.breach", one.breach),
         ...(one.how === null ? [] : [say(`outcome.how.${one.how}`)]),
       ];
     case "cure":
       return [
-        say("outcome.breach", { judged: judgedWords(teller, one.breach) }),
-        say("outcome.cured_by", { judged: judgedWords(teller, one.curedBy) }),
+        judgedLine(teller, "outcome.breach", one.breach),
+        judgedLine(teller, "outcome.cured_by", one.curedBy),
         ...(cureStands(teller.doc, one) === "after" ? [] : [say("outcome.order_not_shown")]),
       ];
   }

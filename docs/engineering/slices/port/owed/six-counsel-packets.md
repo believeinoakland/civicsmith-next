@@ -8,6 +8,7 @@
 - `slice/counsel-packets`: "An act that can never be undone says in its declaration whether it asks for the password": expunging does, and setting a theory aside doesn't.
 - `app/plane`: `startCounselPackets` after `startFilings`, with `registerBundleAction` from `actionOfPacket`, its feed of removals, `packetsResting` among `RESTING`, `THEORIES_WORK`, its readings and its rebuild.
 - `edge/words`: the acts of `slice/counsel-packets`, and its codes in a vocabulary of its own (`counsel-packets`), taken out of that of `slice/filings`.
+- `slice/counsel-packets`, `nzeddt6dh`, and `nb9920f73`: `moved` compares what the evidence showed of each norm of a determination, and each statement that an action carries.
 
 ## Decided
 
@@ -48,6 +49,7 @@
 - `slice/counsel-packets`, contract: the file says of no blank why it has no value, since that would tell of what was removed or withheld; and one withheld from the caller keeps the file back, as an exhibit does. *Tradeoff:* the lawyer reads an empty blank with no reason.
 - `slice/counsel-packets`: a proposal keeps whose each thing it names was, as a version's pin does, so that once one is purged the proposal can still be read, set aside and expunged by whoever could see it.
 - `slice/counsel-packets`: a pinned piece's address is kept sealed under the secret of the team's copy, since whoever has the document could make it again (`qx9bnd`). *Tradeoff:* the rows alone, without the administrators' part, show no exhibit.
+- `slice/counsel-packets`: that an outcome, or how a statement an action carries stands, came to be another is told only where nothing of that determination, or of that action, is withheld from the call. Told by the ids of the determination and the norm, it would reach a member who sees both and is kept from the answers (`m3nb22`). *Tradeoff:* whoever is kept from any other part of the same determination or action isn't told either.
 
 ## Must act
 

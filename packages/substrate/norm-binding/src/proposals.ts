@@ -262,7 +262,7 @@ function proposalFrom(state: BindingState, ctx: CallContext, row: Row): C.HeldPr
 /** Receives a proposal and holds it apart under its own new id, labeled as its proposer's. */
 // canon:8qs4rb — A proposed norm is stored apart, labeled with its proposer, and never read as a norm
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export async function proposeToNormsRun(
   state: BindingState,
   ctx: CallContext,

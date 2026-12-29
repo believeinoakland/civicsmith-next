@@ -775,7 +775,7 @@ export const stageKinds: (calendar: Calendar) => { readonly placed: Relationship
  *  by the entity its instance follows, or by the progression's key. The composition root gives it to
  *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. What rests
  *  there of events themselves is told by `substrate/time`'s `eventsResting`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const stagesResting: (calendar: Calendar) => RestingReader = stagesRestingImpl;
 

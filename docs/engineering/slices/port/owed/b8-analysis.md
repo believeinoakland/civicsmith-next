@@ -7,10 +7,6 @@
 - `openAnalysisProposals` (`n58czv8kk`): a call of the assistant's is told the open proposals that it sent itself.
 - `proposeToAnalysis` (`nwd92j0qk`): the project of the run is kept with what the assistant proposes, and only a call that sees the project is told of it or decides it.
 
-## Owed
-
-- `app/plane`, with the assistant: `proposeToAnalysis` as a tool, and its three kinds of work (`ANALYSIS_WORK_KINDS`).
-
 ## Must act
 
 - `substrate/analysis` `AnalysisProposal`, `ANALYSIS_WORK_KINDS`, `SuggestionsReader`, `registerSuggestionsReader`, `SuggestionsOff`, `proposeToAnalysis`, `openAnalysisProposals`, `ProposalUnknown`, `acceptAnalysisProposal`, `setAsideAnalysisProposal` -> none: they stand in `substrate/analysis-proposals`, where `edge/words`, `app/plane` and `slice/restore` take them from here; no other package uses one.

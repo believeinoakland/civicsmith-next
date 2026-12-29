@@ -66,6 +66,16 @@ export const noticeOfASpecialMeeting: rq.RuleList = {
   rule: {
     ...lawText("Cal. Gov. Code § 54956(a)", "Notice of a special meeting, 24 hours", SPECIAL_MEETING, "2026-01-01"),
   },
+  part: {
+    key: "posting",
+    speaksOf: "when and where the notice was posted",
+    notLookedAt: [
+      "who called the meeting",
+      "whether each member and the press were given the notice in time",
+      "which hour, place and business of the meeting the notice names",
+      "whether other business was taken up",
+    ],
+  },
   laws: [
     ...legislativeBody.laws,
     {
@@ -171,15 +181,6 @@ export const noticeOfASpecialMeeting: rq.RuleList = {
       ],
       "Whether the 24 hours fell away by the emergency can be read in two ways.",
     ),
-    // 2.5
-    open(
-      "time_place_and_business",
-      "What time, place and business does the notice name?",
-      [rule("shall specify the time and place of the special meeting and the business to be transacted or discussed")],
-      "form",
-      ["the hour, the place and the items that a notice names, or that it names none"],
-      "Which hour, place and business the notice names is not asked here.",
-    ),
     // 2.6
     posted(
       "posted",
@@ -222,48 +223,32 @@ export const noticeOfASpecialMeeting: rq.RuleList = {
       ],
       "Whether the 24 hours hold for the website too can be read in two ways.",
     ),
-    // 2.9
-    open(
-      "other_business",
-      "Do the minutes show business that the notice doesn't name?",
-      [rule("No other business shall be considered")],
-      "form",
-      ["every matter of the minutes held against every item of the notice"],
-      "Whether the minutes show business that the notice doesn't name is not asked here.",
-    ),
-    // "The rest of the section": another duty of the same call, on which the draft says nothing.
-    open(
-      "the_rest",
-      "Was the notice delivered to each member and to the press, as this text asks besides?",
-      [rule("shall be received at least 24 hours before the time of the meeting as specified in the notice")],
-      "form",
-      ["each member and each paper or station that asked for notice, when each received it, and who waived it"],
-      "Whether each member and the press received the notice in time is not asked here.",
-    ),
     // S1
     s1.question,
   ],
   covers: all(is("legislative_body"), is("special"), is("held")),
   kept: any(
     all(
-      is("time_place_and_business"),
       is("posted"),
       is("place_open"),
       any(not(is("has_website")), all(is("posted_online"), any(is("online_a_day_before"), is("websites_hours")))),
-      not(is("other_business")),
-      is("the_rest"),
     ),
     all(is("emergency"), is("what_the_emergency_lifts")),
   ),
   excepted: [s1.excepted],
   parts: [
     ...parts("rule", SPECIAL_MEETING, [
-      ["(a) (1) A special meeting may be called at any time", { by: ["legislative_body", "special", "the_rest"] }],
+      ["(a) (1) A special meeting may be called at any time", { by: ["special"] }],
+      ["by the presiding officer", { other: "It is who may call the meeting, and not the posting." }],
+      ["by delivering written notice", { other: "It is the notice given to each member and to the press." }],
       ["posting a notice", { by: ["has_website", "posted_online", "websites_hours"] }],
-      ["The notice shall be delivered", { by: ["the_rest"] }],
-      ["The call and notice shall specify", { by: ["time_place_and_business"] }],
-      ["No other business", { by: ["other_business"] }],
-      ["The written notice may be dispensed with", { by: ["the_rest"] }],
+      ["The notice shall be delivered", { other: "It is the notice given to each member and to the press." }],
+      ["The call and notice shall specify", { other: "It is what the notice says, and not its posting." }],
+      ["No other business", { other: "It is what was taken up at the meeting, and not the posting." }],
+      [
+        "The written notice may be dispensed with",
+        { other: "It lifts the notice given to a member, and doesn't bear on the posting." },
+      ],
       ["(2) The call and notice shall be posted", { by: ["posted", "place_open", "online_a_day_before"] }],
     ]),
     ...legislativeBody.parts,
@@ -275,9 +260,9 @@ export const noticeOfASpecialMeeting: rq.RuleList = {
   ],
   examples: [
     {
-      says: "A special meeting of Thursday 15 January 2026; the notice at the outdoor board and on the website on 13 January. The hour, the place and the business named are not asked here.",
+      says: "A special meeting of Thursday 15 January 2026; the notice at the outdoor board and on the website on 13 January.",
       reads: ordinary,
-      comes: "undetermined",
+      comes: "followed",
     },
     {
       says: "The same, but the clerk's answer says that the notice was posted less than 24 hours before the meeting.",

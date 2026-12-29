@@ -2000,6 +2000,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1133** [The limits for the AI tests are raised, to $8 for Anthropic and $7 for OpenAI](rulings/1133.md). 29 December, Bob
 - **1134** [Arch #26 is the lead Arch, and gives out the numbers of items](rulings/1134.md). 29 December, Bob
 - **1135** [No AI model is tested until the AI tests have themselves been tested, debugged and corrected](rulings/1135.md). 29 December, Bob
+- **1136** [Four more places in six AI tests are mended, although each mend lets some answers pass that failed](rulings/1136.md). 29 December, Bob
 
 ### Leaning, not yet firm
 

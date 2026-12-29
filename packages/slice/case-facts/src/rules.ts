@@ -256,6 +256,7 @@ function outcomeTold(
   const others = new Set(left.filter((one) => one.why === "another_act").map((one) => one.document));
   return {
     list: { list: list.list, version: list.version, sha256 },
+    part: list.part,
     questions: list.questions.map(questionAsked),
     ...told,
     leftOut: left,

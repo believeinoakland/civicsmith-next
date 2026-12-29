@@ -1,7 +1,9 @@
 // What the evidence shows of an act and a norm, as papers are laid before the questions of its list, left out of them and
 // removed; what is stated of it; and what a member asks for where something is missing.
 import assert from "node:assert/strict";
-import { askHold, type Transaction, transact } from "@civicsmith/kernel-store";
+import { ruleList } from "@civicsmith/found-jurisdictions";
+import type { ListPart } from "@civicsmith/found-rule-questions";
+import { askHold, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import { recordObservation } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bring, capture } from "@civicsmith/world/intake-capture";
@@ -23,6 +25,8 @@ import {
   readBeforeLaying,
   removeAnswers,
 } from "../../contract.ts";
+import { runIn } from "../../src/state.ts";
+import { NOTED } from "../../src/tables.ts";
 import {
   begun,
   certified,
@@ -94,7 +98,45 @@ export const Cases = casesObject({
     assert.equal((await laid(w, of, "approved_first", noVote)).norm.reads, "undetermined");
     const { norm } = await laid(w, of, "named_in_order", noOrder);
     assert.equal(norm.reads, "not_followed", JSON.stringify(norm.answers.map(({ reads }) => reads)));
-    assert.equal(normsHeld(answersOf(w), [of], null)[0]?.wasBroken, true);
+    const [held] = normsHeld(answersOf(w), [of], null);
+    // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+    const { part } = ruleList("port-ellery-contracts-over-50000")?.holds as unknown as { readonly part: ListPart };
+    assert.equal(part.speaksOf, "the vote before the contract was signed");
+    assert.deepEqual("by" in norm.shows && [norm.shows.part, held?.part], [part, part]);
+    assert.deepEqual(
+      [held?.broken, held?.noted, held?.rests.includes(paper as never)],
+      [[part], [{ reads: "not_followed", part }], true],
+    );
+    assert.deepEqual(
+      norm.had.map((one) => [one.outcome, one.part]),
+      [["undetermined", part]],
+    );
+    // The same outcome on another part, as a corrected list may give, is another: the earlier one stays in the history.
+    const earlier = { ...part, key: "another" };
+    const by = {
+      producedBy: { component: NORM_ANSWERS_PACKAGE.name, version: "0" },
+      actor: (await w.as("ann")).caller,
+    };
+    transact(storeOf(w), by, (tx) => ({
+      ok: true,
+      value: runIn(tx, sql`UPDATE ${NOTED} SET part = ${JSON.stringify(earlier)}`),
+    }));
+    // Before that is noted it is told by what was noted last, and by the documents of both.
+    const [moved] = normsHeld(answersOf(w), [of], null);
+    assert.deepEqual(
+      [moved?.broken, moved?.noted, moved?.rested.includes(paper as never)],
+      [[part, earlier], [{ reads: "not_followed", part: earlier }], true],
+    );
+    const { document: note } = await bring(w, "The office was open on 3 March 2026.");
+    await eventAlso(w, of.event, note, "2026-03-03");
+    await w.pass(25 * 60 * 60 * 1000);
+    assert.deepEqual(
+      (await read(w, of)).had.map((one) => [one.outcome, one.part]),
+      [
+        ["not_followed", earlier],
+        ["undetermined", part],
+      ],
+    );
   },
 
   // canon:1c4vfe — Where two documents disagree and neither ranks first, an outcome is stated only if both lead to it

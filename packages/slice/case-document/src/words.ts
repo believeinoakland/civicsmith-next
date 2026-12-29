@@ -354,6 +354,9 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "rule.words": "Its words: {words}",
   "rule.words_not_given": "Its words are not given here.",
   "rule.states": "Civicsmith states what the evidence shows: {says}",
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  "rule.part": "It speaks of {speaks_of}. Not looked at: {not_looked_at}.",
+  "rule.whole": "It speaks of all that the rule asks.",
   "rule.before.followed": "In edition {edition} this read: followed.",
   "rule.before.not_followed": "In edition {edition} this read: not followed.",
   "rule.before.asked_nothing": "In edition {edition} this read: the rule asked nothing of this act.",

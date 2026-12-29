@@ -4,7 +4,8 @@ import { test } from "node:test";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { describeOp, type RunId } from "@civicsmith/kernel-ops";
 import { PART_USES, type ToolGiven } from "@civicsmith/slice-run-kinds";
-import { WORK_TAKEN } from "../src/assisting.ts";
+import { handOverJudge, WORK_TAKEN } from "../src/assisting.ts";
+import { counting, type IdStands } from "../src/named.ts";
 import { toolsGiven } from "../src/tools.ts";
 
 const [HELD, GONE, LATE] = ["INFO-2026-aaaaaaaaaaaaaaaa", "INFO-2026-bbbbbbbbbbbbbbbb", "INFO-2026-cccccccccccccccc"];
@@ -14,11 +15,14 @@ const [ENTITY, ACTION, STANCE] = [
   "ACTN-2026-aaaaaaaaaaaaaaaa",
   "STANCE-2026-aaaaaaaaaaaaaaaa",
 ];
+const [TABLE, FILE] = ["a".repeat(64), "b".repeat(64)];
 const TOOLS = toolsGiven(
   {
     isHeld: (id) => ([HELD, ENTITY] as readonly string[]).includes(id),
     workOf: (id) => (id === ACTION ? (OTHER as Id<string>) : null),
     goneLately: () => new Set([LATE]),
+    behindKey: (digest) => (digest === TABLE ? [{ project: OTHER as Id<string>, ids: [HELD as Id<string>] }] : []),
+    holding: (file) => (file === FILE ? [HELD as Id<string>] : []),
   },
   () => "2026-12-26T12:00:00Z" as never,
 );
@@ -68,6 +72,48 @@ test("an answer's words are of what it names by id: held, just removed, and of w
   assert.deepEqual(reads("list_cases", { project: null }, { items: [{ project: PROJECT, on: HELD }] }), {
     ...{ documents: [HELD], things: [], work: [], own: null, look: null },
   });
+});
+
+// canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
+test("a table, by its key, and a file, by its digest, are of the documents they are seen by", () => {
+  const { documents, work } = reads("read_table", { table: TABLE }, { table: { key: TABLE } });
+  assert.deepEqual([documents, work], [[HELD], [TABLE, HELD].map((what) => ({ project: OTHER, what }))]);
+  const names = (proposal: JsonValue) => tool("propose_to_analysis").proposes?.names({ request: null, proposal });
+  assert.deepEqual(names({ types: { table: TABLE, columns: [] } })?.documents, [HELD]);
+  assert.deepEqual(names({ structure: { capture: FILE, extent: { whole: "file" }, header: [] } })?.documents, [HELD]);
+  // canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
+  assert.deepEqual(reads("read_workbook", { calculation: "CALC-1" }, { capture: FILE }).documents, [HELD]);
+  assert.deepEqual(reads("read_calculation", { calculation: "CALC-1" }, { workbook: FILE }).documents, [HELD]);
+});
+
+// canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
+test("of several ways to see a table, one stands for the rest only where it is open to everybody", () => {
+  const stand: { readonly [id: string]: IdStands } = { open: "open", limited: "held", gone: "gone" };
+  const way = (id: string, project: string | null = null) => ({
+    project: project as Id<string>,
+    ids: [id as Id<string>],
+  });
+  const counts = (...ways: ReturnType<typeof way>[]) => counting(ways, (id) => stand[id] ?? "gone");
+  const [open, limited, gone] = [way("open"), way("limited"), way("gone")];
+  assert.deepEqual(counts(limited, open), [open]);
+  assert.deepEqual(counts(way("open", OTHER), limited, gone), [way("open", OTHER), limited]);
+  assert.deepEqual(counts(gone), [gone]);
+});
+
+// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
+test("work in analysis is handed over only by a member whose suggestions are on, and none of it looks for more than it is handed", async () => {
+  const kinds = WORK_TAKEN.filter(({ kind }) => kind.receiver.name === "propose_to_analysis");
+  assert.equal(kinds.length, 3);
+  const judge = handOverJudge(null as never, null as never, null as never, (member) => (member as string) === "ann");
+  for (const { kind, only } of kinds) {
+    const over = (caller: string) => judge({ caller } as never, { kind: kind.name, ask: {} } as never, null);
+    assert.deepEqual([await over("ann"), await over("ben")], [true, false], kind.name);
+    assert.ok(only !== null && only.every((op) => tool(nameOf(op)).use === "read"));
+    const finds = ["search", "tables_held", "calculations_of", "money_of", "subjects_named"].map(
+      (name) => tool(name).op,
+    );
+    assert.ok(!finds.some((op) => (only as readonly unknown[]).includes(op)));
+  }
 });
 
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
@@ -201,4 +247,31 @@ test("what was sent before a stop is found among its owner's open ones by its co
     compares("diverges", "72 hours", "§ 4", ["Was it posted?"]),
   ])
     assert.equal(again(other), null);
+
+  // In analysis a sheet's name and headings are held without a telephone number, and a finding's sheet by another name.
+  const analysis = opens("propose_to_analysis");
+  const place = (sheet: string, header: string[], more = {}) => ({
+    structure: { capture: FILE, extent: { sheet, range: null }, header, said: null, ...more },
+  });
+  const finding = (sheet: string, more = {}) => ({
+    lint: { calculation: "CALC-1", kind: "range_short", sheet, cell: "B7", words: "Check the range.", ...more },
+  });
+  const same = (held: object, proposal: object) =>
+    analysis.same(
+      [open("held", "2026-12-26T11:00:00Z", { proposal: held })],
+      { request: null, proposal } as never,
+      RUN,
+      isOurs,
+    );
+  const found = { as: { proposal: "held" } };
+  assert.deepEqual(same(place("Call [phone]", ["Home [phone]"]), place("Call 555-0142", ["Home 555-0143"])), found);
+  assert.deepEqual(same(finding("Fees (2)"), finding("Fees")), found);
+  for (const [held, other] of [
+    [place("Fees", ["One"]), place("Fees", ["One", "Two"])],
+    [place("Fees", ["One"]), place("Fees", ["One"], { extent: { sheet: "Fees", range: "A1:B2" } })],
+    [place("Fees", ["One"]), place("Fees", ["One"], { extent: { whole: "file" } })],
+    [finding("Fees"), finding("Fees", { cell: "B8" })],
+    [finding("Fees"), place("Fees", ["One"])],
+  ] as const)
+    assert.equal(same(held, other), null);
 });

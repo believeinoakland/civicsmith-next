@@ -38,7 +38,7 @@ import {
   statedIfSo,
   textOf,
 } from "./rules-support.ts";
-import { ANA, digest, extent, faultsOf, inOrder, instant, said, unnamed } from "./support.ts";
+import { ANA, complied, cure, digest, extent, faultsOf, inOrder, instant, said, unnamed } from "./support.ts";
 
 const told = STATED as CaseRule & OutcomeTold;
 const without = (one: StatedFault): object =>
@@ -85,6 +85,8 @@ test("whatever is stated otherwise than from its answers is found", () => {
     ["another outcome", { worked: { ...told.worked, states: { ...told.worked.states, is: "followed" } } }],
     ["other sentences", { says: `${told.says} The Town Clerk knew it.` }],
     ["another question", { questions: told.questions.map((one) => ({ ...one, asks: "Was it dear?" })) }],
+    // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+    ["all of the rule", { part: null }],
     ["another last day", { reaches: [{ record: "the Selectboard's minute book", to: "2026-12-31" }] }],
     ["the record's order", { answers: [...told.answers].reverse() }],
     ["one thing laid twice", { answers: [{ ...first, laid: twice }, ...rest] }],
@@ -92,6 +94,32 @@ test("whatever is stated otherwise than from its answers is found", () => {
     ["another place", { by: { ...told.by, place: { ...told.by.place, profile: "us-ca-oakland" } } }],
   ];
   for (const [why, over] of cases) assert.deepEqual(judged(ruled([altered(over)])), [OVERSTATED], why);
+});
+
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+test("a cure followed the part that was broken, or all of the rule, and no part is named by blanks", () => {
+  const doc = ruled();
+  const [broke] = doc.determinations;
+  assert.ok(broke !== undefined && told.part !== null);
+  const follows = (part: OutcomeTold["part"], breach = told.part) => {
+    const states = { ...told.worked.states, is: "followed" };
+    const later = altered({ part, worked: { ...told.worked, states } });
+    const determinations = [
+      { ...broke, rules: [altered({ part: breach })] },
+      { ...broke, determination: complied().determination, rules: [later] },
+    ];
+    return new Set(checkCaseDocument({ ...doc, determinations, outcomes: [cure()] }).map(({ check }) => check));
+  };
+  const other = { ...told.part, key: "copy" };
+  assert.deepEqual(
+    [follows(told.part), follows(null), follows(other), follows(told.part, null)].map((one) =>
+      one.has("outcome_unsupported"),
+    ),
+    [false, false, true, true],
+  );
+  assert.ok(follows({ ...told.part, notLookedAt: [" "] }).has("determination_unsupported"));
+  assert.ok(!follows(told.part).has("determination_unsupported"));
 });
 
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days

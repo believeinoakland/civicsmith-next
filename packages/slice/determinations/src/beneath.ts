@@ -1,9 +1,10 @@
 // What `slice/breach-effects` is answered of determinations, and what it is asked in its turn (`State.effects`).
 import type { PortionPath } from "@civicsmith/found-passages";
 import { joinTransaction } from "@civicsmith/kernel-store";
+import { noteNorms } from "@civicsmith/slice-norm-answers";
 import type { NormId } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
-import { heldFor, readFor, readWhole } from "./answers.ts";
+import { heldFor, pairOf, readFor, readWhole } from "./answers.ts";
 import { determinationSeen } from "./eyes.ts";
 import { tell } from "./feed.ts";
 import { figureNow, figurePin } from "./figures.ts";
@@ -33,7 +34,8 @@ export const determinationLine: typeof C.determinationLine = (handle, id, within
     return {
       ...{ determination, project, event, office },
       norms: norms.map(({ norm, portion }, at) => {
-        return { norm, portion, reads: held[at]?.reads ?? null, wasBroken: held[at]?.wasBroken ?? false };
+        const { reads = null, part = null, broken = [], noted = [], rests = [], rested = [] } = held[at] ?? {};
+        return { norm, portion, reads, part, broken, noted, rests, rested };
       }),
     };
   });
@@ -91,6 +93,13 @@ export const flaggedUnder: typeof C.flaggedUnder = (handle, ctx, id, bundle, kno
 };
 export const copiesWithout: typeof C.copiesWithout = (handle, document, settled, compared, sees) =>
   without(State.of(handle), document, settled, compared, sees);
+export const noteReadings: typeof C.noteReadings = (handle, tx, id) => {
+  const state = State.of(handle);
+  const kept = determinationKept(state, id);
+  if (kept === null) throw new TypeError("determinations: asked to note no such determination");
+  const pairs = kept.norms.map((one) => pairOf(kept, one));
+  noteNorms(state.given.answers, tx, pairs);
+};
 export const tellOfBreach: typeof C.tellOfBreach = (handle, tx, id, did) => {
   const state = State.of(handle);
   const kept = determinationKept(state, id);

@@ -217,15 +217,17 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.forgot.by-code": { en: "Use one of your recovery codes" },
   "screen.forgot.by-link": { en: "No codes to hand? Ask an administrator" },
   "screen.forgot.by-link-says": {
-    en: "In person or however your team talks. An administrator can make you a link that works once and lets you choose a new password. They never see the password, and you keep your handle and everything you did.",
+    en: "In person or however your team talks. An administrator can make you a link that works once and lets you choose a new password. They never see the password, and you keep your handle and everything you did. If you are an administrator yourself, the link opens only in a browser where you have signed in before.",
   },
   "screen.forgot.code": { en: "One of your recovery codes" },
   "screen.forgot.code-help": { en: "One of those you saved. Each works once." },
   "screen.forgot.no-email": {
     en: "Civicsmith sends no email, so getting back in goes through what you saved or through your team, not a mailbox.",
   },
-  "screen.forgot.nobody": { en: "If no administrator can get in" },
-  "screen.forgot.nobody-says": { en: "Whoever holds your team's hosting account can open the way for one of them." },
+  "screen.forgot.nobody": { en: "If neither works for an administrator" },
+  "screen.forgot.nobody-says": {
+    en: "Whoever holds your team's hosting account can make them a link that opens in any browser. Every administrator is told.",
+  },
   "screen.forgot.purpose": {
     en: "Two ways to get back in: a recovery code, or a link an administrator makes for you.",
   },
@@ -349,7 +351,10 @@ export const OUTSIDE_SCREEN_WORDS = {
     protected: true,
   },
   "screen.new-password.keeps": {
-    en: "Your handle and everything you did stay as they are. Nobody sees the password you choose. The link works once.",
+    en: "Your handle and everything you did stay as they are. Nobody sees the password you choose. The link works once. If you are an administrator, a link another administrator made opens only in a browser where you have signed in before.",
+  },
+  "screen.new-password.loses-codes": {
+    en: "Your recovery codes stop working too, unless you are an administrator and this link was made by one, not by whoever holds your team's hosting account. Once you have signed in, get new ones in your account.",
   },
   "screen.new-password.no-link": {
     en: "Open the link an administrator made for you. If you had it open here already, open it again: this page doesn't keep it.",
@@ -357,7 +362,7 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.new-password.purpose": { en: "Set a new password with the link an administrator made for you." },
   "screen.new-password.set": { en: "Your new password is set." },
   "screen.new-password.set-says": {
-    en: "The link is used up, and every other sign-in of yours has ended. Sign in with your new password.",
+    en: "The link is used up, and every other sign-in of yours has ended. Sign in with your new password, then see in your account whether you need new recovery codes.",
   },
   "screen.new-password.set-it": { en: "Set my new password" },
   "screen.new-password.signed-in": {
@@ -1237,6 +1242,9 @@ export const OUTSIDE_SCREEN_WORDS = {
   "screen.published.rule-words": { en: "Its words: {words}" },
   "screen.published.rule-words_not_given": { en: "Its words are not given here." },
   "screen.published.rule-states": { en: "Civicsmith states what the evidence shows: {says}" },
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  "screen.published.rule-part": { en: "It speaks of {speaks_of}. Not looked at: {not_looked_at}." },
+  "screen.published.rule-whole": { en: "It speaks of all that the rule asks." },
   "screen.published.rule-before-followed": { en: "In edition {edition} this read: followed." },
   "screen.published.rule-before-not_followed": { en: "In edition {edition} this read: not followed." },
   "screen.published.rule-before-asked_nothing": {

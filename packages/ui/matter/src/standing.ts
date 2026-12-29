@@ -48,29 +48,61 @@ export const actNamed = ({ judged: { act }, things }: Known): View => {
   );
 };
 
-/** An outcome in a word or two. Whichever it is, it is drawn in one manner; only "undetermined" says why with it. */
+/** The part of a rule that an outcome speaks of, none for all of it. */
+export type Part = Extract<Rule["shows"], { readonly by: unknown }>["part"];
+export const partOf = ({ shows }: Pick<Rule, "shows">): Part => ("by" in shows ? shows.part : null);
+/** What an outcome speaks of, and what wasn't looked at. */
+const speaksOf = (part: Part): View =>
+  part === null
+    ? said("screen.matter.speaks-of-all")
+    : said({
+        key: "screen.matter.speaks-of",
+        values: { part: part.speaksOf, rest: part.notLookedAt.join("; ") },
+      });
+/** An outcome in a word or two, with the part of the rule it speaks of and what wasn't looked at. Whichever it is, it is
+ *  drawn in one manner; only "undetermined" says why with it. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
 // canon:k5yf9r — "Undetermined" never appears without its reason, a mandatory "because…" line
-export const outcomeWord = (reads: NonNullable<Rule["reads"]>, isPast = false): View =>
-  reads === "undetermined"
-    ? undetermined(said(isPast ? "screen.matter.because-missing-then" : "screen.matter.because-missing"))
-    : strong(said(codeWord("rule-questions", reads)));
+export const outcomeWord = (reads: NonNullable<Rule["reads"]>, part: Part, isPast = false): View =>
+  together(
+    reads === "undetermined"
+      ? undetermined(said(isPast ? "screen.matter.because-missing-then" : "screen.matter.because-missing"))
+      : strong(said(codeWord("rule-questions", reads))),
+    space,
+    speaksOf(part),
+  );
 /** A rule's outcome in a word or two, or why there is none. It is worded in one place alone, the statement
  *  beneath, so where that can't be read no outcome is given here either. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
-export function outcomeOf({ standing }: Pick<Judged, "standing">, one: Rule): View {
+export const outcomeOf = (judged: Pick<Judged, "standing">, one: Rule): View =>
+  whereStated(judged, one, (reads) => outcomeWord(reads, partOf(one)));
+/** What `told` says of how a rule reads; or, where no outcome can be given here, why. */
+function whereStated(
+  { standing }: Pick<Judged, "standing">,
+  one: Rule,
+  told: (reads: NonNullable<Rule["reads"]>) => View,
+): View {
   if (isWithheld(one)) return gap("withheld");
   if (standing.is === "undetermined") return undetermined(said("screen.matter.since-fell"));
   if (one.reads === null) return strong(said("screen.matter.none-stated"));
   if (one.says === null) return strong(said("screen.matter.says-unread"));
-  return outcomeWord(one.reads);
+  return told(one.reads);
 }
-/** Each rule with its own outcome as it reads now, and never one for all. */
+/** Each rule, and whether an outcome of it is stated, never one for all. A line has no room for the part that an outcome
+ *  speaks of and for what wasn't looked at, so it says only that there is one, alike for each of the five. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 export const outcomesInLine = ({ judged, things }: Known): View =>
   joined(
-    judged.norms.map((one) => together(outcomeOf(judged, one), called(" – "), ruleOf(things, one))),
+    judged.norms.map((one) =>
+      together(
+        whereStated(judged, one, () => strong(said("screen.matter.an-outcome"))),
+        called(" – "),
+        ruleOf(things, one),
+      ),
+    ),
     "; ",
   );
 

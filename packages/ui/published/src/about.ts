@@ -33,7 +33,7 @@ import {
 import { account, type Cited, citeCalled, documentCalled, findingCalled, numberOf, shown } from "./cites.ts";
 import type { Facts } from "./facts.ts";
 import { caseWhen, credited, joined, layer, line, named, sentences, when, worldTime } from "./parts.ts";
-import { isEarlier, ruleCalled, rulesLeftOutOf } from "./rules.ts";
+import { isEarlier, partSaid, ruleCalled, rulesLeftOutOf } from "./rules.ts";
 
 /** The parts of a case these draw, each `null` where a draft doesn't have it yet. */
 export type Some = { readonly [K in keyof Facts]?: Facts[K] | null };
@@ -439,15 +439,26 @@ export const accountOf = (facts: Some & Cited): View =>
     ),
   );
 
-/** The rules an outcome is of, each by where the case states it: the one that was not followed and, of a cure, that of
- *  the later act; and that the dates don't show which came first, where they don't (`cureStands` of
+/** The rules an outcome is of, each by where the case states it, with the part of it that the case speaks of: the one
+ *  that was not followed and, of a cure, that of the later act; and that the dates don't show which came first, where they don't (`cureStands` of
  *  `slice/case-document`). */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
 function ofRules(facts: Some, one: CaseOutcome): readonly View[] {
   if (one.is === "success") return [];
   const stated = { ...facts, findings: null, chain: null, materials: null };
-  const rule = (key: "screen.published.outcome-breach" | "screen.published.outcome-cured_by", at: typeof one.breach) =>
-    layout("small", said({ key, values: { judged: "" } }), ruleCalled(stated, at));
+  const rule = (
+    key: "screen.published.outcome-breach" | "screen.published.outcome-cured_by",
+    at: typeof one.breach,
+  ) => {
+    const its = facts.determinations?.[at.determination]?.rules?.[at.norm];
+    const part = its === undefined ? null : partSaid(its);
+    return layout(
+      "small",
+      said({ key, values: { judged: "" } }),
+      ruleCalled(stated, at),
+      ...(part === null ? [] : [called(". "), part]),
+    );
+  };
   const broke = rule("screen.published.outcome-breach", one.breach);
   if (one.is === "harm_addressed")
     return one.how === null ? [broke] : [broke, layout("small", said(codeWord("case-document", one.how)))];

@@ -153,7 +153,7 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", archiveEntries, { ...ask, document: "INFO-2026-0" }), "document_unknown");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a limited archive's files are seen by who sees the archive": async (state, env) => {
     const w = await world(state, env);
     const bytes = zip([{ name: "tip.txt", data: bytesOf("told in confidence") }]);

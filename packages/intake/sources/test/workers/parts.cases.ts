@@ -168,7 +168,7 @@ export const Cases = casesObject({
     },
 
   // canon:j3d8gp — A copy is put back without its source part where nobody opens it, and members are told what is missing
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "while what an entry was learned from is in a closed part, its recorder and readers alone see the entry": async (
     state,
     env,

@@ -1,11 +1,12 @@
 // What members are told: that a determination reads undetermined, and why; and that the outcome of a norm of one came to be
 // another. What is shown is worked out for its reader as they ask; the notes that the consumer keeps (`FELL`, `RESTATED`)
 // say only of which determinations, and since when.
+import { type ListPart, samePart } from "@civicsmith/found-rule-questions";
 import { type Addressed, declareItemKind, type ItemProducerSpec } from "@civicsmith/kernel-notice";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { readFor } from "./answers.ts";
+import { partOf, readFor } from "./answers.ts";
 import { PACKAGE_NAME } from "./declare.ts";
 import { reevaluate, supersede } from "./determining.ts";
 import { determinationSeen, type Eyes } from "./eyes.ts";
@@ -92,20 +93,25 @@ type RestatedRow = {
   readonly n: number;
   readonly norm: string;
   readonly had: string | null;
+  readonly part: ListPart | null;
   readonly by: string | null;
 };
 /** Whether a note of an outcome that moved is one to tell: of each norm the first since the last look, or since the last
- *  change that the member who looked made themselves and so knows; while the norm reads otherwise than it did then; and
+ *  change that the member who looked made themselves and so knows; while the norm reads otherwise than it did then, or of another part of it; and
  *  only to a call from which nothing of that norm's answers is withheld. */
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 function tellsMoved(eyes: Eyes, kept: DeterminationKept, looked: string, n: number): boolean {
   const { state, ctx } = eyes;
   const all: readonly RestatedRow[] = state
-    .rows(sql`SELECT n, norm, had, by_actor FROM ${RESTATED} WHERE determination = ${kept.determination} ORDER BY n`)
+    .rows(
+      sql`SELECT n, norm, had, part, by_actor FROM ${RESTATED} WHERE determination = ${kept.determination} ORDER BY n`,
+    )
     .map((row) => ({
       n: Number(row.n),
       norm: String(row.norm),
       had: row.had === null ? null : String(row.had),
+      part: row.part === null ? null : (JSON.parse(String(row.part)) as ListPart),
       by: row.by_actor === null ? null : String(row.by_actor),
     }));
   const its = all.find((one) => one.n * 2 + 1 === n);
@@ -115,7 +121,7 @@ function tellsMoved(eyes: Eyes, kept: DeterminationKept, looked: string, n: numb
   const norm = kept.norms.find((one) => normKey(one.norm, one.portion) === its.norm);
   if (first?.n !== its.n || norm === undefined || !eyes.sees(norm.norm)) return false;
   const [read = null] = readFor(state, ctx, kept, [norm]);
-  return read !== null && !read.withheld && read.reads !== its.had;
+  return read !== null && !read.withheld && (read.reads !== its.had || !samePart(partOf(read), its.part));
 }
 /** One that reads live again by itself has none any more, whether or not the consumer saw it. Whom a published case alone
  *  lets in may do nothing about it, and is shown none. Whoever may not see what any cause is about is told that alone, as the page tells it. */

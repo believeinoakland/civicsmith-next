@@ -60,7 +60,7 @@ import {
   valueIn,
 } from "./parts.ts";
 import { isWithheld } from "./rule-seen.ts";
-import { outcomeWord } from "./standing.ts";
+import { outcomeWord, partOf } from "./standing.ts";
 import { partKey, thingsOf, whenIt } from "./things.ts";
 
 const FORM = "making";
@@ -267,7 +267,7 @@ function knownAlready(view: MatterView, reading: Reading<Now> | null, { found }:
         ? gap("withheld")
         : !isLaid || reads === null || hasFallen
           ? null
-          : paragraph(said("screen.matter.reads-now"), space, outcomeWord(reads)),
+          : paragraph(said("screen.matter.reads-now"), space, outcomeWord(reads, partOf(now))),
       ...answers.flatMap(({ question, asks }) => {
         const its = found.filter((one) => one.question === question);
         return its.length === 0

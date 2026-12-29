@@ -30,6 +30,7 @@ import {
   GRADING_VERSIONS as GRADING_VERSIONSImpl,
   gradeChain as gradeChainImpl,
   gradeFinding as gradeFindingImpl,
+  supportOf as supportOfImpl,
 } from "./src/grading.ts";
 import { independenceOf as independenceOfImpl, independentLegs as independentLegsImpl } from "./src/origins.ts";
 import { readLegTarget as readLegTargetImpl } from "./src/targets.ts";
@@ -792,6 +793,23 @@ export const gradeChain: (
 /** Takes a strength and returns it as an edition freezes it: one state and letter per axis. */
 // canon:wv1dww — A leg on another published finding takes that finding's grade, names its edition, and is no stronger
 export const freezeStrength: (strength: Strength) => FrozenStrength = freezeStrengthImpl;
+
+/** Whether a claim has anything for it that counts, and the legs that say so, by place. It `counts` where a leg that
+ *  supports it has an earned letter on some axis, however low, and `legs` are all such. It is `none_counts` where
+ *  every leg that supports it is inert on every axis, or none supports it, and `legs` are all that do, each with why in
+ *  `axes`. Else it is `undetermined`, and `legs` are those that support it whose letter can't be told on some axis. */
+// canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+export type Support = {
+  readonly state: "counts" | "none_counts" | "undetermined";
+  readonly legs: readonly number[];
+};
+/** Takes a strength and returns whether the claim has anything for it that counts. It is the one place that is judged,
+ *  for whoever reads a finding and for whoever lets one into a case; what follows from it is its caller's. A leg that
+ *  cuts against the claim, a hunch, a leg set aside, one with no earned grade and an anonymous tip that nothing bears
+ *  out never count, and no letter is too low to. */
+// canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+// canon:5ptd22 — An axis with no load-bearing leg is unrated, and the answer says which legs are why
+export const supportOf: (strength: Pick<Strength, "axes">) => Support = supportOfImpl;
 
 // ---- the bar ----
 

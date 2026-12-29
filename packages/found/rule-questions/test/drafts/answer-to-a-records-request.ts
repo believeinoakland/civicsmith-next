@@ -12,7 +12,6 @@ import {
   either,
   FOUNDING,
   is,
-  judgment,
   law,
   lawText,
   NOT_YET_READ,
@@ -187,6 +186,14 @@ const list = (
       stood,
       basis,
     },
+    part: {
+      key: "determination",
+      speaksOf: "how soon it was determined whether the request seeks records that must be disclosed",
+      notLookedAt: [
+        "how soon the person who asked was told of it, and with what reasons",
+        "what the answer says of when the records will be available",
+      ],
+    },
     laws: [
       { law: LOCAL, ...lawText("Cal. Gov. Code § 7920.510", "“Local agency”", RECORDS_LOCAL_AGENCY, "2023-01-01") },
       { law: STATE, ...lawText("Cal. Gov. Code § 7920.540", "“State agency”", RECORDS_STATE_AGENCY, "2023-01-01") },
@@ -325,57 +332,20 @@ const list = (
           "Whether it was determined before the longest extension would have ended is not known.",
         ],
       ),
-      // "No measure"
-      asked(
-        "notified",
-        "On what day was the person who asked told of it?",
-        [rule("promptly notify the person making the request of the determination and the reasons therefor")],
-        {
-          kind: "day",
-          test: null,
-          called: ["sent", "sent on", "mailed", "mailed on", "emailed", "emailed on", "dated"],
-        },
-        [paper(REPLY), paper(LOG)],
-        [
-          "The person who asked was told on {{day}}.",
-          "The person who asked was told on {{day}}.",
-          "The day on which the person who asked was told is not known.",
-        ],
-        [{ words: "Emailed on 9 February 2027.", reads: { day: "2027-02-09" } }],
-      ),
-      judgment(
-        "notified_promptly",
-        "Was the person who asked told promptly?",
-        [rule("promptly")],
-        "The law asks that the person be told “promptly”, and no text sets a number of days for that.",
-        ["determined", "notified"],
-        { from: "determined", to: "notified" },
-      ),
-      // "The rest of the section": another duty in the same answer, on which the draft says nothing.
-      open(
-        "the_rest",
-        "Does the answer state when the records will be made available, as this text asks besides?",
-        [rule("the agency shall also state the estimated date and time when the records will be made available")],
-        "form",
-        ["the day and the hour that an answer names for the records, or that it names none"],
-        "Whether the answer states when the records will be made available is not asked here.",
-      ),
       // S1
       s1.question,
     ],
     covers: all(is("agency"), is("copies_asked")),
-    kept: all(
-      any(is("determined"), all(is("extended"), is("determined_by_the_longest"), is("extension_in_order"))),
-      is("notified_promptly"),
-      is("the_rest"),
-    ),
+    kept: any(is("determined"), all(is("extended"), is("determined_by_the_longest"), is("extension_in_order"))),
     excepted: [s1.excepted],
     parts: [
       ...parts("rule", text, [
         ["(a) Each agency", { by: ["agency", "copies_asked", "received", "determined"] }],
-        ["promptly", { judgment: "notified_promptly" }],
-        [" notify the person", { by: ["notified"] }],
-        ["If the agency determines", { by: ["the_rest"] }],
+        [
+          "and shall promptly notify",
+          { other: "It is how the person who asked is told, “promptly”, for which no text sets a number of days." },
+        ],
+        ["If the agency determines", { other: "It is what the answer says of when the records will be available." }],
         ["(b) In unusual circumstances", { by: ["extended", "extension_in_order", "determined_by_the_longest"] }],
         ["(c) As used in this section", { by: ["extension_in_order"] }],
       ]),
@@ -394,9 +364,9 @@ const list = (
     ],
     examples: [
       {
-        says: "Determined in time. Whether the person was told promptly has no measure, and what the answer says of when the records come is not asked here.",
+        says: "Determined in time.",
         reads: ordinary,
-        comes: "undetermined",
+        comes: "followed",
       },
       {
         says: "The agency's whole file holds an acknowledgment and nothing else.",

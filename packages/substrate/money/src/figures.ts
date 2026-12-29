@@ -707,7 +707,7 @@ export function statesOf(money: Money, ctx: CallContext, facts: readonly Id<stri
 /** Records what a member said of some facts: that they state one figure, where they and all that is one with any of them
  *  are alike, or each its own. */
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export async function sayWhetherSameRun(
   state: MoneyState,
   ctx: CallContext,

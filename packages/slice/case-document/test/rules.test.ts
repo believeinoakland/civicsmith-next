@@ -16,8 +16,8 @@ import {
   readCaseDocument,
   writeCaseDocument,
 } from "../contract.ts";
-import { byRules, CONTRACT, named, none, told } from "./rules-support.ts";
-import { caseOf, determination, harmAddressed, unnamed, withFacts } from "./support.ts";
+import { byRules, CONTRACT, named, none, told, VOTE } from "./rules-support.ts";
+import { caseOf, cure, determination, harmAddressed, unnamed, withFacts } from "./support.ts";
 
 const words = fixedWords(CASE_FORMAT);
 const opening = (key: keyof typeof words): string => words[key].split("{")[0] as string;
@@ -146,6 +146,29 @@ test("a form that mixes the two, or says beside an outcome or its lack what a me
     refused(() => undefined, later),
     ["case_method_unknown", "determinations[0].rules[0].worked.method"],
   );
+});
+
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+test("a rule named beneath a cure or a harm has the part it speaks of and what wasn't looked at, and no form lacks them", () => {
+  const determinations = [byRules([told()]), byRules([told({ is: "followed" }, { part: null }), none("not_stated")])];
+  const page = section(caseOf({ determinations, outcomes: [harmAddressed(), cure()] }), "outcomes");
+  const spoken = (key: "outcome.breach" | "outcome.cured_by") =>
+    page.split("\n").flatMap((line, at, lines) => (line.includes(opening(key)) ? [lines.slice(at + 1, at + 3)] : []));
+  const part = "It speaks of the vote. Not looked at: who signed; whether it was filed.";
+  const under = [...spoken("outcome.breach"), ...spoken("outcome.cured_by")].map((lines) => lines.join(" ").trim());
+  assert.equal(under.length, 3);
+  assert.ok(under[0]?.includes(part) && under[1]?.includes(part), under.join("\n"));
+  assert.ok(under[2]?.includes(words["rule.whole"]), under[2]);
+  const { of } = caseEvidence(caseOf({ determinations, outcomes: [cure()] }));
+  assert.ok(of({ to: "outcome", item: 0 })?.texts.includes(part));
+  for (const [bad, at] of [
+    [{ part: undefined }, "part"],
+    [{ part: { ...VOTE, notLookedAt: [] } }, "part.notLookedAt"],
+  ] as const)
+    assert.deepEqual(
+      refused((one) => Object.assign((one["rules"] as object[])[0] as object, bad)),
+      ["case_malformed", `determinations[0].rules[0].${at}`],
+    );
 });
 
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
@@ -426,6 +449,12 @@ test("what an earlier edition is said to have read is held to the editions", () 
   const portion = { portion: "(b)" };
   assert.deepEqual(judge(editions([byRules([told(broken, portion)])], followed(was(1, "not_followed")))), wrong);
   assert.deepEqual(judge(editions([byRules([told(broken, portion)])], followed())), right);
+  // An outcome on another part of the rule is no other outcome of this one, and is passed over.
+  const all = (before: Partial<CaseRule> = {}) => [byRules([told({ is: "followed" }, { part: null, ...before })])];
+  assert.deepEqual(judge(editions(broke, all())), right);
+  assert.deepEqual(judge(editions(broke, all(was(1, "not_followed")))), wrong);
+  assert.deepEqual(judge(editions(broke, all(), followed())), wrong);
+  assert.deepEqual(judge(editions(broke, all(), followed(was(1, "not_followed")))), right);
   // One that isn't at hand leaves it untold, and what is at hand is judged all the same.
   assert.deepEqual(judge(editions(broke, followed()), 1), { wrong: [], untold: true });
   assert.deepEqual(judge(editions(broke, since, followed(was(1, "not_followed"))), 2), { wrong: [], untold: true });

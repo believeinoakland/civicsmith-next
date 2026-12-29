@@ -299,7 +299,7 @@ export const Cases = casesObject({
     assert.equal(pressureOf(w.docket, await w.as("dee"), filing).ok, false);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a document isn't limited out of the sight of those who see a filing on it, until that is taken back": async (
     state,
     env,

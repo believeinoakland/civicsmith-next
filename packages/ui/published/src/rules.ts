@@ -403,6 +403,19 @@ const correctedNote = ({ by, why }: ListCorrected): View =>
     said("screen.published.list-corrected-page"),
   );
 
+/** The part of a rule that its outcome speaks of, and what wasn't looked at; for where Civicsmith's own sentences, which
+ *  say it too, don't stand. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export const partSaid = (rule: CaseRule): ViewPart =>
+  "none" in rule
+    ? null
+    : rule.part === null
+      ? said("screen.published.rule-whole")
+      : said({
+          key: "screen.published.rule-part",
+          values: { speaks_of: rule.part.speaksOf, not_looked_at: rule.part.notLookedAt.join("; ") },
+        });
+
 /** What Civicsmith states of a rule; or that it states nothing, by the fixed word of its reason and no more. */
 // canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 const saysOf = (says: string): View => ending("screen.published.rule-states", {}, "says", called(says));

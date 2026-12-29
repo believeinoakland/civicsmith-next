@@ -53,7 +53,7 @@ export const forgetterOf =
     const tx = state.join(open);
     const [facts = null] = documentFacts(state.given.capturing, [document]);
     // To close the address of a limited document, or to stop another's act for it, would tell of the document.
-    // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+    // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
     const address = facts === null || facts.limitedTo !== null ? null : textOrNull(facts.address);
     if (address !== null) closeAddress(state.hold("watch"), tx, address);
     // The member's call may not see every act that stops, so each bundle is written by the system's next run.

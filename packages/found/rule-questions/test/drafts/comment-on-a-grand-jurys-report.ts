@@ -21,7 +21,6 @@ import {
   not,
   nothing,
   oneFile,
-  open,
   paper,
   parts,
   plain,
@@ -122,6 +121,14 @@ export const commentOnAGrandJurysReport: rq.RuleList = {
   ...NOT_YET_READ,
   list: "ca-comment-on-a-grand-jurys-report",
   rule: lawText("Cal. Penal Code § 933(c), first sentence", "Comment on a grand jury's report", COMMENT, "2003-01-01"),
+  part: {
+    key: "comment",
+    speaksOf: "whether the comment went to the presiding judge in time",
+    notLookedAt: [
+      "whether the comment speaks of each finding and recommendation",
+      "whether the board of supervisors was sent a copy of an officer's comment",
+    ],
+  },
   laws: [
     { law: SHORT, ...lawText("Cal. Penal Code § 933.06", "The report of a short jury", SHORT_JURY, "2002-01-01") },
     s1.law,
@@ -274,34 +281,13 @@ export const commentOnAGrandJurysReport: rq.RuleList = {
       ],
       [yes("The City Council approved this response.")],
     ),
-    // What the comment says, on which the draft says nothing.
-    open(
-      "on_each_finding",
-      "Does the comment speak of each finding and recommendation on what is under the responder's control?",
-      [rule("on the findings and recommendations pertaining to matters under the control of the governing body")],
-      "form",
-      ["every finding and recommendation of the report held against what the comment says"],
-      "Whether the comment speaks of each finding and recommendation is not asked here.",
-    ),
-    // The sentence's other duty of a county officer, on which the draft says nothing.
-    open(
-      "officers_copy",
-      "Was a copy of the officer's comment sent to the board of supervisors?",
-      [rule("with an information copy sent to the board of supervisors")],
-      "form",
-      ["whether and when an officer's comment was sent to the board too"],
-      "Whether the board of supervisors was sent a copy is not asked here.",
-    ),
     // S1
     s1.question,
   ],
   covers: all(is("final_report"), is("directed"), is("responder_bound")),
-  kept: all(
-    any(
-      all(is("governing_body"), is("commented_in_90"), is("own_comment")),
-      all(not(is("governing_body")), is("commented_in_60"), is("officers_copy")),
-    ),
-    is("on_each_finding"),
+  kept: any(
+    all(is("governing_body"), is("commented_in_90"), is("own_comment")),
+    all(not(is("governing_body")), is("commented_in_60")),
   ),
   excepted: [
     {
@@ -322,13 +308,17 @@ export const commentOnAGrandJurysReport: rq.RuleList = {
       ["(c) No later than 90 days", { by: ["submitted", "final_report", "commented_in_90"] }],
       [
         "the governing body of the public agency shall comment",
-        { by: ["responder_bound", "governing_body", "own_comment", "directed", "on_each_finding"] },
+        { by: ["responder_bound", "governing_body", "own_comment"] },
+      ],
+      [
+        "on the findings and recommendations pertaining to matters under the control of the governing body",
+        { by: ["directed"] },
       ],
       ["and every elected county officer", { by: ["responder_bound", "governing_body", "commented_in_60"] }],
-      ["with an information copy", { by: ["officers_copy"] }],
+      ["with an information copy", { other: "It is a copy to the board, and not the comment to the judge." }],
       [
         "on the findings and recommendations pertaining to matters under the control of that county officer",
-        { by: ["directed", "on_each_finding"] },
+        { by: ["directed"] },
       ],
     ]),
     ...parts({ law: SHORT }, SHORT_JURY, [
@@ -339,9 +329,9 @@ export const commentOnAGrandJurysReport: rq.RuleList = {
   ],
   examples: [
     {
-      says: "A report on the City's sewers stamped on 22 June 2026 asks the City Council to respond; the Council's own letter is stamped 18 September, and the last day is Monday 21 September. Whether it speaks of each finding is not asked here.",
+      says: "A report on the City's sewers stamped on 22 June 2026 asks the City Council to respond; the Council's own letter is stamped 18 September, and the last day is Monday 21 September.",
       reads: ordinary,
-      comes: "undetermined",
+      comes: "followed",
     },
     {
       says: "The letter is stamped 9 October; the clerk of the court answers that none came by 21 September.",

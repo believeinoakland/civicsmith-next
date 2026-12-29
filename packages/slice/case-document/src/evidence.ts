@@ -40,6 +40,7 @@ import {
 } from "./content.ts";
 import { cureStands, fellShort, statesNotFollowed } from "./determinations.ts";
 import { listsOf, rowsOf } from "./facts.ts";
+import { partLine } from "./rules.ts";
 import { type Say, sayIn } from "./words.ts";
 
 const texts = (...all: readonly (string | null)[]): Evidence => ({
@@ -288,7 +289,10 @@ function outcomeTexts(say: Say, document: CaseDocument, one: CaseOutcome): Evide
       whenWords(say, made.act.when),
       ...(rule === undefined
         ? []
-        : [rule.norm, rule.title, rule.citedAs, rule.portion, "none" in rule ? null : rule.says]),
+        : [
+            ...[rule.norm, rule.title, rule.citedAs, rule.portion, "none" in rule ? null : rule.says],
+            partLine(say, rule),
+          ]),
       ...(by === undefined ? [] : [by.norm, by.title, by.citedAs, by.portion, say(`determination.${by.outcome}`)]),
     ];
   };

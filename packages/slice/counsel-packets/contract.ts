@@ -30,8 +30,9 @@
 // (`thingsSeen` of `slice/project-stances`). Where nobody can say who could, as of one purged (`untold`), whoever sees
 // the project it was of when it was pinned, which is kept with the pin, does; and where that is gone too, only who made
 // a version of the packet. `moved` compares how each thing pinned, and a briefing's template, stood when the version was
-// assembled, whoever may see it, with how the call reads it now. It is told of what the call may see alone: a part of it
-// that something hidden from the call told of, then or now, is passed over.
+// assembled, whoever may see it, with how the call reads it now. How a determination stood is told with what the evidence
+// showed of each norm (`reads`), and an action's with each statement it carries and how that stands. It is told of what
+// the call may see alone: a part of it that something hidden from the call told of, then or now, is passed over.
 //
 // Rule: whose words. What a member wrote, why the packet was made, counsel's name, a statement, a theory, a briefing,
 // is kept by the act that assembled that version, and is expunged with it, and so is what a proposal said that one of its

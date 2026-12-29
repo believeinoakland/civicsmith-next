@@ -111,7 +111,7 @@ export const Cases = casesObject({
       assert.deepEqual([await before(later), await page()], [[], note]);
     },
 
-  // canon:wd1f1s — Opening an escalation takes the member's reason; a pre-assembled reason is the machine's until a member sends it as their own
+  // canon:wd1f1s — Opening an escalation takes the member's reason in their own words; the system may show what the record holds, and never offers the reason
   // canon:bhb6we — Every read of an escalation honors the reader's sight, withholding an unseen attached action whole
   "before opening one, a member is shown when each action on the breach was first sent and which of its dates passed, of those they may see":
     async (state, env) => {

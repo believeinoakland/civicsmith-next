@@ -322,7 +322,7 @@ export const SCREEN_WORDS = {
     en: "The budget counts the files a tool is sent. Its tests, its lists and its hourly figures are not counted.",
   },
   "screen.restore.let-in": {
-    en: "After your team's record was put back, {member} was let in first, on {at}, for this reason: {reason}",
+    en: "Whoever holds your team's hosting account let {member} in on {at}, for this reason: {reason}",
   },
   // What an owner is told of a case that the published record wasn't asked about (`CaseJudged.foreseen` of
   // `slice/case-checks`).
@@ -3269,6 +3269,7 @@ export const SCREEN_WORDS = {
     protected: true,
   },
   "screen.question.conclude-again": { en: "Conclude again" },
+  "screen.question.conclude-all-the-same": { en: "You can conclude on it all the same." },
   "screen.question.conclude-aside": { en: "The project set this question aside. Take it up again first." },
   "screen.question.conclude-comment": { en: "Why you conclude this, or any comment" },
   "screen.question.conclude-comment-help": {
@@ -3315,7 +3316,7 @@ export const SCREEN_WORDS = {
   },
   "screen.question.concluding": { en: "Concluding" },
   "screen.question.concluding-here-means": {
-    en: "Gives this project's answer to the question. No other project's answer changes, and no grade or bar stands in your way: whether this is enough is for members to judge.",
+    en: "Gives this project's answer to the question. No other project's answer changes, and no grade or bar stands in your way: whether this is enough to conclude is for members to judge. A published case asks more: something that supports it must have a grade that counts.",
   },
   "screen.question.concluding-means": {
     en: "Gives the question an answer of its own, outside any project. A project that draws on it still concludes for itself.",
@@ -3394,6 +3395,15 @@ export const SCREEN_WORDS = {
   "screen.question.fails-if-any": { en: "Your answer fails if any one of these fails:" },
   "screen.question.false-alarms": { en: "{share} of 100 such suggestions were false alarms when this AI was tested" },
   "screen.question.find-in-copy": { en: "Open that copy and look for the passage" },
+  "screen.question.for-it-as-team": {
+    en: "This is as the whole team reads it. Once the project stands on this reading, it is told as the project itself reads it.",
+  },
+  "screen.question.for-it-untold": {
+    en: "It can't be told whether anything that supports this has a grade that counts. Until it can, it can't be told either whether this could be a finding in a published case.",
+  },
+  "screen.question.for-it-where": {
+    en: "Show this reading, under Readings, to see what each thing cited in it carries.",
+  },
   "screen.question.found-by": { en: "found by" },
   "screen.question.from-contradiction": { en: "It was opened from a contradiction:" },
   "screen.question.frozen": { en: "What each published case says of this question" },
@@ -3570,7 +3580,13 @@ export const SCREEN_WORDS = {
     en: "How it bears on the question, in your own words. It stands beside what you cite.",
   },
   "screen.question.nothing-cited": { en: "Nothing is cited yet, so there is nothing to grade." },
+  "screen.question.nothing-for-it": {
+    en: "Nothing that supports this has a grade that counts, so as it is it can't be a finding in a published case. For that, one thing that supports it must have one, and a low one is enough: weak evidence is evidence.",
+  },
   "screen.question.nothing-overturns": { en: "Nothing was named that would change it. Accepted by" },
+  "screen.question.nothing-supports": {
+    en: "Nothing cited here supports it.",
+  },
   "screen.question.notices-unread": { en: "Whether you were told of a newer copy could not be read:" },
   "screen.question.on-ground": { en: "on this ground:" },
   "screen.question.on-the-claim": { en: "on what the reading says" },
@@ -5682,6 +5698,12 @@ export const SCREEN_WORDS = {
   "screen.members.expertise": { en: "Expertise" },
   "screen.members.expertise-none": { en: "None stated." },
   "screen.members.founder": { en: "set up the team" },
+  "screen.members.founder-leaves": {
+    en: "They founded the team and administer it, so nobody here can make them leave.",
+  },
+  "screen.members.founder-stays": {
+    en: "The founder of the team is never voted out as an administrator. They can step down themself; anything else is for whoever holds the hosting account.",
+  },
   "screen.members.handle": { en: "A member's handle" },
   "screen.members.invitations": { en: "Invitations" },
   "screen.members.invitations-none": { en: "No invitation is waiting to be used." },
@@ -5757,8 +5779,15 @@ export const SCREEN_WORDS = {
   "screen.members.removal-open": {
     en: "{by} voted that {member} no longer be an administrator. {acted} of {needed} have voted for it.",
   },
+  "screen.members.reset-codes": {
+    en: "When {member} uses the link, their recovery codes stop working, and they make new ones once they have signed in.",
+  },
   "screen.members.reset-made": {
     en: "The link is shown only now. It works once. Civicsmith sends no email: give it to them yourself.",
+  },
+  "screen.members.reset-other": {
+    en: "This link opens only in a browser where {member} has signed in before, and never in one where you have. In any other it does nothing, for you or for anybody else. If they have lost every such browser and their recovery codes, only whoever holds your team's hosting account can let them in.",
+    protected: true,
   },
   "screen.members.reset-says": {
     en: "If they have lost their password, a link lets them choose a new one. They keep their handle and their work.",
@@ -5789,7 +5818,7 @@ export const SCREEN_WORDS = {
   "screen.members.votes-of": { en: "{needed} of {count}" },
   "screen.members.votes-open": { en: "Votes under way" },
   "screen.members.votes-rule": {
-    en: "It takes more than half of all administrators, the one concerned included. A tie removes nobody. Where there are two, both have to vote for it. While that vote is open, every administrator sees who began it, the reason given and who has voted.",
+    en: "It takes more than half of all administrators, the one concerned included. A tie removes nobody. Where there are two, both have to vote for it. While that vote is open, every administrator sees who began it, the reason given and who has voted. The founder of the team is never voted out.",
   },
   "screen.members.votes-title": { en: "What removing an administrator takes" },
   "screen.members.way-back-in": { en: "If they can't sign in" },
@@ -7568,11 +7597,11 @@ export const SCREEN_WORDS = {
   "screen.project.uninvite": { en: "Take the invitation back" },
   "screen.project.uninvite-means": { en: "They can no longer join until an owner invites them again." },
   "screen.project.votes-words": { en: "Reasons given with a vote that still waits" },
-  "screen.project.votes-words-own": {
-    en: "A vote to remove you is open. Until it is over, only another owner can remove the reasons given in it.",
-  },
   "screen.project.votes-words-says": {
-    en: "Of a vote to remove an owner, every owner sees the reason of the first vote that still counts, the one concerned too. Any other reason is shown to nobody while the vote is open, unless the votes before it fall away. If a reason may not be held, remove those about that member here. The votes still count.",
+    en: "Of a vote to remove an owner, every owner sees the reason of the first vote that still counts, the one concerned too. Any other reason is shown to nobody while the vote is open, unless the votes before it fall away. The reasons given with the other votes about a member can be removed here, if one may not be held. The votes still count.",
+  },
+  "screen.project.votes-words-wait": {
+    en: "A vote to remove an owner is open. Until it is over, nobody can remove the reasons given in it.",
   },
   "screen.project.watch": { en: "Watch its sources" },
   "screen.project.watch-needs-condition": {
@@ -11438,7 +11467,7 @@ export const SCREEN_WORDS = {
     en: "Nobody has said yet what this case leaves out. It can't be signed before that is written.",
   },
   "screen.case.left-out-silence": {
-    en: "If it leaves nothing important out, say so in a sentence. Silence isn't an answer.",
+    en: "If it leaves nothing out, say so in a sentence. Evidence that points the other way may be left out only if the case says that it was. Silence isn't an answer.",
   },
   "screen.case.left-out-write": { en: "What the case doesn't cover" },
   "screen.case.links-end": {
@@ -11571,7 +11600,7 @@ export const SCREEN_WORDS = {
   "screen.case.state-published": { en: "Published from this draft" },
   "screen.case.stated-as": { en: "How it is stated" },
   "screen.case.stated-as-help": {
-    en: "A fact needs something it rests on. Everything else is marked for the reader as what it is.",
+    en: "A fact needs something it rests on. An opinion makes no claim: whatever the evidence could show or refute is a claim, and needs its evidence, however it is marked.",
   },
   "screen.case.stated-as-needed": { en: "Choose how it is stated." },
   "screen.case.strength-not-drawn": { en: "because the evidence isn't drawn into the draft" },
@@ -13307,6 +13336,10 @@ export const SCREEN_WORDS = {
   },
   "screen.matter.set-by": { en: "Set beside these rules by" },
   "screen.matter.none-stated": { en: "No outcome stated" },
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  "screen.matter.an-outcome": { en: "Civicsmith states an outcome" },
+  "screen.matter.speaks-of": { en: "It speaks of {part}. Not looked at: {rest}." },
+  "screen.matter.speaks-of-all": { en: "It speaks of all that the rule asks." },
   "screen.matter.says-unread": {
     en: "What Civicsmith states of this rule couldn't be read. Open this page again to read it.",
   },
