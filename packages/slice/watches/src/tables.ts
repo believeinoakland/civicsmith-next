@@ -127,6 +127,39 @@ export const LOOKING = table(
   { exportClass: "never" },
 );
 
+/** What an AI judged as it looked through a limited document: of each question it was read beside and each part of the
+ *  text, whether that part bears on it; if so, where in which unit the passage stands and why; which AI said it, and
+ *  when. `words` is a keyed digest of the question's words as they were read. The passage's own words stand in the
+ *  document alone. No row names a holder, a project or a payer. One goes with its document, with a passage taken from
+ *  it, and once its question or its text reads otherwise. No copy takes them. */
+export const BESIDE = table(
+  "beside",
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, question TEXT NOT NULL, part INTEGER NOT NULL, words TEXT NOT NULL, bears INTEGER NOT NULL, unit INTEGER, starts INTEGER, ends INTEGER, why TEXT, model TEXT NOT NULL, version TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (document, question, part))`,
+    sql`CREATE INDEX ${t}_by_question ON ${t} (question)`,
+  ],
+  { key: ["document", "question", "part"], bundleColumn: "document", exportClass: "never" },
+);
+/** How the looking through a limited document stands: how its text stood (`stands`), in how many parts it is read and
+ *  whether these are all of it; the day it was last begun; the questions still to be read beside it, each with that
+ *  digest, `null` for none (`asks`), how many askings of them are done (`place`) and whether the first was begun; from
+ *  when it may go on; and the day of the last round that found it limited. */
+export const READING = table(
+  "reading",
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, stands TEXT NOT NULL, parts INTEGER NOT NULL, whole INTEGER NOT NULL, last TEXT, asks TEXT, place INTEGER NOT NULL, begun INTEGER NOT NULL, goes_on TEXT NOT NULL, seen TEXT NOT NULL)`,
+  ],
+  { key: ["document"], bundleColumn: "document", exportClass: "never" },
+);
+/** Whether an AI may look through what a member holds, of those who said; and of everybody else in the row of
+ *  `EVERYBODY`, which a copy put back has alone, since no copy takes what members said. It is a setting, so no purge
+ *  clears it. */
+export const LOOKS_SAID = table(
+  "looks_said",
+  (t) => [sql`CREATE TABLE ${t} (member TEXT PRIMARY KEY, looks INTEGER NOT NULL)`],
+  { key: ["member"], purge: "exempt", exportClass: "never" },
+);
+
 /** The feed of notes taken out under a litigation hold: what the hold was asked of, `null` for the whole store. */
 export const UNDER_HOLD = table(
   "under_hold",
@@ -135,7 +168,8 @@ export const UNDER_HOLD = table(
   ],
   { exportClass: "never" },
 );
-/** The secret that positions are sealed under. */
+/** The secret that positions and digests are sealed under; and how far the round of the day through the limited
+ *  documents, and the feed of changed questions, were read for an AI's looks. */
 export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value TEXT NOT NULL)`], {
   exportClass: "never",
 });
@@ -152,6 +186,9 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   NAMED,
   LOOKED,
   LOOKING,
+  BESIDE,
+  READING,
+  LOOKS_SAID,
   UNDER_HOLD,
   KEPT,
 ]);
