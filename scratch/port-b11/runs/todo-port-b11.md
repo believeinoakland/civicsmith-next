@@ -17,3 +17,9 @@
 - One slot free on purpose: rest of D/E waits (main chain 954, Port #31's units, 1120/1122). For Arch at next message: 6mjkke and 8mank3 list 'Endorse an administrator' as an act of queue and home (1199); 1x7a5m sentence (1194). My context 290K at 14:56: keep outputs short
 - 1194 MERGED; exhibits PR opened, reader STARTED (closes n0apj0qgc,n7krmdwzn,ncce4ec5w,nmb7a949r,nqkqq3xc4,nvgkjbga2,nfyncne22,n9nckd97v,nw0yv6579)
 - 1196, 1199 MERGED, Arch told; 1202 being read; plans job B code committed (9648dbaef), worker takes main in; bearing still running
+- 1202 = item 1169. n398sbkkq DESIGN started (sm-b11-sort worktree read-only at main, b11-third/design.md)
+- bearing PR opened, reader STARTED; closes nxvyq8s4r,nrz7egzvx
+- n398sbkkq design done and accepted (b11-third/design.md: a line per reading keyed by projects); BUILD after plans is on main, must change limitsOf
+- 1202 READ (dd6a95607 by me), lands (land-1202.log); tell Arch at merge (item 1169)
+- 1203 READ, queued behind 1202
+- replies STARTED on sm-b11-replies (from sm-b8-replies, over local claude/sm-b11-plans), C2 + assistant's plan parts

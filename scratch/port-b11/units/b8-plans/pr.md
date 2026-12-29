@@ -23,7 +23,7 @@
 
 **Left open.** The contract is 97,967 bytes, under the 100,000 past which none is built. `n81m164bb` and `n4y7ew6m4` stay for `slice/plan-replies`.
 
-**Notices closed by this:** nemag8xpe, nxm14zc0f, ntyfccyqs, nvj42kkrp, nkg5p4ppm, n2t9pdhcp, n8r7adkta, n4tscx3jk, n4nvaf0kp, n6xnwyvs1, nkfhxjmnn, nh31m80ag. n04cyysz6, nj7xbd4jr, np8r8egk5, n35xa0x9b, nfxc2pq10, n1eb0j4mz, n5kr9f1d5, ncz8w2jsw, nw6e1shts, nz9hb0f69.
+**Notices closed by this:** nemag8xpe, nxm14zc0f, ntyfccyqs, nvj42kkrp, nkg5p4ppm, n2t9pdhcp, n8r7adkta, n4tscx3jk, n4nvaf0kp, n6xnwyvs1, nkfhxjmnn, nh31m80ag. n04cyysz6, nj7xbd4jr, np8r8egk5, n35xa0x9b, nfxc2pq10, n1eb0j4mz, n5kr9f1d5, ncz8w2jsw, nw6e1shts, nz9hb0f69, nyqmhh343 (an outcome stands with its part), n627j6xc5 (one that no case states is not proposed, and `no_case` is handed on as the start is refused).
 **Closed as asking nothing here:** nw6a22vsj (no act here determines), njqw705nb (an account to the public carries no statement: none is proposed), n60yvkmtn (a docket's outcome is no part of a plan), nnw0c5t1z (a plan reads of a text its purpose, its approval and its sending, and tells no outcome of one).
 **Notices it lands past** (item 533): `nskt0cra0` (`mainProgram` of `app/plane`) and `n6y57x91t` (`ui/find`): not touched here. [Those `notices --below` still names on packages only used: flaws or changed requirements of theirs, which this doesn't touch.]
 
