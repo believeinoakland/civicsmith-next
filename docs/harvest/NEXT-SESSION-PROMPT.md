@@ -67,7 +67,7 @@ Begin:
 1. Bring the checkout to origin/main and run: bash docs/harvest/setup/check.sh. If something is missing, say plainly what, ask for no value in chat, and land no code without the canon.
 2. Read CLAUDE.md and docs/harvest/HANDOFF.md whole; then follow docs/harvest/NEXT-SESSION-PROMPT.md from its step 1. Workers read the rest.
 3. Take the notes, scripts and worker.md over from claude/p30-scratch, folder scratch/p30/, as the handoff's "Where things are" says. Where runs/todo-p30.md there is newer than the handoff, it governs. Push your own scratch to claude/p31-scratch from your first hour, and every 20 minutes by saveloop.sh.
-4. Tell Arch #27 (session_012hdw2Tig5mA7Q2tCqJ3Lxr) in one line that you have taken over. It numbers the decisions, folds the canon and orders the merges; what you need of the second porting session goes through it. If Arch has a successor, docs/harvest/ARCH-HANDOFF.md names it.
+4. Tell Arch #28 (session_012hdw2VEsojacmTEZnN62Ti) in one line that you have taken over. It numbers the decisions, folds the canon and orders the merges; what you need of the second porting session goes through it. If Arch has a successor, docs/harvest/ARCH-HANDOFF.md names it.
 5. Tell Bob in two or three lines what you do first. Then do it.
 
 The order of work, by the handoff's "What is left, in order":
