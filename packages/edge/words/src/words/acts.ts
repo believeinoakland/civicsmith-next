@@ -707,6 +707,14 @@ export const ACTS = {
   use_wizard_script: ["Put this version in use", "Members are offered it in place of the version that was in use."],
   write_guide: ["Write a guide", "It is your own, and you can use it at once."],
   accept_suggested_version: ["Accept", "The version stands as accepted by you."],
+  set_aside_suggested_version: [
+    "Set aside",
+    "It is kept apart and counts for nothing. It can still be taken up later.",
+  ],
+  set_find_aside: [
+    "Set this find aside",
+    "It is kept apart, and offered to nobody again. What was found stays as it is, and you can still cite it.",
+  ],
   adopt_newer_copy: [
     "Take the newer copy",
     "The question rests on the newer copy from now on. The earlier one stays readable.",
@@ -1547,10 +1555,6 @@ export const WARNED_ACTS = {
     "Stop this work",
     "It ends at once, and can't be taken up again. What it proposed stays where it is held. What its AI was asked already may still be charged.",
   ],
-  set_find_aside: [
-    "Set this find aside",
-    "It is kept apart, and offered to nobody again. What was found stays as it is, and you can still cite it.",
-  ],
   expunge_from_assistant: [
     "Remove these words for good",
     "What was asked, searched for, found and answered is destroyed here, and work still going on ends. If it was for something you asked for in your queue, the same goes for every other time the assistant had that. A copy on somebody's own device is not reached. That it was removed, by whom and on what ground, stays. What it proposed is removed where that is held. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
@@ -1894,10 +1898,6 @@ export const WARNED_ACTS = {
   accept_suggested_for_team: [
     "Accept, and show the team",
     "Everybody who sees the question reads it from then on, with what the assistant wrote of it. This can never be undone.",
-  ],
-  set_aside_suggested_version: [
-    "Set aside",
-    "It is kept apart and counts for nothing. You can still take it up later.",
   ],
   take_up_for_team: [
     "Take up, and open to the whole team",
