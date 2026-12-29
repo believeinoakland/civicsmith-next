@@ -111,6 +111,7 @@ export const chooseNewPassword: Screen<Nothing, Memory> = {
             : form(
                 ...newPasswordFields(),
                 forgottenLoses,
+                layout("note", said("screen.new-password.loses-codes")),
                 act(OPS.resetPassword, {
                   args: ({ typed }) => {
                     const password = newPassword(typed);
