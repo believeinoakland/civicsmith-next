@@ -101,9 +101,10 @@ function knownOf(state: State, document: Id<string>, source: Id<string>): readon
 // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
 export const lettersAsSent: typeof C.lettersAsSent = (handle) => (document) => isLetter(State.of(handle), document);
 export const isLetter = (state: State, document: Id<string>): boolean =>
-  takenFrom(state, document).length > 0 ||
-  sendingsStanding(state, document).length > 0 ||
-  (askedFor(state, document).length > 0 && gaveWay(state, document));
+  wasCut(state, document) || sendingsStanding(state, document).length > 0;
+/** Whether a passage was taken out of a document. */
+export const wasCut = (state: State, document: Id<string>): boolean =>
+  takenFrom(state, document).length > 0 || (askedFor(state, document).length > 0 && gaveWay(state, document));
 /** What was asked for with nothing kept yet of what came of that. */
 const askedFor = (state: State, document: Id<string>): readonly Row[] =>
   state.rows(sql`SELECT source FROM ${LEAVING} WHERE document = ${document} AND asked = 1`);

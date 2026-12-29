@@ -11,7 +11,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { type ActionId, actionsNaming, type EntryShown, entriesOf, entryOf } from "@civicsmith/slice-action";
 import type * as C from "../contract.ts";
-import { isLetter } from "./as-sent.ts";
+import { wasCut } from "./as-sent.ts";
 import { sendingsHeld, sentBy, stillHeld, textsHeld, type VersionHeld, versionsHeld, wordsFilled } from "./held.ts";
 import { actionSeen, Eyes, textSeen } from "./sight.ts";
 import { State } from "./state.ts";
@@ -41,10 +41,11 @@ const alikeOf = (state: State, document: Id<string>): readonly Id<string>[] =>
   tiesOf(state.given.capturing, [document])
     .filter(({ way }) => way === "same_bytes" || way === "redacted")
     .map((tie) => (tie.document === document ? tie.source : tie.document));
-/** What a document came out of, by each way it came, `null` for one that brought it by itself. */
-const cameFrom = (state: State, document: Id<string>): readonly (Id<string> | null)[] => [
+/** What a document came out of, by each way it came that the call may know of, `null` for one that brought it by itself. */
+// canon:ba1qzw — To an uninvited member, a hidden project is not visible at all
+const cameFrom = (state: State, ctx: CallContext, document: Id<string>): readonly (Id<string> | null)[] => [
   ...arrivalsOf(state.given.capturing, document).map(({ from }) => from),
-  ...arrivalsUntold(state.given.capturing, document),
+  ...arrivalsUntold(state.given.capturing, document).filter((from) => isSeen(state, ctx, from)),
 ];
 /** The replies that a document is, or whose words it holds: that very one, one alike, or one that it came out of, each
  *  with the document that is the reply and the entries of the action that names it. */
@@ -52,7 +53,7 @@ const repliesIn = (state: State, ctx: CallContext, document: Id<string>) =>
   state.once(ctx, `replies in ${document}`, () => {
     const all = new Set([document]);
     for (const one of all)
-      for (const other of [...alikeOf(state, one), ...cameFrom(state, one)])
+      for (const other of [...alikeOf(state, one), ...cameFrom(state, ctx, one)])
         if (other !== null && isSeen(state, ctx, other)) all.add(other);
     return [...all].flatMap((one) =>
       entriesNaming(state, ctx, one).flatMap((entries) =>
@@ -70,10 +71,11 @@ const isReply = (state: State, ctx: CallContext, document: Id<string>): boolean 
 function isNamedOwn(state: State, ctx: CallContext, document: Id<string>): boolean {
   const entries = entriesNaming(state, ctx, document).flat();
   if (entries.some((one) => one.is === "sent" && documentOf(one.held) === document)) return true;
+  /** Whether the call may be told that the document stands with a text. */
+  const isTold = (text: unknown) => textSeen(state, ctx, text)?.eyes.tells(document) === false;
   const signed = state.rows(sql`SELECT outgoing FROM ${SIGNATURE} WHERE document = ${document}`);
-  if (signed.some(({ outgoing }) => textSeen(state, ctx, outgoing) !== null)) return true;
-  const sent = sentBy(state, document).some(({ version }) => textSeen(state, ctx, version.text) !== null);
-  if (sent && isLetter(state, document)) return true;
+  if (signed.some(({ outgoing }) => isTold(outgoing))) return true;
+  if (wasCut(state, document) && sentBy(state, document).some(({ version }) => isTold(version.text))) return true;
   return (
     entries.some(({ receipt }) => documentOf(receipt?.held ?? null) === document) && !isReply(state, ctx, document)
   );
@@ -92,7 +94,7 @@ export const isOwnLetter = (state: State, ctx: CallContext, document: Id<string>
       known.set(one, false);
       if (!isSeen(state, ctx, one)) return false;
       const cameOutOf = () => {
-        const all = cameFrom(state, one);
+        const all = cameFrom(state, ctx, one);
         return all.length > 0 && all.every((other) => other !== null && isOwn(other));
       };
       const is = isNamedOwn(state, ctx, one) || alikeOf(state, one).some(isOwn) || cameOutOf();
@@ -111,18 +113,26 @@ const wordsOf = (state: State, document: Id<string>): string | null =>
     const read = passageParts(state.given.texts, state.given.whole(), document, whole);
     return read.ok ? [...read.value].map(({ text }) => text).join("\n\n") : null;
   });
+/** The words of a version of a text of an action that a call sees; `null` where they are gone, or kept from the call, which
+ *  could try by a refusal what they are. */
+// canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+const wordsTold = (state: State, ctx: CallContext, action: string, version: VersionHeld): string | null =>
+  state.once(ctx, `words told ${version.act}`, () =>
+    (Eyes.on(state, ctx, action)?.writtenIn(version).words ?? null) === null ? null : wordsFilled(state, version),
+  );
 /** What the team said in a sending: the words of its document, or those by which the member told of it; and those of the
  *  text that was sent, since a scan may not be read, or misread. */
-function saidIn(state: State, { action, entry, held }: EntryShown): readonly string[] {
+function saidIn(state: State, ctx: CallContext, { action, entry, held }: EntryShown): readonly string[] {
   const document = documentOf(held);
   const told = held !== null && "account" in held ? held.account.words : null;
   const texts = textsHeld(state, action).flatMap(({ text }) => {
     const sent = sendingsHeld(state, text).find((one) => one.entry === entry);
     return versionsHeld(state, text).filter(({ version }) => version === sent?.version);
   });
-  return [document === null ? told : wordsOf(state, document), ...texts.map((one) => wordsFilled(state, one))].filter(
-    (words) => words !== null,
-  );
+  return [
+    document === null ? told : wordsOf(state, document),
+    ...texts.map((one) => wordsTold(state, ctx, action, one)),
+  ].filter((words) => words !== null);
 }
 /** Whether the document that holds what was sent is kept from the call that the entry was read by, and is held. */
 function isKept(state: State, { entry, held }: EntryShown): boolean {
@@ -176,13 +186,13 @@ export const lettersAnswered = (state: State, ctx: CallContext, document: Id<str
     const sent = replies.flatMap(({ reply, entries }) =>
       entries.filter((one) => one.is === "sent" && mayAnswer(reply, one)),
     );
-    const said = sent.map((one) => ({ one, words: saidIn(state, one) }));
+    const said = sent.map((one) => ({ one, words: saidIn(state, ctx, one) }));
     const others = versionsSent(state, ctx).filter(({ action }) => !mine.has(action));
     const before = writtenBefore(state, [document, ...replies.map((one) => one.document)])(others);
     return {
       words: [
         ...said.flatMap(({ words }) => words),
-        ...before.flatMap(({ version }) => wordsFilled(state, version) ?? []),
+        ...before.flatMap(({ version, action }) => wordsTold(state, ctx, action, version) ?? []),
       ],
       kept: said.some(({ one, words }) => words.length === 0 && isKept(state, one)),
     };
@@ -203,19 +213,16 @@ export const isCopyOfLetter = (
     if (copy === "" || isReply(state, ctx, document)) return false;
     const mine = action === null || actionSeen(state, ctx, action) === null ? null : action;
     const said = (mine === null ? [] : entriesStanding(state, ctx, mine)).flatMap((one) =>
-      one.is === "sent" ? saidIn(state, one).map(bareOf) : [],
+      one.is === "sent" ? saidIn(state, ctx, one).map(bareOf) : [],
     );
     const texts = (mine === null ? [] : textsHeld(state, mine)).flatMap(({ text }) =>
-      versionsHeld(state, text).map((version) => ({ version })),
+      versionsHeld(state, text).map((version) => ({ version, action: String(mine) })),
     );
     const before = writtenBefore(state, [document])([...versionsSent(state, ctx), ...texts]);
     // Each letter is read once, however many documents are compared with it.
-    const written = before.flatMap(
-      ({ version }) =>
-        state.once(null, `bare ${version.act}`, () => {
-          const words = wordsFilled(state, version);
-          return words === null ? null : bareOf(words);
-        }) ?? [],
-    );
+    const written = before.flatMap(({ version, action: of }) => {
+      const words = wordsTold(state, ctx, of, version);
+      return words === null ? [] : [state.once(null, `bare ${version.act}`, () => bareOf(words))];
+    });
     return [...said, ...written].some((one) => one.length * 2 >= copy.length && copy.includes(one));
   });

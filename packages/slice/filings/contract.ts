@@ -67,7 +67,9 @@
 // in that action, or one that a text of another sent, has too, as where the reply holds the letter beneath it.
 // Where one of them is kept from the call, whether the quotation stands can't be told (`text_withheld`). But a letter of an
 // action that the call may not see is as none, since a refusal by it would tell that it is there; nor is a copy known to
-// the call as one of a letter whose document is kept from it. So a document's
+// the call as one of a letter whose document, or whose words, are kept from it; nor does a document count as come another
+// way than out of a letter where that way is one it may not see. So a quotation refused to one member may stand for another,
+// who can't see the letter. A document's
 // passage that accuses, filled in without marks, is refused until the member sets it in them. The stakes printed, the
 // action's, the project's and the team's, are judged too, and may quote such a norm alone. A text in a language without
 // such a list says that it wasn't looked through (`phrasingsHeld`), though what is found in it is refused.
@@ -1394,7 +1396,8 @@ export const lettersAsSent: (filings: Filings) => SentLetterReader = lettersAsSe
  *  was sent, with a text or without, or shows the receipt of a sending by, unless it is a reply too; one that holds a
  *  partner's signature; one of the same bytes as any of these, its redacted copy or what it is the redacted copy of; and
  *  one that came only out of one, as what was attached to it. One known as such only by
- *  an action or a document that the call may not see is none to it. */
+ *  an action or a document that the call may not see is none to it, and a way it came that the call may not see is as none
+ *  too. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 // canon:ba1qzw — To an uninvited member, a hidden project is not visible at all
 export const sentLetters: (filings: Filings, ctx: CallContext) => (document: Id<string>) => boolean = sentLettersImpl;
@@ -1485,7 +1488,7 @@ export const statementOutside: (
  *  out as Civicsmith's among them; `null` where none of these is found and no list of accusing words is held for the
  *  language of the team's place. A text given alone is quoted on the caller's word, as a packet for the team's defense
  *  quotes what the team itself said. One given with its document is judged as in a letter of the action, `null` for none: a letter of the team's own, a copy of one, a member's own account and what a reply has from a letter it answers
- *  are quoted as nobody's. For `slice/counsel-packets`. */
+ *  are quoted as nobody's, nor is a reply to a letter that is kept from the call. For `slice/counsel-packets`. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 export const wordsAccusing: (
   filings: Filings,
