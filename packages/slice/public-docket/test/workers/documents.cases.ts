@@ -284,7 +284,7 @@ export const Cases = casesObject({
     assert.deepEqual(foreseen(disclosure("We learned more.")), { stamps: [], otherForms: [] });
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "which entries bring a document, and which cases, is told by it and by its bytes": async (state) => {
     const w = await recorded(state);
     for (const of of [ONE, TWO, THREE]) publish(w, of);

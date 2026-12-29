@@ -5,7 +5,7 @@ import { correctProceeding, proceedingsResting, registerProceeding } from "../..
 import { captured, entity, facetArgs, page, world, wrote } from "./support.ts";
 
 export const Cases = casesObject({
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a proceeding rests on the document its caption now stands in, not on one it was corrected from": async (s) => {
     const w = await world(s);
     const [first, second] = [captured(w), captured(w)];

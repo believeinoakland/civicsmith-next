@@ -168,7 +168,7 @@ test("a team's first days, over the whole program", async (t) => {
     },
   );
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   await t.test(
     "a document is limited afterward to its member's project once nothing outside rests on it, and others lose it",
     async () => {

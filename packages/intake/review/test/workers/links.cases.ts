@@ -273,7 +273,7 @@ export const Cases = casesObject({
     assert.deepEqual(await linking(w, plan), [], "one that is retired is named by no link again");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:vw1p27 — A link the source made is kept apart from a citation a member makes
   "a page that is limited goes on linking to what is open, for those alone who may see it": async (state, env) => {
     const w = await site(state, env);
@@ -294,7 +294,7 @@ export const Cases = casesObject({
     assert.deepEqual(await linking(w, plan, "cy"), [own]);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a page's link keeps nobody from limiting what it leads to, not even one they may not see": async (state, env) => {
     const w = await site(state, env);
     const given = await w.bring("cy", "a clerk's own notes");
