@@ -22,6 +22,13 @@ export const ruleKey = ({ norm, portion }: Pick<Rule, "norm" | "portion">): stri
  *  told anywhere on the page: only that something is withheld, once. */
 // canon:m3nb22 — A count is a disclosure
 export const isWithheld = ({ shows }: Pick<Rule, "shows">): boolean => "none" in shows && shows.none === "withheld";
+/** Whether something recorded of a rule, such as harm or a cure, may be spoken of here: not where that rule's answers are
+ *  withheld, since that anything is recorded tells how it read. */
+// canon:m3nb22 — A count is a disclosure
+export const isTold = (
+  { norms }: Pick<Judged, "norms">,
+  { norm, portion }: { readonly norm: Rule["norm"] | null; readonly portion: Rule["portion"] },
+): boolean => norms.some((one) => norm !== null && ruleKey(one) === ruleKey({ norm, portion }) && !isWithheld(one));
 /** What was worked out of a rule, `null` where no outcome is stated of it to the reader. */
 export const workedOut = ({ shows }: Rule) => ("none" in shows ? null : shows);
 /** How a question reads, `null` where that is withheld, as it is of each question of a rule that is. */

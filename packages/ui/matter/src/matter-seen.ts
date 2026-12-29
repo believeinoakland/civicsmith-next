@@ -17,23 +17,40 @@ import { askMaking, type Making, type MakingReads, type Picked } from "./making-
 import type { Naming } from "./naming.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { AT, asked, isEscalation, NEW, valueIn, type Whole } from "./parts.ts";
+import {
+  askBefore,
+  askEscalations,
+  askWhether,
+  type BeforeIt,
+  type Escalation,
+  type Escalations,
+  namedByEscalation,
+  type Whether,
+} from "./pursued-seen.ts";
 import type { Ground } from "./removing.ts";
 import { isWithheld, namedByRule, type Rule, ruleKey } from "./rule-seen.ts";
 import { type Named, type Piece, plain, type Shows, type Things, thingsOf, type With, withThings } from "./things.ts";
 
 export type Judged = Answer<"readDetermination">["determination"];
-export type Pursued = Answer<"readEscalation">["escalation"];
 export type Harm = Answer<"consequencesOf">;
 type Judging = With<Answer<"readDetermination">>;
 
-/** What an escalation leads to: the determination it pursues, and what that breach did. */
-type OfPursued = { readonly of: "judged"; readonly is: Judging } | { readonly of: "harm"; readonly is: With<Harm> };
+/** What an escalation leads to: the determination it pursues, what came of that, and what the team does about it. */
+type OfPursued =
+  | { readonly of: "judged"; readonly is: Judging }
+  | { readonly of: "harm"; readonly is: With<Harm> }
+  | { readonly of: "whether"; readonly is: Whether }
+  | { readonly of: "before"; readonly is: BeforeIt }
+  | { readonly of: "escalations"; readonly is: Escalations };
 export type Reads = {
   readonly own: Answer<"ownProjects">;
   readonly court: Answer<"courtNotice">;
   /** Of an address that names a determination. */
   readonly judged?: Judging;
   readonly harm?: With<Harm>;
+  readonly whether?: Whether;
+  readonly before?: BeforeIt;
+  readonly escalations?: Escalations;
   /** Of one that names an escalation. */
   readonly pursued?: { readonly given: Answer<"readEscalation">; readonly each: readonly Reading<OfPursued>[] };
 } & MakingReads &
@@ -103,7 +120,7 @@ function piecesFound(lays: Found["lays"]): readonly Piece[] {
 }
 export const namedByJudged =
   (whole: Whole) =>
-  ({ determination: { act, rests, norms, cause, comparison } }: Answer<"readDetermination">): Named => {
+  ({ determination: { act, rests, norms, cause, comparison, curedBy } }: Answer<"readDetermination">): Named => {
     const shows = showsOf(cause?.shownBy ?? []);
     const rules = norms.map((one) => namedByRule(one, whole));
     return {
@@ -119,6 +136,7 @@ export const namedByJudged =
           ]),
         ),
         ...shows.filter(isPiece).map(({ piece }) => piece),
+        ...curedBy.flatMap(({ by }) => ("undone" in by ? [plain(by.undone)] : [])),
         ...rules.flatMap(({ pieces = [] }) => pieces),
         ...(comparison?.found ?? []).flatMap(({ lays }) => piecesFound(lays)),
       ],
@@ -135,8 +153,28 @@ export const namedByJudged =
       ],
     };
   };
-/** What the harm of a breach names: whom it reached by an id, and what shows each part of it. */
-const namedByHarm = (_harm: Harm): Named => ({});
+/** What came of it, as it is named: whom it reached by an id, and what shows each part of it, an earlier one too. */
+export const namedByHarm = ({ parts }: Harm): Named => {
+  const shows = parts.flatMap(({ extent, addressed }) => [
+    ...(extent.state === "assessed" ? showsOf(extent.restsOn) : []),
+    ...addressed.flatMap(({ shownBy }) => showsOf(shownBy)),
+  ]);
+  return {
+    labels: parts.flatMap(({ affected: { entity } }) => (entity === null ? [] : [String(entity)])),
+    pieces: [
+      ...shows.filter(isPiece).map(({ piece }) => piece),
+      ...parts.flatMap(({ affected }) =>
+        affected.is === "person" && affected.namedIn !== null ? [plain(affected.namedIn)] : [],
+      ),
+    ],
+    questions: [
+      ...parts.flatMap(({ follows }) =>
+        "question" in follows && follows.question !== null ? [String(follows.question)] : [],
+      ),
+      ...shows.flatMap((one) => ("question" in one ? [one.question] : [])),
+    ],
+  };
+};
 
 const askJudged = (determination: string, whole: Whole): Ask<Judging> =>
   withThings(refreshed(look(OPS.readDetermination, { determination })), namedByJudged(whole));
@@ -156,7 +194,15 @@ export const asks = (
   return {
     own: look(OPS.ownProjects, {}),
     court: look(OPS.courtNotice, {}),
-    ...(id !== null && id !== NEW && !isEscalation(id) && { judged: askJudged(id, memory.whole), harm: askHarm(id) }),
+    ...(id !== null &&
+      id !== NEW &&
+      !isEscalation(id) && {
+        judged: askJudged(id, memory.whole),
+        harm: askHarm(id),
+        whether: askWhether(id),
+        before: askBefore(id),
+        escalations: askEscalations(id, null),
+      }),
     ...(id !== null && isEscalation(id) && { pursued: askPursued(id, memory.whole) }),
     ...askMaking(address, memory.making),
     ...askOpen(memory),
@@ -167,19 +213,24 @@ const askPursued = (escalation: string, whole: Whole): Ask<NonNullable<Reads["pu
   each(look(OPS.readEscalation, { escalation }), ({ escalation: { determination } }) => [
     taken(askJudged(String(determination), whole), (is): OfPursued => ({ of: "judged", is })),
     taken(askHarm(String(determination)), (is): OfPursued => ({ of: "harm", is })),
+    taken(askWhether(String(determination)), (is): OfPursued => ({ of: "whether", is })),
+    taken(askBefore(String(determination)), (is): OfPursued => ({ of: "before", is })),
+    taken(askEscalations(String(determination), escalation), (is): OfPursued => ({ of: "escalations", is })),
   ]);
 
 // ---- what was read ----
 
 const within = <T>(reading: Reading<unknown>, value: (read: never) => Reading<T>): Reading<T> =>
   reading.is === "read" ? value(reading.value as never) : reading;
-const partOf = <Name extends OfPursued["of"]>(
-  view: MatterView,
-  of: Name,
-): Reading<Extract<OfPursued, { readonly of: Name }>["is"]> =>
-  within(asked(view.readings.pursued), ({ each: [judged, harm] }: NonNullable<Reads["pursued"]>) =>
-    within(asked(of === "judged" ? judged : harm), ({ is }: OfPursued) => ({ is: "read", value: is as never })),
-  );
+const PARTS = ["judged", "harm", "whether", "before", "escalations"] as const satisfies readonly OfPursued["of"][];
+type IsOf<Name extends OfPursued["of"]> = Extract<OfPursued, { readonly of: Name }>["is"];
+/** One of these, whichever of the two the address names. */
+export const readOf = <Name extends OfPursued["of"]>(view: MatterView, of: Name): Reading<IsOf<Name>> =>
+  view.address.subject === null || !isEscalation(view.address.subject)
+    ? (asked(view.readings[of] as Reading<IsOf<Name>> | undefined) as Reading<IsOf<Name>>)
+    : within(asked(view.readings.pursued), ({ each: all }: NonNullable<Reads["pursued"]>) =>
+        within(asked(all[PARTS.indexOf(of)]), ({ is }: OfPursued) => ({ is: "read", value: is as never })),
+      );
 
 export type Known = { readonly judged: Judged; readonly things: Things };
 /** How each rule read, by its key, and the determination on which that was not to be seen yet: the one the page showed as
@@ -187,26 +238,40 @@ export type Known = { readonly judged: Judged; readonly things: Things };
 export type Opened = { readonly reads: Readonly<Record<string, string>>; readonly drawn: Judged | null };
 /** The determination this screen is about, by its own id or by its escalation's, with what it names. */
 export const judgedOn = (view: MatterView): Reading<Known> =>
-  within(
-    view.address.subject !== null && isEscalation(view.address.subject)
-      ? partOf(view, "judged")
-      : asked(view.readings.judged),
-    (read: Judging) => ({
-      is: "read",
-      value: { judged: read.given.determination, things: thingsOf(read, namedByJudged(view.memory.whole)) },
-    }),
-  );
+  within(readOf(view, "judged"), (read: Judging) => ({
+    is: "read",
+    value: { judged: read.given.determination, things: thingsOf(read, namedByJudged(view.memory.whole)) },
+  }));
 /** What the act did, with what that names. */
 export const harmOn = (view: MatterView): Reading<{ readonly harm: Harm; readonly things: Things }> =>
-  within(
-    view.address.subject !== null && isEscalation(view.address.subject)
-      ? partOf(view, "harm")
-      : asked(view.readings.harm),
-    (whole: With<Harm>) => ({
-      is: "read",
-      value: { harm: whole.given, things: thingsOf(whole, namedByHarm) },
-    }),
-  );
+  within(readOf(view, "harm"), (whole: With<Harm>) => ({
+    is: "read",
+    value: { harm: whole.given, things: thingsOf(whole, namedByHarm) },
+  }));
+const NO_THINGS: Things = { read: () => ({ is: "waiting" }) };
+/** The escalation this page shows, `null` where there is none, with what it names and what was done to it; and the
+ *  others of the determination, by their ids. */
+export function pursuitOn(view: MatterView): {
+  readonly is: Reading<{ readonly escalation: Escalation | null }>;
+  readonly things: Things;
+  readonly history: Reading<Answer<"escalationHistory">>;
+  readonly others: readonly string[];
+} {
+  const all = readOf(view, "escalations");
+  const [it, history] = valueIn(all)?.each ?? [];
+  const whole = valueIn(it);
+  const isThere = all.is === "read" && all.value.each.length > 0;
+  const shown = whole?.of === "it" ? whole.is : null;
+  const escalation = shown?.given.escalation ?? null;
+  return {
+    is: within(isThere ? (it as Reading<unknown>) : all, () => ({ is: "read", value: { escalation } })),
+    things: shown === null ? NO_THINGS : thingsOf(shown, namedByEscalation),
+    history: within(asked(history), ({ is }: { readonly is: never }) => ({ is: "read", value: is })),
+    others: (valueIn(all)?.given.items ?? [])
+      .map((one) => String(one.escalation))
+      .filter((id) => escalation !== null && id !== String(escalation.escalation)),
+  };
+}
 
 /** What is typed in a field, as an op takes a wording: these words are the member's own. */
 export const wording = ({ typed }: Given, name: string): { readonly words: string; readonly drafted: null } | null =>

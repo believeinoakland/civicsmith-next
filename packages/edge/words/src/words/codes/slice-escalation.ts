@@ -33,7 +33,7 @@ const ELSEWHERE = {
 
 export const escalation = vocabulary<Met | Told, Readonly<Record<never, never>>, typeof ELSEWHERE>()(
   {
-    documentation: "Documenting the breach",
+    documentation: "Discovery and documentation",
     notification: "Notifying the office",
     clock: "Waiting for its answer",
     response_evaluation: "Judging its response",

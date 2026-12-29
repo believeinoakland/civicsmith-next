@@ -53,7 +53,7 @@ export const actNamed = ({ judged: { act }, things }: Known): View => {
 export type Part = Extract<Rule["shows"], { readonly by: unknown }>["part"];
 export const partOf = ({ shows }: Pick<Rule, "shows">): Part => ("by" in shows ? shows.part : null);
 /** What an outcome speaks of, and what wasn't looked at. */
-const speaksOf = (part: Part): View =>
+export const speaksOf = (part: Part): View =>
   part === null
     ? said("screen.matter.speaks-of-all")
     : said({

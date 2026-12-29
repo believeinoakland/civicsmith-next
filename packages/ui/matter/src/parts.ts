@@ -11,6 +11,7 @@ import {
   loading,
   moment,
   type Phrase,
+  paragraph,
   press,
   type Reading,
   type RemovedFrom,
@@ -53,6 +54,8 @@ export const joined = (all: readonly (View | null)[], by = ", "): View => {
 };
 /** Small facts of one line. */
 export const line = (...all: readonly (View | null)[]): View => joined(all, " · ");
+/** The same as a line of its own among others, where its parts would each stand alone. */
+export const lineApart = (...all: readonly (View | null)[]): View => paragraph(line(...all));
 /** Sentences one after another. */
 export const sentences = (...all: readonly (View | null)[]): View => joined(all, " ");
 export const small = (...all: readonly (View | null)[]): View => layout("small", sentences(...all));
