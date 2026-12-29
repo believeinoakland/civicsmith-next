@@ -293,7 +293,7 @@ export const Cases = casesObject({
       assert.deepEqual(told, [
         ["discharged", "2026-03-15"],
         ["discharged", "2026-03-20"],
-        ["discharged", undefined],
+        ["pending", undefined],
       ]);
     },
 
@@ -688,8 +688,8 @@ export const Cases = casesObject({
       const back = await after("2026-06-25T18:00:00Z");
       assert.deepEqual(
         back,
-        [passed, same, same],
-        "the other's gives it back: who sees the first alone is told as all are",
+        [ended, same, same],
+        "the other's gives it back: who sees the first alone still reads its end",
       );
     },
 });

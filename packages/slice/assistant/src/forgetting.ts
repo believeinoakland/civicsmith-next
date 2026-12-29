@@ -207,7 +207,6 @@ function removesFrom(
     if (result === null || (anew && result.is !== "proposed")) continue;
     const removed = remove(answer, "result");
     if (!removed.ok) return removed;
-    if (working && result.is !== "proposed") continue;
     const left = resultWithout(result, readable, typed, "no_longer_seen");
     putWords(tx, run, answer, "result", left);
     if (result.is !== "draft" && result.is !== "interview") continue;

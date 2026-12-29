@@ -40,6 +40,7 @@ import {
   finding,
   judged,
   kept,
+  normIn,
   normOf,
   sheet,
   wants,
@@ -260,6 +261,31 @@ export const Cases = casesObject({
       due: day("2026-12-01"),
       heldIn: [materials[0]?.sha256],
     });
+
+    // canon:xpbt1b — What would fall due after its source ended is no longer owed
+    const end = { stated: true, date: day("2026-11-15"), cites: { document, extent: paragraph(0) } };
+    const by = { citation: "Port Ellery Municipal Code 1.02", period: { start: { stated: false }, end } };
+    const ended = await dutyOf(w, port, await normIn(w, document, by));
+    const over = await legsOf(
+      w,
+      [{ kind: "occurrence", obligation: ended, occurrence: await occurrenceOf(w, ended) }],
+      [document],
+    );
+    assert.equal((over.legs[0] as Leg<"occurrence">).occurrence.due, null, "its law ended first, so it never fell due");
+
+    // canon:qv9g37 — An exception that lawfully discharges a duty is held with it
+    const exceptions = [{ words: "a pier closed for the year", cites: { document, extent: paragraph(0) } }];
+    const source = { kind: "norm", norm, path: null };
+    const excused = await dutyOf(w, port, norm, { source, exceptions });
+    const one = { obligation: excused, occurrence: await occurrenceOf(w, excused) };
+    const why = { event: null, exception: 0, payment: null, reason: "It was closed all year." };
+    await w.done("ann", matchOccurrence, { ...one, ...why } as never);
+    const spared = await legsOf(w, [{ kind: "occurrence", ...one }], [document]);
+    assert.deepEqual(
+      (spared.legs[0] as Leg<"occurrence">).occurrence.due,
+      day("2026-12-01"),
+      "it was due all the same",
+    );
 
     // Whose legs share an origin no mark tells here: whatever that turns on is told as untold until the case is judged.
     const as = { case: value(drawCaseId(publicationOf(w))), edition: 1 };

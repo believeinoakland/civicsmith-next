@@ -34,7 +34,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { lookForSource, lookForWhom } from "./choosing.ts";
 import { wentOf } from "./due-date.ts";
-import { dueInLine } from "./due-working.ts";
+import { dueInLine, endedSaid } from "./due-working.ts";
 import { failingTold, isFailing, notRunTold } from "./followed.ts";
 import { askPlaces } from "./from-places.ts";
 import { OPS } from "./ops.ts";
@@ -357,7 +357,10 @@ function ordersOn(view: ProceedingView, id: string): View {
                 const later = more[aheadKey(obligation)];
                 const ahead = later?.is === "read" && "ahead" in later.value ? later.value.ahead : null;
                 const next = ahead?.occurrences.find(({ key }) => !occurrences.some((one) => one.key === key));
-                const due = [...occurrences, ...(next === undefined ? [] : [next])];
+                const due = [
+                  ...occurrences,
+                  ...(next === undefined ? [] : [{ ...next, sourceEnded: next.derivation.sourceEnded }]),
+                ];
                 return row({
                   key: obligation,
                   mark: withIcon("todo"),
@@ -374,11 +377,12 @@ function ordersOn(view: ProceedingView, id: string): View {
                       : whose.label === null || whose.kind === null
                         ? said("screen.subject.no-name")
                         : entityThing({ id: obligor, label: whose.label, kind: whose.kind }),
-                    ...due.map(({ key, due: by, state: at }) =>
+                    ...due.map(({ key, due: by, state: at, sourceEnded }) =>
                       together(
                         dueInLine(by),
                         called(" · "),
                         said(codeWord("obligations", at)),
+                        ...(sourceEnded === undefined ? [] : [called(" · "), endedSaid(sourceEnded)]),
                         called(" · "),
                         link(dueDateOf(obligation, key), said("screen.proceeding.worked-out")),
                       ),
