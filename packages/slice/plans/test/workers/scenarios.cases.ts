@@ -13,6 +13,7 @@ import {
   type OptionAsked,
   type PhaseAsked,
   type PhaseStart,
+  PLANS_PACKAGE,
   type PlanCheck,
   type ScenarioShown,
   setScenarioAside,
@@ -248,6 +249,17 @@ export const Cases = casesObject({
       assert.deepEqual(await phases("2026-06-30"), [false, ends("2026-06-30"), false, ends("2026-06-30")]);
       assert.deepEqual(await phases("2026-07-01"), [false, null, false, ends("2026-07-01")]);
       assert.deepEqual(await phases("2027-06-30"), [false, null, false, null]);
+
+      // Of a duty that rests on a provision, that provision alone is told to have ended, on the page and to whoever answers.
+      const { norm, obligation } = await deeds.underPortion(w, one.office, "3", "2026-10-01", "2026-11-01");
+      const starts = { on: "occurrence", obligation, occurrence: null, state: "undetermined" } as const;
+      const { scenario } = await lays(w, plan.plan, [phase("first", { starts })]);
+      const [read] = (await scenarioRead(w, plan.plan, scenario)).phases;
+      assert.deepEqual([read?.started, read?.sourceEnded], [false, ends("2026-09-30")]);
+      const items = await w.items("ann", PLANS_PACKAGE);
+      const its = items.flatMap(({ summary, basis }) => (basis.rests.some(({ id }) => id === norm) ? [summary] : []));
+      const values = { source: "Harbour Ordinance 9", portion: "3", day: "2026-09-30", phases: 1 };
+      assert.deepEqual(its, [{ code: "portion_ended", values }]);
     },
 
   // canon:8ghvb1 — Undetermined is a first-class answer

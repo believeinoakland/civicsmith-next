@@ -122,7 +122,6 @@ export type Asked = {
 const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
 const kind = (k: KindRegistration["kind"]): KindRegistration => ({
   kind: k,
-  unbound: "undetermined",
   imposes: false,
   restrictable: false,
   textKeptInTeam: null,

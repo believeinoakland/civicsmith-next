@@ -1,0 +1,157 @@
+// To whom a recorded change of an occurrence is told. What its source says can differ by the project that a document of it
+// is limited to, so a reader goes by the reading of the projects they are in, and each change is kept with those readings
+// that it is told to (`Told`). Who is told is so settled as the change is recorded, and no later correction of the source
+// alters it.
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { purgedBundle } from "@civicsmith/kernel-record";
+import {
+  knownThroughOf,
+  type Norm,
+  type NormId,
+  normDocuments,
+  overridesAt,
+  relationsAt,
+} from "@civicsmith/substrate-norms";
+import { eventOf, type LimitedTo, limitedTo } from "@civicsmith/substrate-time";
+import { documentsIn } from "./behind.ts";
+import { endingNorms } from "./ended.ts";
+import type { ForceRests } from "./force.ts";
+import { idsIn } from "./rests.ts";
+import { canonical } from "./shapes.ts";
+import type { ObligationsState } from "./state.ts";
+
+/** The readings a change is told to, each by the projects that whoever has it is in: of `projects`, those that a document
+ *  telling of the source was limited to, or that an earlier change of the occurrence names, the first ones first.
+ *  `joint` holds each limit of a document to several of these, and `on` the documents and norms that the source's answer
+ *  turned on for each of `sets`, in their order. */
+export type Told = {
+  readonly projects: readonly string[];
+  readonly sets: readonly (readonly string[])[];
+  readonly joint?: readonly (readonly string[])[];
+  readonly on: readonly (readonly string[])[];
+};
+/** The readings of an occurrence's source, before what is recorded is told to some of them. */
+type Readings = Omit<Told, "on">;
+
+/** How many projects are told apart one by one: each more doubles the readings. Whoever sees more of them, and not all,
+ *  goes by what the first of them show, so that they may be told less than they see, and never more. */
+const APART_MAX = 4;
+
+/** The reading, of the projects given, that a call has. One of these that is kept from it (`Sight.keptAway`) counts as
+ *  none of its own, nor does another that a document is limited to beside that one, since the call doesn't see it. */
+function readingOf({ projects, joint = [] }: Omit<Readings, "sets">, { sight }: Pick<CallContext, "sight">) {
+  const { projects: sees, keptAway = [] } = sight;
+  if (sees === "all") return projects;
+  const isKept = (project: string) => (keptAway as readonly string[]).includes(project);
+  const mine = projects.filter(
+    (one) =>
+      (sees as readonly string[]).includes(one) &&
+      !isKept(one) &&
+      !joint.some((limit) => limit.includes(one) && limit.some(isKept)),
+  );
+  return mine.length === projects.length ? mine : mine.filter((one) => projects.indexOf(one) < APART_MAX);
+}
+
+/** The change as it is told still: to no reading that turned on a document purged since, unless it is told to who is in no
+ *  project too, and so to everybody who reads the same. */
+// canon:arfayn — Purging one record item leaves its observations, withheld from every member
+export function toldStill(state: ObligationsState, told: Told): Told {
+  if (told.sets.some((set) => set.length === 0)) return told;
+  const stands = told.on.map((ids) => !ids.some((id) => purgedBundle(state.record, id as Id<string>)));
+  const kept = <T>(all: readonly T[]) => all.filter((_, at) => stands[at]);
+  return { ...told, sets: kept(told.sets), on: kept(told.on) };
+}
+
+/** Whether a change is told to the call's reading. */
+export const isToldTo = (told: Told, ctx: CallContext): boolean => {
+  const mine = canonical(readingOf(told, ctx));
+  return told.sets.some((one) => canonical(one) === mine);
+};
+
+/** The readings that these projects make, the smallest first: by every choice of the first of them, and by all. */
+function setsOf(projects: readonly string[]): readonly (readonly string[])[] {
+  const apart = projects
+    .slice(0, APART_MAX)
+    .reduce<readonly (readonly string[])[]>((sets, one) => [...sets, ...sets.map((set) => [...set, one])], [[]]);
+  return [...apart, ...(projects.length > APART_MAX ? [projects] : [])].sort((a, b) => a.length - b.length);
+}
+
+/** Every reading of an occurrence's source, by whom the documents that may tell of it are limited to and by its changes
+ *  before, the oldest first, whose projects stay the first ones. */
+export function readingsBy(state: ObligationsState, limits: LimitedTo, earlier: readonly ForceRests[]): Readings {
+  // One of before readings were kept names what it turned on, which says still whom it was limited to.
+  const before = earlier.flatMap(({ told, to, by, events }): LimitedTo[] => {
+    if (told !== undefined)
+      return [[...told.projects.map((one) => [one]), ...(told.joint ?? [])] as unknown as LimitedTo];
+    if (to === undefined) return [];
+    const beside = events.flatMap(({ governing, putOffBy }) => [governing, putOffBy]).filter((one) => one !== null);
+    return [[...by, ...beside].flatMap((id) => limitedTo(state.time, id as Id<string>))];
+  });
+  const projects = [...new Set([...before.flat(2), ...limits.flat().sort()])];
+  const several = [...before.flat(), ...limits].filter((one) => one.length > 1);
+  const joint = [...new Map(several.map((one) => [canonical(one), one])).values()];
+  return { projects, sets: setsOf(projects), ...(joint.length === 0 ? {} : { joint }) };
+}
+
+/** Who sees a change that is told to some readings alone, as limits; `null` where these can't say it, a reader of more
+ *  not being told: what limits say is that whoever sees more may see it too. */
+export function limitsTold({ projects, sets, joint = [] }: Told): LimitedTo | null {
+  const has = (set: readonly string[], part: readonly string[]) => part.every((one) => set.includes(one));
+  const isTold = (set: readonly string[]) => sets.some((one) => one.length === set.length && has(one, set));
+  if (!setsOf(projects).every((set) => isTold(set) || !sets.some((one) => has(set, one)))) return null;
+  const least = sets.filter((set) => !sets.some((one) => one.length < set.length && has(set, one)));
+  // Somebody of each of the least: a project of every one, in each way that these can be chosen.
+  const chosen = least.reduce<readonly string[][]>(
+    (out, set) => out.flatMap((one) => set.map((project) => [...new Set([...one, project])])),
+    [[]],
+  );
+  // A project that counts for nobody from whom another is kept lets nobody of these in either.
+  const beside = joint.filter((limit) => least.some((set) => set.some((one) => limit.includes(one))));
+  return least.some((set) => set.length === 0) ? [] : ([...chosen, ...beside] as unknown as LimitedTo);
+}
+
+/** Whom each document is limited to that may tell, to somebody, whether the source was in force or has ended: of the norms
+ *  that say it (`endingNorms`), and those that override the portion, all that these, their relations and what they are
+ *  known by name. Read with a sight of the whole record, and wider than what one answer turned on (`forceBehind`), since a
+ *  document that decides nothing beside another may decide for who doesn't see that one. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function limitsBehind(
+  state: ObligationsState,
+  whole: CallContext,
+  { norm, path }: ForceRests["source"],
+  listed: Map<string, readonly Norm[]>,
+): LimitedTo {
+  const [norms, named, events] = [new Set<string>(), new Set<string>(), new Set<string>()];
+  const take = (value: unknown): void => {
+    for (const id of idsIn(value)) (id.startsWith("EVT-") ? events : named).add(id);
+    for (const document of documentsIn(value)) named.add(document);
+  };
+  const follow = (from: NormId): void => {
+    const found = endingNorms(state, whole, from, listed);
+    const own = canonical(found.get(from)?.instrument ?? null);
+    for (const [id, held] of found) {
+      if (norms.has(id)) continue;
+      norms.add(id);
+      take(held);
+      // One of another instrument that superseded it is read by the versions of its own (`endReader`).
+      if (canonical(held.instrument) !== own) follow(id);
+      const texts = normDocuments(state.norms, whole, id);
+      for (const one of texts.ok ? texts.value : []) named.add(one);
+      for (const read of [relationsAt(state.norms, whole, id, "temporal"), knownThroughOf(state.norms, whole, id)])
+        if (read.ok) take(read.value);
+      // The same overrides are told on every date.
+      const over = path === null ? null : overridesAt(state.norms, whole, { norm: id, path, date: "2000-01-01" });
+      if (over === null || !over.ok) continue;
+      take(over.value);
+      for (const { override } of over.value) follow(override.by.norm);
+    }
+  };
+  follow(norm);
+  for (const id of events) {
+    const event = eventOf(state.time, whole, id);
+    if (event.ok) for (const one of event.value.attestations) named.add(one.id);
+  }
+  const limits = [...named].flatMap((id) => limitedTo(state.time, id as Id<string>));
+  return [...new Map(limits.map((one) => [canonical(one), one])).values()];
+}

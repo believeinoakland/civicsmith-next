@@ -21,6 +21,7 @@ import { type Gone, goneSeen, inForceOn, periodOf } from "./held.ts";
 import { type DatedBy, datedBeside, datedBy, eventSeen, idsIn } from "./rests.ts";
 import { addDays, isObject } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
+import { isToldTo, type Told, toldStill } from "./whom.ts";
 
 /** Inclusive local days, `null` at an end left open. */
 export type Days = { readonly earliest: string | null; readonly latest: string | null };
@@ -94,12 +95,9 @@ export function forceReader(
 /** What a recorded change's word on its source rests on: the norm and the days it was asked of; whether it was in force on
  *  them, as the change has it (`no` where it says that nothing was owed for that); whether it says that the source had
  *  ended before the due date (`ended`); and what the answer turned on: the ids
- *  of documents, norms and events, and the events with what gave the day of each. Where the record's answer and the one
- *  that everybody reads part, or had parted, `to` says who alone is told of the change: whoever sees all that it turned on
- *  (`seers`), or everybody else (`others`). Where the two agree again, `parted` holds what had parted them, each apart: who
- *  sees all of one of these was told otherwise by it, and is told of the change, though they don't see the rest, where
- *  what they read of the source themselves gives it too. A later change that both give keeps it, with what the record's
- *  answer turned on then (`whole`), of whom the same is asked. */
+ *  of documents, norms and events, and the events with what gave the day of each. `told` says to whom the change is told,
+ *  where not to all, by the reading that each has of the source. Changes recorded before that was kept may have `to` in
+ *  its place: whoever sees all that the answer turned on (`seers`), or everybody else (`others`). */
 export type ForceRests = {
   readonly source: Extract<ObligationFields["source"], { readonly kind: "norm" | "court" }>;
   readonly days: Days;
@@ -107,16 +105,13 @@ export type ForceRests = {
   readonly ended?: true;
   readonly by: readonly string[];
   readonly events: readonly DatedBy[];
+  readonly told?: Told;
   readonly to?: "seers" | "others";
-  readonly parted?: readonly Pick<ForceRests, "by" | "events">[];
-  readonly whole?: Pick<ForceRests, "by" | "events">;
 };
 
-const withSight = (ctx: CallContext, projects: "all" | readonly []): CallContext =>
+/** The call with the sight of whoever is in these projects and no other. */
+export const withSight = (ctx: CallContext, projects: "all" | readonly string[]): CallContext =>
   ({ ...ctx, sight: { projects, skeleton: [], administers: false } }) as unknown as CallContext;
-
-/** The call with the sight that everybody has: of no project's own material. */
-export const withoutProjects = (ctx: CallContext): CallContext => withSight(ctx, []);
 
 /** What an in-force answer of a norm on the days turns on, as the call sees it: the documents that say it, those that date
  *  an event it goes by among them; the norms, and what else it names, by their ids; and the events. Where it is said, or
@@ -242,23 +237,16 @@ export function forceSeen(
   return unseen.length > 0 && isGone ? "saw" : "hidden";
 }
 
-/** Whether a call goes by a recorded change, and not only others do (`ForceRests.to`). `leads` is asked whether it is one
- *  to them, who may have kept, by what they read, what neither line said meanwhile. Whoever saw a part of what had parted
- *  the two answers and doesn't see the rest is asked for by `own`: whether what they read of the source themselves gives
- *  that state too. One it doesn't give would take a deadline from them, or give one, by what they may not see, and hint at
- *  that. */
+/** Whether a call goes by a recorded change, and not only others do (`ForceRests.told`). One told to some alone goes
+ *  from each whose answer turned on a document purged since (`toldStill`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function isToldOf(
   state: ObligationsState,
   ctx: CallContext,
   force: ForceRests,
   gone: ReturnType<Gone>,
-  leads: (by: "line" | "own") => boolean,
 ): boolean {
-  const { to, parted = [], whole = force } = force;
-  if (to === undefined && parted.length === 0) return true;
-  const sees = (one: Pick<ForceRests, "by" | "events">) => forceSeen(state, ctx, one, gone) !== "hidden";
-  if (to === "others") return !sees(force) && leads("line");
-  if (!parted.some(sees)) return (to === undefined || sees(force)) && leads("line");
-  return leads([whole, ...parted].every(sees) ? "line" : "own");
+  const { told, to } = force;
+  if (told !== undefined) return isToldTo(toldStill(state, told), ctx);
+  return to === undefined || (forceSeen(state, ctx, force, gone) !== "hidden") === (to === "seers");
 }
