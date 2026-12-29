@@ -128,8 +128,10 @@ export function tellable(
     if (answers.length === 0) return false;
     const read = new Set<Id<string>>();
     for (const { answer } of answers)
-      for (const { documents } of restsOf(state, said, answer, "read").values())
+      for (const { documents, old } of restsOf(state, said, answer, "read").values()) {
+        if (old) return false;
         for (const document of documents) read.add(document);
+      }
     return aiMayHave(state, run, [...read]).size === read.size;
   };
   return before.filter(({ run: id }) => {

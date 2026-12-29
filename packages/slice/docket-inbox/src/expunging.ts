@@ -1,5 +1,5 @@
 // Removing for good what is said in words here: by a member's act; with a filing that was taken up from a suggestion; and
-// with a document (`consumer.ts`). Each leaves what was done, and a row that says that the words went.
+// with a document, or with a file of one that gave way (`consumer.ts`). Each leaves what was done, and a row that says that the words went.
 import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
@@ -20,11 +20,22 @@ import type * as C from "../contract.ts";
 import type { ArgsOf, Result } from "./declare.ts";
 import { actRefused, add, caseOf, keepSession, projectOf, runIn, State } from "./state.ts";
 import { suggestionsSeen } from "./suggestions.ts";
-import { CLAIM_REASON, DECIDED, DECIDED_OVER, DECIDED_WORDS, EXPUNGED, SUGGESTION, TO_EXPUNGE } from "./tables.ts";
+import {
+  BUT_REASON,
+  CLAIM_REASON,
+  DECIDED,
+  DECIDED_OVER,
+  DECIDED_WORDS,
+  EXPUNGED,
+  SUGGESTION,
+  TO_EXPUNGE,
+  WENT,
+} from "./tables.ts";
 import { accept, naming, refuse, textRefused, wrongField } from "./values.ts";
 
 /** Something whose words are held: its id; when it was suggested, for a suggestion; the bundle its rows go with, of which
- *  the hold is asked; the project of its case; and the one table its words are in. */
+ *  the hold is asked; the project of its case; the one table its words are in; and what of them a member wrote and stays,
+ *  `null` where all go. */
 type Held = {
   readonly what: "suggestion" | "claim";
   readonly thing: string;
@@ -32,6 +43,7 @@ type Held = {
   readonly bundle: Id<string>;
   readonly project: string;
   readonly words: typeof SUGGESTION;
+  readonly stays: string | null;
 };
 /** By what act words go. `session` is the one that delivered a member's act on them, `null` where they go with something
  *  else. */
@@ -53,19 +65,26 @@ const suggestionsHeld = (state: State, words: typeof SUGGESTION, rows: readonly 
     if (project === null) throw new TypeError("docket-inbox: a suggestion is of a case that isn't published");
     const bundle = String(row.document) as Id<string>;
     const suggested = String(row.at);
-    return { what: "suggestion", thing: String(row.suggestion), suggested, bundle, project, words };
+    const stays = row.stays == null ? null : String(row.stays);
+    return { what: "suggestion", thing: String(row.suggestion), suggested, bundle, project, words, stays };
   });
-/** What was suggested of a document, whoever may see it. */
-export const suggestedOf = (state: State, document: string): readonly Held[] => [
-  ...suggestionsHeld(state, SUGGESTION, state.rows(sql`SELECT * FROM ${SUGGESTION} WHERE document = ${document}`)),
-  ...suggestionsHeld(
-    state,
-    DECIDED_WORDS,
-    state.rows(
-      sql`SELECT d.* FROM ${DECIDED} d JOIN ${DECIDED_WORDS} w ON w.suggestion = d.suggestion WHERE w.document = ${document}`,
-    ),
-  ),
-];
+/** A document; or, with `until`, a file of one that stays, which gave way at that instant. */
+export type Suggested = { readonly document: Id<string>; readonly until: Instant | null };
+/** What was suggested of a document, whoever may see it; of a file that gave way, what an AI suggested up to then and is
+ *  held still, why a member set it aside staying. */
+// canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
+export const suggestedOf = (state: State, { document, until }: Suggested): readonly Held[] => {
+  const goes = (row: Row) =>
+    until === null || (row.machine === 1 && row.why !== WENT && Date.parse(String(row.at)) <= Date.parse(until));
+  const open = state.rows(sql`SELECT * FROM ${SUGGESTION} WHERE document = ${document}`);
+  const decided = state.rows(
+    sql`SELECT d.*, w.why, CASE WHEN ${until} IS NULL THEN NULL ELSE w.reason END AS stays FROM ${DECIDED} d JOIN ${DECIDED_WORDS} w ON w.suggestion = d.suggestion WHERE w.document = ${document}`,
+  );
+  return [
+    ...suggestionsHeld(state, SUGGESTION, open.filter(goes)),
+    ...suggestionsHeld(state, DECIDED_WORDS, decided.filter(goes)),
+  ];
+};
 
 /** What stands at a place, as the call may see it, or, for no call, whoever may; `null` where no words are held there. */
 const heldAt = (state: State, ctx: CallContext | null, place: C.DocketInboxPlace): Held | null => {
@@ -80,6 +99,7 @@ const heldAt = (state: State, ctx: CallContext | null, place: C.DocketInboxPlace
       bundle: project as Id<string>,
       project,
       words: CLAIM_REASON,
+      stays: null,
     };
   }
   const { suggestion } = place;
@@ -112,13 +132,14 @@ const idAt = (place: C.DocketInboxPlace): string => (place.at === "claim" ? plac
 /** Says that something's words went, in the commit in which they go. */
 const tell = (
   tx: Transaction,
-  { thing, what, suggested, project }: Held,
+  { thing, what, suggested, project, stays }: Held,
   { ground, reason, by, at }: Removal,
   hold: "none" | "in_place" | "unknown" | "with_filing",
   over: string | null,
 ): void => {
+  // What stays may go later by an act of its own, which has the row of the suggestion's id.
   add(tx, EXPUNGED, {
-    thing,
+    thing: stays === null ? thing : `${thing}${BUT_REASON}`,
     what,
     suggested_at: suggested,
     project,
@@ -129,7 +150,7 @@ const tell = (
     at,
     hold,
   });
-  runIn(tx, sql`DELETE FROM ${TO_EXPUNGE} WHERE thing = ${thing}`);
+  if (stays === null) runIn(tx, sql`DELETE FROM ${TO_EXPUNGE} WHERE thing = ${thing}`);
 };
 
 /** Which field of a ground says what the ground needs. */
@@ -149,6 +170,10 @@ export function removeWords(tx: Transaction, all: readonly Held[], removal: Remo
       if (code === "ground_incomplete" && (ground === "court_order" || ground === "lawful_demand"))
         return refuse(code, { facts: [wrongField(GROUND_FIELD[ground])] });
       throw new TypeError(`docket-inbox: an expunging was refused (${code})`);
+    }
+    if (one.stays !== null) {
+      const said = { from_name: WENT, why: WENT, summary: null, reason: one.stays };
+      add(tx, DECIDED_WORDS, { suggestion: one.thing, document: one.bundle, ...said });
     }
     // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
     const { over, stands } = hold;
@@ -305,7 +330,8 @@ export const docketInboxExpungedUnderHold: typeof C.docketInboxExpungedUnderHold
     )
     .map((row) => ({
       position: Number(row.write_order),
-      what: row.what === "claim" ? { claim: String(row.thing) } : { suggestion: String(row.thing) },
+      what:
+        row.what === "claim" ? { claim: String(row.thing) } : { suggestion: String(row.thing).replace(BUT_REASON, "") },
       project: String(row.project),
       over: row.over === null ? null : String(row.over),
       ground: (JSON.parse(String(row.ground_json)) as ExpungeGround).ground,
