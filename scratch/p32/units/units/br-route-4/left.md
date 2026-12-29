@@ -1,5 +1,5 @@
 # br-route-4: what is left
-Pushed on claude/br-route-4, no pull request: a blind reader first. It holds origin/main (with 1231) and claude/br-route-2 as of ed9e7ff57. When 1233 merges, main has to be merged in again; 1231 and 1233 conflict with each other in the six files that this branch has resolved, so its resolution can be looked at.
+Pushed on claude/br-route-4 (8c4183faa), no pull request: a blind reader first. It holds claude/br-route-2 as of 5a9e2c618 and origin/main as of 747b96967.
 
 For part 3 (beside the button):
 - `asked_of_thing({ of: { kind, id } })` of ui/feed answers the open requests about a thing, newest first (`AskedShown`): `item` (the to-do's id, which every act takes), `request`, `by`, `at`, `says`, `over`, `words`, `taken`, `with`, `mayTake`, `run` (its own member's alone), `handed`.

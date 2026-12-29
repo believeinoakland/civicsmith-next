@@ -23,3 +23,21 @@ Then the older notes (6, hidden, body). None of A-D, nor the office candidates, 
 B SHOWN on the test file report.pdf (LibreOffice 24.2): its bold font's ToUnicode reads, in the order of its codes, "Complaint re": the line itself; another font reads "Mari ": the covered name.
 Mending: B and C in font-cut/font-file with a new module; D by writing a compact program anew; the page's moves in content.ts; A in images/png.ts; office ones after.
 MENDED so far (uncommitted): A, B, C, D, the page's moves/states/texts/clips per word, Tf/Ts/Tr, /Lang and sounds, a figure's BBox. pdf.test.ts passes (46). report.pdf and type1.pdf copies looked at by pdftoppm: letters right.
+
+# Outcome: NOT CLEAN; all found is mended, so somebody new has to read the mends
+Findings (likelihood in real files):
+1. LEAK, read outright. font-cut.ts kept a font's codes given by first use. LibreOffice, Qt/wkhtmltopdf, cairo, Quartz. SHOWN with a list saved by LibreOffice, "Jane Quigley | Black | denied" covered: the copy's ToUnicode read "Jane Quigly Bckdo..." Likely (every PDF from LibreOffice). Mended: recode.ts, font-cut.ts, packGlyphs. Copies from LibreOffice (TrueType, Type 1) and Chrome looked at by pdftoppm: right.
+2. LEAK. png.ts: filter type of covered rows. Likely for screenshots. Mended.
+3. LEAK. Widths/LastChar past the last letter shown (Word); also of fonts not carried. Likely, tells one letter. Mended.
+4. LEAK. emptyCompactGlyphs kept numbers and lengths (InDesign CID fonts). Now and then. Mended: packCompactGlyphs. No real InDesign file was tried, only letters.bin.
+5. LEAK. content.ts: Tf/Ts/Tr, BT/ET, q/Q, cm, clip boxes, a removed picture's matrix, one for each word or letter. Likely for glyph outlines, wkhtmltopdf, small capitals. Mended (the "known open" cm with it).
+6. LEAK. Office: proofErr/err/lang, emptied runs, xml:space; wrap="none" box and auto table/bestFit column widths. Very common in Word and PowerPoint; each tells little but the box's width. Mended.
+7. LEAK. xlsx: a covered cell's own hyperlink stayed; a filter's values with names under four letters (ods too). Now and then. Mended.
+8. LEAK. html: tooltip/id of what holds a covered name (only `a` was cleared). Now and then. Mended.
+9. LEAK, small. Plain text: padding blanks after a name. Mended.
+PROPOSED (2b or a unit of its own): links in OTHER cells of the row ("details" -> /people/4711), told to the member.
+By nature: column width on a PDF page; order of a sorted list; gap before letters that stay.
+Not closed, small: ODP boxes with auto-grow-width; a Type 1 (not CFF) program with codes that are letters; a per-word BDC/EMC pair.
+Where the mends are most worth a second look: content.ts `settle`/`forget`, recode.ts (forms that inherit a font refuse), office.ts Known with `lost`.
+Not read: found/images clean, codecs, pixels, half of strip; found/redaction find, beside, pdf/find; publication, review-copies, ui, case-checker beyond what is listed above (by search and diff); the untouched files of case-checks and case-evidence. case-checks moved.ts was read last: no finding (a look, a copy or a source changed voids a held case; copies made before these mends are found by no key of this branch).
+Tests: pnpm check found/images found/redaction passed. renditions and the rest are ci's.
