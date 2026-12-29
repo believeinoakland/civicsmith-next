@@ -11,3 +11,5 @@
 - unit 3 built 59f83ae81 PR opened, reader STARTED. Unit 2 builder STARTED (sm-b10-reset-link, on top of founder)
 - 1153 (letters) READ, code sound, but WAITS: flaw nc2qhkg7v on slice/assistant (keeps what runs read in the old file). Asked Bob whether to mend slice/assistant here. NOT to merge before.
 - 1154 (analysis tool): 1a0bcab50 read by me, sound; reader resumed: no search/list for recipe work (vq7txc). Then read that commit, land with n1jr9mq6e
+- 1155 (unit 3) READ, 627cfe85f read by me; lands behind 1152 (land-1155.log). Design 7 STARTED -> p19/b10-sharing/design.md; then another reads it
+- 1154 READ (8d27bec22 by me), lands behind 1155 (land-1154.log)
