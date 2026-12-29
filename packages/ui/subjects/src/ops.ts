@@ -121,10 +121,13 @@ type Owned = Pick<
     typeof binding,
     | "acceptNormsProposal"
     | "declareBenchmark"
+    | "outsideOf"
     | "proposals"
     | "readNorm"
     | "recordAdoption"
     | "recordImposition"
+    | "recordOutside"
+    | "recordReliance"
     | "setAsideNormsProposal"
     | "withdrawBinding"
   > &
@@ -140,6 +143,7 @@ type Owned = Pick<
     | "authorityChain"
     | "createSet"
     | "factLabelsOf"
+    | "factsFromPassage"
     | "fundTypeOf"
     | "moneyOf"
     | "readFact"
@@ -254,6 +258,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   expunge: opRef("expunge_organisations_item"),
   expungeOfPerson: opRef("expunge_people_item"),
   factLabelsOf: opRef("money_fact_labels"),
+  factsFromPassage: opRef("money_facts_from_passage"),
   factsDue: opRef("facts_due"),
   follows: opRef("follows"),
   followSubject: opRef("follow_subject"),
@@ -285,6 +290,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   occurrencesOf: opRef("occurrences_of"),
   officesAsHeld: opRef("offices_as_held"),
   openAnalysisProposals: opRef("open_analysis_proposals"),
+  outsideOf: opRef("what_office_is_outside"),
   ownProjects: opRef("own_projects"),
   personAt: opRef("person_at"),
   personFactsOf: opRef("person_facts_of"),
@@ -319,7 +325,9 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   recordLine: opRef("record_line"),
   recordMethodNote: opRef("record_method_note"),
   recordObservation: opRef("record_observation"),
+  recordOutside: opRef("record_outside_norm"),
   recordPersonFact: opRef("record_person_fact"),
+  recordReliance: opRef("record_norm_reliance"),
   recordSecondCheck: opRef("record_second_check"),
   recordVisit: opRef("record_visit"),
   registerProceeding: opRef("register_proceeding"),

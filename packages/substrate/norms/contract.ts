@@ -1629,9 +1629,10 @@ export const normChangesSeen: ChangesSeen<Norms, NormsPosition> = told.normChang
 // ---- for the package that says whom a norm binds ----
 
 /** What stands beside norms in `substrate/norm-binding`, as a search asks it: the bodies that a norm's standing
- *  adoptions, impositions and benchmark declarations name; each standing adoption or imposition that cites a document,
- *  oldest first, with its norm, who recorded it, when, and its passages; and whether the call may see a proposal. The
- *  first two leave out one that names a norm, a passage or an event the call may not see. */
+ *  adoptions, impositions and benchmark declarations name; each standing adoption, imposition, reliance or office
+ *  recorded as outside a norm that cites a document, oldest first, with its norm, who recorded it, when, and its
+ *  passages; and whether the call may see a proposal. The first two leave out one that names a norm, a passage or an
+ *  event the call may not see. */
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
 export type BesideNorms = {
   readonly bodiesOf: (ctx: CallContext, norm: NormId) => readonly EntityId[];

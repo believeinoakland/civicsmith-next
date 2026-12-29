@@ -174,6 +174,28 @@ export const parseRecordImposition = parser<Args<typeof C.recordImposition>>({
 });
 export const recordImposition: typeof C.recordImposition = authoredOp("record_norm_imposition", parseRecordImposition);
 
+export const parseRecordReliance = parser<Args<typeof C.recordReliance>>({
+  norm: "text",
+  body: "text",
+  decision: "text",
+  cites: "any",
+  reason: "text",
+});
+export const recordReliance: typeof C.recordReliance = authoredOp("record_norm_reliance", parseRecordReliance);
+
+export const parseRecordOutside = parser<Args<typeof C.recordOutside>>({
+  of: "any",
+  body: "text",
+  cites: "any",
+  from: "text?",
+  to: "text?",
+  reason: "text",
+});
+export const recordOutside: typeof C.recordOutside = authoredOp("record_outside_norm", parseRecordOutside);
+
+export const parseOutsideOf = parser<Args<typeof C.outsideOf>>({ body: "text" });
+export const outsideOf: typeof C.outsideOf = lookOp("what_office_is_outside", parseOutsideOf);
+
 export const parseDeclareBenchmark = parser<Args<typeof C.declareBenchmark>>({
   norm: "text",
   body: "text",

@@ -150,7 +150,7 @@ async function step(
     if (governingMatch(state, ctx, id, key, asOf).match !== null) continue;
     const rests = resting.get(trigger.ref) ?? null;
     const one = deriveOccurrence(state, ctx, id, version, fields, trigger, asOf, walk.force, rests);
-    if (!one.isOwed) continue;
+    if (one.none !== null) continue;
     one.unread.forEach(miss);
     if (one.occurrence.state !== "overdue") continue;
     const passed = passedAt(one.occurrence.due as unknown as DueDate);
