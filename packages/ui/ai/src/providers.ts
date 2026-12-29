@@ -22,6 +22,7 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
+import { lacksShown } from "./able.ts";
 import { accountList, inOrder, isTroubled, isWhole, nameIn, onOff, type Removal } from "./accounts.ts";
 import { allowedPart, keepingAway, keptShown } from "./allowed.ts";
 import { askWaits, attentionShown, isTeams, standingsOf, type Waits } from "./attention.ts";
@@ -134,6 +135,21 @@ const accounts = (view: Providers, ai: TeamsAi): View =>
       none: "screen.ai-providers.no-accounts",
     }),
   );
+
+/** The work that none of the team's AIs in use can do, and which AIs can. Nothing is said of it while the team's material
+ *  is kept from every AI. */
+// canon:bw5c8w — A team whose AI isn't capable of a job is told which job and which AIs are, and nothing pushes it off its provider
+function lacks(view: Providers, ai: TeamsAi): View | null {
+  const { catalog } = view.readings;
+  const accounts = inOrder(ai).filter(({ on }) => on);
+  if (accounts.length === 0 || ai.keptAway.on) return null;
+  const whose = administers(view) ? "team" : null;
+  const shown =
+    catalog.is === "read"
+      ? lacksShown({ whose, accounts, checks: ai.checks }, knownOf(view))
+      : state(catalog, () => null);
+  return shown === null ? null : section("screen.ai-providers.lacks", shown);
+}
 
 // ---- every AI there is ----
 
@@ -255,7 +271,13 @@ export const providers: Screen<Reads, Memory> = {
     together(
       heading("screen.ai-providers.purpose", "screen.ai-providers.title", said("screen.ai-providers.says")),
       state(view.readings.ai, (ai) =>
-        together(keptShown(ai.keptAway, "team"), stands(ai, knownOf(view)), waiting(view, ai), accounts(view, ai)),
+        together(
+          keptShown(ai.keptAway, "team"),
+          stands(ai, knownOf(view)),
+          waiting(view, ai),
+          accounts(view, ai),
+          lacks(view, ai),
+        ),
       ),
       adding(view),
       state(view.readings.ai, (ai) => binding(view, ai)),

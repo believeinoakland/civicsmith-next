@@ -40,6 +40,7 @@ import {
   asked,
   byPart,
   catalog,
+  entry,
   limit,
   plan,
   quoted,
@@ -1254,6 +1255,55 @@ test("what can't begin says whose account it is, what stopped it and who could c
     for (const key of [...words, "screen.assistant.without"]) assert.ok(shown.says(key), `${code} ${key}`);
     assert.deepEqual(shown.acts, acts, code);
   }
+});
+
+// canon:bw5c8w — A team whose AI isn't capable of a job is told which job and which AIs are, and nothing pushes it off its provider
+test("work that no AI in use has passed for is told with the AIs that can do it, and one that isn't allowed apart", () => {
+  const [EXTRACT, NOT_ALLOWED] = [
+    codeWord("ai-gate", "extract"),
+    codeWord("ai-catalog.not-offered.why", "not_allowed"),
+  ];
+  const failed = { verdict: "not_suitable", limits: [], below: ["tool_use"], because: null };
+  const [form] = ai().forms;
+  const mine = ai({ forms: [{ ...form, parts: { ...form?.parts, extract: failed, explore: form?.parts.ask } }] });
+  const other = (id: string, name: string) =>
+    ai({
+      ai: id,
+      name,
+      provider: "south",
+      host: "south",
+      plans: ai().plans.map((one) => ({ ...one, plan: "south-free" })),
+    });
+  const listed = (extract: readonly object[]) =>
+    catalog({
+      entries: [
+        entry(mine, { extract: [{ why: "part_not_passed", part: "extract" }] }),
+        entry(other("south-1", "South 1"), { extract }),
+        entry(other("south-2", "South 2"), { extract: [{ why: "not_allowed", by: "team" }] }),
+      ],
+    });
+  const pages = (list: Reading<never>, administrator = true) => [
+    team(administrator, teamsAi([account()]), { catalog: list }),
+    myAi(
+      { serving: { ...SERVED.serving, extract: { served: false, code: "no_ai_offered" } } },
+      { readings: { catalog: list } },
+    ),
+  ];
+  for (const { says, view } of pages(yes(listed([])))) {
+    for (const key of ["screen.ai.able-these", "screen.ai.able-kept", "screen.ai.able-rest", EXTRACT, NOT_ALLOWED])
+      assert.ok(says(key), key);
+    assert.ok(!says("screen.ai.able-none") && view.includes("connect-ai/south-free/"));
+  }
+  // Whoever may connect none for the team is led to no connecting.
+  const [read] = pages(yes(listed([])), false);
+  assert.ok(read?.says("screen.ai.able-these") && !read.view.includes("connect-ai/south-free/"));
+  // A check that only the reader requires says nothing of what the team could use.
+  const own = [{ why: "check_not_met", check: "no_training" }];
+  const [teams, yoursIs] = pages(yes(listed(own)));
+  assert.ok(teams?.says("screen.ai.able-unsure") && !yoursIs?.says("screen.ai.able-unsure"));
+  // While the list can't be read that is said, and never that there is none.
+  for (const { says } of pages({ is: "unreached" } as Reading<never>)) assert.ok(!says("screen.ai.able-none"));
+  assert.ok(pages({ is: "unreached" } as Reading<never>)[1]?.says("screen.ai.list-unread"));
 });
 
 // canon:7h7gk4 — When the AI can't go on

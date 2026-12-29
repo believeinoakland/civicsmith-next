@@ -3,6 +3,7 @@
 // decides, such as which account comes next, is told as it said it and never worked out here.
 
 import { codeWord } from "@civicsmith/edge-words";
+import type { AiPart } from "@civicsmith/found-ai-gate";
 import type { AccountOwner } from "@civicsmith/slice-ai-accounts";
 import type { Recipient } from "@civicsmith/slice-ai-catalog";
 import type { RunEnd, StoppedBy, WaitAnswered } from "@civicsmith/slice-assistant";
@@ -34,6 +35,7 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
+import { ableShown, restShown } from "./able.ts";
 import { itemOf } from "./beside.ts";
 import type { Keeper, Quoted, Shown } from "./keeper.ts";
 import { reasonShown } from "./listed.ts";
@@ -191,6 +193,18 @@ const notOfferedShown = (notOffered: NonNullable<Detail["notOffered"]>, { known 
         ]),
       );
 
+/** Which AIs can do the work that none of the reader's may, the part being known. */
+// canon:bw5c8w — A team whose AI isn't capable of a job is told which job and which AIs are, and nothing pushes it off its provider
+const othersShown = (part: AiPart, { known, paying }: Ways): View =>
+  layout(
+    "stack",
+    ableShown(part, { whose: "mine", accounts: paying, checks: null }, known),
+    restShown(
+      paying.flatMap(({ ais }) => ais),
+      known,
+    ),
+  );
+
 /** The refusals that whoever sets the account could end, by its limits or its switches. */
 const SET_BY_OWNER: ReadonlySet<string> = new Set([
   "limit_reached",
@@ -215,11 +229,11 @@ function whoCan(
   return payer === null ? small(said("screen.assistant.set-by-its-owner")) : whoSets(payer, ways);
 }
 
-/** Why a piece of work would not begin now, or a step of it would not be done: whose account it is, what stopped it, and
- *  who could change that. */
+/** Why a piece of work would not begin now, or a step of it would not be done: whose account it is, what stopped it,
+ *  who could change that, and, where no AI of theirs may do it, which can. */
 // canon:7h7gk4 — When the AI can't go on
 // canon:s185ka — Without the assistant's worker, the assistant says the capability is unavailable
-export const cannotBegin = ({ code, detail }: Cannot, ways: Ways): View =>
+export const cannotBegin = ({ code, detail }: Cannot, ways: Ways, part: AiPart | null = null): View =>
   layout(
     "stack",
     refused(code),
@@ -232,6 +246,7 @@ export const cannotBegin = ({ code, detail }: Cannot, ways: Ways): View =>
           detail.ruledOut === undefined ? null : ruledOutShown(detail.ruledOut, ways),
           whoCan(code, { payer: detail.payer ?? null, isOurs: detail.limit !== undefined }, ways),
         ],
+    code === "no_ai_offered" && part !== null ? othersShown(part, ways) : null,
     detail !== null || !SET_BY_OWNER.has(code)
       ? null
       : [whoeverSets(ways), code === "limit_reached" ? small(said("screen.assistant.limit-may-providers")) : null],
@@ -267,7 +282,7 @@ export const servesNone = (code: Cannot["code"], ways: Ways): View =>
     : layout(
         "stack",
         paragraph(strong(said("screen.assistant.none-serves"))),
-        cannotBegin({ code, detail: null }, ways),
+        cannotBegin({ code, detail: null }, ways, "ask"),
       );
 
 /** Another owner's account that would pay from here on: whose, and what the work would add to it. */
