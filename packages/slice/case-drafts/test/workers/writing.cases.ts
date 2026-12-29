@@ -241,7 +241,7 @@ export const Cases = casesObject({
     assert.equal((await w.shown(draft)).parts.says.words?.at(-1)?.text.length, sentence);
   },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
   "a person's name holds no telephone number and no street address": async (state, env) => {
     const w = await world(state, env);
     const draft = await w.start();

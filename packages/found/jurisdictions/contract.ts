@@ -808,7 +808,7 @@ export type AreaRead =
 /** What may be kept of a person's home address: the town, by the view's own name for one it holds, else as written; the postal code, as
  *  much of it as the form of the place says names no house, `null` for either the address does not give; and the
  *  neighborhood and the council district it stands in. It never holds the house number, the unit or the street. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export type Locality = {
   readonly town: string | null;
   readonly postalCode: string | null;
@@ -846,7 +846,7 @@ export type Locality = {
  */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const localityReader: (view: View) => (address: AddressGiven) => Locality = localityReaderImpl;
 
 /** A stretch of a text that reads as a telephone number or a street address, from one offset up to another. */
@@ -976,21 +976,21 @@ export type ContactFinder = {
  * fraction, as in "0.5105550100", are none. An address that is part of an organization's name ("1221 Oak Street
  * LLC") is none, nor is the number of an office or a court ("Division 3 Appellate Court"). Never throws.
  */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const contactFinder: (view: View) => ContactFinder = contactFinderImpl;
 
 /** What stands in a text in place of a telephone number that was left out of it. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const PHONE_LEFT_OUT: "[telephone number left out]" = PHONE_LEFT_OUT_IMPL;
 
 /** What stands in a text in place of a street address that was left out of it. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const ADDRESS_LEFT_OUT: "[street address left out]" = ADDRESS_LEFT_OUT_IMPL;
 
 /** What takes telephone numbers and street addresses out of a text: `readsStreets`, as `ContactFinder` has it; and
  *  `cut`, which answers the text with each stretch that `contactFinder` finds in it replaced by `PHONE_LEFT_OUT` or
  *  `ADDRESS_LEFT_OUT`, and the words around it as they were. Nothing that `contactFinder` finds is left in an answer. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export type ContactCutter = {
   readonly readsStreets: boolean;
   readonly cut: (text: string) => string;
@@ -998,7 +998,7 @@ export type ContactCutter = {
 
 /** Takes a view, and returns what takes contacts out of a text. It is made once and asked of many texts, and cuts the
  *  same text under the same view alike. Never throws. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const contactCutter: (view: View) => ContactCutter = contactCutterImpl;
 
 /** Takes the heading of a table's column, and returns what is put right before a cell of that column so that
@@ -1008,7 +1008,7 @@ export const contactCutter: (view: View) => ContactCutter = contactCutterImpl;
  *  nothing of a telephone. Its figures are left out ("Phone 2"), since they would be read as the number's, and words run
  *  together are parted ("cell_phone", "homePhone"). Empty for a heading with no letter. What is found in the cell alone
  *  is found whatever its heading says, so a caller asks of both. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const headingLabel: (heading: string) => string = headingLabelImpl;
 
 /** What tells of a line that isn't parted into cells, as on a page of a PDF, which of its words stand over a column of
@@ -1050,7 +1050,7 @@ export const headingLabel: (heading: string) => string = headingLabelImpl;
  *  heading says "phone" or "contact", that is enough. Else it is bare, "Telephone", "Cell phone", "Office phone" or "Public
  *  telephone", which a budget and a bill have too: then under "Number" it says nothing, and digits run together with
  *  nothing after them are taken for a sum, "1234567", but for ten or eleven. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export type TelephoneHeadings = {
   readonly inLine: (line: string) => readonly string[];
   readonly isTotal: (words: string) => boolean;
@@ -1061,7 +1061,7 @@ export type TelephoneHeadings = {
 };
 /** Takes a view, and returns what tells the headings of telephone numbers in its language. It is made once and asked of
  *  many lines. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const telephoneHeadings: (view: View) => TelephoneHeadings = telephoneHeadingsImpl;
 
 /** What the heading of a column says of the people listed under it: a `fact` of the kind of race, ethnicity, national
@@ -1096,7 +1096,7 @@ export const personHeading: (view: View) => ((heading: string) => PersonHeading 
  *  15 digits from the next cell is written ";", so that "612 345 678,214" ends where the number does and "214,612 345
  *  678" begins where it does, which no amount's thousands would tell. Every character keeps its place. Whoever reads the
  *  numbers of a text by its own patterns reads them in this, so that there is one list of such signs. Pure. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const numberSigns: (text: string) => string = numberSignsImpl;
 
 /** Whether something was left out of a text: `PHONE_LEFT_OUT` or `ADDRESS_LEFT_OUT` stands in it. */

@@ -523,7 +523,7 @@ test("a case with an unnamed source recreates, its file its own copy, and an ear
   assert.ok(!(await on("none")).unconfirmed.some(({ code }) => code === told.code));
 });
 
-// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
+// canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 test("a document with something covered is held to its copy and that copy's own text, under a fingerprint that is sealed", async () => {
   const on = (over: object = {}) =>

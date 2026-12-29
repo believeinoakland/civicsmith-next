@@ -444,7 +444,7 @@ export const COVER_MARK: "▮▮▮" = COVER_MARKImpl;
  *  alone is covered. `not_shown`: the sentence cites something that may not be shown now, or of which that can't be
  *  told, and no more is said. The last covers the text whole. A member rewords it, takes the cite out, or writes
  *  `offices`. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:fef1ad — The outside reviewer
 export type WordsCovered = {
   readonly part: DraftPart;
@@ -1151,7 +1151,7 @@ export type ComposeRefused = "not_composed" | "composed_too_large";
  *    covered. It asks no caller and waits for nothing. `false` where it cannot tell, and so is a throw. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:fef1ad — The outside reviewer
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:k69p2v — The publication checks run in full, without writing anything, before the first step of signing

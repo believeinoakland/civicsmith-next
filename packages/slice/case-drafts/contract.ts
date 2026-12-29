@@ -241,7 +241,7 @@ export type DraftAside = "draft_aside";
  *  that can be kept as it stands: it holds a control character, or it names a person, or whom the case is addressed to,
  *  who may be one, and holds a telephone number or a street address, by `found/jurisdictions`' `contactFinder`. It is
  *  never cut (rule: what a refusal tells). */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export type TextMalformed = "text_malformed";
 
 /** A list holds more than its bound in `DRAFT_LIMITS`, or the same thing twice; or the draft would be longer than a
@@ -477,7 +477,7 @@ export type CommentUnknown = "comment_unknown";
 // canon:586dnd — A case is addressed to someone, for something; a finding to no one
 // canon:2cw2bn — Every published work product carries the standard metadata
 // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
 export type DraftWords = {
   readonly title: string | null;
@@ -1307,7 +1307,7 @@ export const takeOutWords: (
 /** Takes the handle, a text and what it is, and returns it as it is kept, without the space around it, or refuses it as
  *  a draft's own are (`TextMalformed`): `name` is a person's, on one line and with no telephone number or street
  *  address; `words` are what somebody says, a comment or a reason, within `DRAFT_LIMITS.comment`. It keeps nothing. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 export const textKept: (
   drafts: CaseDrafts,
   text: string,
