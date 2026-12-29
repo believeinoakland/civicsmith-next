@@ -14,6 +14,7 @@ import {
   gradeFinding,
   type LegFacts,
   type LegReading,
+  supportOf,
 } from "../contract.ts";
 import { axesOf, facts, frozen, on, strengthOf } from "./support.ts";
 
@@ -76,6 +77,25 @@ test("a leg with no letter is inert and named, lowers nothing beside a graded on
   const empty = strengthOf({ top: [] });
   assert.deepEqual(axesOf(empty), { capture: "unrated", connection: "unrated", testimony: "unrated" });
   assert.deepEqual([empty.axes.capture.needed, empty.axes.capture.grounds], [null, []]);
+});
+
+// canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+test("a claim is supported by one leg for it with an earned letter, however low, and by nothing else", () => {
+  const support = (...legs: LegFacts[]) => supportOf(strengthOf({ top: legs }));
+  const tip = (over: Parameters<typeof facts>[0] = {}) => facts({ testimony: true, credit: "team", ...over });
+  const cutting = facts({ role: "cuts_against", capture: ["A"], connection: ["A"] });
+  assert.deepEqual(support(cutting, facts({ connection: ["D"] }), facts()), { state: "counts", legs: [1] });
+  assert.deepEqual(support(cutting), { state: "none_counts", legs: [] });
+  assert.deepEqual(support(facts(), cutting, tip(), facts({ hunch: true, capture: ["A"] })), {
+    state: "none_counts",
+    legs: [0, 2, 3],
+  });
+  // What a document says beside it bears the tip out.
+  assert.deepEqual(support(tip({ independentOf: [1] }), facts({ connection: ["C"] })).legs, [0, 1]);
+  // One letter known is enough beside one that isn't, and where there is only the unknown nothing is claimed.
+  const unknown = facts({ kind: "standard", connection: [null] });
+  assert.deepEqual(support(facts(), unknown), { state: "undetermined", legs: [1] });
+  assert.deepEqual(support(unknown, facts({ capture: ["C"] })), { state: "counts", legs: [1] });
 });
 
 // canon:bqt7qs — Each input carries its capture grade, capped by derivation, and the calculation's grade is its weakest input's

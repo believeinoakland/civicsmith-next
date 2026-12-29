@@ -205,6 +205,41 @@ function unratedOn(shown: Shown, strength: Strength, axis: Axis, question: strin
   );
 }
 
+/** That nothing which supports a claim has an earned grade, so that it can't be a finding of a case as it is, or that this
+ *  can't be told; and, where `each` is given, the things cited that are why, by their names, `null` for one it can't
+ *  name. `null` where something counts, however little. */
+// canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+export function supportShown(
+  { support, axes, withheld }: Pick<Strength, "support" | "withheld"> & { readonly axes: Strength["axes"] | null },
+  each: ((leg: string) => View | null) | null,
+): View | null {
+  const { state: stands, legs } = support;
+  if (stands === "counts") return null;
+  const why = (key: string): readonly View[] =>
+    [
+      ...new Set(
+        (["capture", "connection"] as const).flatMap((axis) => {
+          const one = axes?.[axis].legs.find(({ leg }) => leg === key);
+          return one === undefined || one.state === "counted" || (stands === "undetermined" && one.state === "inert")
+            ? []
+            : [codeWord("basis", one.why) as Phrase];
+        }),
+      ),
+    ].map((one) => said(one));
+  const rows = each === null ? [] : legs.map((leg) => ({ leg, name: each(leg) }));
+  return layout(
+    "note",
+    said(stands === "none_counts" ? "screen.question.nothing-for-it" : "screen.question.for-it-untold"),
+    legs.length === 0 && stands === "none_counts" && !withheld
+      ? together(space, said("screen.question.nothing-supports"))
+      : null,
+    ...rows.map(({ leg, name }) =>
+      name === null ? null : layout("small", called("· "), name, ...why(leg).map((one) => together(called(": "), one))),
+    ),
+    rows.some(({ name }) => name === null) ? layout("small", said("screen.question.for-it-where")) : null,
+  );
+}
+
 /** The one phrase against the project's bar; that a bar is a project's own, where the question wasn't opened from one,
  *  or the project stands on another reading. */
 // canon:yw3pf5 — A question's strength reads as its two grades side by side and one plain phrase against the project's bar
@@ -242,14 +277,14 @@ function againstBar(view: QuestionView, shown: Shown): View {
 
 /** The reading shown as the project the question was opened from reads it, which takes its own stance on what lies beneath
  *  and applies its own lens; `null` where it reads another version, or there is none. */
-const ownIn = (view: QuestionView, shown: Shown): ProjectReading | null => {
+const ownIn = (view: QuestionView, shown: Pick<Shown, "version">): ProjectReading | null => {
   const own = stanceIn(view)?.reading ?? null;
   return own?.version === shown.version ? own : null;
 };
 /** The strength of the reading shown as the page gives it: the project's own where the question was opened from one that
  *  reads it, with what sets each grade and what each thing cited carries there; else the whole team's. */
 // canon:3ez2qf — A shared question is read under the team's statements; each project applies its own lens to its own reading, and owes that reading's bias debt
-export const strengthHere = (view: QuestionView, shown: Shown, read: Strength): Strength => {
+export const strengthHere = (view: QuestionView, shown: Pick<Shown, "version" | "basis">, read: Strength): Strength => {
   const own = ownIn(view, shown);
   const axes = stanceIn(view)?.axes ?? null;
   if (own === null || axes === null) return read;
@@ -258,6 +293,7 @@ export const strengthHere = (view: QuestionView, shown: Shown, read: Strength): 
   return {
     ...read,
     axes,
+    support: own.support,
     ungraded: shown.basis.legs.flatMap(({ leg }) => (counts(leg) ? [] : [leg])),
     withheld: own.withheld,
   };
@@ -325,6 +361,8 @@ export function strengthShown(view: QuestionView, question: Question, shown: Sho
         // Of everything either strength was read through, beneath what is cited too; each thing cited says its own.
         wentFrom(view, id, [...read.removed, ...(own === null ? [] : own.removed)]),
         layout("small", said("screen.question.two-grades")),
+        // What is why stands beneath it, on each axis.
+        supportShown(here, null),
         ...held.map(({ says }) => layout("small", says)),
         ...AXES.map((axis) => unratedOn(shown, here, axis, id)),
         otherwise.length === 0

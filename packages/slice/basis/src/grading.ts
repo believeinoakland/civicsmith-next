@@ -12,9 +12,10 @@ import type {
   GradingVersionUnknown,
   LegFacts,
   Strength,
+  Support,
 } from "../contract.ts";
 import { strengthReader } from "./method-1.ts";
-import { accept, refuse } from "./values.ts";
+import { AXES, accept, refuse } from "./values.ts";
 
 export { DEPTH_BOUND } from "./method-1.ts";
 
@@ -69,6 +70,17 @@ export function freezeStrength(strength: Strength): FrozenStrength {
       : { state: reading.state, letter: null };
   };
   return { capture: freeze("capture"), connection: freeze("connection"), testimony: freeze("testimony") };
+}
+
+// canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+export function supportOf({ axes }: Pick<Strength, "axes">): Support {
+  const onAll = AXES.flatMap((axis) => axes[axis].legs.filter(({ role }) => role === "supports"));
+  const placesOf = (all: typeof onAll): readonly number[] =>
+    [...new Set(all.map(({ leg }) => leg))].sort((one, other) => one - other);
+  const counting = placesOf(onAll.filter(({ state }) => state === "counted"));
+  if (counting.length > 0) return { state: "counts", legs: counting };
+  const open = placesOf(onAll.filter(({ state }) => state === "undetermined"));
+  return open.length > 0 ? { state: "undetermined", legs: open } : { state: "none_counts", legs: placesOf(onAll) };
 }
 
 // canon:qf0mbd — A project's bar is a grade for capture and one for connection, with testimony shown beside them
