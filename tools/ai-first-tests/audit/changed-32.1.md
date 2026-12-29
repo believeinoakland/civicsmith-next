@@ -56,7 +56,9 @@ The faults that 31.1 left open were worked through. Then readers who had made no
 
 - An answer is stored with all that scoring it again takes, and `rescore.ts` does so. Answers stored before today lack the words told, the tools and what was sent, so that it refuses them.
 - `register.ts` checks all before it writes, and says which tests are to be read. The line above stands for the forms on real papers too: 23 of the 58 have it, and the other 35 have no sentences of the AI's own.
-- `model.ts` sets aside a kept answer that the store refuses and goes on, asks nothing twice that it still holds, refuses a form that stands in two folders, and says at its end which holds are open. `model-checks.ts` tries that over a store on this machine.
+- `model.ts` sets aside a kept answer that the store refuses for the answer's own sake, and goes on. It counts a test's answers by the protocol that the map names, renews its claim and looks again at what is lacking before each round, and asks nothing twice that it still holds. It refuses a form that stands in two folders, and ends with 4 where anything is missing. `model-checks.ts` tries that over a store on this machine.
+- A fresh reader broke these programs in 19 ways, and all are mended. A hold that a stop left open is settled by the next run. A protocol is compared by its words, and another model's answer ends the run and isn't stored. Three calls in vain end an item, and six in a row the run. With real papers no message tells what a key or a refusal quotes.
+- With each answer the state of the scoring is kept. Where it is another now, that is told; it changes no count.
 - The key of a folder of papers is checked for each bound it sets, so that a right answer has room.
 - A mark sees the scoring by what the gate makes of a fixed set of right and wrong answers (`tried.ts`), so every test has a new mark, and `anew.csv` got no line for this version.
 - The assistant's adapters and `fleet/ai-tester` read some answers of providers that they misread, count what a total alone states, and take no stated use of zero for true.
