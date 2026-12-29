@@ -193,7 +193,11 @@ async function addTask(db, body, by) {
   const id = newId("k");
   const made = await one(db, `${TASK} VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING *`,
     id, kind, test?.name ?? "", test?.version ?? 0, model?.name ?? "", model?.provider ?? "", protocol, subject, count(body.priority, "priority", { min: 1, max: 9, or: 5 }), by, stamp());
-  return made ?? refuse("already_queued", "the same task is open already", 409);
+  if (made) return made;
+  // Its id is told, so that whoever wants this very task can claim it, and needn't wait until `next` comes to it.
+  const open = await one(db, "SELECT id FROM ai_task WHERE state = 'open' AND kind = ? AND test = ? AND version = ? AND model = ? AND protocol = ? AND subject = ?",
+    kind, test?.name ?? "", test?.version ?? 0, model?.name ?? "", protocol, subject);
+  refuse("already_queued", `the same task is open already${open ? `: ${open.id}` : ""}`, 409);
 }
 
 /** Whether ?1 may claim the task t now. For asking, its provider has money left and a place free. */

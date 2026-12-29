@@ -94,7 +94,7 @@ if (ask !== null && wanted !== undefined) {
     answers.push(read(`${id}.json`, text));
   });
 }
-answers.sort((a, b) => a.whole.form.localeCompare(b.whole.form) || (a.about?.version ?? 0) - (b.about?.version ?? 0) || a.whole.id.localeCompare(b.whole.id, "en", { numeric: true }) || a.file.localeCompare(b.file));
+answers.sort((a, b) => a.whole.form.localeCompare(b.whole.form) || (a.about?.version ?? 0) - (b.about?.version ?? 0) || a.whole.id.localeCompare(b.whole.id, "en", { numeric: true }) || (a.about?.at ?? "").localeCompare(b.about?.at ?? "") || a.file.localeCompare(b.file));
 
 // ---------- the present key ----------
 
@@ -238,7 +238,8 @@ try {
   }
   if (isKept) {
     const again = came.flatMap(([, one]) => (typeof one === "string" ? [] : [one]));
-    // The later version of an answer first: one that was stored again before isn't stored a third time from its first.
+    // The later version of an answer first: one that was stored again before isn't stored a third time from its first. Of
+    // two at one version the later one, by when the store took it.
     await inTurn(again.toReversed(), 1, keep);
     console.log(`${kept} answers are stored under their test's present version; ${there} stood there already; ${came.length - again.length + not.length} are not stored`);
     for (const one of not) console.error(`  not stored: ${one}`);

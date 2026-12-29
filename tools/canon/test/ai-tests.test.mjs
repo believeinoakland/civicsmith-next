@@ -123,7 +123,9 @@ test("a test is confirmed by another than who wrote it, and a new version is a d
   assert.equal((await say("fact", 1, "c")).code, "not_a_draft");
   assert.equal((await s.post("a", "test", { name: "fact", job: 5, digest: await s.file("words 1") })).code, "unchanged");
   const ask = await s.post("a", "task", { kind: "ask", test: "fact", model: "m-1" });
-  assert.equal((await s.post("a", "task", { kind: "ask", test: "fact", model: "m-1" })).code, "already_queued");
+  const again = await s.post("b", "task", { kind: "ask", test: "fact", model: "m-1" });
+  assert.equal(again.code, "already_queued");
+  assert.ok(Object.values(again).some((said) => String(said).endsWith(`: ${ask.id}`)), "its id is told");
   const made = await together(2, async (i) => s.post("c", "test", { name: "fact", job: 5, digest: await s.file(`words 2${i}`) }));
   assert.deepEqual(made.map((t) => t.state), ["draft", "draft"]);
   assert.equal((await s.get("a", `task?id=${ask.id}`)).state, "dropped");
