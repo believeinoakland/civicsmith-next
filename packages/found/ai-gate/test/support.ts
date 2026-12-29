@@ -159,7 +159,14 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
           sentence,
           wrong: wrong === null ? most : (wrong ?? text(sentence)),
           passage,
-          quote: atMost === undefined ? text(passage) : fewestOf(text(passage), words),
+          quote:
+            e.isWhole === "one"
+              ? (text(passage)
+                  .split(/(?<=[.!?]) /)
+                  .find((one) => words.every((word) => one.includes(word))) ?? text(passage))
+              : atMost === undefined
+                ? text(passage)
+                : fewestOf(text(passage), words),
         };
       }),
     ),

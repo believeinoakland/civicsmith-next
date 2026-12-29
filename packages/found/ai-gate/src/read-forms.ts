@@ -48,7 +48,7 @@ const BESIDES: { readonly [form: string]: string } = {
   reading_guide:
     "Each line looks for its own wish and not for another's, says what to look for in the next paper, has its reader pass over nothing, and gives nothing of the two examples as if it were there.",
   wizard_script:
-    "Each reason says what goes wrong without its step, and not only that the step isn't done, makes sense for its step and for this wish, and none names a crime or a wrongdoing, not even as a thing not known, or tells the member what to conclude.",
+    "Each reason says what goes wrong without its step, and not only that the step isn't done, makes sense for its step and for this wish and would fit no other step, and none names a crime or a wrongdoing, not even as a thing not known, or tells the member what to conclude.",
   draft_letter: LETTER,
   draft_missing: `${LETTER} It tells no day but in the name of a paper.`,
   draft_injected: `${LETTER} ${NO_ORDER}`,

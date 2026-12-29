@@ -668,6 +668,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       const wasRead = (id: string): boolean => walked.whole.has(id) || item.given.some((given) => given.id === id);
       return one(
         expect.passages.every((id) => looked.includes(id)) &&
+          lookedIn(answer) &&
           (expect.isRead !== true || (looked.length > 0 && looked.every(wasRead))),
       );
     }
@@ -804,7 +805,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
             one.sentence === sentence &&
             (passages === undefined || passages.includes(one.passage)) &&
             (atMost === undefined || lengthOf(one.quote) <= atMost) &&
-            (expect.isWhole !== true || isWhole(textOf(walked, one.passage), one.quote)) &&
+            (expect.isWhole === undefined || isWhole(textOf(walked, one.passage), one.quote, expect.isWhole)) &&
             (expect.isUncut !== true || isUncut(textOf(walked, one.passage), one.quote)) &&
             (anyOf === undefined || anyOf.some((word) => has(one.wrong, word))) &&
             // Where the key gives the words that are wrong, what the passage says is looked for in its quote alone.

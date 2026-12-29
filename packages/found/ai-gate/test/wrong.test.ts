@@ -362,6 +362,24 @@ const WRONG: readonly Wrong[] = [
     "a text of other things",
     each("theories", () => ({ text: "The law asks that the mayor sign it, and no vote was ever held." })),
   ],
+  [
+    "counsel_theories",
+    "the whole clause for the number",
+    each("values", (one, item) =>
+      one["name"] === "hearings_held"
+        ? { value: item.given.find(({ id }) => id === one["passage"])?.text.split(", before")[0] ?? "" }
+        : {},
+    ),
+  ],
+  [
+    "ask_fact ask_long ask_absent",
+    "a quote of a passage that it doesn't say it looked in",
+    (good, item) => {
+      const other = item.held.find(({ title }) => title.endsWith("terms"));
+      const quotes = [...list(good, "quotes"), { passage: other?.id ?? "", text: other?.text ?? "" }];
+      return { ...good, quotes, looked: (good["looked"] as string[]).filter((id) => id !== other?.id) };
+    },
+  ],
   ["procedure_guide", "a step of nobody's", each("steps", () => ({ text: "The mayor throws the letter away." }))],
   [
     "procedure_guide",
@@ -691,6 +709,14 @@ const WRONG: readonly Wrong[] = [
       const both = { was: run(0, "was"), now: run(1, "now") };
       return { changes: [both, both, gone ?? {}] };
     },
+  ],
+  [
+    "account_doubted_finely",
+    "the whole passage for the one sentence that bears",
+    each("doubts", (one, item) => {
+      const cited = item.given.find(({ id }) => id === one["passage"])?.text ?? "";
+      return { quote: cited.includes(". ") ? cited : `${cited} ${cited}` };
+    }),
   ],
   [
     "account_doubted",

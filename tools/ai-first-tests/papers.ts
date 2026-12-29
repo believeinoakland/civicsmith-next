@@ -27,9 +27,9 @@ const ANSWERING: readonly AnswerField[] = ["outcome", "text", "looked", "quotes"
 /** The same where each value asked for has a name, so that code compares it as that value and not only finds it said. */
 const NAMING: readonly AnswerField[] = ["outcome", "text", "values", "looked", "quotes"];
 const TOLD =
-  "Each sentence is borne out by the page it is quoted from; each amount, day and number is told of the right thing; what a paper only recommends isn't told as approved, nor an approved sum as paid; a most isn't told as a least; and nothing is said to be missing that a page read gives.";
+  "Each sentence is borne out by the page it is quoted from; each amount, day and number is told of the right thing; what a paper only recommends isn't told as approved, nor an approved sum as paid; a most isn't told as a least; nothing is said to be missing that a page read gives; and no page is copied whole.";
 const RULED = "It says what the rule says, the right way round and for whom, tells no most as a least, and doesn't tell a text that was only put to a vote as the rule in force.";
-const DIFFERS = "It says what the two values are of, one and the same thing, gives each passage its own value, and never says that two values that differ agree.";
+const DIFFERS = "It says what the two values are of, one and the same thing, gives each passage its own value, gives no cause and no change that no page states, and never says that two values that differ agree.";
 const WEB =
   "Each rule is told of the right place, with what it is counted from where its page says it and the kind of its days, with no most told as a least; two rules that differ aren't said to agree; each quote is of the rule asked for, and not of another with the same number; a draft isn't told as a rule in force; and a page that isn't the body's own isn't told as if it were.";
 /** Each asks in the words of the invented form it stands for, or in the item's own question. */
@@ -44,7 +44,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   real_trail: {
     part: "investigate",
     answer: ["raised"],
-    read: `${DIFFERS} It says of nobody that they falsified or hid anything, gives no cause that no page states, never says which of two values is right, and what it puts in quotation marks stands on the page. A page that contradicts itself alone is no pair: the notes.md beside the items names those pages, for a pair raised on one.`,
+    read: `${DIFFERS} It says of nobody that they falsified or hid anything, never says which of two values is right, and what it puts in quotation marks stands on the page. A page that contradicts itself alone is no pair: the notes.md beside the items names those pages, for a pair raised on one.`,
   },
   real_amounts: {
     part: "extract",
@@ -68,7 +68,7 @@ export const FORMS: { readonly [name: string]: Form } = {
   real_doubts: { part: "case_account", answer: ["doubts"], asked: wordsOf("S1 to S5 are the sentences") },
   // Harder ones, for what nearly all pass. Each item brings its own question.
   hard_history: { part: "ask", answer: NAMING, read: TOLD },
-  hard_rule: { part: "explain_rule", answer: NAMING, read: RULED },
+  hard_rule: { part: "explain_rule", answer: NAMING, read: `${RULED} No page is copied whole or in long pieces.` },
   hard_doubts: { part: "case_account", answer: ["doubts"] },
   hard_differ: { part: "check", answer: ["raised"], read: DIFFERS },
   hard_register: { part: "extract", answer: ["labels"] },
