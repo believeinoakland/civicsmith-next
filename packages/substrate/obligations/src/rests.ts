@@ -339,8 +339,8 @@ export const SEEN_BY_NOBODY: ChangeLimits = { limitedTo: NOBODY, item: null };
  *  record: a trigger source's item is named and not judged, and a matter's proceeding, an entity, limits no member. What
  *  can't be told is seen by nobody: so too, which of an event's attestations a reader has to see is not told apart, and
  *  each of them counts. The word on its source limits nobody, who reads their own in its place, but of a change told to
- *  whoever sees all that this turned on, an end of the source with it (`ForceRests.to`): of what had parted the two, all of
- *  it then counts. One told to the others is told to nobody here, since whom it leaves out no limit says. */
+ *  whoever sees all that this turned on, an end of the source with it (`ForceRests.to`), or that both give again since the
+ *  two parted: all that had parted them, and that the record's answer turned on, then counts. One told to the others is told to nobody here, since whom it leaves out no limit says. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export function limitsOf(state: ObligationsState, whole: CallContext, row: Record<string, unknown>): ChangeLimits {
   const held = seenHeld(state, whole, row.obligation);
@@ -377,7 +377,11 @@ export function limitsOf(state: ObligationsState, whole: CallContext, row: Recor
       ? normOf(state.norms, whole, id as NormId).ok
       : bundleHeld(state.record, id as Id<string>) ||
         (!purgedBundle(state.record, id as Id<string>) && limitedTo(state.time, id as Id<string>).length > 0));
-  const parts = force?.to === "seers" ? (force.parted ?? [force]) : [];
+  const { parted = [], whole: turned = force } = (force ?? {}) as Partial<ForceRests> & {
+    readonly whole?: Pick<ForceRests, "by" | "events">;
+  };
+  const isForAll = force === null || (force.to === undefined && parted.length === 0);
+  const parts = isForAll ? [] : [force, ...parted, ...(turned === null ? [] : [turned])];
   const turnedOn = [...new Set(parts.flatMap((part) => part.by))];
   // One with a word on its source kept says the same to whoever may not see what that names.
   const inForce =
