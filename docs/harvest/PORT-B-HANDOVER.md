@@ -1,4 +1,4 @@
-# Port B: where it stands (29 December 2026, 05:50 UTC)
+# Port B: where it stands (29 December 2026, 06:20 UTC)
 
 For a session that starts with nothing but this repository. Port B #10 (`session_012hdw2V9yPUx14YRWPPheyQ`) did the notices and repairs that Bob named, beside Port #30 ([`HANDOFF.md`](HANDOFF.md)), and stops with this page. **Whatever isn't begun waits for Bob's word,** given by himself. Read heads, notices and pull requests again: what is said here is of the hour above.
 
@@ -11,10 +11,10 @@ For a session that starts with nothing but this repository. Port B #10 (`session
 - **1155:** concluding, and every reading of a finding, say when nothing for it counts.
 - **1154:** the assistant can propose in analysis (no member can ask for it yet: `nbxh6a7e9`).
 - **1158:** a counsel packet reads as moved when the evidence shows something else of a norm.
+- **1160:** whoever holds limited material can share it with more projects.
+- **1161:** the holder, and nobody else, is told once for each question of the discoverable projects that their material may bear on.
 
-**Under way as this is written:**
-- **1160,** claude/sm-b10-sharing: whoever holds limited material shares it with more projects. Read by two, their mends by a third; it lands once `ci` is green. Closes 20 notices, named in it.
-- **1161,** claude/sm-b10-offers, on top of 1160: the holder is told whose question the material may bear on. Its first reader is at work; not to merge before that. Closes `n7d02th5x`.
+**So all that Bob named for #10 is on main but 1153,** below.
 
 ## What waits, and on whom
 
@@ -37,8 +37,8 @@ For a session that starts with nothing but this repository. Port B #10 (`session
 
 **Like cases.** Contracts and pages alone, read and folded (items 1057, 1058). Each of the new packages `slice/policy-use`, `slice/use-counts`, `substrate/like-cases`, `substrate/office-acts` needs its CLAUDE.md as its unit begins; until then `package-keys --check` fails there. Unit 2 adds a member's kept match to `EventOutside`, as `NotOwed` has it. Then Arch is told which package implements which of the ten rules (left.md). B9 of b8-like/arch-all.md goes with unit 13.
 
-**The notices.** The plan is `scratch/p30/units/notices/plan.md` on claude/p30-scratch. Units 1 to 4 are done, 7 is 1160 and 1161, and 5 is in Port #30's 6b-2. **Not begun: 10, 11, 12, 13, 14, 8, 9, 6 and 15;** Port #30's notes count them as its own, after 6b-2. Look there and in HANDOFF.md before taking one. Unit 6 (`nw7g5vgd9`) has its design on claude/p29-scratch, `scratch/p29/runs/notes/design-nw7g5vgd9.md`.
-- **Six of `close-now.md` failed the check** (`close-a.md`, `close-b.md` in `units/`): `nsjkknxr0` (unit 7, met by 1160); `npccwqyzk` slice/docket and `ndpp1n2z6` slice/docket-signing (**unit 10, which names neither package:** a list of private persons by race that the team adds to a docket goes public uncovered); `n817c8gtv` ui/case (unit 11); `nvxf2fsdx` kernel/work (item 1125, Bob's word); `n7bb45kqx` substrate/calendar (item 1128, in no unit: the assistant can't ask for a due date, nor whether one is reached).
+**The notices.** The plan is `scratch/p30/units/notices/plan.md` on claude/p30-scratch. Units 1 to 4 are done, 7 (1160, 1161) too, and 5 is in Port #30's 6b-2. **Not begun: 10, 11, 12, 13, 14, 8, 9, 6 and 15;** Port #30's notes count them as its own, after 6b-2. Look there and in HANDOFF.md before taking one. Unit 6 (`nw7g5vgd9`) has its design on claude/p29-scratch, `scratch/p29/runs/notes/design-nw7g5vgd9.md`.
+- **Six of `close-now.md` failed the check** (`close-a.md`, `close-b.md` in `units/`): `nsjkknxr0` (unit 7, closed by 1160); `npccwqyzk` slice/docket and `ndpp1n2z6` slice/docket-signing (**unit 10, which names neither package:** a list of private persons by race that the team adds to a docket goes public uncovered); `n817c8gtv` ui/case (unit 11); `nvxf2fsdx` kernel/work (item 1125, Bob's word); `n7bb45kqx` substrate/calendar (item 1128, in no unit: the assistant can't ask for a due date, nor whether one is reached).
 - **Raised by #10:** `nbxh6a7e9` (no act asks for the assistant's work in analysis; its button is `ui/subjects`', Port #30's); `nc2qhkg7v` (above); `nfzahd6gp` on `Transition` of `substrate/obligations` (a member who sees one of two documents on an end loses a deadline that by their own reading is still pending).
 - **From 1152, for Port #30:** until `slice/case-checks` takes its notice, a case can say "Fell due" of a duty that had ended with its law. `ui/subjects`, `slice/action-dates` and `slice/filings` have one each too.
 - `nebxk0z4n` stays open for unit 14's sentence. Of the 88 notices of Port B's packages (others.md) about 25 ask nothing: nobody has checked or closed them.
@@ -72,11 +72,11 @@ Nothing below is folded or numbered. `ci` waits for none of it. Reasons and trad
 - **1158:** (1) a changed outcome, or statement of an action, is told only where nothing of that determination or action is withheld (`by: null`). (2) A statement that moved and moves again is no new move. (3) A version kept from before would read as moved; none is installed.
 - **1159:** (1) a link also does nothing where its maker has signed in. (2) The hosting account's way in is that of a copy put back, its conditions taken away. (3) It asks for a reason and tells every administrator. (4) A letting in ends only that member's earlier link. (5) A link for oneself is held to a known browser too. (6) One code for both refusals. (7) A maker is told by the name the link was issued under. (8) What somebody gained by an ordinary member's link ends with that member's next link: codes and known browsers.
 - **1160:** (1) any project the holder may learn of may be picked; a hidden one they aren't in reads as an id of nothing. (2) Nobody is told of a project they can't see; the holder alone is told all they picked. (3) A handing on is judged by the projects the giver sees in full. (4) Covered copies go along. (5) A policy follows only where all its limited material was shared, and the feed of norms doesn't tell it. (6) A sharing is no work in the weekly seal. (7) A page's link goes while its ends are limited differently. (8) Opening, then limiting to fewer, still goes round "can't be taken back" (item 351). (9) A refusal to limit names what stands in the way only where the member sees it as outside. (10) A kept part of a register's file doesn't go along.
-- **1161** (may still change): (1) material bears on a question by an entity it names or a leg that rests on it. (2) An institution counts only where the question is about nothing narrower. (3) One item for a piece and a question. (4) Names are looked for once a day. (5) Questions and projects are worked out at reading, kept nowhere. (6) A hidden project is never hinted at; whether one is closed isn't told. (7) It can be muted, not set aside; no e-mail. (8) A new holder is told afresh. Against the design: projects are named in the item's words, not as things it refers to; a question about the document itself isn't looked for; find gives its reader through a slot.
+- **1161:** (1) material bears on a question by an entity it names or a leg that rests on it. (2) An institution counts only where the question is about nothing narrower. (3) One item for each question, its instances the pieces that bear on it, 10 listed at most; muting it mutes the question, for what is held later too. (4) Names are looked for once a day. (5) Questions and projects are worked out at reading, kept nowhere. (6) A hidden project is never hinted at; whether one is closed isn't told. (7) It can be muted, not set aside; no e-mail. (8) A new holder is told afresh. Against the design: projects are named in the item's words, not as things it refers to; a question about the document itself isn't looked for; find gives its reader through a slot.
 
 ## For Bob
 
-- **Open in the viewer:** `q5h88f6cz`. (`qy34mxaqn` is Port #30's.) The six of #9 are all answered: `qg10p41t7` (1106), `qs9wxebng` (1108), `qfahwq7eq` (1086, 1111), `qvd0sm1xw` (1105), `qggegaq87` (1097), `qanphsb1e` (1104).
+- **Open in the viewer:** `q5h88f6cz`: should somebody who is made an administrator first choose a new password? (`qy34mxaqn` is Port #30's.) The six of #9 are all answered: `qg10p41t7` (1106), `qs9wxebng` (1108), `qfahwq7eq` (1086, 1111), `qvd0sm1xw` (1105), `qggegaq87` (1097), `qanphsb1e` (1104).
 - **Decided by the session, which he may want otherwise:** the reason of a voter who has stepped down can be removed while the others' vote is open (1150, 5); concluding tells that nothing counts and doesn't refuse (1155, 1); a contract's end doesn't end a duty under its clause (1152, 7); two administrators who share their only computer can't use each other's links (1159, 1).
 
 ## How it is run
