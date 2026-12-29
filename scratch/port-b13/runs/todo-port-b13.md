@@ -9,3 +9,6 @@
 - Port #32: like cases agreed; ui/subjects part of units 7+2 is OURS once claude/br-route-3 is on main (it tells). Its act-named has substrate/time, determinations, action*, filings, maybe import-keeping open: ask first
 - look-shown READ, 29c9882da5 read by me sound; same worker builds machineRead/hidden marks on look-shown (merges look-kept in); then look-kept's reader reads that commit; then 1 PR from look-shown
 - 1237 in (cba8d9780): nbe4qx0x0 in slice/counsel-packets can begin (unit packets-2). Port #32 hands over to Port #33
+- 1244 = pieces 3+4 of 1199, bg.sh runs; 10 notices closed by 1238; Arch+Port #32 have the sort. NEXT: ns5wn875m on sm-b13-row-key; then 9a (sm-b13-use-counts)
+- ns5wn875m: Port #32's act-named settled it otherwise and has it: worker stopped, sm-b13-row-key abandoned (nothing of it used). Port #33 takes njgrz556e and the 15 closables; ui/document goes to asked work part 3 after 1244: TELL #33 when 1244 is in
+- quoting (nbe4qx0x0,nmqpcgr8j) BUILT, read by me: sound. Lands together with 9a (use-counts) or alone if 9a takes long; tell Port #33: sentLetters of slice/filings is used by nobody now
