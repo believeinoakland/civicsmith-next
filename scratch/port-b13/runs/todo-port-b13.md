@@ -49,3 +49,4 @@
 - unit 3 BUILT b6a2a6c71a (ids n33c4cax9,nr12shgm7,nwz9d3t5s + 1253's notice on datasets; new flaw nk11dd1v5 substrate/analysis for the rest); blind reader going; lands after 1253 (by #14)
 - 1253 MERGED 20:52 (9afd60058), 5 notices closed, both told. Handover being written on claude/sm-b13-handover
 - unit 3 READ, mends 7093e4e4db UNREAD by another: #14 has it read by somebody new, then lands. Port #33: 8a free (meets act-named in substrate/time), 8b not yet. Handover final on claude/sm-b13-handover; #13 stops at 49%. Next free item 1227
+- 1257 MERGED, #13 STOPS
