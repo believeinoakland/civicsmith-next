@@ -326,6 +326,17 @@ const nowOf = (parts: readonly Part[]): readonly Part[] => parts.filter(({ repla
 const isOf = (part: Part, one: Rule): boolean =>
   part.norm !== null && ruleKey({ norm: part.norm, portion: part.portion }) === ruleKey(one);
 
+/** The form on a part that somebody set right meanwhile: it stays with what was typed in it, though nothing can be sent. */
+function lateForm(view: MatterView, earlier: readonly Part[]): View | null {
+  const { open } = view.memory;
+  if (open?.does !== "harm" && open?.does !== "righted") return null;
+  if (!earlier.some((part) => partPlace(part) === open.place)) return null;
+  return layout(
+    "stack",
+    small(said("screen.matter.revised-meanwhile")),
+    open.does === "harm" ? harmForm(view, open) : rightedForm(view, open),
+  );
+}
 /** What came of one rule: how it reads now, where that is no longer that it wasn't followed; the harm; and what cured it. */
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
 function cameOf(
@@ -376,6 +387,7 @@ function cameOf(
         ),
       ),
     ),
+    lateForm(view, earlier),
     earlier.length === 0
       ? null
       : fold(
