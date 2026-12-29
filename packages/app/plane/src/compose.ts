@@ -1079,6 +1079,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         const found = await named(ctx, question);
         return found?.kind === "question" ? found.title : null;
       },
+      looksTested: () => false,
     }),
   );
   kept(registerKeepAway(projects, keepAwayReader(aiCatalog)));
