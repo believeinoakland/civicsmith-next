@@ -1,16 +1,18 @@
 // What a case may say of an act and of how its rule stood, by papers that may go and count in its project alone; and what
 // is left out once no held paper shows it any more.
 import assert from "node:assert/strict";
+import { lay } from "@civicsmith/slice-norm-answers";
 import { recordAdoption } from "@civicsmith/substrate-norm-binding";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { addParticipant, askForDate, attest, holdEventFound, readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, TIPS, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
-import { paragraph } from "@civicsmith/world/slice-content";
+import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
+import { ruleOf } from "@civicsmith/world-determinations/cases";
 import { carryOutcome } from "../../contract.ts";
-import { caseOf, readsOf } from "./given.ts";
+import { caseOf, readsOf, rulesOf } from "./given.ts";
 import {
   breach,
   carrying,
@@ -24,6 +26,7 @@ import {
   piece,
   purge,
   putRight,
+  rested,
   says,
 } from "./support.ts";
 import { world } from "./world.ts";
@@ -148,7 +151,73 @@ export const Cases = casesObject({
       given.covers.set(paper, "3 June 2024");
       const covered = await given.read();
       assert.deepEqual([actsOf(covered)?.[0]?.when, holds(covered)], [null, []]);
+
+      // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+      // Under a cover something else reads as missing: that would say that nothing shows what the paper does.
+      const other = await event(w, day("2024-07-01"));
+      const inPlaceOf = await its.determined("noncompliant", other);
+      const unsure = await its.determined("unclear", other, its.findings, { inPlaceOf });
+      given.covers.clear();
+      const unclear = async () => readsOf(await given.read())?.[1];
+      assert.deepEqual(await unclear(), ["undetermined"]);
+      const [amount] = laidIn(w, unsure).filter(({ as }) => as === "signed_contract");
+      given.covers.set(String(amount?.document), "£72,000");
+      assert.deepEqual(await unclear(), ["held_back"]);
+      assert.deepEqual(
+        given.settle().answer?.holdBack.map(({ document }) => document),
+        [amount?.document],
+      );
     },
+
+  // canon:exh7c2 — Every world date-time is held with its precision and its zone
+  // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+  "where the outcomes of two rules go by other days, the act is told without any": async (state, env) => {
+    const w = world(state, env);
+    const its = await breach(w);
+    const given = caseOf(w, its.found);
+    const board = await ruleOf(w, "board", its.office);
+    const both = await its.determined("noncompliant", its.act, its.findings, {
+      ...{ inPlaceOf: its.id, beside: [{ rule: board, outcome: "noncompliant" }] },
+    });
+    // Another copy of the contract gives a second day, and may go for one of the two rules alone.
+    const { document } = await bring(
+      w,
+      "Signed on 5 June 2024.\n\nThe total price is £72,000.\n\nThe Supplier is a private company.",
+    );
+    await w.done("ann", attest, { event: its.act, attestation: await attestedIn(w, document, "2024-06-05") });
+    const [mark, amount, supplier] = [
+      await passage(w, document),
+      await passage(w, document, 1),
+      await passage(w, document, 2),
+    ];
+    for (const { norm } of rulesOf(w, both))
+      for (const [question, shows] of [
+        ["over_limit", amount],
+        ["with_public_body", supplier],
+      ] as const) {
+        await rested();
+        await w.done("ann", lay, {
+          ...{ project: TIPS, event: its.act, office: its.office, norm, portion: null, question, drafted: null },
+          lays: {
+            lays: "passage",
+            of: { document, as: "signed_contract", marks: [mark], dated: null },
+            shows,
+            day: null,
+            votes: null,
+          },
+        } as never);
+      }
+    const told = async () => {
+      const read = await given.read();
+      assert.deepEqual(readsOf(read), [["not_followed", "not_followed"]]);
+      assert.deepEqual(given.faults(read as never), []);
+      return actsOf(read)?.[0];
+    };
+    assert.equal((await told())?.what.includes("2024-06-03"), true, "both go by the same days");
+    given.kept.add(given.keptFrom(its.norm, document));
+    const act = await told();
+    assert.deepEqual([act?.when, /2024/.test(act?.what ?? "2024")], [null, false]);
+  },
 
   // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
   // canon:tnxf4b — The removal of cited material is never silent

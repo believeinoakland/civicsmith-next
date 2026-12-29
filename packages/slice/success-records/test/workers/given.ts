@@ -52,15 +52,18 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
   const { key, sha256: text } = value(findingAt(publication, version, question as QuestionId));
   const [paper] = signed.materials;
   if (paper === undefined) throw new Error("the case carries no paper");
-  /** What may not go for any rule, and words that a copy covers, by a test. */
+  /** What may not go for any rule, or, with a norm named after it, for that one alone (`keptFrom`); and words that a copy
+   *  covers, by a test. */
   const kept = new Set<string>();
+  const keptFrom = (norm: string, one: string) => `${one} for ${norm}`;
   const covers = new Map<string, string>();
   /** What the call that reads may not see, by a test. */
   const hidden = new Set<string>();
   const brought = new Set<string>([document]);
   const asked = new Set<string>();
   const digestOf = (one: string) => (one === document ? paper.sha256 : sha256(one));
-  const mayGo = (one: D) => asked.add(one).size > 0 && !kept.has(one);
+  const mayGo = (one: D, rule?: RuleOf) =>
+    asked.add(one).size > 0 && !kept.has(one) && (rule === undefined || !kept.has(keptFrom(rule.norm, one)));
   const asCarried = (read: Read): Read => {
     const covered = covers.get(read.passage.document);
     return covered === undefined ? read : { ...read, words: read.words.replaceAll(covered, "█████") };
@@ -152,6 +155,7 @@ export const caseOf = (w: World, { edition, question, document }: Found, version
     stated,
     key,
     kept,
+    keptFrom,
     covers,
     hidden,
     settle,
