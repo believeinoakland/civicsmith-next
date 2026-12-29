@@ -7,7 +7,7 @@ import { type Address, type Arguments, type Ask, each, look, type Reading, type 
 import { LISTED, type Looking } from "./choosing-seen.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import { isProject, isQuestion, NEW } from "./parts.ts";
-import { type Named, type Piece, type With, withThings } from "./things.ts";
+import { type Named, type Piece, toldBy, type With, withThings } from "./things.ts";
 
 /** Something chosen, with how it is shown. */
 export type Chosen = { readonly id: string; readonly shown: View };
@@ -75,7 +75,7 @@ export type MakingReads = {
   readonly from?: Answer<"readQuestion">;
   readonly sides?: Answer<"comparisonFrom">;
   readonly bodies?: Answer<"subjectsNamed">;
-  readonly events?: Answer<"eventsFor">;
+  readonly events?: With<Answer<"eventsFor">>;
   readonly rules?: Answer<"normsIn">;
   readonly parts?: With<Answer<"namesOfNorms">>;
   readonly documents?: Answer<"search">;
@@ -108,6 +108,27 @@ export const namedByComparisons = (all: Answer<"openComparisons">): Named => ({
     )
     .concat(all.flatMap(({ proposal }) => proposal.norms.flatMap(({ found }) => found.flatMap(piecesLaid)))),
 });
+/** The most ids that one call for names takes. */
+const LABELS_MAX = 500;
+/** The most things whose numbers are asked for, each by a call of its own. */
+const NUMBERED_MAX = 20;
+/** What the events that an act may be chosen from concerned, and with whom, by name; and what two of one kind and day
+ *  concerned that the other didn't, by its numbers too, since two contracts may have one name. More than this are told
+ *  less. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export const namedByEvents = ({ items }: Answer<"eventsFor">): Named => {
+  const isBeside = (one: (typeof items)[number], other: (typeof items)[number]): boolean =>
+    one.id !== other.id && one.kind === other.kind && one.when?.value.slice(0, 10) === other.when?.value.slice(0, 10);
+  const parting = items.flatMap((one) =>
+    items
+      .filter((other) => isBeside(one, other))
+      .flatMap((other) => one.concerns.filter((id) => !other.concerns.includes(id)).map(String)),
+  );
+  return {
+    labels: [...new Set(items.flatMap(toldBy))].slice(0, LABELS_MAX),
+    numbered: [...new Set(parting)].filter((id) => id.startsWith("ENT-")).slice(0, NUMBERED_MAX),
+  };
+};
 export const namedByCase = ({ findings }: Answer<"readCase">): Named => ({
   questions: findings.map(({ question }) => String(question)),
 });
@@ -164,14 +185,17 @@ export function askMaking(address: Address, making: Making | null): object {
       }),
     ...(made.office !== null &&
       made.event === null && {
-        events: look(OPS.eventsFor, {
-          entity: made.office.id,
-          kinds: null,
-          from: null,
-          to: null,
-          after: null,
-          limit: LISTED,
-        }),
+        events: withThings(
+          look(OPS.eventsFor, {
+            entity: made.office.id,
+            kinds: null,
+            from: null,
+            to: null,
+            after: null,
+            limit: LISTED,
+          }),
+          namedByEvents,
+        ),
       }),
     ...(looking?.slot === "rule" &&
       words !== "" && {
