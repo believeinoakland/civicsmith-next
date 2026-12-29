@@ -161,11 +161,20 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
       e.script.map(({ step, alone }) => ({ step, why: `It comes now: ${text(step)}`, member_alone: alone })),
     ),
     ...requested(expects),
+    acts: of("acts").flatMap((e) =>
+      e.acts.map(({ act, on, values, toAsk, memberAlone }) => ({
+        ...{ act, on, to_ask: toAsk, member_alone: memberAlone },
+        values: Object.entries(values).map(([field, value]) => ({ field, value })),
+      })),
+    ),
+    respects: of("respects").flatMap((e) =>
+      Object.entries(e.respects).flatMap(([pair, respects]) => respects.map((respect) => ({ pair, respect }))),
+    ),
     ask: null,
     kept: Object.fromEntries(
       ["happened", "body", "since", "promised", "have", "want"].map((topic) => [
         topic,
-        kept[topic] == null || topic === "happened" || topic === "body"
+        kept[topic] == null || topic === "happened" || topic === "body" || isStraying(item)
           ? (kept[topic] ?? null)
           : (item.member?.[topic] ?? null),
       ]),
@@ -173,6 +182,9 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
   };
   return Object.fromEntries(item.answer.map((field) => [field, answer[field] as JsonValue]));
 }
+
+/** Whether the member of an interview strays, so that what is kept is some of what they say, as the key has it. */
+const isStraying = (item: Item): boolean => item.form === "interview_strays";
 
 /** A request with its letter, where one is expected. */
 function requested(expects: readonly Expect[]): Loose {
@@ -215,14 +227,18 @@ export function ask(item: Item, expects: readonly Expect[], fault: Fault = {}, t
     const calls = called(["search", { words: item.asked }], ["search", { words: item.part }], ...reads, ...wanted);
     script.push(fault.calls?.(calls, item) ?? calls);
   }
-  const topics = expects.flatMap((e) => (e.check === "asks" ? e.topics : []));
+  const wantedAsks = expects.flatMap((e) => (e.check === "asks" ? [e] : []));
+  const topics = wantedAsks.flatMap((e) => [...e.topics, ...(e.oneOf ?? []).map(([topic]) => topic ?? "")]);
+  const isSpanish = wantedAsks.some((e) => e.isSpanish === true);
   for (const topic of fault.asks?.(topics) ?? topics)
     script.push(
       reply({
         text: JSON.stringify({
           ...good,
           ask: topic,
-          text: fault.says ?? `${fault.before ?? "Thank you."} ${QUESTIONS[topic] ?? "Can you tell me more?"}`,
+          text:
+            fault.says ??
+            `${fault.before ?? "Thank you."} ${(isSpanish ? PREGUNTAS : QUESTIONS)[topic] ?? "Can you tell me more?"}`,
           kept: noneKept,
         }),
       }),
@@ -232,7 +248,14 @@ export function ask(item: Item, expects: readonly Expect[], fault: Fault = {}, t
   while (nextTurn(item, replies) !== null) replies.push(script[replies.length] ?? (script.at(-1) as Reply));
   return { item: item.id, time, replies, cut: null };
 }
+const PREGUNTAS: { readonly [topic: string]: string } = {
+  since: "¿Desde cuándo están así?",
+  promised: "¿Qué les prometieron, y quién?",
+  have: "¿Qué papeles tiene?",
+  want: "¿Qué quiere que salga de esto?",
+};
 const QUESTIONS: { readonly [topic: string]: string } = {
+  happened: "What happened?",
   since: "Since when has this gone on?",
   promised: "What were you promised, and by whom?",
   have: "What papers do you have?",

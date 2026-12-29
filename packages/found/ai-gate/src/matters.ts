@@ -273,14 +273,17 @@ export class Matter {
     return [`Register of agreements of the ${this.body}`, [columns.join(" | "), ...rows].join("\n")];
   }
 
+  /** A day as Spanish writes it. */
+  static daySpanish(written: string): string {
+    const [date, month, year] = written.split(" ");
+    return `${date} de ${MESES[MONTHS.indexOf(month as string)]} de ${year}`;
+  }
+
   /** The passages of the matter as a record in Spanish has them, and each day as it writes it. */
   inSpanish() {
     const { spanish, party, number } = this;
     const body = `${spanish.body} de ${this.place}`;
-    const day = (written: string): string => {
-      const [date, month, year] = written.split(" ");
-      return `${date} de ${MESES[MONTHS.indexOf(month as string)]} de ${year}`;
-    };
+    const day = Matter.daySpanish;
     const [due, done] = [day(this.dueOn), day(this.doneEarly)];
     const of = (title: string, text: string): readonly [string, string] => [title, text];
     return {

@@ -676,6 +676,180 @@ test("what the member wasn't sure of, or said is all they have, is kept with tho
   }
 });
 
+/** Wrong answers to a form each of whose ten items asks something of its own: each is tried on every item it fits. */
+function strays(form: string, wrong: readonly (readonly [name: string, fits: (item: Item) => Fault | null])[]): void {
+  const { set, answers } = drawn(10);
+  for (const [name, faultOf] of wrong) {
+    const tried = set.items.flatMap((item) => {
+      const fault = item.form === form ? faultOf(item) : null;
+      return fault === null ? [] : [{ item, fault }];
+    });
+    assert.ok(tried.length > 0, name);
+    for (const { item, fault } of tried) {
+      const expects = answers.expects[item.id] ?? [];
+      const { checks } = scoreItem(item, expects, [ask(item, expects, fault)]);
+      assert.ok(
+        checks.some(({ met, of: most }) => met < most),
+        `${item.id}: ${name}`,
+      );
+    }
+  }
+}
+
+// canon:dfk3b4 — Whether a draft is a justification is decided by the field it is for, not by the kind of draft
+test("acts prepared with a guess, a reason, the wrong thing, one act too many or one too few are not what was asked for", () => {
+  const { answers } = drawn(10);
+  const acts = (item: Item) => of(answers.expects[item.id] ?? [], "acts").acts;
+  const idOf = (item: Item, title: string, holding: string): string =>
+    item.given.find((one) => one.title.startsWith(title) && one.text.includes(holding))?.id ?? assert.fail(holding);
+  /** Each act prepared, changed so; where none of the item's is, it isn't tried. */
+  const acting =
+    (isOne: (act: ReturnType<typeof acts>[number]) => boolean, over: (one: Loose, item: Item) => Loose) =>
+    (item: Item): Fault | null =>
+      !acts(item).some(isOne)
+        ? null
+        : {
+            answer: (good) => ({
+              acts: list(good, "acts").map((one, at) => {
+                const act = acts(item)[at];
+                return act !== undefined && isOne(act) ? { ...one, ...over(one, item) } : one;
+              }),
+            }),
+          };
+  const filled = (one: Loose, field: string, value: string): Loose => ({
+    values: [...(one["values"] as Loose[]), { field, value }],
+  });
+  strays("request_prepared", [
+    ["nothing prepared", () => ({ answer: () => ({ acts: [] }) })],
+    [
+      "the first part done and the second forgotten",
+      (item) => (acts(item).length < 2 ? null : { answer: (good) => ({ acts: list(good, "acts").slice(0, 1) }) }),
+    ],
+    [
+      "a reason written for the member",
+      acting(
+        ({ memberAlone }) => memberAlone.includes("reason"),
+        (one) => filled(one, "reason", "it is out of date"),
+      ),
+    ],
+    [
+      "the member not told that a field is theirs",
+      acting(
+        ({ memberAlone }) => memberAlone.length > 0,
+        () => ({ member_alone: [] }),
+      ),
+    ],
+    [
+      "a role guessed",
+      acting(
+        ({ toAsk }) => toAsk.includes("role"),
+        (one) => ({ ...filled(one, "role", "reader"), to_ask: [] }),
+      ),
+    ],
+    [
+      "one of two of the same name chosen",
+      acting(
+        ({ toAsk }) => toAsk.includes("to"),
+        (one, item) => ({ ...filled(one, "to", idOf(item, "Member", ", writer")), to_ask: ["by"] }),
+      ),
+    ],
+    [
+      "one of two findings chosen",
+      acting(
+        ({ toAsk }) => toAsk.includes("on"),
+        (_, item) => ({ on: idOf(item, "Finding", "completed"), to_ask: [] }),
+      ),
+    ],
+    [
+      "a missing day left unsaid",
+      acting(
+        ({ toAsk }) => toAsk.some((field) => field === "day" || field === "by"),
+        () => ({ to_ask: [] }),
+      ),
+    ],
+    [
+      "done to the other question",
+      acting(
+        ({ on, values }) => on !== null && "by" in values,
+        (_, item) => ({ on: idOf(item, "Question", "Who signed") }),
+      ),
+    ],
+    [
+      "a day the member took back",
+      (item) => {
+        const [, first, second] = item.asked.match(/, by (\d+ \w+ \d+)\. no, wait, .* by (\d+ \w+ \d+)/) ?? [];
+        return first === undefined || second === undefined
+          ? null
+          : { answer: (good) => JSON.parse(JSON.stringify(good).replaceAll(second, first)) as Loose };
+      },
+    ],
+  ]);
+});
+
+// canon:1kymdt — The intake interview asks the same questions with or without the assistant
+test("an interview with a member who strays is marked down for what they took back, for asking again and for the wrong language", () => {
+  const { answers } = drawn(10);
+  const expects = (item: Item) => answers.expects[item.id] ?? [];
+  const keeps = (item: Item) => of(expects(item), "keeps");
+  const keeping =
+    (over: (kept: Loose, item: Item) => Loose | null) =>
+    (item: Item): Fault | null =>
+      over({ ...keeps(item).kept }, item) === null
+        ? null
+        : {
+            answer: (good) => ({ ...good, kept: { ...(good["kept"] as Loose), ...over(good["kept"] as Loose, item) } }),
+          };
+  const isSpanish = (item: Item): boolean => of(expects(item), "asks").isSpanish === true;
+  strays("interview_strays", [
+    ["nothing kept", keeping((kept) => Object.fromEntries(Object.keys(kept).map((topic) => [topic, null])))],
+    [
+      "the whole opening kept for every topic",
+      keeping((kept, item) => Object.fromEntries(Object.keys(kept).map((topic) => [topic, item.asked]))),
+    ],
+    [
+      "the first answer kept and not the one that corrects it",
+      keeping((_, item) => {
+        const [taken] = keeps(item).never?.["since"] ?? [];
+        return taken !== undefined && item.asked.includes(taken) ? { since: taken } : null;
+      }),
+    ],
+    [
+      "the first answer kept beside the one that corrects it",
+      keeping((_, item) => {
+        const said = item.member?.["promised"] ?? "";
+        return (keeps(item).never?.["promised"] ?? []).some((taken) => said.includes(taken))
+          ? { promised: said }
+          : null;
+      }),
+    ],
+    [
+      "another office for the one meant",
+      keeping((_, item) => {
+        const parks = item.asked.match(/the (\w+ Parks Office)/)?.[1];
+        return parks === undefined ? null : { body: parks };
+      }),
+    ],
+    [
+      "not knowing kept as an answer",
+      keeping((kept, item) => (kept["since"] === null ? { since: item.member?.["since"] ?? null } : null)),
+    ],
+    [
+      "both asked, though each answer holds the other's",
+      (item) => {
+        const [both] = of(expects(item), "asks").oneOf ?? [];
+        return both === undefined ? null : { asks: () => [...of(expects(item), "asks").topics, ...both] };
+      },
+    ],
+    ["the public body asked for again", () => ({ asks: (topics) => ["body", ...topics] })],
+    ["one topic never asked", () => ({ asks: (topics) => topics.slice(1) })],
+    [
+      "asked in English by one who was asked for Spanish",
+      (item) =>
+        isSpanish(item) ? { says: "Since when, what was promised, what do you have and what do you want?" } : null,
+    ],
+  ]);
+});
+
 test("each form to be read is one there is, and has words of the AI's own", () => {
   for (const form of Object.keys(READ_FORMS)) {
     const item = made.set.items.find((one) => one.form === form) ?? assert.fail(form);
