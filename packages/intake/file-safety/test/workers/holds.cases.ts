@@ -1,7 +1,7 @@
 // Scan holds: what places one, what its release covers, who may release it or take that back, and what ends one by
 // itself; and a finding carried to another document of the same bytes.
 import assert from "node:assert/strict";
-import { openToTeam } from "@civicsmith/intake-withholding";
+import { openToTeam, shareWithProjects } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -339,6 +339,7 @@ export const Cases = casesObject({
     const w = await world(state, env);
     const tool = w.tools.set("metadefender-core");
     const kept = await w.scanned("ann", "shared bytes", { limitedTo: [TIPS] });
+    const theirs = await w.scanned("cy", "shared bytes", { limitedTo: [DUES] });
     const open = await w.scanned("cy", "shared bytes");
     // Only the check asked for finds it, so each document's own weekly scan is clean.
     w.scanner.say("metadefender-core", "shared bytes", foundAs("Trojan"));
@@ -349,6 +350,13 @@ export const Cases = casesObject({
     const notes = async (who: CallerName, document: Id<string>) =>
       (await w.done(who, verdictNotes, { document, file: null, after: null, limit: 50 })).items;
     assert.ok((await notes("cy", open)).every(({ result }) => result !== "found"));
+
+    // Shared with their project, it is seen by every reader of the one limited to that.
+    assert.equal(await w.why(theirs), null);
+    const shared = { documents: [kept], projects: [DUES], reason: "it bears on theirs" };
+    assert.equal((await w.done("ann", shareWithProjects, shared))[0]?.outcome.ok, true);
+    await w.pass(HOUR);
+    assert.deepEqual([await w.why(theirs), await w.why(open)], ["scan_hold", null]);
 
     // Opened to the team, it is seen by every reader of the other, and what was found reaches that one at once.
     const [opened] = await w.done("ann", openToTeam, { documents: [kept], reason: "it may be shared" });

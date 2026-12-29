@@ -135,7 +135,7 @@ export const Cases = casesObject({
     const ann = await w.as("ann");
     assert.deepEqual(value(entryOf(actionsOf(w), ann, entry)).arisen, [{ question }, { question: again.question }]);
     assert.equal(questionOf(inquiriesOf(w), await w.as("cy"), question).ok, true);
-    // canon:4vgeqc — A missed date is shown as a question with its derivation until a member determines noncompliance
+    // canon:4vgeqc — A missed date is shown as a question with its derivation until a determination shows that the norm was not followed
     value(await changeFor(w, action, { set: "reply_owed", owed: true }));
     const { entry: sending } = await sent(w, action, { at: day("2026-05-10") });
     const silence = { action, on: "2026-05-20", to: sending, note: null };

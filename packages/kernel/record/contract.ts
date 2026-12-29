@@ -124,6 +124,7 @@ import type {
   Restricted,
   Restricting,
   RestrictionCited,
+  RestrictionCovers,
   RestrictionHeld,
   RestrictionNotAllowed,
   RetirementCited,
@@ -136,6 +137,8 @@ import type {
   VersionReaderTaken,
   VersionUnknown,
   VersionView,
+  Widened,
+  Widening,
 } from "@civicsmith/kernel-record-forms";
 import type {
   Actor,
@@ -209,6 +212,7 @@ import {
 import { changeState as changeStateImpl } from "./src/state.ts";
 import { RECORD_PACKAGE as RECORD_PACKAGEImpl } from "./src/tables.ts";
 import { openVersionReader as openVersionReaderImpl } from "./src/version-reader.ts";
+import { widenRestriction as widenRestrictionImpl } from "./src/widen.ts";
 import { withdrawEdges as withdrawEdgesImpl } from "./src/withdraw.ts";
 import {
   classifyDivergence as classifyDivergenceImpl,
@@ -424,6 +428,7 @@ export type {
   Restricted,
   Restricting,
   RestrictionCited,
+  RestrictionCovers,
   RestrictionHeld,
   RestrictionNotAllowed,
   RetirementCited,
@@ -439,6 +444,8 @@ export type {
   VersionReaderTaken,
   VersionUnknown,
   VersionView,
+  Widened,
+  Widening,
 } from "@civicsmith/kernel-record-forms";
 
 // ---- the record kernel and a package's hold ----
@@ -596,11 +603,14 @@ export type VersionReplaced = { readonly version: VersionKey; readonly on: strin
  *  which only a note was cut (`cutEdgeNotes`), and the position to read the next page after;
  *  or refuses as `readBundle` does, except that a deleted bundle the context may see is answered, its versions expunged
  *  or not: a restricted bundle's history, after its deletion too, is seen only as the bundle was. A release and a
- *  restriction name only the projects the reader sees. Facts only: why the team has the bundle is answered from what it
+ *  restriction name only the projects the reader sees. A widening of a restriction is left out for whoever sees none of
+ *  the projects it added, and while the bundle stands restricted so is a restriction that would name none: either would
+ *  tell of a project that the reader doesn't see. Facts only: why the team has the bundle is answered from what it
  *  holds. */
 // canon:w31zh2 — Why the team has something is always answerable from the record's own state
 // canon:vts0jw — A deletion needs a reason, preservation and a cascade
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:m3nb22 — A count is a disclosure
 export const bundleHistory: (
   hold: RecordHold,
   ctx: CallContext,
@@ -1087,7 +1097,7 @@ export const annotationsOf: (
  *  Internal: for the package that owns the bundles' type, in an act of its own that it has judged. The kind may be one
  *  that another package registered and handed to it; no op's caller names it. `CITES`, a kind nobody registered, and an
  *  operation that isn't the package's or lacks the field are defects and throw. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:gse9ge — Retirement is refused while a live edge cites the item
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:ja743p — A mechanical write changes only its operation's declared fields
@@ -1147,7 +1157,7 @@ export const cutEdgeNotes: (
  *  the feed, by which what was made of it elsewhere learns that fewer may see it. Returns the entries, or refuses: a
  *  bundle the caller may not see as `bundle_unknown`. To name no bundle, or to restrict through the hold of a
  *  project-scoped package, is a defect and throws. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const restrictBundles: (
   hold: RecordHold,
   tx: Transaction,
@@ -1186,6 +1196,38 @@ export const releaseRestriction: (
   Released,
   BundleUnknown | TypeNotOwned | ReasonMissing | ReleaseUnrestricted | ReleaseNotOwner | ProjectsUnreadable
 > = releaseRestrictionImpl;
+
+// ---- widening a restriction ----
+
+/** Takes a package's hold, the caller's open transaction on its own handle, which the record joins with its own, the
+ *  call's context and a widening, and adds the projects named to those a live restricted bundle is restricted to: from
+ *  its commit whoever sees one of them sees the bundle as those of the first projects do, its history and its earlier
+ *  changes included, and it is kept from AI where any of them keeps its material away. It never takes a project away
+ *  and is never undone. A litigation hold on a project added covers the bundle from then on (`FocusReader`). The
+ *  widening is recorded with the caller, the instant and the reason, and reported as a change in the feed.
+ *
+ *  Returns the entry, or refuses: a bundle the caller may not see as `bundle_unknown`. The caller must have judged
+ *  before whether it may name each project: the record doesn't know which projects a member may learn of, and refuses
+ *  only an id that is no project. A `follows` of no bundle is a defect and throws. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+// canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
+export const widenRestriction: (
+  hold: RecordHold,
+  tx: Transaction,
+  ctx: CallContext,
+  widening: Widening,
+) => Outcome<
+  Widened,
+  | BundleUnknown
+  | TypeNotOwned
+  | ReasonMissing
+  | RestrictionMalformed
+  | RestrictionNotProject
+  | ProjectsUnreadable
+  | ReleaseUnrestricted
+  | ReleaseNotOwner
+  | RestrictionCovers
+> = widenRestrictionImpl;
 
 // ---- the cascade ----
 
@@ -1310,7 +1352,8 @@ export const flagOn: (
  *  returns the changes in the hold's scope the context may see, in the order they committed, with the position to read
  *  the next page after (the one given, when none is returned). The sight is applied in the statement that reads the
  *  page, so a page is filled with changes the context may see, and its positions, opaque, tell nothing of the changes
- *  it may not see; each change names only the projects of a restriction the context sees. A bundle released since is
+ *  it may not see; each change names only the projects of a restriction the context sees, and the widening of one is
+ *  shown only to a context that sees a project it added. A bundle released since is
  *  seen with its earlier changes. A reader keeps its own position. */
 // canon:7yx7ha — The change feed is the only thing that crosses scopes on its own initiative
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
@@ -1416,7 +1459,7 @@ export const openVersionReader: (record: RecordKernel) => Outcome<VersionReader,
  *  who sees none of those projects: `false` for one restricted to none but them, and for one recorded in the scope of
  *  one of them; `true` for any other, one not held included. It is the one judge of it, for `citedOutside` too.
  *  Internal: it takes no context and applies no sight, and what it answers is told to no caller as it is. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const seenOutside: (hold: RecordHold, bundle: Id<string>, within: readonly Id<string>[]) => boolean =
   seenOutsideImpl;
 
@@ -1426,7 +1469,7 @@ export const seenOutside: (hold: RecordHold, bundle: Id<string>, within: readonl
  *  `restrictBundles` refuses with `restriction_cited`. Edges are read where the hold is, in each team-wide scope and
  *  in that of each project the restriction lists, and in the caller's open transaction where there is one. Internal:
  *  it takes no context, applies no sight and names bundles the caller may not see. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const citedOutside: (
   hold: RecordHold,
   cited: readonly Id<string>[],

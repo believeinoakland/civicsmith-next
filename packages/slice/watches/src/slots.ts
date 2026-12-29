@@ -17,6 +17,13 @@ export const registerStandingQuestions: typeof C.registerStandingQuestions = (wa
   return accept(true);
 };
 
+export const registerSubjectsReader: typeof C.registerSubjectsReader = (watches, reader) => {
+  const state = State.of(watches);
+  if (state.subjects !== null) return refuse("slot_filled");
+  state.subjects = reader;
+  return accept(true);
+};
+
 /** The kinds of thing whose owners this package asks itself. */
 const READ_HERE: readonly string[] = ["document", "entity", "follow"];
 export const registerMarkable: typeof C.registerMarkable = (watches, kind, reader) => {

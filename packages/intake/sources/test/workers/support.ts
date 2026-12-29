@@ -35,7 +35,13 @@ import {
   OWN_BROWSER_COSTS,
   startMemberSignIns,
 } from "@civicsmith/intake-member-sign-ins";
-import { approveRedaction, limitToProjects, openToTeam, redactDocument } from "@civicsmith/intake-withholding";
+import {
+  approveRedaction,
+  limitToProjects,
+  openToTeam,
+  redactDocument,
+  shareWithProjects,
+} from "@civicsmith/intake-withholding";
 import { AUTHORITY_PACKAGE, startAuthority } from "@civicsmith/kernel-authority";
 import { CREDENTIALS_PACKAGE, registerQuestionCheck, startCredentials } from "@civicsmith/kernel-credentials";
 import {
@@ -631,6 +637,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     sourcesOf: (who: CallerName, document: string) => done(who, sourcesOf, { document }),
     limited: (who: CallerName, document: string, projects: readonly Id<string>[]) =>
       done(who, limitToProjects, { documents: [document], projects, reason: "they asked for it" }),
+    shared: (who: CallerName, document: string, projects: readonly Id<string>[]) =>
+      done(who, shareWithProjects, { documents: [document], projects, reason: "they work on it too" }),
     opened: (who: CallerName, document: string) =>
       done(who, openToTeam, { documents: [document], reason: "the giver agreed" }),
     attribution: async (document: string, audience: Audience = "public", who: CallerName = "ann") =>

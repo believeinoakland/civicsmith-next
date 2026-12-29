@@ -610,10 +610,10 @@ export type VerdictNote = {
  *  A verdict is noted on the document it was made for. A finding or a warning alone is carried, with its hold, to
  *  another document of the same bytes, and only where every reader of that other may see the one it was made for: the
  *  one is open to the team, or is limited to at least every project the other is. It is judged as the two stand now,
- *  and anew when either is opened to the team or limited, or another arrives, so one that arrives after a finding is
+ *  and anew when either is limited, shared with more projects or opened to the team, or another arrives, so one that arrives after a finding is
  *  told of it at the next firing or request, and may be in use until then. Each hold is then released, or ends, by
  *  itself. Where it is not so, nothing is carried and nothing tells: the other is judged by its own scans. What was
- *  carried stays with its hold when the document it came from is limited afterward; `carriedFrom` then names that one
+ *  carried stays with its hold when the document it came from is limited afterward, or the other shared with more; `carriedFrom` then names that one
  *  only to a call that may see it, and to any other the note reads as the document's own.
  *
  *  None says who asked. One may show a scan made off its week, as one before an opening is, and never says why.

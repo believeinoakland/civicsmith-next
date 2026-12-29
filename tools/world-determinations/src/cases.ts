@@ -11,6 +11,7 @@ import {
   type FindingAsked,
   type NormAsked,
   type NormOutcome,
+  type Reason,
   supersede,
 } from "@civicsmith/slice-determinations";
 import { askForMissing, readNormAnswers } from "@civicsmith/slice-norm-answers";
@@ -125,7 +126,7 @@ export type Judged = {
   readonly cause?: { readonly says: Wording; readonly shownBy?: readonly PieceAsked[] };
   /** The determination whose place it takes, and why. */
   readonly inPlaceOf?: string;
-  readonly reason?: Wording;
+  readonly reason?: Reason;
 };
 
 /** Opens a question for the first thing that the outcome misses. */
