@@ -116,6 +116,27 @@ test("words that may stand are looked for in every hidden part: emptied there, o
   assert.equal(textOf(shown.bytes).match(/Maria Gonzalez/g)?.length, 1);
   assert.equal(refused(await redactFile(page("On Maria Gonzalez", "Permits"), maria, FIRST)), HIDDEN);
 
+  // What an element of the page hides is out of sight, and what stands beside it in the same passage isn't.
+  const third = (inside: string) =>
+    utf8(
+      textOf(page("Home", "Permits"))
+        .replace("</main>", `${inside}</main>`)
+        .replace("The second is Maria Gonzalez", "It is she"),
+    );
+  const came = "Then came Maria Gonzalez again to the counter in June.";
+  for (const inside of [
+    `<p hidden>${came}</p>`,
+    `<div style="color: red; Display : none"><p>${came}</p></div>`,
+    `<p>Then came another to the counter in June. <span style="visibility:hidden">Maria Gonzalez</span></p>`,
+    `<noscript><p>${came}</p></noscript>`,
+  ]) {
+    assert.equal(refused(await redactFile(third(inside), maria, FIRST)), SHOWN, inside);
+    const told = copied(await redactFile(third(inside), maria, { shownElsewhere: "allow", ...FIRST }));
+    assert.equal(told.stillShown.length, 1, inside);
+  }
+  const besideIt = third(`<p>${came} <span hidden>Nobody else</span></p>`);
+  assert.deepEqual(copied(await redactFile(besideIt, maria, FIRST)).stillShown, []);
+
   // A PDF's properties, beside a page that shows them.
   const said = line(100, 700, "Name: Maria Gonzalez, clerk");
   const pdf = pages(

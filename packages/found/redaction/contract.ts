@@ -230,10 +230,12 @@ export interface RedactRefusal {
  *  is taken out of the names. The copy isn't refused for them there, and `stillShown` doesn't list them: the caller
  *  answers for where else they are read. **Out of sight they are held to `shownElsewhere` as any others are:** in an
  *  office file's comments, notes to a speaker, tracked deletions, words said of a picture, and hidden sheets, slides,
- *  shapes and paragraphs, and in what a PDF lays over its pages, a form's fields among it. A row or a column that a
- *  sheet hides, and hidden words within a paragraph that shows others, count as in sight. What another place takes out in the same words is looked for all the same, and an index that
- *  no place has changes nothing. `yieldNow` is awaited between slices of long work; no answer
- *  depends on it, and one that throws is ignored. */
+ *  shapes and paragraphs; in what a PDF lays over its pages, a form's fields among it; and in what a web page's element
+ *  hides by `hidden` or a style of its own. A row or a column that a sheet hides, hidden words within a paragraph that
+ *  shows others, what a style sheet hides, and all that a page of a PDF writes, off its edge, invisible or on a layer
+ *  switched off too, count as in sight. What another place takes out in the same words is looked for all the same, and
+ *  an index that no place has changes nothing. `yieldNow` is awaited between slices of long work; no answer depends on
+ *  it, and one that throws is ignored. */
 export interface RedactOptions {
   readonly declaredType?: string | null;
   readonly shownElsewhere?: "refuse" | "allow";

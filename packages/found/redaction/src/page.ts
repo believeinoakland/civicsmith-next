@@ -107,6 +107,36 @@ export type Code = Uint8Array;
 const ATTRIBUTE =
   /[ \t\n\f\r/]*([^ \t\n\f\r/>][^ \t\n\f\r/=>]*)(?:[ \t\n\f\r]*=[ \t\n\f\r]*(?:"([^"]*)"|'([^']*)'|([^ \t\n\f\r>]*)))?/y;
 
+/** What a style on an element itself hides it by. */
+const HIDES = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse))\b/i;
+
+/** The elements of a page that it says itself not to show, by `hidden`, a style of their own or what they are, and all
+ *  that stands in them. What a style sheet hides isn't told. */
+export function unseenOf(m: Markup): Code {
+  const out = new Uint8Array(m.elements.length);
+  for (const e of m.elements) {
+    const isWithin = e.parent !== null && out[e.parent.index] === 1;
+    if (
+      isWithin ||
+      /^(?:noscript|datalist)$/.test(e.local) ||
+      isHiding(m.source.slice(e.from + 1 + e.name.length, e.open))
+    )
+      out[e.index] = 1;
+  }
+  return out;
+}
+
+function isHiding(tag: string): boolean {
+  if (!/hidden|style/i.test(tag)) return false;
+  ATTRIBUTE.lastIndex = 0;
+  for (let one = ATTRIBUTE.exec(tag); one !== null; one = ATTRIBUTE.exec(tag)) {
+    const name = one[1]!.toLowerCase();
+    const style = name === "style" ? asShown(one[2] ?? one[3] ?? one[4] ?? "") : "";
+    if (name === "hidden" || HIDES.test(style.replace(/\/\*[\s\S]*?\*\//g, ""))) return true;
+  }
+  return false;
+}
+
 /** One change to a page, and what is told of it. */
 type Put = (from: number, to: number, instead: string, told?: "script" | "file" | "program" | "words") => void;
 
