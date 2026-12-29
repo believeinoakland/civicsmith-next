@@ -1,0 +1,80 @@
+(node:30003) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+> civicsmith@ check /home/user/sm-b13-tables
+> node --no-warnings tools/build-cache/src/cli.ts check packages/substrate/datasets packages/substrate/analysis packages/substrate/people packages/edge/words packages/app/plane
+
+--- @civicsmith/app-plane#test:names
+✖ failing tests:
+
+test at test/names.test.ts:102:1
+✖ every package that has code of its own is started here or by the record, or is a library that keeps nothing (190.833205ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+  + [
+  +   'slice/use-counts'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///home/user/sm-b13-tables/packages/app/plane/test/names.test.ts:111:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'slice/use-counts' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+ ELIFECYCLE  Command failed with exit code 1.
+
+--- @civicsmith/edge-words#test
+✖ failing tests:
+
+test at test/bound.test.ts:205:1
+✖ every type and every op's answer that writes codes has words for them, or is listed with why nobody meets it (16684.189803ms)
+  AssertionError [ERR_ASSERTION]: write their words in src/words/codes and name the type in `Met`; or list the type in test/read.ts with whose words it has, or in test/unmet-types.ts with why nobody meets it
+  + actual - expected
+  
+  + [
+  +   'substrate/dataset-forms ClassBy: kind, sector, locality, table',
+  +   'substrate/dataset-forms FrozenOf: uses, occurrences',
+  +   'substrate/datasets frozenStands: same, differ, untold'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///home/user/sm-b13-tables/packages/edge/words/test/bound.test.ts:213:10)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [ 'substrate/dataset-forms ClassBy: kind, sector, locality, table', 'substrate/dataset-forms FrozenOf: uses, occurrences', 'substrate/datasets frozenStands: same, differ, untold' ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+ ELIFECYCLE  Test failed. See above for more details.
+
+FAILED: 203 tasks in 5.6 minutes
+  114 had passed before (42 from the shared cache, 72 from this machine's)
+  89 ran, 2 failed
+  failed: @civicsmith/app-plane#test:names
+  failed: @civicsmith/edge-words#test
+  slowest: @civicsmith/app-plane#test 335 s, @civicsmith/substrate-analysis#test 268 s, @civicsmith/substrate-datasets#test 169 s, @civicsmith/substrate-people#test 81 s, @civicsmith/edge-words#test 52 s, @civicsmith/app-plane#test:names 19 s, @civicsmith/slice-projects#typecheck 16 s, @civicsmith/world-stances#typecheck 11 s
+  72 new passes kept for everyone, by Cloudflare's API
+  the shared cache failed 5 times (The operation was aborted due to timeout; it left lookups unanswered for too long, and was left alone): what it might have held ran as before
+  the whole output: .turbo/check-1798576681958.log
+ ELIFECYCLE  Command failed with exit code 1.
+
+real	6m0.022s
+user	14m8.198s
+sys	1m10.597s

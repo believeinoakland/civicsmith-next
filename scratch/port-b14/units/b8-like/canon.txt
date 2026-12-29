@@ -1,0 +1,242 @@
+(node:2709) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ka8qc0  rule · settled   Each exercise of discretion and each waiver a team can see is an event of the power used
+  in: The dimensions › Norms › Policies › Discretion, waivers and practice (65y5rs): Each exercise of discretion and each waiver a team can see is an event of the power used; what an office does is held beside the rule, never as it.
+  | Each exercise of discretion and each waiver a team can see is an event of the power used: decider, subject, date, provision, stated reason, outcome; for a waiver, its scope, conditions and expiry. There is no separate store of discretion.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:2721) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+fwyep3  rule · settled   No second analytic engine and no separate store of discretion; checks over tables are recipes
+  in: The dimensions › Analysis › The assistant in analysis, and what analysis is not (7xjgn8): What the assistant may propose in analysis, and what it never does; and the bounds of analysis itself: one engine of its own, no dashboard, no place named.
+  | No second analytic engine and no separate store of discretion. Checks over tables are recipes.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:2733) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+mc3h9x  rule · settled   The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+  in: The work › Action › Determinations (2rxmp5): What the evidence shows of a government act, norm by norm: whether the norm was followed. The evidence decides it, and Civicsmith states what the evidence shows. What a determination rests on, and what follows when that changes.
+  why: Teams on both sides of an issue use Civicsmith. Their cases may differ in focus, and shouldn't contradict each other on the same act.
+  | Whether a norm was followed is decided by the evidence. Civicsmith states what the evidence shows, by fixed steps from the norm's words and the captured documents, so that the same norm and the same documents give the same outcome for everybody. No member and no AI chooses, words or changes an outcome. A team's declared bias and its bar steer what it looks into and whether it publishes, never an answer.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record
+----
+(node:2745) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+8ghvb1  principle · settled   Undetermined is a first-class answer
+  in: Foundation › Principles › The design doctrine › Evidence and the record (wyat7e): The product is the trustworthiness of the record. What the record admits, keeps and says.
+  why: Forcing an answer the record cannot support is a false claim.
+  | Undetermined is a first-class answer, and is stated with its reason.
+----
+(node:2757) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+g666ab  rule · settled   The machine never names an unstated reason
+  in: The dimensions › Norms › Policies › Discretion, waivers and practice (65y5rs): Each exercise of discretion and each waiver a team can see is an event of the power used; what an office does is held beside the rule, never as it.
+  | The machine never names an unstated reason.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:2769) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+p80hn5  rule · settled   A fact from a public document follows that document's visibility
+  in: The dimensions › Shared rules › A dimension's facts (kxjqs9): Every dimension holds facts read out of the record; what each fact must carry is the same in all of them. What every fact in a dimension carries and how it is held: its basis and grade, the one of the record's own scales it is graded on, its one owner checked at the record's gate, the profile data it is read through, who may see it, and when two figures count as one. The record's own rules on grades, undetermined answers and absence lie over these.
+  why: A fact can be no more hidden, and no more open, than the document it was read from.
+  | A fact read from a public document follows that document's visibility. What a hidden project holds of testimony and hypotheses stays fenced and uncounted, as the record's rules on the shared evidence say.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record
+----
+(node:2781) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+8vc2p7  rule · settled   Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  in: The work › Finding › Visibility of search and of looks (7njwwk): Every search statement carries one gate built from the viewer, so what a viewer may not see is neither shown nor disclosed by a count, an order or an absence. The same fence applies to the log of looks.
+  | Something hidden and something absent answer identically. A total does not move for a row the viewer may not see.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record
+----
+(node:2793) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+5cajqx  rule · settled   A reading-room or paywalled standard's text is kept inside the team
+  in: The dimensions › Norms › Standards › Access, copyright and sight (mrx7vt): How a standard's text may be had and shown: its access recorded, its text taken only by a member's own act and kept inside the team, and only relied-on passages published.
+  | That text is kept inside the team. It is answered to no caller that is not a member. It stays so once a later edition or a newer copy is held.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:2805) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+9pqt3j  rule · settled   What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repeated, waivers
+  in: The dimensions › Analysis › The machine's patterns › Patterns of application (4xbafs): What a member may measure over the held uses of powers (acts of discretion, waivers, assessments) frozen into a table: shares of outcomes, consistency, change after a norm changed, reasons missing or repeated. Every measure carries its denominator, and the reading is the member's to draw.
+  | What is measured over them: the share of each outcome by decider, subject, the subject's class, period, stated reason, or relationship; consistency among like cases; outcomes before and after a norm changed; reasons missing; reasons repeated word for word; waivers as a share of all acts.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:2817) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+4xbafs  group · settled   Patterns of application
+  in: The dimensions › Analysis › The machine's patterns (95t0wp): Shipped, data-defined computations the machine runs on its own: their results are signals, held in the hypothesis layer and shown only behind a measured false-alarm gate, never facts. And the patterns of application a member measures over the uses of powers.
+  | What a member may measure over the held uses of powers (acts of discretion, waivers, assessments) frozen into a table: shares of outcomes, consistency, change after a norm changed, reasons missing or repeated. Every measure carries its denominator, and the reading is the member's to draw.
+    1q03pn  rule        settled     People may be compared by race, ethnicity, sex, age or the like, inside the team
+    7xt021  rule        settled     People of whom no group is stated are counted, as "not stated"
+    7cyfr6  rule        settled     The group a person belongs to is taken from a cited document, never guessed
+    2pb6vf  rule        settled     A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+    4x1he7  rule        settled     Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
+    9pqt3j  rule        settled     What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repeated, waivers
+    k1agqy  rule        settled     Every measure over uses of powers states its denominator, its population and its derivation
+    b0fwqj  rule        settled     A relationship column that is empty reads "none held", never "none"
+    y30j5f  rule        settled     Repeated reasons are a measured quantity, never called boilerplate, and no result says why a pattern exists
+    jxc94a  rule        settled     Policy against what an office does holds the provision at its version beside the measured rate, never storing practice as a norm
+    ksxyjt  rule        settled     A member draws the reading of a pattern of application, and may publish it with its denominators
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:2829) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+s45pxs  rule · settled   Discretion is followed through the powers an office holds and the events that use them, and patterns across those events are calculations
+  in: The dimensions › Obligations › Powers (0ae5gx): What an office may do, read from the instruments that grant it, as of a date. The system lists powers and follows their use; it never says an act was within or outside one.
+  | Discretion is followed through the powers an office holds and the events that use them: an approval, a denial, a waiver. Patterns across such events are calculations.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:2841) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+jxc94a  rule · settled   Policy against what an office does holds the provision at its version beside the measured rate, never storing practice as a norm
+  in: The dimensions › Analysis › The machine's patterns › Patterns of application (4xbafs): What a member may measure over the held uses of powers (acts of discretion, waivers, assessments) frozen into a table: shares of outcomes, consistency, change after a norm changed, reasons missing or repeated. Every measure carries its denominator, and the reading is the member's to draw.
+  | Policy against what an office does: the provision at its version is held beside the measured rate, with its denominator. What the office does is never stored as a norm.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:2853) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+pkf2st  rule · settled   What an office does is held beside the rule, never as the rule, and no wording calls a held policy's text a practice
+  in: The dimensions › Norms › Policies › Discretion, waivers and practice (65y5rs): Each exercise of discretion and each waiver a team can see is an event of the power used; what an office does is held beside the rule, never as it.
+  | What an office does is held beside the rule, never as the rule. No wording calls a held policy's text a "practice".
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:2865) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+d0epzv  rule · settled   A policy provision is mandatory or discretionary, and a discretionary one names who holds the discretion and its criteria
+  in: The dimensions › Norms › Policies › A policy's family, force, owner and source (ep50bm): How a policy is held: in its family, provision by provision, each provision mandatory or discretionary; whom it binds; whose it is; and where its force comes from.
+  | A policy provision's force is mandatory or discretionary. For a discretionary one, the office or body that holds the discretion is named, and the stated criteria are cited or recorded as "no criteria stated". A provision that grants discretion is still one the administration must follow: it names who decides and on what criteria.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:2877) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ygwm1a  rule · settled   A join runs only through an identifier space or a captured crosswalk, never on a name alone
+  in: The dimensions › Analysis › The recipe grammar (pj27mz): The small closed grammar a recipe is written in, as data and never as code; how a change to it is versioned; and what the evaluator guarantees of every evaluation: the same result for the same recipe and inputs, labeled comparisons, joins only through identifiers, stated rounding, and a trace.
+  | A join runs only through an identifier space or a captured crosswalk. A join on a name alone is refused. Two enactment numbers meet only where the kind of enactment is named and is the same.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:2889) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+b0fwqj  rule · settled   A relationship column that is empty reads "none held", never "none"
+  in: The dimensions › Analysis › The machine's patterns › Patterns of application (4xbafs): What a member may measure over the held uses of powers (acts of discretion, waivers, assessments) frozen into a table: shares of outcomes, consistency, change after a norm changed, reasons missing or repeated. Every measure carries its denominator, and the reading is the member's to draw.
+  | A relationship column that is empty reads "none held", never "none".
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:2901) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+2pb6vf  rule · settled   A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
+  in: The dimensions › Analysis › The machine's patterns › Patterns of application (4xbafs): What a member may measure over the held uses of powers (acts of discretion, waivers, assessments) frozen into a table: shares of outcomes, consistency, change after a norm changed, reasons missing or repeated. Every measure carries its denominator, and the reading is the member's to draw.
+  | The held uses of powers the asking member may see (acts of discretion, waivers, assessments) can be frozen by that member into a table, one row per act. A machine never freezes one.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:2913) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+y30j5f  rule · settled   Repeated reasons are a measured quantity, never called boilerplate, and no result says why a pattern exists
+  in: The dimensions › Analysis › The machine's patterns › Patterns of application (4xbafs): What a member may measure over the held uses of powers (acts of discretion, waivers, assessments) frozen into a table: shares of outcomes, consistency, change after a norm changed, reasons missing or repeated. Every measure carries its denominator, and the reading is the member's to draw.
+  | Repeated reasons are shown as a measured quantity. The machine never calls them boilerplate, and never names an unstated reason. No result says why a pattern exists.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:2925) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+j6qqy8  convention · settled   Trigger, of an obligation
+  in: The dimensions › Obligations › What an obligation holds (ayttra): The parts of an obligation, and how its time and its force are read: derived, never stored.
+  | What sets an obligation running.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:2937) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+0ek1dp  rule · settled   A commitment's amount is a money fact that an obligation cites; an obligation never holds an amount
+  in: The dimensions › Money › Commitments, and the rules of money's movement (kenpqz): How money meets obligations and norms: a commitment's amount is a money fact an obligation cites, a rule of movement is never money's own, and setting a flow against either raises a question, never a verdict.
+  | A commitment's amount is a money fact that an obligation cites. An obligation never holds an amount.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:2949) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+dbfx2f  rule · settled   An event never holds an amount; the amount is a money fact
+  in: The dimensions › Time and events › Dated facts and events › What an event holds (sxxs0r): An event's parts, its closed list of kinds, how its "when" is derived, and what an event never is.
+  | An event never holds an amount. The amount is a money fact (The dimensions › Money).
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:2961) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ar2gpe  rule · settled   A recorded change is never rewritten by a later capture, correction or rule change
+  in: The dimensions › Obligations › Occurrences › Recorded changes of state, and raising "overdue" (q0jjen): The one thing in this dimension that is not derived: each change of an occurrence's state, recorded when it happens and never rewritten. How an overdue occurrence reaches members, and the derivation shown with every occurrence.
+  | A recorded change is never rewritten by a later capture, correction or rule change. "Overdue as known on 30 March" stays readable as recorded, beside the occurrence's current derivation.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:2973) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+0f45ks  rule · settled   Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+  in: The dimensions › Shared rules › A dimension's facts › Figures: when two of them are the same (j09xnc): How any figure is held, whatever dimension or register it stands in: with what it measures, its own period and its standing; and how two figures come to count as one, which depends on the resolution a member asks for.
+  | Two figures that state the same thing of the same period, such as an election-night count and the certified one, are earlier and later states of one figure. They are linked, in the order of their sources' own dates and never of when they were brought in, and are never added together. Where a source's date isn't known, its figure is linked and stands out of order.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record
+----
+(node:2985) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+1atyyt  rule · settled   A fact's adjustments are answered beside it, never netted into it
+  in: The dimensions › Money › The figure itself (f8dkte): How the figure of an amount is held: exact, signed, with its precision, as the source printed it, with its revision history, and never deleted or netted.
+  | A fact's adjustments are answered beside it, never netted into it.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:2997) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+9bf6xc  rule · settled   A finding against an office never rests on a rule that didn't apply to what the office did
+  in: The work › Inquiry and investigation › Questions and findings › Concluding, reopening and the falsifier (3w90h4): What one conclusion answers, how a conclusion is reopened, the falsifier every conclusion accounts for, when a finding is against an office and what the office is then measured against, and that the uneven use of a policy is enough for one.
+  | A finding against an office never rests on a rule that didn't apply to what the office did, with a reason or without.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; 338g2k The parties; hy0e10 The record
+----
+(node:3009) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+m3nb22  rule · settled   A count is a disclosure
+  in: Common ground › The record › Sight, confidentiality and the fence › What a count, an id or a link may disclose (804c3j): A number or a gap can disclose a hidden project as surely as its name. Counts, ids and reverse links are taken through the caller's own sight.
+  why: Creating or changing a hidden project must leave an outsider's answers unchanged.
+  | A count is a disclosure. Every count, ranking, page limit and tally served to a member is taken through that member's own sight, so creating or changing a hidden project leaves an outsider's answers unchanged. One thing is told whole: that a budget the whole team shares is spent, to whoever asks to use it, and never what spent it.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles
+----
+(node:3021) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+tkkqcg  convention · settled   State, of an occurrence
+  in: The dimensions › Obligations › Occurrences › Occurrences and their states (2bd3mr): What an occurrence is, how it is derived and dated, and the states it may stand in.
+  | Where an occurrence stands. It is one of: met, met late, overdue, pending, discharged, undetermined.
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
+(node:3033) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+xvh2mk  group · settled   Standards
+  in: The dimensions › Norms (rq3d6m): A claim that a rule was broken is only as good as three answers the record must give: what the rule said, whether it was in force on the date of the act, and whether it bound the body that acted. A norm is anything conduct is measured against: a law, a standard, a policy or a judgment. The record holds each norm's own words as captured, with its citation, its issuer, the standing of the copy, and the period it was in force. It answers which norms were in force on a date and whether a norm binds a given body on that date. It judges nothing about an act, and nothing about whether a norm is a good one. The shared core holds for every kind of norm; each of the four kinds adds only what is its own.
+  | Codes set by others that conduct is measured against, held as norms at their editions: building and fire codes, accounting, audit and accreditation codes and the like. A standard binds a body, and its parts, through the body's adoption or a law's incorporation; otherwise whether it binds is undetermined, or, where the record shows that it doesn't or a member declared it one, it is a labeled benchmark. A body's own measurable target is a policy, not a standard.
+    hvb1ek  convention  settled     Standard, the narrow sense
+    q5s1qv  group       settled     Editions, adoption and incorporation  (11)
+    mrx7vt  group       settled     Access, copyright and sight  (7)
+    dqxxbt  group       settled     Clauses, targets set by others, and accreditation  (4)
+    xars2h  design      settled     How far standards reach: the rungs of their ladder
+
+These hold for them too: kzpkr3 Design requirements; jxeg92 Principles; p3t6zb Shared rules; 338g2k The parties; hy0e10 The record
+----
