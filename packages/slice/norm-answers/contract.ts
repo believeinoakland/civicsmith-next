@@ -147,11 +147,11 @@
 // Rule: which list. By `ruleListFor` of `found/jurisdictions`, asked with the words of the norm, or of the portion at
 // issue; its citation, with the portion's path written after it, a blank between, where a portion is; and the office
 // read in a corrected one's place with each body it is part of, by the lines `part_of` that hold on the act's day, at
-// any remove, those of an office corrected to it and to a body corrected since among them, each by its name and its `seededOffice`. A list names one place's records, so for an office held without
-// the city it is part of there is none (`other_body`), until that is recorded. Lines are taken as the project sees
+// any remove, those of an office corrected to it and to a body corrected since among them, each by its name and its
+// `seededOffice`. A list names one place's records, so for an office held without the city it is part of there is none (`other_body`), until that is recorded. Lines are taken as the project sees
 // them, as documents are (rule: for whom an answer counts); one whose days don't tell is not taken. But one with no end
-// recorded is, where it began on or before the act's day and no other of that body began after it and by then: which
-// line it was is told (`stillPartOf`), an end that nobody recorded isn't noticed, and it never settles whether the norm
+// recorded is, where it began on or before the act's day and no other of that body began after it and by then (one that
+// leads where it does, with no end either, says nothing against it): which line it was is told (`stillPartOf`), an end that nobody recorded isn't noticed, and it never settles whether the norm
 // binds. Another law of the list is found among the norms held by its words, as the norm itself is; not found, it isn't
 // known.
 //

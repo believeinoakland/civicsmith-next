@@ -2111,7 +2111,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.registers.names-help": { en: "One to a line. A row is wanted when it has any of them." },
   "screen.registers.never": { en: "What these registers never do" },
   "screen.registers.never-contacts": {
-    en: "Bringing a register in leaves out street addresses and telephone numbers. A member may keep one in their private notes, which only they read. A case never gives a person's home address or telephone number in its own words.",
+    en: "Bringing a register in leaves out street addresses and telephone numbers. A member may keep one in their private notes, which are never published.",
   },
   "screen.registers.never-people": {
     en: "A watch is always of a named filer, license or docket, and never a search for a person.",

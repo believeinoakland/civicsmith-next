@@ -213,10 +213,10 @@ export const Cases = casesObject({
         await entity(w, "office", "The Works Department"),
         await entity(w, "office", "The Department of Works"),
       ];
-      const line = async (from: string, to: string) => {
+      const line = async (from: string, to: string, began: string | null = "2015-01-01") => {
         const { line: made } = await w.done("ann", recordLine, {
           ...{ kind: "part_of", from, to, role: null, capacity: null, title: null },
-          valid: { valid: { from: "2015-01-01", to: null, precision: "day", zone: "America/Halifax" } },
+          valid: { valid: { from: began, to: null, precision: "day", zone: "America/Halifax" } },
           basis: { testimony: { author: "ann", statement: "Ann was told so." } },
         } as never);
         return made;
@@ -229,6 +229,9 @@ export const Cases = casesObject({
       await w.done("ann", correctOffice, { office: mistaken, to: works });
       const found = await shows();
       assert.deepEqual("by" in found && found.stillPartOf, lines);
+      // Another to the same body, of which nobody knows since when, takes nothing from it.
+      await line(desk, works, null);
+      assert.deepEqual(await shows(), found);
     },
 
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
