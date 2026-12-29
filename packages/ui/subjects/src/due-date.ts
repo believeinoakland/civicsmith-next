@@ -904,6 +904,7 @@ export const dueDate: Screen<Reads, Memory> = {
     const duty = atTimes(readings.duty);
     const event = atTimes(readings.event);
     const held = duty?.is === "read" ? duty.value : null;
+    const isPower = held?.given.fields.modality === "power";
     const times = subject === null || isEvent(subject) ? undefined : timesOf(view);
     const one = times?.is === "read" ? times.value.all.find(({ key }) => key === within) : undefined;
     const under =
@@ -920,13 +921,13 @@ export const dueDate: Screen<Reads, Memory> = {
           : "screen.due-date.title",
         under,
       ),
-      held !== null && held.given.withdrawn !== null ? note("screen.due-date.withdrawn") : null,
+      held !== null && held.given.withdrawn !== null && !isPower ? note("screen.due-date.withdrawn") : null,
       event !== undefined
         ? state(event, ({ id, removed }) => together(removedSaid(removed, view.liking.language), working(view, id)))
         : subject === null
           ? working(view, null)
           : together(
-              held === null || held.given.fields.modality === "power"
+              held === null || isPower
                 ? null
                 : limitsOn(
                     // One form stands open at a time, so opening this one closes the other.
@@ -935,14 +936,16 @@ export const dueDate: Screen<Reads, Memory> = {
                     (limit) => limitOf(view, limit),
                   ),
               // Nothing falls due under a power, so its page has the rest.
-              held !== null && held.given.fields.modality === "power"
+              isPower
                 ? together(
                     note("screen.due-date.power"),
                     layout("links", link(powerAt(subject), withIcon("standard", said("screen.due-date.to-power")))),
                   )
                 : ofDuty(view, subject, within),
               held !== null
-                ? reportedOf(view, held)
+                ? isPower
+                  ? null
+                  : reportedOf(view, held)
                 : within === null && times?.is === "read"
                   ? state(duty ?? { is: "waiting" }, () => null)
                   : null,

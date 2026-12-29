@@ -50,6 +50,7 @@ No member is asked whether a rule was followed, and none words a breach. What an
 
 - `substrate/obligation-forms` `Trigger` -> none: the comment says that a power's sets nothing running, which `substrate/obligations` does.
 - `substrate/obligations` `PowerRead` -> none: a power gives no occurrence any more, and every reader of occurrences goes by what is given.
+- `substrate/obligations` `everyDutyMet`, `overdueNoticed` -> none: a power, which owes nothing, no longer keeps the duties beside it from being all met (`slice/plans` asks that), and a duty that became a power leaves the feed.
 - `substrate/like-cases` `ToldBy`, `whatItTells`, `whatCalculationTells`, `startLikeCases` -> none: nothing reads them before 5c, which builds the gate by `ofActs` and the look.
 - `edge/words` * -> none: words added, and three acts told so that they are true of a power too.
 - `ui/subjects` `power`, `person` -> none: `ui/interface` and `app/plane` have the new screen in this pull request.
