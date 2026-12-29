@@ -18,8 +18,14 @@ import {
 } from "@civicsmith/slice-question-keeping";
 import { gradeFactsOf, type StalePosition, staleSince } from "@civicsmith/substrate-analysis";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
+import type { MoneyFactId } from "@civicsmith/substrate-money";
 import { type Norm, normOf, portionOf } from "@civicsmith/substrate-norms";
-import { type Obligation, type OccurrenceRead, obligationOf } from "@civicsmith/substrate-obligations";
+import {
+  type EventOutside,
+  type Obligation,
+  type OccurrenceRead,
+  obligationOf,
+} from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import type { State } from "./state.ts";
 import { digestOf, isObject, must, orNull } from "./values.ts";
@@ -195,8 +201,9 @@ export const CONDITIONS: Readonly<Record<C.LegConditionCode, Weight>> = Object.f
 export const weightOf = (kind: LegTarget["kind"], what: C.LegConditionCode): Weight =>
   what === "gone" && kind !== "content" ? "undetermined" : CONDITIONS[what];
 
-/** A condition, with what of the thing's own would be told by it that a call may not see: a later norm. */
-export type Raised = C.LegCondition & { readonly tells: Id<"STD"> | null };
+/** A condition, with what would be told by it that a call may not see: a later norm; or the amounts by which it is told
+ *  whether an event sets a duty running. */
+export type Raised = C.LegCondition & { readonly tells: readonly (Id<"STD"> | MoneyFactId)[] };
 
 /** What a later reading is compared with, in `LegStood.compared`: each move known as the leg was written; and of what is
  *  told only by how it stood, that. Digests, numbers and codes alone. */
@@ -213,8 +220,21 @@ type Compared = {
 const comparedOf = (value: JsonValue | undefined): Compared | null =>
   isObject(value) && Array.isArray(value.moves) ? (value as unknown as Compared) : null;
 
-/** What an occurrence was read as: `null` where nobody waited for it. */
-export type OccurrenceNow = OccurrenceRead | "unknown" | "unread" | null;
+/** What an occurrence was read as: `null` where nobody waited for it. One whose event lies outside its duty's limits by
+ *  what the amounts say now is none, and is told by those amounts. */
+export type OccurrenceNow = OccurrenceRead | Pick<EventOutside, "heldAgainst"> | "unknown" | "unread" | null;
+export const isRead = (occurrence: OccurrenceNow): occurrence is OccurrenceRead =>
+  occurrence !== null && typeof occurrence === "object" && "occurrence" in occurrence;
+/** Whether the record derives no such occurrence. */
+export const isNone = (occurrence: OccurrenceNow): boolean =>
+  occurrence === "unknown" || (occurrence !== null && typeof occurrence === "object" && "heldAgainst" in occurrence);
+/** The amounts by which it is told whether an occurrence's event lies within the limits of its duty. */
+export const amountsOf = (occurrence: OccurrenceNow): readonly MoneyFactId[] =>
+  isRead(occurrence)
+    ? (occurrence.occurrence.derivation.heldAgainst?.facts ?? [])
+    : occurrence !== null && typeof occurrence === "object"
+      ? occurrence.heldAgainst
+      : [];
 
 /** Every move its owner tells of the thing, against what it is compared with: `null` for how it stands to be compared
  *  with later. */
@@ -226,16 +246,21 @@ function movesOf(
   before: Compared | null,
 ): readonly Raised[] {
   const raised: Raised[] = [];
-  const raise = (what: C.LegConditionCode, since: Instant | null, by: string | number | null, tells?: Id<"STD">) =>
+  const raise = (
+    what: C.LegConditionCode,
+    since: Instant | null,
+    by: string | number | null,
+    tells: Raised["tells"] = [],
+  ) =>
     raised.push({
       what,
       since,
       move: digestOf(what, JSON.stringify(target), by) as C.LegMove,
-      tells: tells ?? null,
+      tells,
     });
-  const gone = (bundle: Id<string> | null) => {
+  const gone = (bundle: Id<string> | null, tells: Raised["tells"] = []) => {
     const since = bundle === null ? null : deletedAt(state, bundle);
-    raise("gone", since, since);
+    raise("gone", since, since, tells);
   };
   switch (now.kind) {
     case "content": {
@@ -288,7 +313,7 @@ function movesOf(
       return raised;
     case "standard": {
       if (now.text === null) gone(now.norm === null ? (target as Of<"standard">).norm : null);
-      else if (now.successor !== null) raise("norm_superseded", now.successor.at, now.successor.id, now.successor.id);
+      else if (now.successor !== null) raise("norm_superseded", now.successor.at, now.successor.id, [now.successor.id]);
       return raised;
     }
     case "calculation": {
@@ -301,7 +326,8 @@ function movesOf(
     }
     case "occurrence": {
       const { obligation } = now;
-      if (obligation === null || occurrence === "unknown") gone(null);
+      if (obligation === null) gone(null);
+      else if (isNone(occurrence)) gone(null, amountsOf(occurrence));
       if (obligation === null) return raised;
       if (obligation.withdrawn !== null)
         raise("obligation_withdrawn", obligation.withdrawn.at, obligation.withdrawn.at);
@@ -309,11 +335,11 @@ function movesOf(
         const revised = obligation.versions.find((one) => one.version === obligation.version);
         raise("obligation_revised", revised?.at ?? null, obligation.version);
       }
-      if (before?.state && occurrence !== null && typeof occurrence === "object") {
+      if (before?.state && isRead(occurrence)) {
         const { state: stands, transitions } = occurrence.occurrence;
         const last = transitions.at(-1);
         const at = last?.state === stands ? last.at : null;
-        if (stands !== before.state) raise("occurrence_moved", at, at ?? stands);
+        if (stands !== before.state) raise("occurrence_moved", at, at ?? stands, amountsOf(occurrence));
       }
       return raised;
     }
@@ -342,10 +368,7 @@ export function compare(
           ? {
               moves,
               version: now.obligation?.version ?? 0,
-              state:
-                occurrence !== null && typeof occurrence === "object"
-                  ? occurrence.occurrence.state
-                  : (comparedOf(stood)?.state ?? null),
+              state: isRead(occurrence) ? occurrence.occurrence.state : (comparedOf(stood)?.state ?? null),
             }
           : { moves };
   return compared as unknown as JsonValue;

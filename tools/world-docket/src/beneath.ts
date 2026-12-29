@@ -972,6 +972,7 @@ export async function startBeneath(state: DurableObjectState, env: CasesEnv, { a
     organisations,
     norms,
     obligations,
+    money,
     time,
     analysis,
     contribute,

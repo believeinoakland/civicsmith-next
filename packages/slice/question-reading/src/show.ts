@@ -1,6 +1,7 @@
 // What a call is shown of a basis read whole: the one place where what it may not see is left out.
 
 import type { AsData } from "@civicsmith/intake-file-safety";
+import { type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { LegTarget } from "@civicsmith/slice-basis";
 import {
@@ -10,12 +11,13 @@ import {
   heldQuestion,
   targetsSeen,
 } from "@civicsmith/slice-question-keeping";
+import { factOf, MONEY_FACT_ID } from "@civicsmith/substrate-money";
 import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { Look } from "./earns.ts";
 import { Gone, oneEach } from "./gone.ts";
 import { FOR_THE_TEAM, type LegRead } from "./legs.ts";
-import type { Raised } from "./now.ts";
+import { amountsOf, type Raised } from "./now.ts";
 import { State } from "./state.ts";
 import { orNull } from "./values.ts";
 import { basisNamed, strengthIn, type Walked, walk } from "./walk.ts";
@@ -69,15 +71,30 @@ const isThroughWithheld = (question: HeldQuestion, { earns }: LegRead): boolean 
       (why === "established" || why === "undetermined") &&
       question.about.some((one) => !one.seen && JSON.stringify(one.subject) === JSON.stringify(subject)),
   );
-/** Whether something that these legs of a question rest on is withheld from the call: a leg, or a document that a
- *  passage's connection came through. */
-export const isWithheld = (question: HeldQuestion, legs: readonly LegRead[], seen: readonly boolean[]): boolean =>
-  seen.includes(false) || legs.some((one) => isThroughWithheld(question, one));
+/** Whether the call may see what a condition would tell of, or an amount. */
+const isToldOf = (state: State, ctx: CallContext, id: Raised["tells"][number]): boolean => {
+  const fact = parseId(MONEY_FACT_ID, id);
+  return (fact.ok ? factOf(state.given.money, ctx, fact.value) : normOf(state.given.norms, ctx, id as Id<"STD">)).ok;
+};
+/** Whether something that these legs of a question rest on is withheld from the call: a leg, a document that a passage's
+ *  connection came through, or an amount by which it is told whether an event sets a duty running. */
+export const isWithheld = (
+  state: State,
+  ctx: CallContext,
+  question: HeldQuestion,
+  legs: readonly LegRead[],
+  seen: readonly boolean[],
+): boolean =>
+  seen.includes(false) ||
+  legs.some(
+    (one) =>
+      isThroughWithheld(question, one) || amountsOf(one.earns.occurrence).some((fact) => !isToldOf(state, ctx, fact)),
+  );
 
-/** The conditions the call is told: one that would tell of a later norm it may not see is left out. */
+/** The conditions the call is told: one that would tell of a later norm, or an amount, it may not see is left out. */
 export const conditionsTold = (state: State, ctx: CallContext, raised: readonly Raised[]): readonly C.LegCondition[] =>
   raised
-    .filter((one) => one.tells === null || normOf(state.given.norms, ctx, one.tells).ok)
+    .filter((one) => one.tells.every((id) => isToldOf(state, ctx, id)))
     .map(({ what, since, move }) => ({ what, since, move }));
 
 /** A leg as it is read, for a call that may see it: the question as that call read it, and the leg read whole in a walk
@@ -147,7 +164,7 @@ export async function basisShown(
   return {
     legs: shown,
     grounds: basis.grounds.filter((one) => labels.has(one.label)),
-    withheld: isWithheld(question, walked.root.legs, seen),
+    withheld: isWithheld(state, ctx, question, walked.root.legs, seen),
   };
 }
 

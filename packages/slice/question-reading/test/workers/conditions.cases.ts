@@ -21,7 +21,7 @@ import {
 } from "@civicsmith/substrate-obligations";
 import { recordLine, withdrawLine } from "@civicsmith/substrate-organisations";
 import { assertConnection, connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
-import { holdEventFound } from "@civicsmith/substrate-time";
+import { holdEvent, holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { nextEntry, paperOf, placeEntry, publishCase, soundCase } from "@civicsmith/world-published/publishers";
 import { chainOf, flagOf, originsMark, readQuestion, strengthOf } from "../../contract.ts";
@@ -340,6 +340,65 @@ export const Cases = casesObject({
       ["shared", [true]],
     );
   },
+
+  // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
+  // canon:nvqmnn — Each step of derivation can only weaken a grade
+  // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+  "an occurrence of a duty with limits counts by its amounts too, and what one that a call may not see changes is told as withheld alone":
+    async (state, env) => {
+      const t = await begin(state, env);
+      const port = await t.entity("office", "The Port Clerk");
+      const amount = async (figure: string, concerns: readonly string[]) => {
+        const document = await t.read(`The sum is ${figure}.\n`, `https://port.example.org/${figure.length}${figure}`);
+        const { fact } = await t.done("ann", recordFact, {
+          ...{ figure, kind: "allocation", phase: "adopted", stage: null, adjusts: null, standing: null },
+          ...{ basis: "budgetary", period: { period: day("2026-11-01") }, debtPart: null, balanceClass: null },
+          ...{ payer: { stated: false }, payee: { stated: false }, buys: null, concerns, inquiry: null },
+          ...{ source: { passage: { document, extent: para(0) } }, method: "typed" },
+        } as never);
+        return { document, fact };
+      };
+      const limit = await amount("$50,000", []);
+      const adopted = { kind: "allocation", phase: "adopted", stage: null };
+      const onlyWhere = { from: { limit: limit.fact, including: false }, upTo: null, of: adopted };
+      const trigger = { kind: "event", eventKind: "award", entity: port, onlyWhere };
+      const { obligation } = await t.done("ann", declareObligation, duty(await rule(t), port, trigger) as never);
+      const testimony = { basis: "I was there.", date: day("2026-12-01") };
+      const award = await t.done("ann", holdEvent, {
+        ...{ kind: "award", status: "scheduled", attestation: { testimony }, where: null },
+        ...{ concerns: [port], within: null },
+      } as never);
+      const larger = await amount("$60,000", [award.id]);
+      const target = await occurrenceOf(t, obligation);
+      const { id } = await t.asked("Was the lease posted?");
+      const leg = await t.cited(id, t.cites(target));
+      for (const { document } of [limit, larger]) assert.ok(leg.stood?.through.includes(document));
+      const read = async (who: "ann" | "bo") => {
+        const { conditions, capture } = await t.shown(id, leg, who);
+        const { withheld } = (await t.done(who, readQuestion, { question: id })).basis;
+        const setOff = capture.bounds.filter((one) => one.kind === "trigger").map((one) => one.letter);
+        return [conditions.map((one) => one.what), setOff, withheld];
+      };
+      const [codes, setOff, withheld] = await read("bo");
+      assert.deepEqual([codes, (setOff as readonly unknown[]).length, withheld], [[], 1, false]);
+      assert.notEqual((setOff as readonly unknown[])[0], null);
+
+      // Another amount of it, in a paper that bo may not see, leaves it unsettled whether the award lies within.
+      t.w.clock.advance(1000);
+      const less = await amount("$40,000", [award.id]);
+      await t.limit(less.document, [DUES]);
+      assert.deepEqual(
+        [await read("ann"), await read("bo")],
+        [
+          [["occurrence_moved"], [null], false],
+          [[], [null], true],
+        ],
+      );
+      // By that one alone it lies outside, and there is no such occurrence.
+      await t.done("ann", withdrawFact, { fact: larger.fact, reason: "It was misread." });
+      assert.deepEqual((await read("ann"))[0], ["gone"]);
+      assert.deepEqual([(await read("bo"))[0], (await read("bo"))[2]], [[], true]);
+    },
 
   // canon:zj8j2j — The obligation is derived on read from facts about the target
   "a calculation is told once an input of it changed, and counts as it was computed": async (state, env) => {
