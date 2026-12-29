@@ -113,7 +113,7 @@ export async function setAccountUses(
   const held = await accountToSet(state, ctx, account);
   if (!held.ok) return held;
   const given = Object.fromEntries(Object.entries(uses).filter(([, on]) => on !== null));
-  const next = JSON.stringify({ ...held.value.uses, ...given });
+  const next = JSON.stringify({ ...held.value.said, ...given });
   change(state, ctx, held.value, "uses_set", given as { readonly [use: string]: boolean }, (put) =>
     put(sql`UPDATE ${ACCOUNT} SET uses = ${next} WHERE account = ${account}`),
   );
@@ -206,7 +206,9 @@ export async function setLimits(
   const held = await accountToSet(state, ctx, account);
   if (!held.ok) return held;
   const catalog = state.catalog.now();
-  if (!limits.every(({ amount }) => isWellFormed(amount))) return refuse("limit_malformed");
+  // Those looks are counted as nobody's, so a limit on each member's would bind nothing.
+  const isBinding = ({ covers, counts }: C.AccountLimit) => covers !== "limited_look" || counts === "everyone";
+  if (!limits.every((limit) => isWellFormed(limit.amount) && isBinding(limit))) return refuse("limit_malformed");
   if (new Set(limits.map(limitKey)).size !== limits.length) return refuse("limits_alike");
   // A teammate's step is held to a loan's limit beside these.
   const amounts = [...limits.map((limit) => limit.amount), ...loanAmounts(state, account, null)];

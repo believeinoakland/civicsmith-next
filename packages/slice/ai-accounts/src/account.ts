@@ -52,7 +52,8 @@ export type Account = {
   readonly connected: Instant;
   readonly isOn: boolean;
   readonly wasEverOn: boolean;
-  readonly uses: C.AccountUses;
+  /** The uses its owner, or its connecting, said something of. What stands of each is `usesOf`'s to say. */
+  readonly said: Partial<C.AccountUses>;
   readonly exploring: C.Exploring;
   readonly openProjects: Instant | null;
   readonly openMembers: Instant | null;
@@ -68,6 +69,17 @@ export type Account = {
 };
 
 const NO_USES: C.AccountUses = byName(PAID_USES, () => false);
+
+/** Which uses an account pays for now. One that nothing was said of, as by an account connected before there was such a
+ *  use, is off, but for the looks through documents limited to some projects: those are on until its owner says
+ *  otherwise, save on a member's own subscription, or on a member's own whose plan the list held doesn't tell of. */
+// canon:jhjpfs — A member's own subscription may serve that member's unattended work, off until that member switches it on
+// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+export function usesOf(catalog: Catalog.CatalogNow, { said, owner, plan }: Account): C.AccountUses {
+  const kind = catalog.plan(plan)?.kind;
+  const looks = owner.kind !== "member" || (kind !== undefined && kind !== "subscription");
+  return { ...NO_USES, limited_look: looks, ...said };
+}
 
 function accountOf(state: AiState, row: Row): Account {
   const owner = ownerOf(String(row.owner));
@@ -111,8 +123,7 @@ function accountOf(state: AiState, row: Row): Account {
     connected,
     isOn: Number(row.is_on) === 1,
     wasEverOn: row.first_on_at !== null,
-    // An account set before there was some use was never asked of it.
-    uses: { ...NO_USES, ...json<Partial<C.AccountUses>>(row.uses) },
+    said: json(row.uses),
     exploring: row.exploring as C.Exploring,
     openProjects: textOrNull(row.open_projects),
     openMembers: textOrNull(row.open_members),
@@ -297,11 +308,18 @@ export type Presents =
   | { readonly way: "reference"; readonly reference: C.SecretReference }
   | { readonly way: "built_in" };
 
-/** The uses no account pays for until its owner switches them on. */
+/** The uses no account pays for until its owner switches them on, and those of which nothing is said as it is connected,
+ *  since whether they are on goes by its plan (`usesOf`). */
 // canon:jhjpfs — A member's own subscription may serve that member's unattended work, off until that member switches it on
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
 const OFF_AT_FIRST: ReadonlySet<keyof C.AccountUses> = new Set(["standing", "reply"]);
-const NEW_USES: string = JSON.stringify(byName(PAID_USES, (use) => !OFF_AT_FIRST.has(use)));
+const UNSAID: ReadonlySet<keyof C.AccountUses> = new Set(["limited_look"]);
+const NEW_USES: string = JSON.stringify(
+  byName(
+    PAID_USES.filter((use) => !UNSAID.has(use)),
+    (use) => !OFF_AT_FIRST.has(use),
+  ),
+);
 
 /** Records a new account, last on its owner's list, and answers its id. */
 // canon:kx71ey — Where a provider's credential does not encode its scope, the principal conveys it when adding the credential to the record
@@ -416,7 +434,7 @@ export const wholeOf = (
   connection: held.connection,
   connectedBy: held.connectedBy,
   connected: held.connected,
-  uses: held.uses,
+  uses: usesOf(catalog, held),
   exploring: held.exploring,
   unattended: catalog.unattended(held),
   openedTo: {

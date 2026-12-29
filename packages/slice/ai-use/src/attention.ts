@@ -17,7 +17,7 @@ import { isSession } from "./owners.ts";
 import type { Running } from "./running.ts";
 import type { UseState } from "./state.ts";
 import { AI_CALL, SEEN } from "./tables.ts";
-import { hasEnded } from "./words.ts";
+import { hasEnded, LOOK } from "./words.ts";
 
 /** How long before a term takes effect it is told. */
 const SOON = 30 * DAY_MS;
@@ -73,6 +73,14 @@ function* ofUse(held: Accounts.AiAccount): Generator<C.AiAttention> {
 const mostText = (limit: Accounts.AccountLimit): string =>
   limit.amount.in === "money" ? limit.amount.most.amount : String(limit.amount.most);
 
+/** That an account pays for the looks through limited documents, told once there is an AI on it that may do them: until
+ *  then nothing is read, and the switch says so where it stands. */
+// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+function* ofLooks(state: UseState, { account, on, uses, ais }: Accounts.AiAccount): Generator<C.AiAttention> {
+  if (on && uses.limited_look && ais.some((ai) => state.given.looksTested?.(ai) === true))
+    yield { about: "looks_on", item: itemOf(["looks_on", account]), account };
+}
+
 /** What the list says of the AIs and plans an owner's accounts are on. */
 // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
 function* ofList(
@@ -117,8 +125,10 @@ function asTold(one: Accounts.AccountWaits): C.AiAttention {
   switch (one.about) {
     // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
     case "objection": {
-      const { about, account, connecting, opening } = one;
-      return { about, item: itemOf([about, account, connecting, opening.for]), account, opening };
+      const { about, account, connecting, opening, toldOfLooks } = one;
+      // An objection to what was told before has the name it always had.
+      const what = [about, account, connecting, opening.for, ...(toldOfLooks ? [LOOK] : [])];
+      return { about, item: itemOf(what), account, opening };
     }
     // canon:m8v6tg — A refusal never names a project the caller cannot see
     case "left_list":
@@ -198,7 +208,7 @@ async function allFor(state: UseState, ctx: CallContext): Promise<readonly C.AiA
   const catalog = state.catalog.now();
   const accounts = owned.flatMap((one) => one.accounts);
   const all: C.AiAttention[] = [
-    ...accounts.flatMap((held) => [...toExplore(state, days, held), ...ofUse(held)]),
+    ...accounts.flatMap((held) => [...toExplore(state, days, held), ...ofUse(held), ...ofLooks(state, held)]),
     ...waits.map(asTold),
     ...ofList(state, catalog, accounts),
   ];
