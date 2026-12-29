@@ -1063,6 +1063,19 @@ test("each letter that stays keeps its glyph, by whichever map its font's progra
   assert.deepEqual(await squaresAt(windows.bytes, [0x41, 0x2019, 0xe9, 0x4a]), [4, 5, 6, 0]);
 });
 
+test("a letter that went is in no program of a font that names none, though its code was the place of one that stays", async () => {
+  // The name is of codes 33 and 34, and "!" follows by code 35: the place of "!" in the program's map was the name's.
+  const map =
+    "1 begincodespacerange <00> <ff> endcodespacerange 3 beginbfchar <21> <004A> <22> <004B> <23> <0021> endbfchar";
+  const content = (went: string, stays: string) => `BT /F1 10 Tf 131.1 700 Td <${went}> Tj 0 -100 Td <${stays}> Tj ET`;
+  const fonts = own("", squares(1, 0, [0x21, 0x22, 0x23]), map);
+  const anew = copied(await redactFile(pages([{ content: content("2122", "23") }], fonts), [NAME]));
+  assert.deepEqual(await squaresAt(anew.bytes, [1, 0x21, 0x22]), [4, 0, 0]);
+  // So where the codes came in no order, and stay.
+  const kept = copied(await redactFile(pages([{ content: content("2221", "23") }], fonts), [NAME]));
+  assert.deepEqual(await squaresAt(kept.bytes, [0x21, 0x22, 0x23]), [0, 0, 4]);
+});
+
 test("a font numbered anew names the letters that its encoding had by their codes alone, and a joined letter keeps its glyph", async () => {
   // The name is of codes 1 and 2, and "AB" and a joined "fi" follow, so that all came in the order of their codes.
   const encoding = "<</Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [1 /J /K 150 /fi]>>";

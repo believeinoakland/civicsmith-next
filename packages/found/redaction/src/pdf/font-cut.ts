@@ -304,6 +304,11 @@ function placeIn(m: GlyphMap, letters: string | null): number | undefined {
   return m.platform === 0 || m.encoding !== 0 ? one.codePointAt(0) : undefined;
 }
 
+/** Whether a program's place is that of another code, for other letters, in a font that names none: what stands there may
+ *  be a letter that went, and the copy's program would still tell of it. */
+const isAnothers = (use: Cut, place: number, code: number, isNamed: boolean): boolean =>
+  !isNamed && use.before.has(place) && use.before.get(place)!.letters !== use.before.get(code)!.letters;
+
 // The maps of a simple font's program by the codes its letters have now, and the glyphs they lead to, by their letters.
 // A font that names its letters is read by these names, and by its codes where a map has none of them; any other by its
 // codes, as they are or past 0xf000.
@@ -320,7 +325,8 @@ function mapsBy(
     };
     const places = [...use.after].map((code) => {
       const place = placeIn(m, use.before.get(code)!.letters);
-      return { code, place, glyph: place === undefined ? undefined : m.glyphs.get(place) };
+      const isIts = place !== undefined && !isAnothers(use, place, code, isNamed);
+      return { code, place, glyph: isIts ? m.glyphs.get(place) : undefined };
     });
     const byName = (): void => {
       for (const { place, glyph } of places) if (place !== undefined) put(place, glyph);
@@ -362,8 +368,9 @@ async function cutSimple(
   const program = isStream(file) ? await g.plain(file) : null;
   const parts = program ? readTrueType(program) : null;
   if (parts?.maps.length && isStream(file)) {
+    const isNamed = g.get(use.font.dict.Encoding) !== null;
     if (use.isPacked) {
-      const { glyphs, maps } = mapsBy(use, parts, g.get(use.font.dict.Encoding) !== null);
+      const { glyphs, maps } = mapsBy(use, parts, isNamed);
       const packed = packGlyphs(parts, glyphs, maps);
       next.FontFile2 = ref(g.add(await compressed({ ...file.dict, Length1: packed.length }, packed)));
       return;
@@ -372,8 +379,8 @@ async function cutSimple(
     for (const code of use.after) {
       const { letters } = use.before.get(code)!;
       for (const m of parts.maps)
-        for (const c of [code, 0xf000 + code, letters?.codePointAt(0), placeIn(m, letters)]) {
-          const glyph = c === undefined ? undefined : m.glyphs.get(c);
+        for (const c of [code, 0xf000 + code, oneOf(letters ?? "")?.codePointAt(0), placeIn(m, letters)]) {
+          const glyph = c === undefined || isAnothers(use, c, code, isNamed) ? undefined : m.glyphs.get(c);
           if (glyph !== undefined) kept.add(glyph);
         }
     }

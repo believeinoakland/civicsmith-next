@@ -156,13 +156,18 @@ export const Cases = casesObject({
     },
 
   // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
-  "a house number covered in a cell of its own is told by no quote, though the same stands beside as an age":
+  "a house number covered in a cell of its own is told by no table and no quote, though the same stands beside as an age":
     async (state, env) => {
       const w = world(state, env);
       const columns = [column("number"), column("pays"), column("age"), column("ward")];
       const fees = await sheet(w, "fees.csv", columns, ["7,rent,47,1", "1,lease,12,7"]);
       const cell = (range: string) => ({ kind: "sheet-range", ref: `csv!${range}`, sheet: "csv", range });
       const marked = [{ what: "home_address", place: { at: "extent", extent: cell("A2:A3") } }] as never;
+      const steps = [{ as: "count", op: "count", from: "fees" }];
+      const recipe = { method: "bio-calc/2", inputs: [{ name: "fees", kind: "table" }], steps, output: "count" };
+      const calculation = await calculated(w, { inputs: [{ name: "fees", ref: fees.ref }], recipe });
+      const { one } = await statedOf(w, calculation, [fees.document], { marked });
+      assert.notEqual(one.inputs[0]?.carried, true);
 
       const quoting = async (range: string) => {
         const rests = [{ document: fees.document, place: cell(range) }] as never;

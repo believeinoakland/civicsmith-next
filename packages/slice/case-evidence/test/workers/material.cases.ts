@@ -109,7 +109,10 @@ export const Cases = casesObject({
   },
 
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-  "an area covers one number that was found without a place, and one marked for an address none": async (state, env) => {
+  "an area covers one number that was found without a place, and one marked for an address none": async (
+    state,
+    env,
+  ) => {
     const w = world(state, env);
     const page =
       "<html><body><nav>Call Ann at (510) 555-0142, or Bo at (510) 555-0143</nav><p>She lives by the lake.</p></body></html>";
@@ -137,6 +140,24 @@ export const Cases = casesObject({
       assert.equal(await w.refused("ann", C.checkHomeDetails, given), code);
     }
   },
+
+  // canon:h6t7f0 — Every change to a package's tables ships with its migration
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
+  "a look from before each number asked for an area of its own counts no more where an area was marked, and any other does":
+    async (state, env) => {
+      const w = world(state, env);
+      const [marked, plain] = [
+        (await capture(w, "https://port.example/one", HOME)).document,
+        (await capture(w, "https://port.example/two", `${HOME}\n\nShe lives by the lake.`)).document,
+      ];
+      const draft = await draftOn(w, [{ question: await finding(w, [marked, plain]) }]);
+      for (const document of [marked, plain]) await lookThrough(w, draft, document, "none");
+      const { pins } = await pinned(w, draft);
+      markedByAreaBefore(w, marked);
+      assert.deepEqual(await lapsed(w, draft, pins), ["cover_changed"]);
+      const travels = async (document: string) => (await told(w, draft, document)).travels.as;
+      assert.deepEqual([await travels(marked), await travels(plain)], ["unchecked", "covered_copy"]);
+    },
 
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   // canon:d5kpaf — An expunging leaves a tombstone, never the content

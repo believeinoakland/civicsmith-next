@@ -2,7 +2,7 @@
 // case would rest on it; and an edition published from a draft, closed as the package above closes it.
 import { pullItem } from "@civicsmith/intake-inbox";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
-import { type Attribution, projectStore, type Transaction, transact } from "@civicsmith/kernel-store";
+import { type Attribution, projectStore, run, sql, type Transaction, transact } from "@civicsmith/kernel-store";
 import { type CaseDraftId, draftHeld, draftWasPublished, nameDraft } from "@civicsmith/slice-case-drafts";
 import { recordObservation } from "@civicsmith/slice-content";
 import type { EditionRef } from "@civicsmith/slice-public-docket";
@@ -16,6 +16,7 @@ import { publicationOf } from "@civicsmith/world/slice-publication";
 import { caseDraftsOf } from "@civicsmith/world-drafts";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import * as C from "../../contract.ts";
+import { LOOK } from "../../src/tables.ts";
 import { evidenceOf, PREPARING } from "./world.ts";
 
 export const PAGE = { after: null, limit: 100 } as const;
@@ -134,6 +135,22 @@ export async function lookThrough(w: World, draft: string, document: string, not
     notPersonal: notPersonal === "all" ? found.map(({ key }) => key) : [],
     marked: [],
   });
+}
+
+/** Leaves the look through a document as the release before kept one in which an area was marked, and brings the looks to
+ *  what this one keeps. */
+export function markedByAreaBefore(w: World, document: string): void {
+  const { name } = C.CASE_EVIDENCE_PACKAGE;
+  const by = { producedBy: { component: name, version: "0.0.1" }, actor: actor("ann") } as Attribution;
+  const area = JSON.stringify([{ what: "phone_number", place: { at: "area", page: 0, box: [0, 0, 90, 20] } }]);
+  const store = projectStore(w.holds(C.CASE_EVIDENCE_PACKAGE).store, TIPS);
+  value(
+    transact(store, by, (tx) => {
+      value(run(tx, sql`UPDATE ${LOOK} SET marked = ${area} WHERE project = ${TIPS} AND document = ${document}`));
+      for (const statement of LOOK.migrations[1]?.statements(LOOK) ?? []) value(run(tx, statement));
+      return { ok: true, value: true } as const;
+    }),
+  );
 }
 
 /** Runs what the package above does in a transaction of its own in the project's scope. */
