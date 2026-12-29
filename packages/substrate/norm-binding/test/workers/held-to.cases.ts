@@ -1,0 +1,221 @@
+// What holds for an office by what it is part of, by what it relied on, and by nothing where the record shows it to be
+// outside.
+import assert from "node:assert/strict";
+import type { Id } from "@civicsmith/kernel-grammar";
+import type { EntityId } from "@civicsmith/substrate-entities";
+import type { Norm } from "@civicsmith/substrate-norms";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  type BindingFactId,
+  bindingTurnsOn,
+  binds,
+  bindsWithout,
+  bodiesAbove,
+  bodiesBound,
+  recordAdoption,
+  recordImposition,
+  recordOutside,
+  recordReliance,
+} from "../../contract.ts";
+import {
+  attestedEvent,
+  captured,
+  entity,
+  givesWay,
+  norm,
+  on,
+  page,
+  stated,
+  value,
+  type World,
+  whole,
+  world,
+  wrote,
+} from "./support.ts";
+
+const DAY = "2024-06-03";
+const reason = "It says so.";
+type Ids = readonly string[];
+
+/** Says that one body is part of another, from 2000 through 2030 or, with no end recorded, not known since. */
+function part(w: World, name: string, from: EntityId, of: EntityId, ends = true) {
+  const valid = { from: "2000-01-01", to: ends ? "2030-12-31" : null, precision: "day", zone: "America/Halifax" };
+  w.parts.push({ from, line: { line: name as Id<string>, of, valid: { valid } as never, shownOn: null } });
+}
+const read = (w: World, { id }: Norm, body: EntityId, date = DAY, without: Ids = []) =>
+  value(bindsWithout(w.bindings, w.ctx.ann, { norm: id, body, date }, new Set(without)));
+/** The answer in short: the reason where it is undetermined, and what each ground named is. */
+const told = (...of: Parameters<typeof read>) => {
+  const answer = read(...of);
+  return [
+    answer.answer === "undetermined" ? answer.why : answer.answer,
+    ...answer.restsOn.flatMap((one) => Object.keys(one)),
+  ];
+};
+
+/** A city, its port and a division of the port; and what makes norms of each kind that stand from 2020 through 2030. */
+async function city(s: Parameters<typeof world>[0]) {
+  const w = await world(s);
+  const [town, port, division] = [
+    await entity(w, "body", "Port Ellery"),
+    await entity(w, "body", "Harbour Board"),
+    await entity(w, "body", "Dive unit"),
+  ];
+  const doc = captured(w);
+  const bound = (day: string) => on(day, page(doc, 0));
+  const period = { start: bound("2020-01-01"), end: bound("2030-12-31") };
+  const made = (kind: string, citation: string, issuer: object = { entity: town }) =>
+    norm(w, { kind, citation, issuer, period, ...(kind === "standard" ? { detail: {} } : {}) }, doc);
+  const adopts = async (code: Norm, body: EntityId, date: string) => {
+    const act = await made("ordinance", `Resolution on ${code.citation}`, { entity: body });
+    const adopting = { norm: code.id, body: null, act: { norm: act.id }, cites: whole(doc), from: { date } };
+    return wrote(w, recordAdoption, { ...adopting, detail: null, reason });
+  };
+  const outside = (body: EntityId, over: object = {}, cites = whole(doc)) =>
+    wrote(w, recordOutside, {
+      ...{ of: { allOf: town, kinds: null }, body, cites, from: null, to: null, reason },
+      ...over,
+    });
+  return { w, town, port, division, doc, made, adopts, outside };
+}
+
+export const Cases = casesObject({
+  // canon:nyrt0k — A policy holds for the whole of the body that issued it, its departments included
+  // canon:kbbgga — A law that a body passed and a standard that it adopted hold for its departments too, on the same terms as its policies
+  "a city's policy, law and adopted standard bind its parts, at any remove; what it only issued as a standard, a court's decision and what is imposed on it do not; and of one that is only perhaps a part it can't be told":
+    async (s) => {
+      const { w, town, port, division, doc, made, adopts } = await city(s);
+      const other = { name: "The Harbour Code Council" };
+      const [policy, law, code, own, decided, imposed] = [
+        await made("policy", "HSO 4/21"),
+        await made("ordinance", "P.E.B.L. § 12"),
+        await made("standard", "MHS 100", other),
+        await made("standard", "Port Ellery pier code"),
+        await made("court", "A judgment"),
+        await made("standard", "MHS 200", other),
+      ];
+      const adoption = await adopts(code, town, "2022-01-01");
+      const statute = await made("statute", "Harbour Act s. 4", other);
+      const by = { norm: statute.id, path: null };
+      await wrote(w, recordImposition, { norm: imposed.id, body: town, by, cites: whole(doc), reason });
+      part(w, "L1", port, town);
+      part(w, "L2", division, port);
+      const above = { body: town, lines: ["L1"] };
+      assert.deepEqual(value(binds(w.bindings, w.ctx.ann, { norm: policy.id, body: port, date: DAY })), {
+        answer: "binds",
+        restsOn: [{ partOf: { ...above, by: { issued: true } } }],
+        removed: [],
+      });
+      assert.deepEqual(read(w, code, division).restsOn, [
+        { partOf: { body: town, lines: ["L2", "L1"].sort(), by: { adoption: adoption.id } } },
+      ]);
+      assert.deepEqual(told(w, law, division), ["binds", "partOf"]);
+      assert.deepEqual(told(w, code, port, "2021-12-31"), ["not_recorded", "partOf", "kindDefault"]);
+      for (const one of [own, decided, imposed])
+        assert.deepEqual(told(w, one, port), ["not_recorded", "kindDefault"], one.citation);
+      assert.deepEqual(told(w, policy, port, DAY, ["L1"]), ["not_recorded", "kindDefault"]);
+      part(w, "L3", division, town, false);
+      assert.deepEqual(told(w, policy, division, DAY, ["L2"]), ["part_undetermined", "partOf"]);
+    },
+
+  // canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+  // canon:g6tgnw — Binds
+  "an office recorded as outside is not bound by what holds for its city's parts, of the kinds and on the days recorded, nor is what is part of it, but by another way; what it took on itself binds it":
+    async (s) => {
+      const { w, town, port, division, doc, made, adopts, outside } = await city(s);
+      const [policy, law, code] = [
+        await made("policy", "HSO 4/21"),
+        await made("ordinance", "P.E.B.L. § 12"),
+        await made("standard", "MHS 100", { name: "The Harbour Code Council" }),
+      ];
+      part(w, "L1", port, town);
+      part(w, "L2", division, port, false);
+      const ofPolicies = { of: { allOf: town, kinds: ["policy"] }, from: "2023-01-01", to: "2024-12-31" };
+      const record = await outside(port, ofPolicies);
+      const by = { outside: { fact: record.id, lines: [] } };
+      assert.deepEqual(read(w, policy, port), { answer: "benchmark", restsOn: [by], removed: [] });
+      assert.deepEqual([told(w, policy, port, "2022-12-31")[0], told(w, law, port)[0]], ["binds", "binds"]);
+      assert.deepEqual(told(w, policy, port, DAY, [record.id]), ["binds", "partOf"]);
+      // Not known to be part of the port, the division isn't known to be outside with it; nor to be bound.
+      assert.deepEqual(told(w, policy, division), ["part_undetermined", "outside"]);
+      part(w, "L3", division, port);
+      assert.deepEqual(told(w, policy, division), ["benchmark", "outside"]);
+      part(w, "L4", division, town);
+      assert.deepEqual(read(w, policy, division).restsOn, [
+        { partOf: { body: town, lines: ["L4"], by: { issued: true } } },
+      ]);
+      await adopts(code, town, "2021-01-01");
+      const alone = await outside(port, { of: { norm: code.id } });
+      assert.deepEqual([told(w, code, port)[0], told(w, law, port)[0]], ["benchmark", "binds"]);
+      await adopts(code, port, "2021-01-01");
+      assert.deepEqual([told(w, code, port), told(w, code, division)[0]], [["binds", "adoption"], "binds"]);
+      const decision = await attestedEvent(w, doc, "2024-02-01", "vote", [port]);
+      const relying = { norm: policy.id, body: port, decision: decision.id, cites: whole(doc), reason };
+      const reliance = await wrote(w, recordReliance, relying);
+      assert.deepEqual(told(w, policy, port), ["binds", "reliance"]);
+
+      // On what that turns, whom it names, and what an answer is without each.
+      const above = value(bodiesAbove(w.bindings, w.ctx.ann, { body: port, date: null })).above;
+      const turns = (norm: Norm) =>
+        value(bindingTurnsOn(w.bindings, w.ctx.ann, norm.id, (body) => body === port, above))[0];
+      const fact = (id: BindingFactId, is: string) => ({ fact: id, is, body: port, document: doc });
+      assert.deepEqual(turns(policy), {
+        norm: policy.id,
+        facts: [fact(reliance.id, "reliance"), fact(record.id, "outside")],
+        lines: ["L1"],
+        laws: [],
+        events: [decision.id],
+      });
+      const ofCode = turns(code)?.facts.map(({ is, body }) => [is, body]);
+      assert.deepEqual(ofCode, [
+        ["adoption", town],
+        ["adoption", port],
+        ["outside", port],
+      ]);
+      assert.equal(turns(code)?.facts.at(-1)?.fact, alone.id);
+      const all = value(bodiesBound(w.bindings, w.ctx.ann, policy.id));
+      assert.deepEqual(
+        [town, port, division].map((body) => all.find((one) => one.body === body)?.binds),
+        [true, true, undefined],
+      );
+    },
+
+  // canon:eznhp2 — An office that relied on a policy for one decision is held to it in its others
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "an office that relied on a policy is held to it before that decision and after, while the version stands, and once the decision is canceled that can't be told":
+    async (s) => {
+      const { w, port, doc, made } = await city(s);
+      const policy = await made("policy", "HSO 4/21");
+      const decision = await attestedEvent(w, doc, "2024-02-01", "vote", [port]);
+      const relying = { norm: policy.id, body: port, decision: decision.id, cites: whole(doc), reason };
+      const { id } = await wrote(w, recordReliance, relying);
+      const on = (...days: Ids) => days.map((day) => told(w, policy, port, day)[0]);
+      assert.deepEqual(on("2020-02-01", DAY, "2031-01-01"), ["binds", "binds", "not_recorded"]);
+      for (const without of [id, decision.id])
+        assert.deepEqual(told(w, policy, port, DAY, [without]), ["not_recorded", "kindDefault"]);
+      await stated(w, decision.id, "canceled");
+      assert.deepEqual(told(w, policy, port), ["date_undetermined", "reliance"]);
+    },
+
+  // canon:tnxf4b — The removal of cited material is never silent
+  "what went of a record of an office as outside, of a reliance and of a line is told with the answer until a later one stands in":
+    async (s) => {
+      const { w, town, port, made, outside } = await city(s);
+      const policy = await made("policy", "HSO 4/21");
+      part(w, "L1", port, town);
+      const [charter, minutes] = [captured(w), captured(w)];
+      await outside(port, {}, whole(charter));
+      const decision = await attestedEvent(w, minutes, "2024-02-01", "vote", [port]);
+      const relying = { norm: policy.id, body: port, decision: decision.id, cites: whole(minutes), reason };
+      await wrote(w, recordReliance, relying);
+      const removed = () => read(w, policy, port).removed.map(({ document }) => document);
+      const by = captured(w);
+      await givesWay(w, charter, by);
+      await givesWay(w, minutes, by);
+      assert.deepEqual([told(w, policy, port), removed()], [["binds", "partOf"], [charter, minutes].sort()]);
+      w.partsGone.set(town, { went: "document", document: "DOC-2026-0901" as Id<string>, on: "2026-12-20" });
+      assert.deepEqual(removed(), [charter, minutes, "DOC-2026-0901"].sort());
+      await outside(port);
+      assert.deepEqual([told(w, policy, port), removed()], [["benchmark", "outside"], [minutes]]);
+    },
+});

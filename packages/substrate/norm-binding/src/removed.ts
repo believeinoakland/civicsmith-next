@@ -96,8 +96,35 @@ export const listRemoved = (
   return removedNotes(keeps(state), ctx, { of, field: kind }, { holds: "several", rests, about });
 };
 
+/** The rows by which the answer whether a norm binds a body may turn, those that went among them: what was recorded of the
+ *  norm for the body; the adoptions of it by a body above; and what records either as outside. Each of the three is told
+ *  of by itself, since none stands in for another. */
+function turningOn(state: BindingState, norm: Norm, { isBody, isAbove }: Bodies) {
+  const of = (kind: CitingKind, rows: readonly Row[]) => rows.map((row) => ({ kind, row, read: readThen(kind, row) }));
+  const adopted = held(state, "adoption", norm.id, null);
+  const from = [
+    ...("entity" in norm.issuer ? [norm.issuer.entity as string] : []),
+    ...adopted.map((row) => text(row.body)),
+  ].map((body) => state.isBody(body));
+  const isEither = (row: Row) => isBody(text(row.body)) || isAbove(text(row.body));
+  const outside = outsideHeldAt(state, norm, (body) => from.some((is) => is(body)));
+  return [
+    [
+      ...of(
+        "adoption",
+        adopted.filter((row) => isBody(text(row.body))),
+      ),
+      ...(["imposition", "reliance"] as const).flatMap((kind) => of(kind, held(state, kind, norm.id, isBody))),
+    ],
+    of("adoption", isDecision(norm.kind) ? [] : adopted.filter((row) => isAbove(text(row.body)))),
+    of("outside", outside.filter(isEither)),
+  ];
+}
+/** Whether a body is the one asked about, and whether it is one above it. */
+type Bodies = { readonly isBody: (body: string) => boolean; readonly isAbove: (body: string) => boolean };
+
 /** What the call is told went from the answer whether a norm binds a body, worked out by the norms that lead to it: of
- *  each, what was recorded for the body after the last that the call still sees, since what went before that one was
+ *  each, what was recorded after the last that the call still sees, since what went before that one was
  *  answered by it already; and what went of an event that this last rests on, by which it may count from another day.
  *  What the question leaves out counts for nothing here either. */
 // canon:tnxf4b — The removal of cited material is never silent
@@ -107,30 +134,30 @@ export function bindingRemoved(
   ctx: CallContext,
   asked: NormId,
   leading: readonly NormId[],
-  isBody: Whose,
+  bodies: Bodies,
   without: ReadonlySet<string>,
 ): readonly RemovedNote[] {
   const gaveWay = bundlesGaveWay(state.given.record, ctx);
   if (gaveWay.size === 0) return [];
   const events = new Set<Id<string>>();
-  const rests = leading.flatMap((norm) => {
-    const each = (["adoption", "imposition"] as const).flatMap((kind) =>
-      held(state, kind, norm, isBody).map((row) => ({ kind, row, read: readThen(kind, row) })),
-    );
-    // Who sees each is judged only where one was read in such a letter, or rests on an event, which may have been.
-    const mayBeGone = ({ readIn, seenBy }: ReadThen): boolean =>
-      readIn.some((document) => gaveWay.has(document)) || seenBy.some((id) => id.startsWith("EVT-"));
-    if (!each.some(({ read }) => mayBeGone(read))) return [];
-    const facts = each.flatMap(({ kind, row, read }) =>
-      [{ row, read, isSeen: rowSeen(state, ctx, kind, row) }].filter(
-        ({ row, read }) => ![text(row.id), ...read.seenBy].some((one) => without.has(one)),
-      ),
-    );
-    const last = Math.max(...facts.filter(({ isSeen }) => isSeen).map(({ read }) => Date.parse(read.at)));
-    for (const { read } of facts.filter(({ isSeen, read }) => isSeen && Date.parse(read.at) === last))
-      for (const id of read.seenBy) if (id.startsWith("EVT-")) events.add(id);
-    return facts.flatMap(({ read }) => (Date.parse(read.at) > last ? asRead(state, ctx, read) : []));
-  });
+  const norms = leading.flatMap((id) => state.norm(ctx, id) ?? []);
+  const rests = norms
+    .flatMap((norm) => turningOn(state, norm, bodies))
+    .flatMap((each) => {
+      // Who sees each is judged only where one was read in such a letter, or rests on an event, which may have been.
+      const mayBeGone = ({ readIn, seenBy }: ReadThen): boolean =>
+        readIn.some((document) => gaveWay.has(document)) || seenBy.some((id) => id.startsWith("EVT-"));
+      if (!each.some(({ read }) => mayBeGone(read))) return [];
+      const facts = each.flatMap(({ kind, row, read }) =>
+        [{ row, read, isSeen: rowSeen(state, ctx, kind, row) }].filter(
+          ({ row, read }) => ![text(row.id), ...read.seenBy].some((one) => without.has(one)),
+        ),
+      );
+      const last = Math.max(...facts.filter(({ isSeen }) => isSeen).map(({ read }) => Date.parse(read.at)));
+      for (const { read } of facts.filter(({ isSeen, read }) => isSeen && Date.parse(read.at) === last))
+        for (const id of read.seenBy) if (id.startsWith("EVT-")) events.add(id);
+      return facts.flatMap(({ read }) => (Date.parse(read.at) > last ? asRead(state, ctx, read) : []));
+    });
   return oneEach([
     ...removedNotes(keeps(state), ctx, { of: asked, field: "binding" }, { holds: "one", rests, about: "party" }),
     ...[...events].flatMap((event) => eventsRemoved(state.given.time, ctx, { event }, "party")),
