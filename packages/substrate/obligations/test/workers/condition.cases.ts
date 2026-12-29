@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { recordFact, withdrawFact } from "@civicsmith/substrate-money";
-import { mergeEvents } from "@civicsmith/substrate-time";
+import { holdEvent, mergeEvents } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   declareObligation,
@@ -27,6 +27,7 @@ import {
   event,
   fields,
   firePass,
+  hiddenFact,
   looked,
   norm,
   page,
@@ -209,7 +210,7 @@ export const Cases = casesObject({
   "each reader is told a duty's changes by the amounts that they see, whatever the duty comes of, and nothing of an amount kept from them":
     async (s) => {
       const w = await world(s);
-      const { id, awards } = await overFifty(w);
+      const { id, awards, trigger } = await overFifty(w);
       const award = await awards("2026-02-05");
       const both = async (now: string) => [await after(w, id, now), await told(w, id, w.ctx.bo)];
       const hidden = await amount(w, "$60,000", [award.id], true);
@@ -251,6 +252,19 @@ export const Cases = casesObject({
       );
       assert.equal((await against(w.ctx.bo)).flatMap((one) => one?.facts ?? []).includes(hidden as never), false);
       assert.equal((await against(w.ctx.bo)).flatMap((one) => one?.facts ?? []).includes(large as never), true);
+
+      // Without limits it is told to those alone who weren't told it before.
+      const third = await awards("2026-02-07");
+      await amount(w, "$65,000", [third.id], true);
+      await both("2026-06-20T20:00:00Z");
+      const { onlyWhere: _, ...every } = trigger;
+      await wrote(w, reviseObligation, { obligation: id, changes: { trigger: every }, reason: "It names no limit." });
+      await both("2026-06-20T22:00:00Z");
+      const thirds = async (ctx: CallContext) =>
+        (await changes(w, id, ctx))
+          .filter(({ derivation }) => derivation.triggerDate?.value === "2026-02-07")
+          .map(({ state }) => state);
+      assert.deepEqual([await thirds(w.ctx.ann), await thirds(w.ctx.bo)], [[o], [u, o]]);
     },
 
   // canon:xpbt1b — What would fall due after its source ended is no longer owed
@@ -268,7 +282,10 @@ export const Cases = casesObject({
       await awards("2026-02-05");
       await awards("2026-02-06");
       const [, second = assert.fail("two are set running")] = (await read(w, id)).occurrences;
-      const filed = await event(w, "filing", "2026-03-01");
+      const filed = await wrote(w, holdEvent, {
+        ...{ kind: "filing", status: "scheduled", where: null, concerns: [], within: null },
+        attestation: { datedFact: await hiddenFact(w, "2026-03-01"), passage: null },
+      });
       const match = { obligation: id, occurrence: second.key, event: filed.id, exception: null, payment: null };
       await wrote(w, matchOccurrence, { ...match, reason: "They filed it." });
       const told = (await read(w, id)).occurrences;
@@ -279,5 +296,9 @@ export const Cases = casesObject({
           [u, "amount_not_held", null],
         ],
       );
+      // Whoever can't see what met it isn't told that something keeps it open.
+      await after(w, id, "2026-06-20T12:00:00Z");
+      const states = async (ctx: CallContext) => (await changes(w, id, ctx)).map(({ state }) => state).sort();
+      assert.deepEqual([await states(w.ctx.ann), await states(w.ctx.bo)], [[d, u], [d]]);
     },
 });

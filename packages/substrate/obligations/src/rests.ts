@@ -243,7 +243,8 @@ function amountsSeen(
   const trigger = json<OccurrenceTrigger>(row.trigger);
   const event = eventOf(state.time, ctx, trigger.ref);
   if (!event.ok) return {};
-  const ids = idsOfEvent(trigger, eventRests(event.value));
+  // Merged into another since, it is that one, under whose id its amounts may be held.
+  const ids = idsOfEvent({ ref: event.value.id }, eventRests(event.value));
   return { heldAgainst: heldAgainst(liesTo(state, ctx, amounts.condition, ids)) };
 }
 

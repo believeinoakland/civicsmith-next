@@ -207,7 +207,8 @@ function markAnswered(state: ObligationsState, ctx: CallContext, id: string, hel
  *  occurrence, and recorded as any. Whether it was in force, and how the event lies by the amounts
  *  held of it, is asked for each reading that the limited documents telling of these make (`readingsBy`), and what is
  *  recorded is told to those readings that lack it (`Rests.told`), one row for each state they come to. A state that turns
- *  on an amount alone, or on its not being told, rests on no match, which may be to an event that the reader can't see. So nothing is told twice, and no deadline or notice is lost, or
+ *  on an amount alone, or on its not being told, rests on no match, which may be to an event that the reader can't see; but
+ *  where the source ended, what met it in time alone keeps it open, and it rests on that. So nothing is told twice, and no deadline or notice is lost, or
  *  hints at something, by what somebody can't see. A firing repeated appends nothing more. A withdrawn obligation is no
  *  longer adopted, so nothing more is recorded for it.
  *  Occurrences whose trigger source could not be read are not derived, so nothing is recorded for them. Nor is anything
@@ -289,13 +290,19 @@ async function recordPart(
         [...recorded].reverse().map((one) => json<Rests>(one.rests)),
       );
       const amounting = new Set<string>(amounts.flat());
+      const liesTo = new Map<string, ReturnType<typeof liesOf>>();
+      /** How it lies as whoever is in the projects reads it; those that limit none of its amounts change nothing. */
+      const liesFor = (set: readonly string[]) => {
+        const projects = set.filter((one) => amounting.has(one));
+        const known = liesTo.get(projects.join(" "));
+        if (known !== undefined) return known;
+        const lies = liesOf(state, withSight(ctx, projects), fields, trigger, resting);
+        liesTo.set(projects.join(" "), lies);
+        return lies;
+      };
       const readings = sets.map((set) => {
         const { by, force: reader } = readerOf(set);
-        const sees = withSight(
-          ctx,
-          set.filter((one) => amounting.has(one)),
-        );
-        const lies = liesOf(state, sees, fields, trigger, resting);
+        const lies = liesFor(set);
         const its = standsBy(reader, lies);
         const { none, stands } = its;
         const end = force === null || stands === "discharged" ? null : its.sourceEnded;
@@ -308,9 +315,10 @@ async function recordPart(
           ...(lies === null ? {} : { heldAgainst: heldAgainst(lies) }),
         };
         const back = none === "source" ? "back" : (none ?? (end === null ? null : "ended"));
-        // What of it a match or evidence has no part in.
+        // What of it a match or evidence has no part in, and what alone keeps it open where they do.
         const byAmount = none === "outside" || (back === null && its.byAmount);
-        return { set, by, holds: its.holds, stands, back, byAmount, lies, last, derivation } as const;
+        const isOpenByMet = byAmount && its.openByMet;
+        return { set, by, holds: its.holds, stands, back, byAmount, isOpenByMet, lies, last, derivation } as const;
       });
       type Reading = (typeof readings)[number];
       const withEnd = readings.some(({ back }) => back === "ended");
@@ -322,7 +330,7 @@ async function recordPart(
       };
       let isTold = false;
       const record = (told: readonly [Reading, ...Reading[]]): void => {
-        const [{ back, last, stands, byAmount }] = told;
+        const [{ back, last, stands, byAmount, isOpenByMet }] = told;
         const isGone = back !== null;
         const reached = isGone ? "discharged" : stands;
         // One of this very instant has the key, one that stands no more and that a hold keeps, or other readings': the
@@ -345,7 +353,7 @@ async function recordPart(
         const condition = conditionOf(fields);
         const rests: Rests = {
           ...others,
-          ...(byAmount ? { match: null, dated: [], evidence: null } : {}),
+          ...(byAmount && !isOpenByMet ? { match: null, dated: [], evidence: null } : {}),
           force: force && {
             ...force,
             holds,
@@ -354,8 +362,7 @@ async function recordPart(
             ...(back === "ended" ? { ended: true as const } : {}),
           },
           ...(lies === null || condition === null ? {} : { amounts: { condition, lies: lies.lies, by: lies.by } }),
-          // Where neither a law or an order nor an amount is asked, all are told the same.
-          ...(told.length === readings.length || (force === null && lies === null)
+          ...(told.length === readings.length
             ? {}
             : { told: { ...among, sets: told.map(({ set }) => set), on: on() } }),
         };
@@ -388,9 +395,13 @@ async function recordPart(
       const lacking = readings.filter(isLacking);
       for (const back of [null, "ended", "outside", "back"] as const) {
         const its = lacking.filter((one) => one.back === back);
-        // Of what stands, that whose amount can't be told is a state of its own.
-        for (const among of [its.filter((one) => !one.byAmount), its.filter((one) => one.byAmount)]) {
-          const [first, ...more] = among;
+        // Of what stands, that whose amount can't be told is a state of its own, and so is that which what met it keeps open.
+        for (const is of [
+          ({ byAmount }: Reading) => !byAmount,
+          ({ byAmount, isOpenByMet }: Reading) => byAmount && !isOpenByMet,
+          ({ isOpenByMet }: Reading) => isOpenByMet,
+        ]) {
+          const [first, ...more] = its.filter(is);
           if (first !== undefined) record([first, ...more]);
         }
       }
