@@ -7,7 +7,9 @@ A document that lists private persons with their race, ethnicity, sex, age or th
 - A look from before counts for nothing: the case waits for another, and a prepared case ends. What was marked then is shown again.
 - The published case says that something is covered, and why.
 - **A leak closed:** a cell of a table goes whole. Where a member marked for a name the cell in which a telephone number had been found ("Jane Doe (510) 555-0142"), the copy covered it all, but the copy's text, published beside it, would have marked the number alone and shown the name. The same held for an address that nothing found. Such a cell is now left out of the text.
-- Apart, in a commit of its own (`nymfre95t`): the case's document said "Fell due" of a day still ahead, and "Fell due: undetermined" of one that never fell due. It now says "Due: ..." or "No day is given on which it was due: none could be determined, or it never fell due." That `due` is `null` where the law or order ended first comes with pull request 1192.
+- **Two more, found on a second reading:** an area marked for a name on a scanned page let a telephone number that a machine had read elsewhere on that page count as covered; now only an area marked as the same kind of thing does. And a copy made before the first mend would have been found again with its old text; every covered copy is made anew.
+- The screens where a photo is marked say that a list of private persons by race or the like in it has to be marked too.
+- Apart, in a commit of its own (`nymfre95t`): the case's document said "Fell due" of a day still ahead, and "Fell due: undetermined" of one that never fell due. It now says "Due: ..." or "No day is given on which it was due: none could be determined, or it never fell due." A duty that was excused keeps its day (pull request 1192).
 
 ## Decisions, each a session's, for Bob to overturn
 1. *The code keeps its names with "home"* (`HomeDetail`, `checkHomeDetails`, `home_details_check`). *Tradeoff:* they say less than they mean; readers see the words, not the codes.

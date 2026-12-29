@@ -26,3 +26,6 @@
 - 15:01 PEOPLE 2a WRITTEN (71879076a, a2081d87d); blind reader and lander STARTED.
 - 15:05 UNIT 17 WRITTEN (f182adc98); blind reader and lander STARTED.
 - 15:13 PEOPLE part 1 WRITTEN (e3d3a4171, b7b149d23, 62e63227d); blind reader and lander STARTED. Then part 2b (S/p19/units/br-people-2a/left.md has ten points for it; njgrz556e with it).
+- 15:16 1201 MERGED (notices unit 8 whole). NEXT place: unit 9's thanks; then n57qwv19m.
+- 15:17 1201 = item 1168. UNIT 6 WRITTEN (1d7387ca5, 6f8c0659a); blind reader and lander STARTED.
+- 15:23 PEOPLE 2a = PR 1204: first reader mended two leaks (15ca338cf, 50921f898); SECOND READER STARTED. Not merged until a reading finds nothing. The paper lacks 'both' and the null reader: 2b's writer adds them.
