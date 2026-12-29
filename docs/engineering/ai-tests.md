@@ -1,6 +1,6 @@
 # The tests of AI models: one store, one workflow for each model, many accounts at once
 
-28 December 2026. Item [1123](../harvest/rulings/1123.md). The store, its commands and its claims are built in `tools/canon/` (approved by Bob the same day, `qh7b3fjpr`); [how an account takes work](../../tools/canon/README.md#the-tests-of-ai-models). The program that asks (`tools/ai-first-tests` on the branch `claude/ai-first-tests`) stores its answers and holds its money there, and `model.ts` beside it is the workflow for one model: tried with stand-ins alone, two at once and broken off in the middle, and not yet with a real AI. The process it serves is [`ai-process.md`](ai-process.md), and what comes of it is the [map](ai-map.md).
+28 December 2026. Item [1123](../harvest/rulings/1123.md). The store, its commands and its claims are built in `tools/canon/` (approved by Bob the same day, `qh7b3fjpr`); [how an account takes work](../../tools/canon/README.md#the-tests-of-ai-models). The program that asks (`tools/ai-first-tests` on the branch `claude/ai-first-tests`) stores its answers and holds its money there, and `model.ts` beside it is the workflow for one model: tried with stand-ins, two at once and broken off in the middle, and run for `gpt-6-luna` on 29 December. The process it serves is [`ai-process.md`](ai-process.md), and what comes of it is the [map](ai-map.md).
 
 ## Where results stood before
 

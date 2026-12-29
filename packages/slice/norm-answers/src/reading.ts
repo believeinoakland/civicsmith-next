@@ -240,6 +240,16 @@ function showsOf(state: State, eyes: Eyes, working: Working, withheld: boolean):
     aboutOthers: aboutOthers(state, eyes, working),
   };
 }
+/** The act's days as the outcome was worked out, which a removal may hold, with their zone; the days are told to nobody
+ *  from whom a document that gives one, or by its going holds them, is withheld. That the list's place has a zone tells
+ *  of no document. */
+// canon:m3nb22 — A count is a disclosure
+function datedOf(state: State, eyes: Eyes, working: Working): C.ActDated | null {
+  if ("none" in working) return null;
+  const by = bearingOn(working, ACT_DAYS);
+  const { act } = working.asked.by;
+  return { zone: working.list.zone, days: tellsAll(toldOf(state, eyes, by), by) ? act : null };
+}
 /** The outcomes it had, the newest first, each with every document it rested on or changed by. */
 const eachHad = (state: State, pair: Pair) =>
   spellingsOf(state, pair)
@@ -294,6 +304,7 @@ export function normShown(state: State, eyes: Eyes, pair: Pair): C.NormRead {
     portion: pair.portion,
     reads: isKept ? null : outcomeOf(working),
     shows: showsOf(state, eyes, working, isKept),
+    dated: datedOf(state, eyes, working),
     had,
     answers: each.map(({ shown }) => shown),
     asked: asked.filter((one) => (!isKept || isTold(one)) && isSeen(state, eyes.ctx, one.question)),
