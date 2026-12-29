@@ -32,3 +32,8 @@
 - asked-work paper: once Port #31's part 1 is on main, app/plane needs a row for PLAN_WORK (its part 5): whoever lands second adds it
 - 1211 ci failed: storage timeouts in success-records + action-dates, NOT the branch (measured same as main); Arch told; ci again with h1 merge
 - action-dates mended by 1215 (main). Slow success-records case: cause being sought on sm-b11-slow-case (item 1186 if we mend it); success-records itself is NOT ours: notice
+- 17:05 Bob via Arch: no unnecessary tests, rule at the head of worker.md; my side-by-side run on main broke it
+- replies BUILT 3bac523c3; reader STARTED
+- 1211 joined+pushed, LANDS (land-1211.log) with its 24 ids. After: flaw notices on slice/plans (h1.md 5 checkpoint copy; ended.md portion case told by nobody), tell Arch (item 1177)
+- after 1211: close also ntyfccyqs,nkfhxjmnn by hand (digitless ids my filter missed)
+- after 1211 by hand: ntyfccyqs,nkfhxjmnn,nw6a22vsj,njqw705nb,n60yvkmtn,nnw0c5t1z,nb1q0hte3 (pr.md line 30)

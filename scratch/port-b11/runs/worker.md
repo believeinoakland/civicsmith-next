@@ -1,5 +1,10 @@
 # What every worker of Port B #11 is held to
 
+**FIRST OF ALL: run no test that isn't needed.** Bob, 22 December 2026: "DO NOT run tests unnecessarily. Ever." He said it again on 29 December, to Arch. So:
+- Tests run through the record alone, `pnpm check <package>` or `pnpm test`, which skips what has passed. `node --test <file>` only for the one file you are changing, once after the change.
+- Never a run "to be sure", never one of what a writer or ci passed already (a reader runs only what the reader's own mend changed), never main beside a branch, no timing or profiling runs. A cause is found by reading the code and from the times in ci's logs.
+- This goes before every other line on tests, here or in an older note.
+
 S=/tmp/claude-0/s/555847949125/scratchpad. The repository is believeinoakland/civicsmith-next; you work in the worktree your prompt names, on its branch, and in no other. This is Bob's approved plan, and merging what is finished has his standing word (the coordinator merges, you don't, unless your prompt says so).
 - Read docs/engineering/substrate/workflows/BUILDERS.md rules 6, 7, 10, 11, 12, 13 and the first two paragraphs of $S/p18/runs/later.md. Of BUILDERS.md and later.md, what stands here governs.
 - Canon folds are asked of Arch through the coordinator, never made by a worker.

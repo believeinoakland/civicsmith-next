@@ -1,9 +1,10 @@
 # NOW (29 December 2026, Port B #11): built; this governs over what stands below
 Branch claude/sm-b11-replies, pushed, no pull request; claude/sm-b11-plans at 7f7c6800a is in it.
 1. A blind reading of what is new (account.md says where).
-2. After slice/plans is on main: merge main, `pnpm install`, `pnpm check packages/slice/plan-replies packages/app/plane`; `canon merged --dry-run` names one notice today, `slice/plans.OptionProposal`, by slice/plans' own page, which goes once that is on main.
+2. After slice/plans is on main: merge main, `pnpm install`, `pnpm check` of the changed packages, once (`slice/plans` wasn't run with the one type changed in its contract; it type-checks); `canon merged --dry-run` names one notice today, `slice/plans.OptionProposal`, by slice/plans' own page, which goes once that is on main.
 3. pr.md: two brackets (the reading; notices landed past).
-4. Closed as it lands: as pr.md lists.
+4. The row for `PLAN_WORK` in app/plane's src/asked.ts, if claude/br-route lands first (the page, "Owes").
+5. Closed as it lands: as pr.md lists.
 
 ---
 # NOW (27 December 2026, 15:50 UTC, Port B #9, the last): this governs over what stands below
