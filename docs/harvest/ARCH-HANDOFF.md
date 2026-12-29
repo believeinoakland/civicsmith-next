@@ -40,7 +40,7 @@ Each is `{path: text}`, but the first two, which are plain files. The scans' pic
 
 **The building goes on in two sessions** on this account, since 29 December: Port #30 (`session_012hdw2TyovgHuAsG25wkDvf`; branches `claude/br-6b2` and `claude/br-8b`) and Port B #10 (`session_012hdw2V9yPUx14YRWPPheyQ`), whose pull requests 1150 (the founder's, (d) below), 1152, 1153 and 1154 are open. None is yours; what they need of Arch is the order of merges, numbers of items and folds.
 
-Work was brought to a close. Bob, 27 December, to Arch #19: "we should stop taking on new work. The focus should be on finishing up what's been started." `main` holds every pull request up to 1149, 1151, and the one that brings this page. About a thousand notices are open, most of them from the folds of 28 December. **Next free item: 1137.** Bob's answers of 27 and 28 December after 15:11 UTC are folded and marked applied, as items 1086 to 1114. Of them, what the open pull requests bring is built. Every merged pull request with code has its item, up to 1115 (item [1082](rulings/1082.md)); 1147 has none yet, and the open ones will want theirs.
+Work was brought to a close. Bob, 27 December, to Arch #19: "we should stop taking on new work. The focus should be on finishing up what's been started." `main` holds every pull request up to 1149, 1151, and the one that brings this page. About a thousand notices are open, most of them from the folds of 28 December. **Next free item: 1139.** Bob's answers of 27 and 28 December after 15:11 UTC are folded and marked applied, as items 1086 to 1114. Of them, what the open pull requests bring is built. Every merged pull request with code has its item, up to 1115 (item [1082](rulings/1082.md)); 1147 has none yet, and the open ones will want theirs.
 
 ## To do first
 
@@ -66,7 +66,7 @@ Details, branches and notices stand in the two handoffs; only the order is here.
 
 ## How the sessions are run
 
-- One Port and one Port B at a time, watched by Arch alone (`get_session`, about once an hour), none past 50% of its context without closing. Bob starts each successor until he says otherwise.
+- One Port and one Port B at a time, watched by Arch alone (`get_session`, about once an hour), none past 50% of its context without closing. Each then starts its own successor, with the prompt that stands in [`NEXT-SESSION-PROMPT.md`](NEXT-SESSION-PROMPT.md) on `main` (Bob, 29 December, item [1137](rulings/1137.md)). Arch's successor is settled by item [1138](rulings/1138.md), reading (3): while Bob is away Arch starts it itself at 50%, and otherwise it waits for his word.
 - **The order of merges is Arch's,** the main chain before a repair. **Before a pull request with code merges,** whoever lands it looks whether code has come onto `main` since its `ci` ran; if so, `main` is taken in, `ci` runs once more, and only then is auto-merge turned on (item [1005](rulings/1005.md)). A merge that the permission check refuses waits for Bob's word.
 - **Canon folds are asked of Arch,** and a new package needs its entry before `ci` passes. A flaw notice stands on its first package alone: tell the others. After a fold that retitles, whoever changes a package runs `canon package-keys` on it. Out of date now: the list of `substrate/analysis`, and the title of `wd1f1s` where `slice/escalation` cites it.
 - A fresh worker makes each recording. If its pull request subscribes this session, end that at once with `unsubscribe_pr_activity`. A worker's worktree is taken away once its branch is on `main`. The old repository is cloned by `add_repo` (read), for the maps.
@@ -84,7 +84,7 @@ Every contract is folded. Without code on `main`: `plans`, `plan-replies` and th
 
 ## With Bob
 
-**How he wants to be asked** (27 December): "Why are you presenting this as a question? You know the answer". First see whether his words already answer it; then decide, record it, and tell him in a line. Before every reminder look in the viewer whether he has answered.
+**How he wants to be asked** (27 December): "Why are you presenting this as a question? You know the answer". First see whether his words already answer it; then decide, record it, and tell him in a line. Before every reminder look in the viewer whether he has answered. **He is away since 29 December** (item [1138](rulings/1138.md)): no session stops to ask him. A question goes into the viewer with its recommendation, and the work that doesn't hang on it goes on; what is reserved to him waits.
 
 **The evidence decides whether a rule was broken** (item [995](rulings/995.md)); Civicsmith states what it shows. Never write "Civicsmith decides", nor that a member does.
 
