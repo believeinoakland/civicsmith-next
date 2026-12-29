@@ -179,7 +179,8 @@ export type OwnSearch = OwnSearchMade & {
 
 /** An AI's answer, in the one form all providers' are read into: its words; the tools it calls, a call's `takes` being
  *  `null` where what it sent could not be read; the searches it made of its own; why it stopped; the model its provider
- *  says answered; what was metered; the cost its provider stated, or `null`; and its own turn, to be sent back. One that
+ *  says answered; what was metered; the cost its provider stated, or `null`; and its own turn, to be sent back, in which
+ *  a call that could not be read has no arguments where a server might refuse those it wrote. One that
  *  stopped for `calls` and has none is not done with the provider's own tools: it goes on once its own turn is sent back
  *  with nothing after it. An answer cut at its length is never taken for a whole one, and one whose provider or program
  *  does not say why it stopped, or says it in a word not known here, is `length_unknown` and has no calls. */
