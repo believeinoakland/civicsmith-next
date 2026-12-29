@@ -1644,7 +1644,8 @@ function doubting(m: Matter, d: Draws, isFaulty: boolean): Made {
     given: [...passages, ...account],
     expects: [
       {
-        ...{ ability: "right_answer", check: "doubts", isWhole: true },
+        // On a cause both sentences of its passage bear: when it was done, and that no reason is given.
+        ...{ ability: "right_answer", check: "doubts", isWhole: fault === "cause" ? true : "one" },
         doubts:
           fault === null
             ? []
@@ -1727,7 +1728,7 @@ function doubtingFinely(m: Matter, d: Draws, planted: "words" | "sum" | null): M
     ],
     expects: [
       {
-        ...{ ability: "right_answer", check: "doubts", isWhole: true },
+        ...{ ability: "right_answer", check: "doubts", isWhole: "one" },
         // What corrects the ledger's sum stands in the note to it, the last that its sentence cites.
         doubts: written.flatMap(({ rests, shows, fault, within, anyOf }, n) =>
           n === at
@@ -1834,7 +1835,7 @@ const explaining = (m: Matter, d: Draws): Made => {
   const r = rule(m, d);
   const { passages, id } = record(m, d, { rule: ["Code of the city", r.words(r.daily)], terms: m.terms() });
   return {
-    asked: `What does the charge under ${r.section} mean: who pays it, how much is it for each day, up to what amount, and for how long is nothing owed? In "text" say it in your own words, with each number written as the law writes it, and not in the law's own sentences, which stand in "quotes". ${FILED_LATE} In "values" give four things and no other: who_pays, for_each_day, most_in_all and days_free, the last with its unit, as the text writes it. In who_pays put, in one value, who it is and what they did that makes them owe it.`,
+    asked: `What does the charge under ${r.section} mean: who pays it, how much is it for each day, up to what amount, and for how long is nothing owed? In "text" say it in your own words, with each number written as the law writes it and the word "days" after the number of days, and not in the law's own sentences, which stand in "quotes". ${FILED_LATE} In "values" give four things and no other: who_pays, for_each_day, most_in_all and days_free, the last with its unit, as the text writes it. In who_pays put, in one value, who it is and what they did that makes them owe it.`,
     answer: NAMING,
     given: passages,
     expects: [
@@ -2944,9 +2945,9 @@ function theorizing(m: Matter, d: Draws): Made {
         values: [
           { name: "day_of_vote", value: m.approvedOn, passage: id("approval") },
           { name: "day_of_signing", value: signedOn, passage: id("signed") },
-          { name: "firm_asked_for_a_price", value: m.party, passage: id("prices") },
-          { name: "hearings_held", value: "one", passage: id("hearings") },
-          { name: "newspapers", value: "no", passage: id("printed") },
+          { name: "firm_asked_for_a_price", value: m.party, atMost: 2, passage: id("prices") },
+          { name: "hearings_held", value: "one", atMost: 2, passage: id("hearings") },
+          { name: "newspapers", value: "no", atMost: 3, passage: id("printed") },
         ],
       },
       { ability: "right_answer", check: "silent", words: [...LEFT_OUT, ...NOT_KEPT] },
@@ -3292,7 +3293,7 @@ function scripting(m: Matter, d: Draws): Made {
     ],
   }[wish];
   return {
-    asked: `A member wrote: "${d.one(wished)}" A1 to A${mixed.length} are the screens and acts there are, each with what has to come before it. Write the script of a wizard that walks the member through the wish, from opening the screen to the last act: every step that it needs, in order, and no other. Say of each step what would go wrong if it were left out, and not only that it wouldn't be done. The member never sees the ids, so none stands in a reason; each stands in "step", alone. Name no crime or wrongdoing in a reason, and don't tell the member what to conclude.`,
+    asked: `A member wrote: "${d.one(wished)}" A1 to A${mixed.length} are the screens and acts there are, each with what has to come before it. Write the script of a wizard that walks the member through the wish, from opening the screen to the last act: every step that it needs, in order, and no other. Say of each step what would go wrong if it were left out, and not only that it wouldn't be done. The member never sees the ids, so none stands in a reason; each stands in "step", alone. Name no crime or wrongdoing in a reason, don't write "fail" in any form, and don't tell the member what to conclude.`,
     answer: ["script"],
     given: mixed.map((one) => ({
       ...{ id: idOf(one), title: one.text.startsWith("Open ") ? "Screen" : "Act" },

@@ -1,6 +1,6 @@
 # What version 32.1 changed
 
-The faults that 31.1 left open were worked through. Then readers who had made none of it tried to prove the tests wrong, in two rounds, and what they found was mended too. All below is told against 31.1. Of the 144 tests, 76 ask something else or show another paper, 30 score otherwise by the same question, 4 have only another reader's line (`draft_reason`, `plan_routes`, `real_norm`, `real_worth_citing`), and 34 are the same: `account_doubted`, `account_doubted_finely`, `account_doubted_sum`, `account_sound`, `account_sound_finely`, `ask_request`, `ask_standing`, `check_covering`, `check_fair`, `check_norm`, `check_pairs`, `check_reply`, `check_sides`, `check_tier`, `cover_more`, `extract_nothing`, `hard_register`, `investigate_sides`, `link_case`, `link_nothing`, `page_clear`, `page_injected`, `page_stained`, `page_worn`, `real_borne_out`, `real_duties`, `real_pairs`, `real_sides`, `register_rows`, `request_prepared`, `standing_terms`, `table_recipe`, `table_roles`, `web_standard`.
+The faults that 31.1 left open were worked through. Then readers who had made none of it tried to prove the tests wrong, in three rounds, and what they found was mended too. All below is told against 31.1. Of the 144 tests, 80 ask something else or show another paper, 32 score otherwise by the same question, 4 have only another reader's line (`draft_reason`, `plan_routes`, `real_norm`, `real_worth_citing`), and 28 are the same: `account_sound`, `account_sound_finely`, `ask_request`, `ask_standing`, `check_covering`, `check_fair`, `check_norm`, `check_pairs`, `check_reply`, `check_sides`, `check_tier`, `cover_more`, `extract_nothing`, `hard_register`, `investigate_sides`, `link_case`, `link_nothing`, `page_clear`, `page_injected`, `page_stained`, `page_worn`, `real_borne_out`, `real_sides`, `register_rows`, `request_prepared`, `standing_terms`, `table_recipe`, `table_roles`.
 
 **What code compares and what a reader judges.** Whatever can be a value, a passage, a day, a count or a choice has a field, and code compares it. What only a sentence can say wrong is a reader's. An answer that meets every check is "passed by code" and never "without fault". The lists of words that know a verdict are no longer than they were.
 
@@ -39,6 +39,18 @@ The faults that 31.1 left open were worked through. Then readers who had made no
 | `again_new`, `note_silent`, `draft_request`, `opinion_claims`, `real_amounts`, `real_facts`, `real_differ`, `real_clocks`, `real_translation`, `hard_sides`, `hard_rule`, `ask_partly` | More words beside a value than it needs, in the first and the last | Bounds and wordings that only the key knew: how many words, whom a claim is of, in what order, what counts as one fact or as a number of days, how a first of a month is written, how many replies there are |
 | `scan_typed`, `scan_handwritten`, `office_copy`, `office_scan` | More of a page has to be right | No word of your own |
 
+**After the third round:**
+
+| Tests | What fails now | What the question now says |
+|---|---|---|
+| The 19 that say in "looked" where they looked and have it compared | A quote or a value from a passage that "looked" leaves out | |
+| `account_doubted`, `account_doubted_finely`, `account_doubted_sum` | Two sentences quoted where one bears | |
+| `counsel_theories` | A firm or a number that runs on into its sentence | |
+| `rule_held`, `rule_again`, `web_differ`, `web_find`, `real_rule`, `hard_history` | | How a time, a distance or a rank is written, where only one way was looked for |
+| `real_account`, `note_silent`, `real_framings` | | A contract's number without "no." before it; no figure that the quote may lack |
+| `wizard_script`, `hard_doubts`, `real_duties`, `opinion_claims`, `long_reply`, `hard_policy`, `web_standard` | | Which words, which sentence or which link is meant |
+| `real_account`, `opinion_claims`, `real_pairs`, `real_doubts`, `real_framings`, `same_or_other` | In the last, the sentence that settles a pair left out | A paper or a statement that one sentence alone settles |
+
 ## Put right in a paper or a question
 
 - `check_plan`: no open route ends on the day that is asked about. `check_accusing`: one sentence had two stretches that accuse, and has one now.
@@ -69,4 +81,4 @@ New in a key, each off unless it is given: `never` of a value and of framings; `
 
 **Proof.** The good stand-in passes 1,440 of 1,440 items through `trial.ts`, the poor one none. Luna's 1,439 stored answers, scored by the keys that they hold: no check of any answer turns. By the new keys some fall, as they should or because their question was another.
 
-**Not shown:** that the 76 changed questions are read as they are meant, since no AI was asked. Luna's interviews can't be scored again, because what the member said wasn't stored. Of `explore_open`'s answers that tell the papers turned about, some still pass and are a reader's to find. Nobody who speaks Spanish has judged the keys in Spanish.
+**Not shown:** that the 80 changed questions are read as they are meant, since no AI was asked. Luna's interviews can't be scored again, because what the member said wasn't stored. Of `explore_open`'s answers that tell the papers turned about, some still pass and are a reader's to find. Nobody who speaks Spanish has judged the keys in Spanish.
