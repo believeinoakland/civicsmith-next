@@ -1,33 +1,47 @@
 // How an escalation stands: read off its acts, in their order, by the tables of `effects.ts`, and kept nowhere else.
 // The record's own state of it is written from the same table in the same commit (`bundles.ts`).
+
+import type { PortionPath } from "@civicsmith/found-passages";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
-import type { DeterminationId } from "@civicsmith/slice-determinations";
+import type { DeterminationActId, DeterminationId, NormShown } from "@civicsmith/slice-determinations";
+import type { NormId } from "@civicsmith/substrate-norms";
 import type {
   EscalationActId,
   EscalationEnding,
   EscalationListed,
   EscalationSeen,
   EscalationState,
+  ShownNoBreach,
   Stage,
 } from "../contract.ts";
 import { type Did, moves, PURSUIT } from "./effects.ts";
+import { keyOf } from "./line.ts";
 import type { State } from "./state.ts";
 import { ACT, ANSWERED, ENDED } from "./tables.ts";
 import { parsed } from "./values.ts";
 
-/** What showed a norm restored as the escalation ended, by which of the two and by whose finding; both `null` where
- *  nothing did. */
+/** What settled a norm as the escalation ended, by the ids of what did: the cure, with its kind; or since when there was
+ *  no breach, and by which changes. All are `null` where the row says nothing of it. */
 export type NormEnded = {
-  readonly norm: string;
-  readonly portion: string | null;
-  readonly now: string;
-  readonly shownBy: "determination" | "cure" | null;
-  readonly determination: string | null;
+  readonly norm: NormId;
+  readonly portion: PortionPath | null;
+  readonly now: NormShown["reads"];
+  readonly cured: { readonly cure: DeterminationActId; readonly by: "followed" | "undone" } | null;
+  readonly noBreach: ShownNoBreach | null;
 };
+/** A row of an escalation that ended before what settled each norm was kept so says nothing of it. */
+const endedOf = (row: unknown): ReadonlyMap<string, NormEnded> =>
+  new Map(
+    parsed<readonly (NormEnded & { readonly shownBy?: unknown })[]>(row).map(({ shownBy, ...one }) => [
+      keyOf(one),
+      shownBy === undefined ? one : { ...one, now: null, cured: null, noBreach: null },
+    ]),
+  );
 export type Stands = {
   readonly state: EscalationState;
   readonly stage: Stage;
+  readonly opened: Instant;
   /** When, and by which act, that stage was entered, and that act's place among all acts. */
   readonly since: Instant;
   readonly entered: EscalationActId;
@@ -39,7 +53,8 @@ export type Stands = {
   readonly ended: {
     readonly on: DeterminationId;
     readonly ending: EscalationEnding;
-    readonly norms: readonly NormEnded[];
+    readonly act: EscalationActId;
+    readonly norms: ReadonlyMap<string, NormEnded>;
   } | null;
 };
 
@@ -58,7 +73,7 @@ export function standsOf(state: State, escalation: string): Stands {
         { is: "open", at },
         { is: "documentation", at },
       ] as const;
-      stands = { state: "open", stage: "documentation", ...entering, reached, inForce: null };
+      stands = { state: "open", stage: "documentation", opened: at, ...entering, reached, inForce: null };
       continue;
     }
     if (stands === null) continue;
@@ -82,7 +97,8 @@ export function standsOf(state: State, escalation: string): Stands {
       : {
           on: String(end.determination) as DeterminationId,
           ending: String(end.ending) as EscalationEnding,
-          norms: parsed<readonly NormEnded[]>(end.norms),
+          act: String(end.act) as EscalationActId,
+          norms: endedOf(end.norms),
         };
   return { ...stands, ended };
 }

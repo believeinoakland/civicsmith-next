@@ -302,6 +302,11 @@ export const Cases = casesObject({
           [[], 0, 0, "undetermined"],
         ],
       );
+      // So it is of what an ending asks: to him it is never none, nor that all was put right.
+      const { norms } = await seenBy(w, id);
+      const asked = async (who: Who) =>
+        breachEnded(breachEffectsOf(w), await w.as(who), id as never, norms)?.addressedSeen;
+      assert.deepEqual([await asked("ann"), await asked("bo")], ["not_addressed", "undetermined"]);
       assert.deepEqual(await cures(w, id), [[cure.cure, false]]);
       assert.equal(await w.refused("bo", endCure, { cure: cure.cure, why: says("No.") }), "cure_unknown");
     },

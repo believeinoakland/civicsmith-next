@@ -71,7 +71,7 @@ export async function standingOf(eyes: Eyes, ctx: CallContext, named: Named): Pr
     case "action": {
       const held = actionOf(given.actions, ctx, named.action);
       if (!held.ok) return null;
-      const { tier, to, laws, rests, stake, withheld } = held.value;
+      const { tier, to, laws, rests, states, stake, withheld } = held.value;
       const toward = "office" in to ? to.office : "outlet" in to ? to.outlet : "of" in to ? to.of : to.is;
       return {
         whole: !withheld,
@@ -83,18 +83,23 @@ export async function standingOf(eyes: Eyes, ctx: CallContext, named: Named): Pr
             const thing = Object.values(on)[0] as Id<string>;
             return partOf(`rests ${thing}`, as, [thing]);
           }),
+          // By their ids, whoever is kept from a norm's answers would learn that an outcome changed.
+          ...states.map(({ determination, norm, portion, gave, stands }) =>
+            partOf(`states ${keyOf([determination, norm, portion])}`, [gave, stands], null),
+          ),
         ],
       };
     }
     case "determination": {
       const held = determinationOf(given.determinations, ctx, named.determination);
       if (!held.ok) return null;
-      const { standing, curedBy, withheld } = held.value;
+      const { standing, norms, curedBy, withheld } = held.value;
       return {
         whole: !withheld,
         parts: [
           partOf("itself", { ...standing, because: null }),
           ...("because" in standing ? standing.because.map((why) => partOf(`because ${why}`, true, null)) : []),
+          ...norms.map(({ norm, portion, reads }) => partOf(`reads ${keyOf([norm, portion])}`, reads, null)),
           ...curedBy.map(({ cure }) => partOf(`cure ${cure}`, true, null)),
         ],
       };
