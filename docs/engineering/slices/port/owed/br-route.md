@@ -15,6 +15,6 @@ The paper is [`asked-work.md`](../../contracts/asked-work.md); this unit built i
 
 ## Must act
 
-- `intake/interpretation` `openReadingProposals` -> none: the request a call asks by is given back to it.
-- `kernel/credentials` `AwayCredentials` -> none: one more use is told of.
-- `ui/feed` * -> none: `app/plane` gives what the start newly takes, and nobody else starts it.
+- `intake/interpretation` * -> none: of `ReadingProposed` the comment alone: the request a call asks by is given back to it.
+- `kernel/credentials` * -> none: comments alone, which tell of one more use.
+- `ui/feed` * -> none: `app/plane` gives `sharedWith`, `mayBeAsked` and `lastJoined`, which the start newly takes, and `ui/home` draws the new item and acts, both here; the others that depend on it use none of what changed.
