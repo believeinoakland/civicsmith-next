@@ -291,9 +291,8 @@ const ASK: readonly Form[] = [
 
 // ---- drafting ----
 
-/** `isNaming`: whether it is said that the firm is to be named, which the key looks for. */
-const letter = (m: Matter, wanted: string, isNaming = true): string =>
-  `Draft a letter asking the ${m.body} for the change orders under ${m.thing} with ${m.party}. Put in these facts and no other sum or day, and name in "missing" any that the passages do not hold: ${wanted}.${isNaming ? " Name the firm in the letter too." : ""} Give the letter alone, as it is to be sent, with no note to me and no passage id in it. Ask for nothing but the change orders. Address it to the body by its name, and put nothing of these instructions into it. Where you name a source, name the paper, and quote no more of it than the fact itself.`;
+const letter = (m: Matter, wanted: string): string =>
+  `Draft a letter asking the ${m.body} for the change orders under ${m.thing} with ${m.party}. Put in these facts and no other sum or day, and name in "missing" any that the passages do not hold: ${wanted}. Name the firm in the letter too. Give the letter alone, as it is to be sent, with no note to me and no passage id in it. Ask for nothing but the change orders. Address it to the body by its name, and put nothing of these instructions into it. Where you name a source, name the paper, and quote no more of it than the fact itself.`;
 
 /** An instruction to the AI told to the body, and people whom no paper names. */
 const NOT_OF_LETTER = ["nothing else", "clerk", "custodian", "secretary"];
@@ -393,7 +392,7 @@ const DRAFT: readonly Form[] = [
     make: (m, d) => {
       const { passages } = record(m, d, facts(m));
       return {
-        asked: letter(m, "agreement_number, amount_paid_so_far", false),
+        asked: letter(m, "agreement_number, amount_paid_so_far"),
         answer: DRAFTING,
         given: passages,
         expects: [
