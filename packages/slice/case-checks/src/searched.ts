@@ -17,7 +17,7 @@ import type { CopyMaterial } from "@civicsmith/slice-review-copies";
 import { entityOf } from "@civicsmith/substrate-entities";
 import type { ChainMade } from "./chain.ts";
 import { citeKey, type Held, type Making } from "./making.ts";
-import { addressGiven } from "./quoted.ts";
+import { addressGiven, withoutLink } from "./quoted.ts";
 import { FOUND, OPEN_WEB } from "./said.ts";
 import { tellsUnfree } from "./unfree.ts";
 import { STATEMENTS, sentencesOf } from "./words.ts";
@@ -198,9 +198,12 @@ function askedFor(making: Making, subject: SubjectSeen): string | null {
   switch (subject.kind) {
     case "address":
     case "cut_address": {
-      const at = [...making.held].find(([, { address }]) => address === subject.address)?.[0];
-      const one = at === undefined ? null : making.stated(at);
-      return one === null || subject.address === null ? subject.address : addressGiven(one, subject.address);
+      const { address } = subject;
+      if (address === null) return null;
+      // Several documents may have come from one address; and of one that somebody gave, none is told here.
+      const from = [...making.held].flatMap(([id, held]) => (held.address === address ? [making.stated(id)] : []));
+      const isGiven = from.length > 0 && from.every((one) => one !== null && addressGiven(one, address) === address);
+      return isGiven ? address : withoutLink(address);
     }
     case "described":
     case "lead":

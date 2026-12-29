@@ -56,7 +56,11 @@ export function asCarried(
 // canon:6mfsp9 — A document that lists private persons by race, ethnicity, sex, age or the like is published with a case where it was public, and not at all where it wasn't
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 export function addressGiven({ sealed, covers }: Stated, address: string): string {
-  const site = sealed && covers.publicBy === null ? privateSite(address) : null;
+  return sealed && covers.publicBy === null ? withoutLink(address) : address;
+}
+/** The same of an address that leads to nothing the case shows whole, so far as is known: any private link is cut. */
+export function withoutLink(address: string): string {
+  const site = privateSite(address);
   return site === null ? address : linkKept(site);
 }
 /** Whether a member typed what a chain gives, so that it states the digest of all they typed. */

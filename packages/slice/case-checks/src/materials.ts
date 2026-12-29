@@ -21,7 +21,7 @@ import { readObservation } from "@civicsmith/slice-content";
 import { extractOf } from "@civicsmith/slice-registers";
 import type { CopyMaterial } from "@civicsmith/slice-review-copies";
 import { type Making, type Stated, thingKey } from "./making.ts";
-import { addressGiven } from "./quoted.ts";
+import { addressGiven, withoutLink } from "./quoted.ts";
 import {
   AUTHOR_UNTOLD,
   authorSupplied,
@@ -410,9 +410,11 @@ async function namedStated(making: Making, one: Stated, receipt: Receipt) {
   const { where } = name;
   if ("address" in where) return { named: name.value, basis: "already_public", citation: where.address } as const;
   const cited = await call(making.state.given.ops, making.ctx, heldDocument, { document: where.document });
-  return cited.ok && cited.value.address !== null
-    ? ({ named: name.value, basis: "already_public", citation: cited.value.address } as const)
-    : null;
+  if (!cited.ok || cited.value.address === null) return null;
+  const { address } = cited.value;
+  const its = making.stated(where.document);
+  const citation = its === null ? withoutLink(address) : addressGiven(its, address);
+  return { named: name.value, basis: "already_public", citation } as const;
 }
 
 /** An unnamed source of a document: withheld, how they know, what shows it genuine, and their receipts. */
