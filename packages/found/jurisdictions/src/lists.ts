@@ -56,6 +56,7 @@ export const idSpaces = Object.freeze([
   "account",
   "object",
   "vendor",
+  "contract",
   "proceeding",
   "person",
   "body",

@@ -2092,6 +2092,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1235** [A published case names each suggestion against its claims that was set aside, with the reason where one was given](rulings/1235.md). 29 December, Bob
 - **1236** [When a suggestion that was set aside is taken up later, the record keeps both acts](rulings/1236.md). 29 December, Bob
 - **1237** [A placement in a theme that was set aside is proposed again only where the theme's test or the document has changed since](rulings/1237.md). 29 December, Bob
+- **1239** [Before a case is signed, an owner decides on each AI suggestion against a claim that nobody has taken up](rulings/1239.md). 29 December, Bob
 
 ### Leaning, not yet firm
 

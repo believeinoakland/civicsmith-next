@@ -1,7 +1,7 @@
 // What the parts of the Timeline share: what it is asked for by its address, what it reads and remembers, and how an
 // event is told.
 
-import { codeWord } from "@civicsmith/edge-words";
+import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type { DefinitionRead, Instance } from "@civicsmith/substrate-calendar";
@@ -28,12 +28,16 @@ import {
   type Bundle,
   dateShown,
   documentSaid,
+  type EventHeld,
+  entitiesOf,
+  gapless,
   inLine,
   type Named,
   type Names,
   named,
   note,
   type Turned,
+  UNTOLD,
 } from "./parts.ts";
 
 /** What the address names: the things a timeline is read over, with the flow one of them is followed through; or a flow
@@ -109,6 +113,21 @@ export type EventsRead = Named<{
 }>;
 /** The most events read whole for one thing: as many as the op gives. */
 const EVENTS = 500;
+/** The most things whose numbers are asked for, each by a call of its own. */
+const NUMBERED = 20;
+/** What two events of one kind and day concerned that the other didn't: by its number too, since two contracts may have
+ *  one name. */
+const parting = (items: readonly Event[]): readonly string[] => {
+  const alike = new Map<string, Event[]>();
+  for (const one of items) {
+    const key = `${one.kind} ${one.when?.value.slice(0, 10)}`;
+    alike.set(key, [...(alike.get(key) ?? []), one]);
+  }
+  const all = [...alike.values()].flatMap((some) =>
+    some.flatMap(({ concerns }) => concerns.filter((id) => some.some((other) => !other.concerns.includes(id)))),
+  );
+  return [...new Set(all.map(String))].filter((id) => id.startsWith("ENT-")).slice(0, NUMBERED);
+};
 /** Every event of one thing, read whole, from the position given on, with the names of whom each names. */
 export const askEventsOf = (id: string, after: string | null = null): Ask<EventsRead> =>
   named(
@@ -118,7 +137,7 @@ export const askEventsOf = (id: string, after: string | null = null): Ask<Events
           look(OPS.eventsFor, { entity: id, kinds: null, from: null, to: null, after, limit: EVENTS }),
           ({ items, next }) => ({ items, more: next !== null, next }),
         ),
-    ({ items }) => ({ entities: items.flatMap(({ participants }) => participants.map(({ entity }) => entity)) }),
+    ({ items }) => ({ entities: items.flatMap(entitiesOf), numbered: parting(items) }),
   );
 
 /** What was asked because of the timeline: each document it cites, and the order of two events whose dates are close. */
@@ -150,7 +169,7 @@ export type Reads = {
 export type TimelineView = ScreenView<Reads, Memory>;
 
 /** An event with the names of what it names; `null` where those weren't asked for. */
-export type Known = { readonly event: Event; readonly names: Names | null };
+export type Known = { readonly event: EventHeld; readonly names: Names | null };
 /** Every event read whole, by its id; and of one that wasn't, whether it still may be. */
 export type KnownEvents = {
   readonly all: ReadonlyMap<string, Known>;
@@ -196,16 +215,75 @@ export const knownIn = ({ readings }: TimelineView): KnownEvents => knownFrom(re
 export const eventsOn = ({ whatTheyDid }: Pick<Timeline, "whatTheyDid">): readonly string[] =>
   whatTheyDid.filter(({ source }) => source === "time").map(({ id }) => id);
 
-/** An event in plain words, for a list to choose from: what it was, when, and who first took part. */
+/** The most things, and the most parties, that an event is told by in a line. */
+const TOLD_BY = 3;
+const PARTY: readonly string[] = ["party", "recipient"];
+const whenSaid = ({ when }: Event): View =>
+  when === null
+    ? said("screen.timeline.undated")
+    : dateShown(when.precision === "edtf" ? when.value : when.value.slice(0, 10));
+/** An event in plain words: what it was, when, what it concerned, each with its numbers, the other parties, or else who
+ *  first took part, and the larger event. That it concerned nothing known is said; a name still being read is passed over,
+ *  and one that can't be read is said to be so. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
 export function eventSaid({ event, names }: Known): View {
-  const first = event.participants[0];
-  const who = first === undefined || names === null ? null : names.entity(first.entity);
+  const { told } = event;
+  const labels = told?.labels;
+  const entity = (id: string): ReturnType<Names["entity"]> => {
+    if (labels === undefined) return names?.entity(id) ?? null;
+    if (labels.is !== "read") return labels.is === "waiting" ? "waiting" : "unread";
+    const found = labels.value.find((one) => one.id === id);
+    return found?.label && found.kind ? { label: found.label, kind: found.kind } : null;
+  };
+  const numbers = (id: string): readonly string[] => told?.numbers.get(id) ?? names?.numbers?.(id) ?? [];
+  const isToldBare = told === null || (told === undefined && names === null);
+  const one = (id: string): readonly View[] => {
+    if (isEvent(id)) return [said("screen.explore.an-event")];
+    const known = entity(id);
+    if (known === "waiting") return [];
+    if (known === "unread" || known === null) return [said(known === null ? "screen.subject.no-name" : UNTOLD.unread)];
+    const rest = numbers(id).filter((number) => !known.label.includes(number));
+    return [called(rest.length === 0 ? known.label : `${known.label} (${rest.join(", ")})`)];
+  };
+  const beside = (words: WordKey, ids: readonly string[]): ViewPart => {
+    const all = isToldBare ? [] : [...new Set(ids)].flatMap(one);
+    if (all.length === 0) return null;
+    const more = all.length - TOLD_BY;
+    const shown = [
+      ...all.slice(0, TOLD_BY),
+      ...(more > 0 ? [said({ key: "screen.matter.and-more", values: { count: more } })] : []),
+    ];
+    return together(said(words), gapless, ...shown.flatMap((each, nth) => (nth === 0 ? [each] : [called(", "), each])));
+  };
+  // The office itself is mostly among them: what else it concerned tells more, and comes first.
+  const isOffice = (id: string): boolean => {
+    const known = isToldBare ? null : entity(id);
+    return known !== null && typeof known !== "string" && ["office", "body"].includes(known.kind);
+  };
+  const concerned = event.concerns.map(String);
+  const parties = event.participants.filter(({ role }) => PARTY.includes(role)).map((each) => String(each.entity));
+  const [first] = event.participants;
+  const who = parties.length > 0 || first === undefined || isToldBare ? null : entity(first.entity);
   return inLine(
     said(codeWord("time", event.kind)),
-    event.when === null
-      ? said("screen.timeline.undated")
-      : dateShown(event.when.precision === "edtf" ? event.when.value : event.when.value.slice(0, 10)),
+    whenSaid(event),
+    concerned.length === 0 && event.kind !== "meeting"
+      ? said("screen.matter.concerned-untold")
+      : beside("screen.matter.concerning", [
+          ...concerned.filter((id) => !isOffice(id)),
+          ...concerned.filter((id) => isOffice(id)),
+        ]),
+    beside("screen.matter.with-party", parties),
     who === null || typeof who === "string" ? null : called(who.label),
+    told?.larger == null
+      ? null
+      : together(
+          said("screen.matter.within-event"),
+          gapless,
+          said(codeWord("time", told.larger.kind)),
+          gapless,
+          whenSaid(told.larger),
+        ),
   );
 }
 

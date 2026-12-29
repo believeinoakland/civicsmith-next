@@ -48,6 +48,8 @@ export const actionDates = vocabulary<Met | Told>()({
   override: "A rule of the team's was set aside.",
   checked_not_published: "It rests on a case that is checked and not yet published.",
   another_team: "It rests on another team's work.",
+  another_teams_case:
+    "That a rule was not followed is stated here because another team's case, which your team accepted, states it too.",
   them: "Theirs",
   us: "Your team's",
   undetermined: "Undetermined",
