@@ -48,7 +48,7 @@ import {
 } from "./parts.ts";
 import { questionForm, questionShown, waysToLay } from "./question.ts";
 import { hadKey, isWithheld, type Rule, ruleKey, workedOut } from "./rule-seen.ts";
-import { outcomeOf, outcomeWord, ruleOf } from "./standing.ts";
+import { otherDays, outcomeOf, outcomeWord, ruleOf } from "./standing.ts";
 import {
   documentNamed,
   entityNamed,
@@ -439,7 +439,7 @@ export function ruleShown(view: MatterView, known: Known, one: Rule, mayAct: boo
   const evidence = layout(
     "stack",
     none === null
-      ? stated(one)
+      ? together(stated(one), one.says === null ? null : otherDays(things, judged.act.event, one))
       : none === "withheld"
         ? null
         : noneStated(known, one, none, mayAct ? layout("acts", besideDone(view, known)) : null),

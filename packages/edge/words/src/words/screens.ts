@@ -13330,6 +13330,13 @@ export const SCREEN_WORDS = {
   "screen.matter.see-later": { en: "See the later one" },
   "screen.matter.see-earlier": { en: "The earlier one" },
   "screen.matter.outcome-is": { en: "Outcome" },
+  "screen.matter.goes-by-day": { en: "This outcome goes by another day of the act than its event gives:" },
+  "screen.matter.goes-by-days": { en: "This outcome goes by other days of the act than its event gives:" },
+  "screen.matter.goes-by-day-alone": { en: "This outcome goes by this day of the act:" },
+  "screen.matter.goes-by-days-alone": { en: "This outcome goes by these days of the act:" },
+  "screen.matter.goes-by-means": {
+    en: "An outcome goes by the documents that give the day, in the time of {zone}.",
+  },
   "screen.matter.in-force-then": { en: "On the day of the act" },
   "screen.matter.whom-it-binds": { en: "Whom it binds" },
   "screen.matter.binds": { en: "It binds the office" },
@@ -13565,6 +13572,9 @@ export const SCREEN_WORDS = {
   "screen.matter.gives-against": { en: "The words that give the votes against" },
   "screen.matter.gives-present": { en: "The words that say how many were present" },
   "screen.matter.would-read": { en: "What would be read there" },
+  "screen.matter.not-read-whole": {
+    en: "These weren't read whole, so nobody can tell from them that something isn't there:",
+  },
   "screen.matter.then-question": { en: "The question would then read:" },
   "screen.matter.leaves-sums": { en: "Other sums of money there, which somebody then has to say something about:" },
   "screen.matter.then-stated": { en: "What Civicsmith then states of the rule is shown once this is brought." },

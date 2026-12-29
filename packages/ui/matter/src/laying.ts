@@ -6,6 +6,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
   called,
+  day,
   form,
   gap,
   layout,
@@ -288,16 +289,28 @@ export function paperParts<T extends Seeking>(
 
 // ---- what would be read there ----
 
+/** The papers of a search as the form holds them, each with the day it is held for, where the record lists its days. */
+const papersOf = (made: LayingMade | LookingMade): readonly { readonly document: string; readonly says: View }[] =>
+  made.does === "lay"
+    ? []
+    : [
+        ...made.listed.map(({ document, shown }) => ({ document, says: shown })),
+        ...made.held.map(({ day: on, paper: { document, shown } }) => ({
+          document,
+          says: made.form.record?.listed === null ? shown : line(day(on), shown),
+        })),
+      ];
 /** What would be read in what the form holds, and how the question would then read, before anything is recorded; with the
  *  other sums of money that it leaves to be answered for. What Civicsmith would then state of the rule isn't told: it is
  *  shown once this is brought. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export function wouldRead({ view, rule, question }: Of, made: LayingMade | LookingMade): View | null {
   if (laysOf(made) === null) return null;
   return layout(
     "box",
     strong(said("screen.matter.would-read")),
-    state(asked(view.readings.tried), ({ reads, question: read, sums }) => {
+    state(asked(view.readings.tried), ({ reads, question: read, sums, notReadWhole }) => {
       const then = isWithheld(rule) ? null : read;
       const here = question.laid.map(({ laid }) => String(laid));
       const unread = (then?.gave ?? []).filter(({ by }) => !here.includes(by)).flatMap(({ sentences: all }) => all);
@@ -315,6 +328,16 @@ export function wouldRead({ view, rule, question }: Of, made: LayingMade | Looki
                       ? null
                       : naming("screen.matter.on-day", dateShown(reads.day)),
                   ),
+            ),
+        notReadWhole.length === 0
+          ? null
+          : together(
+              paragraph(said("screen.matter.not-read-whole")),
+              list(
+                papersOf(made).flatMap(({ document, says }) =>
+                  notReadWhole.some((one) => one === document) ? [says] : [],
+                ),
+              ),
             ),
         unread.length === 0 ? null : layout("note", said("screen.matter.read-by-eye")),
         ...unread.map((one) => layout("passage", written(one))),

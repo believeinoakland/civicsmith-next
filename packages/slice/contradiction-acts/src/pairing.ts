@@ -173,7 +173,7 @@ function togetherOf(notes: readonly (readonly RemovedNote[])[]): readonly Remove
 /** Whether something in what the call sees tells two amounts that differ apart: how settled their sources call them; or
  *  what members said of the two, that they are two payments, or one whose sources' dates say which is its later state.
  *  A standing nobody stated, or that the call may not see, tells nothing apart, and nor do dates alone. */
-// canon:n8e337 — Figures that differ in standing or in date are stated as they are, and are never a contradiction for that alone
+// canon:n8e337 — Two readings that disagree are answered with why
 // canon:qbpers — A contradiction is conditional: two assertions conflict only if they cannot both hold in the same respect
 // canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
 function areToldApart(a: Id<string>, b: Id<string>, standings: readonly string[], held: StatesHeld | null): boolean {

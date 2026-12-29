@@ -42,6 +42,17 @@ function bandOf(value: string): Band | null {
   return first === undefined || last === undefined ? null : { from: first, to: last, one: false };
 }
 
+/** The first and the last day of a date as it is written, `null` where an end is open or not known. */
+export function daysOf(date: string): { readonly first: string; readonly last: string } | null {
+  const { from = null, to = null } = bandOf(date) ?? {};
+  if (from === null || to === null || from === "unknown" || to === "unknown") return null;
+  const [year, month] = to.on.split("-").map(Number);
+  return {
+    first: `${from.on}-01-01`.slice(0, 10),
+    last: to.on.length === 10 ? to.on : new Date(Date.UTC(year ?? 0, month ?? 12, 0)).toISOString().slice(0, 10),
+  };
+}
+
 const DOUBTS: Readonly<Record<string, WordKey>> = {
   "~": "screen.subject.date-about",
   "?": "screen.subject.date-perhaps",

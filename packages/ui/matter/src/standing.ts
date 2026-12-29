@@ -24,8 +24,9 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { daysOf } from "./dates.ts";
 import { type Judged, type Known, type MatterView, questionOf } from "./matter-seen.ts";
-import { asText, byWhom, joined, line, matterAt, sentences, small, space, wentFrom, wordsOf } from "./parts.ts";
+import { asText, byWhom, dateOf, joined, line, matterAt, sentences, small, space, wentFrom, wordsOf } from "./parts.ts";
 import { isWithheld, type Rule } from "./rule-seen.ts";
 import { entityNamed, eventNamed, normNamed, pieceShown, questionNamed, type Things, whenIt } from "./things.ts";
 
@@ -89,6 +90,28 @@ function whereStated(
   if (one.reads === null) return strong(said("screen.matter.none-stated"));
   if (one.says === null) return strong(said("screen.matter.says-unread"));
   return told(one.reads);
+}
+/** The days of the act that an outcome goes by, where the page shows others for its event: the outcome goes by every
+ *  document that counts and gives the day, in the time of the place whose list it is. Nothing while the event isn't read;
+ *  where it gives no days, or can't be read, no others are spoken of. That no document
+ *  settles the day is said of the act, for all its rules at once. */
+// canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+export function otherDays(things: Things, event: string | null, { dated }: Pick<Rule, "dated">): View | null {
+  const days = dated?.days ?? null;
+  if (event === null || dated === null || days === null) return null;
+  const read = things.read("event", event);
+  if (read.is === "waiting") return null;
+  const { first, last } = days;
+  const when = read.is === "read" && !read.value.putOff ? read.value.when : null;
+  const own = when === null ? null : daysOf(dateOf(when));
+  if (own?.first === first && own.last === last) return null;
+  const label = first === last ? "screen.matter.goes-by-day" : "screen.matter.goes-by-days";
+  const goesBy = said(own === null ? `${label}-alone` : label);
+  return small(
+    together(goesBy, space, joined([day(first), first === last ? null : day(last)], " – "), called(".")),
+    said({ key: "screen.matter.goes-by-means", values: { zone: dated.zone } }),
+  );
 }
 /** Each rule, and whether an outcome of it is stated, never one for all. A line has no room for the part that an outcome
  *  speaks of and for what wasn't looked at, so it says only that there is one, alike for each of the five. */
@@ -161,11 +184,13 @@ export function howItStands({ judged: { standing, stirred } }: Known): View | nu
 export function theActShown(view: Pick<MatterView, "liking">, { judged: { act, norms }, things }: Known): View {
   const { office, event, actors, shownBy: pieces, removed } = act;
   const read = event === null ? null : things.read("event", String(event));
+  // A document may give a day and settle none, as one that a machine alone read: a rule with a list then goes by no day.
   // An attestation that the reader may not see is no entry here, so nothing is said where anything of a rule is withheld,
   // or every rule is.
   const isUndated =
     read?.is === "read" &&
-    !read.value.attestations.some(({ by }) => "datedFact" in by) &&
+    (!read.value.attestations.some(({ by }) => "datedFact" in by) ||
+      norms.some(({ dated }) => dated !== null && dated.days === null)) &&
     norms.length > 0 &&
     !norms.some(({ withheld }) => withheld);
   return section(

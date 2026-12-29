@@ -91,9 +91,11 @@ export const projectName = (own: Reading<Own>, id: string): View => {
 export const isIn = (own: Reading<Own>, project: string): boolean =>
   valueIn(own)?.some((one) => String(one.project) === project && ["joined", "owner"].includes(one.position)) ?? false;
 
+type When = { readonly value: string; readonly precision: string };
+/** The date of a when, as it is written: of a time its day. */
+export const dateOf = ({ value, precision }: When): string => (precision === "edtf" ? value : value.slice(0, 10));
 /** When something happened, as it is known. */
-export const whenOf = ({ value, precision }: { readonly value: string; readonly precision: string }): View =>
-  dateShown(precision === "edtf" ? value : value.slice(0, 10));
+export const whenOf = (when: When): View => dateShown(dateOf(when));
 
 /** That something read in a letter was removed, beside what may lack it; nothing where nothing was. */
 // canon:tnxf4b — The removal of cited material is never silent

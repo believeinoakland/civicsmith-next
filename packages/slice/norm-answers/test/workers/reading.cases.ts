@@ -280,17 +280,20 @@ export const Cases = casesObject({
       { term: "other_party", piece: await passage(w, paper, 4) },
     ];
     const listed = [await as(calendar.document, "calendar_of_sittings")];
+    let notWhole: readonly string[] = [];
     const look = async (held: Readonly<Record<string, string>>, more: typeof listed = [], lists = listed) => {
       const all = Object.entries(held).map(async ([day, document]) => ({
         day,
         of: await as(document, "confirmed_minutes"),
       }));
       const lays = { lays: "look" as const, listed: [...lists, ...more], held: await Promise.all(all), terms };
-      const { question } = await w.done("ann", readBeforeLaying, { ...of, question: "approved_first", lays });
+      const tried = { ...of, question: "approved_first", lays };
+      const { question, notReadWhole } = await w.done("ann", readBeforeLaying, tried);
+      notWhole = notReadWhole;
       return [question?.reads, ...(question?.why ?? [])];
     };
     const then = "2020-05-05";
-    assert.deepEqual(await look({ [then]: first }), ["no"]);
+    assert.deepEqual([await look({ [then]: first }), notWhole], [["no"], []]);
     assert.deepEqual(await look({}), ["not_known", "record_incomplete"]);
     assert.deepEqual(await look({ [then]: last }), ["not_known", "record_incomplete"], "of another day");
     // A day of the calendar that runs over two cells may be one of a sitting; a row's number is none of a day.
@@ -319,7 +322,7 @@ export const Cases = casesObject({
     // Another calendar, which nobody could read, may list a sitting that the first doesn't.
     const { document: scan } = await bring(w, new TextEncoder().encode("%PDF-1.7 calendar of sittings"));
     const untold = await look({ [then]: first }, [await as(scan, "calendar_of_sittings", false)]);
-    assert.deepEqual([untold[0], untold.includes("held_unread")], ["not_known", true]);
+    assert.deepEqual([untold[0], untold.includes("held_unread"), notWhole], ["not_known", true, [scan]]);
     // So may one that tells its sittings by a rule, in which no day stands.
     const { document: ruled } = await bring(w, "Calendar of sittings.\n\nEvery second Tuesday.");
     const byRule = await look({ [then]: first }, [await as(ruled, "calendar_of_sittings")]);

@@ -685,13 +685,17 @@ export type PieceRefused = ContentUnknown | NotCitableNow | NotForThisProject;
 /** Takes a question of a norm and what would be laid before it, and answers what would be read there, and never what the
  *  norm would then read, which is stated only of what is laid. `question` is `null` where something that counts is withheld
  *  from the call, so that nobody learns by trying what such a document says. `sums` are the other sums of money in the document
- *  of a passage (`QuestionShown.sums`), so that whoever lays it knows what it leaves to answer for. It writes nothing. */
+ *  of a passage (`QuestionShown.sums`), so that whoever lays it knows what it leaves to answer for. `notReadWhole` names,
+ *  of a look, each document given as one of the record's whose text wasn't read whole, in the order given, so that it can
+ *  be told which to have read again; none of a passage, of which `reads` tells it. It writes nothing. */
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export const readBeforeLaying: Op<
   QuestionOfNorm & { readonly lays: LaidAsked },
   {
     readonly question: AsJson<QuestionRead> | null;
     readonly reads: ReadsAs | null;
     readonly sums: readonly SumShown[];
+    readonly notReadWhole: readonly Id<string>[];
   },
   ArgumentsMalformed | PairRefused | NothingAsked | PieceRefused | LaidMalformed,
   "look"

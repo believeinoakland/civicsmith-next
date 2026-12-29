@@ -25,6 +25,7 @@ import * as organisations from "@civicsmith/substrate-organisations";
 import * as time from "@civicsmith/substrate-time";
 import { misnamed } from "@civicsmith/ui-shell";
 import { inItsPlace } from "../src/again.ts";
+import { daysOf } from "../src/dates.ts";
 import type { Open } from "../src/laying-seen.ts";
 import { emptyRow, type Making, NOTHING_YET, namedByRules } from "../src/making-seen.ts";
 import { matter } from "../src/matter.ts";
@@ -201,6 +202,39 @@ test("where no outcome is stated the page says why, what to do about it, and no 
     assert.deepEqual([worded(text), text.includes(SAYS)], [[], false], code);
   }
   assert.ok(matterOn({ norms: [none("no_list")] }).says("screen.matter.set-beside-done"));
+});
+
+// canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+test("the days that an outcome goes by stand with it where the event gives others, and that it goes by none is said of the act", () => {
+  const ZONE = "America/Los_Angeles";
+  const at = (days: object | null, change: object = {}, more: object = {}) =>
+    matterOn({ norms: [norm("not_followed", { dated: { zone: ZONE, days }, ...change })], ...more });
+  const told = ({ keys }: { readonly keys: readonly string[] }) =>
+    keys.filter((key) => /goes-by-days?(-alone)?$|act-undated$/.test(key)).map((key) => key.split(".").at(-1));
+  assert.deepEqual(told(at({ first: "2024-03-12", last: "2024-03-12" })), []);
+  const before = at({ first: "2024-03-11", last: "2024-03-11" });
+  assert.deepEqual(told(before), ["goes-by-day"]);
+  assert.ok(before.text.includes("2024-03-11") && before.text.includes(ZONE));
+  assert.deepEqual(told(at({ first: "2024-03-12", last: "2024-03-14" })), ["goes-by-days"]);
+  // Where the event gives no day, nothing is said of another.
+  const undated = { act: { ...determination().act, event: "EVT-2" } };
+  assert.deepEqual(told(at({ first: "2024-03-12", last: "2024-03-12" }, {}, undated)), ["goes-by-day-alone"]);
+  assert.deepEqual(told(at(null)), ["act-undated"]);
+  assert.deepEqual(told(at(null, { withheld: true })), []);
+  // An outcome that isn't given has no days beside it, and while a finding fell they stand in its layer.
+  assert.deepEqual(told(at({ first: "2024-03-11", last: "2024-03-11" }, { says: null })), []);
+  const fell = at({ first: "2024-03-11", last: "2024-03-11" }, {}, { standing: { is: "undetermined", because: [] } });
+  assert.ok(foldedUnder(fell.text, "screen.matter.meanwhile").some((one) => one.includes("goes-by-day")));
+  assert.deepEqual(
+    ["2024", "2024-02", "2024-03-10/2024-03-11", "2024-03-10/.."].map((date) => daysOf(date)),
+    [
+      { first: "2024-01-01", last: "2024-12-31" },
+      { first: "2024-02-01", last: "2024-02-29" },
+      { first: "2024-03-10", last: "2024-03-11" },
+      null,
+    ],
+  );
 });
 
 // canon:m3nb22 — A count is a disclosure
@@ -422,7 +456,17 @@ test("a search of a record begins from the one that stands, with all that it hol
   const [open] = kept.flatMap((one) => (one.open ? [one.open] : []));
   assert.ok(open !== undefined);
   assert.deepEqual(pressed(open, change, "lay").options.args({}).lays, look("K-1").asLaid);
-  const tried = yes({ reads: null, sums: [], question: read("not_known", { missing: ["2024-03-19"] }) });
+  const answer = { reads: null, sums: [], question: read("not_known", { missing: ["2024-03-19"] }), notReadWhole: [] };
+  const tried = yes(answer);
+  // Each paper that wasn't read whole is named, and no other.
+  const NAMES = ["Rent adjustment notice, March 12, 2024", "Coliseum lease, 2004"];
+  const named = (notReadWhole: readonly string[]) => {
+    const { text } = matterOn(change, OWN, { open }, HARM, { tried: yes({ ...answer, notReadWhole }) });
+    return [times(text, "screen.matter.not-read-whole"), ...NAMES.map((name) => times(text, name))];
+  };
+  const [all, lacking] = [named([]), named(["INFO-2"])];
+  assert.deepEqual([all[0], lacking[0], lacking[2]], [0, 1, all[2]]);
+  assert.ok((lacking[1] ?? 0) > (all[1] ?? 0));
   const { says, text } = matterOn(change, OWN, { open }, HARM, { tried });
   assert.ok(says("screen.matter.not-held") && text.includes("2024-03-19") && text.includes("2024-03-05"));
   // Of a long one the names are read once the form is open, and stand there then.
@@ -633,6 +677,7 @@ test("before a passage is brought the form tells what would be read there, and n
     reads: { value: { words: "adopted" }, day: null },
     question: read("no"),
     sums: [SUM],
+    notReadWhole: [],
   });
   const at = (change: object) => matterOn(change, OWN, { open: passage({}) }, HARM, { tried });
   const { says, text } = at({ norms: [norm("followed")] });
