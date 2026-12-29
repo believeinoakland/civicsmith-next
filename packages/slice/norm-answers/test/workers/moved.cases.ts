@@ -202,6 +202,38 @@ export const Cases = casesObject({
       assert.deepEqual([joined.reads, questionOf(joined, "over_limit")?.laid.length], ["undetermined", 2]);
     },
 
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  "what an office was found to be part of holds for the one it really is, and leads on from a body that was corrected":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of } = await begun(w, contract("£48,000"));
+      const [desk, old, works, mistaken] = [
+        await entity(w, "office", "The Works Desk"),
+        await entity(w, "office", "The Desk of Works"),
+        await entity(w, "office", "The Works Department"),
+        await entity(w, "office", "The Department of Works"),
+      ];
+      const line = async (from: string, to: string, began: string | null = "2015-01-01") => {
+        const { line: made } = await w.done("ann", recordLine, {
+          ...{ kind: "part_of", from, to, role: null, capacity: null, title: null },
+          valid: { valid: { from: began, to: null, precision: "day", zone: "America/Halifax" } },
+          basis: { testimony: { author: "ann", statement: "Ann was told so." } },
+        } as never);
+        return made;
+      };
+      await line(old, desk);
+      const lines = [await line(old, mistaken), await line(works, of.office)];
+      const shows = async () => (await read(w, { ...of, office: desk })).shows;
+      await w.done("ann", correctOffice, { office: old, to: desk });
+      assert.deepEqual(await shows(), { none: "other_body" });
+      await w.done("ann", correctOffice, { office: mistaken, to: works });
+      const found = await shows();
+      assert.deepEqual("by" in found && found.stillPartOf, lines);
+      // Another to the same body, of which nobody knows since when, takes nothing from it.
+      await line(desk, works, null);
+      assert.deepEqual(await shows(), found);
+    },
+
   // canon:q8750j — A portion another norm overrides on the date is answered overridden, naming the overriding norm and portion
   "a portion overridden by a law that the list names is read by its exception, and by another gives no outcome": async (
     state,
