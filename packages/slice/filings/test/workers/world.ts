@@ -22,6 +22,7 @@ import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { at, world as begin, DUES, id, START, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { captureFamilyOf } from "@civicsmith/world/intake-capture";
+import { sourcesOf } from "@civicsmith/world/intake-sources";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import { inquiriesOf, questionReadingOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
@@ -74,6 +75,7 @@ export const filingsOf = starter("slice-filings", (w) => {
       dates: datesOf(w),
       holds: holdsOf(w),
       determinations: determinationsOf(w),
+      sources: sourcesOf(w),
       effects: breachEffectsOf(w),
       stances: stancesOf(w),
       inquiries: inquiriesOf(w),

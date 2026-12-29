@@ -26,12 +26,30 @@ import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
 import { recordHistory, requestOf } from "./projects.ts";
 import { judged, ownersOf, participantRow, participantsOf, projectRow, seenBy, standingOf } from "./seen.ts";
-import { HISTORY, OWNER_VOTES, PARTICIPANTS, PROJECTS, REQUESTS } from "./tables.ts";
+import { HELD_REASONS, HISTORY, OWNER_VOTES, PARTICIPANTS, PROJECTS, REQUESTS } from "./tables.ts";
 import { reasonHeld } from "./words.ts";
 
-/** Ends a member's part in the project's ownership votes: the votes on them, and those they cast. */
-const clearVotes = (tx: Transaction, project: string, member: string) =>
+/** Ends a member's part in the project's ownership votes: the votes on them, and those they cast. The reason they gave in
+ *  a vote to remove an owner is held for as long as another's vote on that owner stands. */
+// canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
+function clearVotes(auth: Authority, tx: Transaction, project: string, member: string): void {
+  const given = auth.rows(
+    sql`SELECT target, reason, at FROM ${OWNER_VOTES} WHERE project = ${project} AND kind = 'remove'
+      AND voter = ${member} AND reason IS NOT NULL`,
+  );
+  for (const { target = null, reason = null, at = null } of given)
+    exec(
+      tx,
+      sql`INSERT INTO ${HELD_REASONS} (project, entry, target, voter, reason, at)
+        VALUES (${project}, ${auth.entry()}, ${target}, ${member}, ${reason}, ${at})`,
+    );
   exec(tx, sql`DELETE FROM ${OWNER_VOTES} WHERE project = ${project} AND (target = ${member} OR voter = ${member})`);
+  exec(
+    tx,
+    sql`DELETE FROM ${HELD_REASONS} WHERE project = ${project} AND target NOT IN
+      (SELECT target FROM ${OWNER_VOTES} WHERE project = ${project} AND kind = 'remove')`,
+  );
+}
 
 /** The open request of a member to a project, if any. */
 const openRequest = (auth: Authority, project: string, member: string) =>
@@ -359,7 +377,7 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
         const by = standing.value.session.member.member;
         return auth.write(by, (tx) => {
           const joinedAt = takeOut(tx, project, member);
-          clearVotes(tx, project, member);
+          clearVotes(auth, tx, project, member);
           recordHistory(auth, tx, project, { kind: "participant_removed", member, by, reason: comment, joinedAt });
           return accept({ project, member });
         });
@@ -443,7 +461,7 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
           const outstanding = eligible.filter((handle) => !voted.has(handle));
           if (votes.length < needed) return accept({ outstanding, needed, done: false });
           exec(tx, sql`UPDATE ${PARTICIPANTS} SET owner = 0 WHERE project = ${project} AND member = ${member}`);
-          clearVotes(tx, project, member);
+          clearVotes(auth, tx, project, member);
           const deciders = [...voted].sort();
           recordHistory(auth, tx, project, {
             kind: "owner_removed",
@@ -468,7 +486,7 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
         const member = standing.value.session.member.member;
         return auth.write(member, (tx) => {
           const joinedAt = takeOut(tx, project, member);
-          clearVotes(tx, project, member);
+          clearVotes(auth, tx, project, member);
           recordHistory(auth, tx, project, { kind: "owner_left", member, deciders: [member], reason: null, joinedAt });
           return accept({ project });
         });

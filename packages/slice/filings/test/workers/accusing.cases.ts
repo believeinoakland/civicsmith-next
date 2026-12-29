@@ -1,23 +1,19 @@
 // Words of the team's own that say whether somebody followed a rule: where they are refused, what a quotation of them may
 // come from, and what of a text isn't the team's own. And of which day a text says that an act was.
 import assert from "node:assert/strict";
-import { recordGiver } from "@civicsmith/intake-sources";
-import type { Id } from "@civicsmith/kernel-grammar";
 import { newDraftId } from "@civicsmith/kernel-work";
 import type { ActionId } from "@civicsmith/slice-action";
 import { type PieceAsked, recordObservation } from "@civicsmith/slice-content";
-import { statementOf } from "@civicsmith/slice-determinations";
 import { writeTemplate } from "@civicsmith/slice-filing-templates";
 import { holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, id, type Who, type World } from "@civicsmith/world";
-import { arrivedAt, bring } from "@civicsmith/world/intake-capture";
+import { DUES, type Who, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
 import { passage } from "@civicsmith/world/slice-content";
-import { determinationsOf } from "@civicsmith/world-actions";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged } from "@civicsmith/world-determinations/cases";
 import { beforePreparing, reviseText, type SentenceMark, takeBackApproval, wordsAccusing } from "../../contract.ts";
-import { codes, letter, mark } from "./cited.ts";
+import { codes, letter, mark, statementsOpened } from "./cited.ts";
 import { approve, OWN, prepare, readAs, refusals, says, send } from "./saying.ts";
 import { filingsOf, opened, words, world } from "./world.ts";
 
@@ -48,22 +44,6 @@ const shown = (
 /** One whose act is shown by an auditor's paper that accuses. */
 const audited = async (w: World, one: OneOfEach) =>
   shown(w, one, [await passage(w, (await bring(w, AUDITED)).document, 0)]);
-/** Says of every paper that a determination's statement rests on that no one gave it: of one that nobody said it of, it
- *  isn't known whether whoever gave it may be told. */
-async function open(w: World, { norm }: OneOfEach, determination: string) {
-  const papers = new Set<Id<string>>();
-  const of = { norm: id(norm) as never, portion: null };
-  statementOf(determinationsOf(w), await w.as("ann"), determination, of, (paper) => {
-    papers.add(paper);
-    return true;
-  });
-  for (const document of papers) {
-    const arrived = arrivedAt(w, document);
-    const given = await w.refused("ann", recordGiver, { document, arrived, giver: "no_one", reason: "It lay there." });
-    // What the copy fetched itself was given by nobody.
-    assert.ok(["accepted", "not_given"].includes(given), given);
-  }
-}
 /** What accuses in each sentence of a text of an action. */
 async function accusing(w: World, action: ActionId, text: string, marks: readonly SentenceMark[] = [], more = {}) {
   return (await prepare(w, action, text, { marks, ...more })).sentences.map((one) => one.accuses);
@@ -207,7 +187,7 @@ export const Cases = casesObject({
       assert.deepEqual(await lines(broken, { template, version: 1 }), ["violation"]);
 
       const kept = await oneOfEach(w, { outcome: "compliant" });
-      await open(w, kept, kept.determination);
+      await statementsOpened(w, kept, kept.determination);
       const followed = await opened(w, kept.office, resting(kept.determination), { kind: "bylaw_complaint" });
       assert.deepEqual(await lines(followed, starter), ["violation"]);
       const none = await opened(w, one.office, { tier: "file_freely" }, { kind: "bylaw_complaint" });

@@ -12,6 +12,7 @@ import { MINE, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { lettersOf, passageGone } from "@civicsmith/world/letters";
 import { paragraph } from "@civicsmith/world/slice-content";
+import { PART } from "@civicsmith/world/stated-cases";
 import { officeOf } from "@civicsmith/world-determinations/cases";
 import {
   type AccountabilityPurpose,
@@ -68,7 +69,7 @@ export const Cases = casesObject({
       });
       // Whatever it carries, one that only seeks evidence or thanks presses nothing.
       const states = [
-        { determination: one.determination, norm: one.norm, portion: null, gave: "not_followed" },
+        { determination: one.determination, norm: one.norm, portion: null, gave: "not_followed", part: PART },
       ] as never;
       for (const kind of ["records_request", "recognition_letter"])
         await refused(w, at, await started(w, one, { kind, claimsBreach: false, states }), ["not_of_this_breach"]);

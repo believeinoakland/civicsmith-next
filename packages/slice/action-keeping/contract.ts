@@ -42,15 +42,17 @@
 //
 // Rule: what an action carries of Civicsmith's own statements. That a norm was not followed stands in what the team
 // sends only as Civicsmith's statement of what the evidence shows (`statementOf` of `slice/determinations`), whole, or
-// not at all. An action names the statements it carries, each by its determination, norm and portion, and keeps the
-// outcome that each gave as a member put it there (`gave`); their words are `slice/filings`' to place. It rests on every
+// not at all; and only while a case states the same (`caseStating`), which `slice/action` asks as a member puts one on.
+// An action names the statements it carries, each by its determination, norm and portion, and keeps the outcome that
+// each gave as a member put it there (`gave`), with the part of the norm it speaks of (`part`), without which no outcome
+// is told; their words are `slice/filings`' to place. It rests on every
 // determination of which it carries a statement, whether or not a member named that one too. How a statement stands is
 // worked out at each read:
 //
 // | It | When | Moved on by |
 // |---|---|---|
-// | `stands` | its determination is live, and the norm reads there as it gave | |
-// | `moved` | its determination is live, and the norm reads another outcome | the evidence, which can bring the first one back; a member who names it anew, or takes it off |
+// | `stands` | its determination is live, and the norm reads there as it gave, on the same part | |
+// | `moved` | its determination is live, and the norm reads another outcome, or is told of another part | the evidence, which can bring the first one back; a member who names it anew, or takes it off |
 // | `gone` | its determination is undetermined, or another took its place; or no outcome is stated of the norm | the same |
 //
 // What was sent stays as it was, and the action says beside it how the statement stands now. An action tells of a breach
@@ -71,7 +73,7 @@
 import type { When } from "@civicsmith/found-civil-time";
 import type { GuideState, LawLevel } from "@civicsmith/found-jurisdictions";
 import type { PortionPath } from "@civicsmith/found-passages";
-import type { OutcomeKind } from "@civicsmith/found-rule-questions";
+import type { ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { InformationId } from "@civicsmith/intake-capture";
 import type { Sources } from "@civicsmith/intake-sources";
 import type { RestingReader } from "@civicsmith/intake-withholding";
@@ -139,6 +141,7 @@ import {
   actionsExpungedUnderHold as actionsExpungedUnderHoldImpl,
   actionsHeld as actionsHeldImpl,
   actionsNaming as actionsNamingImpl,
+  caseStating as caseStatingImpl,
   claimStands as claimStandsImpl,
   deedsOf as deedsOfImpl,
   determinationShown as determinationShownImpl,
@@ -240,10 +243,30 @@ export type HeldActions = Branded<object, "HeldActions">;
 /** The hold by which held actions are written. `slice/action` alone is given it. */
 export type HeldActionsWriter = Branded<object, "HeldActionsWriter">;
 
+/** One outcome that a case states, for a package that asks whether one does: of which determination, norm, portion and
+ *  part, which outcome, and in which case: the newest edition of one published and not withdrawn, or a prepared one whose
+ *  check is held. A proposed determination that a member agreed to would be one too: who stated it isn't told here. */
+// canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+export type RuleInCases = {
+  readonly determination: DeterminationId;
+  readonly norm: NormId;
+  readonly portion: PortionPath | null;
+  readonly part: ListPart | null;
+  readonly reads: OutcomeKind;
+  readonly in:
+    | { readonly published: { readonly case: Id<"CASE">; readonly edition: number } }
+    | { readonly held: Id<"PREP"> };
+};
+/** What says which outcomes of a norm the cases state now, for a project: each published, whichever project's, by its
+ *  newest edition, and each prepared one of that project that is held. One void, or of which it can't be told, is none.
+ *  It answers at once, and applies no sight. */
+export type CasesStating = (project: Id<string>, norm: NormId) => readonly RuleInCases[];
+
 /** What this package is given at startup: its store handle; its holds on ops and on the record, bound with
  *  `ACTION_TYPES`; the handles by which it says how what an action names stands, and that of obligations, by which it
  *  tells whom a duty is of and which rule sets its day (`requestsSent`); that on sources, by which it tells what may stand
- *  outside the team (`mayStandOutside`), without which nothing may; authority's readers; what says, for a call that sees
+ *  outside the team (`mayStandOutside`), without which nothing may; what says which outcomes the cases state (`cases`),
+ *  without which no case states any; authority's readers; what says, for a call that sees
  *  a document, what was taken out of it since it came (`EntryShown`), `null` for nothing; the active profiles read as
  *  one; the context of the scheduler's own calls, which sees every project, for what is so and is
  *  shown to nobody; the clock and the randomness. */
@@ -259,6 +282,7 @@ export type ActionKeepingStart = {
   readonly entities: Entities;
   readonly organisations: Organisations;
   readonly sources?: Sources;
+  readonly cases?: CasesStating;
   readonly stances: ProjectStances;
   readonly joined: JoinedReader;
   readonly owners: ProjectReader;
@@ -580,22 +604,26 @@ export type BasisShown = {
 };
 
 /** One of Civicsmith's statements that an action carries, as it is kept: of which determination and norm, `portion` being
- *  `null` for the whole norm; and the outcome it gave as a member put it there. No member writes an outcome. */
+ *  `null` for the whole norm; and the outcome it gave as a member put it there, with the `part` of the norm that it speaks
+ *  of and what wasn't looked at, `null` for all of the norm. No member writes an outcome. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 export type StatementKept = {
   readonly determination: DeterminationId;
   readonly norm: NormId;
   readonly portion: PortionPath | null;
   readonly gave: OutcomeKind;
+  readonly part: ListPart | null;
 };
 
 /** How a statement that an action carries stands (rule: what an action carries of Civicsmith's own statements). */
 export type StatementStands = "stands" | "moved" | "gone";
 
-/** The same as it is read: what it gave, and how it stands, both `null` where that norm's answers are withheld from the
- *  call. */
-export type StatementShown = Omit<StatementKept, "gave"> & {
+/** The same as it is read: what it gave, on which part, and how it stands, all `null` where that norm's answers are
+ *  withheld from the call. */
+export type StatementShown = Omit<StatementKept, "gave" | "part"> & {
   readonly gave: OutcomeKind | null;
+  readonly part: ListPart | null;
   readonly stands: StatementStands | null;
 };
 
@@ -1056,6 +1084,20 @@ export const statementsCarried: (
   action: Id<string>,
   within?: CallContext | null,
 ) => readonly (StatementKept & { readonly stands: StatementStands })[] = statementsCarriedImpl;
+
+/** Takes the hold; a determination, a norm and portion of it, and the part that an outcome speaks of, `null` for all of
+ *  the norm; and the context of the call, as `statementsCarried` does; and returns the case that states of the same act
+ *  that this was not followed, or `null`: of the same event and office, whichever determination the case names, and the
+ *  same part (`samePart` of `found/rule-questions`). A published one is given before a held one. Another team's case is
+ *  never given, since nothing tells for certain that it is of this act. It is the one judge of this for an action and a
+ *  text, and knows nothing of who stated the outcome that asks. Internal: it applies no sight. */
+// canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+export const caseStating: (
+  held: HeldActions,
+  of: Pick<StatementKept, "determination" | "norm" | "portion" | "part">,
+  within?: CallContext | null,
+) => RuleInCases["in"] | null = caseStatingImpl;
 
 /** Takes the hold, the call's context and a determination's id from outside, and returns it as `BasisShown` has one that an
  *  action rests on, or `null` where the call may not see it. It is for what an action would rest on, before one is held,

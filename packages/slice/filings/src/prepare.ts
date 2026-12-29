@@ -19,7 +19,7 @@ import { citesStand, marksJudged } from "./sentences.ts";
 import { actOnAction, actOnText, type Eyes } from "./sight.ts";
 import { sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
-import { accept, asJson, blanksIn, filled, holdsPassage, refuse, spelled, wordsOf } from "./values.ts";
+import { accept, asJson, blanksIn, filled, holdsPassage, refuse, spelled, statementApart, wordsOf } from "./values.ts";
 import { blanksRefused, templateNamed, wordingOf } from "./wording.ts";
 import { type BlankKept, keepVersion, makeText, type PassageKept, type VersionKept } from "./write.ts";
 
@@ -39,7 +39,9 @@ function wordsStated({ eyes, purpose }: Place, { words }: C.TextAsked) {
   if (action === null) throw new TypeError("filings: a text is prepared for an action");
   if ("words" in words) {
     const own = wordingOf(words, "words", WORDS);
-    return own.ok ? accept({ words: own.value as Wording, template: null, starterBorn: false }) : own;
+    if (!own.ok) return own;
+    const { words: said, drafted } = own.value;
+    return accept({ words: { words: statementApart(said), drafted } as Wording, template: null, starterBorn: false });
   }
   const asked = { use: "send", kind: action.kind, purpose: purpose.for } as const;
   const found = versionToUse(state.given.templates, words.template, words.version, asked);
@@ -47,7 +49,7 @@ function wordsStated({ eyes, purpose }: Place, { words }: C.TextAsked) {
   const { named, drafted, starterBorn, refusedFor } = found.value;
   if (refusedFor !== null) return refuse(refusedFor, templateNamed(words.template));
   return accept({
-    words: { words: spelled(found.value.words ?? ""), drafted } as Wording,
+    words: { words: statementApart(spelled(found.value.words ?? "")), drafted } as Wording,
     ...{ template: named, starterBorn },
   });
 }
@@ -69,7 +71,7 @@ function fillsStated({ eyes, before }: Place, stated: C.TextAsked, names: readon
   const fills: BlankKept[] = [];
   for (const blank of names) {
     const name = blank as C.BlankName;
-    const mine = stated.fills[name];
+    const mine = name === "statement" ? undefined : stated.fills[name];
     const recorded = given.get(name);
     if (mine === undefined) {
       if (recorded !== undefined) fills.push(recorded);

@@ -1748,6 +1748,10 @@ export const REFUSALS = {
     "No such other sum of money stands in that document before this question, or none was named.",
     "Reload the page to see the sums that still need a word from you.",
   ],
+  statement_not_current: [
+    "Civicsmith's own statement in this text doesn't stand as it is written there.",
+    "Prepare a new version, which takes what Civicsmith states now. If the action carries another statement than that, change the action first. If no case states that the rule was not followed, prepare the case, or take the statement off the action.",
+  ],
   words_accuse: [
     "Your words say whether somebody followed a rule. Only Civicsmith states that, from the evidence. A quotation may say it only where the passage you name as showing it has those words.",
     "Say what happened, or place Civicsmith's own statement.",

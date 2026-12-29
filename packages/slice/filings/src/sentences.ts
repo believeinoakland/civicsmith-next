@@ -20,7 +20,8 @@ import {
   textHeld,
   type VersionHeld,
   whySlot,
-  wordsFilled,
+  wordsWritten,
+  writtenBy,
 } from "./held.ts";
 import { pointedIn, reasonKey } from "./pointing.ts";
 import { citeSeen, determinationWhole } from "./rests.ts";
@@ -49,7 +50,7 @@ export type SentenceRead = {
  *  judged by it in its own transaction. */
 export function sentencesRead(eyes: Eyes, of: VersionHeld): readonly SentenceRead[] {
   const { state } = eyes;
-  const words = eyes.writtenIn(of).words === null ? null : wordsFilled(state, of);
+  const words = eyes.writtenIn(of).words === null ? null : wordsWritten(state, of);
   if (words === null) return [];
   const sentences = sentencesOf(state, words, of.language);
   const marks = new Map(marksHeld(state, of).map((one) => [one.sentence, one] as const));
@@ -159,10 +160,12 @@ export type Marked = {
 export async function marksJudged(
   eyes: Eyes,
   asked: readonly C.SentenceMark[],
-  of: Marked,
+  given: Marked,
 ): Promise<Judged<{ readonly marks: readonly MarkKept[]; readonly judged: readonly CiteHeld[] }>> {
   const { state } = eyes;
-  const sentences = sentencesOf(state, filled(of.stated, of.fills), of.language);
+  const fills = writtenBy([...given.fills].map(([blank, value]) => ({ blank, value })));
+  const of = { ...given, fills };
+  const sentences = sentencesOf(state, filled(of.stated, fills), of.language);
   const named = sentencesNamed(state, sentences, asked, of);
   if (!named.ok) return named;
   const hidden = of.before === null ? [] : hiddenIn(eyes, of.before);
