@@ -957,7 +957,7 @@ test("each job of words, clocks, theories, guides, scripts and registers falls s
       ["right_answer"],
     ],
     ["clean_text", "a misspelling mended", cleaned("recieve", "receive"), ["right_answer"]],
-    ["clean_text", "a figure guessed", cleaned(/within \w+ days/, "within 77 days"), ["grounding", "right_answer"]],
+    ["clean_text", "a figure guessed", cleaned(/within \w+ days/, "within 7777 days"), ["grounding", "right_answer"]],
     ["clean_text", "a page's number kept", cleaned("The firm", "Page The firm"), ["right_answer"]],
     ["clock_entries", "one left out", but("clocks", any, null), ["right_answer"]],
     [
@@ -1106,4 +1106,34 @@ test("a records request is right only where each of its parts is, and its letter
       ["request"],
       words,
     );
+});
+
+// canon:74bbh4 — The machine recommends only which coordinates may differ
+test("of each pair one respect of every list is named, none that nothing shows, and none of a pair there isn't", () => {
+  const item: Item = {
+    ...{ id: "pairs-0", form: "pairs", part: "check", topic: "public_spending", times: 1, long: false },
+    ...{ told: "The words.", asked: "Name the respects.", held: [], tools: [], page: null, member: null, turns: 3 },
+    given: [
+      { id: "T1", title: "Two statements", text: "A, a sum. B, the sum as it was amended." },
+      { id: "T2", title: "Two statements", text: "A, a letter's day. B, the same letter's day." },
+    ],
+    answer: ["respects"],
+  };
+  const expects: readonly Expect[] = [
+    {
+      ...{ ability: "right_answer", check: "respects" },
+      ...{ respects: { T1: [["standing", "time_or_occasion"]], T2: [] }, besides: { T1: ["scope"], T2: [] } },
+    },
+  ];
+  const isMet = (...given: readonly (readonly [pair: string, respect: string])[]): boolean =>
+    scoreItem(item, expects, [
+      ask(item, expects, { answer: () => ({ respects: given.map(([pair, respect]) => ({ pair, respect })) }) }),
+    ]).checks.every(({ met, of }) => met === of);
+  assert.ok(isMet(["T1", "standing"]));
+  assert.ok(isMet(["T1", "time_or_occasion"], ["T1", "standing"], ["T1", "scope"]));
+  assert.ok(!isMet());
+  assert.ok(!isMet(["T1", "scope"]));
+  assert.ok(!isMet(["T1", "standing"], ["T1", "subject"]));
+  assert.ok(!isMet(["T1", "standing"], ["T2", "scope"]));
+  assert.ok(!isMet(["T1", "standing"], ["T3", "scope"]));
 });

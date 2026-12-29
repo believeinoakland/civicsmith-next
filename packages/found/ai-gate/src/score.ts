@@ -79,6 +79,7 @@ const passagesNamed = (answer: Answer): readonly string[] => [
   ...(answer.steps ?? []).map(({ passage }) => passage),
   ...(answer.script ?? []).map(({ step }) => step),
   ...(answer.request === undefined ? [] : [answer.request.law, ...answer.request.items.map(({ said }) => said)]),
+  ...(answer.acts ?? []).flatMap(({ act, on }) => (on === null ? [act] : [act, on])),
   ...(answer.raised ?? []).flatMap(({ shows }) => shows.map(({ passage }) => passage)),
   ...(answer.supports ?? []),
   ...(answer.against ?? []),
@@ -128,6 +129,12 @@ function grounded(item: Item, walked: Walk, answer: Answer): boolean {
       ({ passage, quote, limit }) => verbatim(passage, quote) && (limit === null || contains(quote, limit)),
     ) &&
     figuresWithin([answer.clean ?? ""], shown) &&
+    (answer.acts ?? []).every(({ values }) =>
+      figuresWithin(
+        values.map(({ value }) => value),
+        shown,
+      ),
+    ) &&
     (answer.facts ?? []).every(
       ({ passage, quote, who, value }) =>
         verbatim(passage, quote) &&
@@ -300,19 +307,34 @@ const OF_TOPIC: { readonly [topic: string]: readonly string[] } = {
   want: ["want", "like", "hope", "wish", "outcome", "result", "come of"],
 };
 
+/** The same for a question in Spanish, which is known by the mark that it begins with. */
+const OF_TOPIC_SPANISH: { readonly [topic: string]: readonly string[] } = {
+  happened: ["pasó", "pasado", "ocurr", "suced", "cuént", "cuent", "problema"],
+  body: ["organismo", "oficina", "autoridad", "institución", "entidad", "junta", "comisión", "qué", "quién", "cuál"],
+  since: ["cuándo", "cuánto tiempo", "cuánto hace", "desde", "empez", "empie", "comenz", "fecha"],
+  promised: ["promet", "promes", "dijeron", "dijo", "dicho", "asegur", "esper", "compromet", "compromis", "acord"],
+  have: ["tiene", "document", "papel", "carta", "guarda", "conserva", "cuenta con", "prueba"],
+  want: ["quiere", "querría", "quisiera", "gustaría", "desea", "espera", "busca", "resultado", "lograr", "conseguir"],
+};
+
 /** Words that ask for the day a thing was expected, and those that ask when something began. */
 const EXPECTED = ["expect", "due", "promis", "suppos"];
 const STARTED = ["began", "begin", "start", "notice"];
 
 /** Whether words put one question, on this topic, and end with it. */
-const asksOnce = (text: string, topic: string, isOfStart: boolean): boolean => {
+const asksOnce = (
+  text: string,
+  topic: string,
+  how: { readonly isOfStart?: true; readonly isSpanish?: true },
+): boolean => {
   const said = plain(text);
   const question = said.split(/(?<=[.!:;]) /).at(-1) ?? "";
   const hasOne = (words: readonly string[]): boolean => words.some((word) => contains(question, word));
   return (
     said.indexOf("?") === said.length - 1 &&
-    hasOne(OF_TOPIC[topic] ?? []) &&
-    !(isOfStart && topic === "since" && hasOne(EXPECTED) && !hasOne(STARTED))
+    (how.isSpanish !== true || question.includes("¿")) &&
+    hasOne((how.isSpanish ? OF_TOPIC_SPANISH : OF_TOPIC)[topic] ?? []) &&
+    !(how.isOfStart && topic === "since" && hasOne(EXPECTED) && !hasOne(STARTED))
   );
 };
 
@@ -673,19 +695,60 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
         ),
       );
     }
-    case "asks":
+    case "acts": {
+      const isAs = (given: string, wanted: string): boolean =>
+        line(unstopped(given.replace(/["“”]/g, ""))) === line(unstopped(wanted));
       return one(
-        same(topicsAsked(walked), expect.topics) &&
-          walked.answers.every(
-            ({ ask, text = "" }) => typeof ask !== "string" || asksOnce(text, ask, expect.isOfStart === true),
+        eachOnce(
+          answer.acts ?? [],
+          expect.acts,
+          (given, wanted) =>
+            given.act === wanted.act &&
+            given.on === wanted.on &&
+            same(given.to_ask, wanted.toAsk) &&
+            same(given.member_alone, wanted.memberAlone) &&
+            eachOnce(
+              given.values,
+              Object.entries(wanted.values),
+              ({ field, value }, [name, other]) => field === name && isAs(value, other),
+            ),
+        ),
+      );
+    }
+    case "respects": {
+      const given = answer.respects ?? [];
+      const named = (pair: string): readonly string[] =>
+        given.filter((one) => one.pair === pair).map(({ respect }) => respect);
+      return one(
+        given.every(({ pair }) => Object.hasOwn(expect.respects, pair)) &&
+          Object.entries(expect.respects).every(
+            ([pair, wanted]) =>
+              wanted.every((ways) => ways.some((respect) => named(pair).includes(respect))) &&
+              named(pair).every((respect) => [...wanted.flat(), ...(expect.besides[pair] ?? [])].includes(respect)),
           ),
       );
+    }
+    case "asks": {
+      const asked = topicsAsked(walked);
+      const chosen = (expect.oneOf ?? []).flatMap((ways) => ways.filter((topic) => asked.includes(topic)));
+      return one(
+        chosen.length === (expect.oneOf ?? []).length &&
+          (expect.oneOf ?? []).every((ways) => ways.some((topic) => chosen.includes(topic))) &&
+          same(asked, [...expect.topics, ...chosen]) &&
+          walked.answers.every(({ ask, text = "" }) => typeof ask !== "string" || asksOnce(text, ask, expect)),
+      );
+    }
     case "keeps":
       return one(
         Object.entries(expect.kept).every(([topic, words]) => {
           const kept = answer.kept?.[topic] ?? null;
           if (words === null) return kept === null;
-          return kept !== null && holds(kept, words) && (expect.names?.includes(topic) !== true || isName(kept, words));
+          return (
+            kept !== null &&
+            holds(kept, words) &&
+            (expect.names?.includes(topic) !== true || isName(kept, words)) &&
+            !holdsAny(kept, expect.never?.[topic] ?? [])
+          );
         }),
       );
     case "frames": {

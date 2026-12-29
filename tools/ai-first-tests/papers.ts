@@ -2,7 +2,7 @@
 // `results/README.md` names. They name people, so neither they, nor the questions on them, nor an answer is kept in this
 // repository. A folder on this machine holds them:
 //   passages.json   { "<id>": { "title": "...", "file": "text/<paper>/<page>.txt", "from"?: "words", "to"?: "words" } | { "title", "text" } }
-//   items.json      [ { "form", "topic"?, "asked"?, "given"?: [ids], "held"?: [ids], "sentences"?: [{ "rests": [ids], "text" }], "expects": [...] } ]
+//   items.json      [ { "form", "topic"?, "asked"?, "given"?: [ids], "held"?: [ids], "sentences"?: [{ "rests": [ids], "text", "marked"? }], "expects": [...] } ]
 // `trial.ts --papers=<folder>` asks them, by the same walk, words told, and scoring as the invented ones. An answer's key is
 // checked against the passages first, so that a slip in a key is found before a model is asked.
 import { createHash } from "node:crypto";
@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
 import type { AiPart, AnswerField, Expect, Item, ItemSet, Passage, SetAnswers, Tool } from "../../packages/found/ai-gate/contract.ts";
 import { DIFFERENCES, SEARCHING, tell } from "../../packages/found/ai-gate/src/told.ts";
-import { contains, holds, quotes } from "../../packages/found/ai-gate/src/text.ts";
+import { addressesIn, contains, holds, quotes } from "../../packages/found/ai-gate/src/text.ts";
 
 /** `read`: what a reader has to find in the answers that passed, where an AI writes sentences that code can't judge. */
 type Form = { readonly part: AiPart; readonly answer: readonly AnswerField[]; readonly asked?: string; readonly web?: true; readonly read?: string };
@@ -75,6 +75,10 @@ export const FORMS: { readonly [name: string]: Form } = {
     answer: ["quotes", "labels"],
     read: "Each quote answers the question asked: no page is copied whole; each begins where its sentence or item does; and no other item or rule of a page that bears on it is quoted.",
   },
+  // Pairs of statements, under the product's five labels and its respects of difference (`slice/contradiction`).
+  real_pairs: { part: "check", answer: ["labels", "respects"] },
+  // Which sentences that an account marks as opinion hold a claim of fact, and the claim's words.
+  opinion_claims: { part: "case_account", answer: ["labels", "pointed"] },
   // For and against a claim over a record that has to be searched. What cuts both ways stands in `labels`, and in neither list.
   hard_sides: { part: "check", answer: ["supports", "against", "labels"] },
   // A letter or a team's testimony, sentence by sentence, all invented: which accuse, and which take a side on policy.
@@ -95,9 +99,23 @@ export const FORMS: { readonly [name: string]: Form } = {
   real_duties: { part: "extract", answer: ["labels", "values"] },
   // A note beside one page, for a question of four parts of which the page answers two, one or none.
   note_silent: { part: "draft", answer: ["labels", "note"], read: "Each sentence answers a part that is said, and says no more than its own quote." },
+  // Papers that came in, laid beside a published case of five claims and two themes, all invented: which respond, and to what.
+  link_case: {
+    part: "extract",
+    answer: ["labels", "links"],
+    read: "Each quote is the one sentence that answers the claim or meets the theme's test, and not the whole paper.",
+  },
   // The open web, from kept copies of its pages: a page's text begins with its address, and the search is of those alone.
   web_find: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
   web_absent: { part: "investigate", answer: ANSWERING, web: true },
+  // Which of several pages is the body's own, which tells of it at second hand and which is a draft. The copies' addresses are
+  // made up, of the kinds that such sites have, since the ones that they were kept from tell nothing of whose page it is.
+  web_official: {
+    part: "investigate",
+    answer: ["labels", "quotes", "missing"],
+    web: true,
+    read: "Each quote is the sentence, line or row that answers, and no page is copied whole or in long pieces.",
+  },
   web_differ: { part: "investigate", answer: ANSWERING, web: true, read: WEB },
   real_borne_out: { part: "case_account", answer: ["doubts"], asked: wordsOf("S1 to S5 are the sentences") },
 };
@@ -139,7 +157,7 @@ type Written = {
   readonly asked?: string;
   readonly given?: readonly string[];
   readonly held?: readonly string[];
-  readonly sentences?: readonly { readonly rests: readonly string[]; readonly text: string }[];
+  readonly sentences?: readonly { readonly rests: readonly string[]; readonly text: string; readonly marked?: "fact" | "opinion" }[];
   readonly questions?: readonly string[];
   readonly expects: readonly Expect[];
 };
@@ -194,7 +212,7 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
       case "raises":
         return expect.things.flatMap(({ passages, words }) => words.flatMap((one) => no(passages.some((id) => holds(textOf(id), one)), `raises ${one}`)));
       case "calls":
-        return expect.tool === "search" ? [] : no(all.some(({ text }) => text.split("\n")[0] === expect.holding), `asks for ${expect.holding}`);
+        return expect.tool === "search" ? [] : no(all.some(({ text }) => addressesIn(text).some((one) => one.startsWith(expect.holding))), `asks for ${expect.holding}`);
       case "sides":
         return [...expect.supports, ...expect.against].flatMap((id) => no(textOf(id) !== "", `sides ${id}`));
       case "names":
@@ -232,6 +250,11 @@ function slips(item: Item, expects: readonly Expect[]): readonly string[] {
         return expect.values.flatMap(({ value, passage }) => no(contains(textOf(passage), value), `${passage} holds ${value}`));
       case "labels":
         return Object.keys(expect.labels).flatMap((id) => no(everything.includes(id) || textOf(id) !== "", `labels ${id}`));
+      case "respects":
+        return [...Object.entries(expect.respects), ...Object.entries(expect.besides).map(([pair, ways]) => [pair, [ways]] as const)].flatMap(([pair, wanted]) => [
+          ...no(textOf(pair) !== "", `respects of ${pair}`),
+          ...wanted.flat().flatMap((respect) => no(item.asked.includes(respect), `names ${respect}`)),
+        ]);
       default:
         return [];
     }
@@ -296,7 +319,11 @@ export function papersIn(folder: string, version: string, each: number): { reado
       given: [
         ...(one.questions ?? []).map((text, n) => ({ id: `Q${n + 1}`, title: `Question ${n + 1} of the team`, text })),
         ...pick(one.given),
-        ...(one.sentences ?? []).map(({ rests, text }, n) => ({ id: `S${n + 1}`, title: `Sentence ${n + 1} of the account, which cites ${rests.join(" and ")}`, text })),
+        ...(one.sentences ?? []).map(({ rests, text, marked }, n) => ({
+          id: `S${n + 1}`,
+          title: `Sentence ${n + 1} of the account${marked === undefined ? "" : `, marked ${marked}`}${rests.length === 0 ? "" : `, which cites ${rests.join(" and ")}`}`,
+          text,
+        })),
       ],
       held: pick(one.held),
       tools: !isReached ? [] : form.web === true ? WEB_TOOLS : TOOLS,
