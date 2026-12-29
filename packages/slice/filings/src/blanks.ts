@@ -35,7 +35,7 @@ import {
 } from "./rests.ts";
 import { Eyes, openToReaders } from "./sight.ts";
 import { State } from "./state.ts";
-import { carriedBy, normsNamed, type StatedNow, statedTo } from "./statement.ts";
+import { carriedBy, isCarriedTold, normsNamed, type StatedNow, statedTo } from "./statement.ts";
 import { accept, asJson, must, refuse, wordsOf } from "./values.ts";
 import { venueOf, venueToldBy } from "./venue.ts";
 import { zoneIn } from "./view.ts";
@@ -264,6 +264,11 @@ class Filling {
     });
     const whys = judged.flatMap((why) => why ?? []);
     if (whys.length > 0) return joined(whys);
+    // Which norms are named tells what the statements carried gave.
+    if (!carriedBy(this.state, this.action.action).every((one) => isCarriedTold(this.eyes, one))) {
+      this.eyes.withheld = true;
+      return "withheld";
+    }
     return joined(
       normsNamed(this.state, this.action.action).map(({ norm, portion }) => {
         const why = this.kept(norm);
@@ -275,13 +280,14 @@ class Filling {
     );
   }
   /** Each statement that the action carries, whole, a paragraph of its own; no words where it carries none. One that reads
-   *  otherwise than the action carries it is given by none of its outcomes. */
+   *  otherwise than the action carries it is given by none of its outcomes, and a call that isn't told what it gave is told
+   *  the same however it stands. */
   // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   statement(): Part {
     const given: StatedNow[] = [];
     const whys: Why[] = [];
     for (const one of carriedBy(this.state, this.action.action)) {
-      const why = this.kept(one.determination);
+      const why = this.kept(one.determination) ?? (isCarriedTold(this.eyes, one) ? null : "withheld");
       const now = why === null && one.stands === "stands" ? statedTo(this.state, this.eyes.ctx, one) : null;
       if (now !== null && "says" in now) {
         given.push(now);

@@ -724,7 +724,8 @@ export type SentenceShown = {
 /** The action has ended. */
 export type ActionOver = "action_over";
 /** Nobody has said how much harm a wrong filing could do, and the action carries a statement that a norm was not
- *  followed, so nothing is prepared for a venue: a member states the risk on the action first. What carries none only asks, seeks evidence
+ *  followed, or one of which the call isn't told what it gave, so nothing is prepared for a venue: a member states the
+ *  risk on the action first. What carries none only asks, seeks evidence
  *  or enforces the team's own request, and is never held back for it. */
 // canon:bdt86h — A kind's tier comes from the profile, an action's is set by a member, the stricter governs, and undetermined is never tier 1
 // canon:v54d2e — Outward acts are classed by what their text does, and asking, seeking evidence and enforcing the team's own request are never held back
@@ -921,7 +922,7 @@ export type TextListed = {
   readonly sent: { readonly version: number; readonly entry: EntryId } | null;
 };
 /** One of Civicsmith's statements as a version places it: of which determination and norm; its words, `null` once removed;
- *  how it stands; what Civicsmith would say now in its place, whole, `null` for nothing, beside a text sent too; the case
+ *  how it stands, `null` then too, since nothing tells whether they would be the same; what Civicsmith would say now in its place, whole, `null` for nothing, beside a text sent too; the case
  *  that states it, `null` where none does or none is needed; and the documents it was worked out from, as whoever reads it
  *  can infer that the team has them. Where the call may not see all of these, only the words are given, `withheld` saying
  *  so (rule: Civicsmith's statement in a text). */

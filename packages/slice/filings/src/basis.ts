@@ -10,7 +10,7 @@ import type { BasisMoved, BasisNow, BasisSeen, MayPrepare, RestsUpon } from "./g
 import { actionWhole, citeSeen, determinationRead, determinationsUnder, determinationWhole, restsOf } from "./rests.ts";
 import { actionSeen, type Eyes } from "./sight.ts";
 import type { State } from "./state.ts";
-import { normsNamed, ofKey, tellsOfBreach } from "./statement.ts";
+import { carriedBy, isCarriedTold, normsNamed, ofKey, tellsOfBreach } from "./statement.ts";
 import { asJson, must } from "./values.ts";
 import { goesToVenue } from "./venue.ts";
 
@@ -55,6 +55,17 @@ function normsJudged(state: State, id: string, seen: Rested["seen"]): readonly R
   }));
 }
 
+/** Whether a call is told all by which a text of the action names its norms: how each norm of these determinations reads,
+ *  and what each statement that the action carries gave. */
+const isNamingTold = (eyes: Eyes, action: string, determinations: readonly string[]): boolean =>
+  determinations.every((id) => {
+    if (!eyes.sees(id as Id<string>)) return false;
+    const mine = determinationRead(eyes.state, eyes.ctx, id)?.norms ?? [];
+    return (determinationWhole(eyes.state, id)?.norms ?? []).every(({ norm, portion }) =>
+      mine.some((one) => one.norm === norm && one.portion === portion && !one.withheld),
+    );
+  }) && carriedBy(eyes.state, action).every((one) => isCarriedTold(eyes, one));
+
 /** Something a text rests on: its name in a basis, how it stands, and whether a call sees it. */
 type Rested = { readonly name: string; readonly stands: unknown; readonly seen: (eyes: Eyes) => boolean };
 const always = () => true;
@@ -74,7 +85,7 @@ function ofAction(state: State, action: ActionHeld): readonly Rested[] {
           {
             name: `norms:${under.join(",")}`,
             stands: normsNamed(state, action.action).map(ofKey),
-            seen: (eyes: Eyes) => under.every((id) => eyes.sees(id)),
+            seen: (eyes: Eyes) => isNamingTold(eyes, action.action, under),
           },
         ]),
     // Who holds the office is the one part of it that may be kept from a call.
@@ -138,12 +149,17 @@ function sees(eyes: Eyes, rested: Rested): boolean {
 export const basisSeen: BasisSeen = (eyes, of) => digested(restedOn(eyes.state, of).filter((one) => sees(eyes, one)));
 
 /** What a name of a basis stands for that is there no more: a thing that was taken off the action, or a date of it. */
-const goneFrom = (name: string): Rested => ({
+const goneFrom = (action: string, name: string): Rested => ({
   ...{ name, stands: null },
   seen: (eyes) => {
     const [form, thing = ""] = name.split(":");
     if (form !== "rests" && form !== "reads" && form !== "norms") return true;
-    return thing.split(",").every((one) => eyes.sees(one as Id<string>));
+    const was = thing.split(",");
+    if (!was.every((one) => eyes.sees(one as Id<string>))) return false;
+    // What it named goes by those it rests on now too, one of which may be new and hidden.
+    return (
+      form !== "norms" || isNamingTold(eyes, action, [...was, ...determinationsUnder(actionWhole(eyes.state, action))])
+    );
   },
 });
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
@@ -151,7 +167,10 @@ export const basisMoved: BasisMoved = (eyes, of, basis) => {
   const was = JSON.parse(basis) as Readonly<Record<string, string>>;
   const now = restedOn(eyes.state, of);
   const gone = Object.keys(was).filter((name) => !now.some((one) => one.name === name));
-  const moved = [...now.filter((one) => was[one.name] !== digestOf(one.stands)), ...gone.map(goneFrom)];
+  const moved = [
+    ...now.filter((one) => was[one.name] !== digestOf(one.stands)),
+    ...gone.map((name) => goneFrom(of.action, name)),
+  ];
   const told = moved.filter((one) => sees(eyes, one));
   if (told.length < moved.length) eyes.withheld = true;
   return told.length > 0;
@@ -169,7 +188,10 @@ export const mayPrepare: MayPrepare = (eyes, purpose) => {
   const action = actionWhole(state, seen.action);
   const refused: C.TextPrepareRefused[] = [];
   if (actionOver(action)) refused.push("action_over");
-  const unstated = action.tier.governs === "undetermined" && tellsOfBreach(state, action.action);
+  // Whoever isn't told what a statement gave is told the same whatever it gave.
+  const tells =
+    tellsOfBreach(state, action.action) || !carriedBy(state, action.action).every((one) => isCarriedTold(eyes, one));
+  const unstated = action.tier.governs === "undetermined" && tells;
   if (unstated && goesToVenue(state, action.action)) refused.push("risk_unstated");
   if (action.tier.governs === "not_without_counsel") refused.push("counsel_drafts");
   const documented = restsOf(action).some((on) => "determination" in on || "question" in on);

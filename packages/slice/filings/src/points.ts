@@ -224,7 +224,7 @@ export const noticesFor: NoticesFor = (eyes, { namesBallot, profiles, version })
   );
   const notices = [...facts, ...rules];
   // canon:gf3b1j — No outcome is stated outside the team on a withheld source's document before the document is shown to be genuine
-  if (version !== null && hasUnnamedSource(state, version)) notices.push({ notice: "source_unnamed" });
+  if (version !== null && hasUnnamedSource(eyes, version)) notices.push({ notice: "source_unnamed" });
   // canon:qnq3rg — Recognition may name staff in their official roles without consent, with a one-time reminder that thanks names them publicly
   if (kindNow(state.given.actions, action.kind)?.recognition === true) notices.push({ notice: "thanks_name_staff" });
   // canon:372vkk — The three risk tiers and what Civicsmith prepares at each

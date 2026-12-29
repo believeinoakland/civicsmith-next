@@ -1,25 +1,37 @@
 // Civicsmith's own statement in a letter: that it stands there whole or not at all, how it stands as the evidence and the
 // cases move, and what of it goes with a document.
 import assert from "node:assert/strict";
+import { recordShownGenuine } from "@civicsmith/intake-sources";
 import { passageText } from "@civicsmith/intake-text";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import { type Id } from "@civicsmith/kernel-grammar";
 import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
+import { actionOf } from "@civicsmith/slice-action-keeping";
 import { determinationOf } from "@civicsmith/slice-determinations";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DAY, value, type World } from "@civicsmith/world";
+import { DAY, DUES, value, type Who, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { bring, limit } from "@civicsmith/world/intake-capture";
+import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { stateInCase } from "@civicsmith/world/stated-cases";
 import { determinationsOf } from "@civicsmith/world-actions";
-import { oneOfEach } from "@civicsmith/world-actions/cases";
+import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged } from "@civicsmith/world-determinations/cases";
-import { FILINGS_PACKAGE, statementOutside } from "../../contract.ts";
+import { beforePreparing, FILINGS_PACKAGE, type OutgoingShown, statementOutside } from "../../contract.ts";
 import { carrying, statementsOpened } from "./cited.ts";
-import { approve, prepare, readAs, refusals, revise, send } from "./saying.ts";
-import { filingsOf, opened, world } from "./world.ts";
+import { approve, OWN, prepare, readAs, refusals, revise, send } from "./saying.ts";
+import { actionsOf, filingsOf, opened, words, world, wrote } from "./world.ts";
 
 const LETTER = "We write about the lease. {{statement}} Please answer us in writing.";
+/** An action that carries a statement that a rule was not followed, or as is said, and another beside it. */
+const both = (one: OneOfEach, other: OneOfEach, gave: "followed" | "not_followed") => {
+  const [mine, theirs] = [carrying(one, "not_followed"), carrying(other, gave)];
+  return {
+    ...mine,
+    rests: [...mine.rests, ...theirs.rests] as never,
+    states: [...mine.states, ...theirs.states] as never,
+  };
+};
 const codesOf = async (w: World, text: string) => (await refusals(w, text)).map(({ code }) => code);
 
 export const Cases = casesObject({
@@ -113,6 +125,83 @@ export const Cases = casesObject({
     assert.deepEqual([next.statements, next.blanks.map(({ value: it }) => it)], [[], [null]]);
     assert.deepEqual(await codesOf(w, kept.text), ["blank_open"]);
   },
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+  // canon:gf3b1j — No outcome is stated outside the team on a withheld source's document before the document is shown to be genuine
+  "one whose words change while its outcome stays is taken anew, and one that tells of an unnamed giver says so to the member":
+    async (state, env) => {
+      const w = world(state, env);
+      const one = await oneOfEach(w);
+      await statementsOpened(w, one, one.determination);
+      stateInCase(w, one);
+      const action = await opened(w, one.office, carrying(one, "not_followed"));
+      const { text, ...first } = await prepare(w, action, LETTER);
+      const unnamed = ({ notices }: Pick<OutgoingShown, "notices">) =>
+        notices.some(({ notice }) => notice === "source_unnamed");
+      assert.equal(unnamed(first), false);
+      await approve(w, text);
+      const { event, office, rule, question } = one;
+      const findings = [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: question }] as const;
+      for (const outcome of ["compliant", "noncompliant"] as const)
+        await judged(w, { event, office, rule, findings }, outcome);
+      await statementsOpened(w, one, one.determination);
+      const moved = await readAs(w, text);
+      const [placed] = moved.statements;
+      assert.deepEqual(
+        [placed?.stands, moved.approvals[0]?.gone, moved.approvals[0]?.file],
+        ["moved", "statement_moved", null],
+      );
+      assert.ok(placed?.now?.includes("was not followed.") && placed.now !== placed.says, placed?.now ?? "none");
+      assert.deepEqual(await codesOf(w, text), ["statement_not_current"]);
+      // Nothing is asked of the action, whose outcome is as it was: a new version takes the words of now.
+      const next = await revise(w, text, LETTER);
+      assert.deepEqual([next.statements[0]?.stands, next.statements[0]?.says], ["stands", placed?.now]);
+      assert.deepEqual(await codesOf(w, text), []);
+
+      const paper = next.statements[0]?.from[0] ?? "";
+      await givenBySomeone(w, paper);
+      assert.deepEqual((await readAs(w, text)).statements[0]?.stands, "gone");
+      const genuine = { by: "issuer", who: "The City", how: "The clerk confirmed it in writing." } as const;
+      await w.done("ann", recordShownGenuine, { document: paper, shown: genuine, reason: "I asked." } as never);
+      const again = await readAs(w, text);
+      assert.deepEqual([again.statements[0]?.stands, unnamed(again)], ["stands", true]);
+    },
+  // canon:m3nb22 — A count is a disclosure
+  // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
+  "who may not see a statement that the action takes up is not told that it did, by a page, a blank or a refusal":
+    async (state, env) => {
+      const w = world(state, env);
+      const mine = await oneOfEach(w, { outcome: "compliant" });
+      const theirs = await oneOfEach(w, { project: DUES });
+      for (const each of [mine, theirs]) await statementsOpened(w, each, each.determination);
+      stateInCase(w, theirs);
+      const action = await opened(w, mine.office, carrying(mine, "followed"));
+      const { text } = await prepare(w, action, LETTER);
+      await approve(w, text);
+      const read = async (who: Who) => {
+        const { statements, approvals, basisMoved, withheld } = await readAs(w, text, who);
+        return [statements[0]?.stands, approvals[0]?.gone, basisMoved, withheld];
+      };
+      assert.deepEqual(
+        [await read("ann"), await read("bo")],
+        [
+          ["stands", null, false, false],
+          ["stands", null, false, false],
+        ],
+      );
+      const says = both(theirs, mine, "followed");
+      const { seen } = value(actionOf(actionsOf(w), await w.as("ann"), action));
+      value(await wrote(w, action, { write: "says", set: "states", says, seen, why: words("It changed.") }));
+      assert.deepEqual(
+        [await read("ann"), await read("bo")],
+        [
+          ["moved", "statement_moved", true, false],
+          [null, "withheld", false, true],
+        ],
+      );
+      const given = await w.done("bo", beforePreparing, { action, purpose: OWN });
+      const blank = (name: string) => given.blanks.find((one) => one.name === name);
+      for (const name of ["statement", "norms"]) assert.deepEqual(blank(name), { name, value: null, why: "withheld" });
+    },
   // canon:e9fb6a — Where a law asks that a letter name the breach, the starter template keeps the law's heading, and no sentence says that a rule was broken
   "with none to place the blank reads as nothing, and what a letter names tells nothing of what is withheld": async (
     state,
@@ -138,19 +227,20 @@ export const Cases = casesObject({
   ) => {
     const w = world(state, env);
     const one = await oneOfEach(w);
-    await statementsOpened(w, one, one.determination);
+    const beside = await oneOfEach(w, { outcome: "compliant" });
+    for (const each of [one, beside]) await statementsOpened(w, each, each.determination);
     stateInCase(w, one);
-    const action = await opened(w, one.office, carrying(one, "not_followed"));
+    const action = await opened(w, one.office, both(one, beside, "followed"));
     const { text, statements } = await prepare(w, action, LETTER);
-    const said = statements[0]?.says ?? "";
+    const [said = "", other = ""] = statements.map(({ says }) => says ?? "");
     await approve(w, text);
-    const went = await bring(w, `We write about the lease.\n\n${said}\n\nPlease answer us in writing.`);
+    const went = await bring(w, `We write about the lease.\n\n${said}\n\n${other}\n\nPlease answer us in writing.`);
     await send(w, text, 1, went.document);
     const { norms } = value(determinationOf(determinationsOf(w), await w.as("ann"), one.determination));
     const laid = norms.flatMap(({ answers }) => answers.flatMap((it) => it.laid));
     const amounts = laid.filter((it) => it.pieces.length > 0).map((it) => it.pieces[0]?.document as Id<string>);
     assert.ok(amounts.length > 0 && said.includes("GBP"), said);
-    const words = async () => {
+    const wordsLeft = async () => {
       const whole = { kind: "document", ref: "document" } as const;
       const read = value(passageText(textKeepingOf(w), await w.as("ann"), went.document, whole));
       return read.parts.map((part) => part.text).join("\n\n");
@@ -174,9 +264,18 @@ export const Cases = casesObject({
       assert.ok(amounts.includes(document as Id<string>));
       const [approval] = now.approvals;
       assert.deepEqual([approval?.file, approval?.gone, approval?.left?.statements], [null, "expunged", []]);
-      assert.deepEqual(w.keeps(FILINGS_PACKAGE, "what the evidence shows"), []);
-      const left = await words();
-      assert.ok(!left.includes("evidence shows") && left.includes("Please answer us"), left);
+      assert.deepEqual(w.keeps(FILINGS_PACKAGE, "was not followed"), []);
+      // The one beside it stands in the letter as it was sent. Here its words went with the blank, and it isn't said to
+      // have moved.
+      assert.deepEqual(
+        now.statements.map(({ says, stands, now: reads }) => [says, stands, reads]),
+        [
+          [null, "gone", null],
+          [null, null, other],
+        ],
+      );
+      const left = await wordsLeft();
+      assert.ok(!left.includes("was not followed") && left.includes(other) && left.includes("Please answer us"), left);
       break;
     }
     assert.ok(stays.length < given.length, "the paper that gives the amount is among them");

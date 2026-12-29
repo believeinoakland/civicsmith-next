@@ -135,6 +135,9 @@ export const carriedBy = (state: State, action: string) =>
   state.once(null, `carried ${action}`, () =>
     statementsCarried(state.given.actions, action as Id<string>, state.given.whole()),
   );
+/** Whether a call is told what a statement that the action carries gave, by the action as it reads to that call. */
+export const isCarriedTold = ({ action }: Eyes, of: Of): boolean =>
+  action?.states.some((one) => ofKey(one) === ofKey(of) && one.gave !== null) === true;
 /** Whether an action carries a statement that a rule was not followed, whatever it reads since. */
 export const tellsOfBreach = (state: State, action: string): boolean =>
   carriedBy(state, action).some(({ gave }) => gave === "not_followed");
@@ -188,16 +191,20 @@ const isFilled = (state: State, of: VersionHeld): boolean =>
 type Standing = {
   readonly placed: PlacedHeld;
   readonly now: StatedNow | NoneNow;
-  readonly stands: NonNullable<C.StatementPlaced["stands"]>;
+  /** `null` where its words are removed, so that nothing tells whether they would be the same. */
+  readonly stands: C.StatementPlaced["stands"];
+  /** Where it moved only since the action carries others than are placed: those that are on one side alone. */
+  readonly others: readonly Of[];
   readonly statedBy: C.StatementPlaced["statedBy"];
 };
 const isSent = (state: State, { text, version }: VersionOf): boolean =>
   sentNow(state, text.text)?.version === version.version;
-/** Whether the action carries other statements than a version places, or one that reads otherwise there. */
-function carriesOthers(state: State, of: VersionOf, placed: readonly PlacedHeld[]): boolean {
+/** The statements that the action carries and a version doesn't place, and those it places that the action carries no
+ *  more. */
+function othersThan(state: State, of: VersionOf, placed: readonly PlacedHeld[]): readonly Of[] {
   const carried = carriedBy(state, of.text.action);
-  const keys = new Set(placed.map(ofKey));
-  return carried.length !== placed.length || carried.some((one) => one.stands !== "stands" || !keys.has(ofKey(one)));
+  const [there, here] = [new Set(carried.map(ofKey)), new Set(placed.map(ofKey))];
+  return [...carried.filter((one) => !here.has(ofKey(one))), ...placed.filter((one) => !there.has(ofKey(one)))];
 }
 /** How each statement that a version places stands (rule: Civicsmith's statement in a text). */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
@@ -206,19 +213,37 @@ export function standingOf(state: State, of: VersionOf): readonly Standing[] {
   const placed = placedIn(state, of.version);
   if (placed.length === 0) return [];
   const sent = isSent(state, of);
-  const others = !sent && carriesOthers(state, of, placed);
-  return placed.map((one) => {
+  const others = sent ? [] : othersThan(state, of, placed);
+  // One that reads otherwise than the action carries it moved by itself, and says nothing of those beside it.
+  const turned = new Set(
+    sent ? [] : carriedBy(state, of.text.action).flatMap((one) => (one.stands === "stands" ? [] : [ofKey(one)])),
+  );
+  return placed.map((one): Standing => {
     const now = statedNow(state, one);
-    if (!("says" in now)) return { placed: one, now, stands: "gone", statedBy: null };
+    if (!("says" in now)) return { placed: one, now, stands: "gone", others: [], statedBy: null };
     const statedBy = sent ? null : caseOf(state, now);
-    if (now.says !== one.says || others) return { placed: one, now, stands: "moved", statedBy };
+    const of = { placed: one, now, others: [], statedBy };
+    if (one.says === null) return { ...of, stands: null };
+    if (now.says !== one.says || turned.has(ofKey(one))) return { ...of, stands: "moved" };
+    if (others.length > 0) return { ...of, stands: "moved", others };
     const lacks = !sent && now.reads === "not_followed" && statedBy === null;
-    return { placed: one, now, stands: lacks ? "no_case" : "stands", statedBy };
+    return { ...of, stands: lacks ? "no_case" : "stands" };
   });
 }
-/** Whether a call may be told how a placed statement stands: it sees all that it was worked out from, and all that it
- *  would be now. */
-function isTold(eyes: Eyes, { placed, now }: Standing): boolean {
+/** Whether a call may be told how each placed statement stands: it sees all that it was worked out from, and all that it
+ *  would be now; and, where it moved for others that the action carries, of those too. */
+// canon:m3nb22 — A count is a disclosure
+function toldOf(eyes: Eyes, all: readonly Standing[]): ReadonlySet<Standing> {
+  return quietly(eyes, () => {
+    const seen = new Set(all.filter((one) => isSeen(eyes, one)));
+    const isOtherTold = (of: Of) => {
+      const mine = all.find(({ placed }) => ofKey(placed) === ofKey(of));
+      return mine === undefined ? isCarriedTold(eyes, of) : seen.has(mine);
+    };
+    return new Set([...seen].filter(({ others }) => others.every(isOtherTold)));
+  });
+}
+function isSeen(eyes: Eyes, { placed, now }: Standing): boolean {
   const { state, ctx } = eyes;
   const documents = [...placed.documents, ...("says" in now ? now.documents : [])];
   const mine = [placed.determination, ...documents].map((one) => eyes.sees(one) || eyes.went(one) !== null);
@@ -234,18 +259,22 @@ function quietly<T>(eyes: Eyes, read: () => T): T {
   return found;
 }
 /** The statements a version places, as a call reads them. */
-export const placedShown = (eyes: Eyes, of: VersionOf): readonly C.StatementPlaced[] =>
-  standingOf(eyes.state, of).map((one): C.StatementPlaced => {
+export function placedShown(eyes: Eyes, of: VersionOf): readonly C.StatementPlaced[] {
+  const all = standingOf(eyes.state, of);
+  const told = toldOf(eyes, all);
+  return all.map((one): C.StatementPlaced => {
     const { determination, norm, portion, says, documents } = one.placed;
     const named = { determination, norm, portion, says };
-    if (!quietly(eyes, () => isTold(eyes, one))) {
+    if (!told.has(one)) {
       eyes.withheld = true;
       return { ...named, stands: null, now: null, statedBy: null, from: [], withheld: true };
     }
     const now = "says" in one.now ? one.now.says : null;
     return { ...named, stands: one.stands, now, statedBy: one.statedBy, from: documents, withheld: false };
   });
+}
 
+const WITHHELD: RefusalFact = { name: "reason", code: "withheld" };
 /** What of the statements of a version doesn't stand: none; or the facts of each, as far as a call is told; and `untold`,
  *  whether that anything doesn't stand is kept from it. A version whose blank stands empty while the action carries a
  *  statement places none of what it must place whole. */
@@ -254,21 +283,25 @@ export function notCurrent(
   of: VersionOf,
 ): { readonly facts: readonly RefusalFact[]; readonly untold: boolean } | null {
   const { state } = eyes;
-  const fallen = standingOf(state, of).filter(({ stands }) => stands !== "stands");
-  if (fallen.length === 0) {
-    const isEmpty = !isSent(state, of) && isFilled(state, of.version) && placedIn(state, of.version).length === 0;
-    return isEmpty && carriesOthers(state, of, [])
-      ? { facts: [{ name: "stands", code: "moved" }], untold: false }
-      : null;
+  const all = standingOf(state, of);
+  if (all.length === 0) {
+    const others = isSent(state, of) || !isFilled(state, of.version) ? [] : othersThan(state, of, []);
+    if (others.length === 0) return null;
+    const untold = !others.every((one) => isCarriedTold(eyes, one));
+    return { facts: [untold ? WITHHELD : { name: "stands", code: "moved" }], untold };
   }
-  const told = fallen.filter((one) => quietly(eyes, () => isTold(eyes, one)));
+  const seen = toldOf(eyes, all);
+  // Of one whose words are removed nothing is told but that: its blank stands open.
+  const fallen = all.filter(({ stands }) => stands !== "stands" && stands !== null);
+  if (fallen.length === 0) return null;
+  const told = fallen.filter((one) => seen.has(one));
   const facts = told.flatMap(({ stands, now }): readonly RefusalFact[] => [
-    { name: "stands", code: stands },
+    ...(stands === null ? [] : [{ name: "stands", code: stands } as const]),
     ...("none" in now ? [{ name: "reason", code: now.none } as const] : []),
   ]);
-  const hidden: readonly RefusalFact[] = told.length < fallen.length ? [{ name: "reason", code: "withheld" }] : [];
-  const all = [...facts, ...hidden].map((one) => [JSON.stringify(one), one] as const);
-  return { facts: [...new Map(all).values()], untold: told.length === 0 };
+  const hidden: readonly RefusalFact[] = told.length < fallen.length ? [WITHHELD] : [];
+  const each = [...facts, ...hidden].map((one) => [JSON.stringify(one), one] as const);
+  return { facts: [...new Map(each).values()], untold: told.length === 0 };
 }
 /** Whether a statement of a version stands otherwise than as it was placed, as far as a call is told; what may not be told
  *  sets `withheld` alone. */
@@ -277,13 +310,16 @@ export function statementsMoved(eyes: Eyes, of: VersionOf): boolean {
   if (found?.untold === true) eyes.withheld = true;
   return found !== null && !found.untold;
 }
-/** Whether a statement of a version rests on a document from somebody who may not be named outside. */
+/** Whether a statement of a version rests on a document, of those that a call sees, from somebody who may not be named
+ *  outside. */
 // canon:gf3b1j — No outcome is stated outside the team on a withheld source's document before the document is shown to be genuine
-export function hasUnnamedSource(state: State, of: VersionHeld): boolean {
+export function hasUnnamedSource(eyes: Eyes, of: VersionHeld): boolean {
+  const { state } = eyes;
   const { sources, whole } = state.given;
   if (sources === undefined) return false;
   return placedIn(state, of).some(({ documents }) =>
     documents.some((document) => {
+      if (!quietly(eyes, () => eyes.sees(document))) return false;
       const giver = giverOf(sources, whole(), document, "public");
       return !giver.ok || (giver.value !== "no_source" && giver.value !== "named");
     }),
