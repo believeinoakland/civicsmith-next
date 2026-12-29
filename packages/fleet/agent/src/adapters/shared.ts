@@ -70,6 +70,12 @@ export function resultOf(
   const address = text(given[names.address]);
   return address === "" ? null : { address, title: text(given[names.title]), says: text(given[names.says]) };
 }
+
+/** An answer's parts up to the last that is no thinking. Thinking that nothing follows, as where the answer ran out of
+ *  room in it, is refused when it is sent back. */
+export const untilSaid = (parts: readonly Fields[], ...thinking: readonly string[]): readonly Fields[] =>
+  parts.slice(0, parts.findLastIndex(({ type }) => !thinking.includes(text(type))) + 1);
+
 /** What a table says of a provider's word, or `undefined` for one that is not in it. */
 export const known = <T>(table: { readonly [word: string]: T }, word: string): T | undefined =>
   Object.hasOwn(table, word) ? table[word] : undefined;

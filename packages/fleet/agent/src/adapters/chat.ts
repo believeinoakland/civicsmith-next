@@ -169,6 +169,11 @@ const STOPPED: { readonly [reason: string]: "finished" | "length" | "refused" | 
   insufficient_system_resource: "broke_off",
 };
 
+/** Google says more behind the word of its filter, as in `content_filter: RECITATION`. No other word is taken by its
+ *  beginning, so that no answer is held for whole by one not known here. */
+const whyOf = (reason: string): (typeof STOPPED)[string] | undefined =>
+  known(STOPPED, reason.startsWith("content_filter:") ? "content_filter" : reason);
+
 /** What was written, the AI's thinking with it: some servers count that in their total alone, so all of the total that was
  *  not sent counts as written where that is more. */
 function writtenOf({ prompt_tokens, completion_tokens, total_tokens }: Fields): number | null {
@@ -185,7 +190,7 @@ function readCompletion(given: Fields): Answered | Unread | null {
     return { id: text(id), tool: text(name), takes: takesOf(takes) };
   });
   const refusal = text(message.refusal);
-  const why = known(STOPPED, text(choice.finish_reason));
+  const why = whyOf(text(choice.finish_reason));
   if (why === "broke_off") return BROKEN;
   const isRefused = why === "refused" || refusal !== "";
   // Calls are acted on only in an answer known to be whole.
