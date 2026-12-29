@@ -7,13 +7,14 @@ One record of the checks that have passed, shared by `ci` and every worker's mac
 ```
 pnpm check slice/find kernel/store    # type-check and test these packages; with none named, those changed since main
 pnpm test                             # in a package's folder: the same package's tests, through the cache
-node --test test/one.test.ts          # in a package's folder: one file, directly, while you work on it
+pnpm -w once test/one.test.ts         # in a package's folder: one test file, or several; from the root by its whole path
+pnpm once tools/x/checks.ts --part=3  # a check program that is no package's test, with its arguments
 pnpm test:asking                      # in the folder of a package in parts: one part, through the cache
 pnpm test:all                         # every package's tests, on all the code as it stands: for a release, or when asked
 pnpm walk                             # the walk of the whole program, once it is due: for a release, or when asked
 ```
 
-It prints the failures and the totals, and names the file that holds the rest. Every `pnpm turbo ...` that runs a task goes through it too, but `pnpm turbo watch`, which it refuses. Don't call `pnpm exec turbo` yourself: it knows none of these rules, and what it keeps, in a folder of its own, counts only for itself. Don't edit code while tests run: no pass made after a change is kept, here or for others. A run that is stopped says "CUT OFF" and fails. If a run says that the installed modules are not the lockfile's, run `pnpm install`.
+It prints the failures and the totals, and names the file that holds the rest. Every `pnpm turbo ...` that runs a task goes through it too, but `pnpm turbo watch`, which it refuses. **Nothing is run by hand past the record:** no `node --test`, no `pnpm test <file>`, no check program by `node`. Don't call `pnpm exec turbo` yourself: it knows none of these rules, and what it keeps, in a folder of its own, counts only for itself. Don't edit code while tests run: no pass made after a change is kept, here or for others. A run that is stopped says "CUT OFF" and fails. If a run says that the installed modules are not the lockfile's, run `pnpm install`.
 
 ## What a pass rests on
 
@@ -44,6 +45,18 @@ Neither the code behind a contract counts nor the items of it that a package doe
 The package is the smallest unit. A part of a slow package's tests rests on what the whole package uses, and not on what its own test file does, which mostly reaches the items through the package's code.
 
 **What this leaves open:** a change of behavior that no used item's type states, such as a promise that only its comment makes, the order of an answer, a value or a jurisdiction's data that its type doesn't tell, or a shared tool's own code, is met when the package itself next changes, when every test is run, or when the program is walked.
+
+## One test file, or one check program
+
+`pnpm once <file> [arguments]` (`src/single.ts`) says "passed already, nothing it rests on has changed" and runs nothing, or runs the file and keeps the pass, in the same places as every other. A failure is never kept, nor a pass during which something it rests on changed. What it rests on (`src/rests.ts`):
+
+- **A package's test file:** what the package's tests rest on, as above, but for the other test files that it doesn't name. Where the package's whole suite passed on this code, the file has passed too.
+- **Any other program,** and the tests of `tools/canon` and of this folder: its own code and all that names, followed to the end: what it imports, but for types alone; a file or folder it names in quotes, from its own folder or its package's or put together from its own place (`join(here, "map/forms.csv")`); its part of the lockfile, Node, the settings and the machine's programs. A comment in what is only imported doesn't count.
+- **Its arguments.** One that names a file or folder, by a path with a `/`, counts by what is in it, wherever it stands.
+
+A program with a list `const PARTS = [one, two];` of its own functions, run by `--part=<number>`, is run part by part, two at once, and each part is kept by itself: the functions of the others don't count for it. It is run from the root (a package's test from its folder) in the environment that every test gets, so no variable, key or proxy set on the machine reaches it. **It doesn't see** a path put together from values, or a file that a program outside JavaScript reads: name such a file as an argument.
+
+A pass of one file doesn't count for the package's suite, which `pnpm check` runs whole: the package, or its part, is the smallest unit there. So while mending run the one file, and `pnpm check` once, after the last change.
 
 ## Everything, and the walk
 
