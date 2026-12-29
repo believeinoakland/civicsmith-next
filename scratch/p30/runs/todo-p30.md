@@ -32,3 +32,5 @@
 - 06:29 ARCH #27 = session_012hdw2Tig5mA7Q2tCqJ3Lxr leads (order: 6b-2 before Port B's repairs; numbers and folds come of it). Told of 1147, 1157, 1163, 1162. Bob asked here whether I start Port #31.
 - 06:31 CHECKED in Arch #27's record: Bob typed (06:26, 06:29:58 UTC) that Port sessions refresh themselves at 50%, and that he is away: no session stops to ask; questions go in the viewer. So at 50% I close and START Port #31.
 - 06:46 C3 READ BLIND (four mends to 3d8d0b505). STARTED: E on claude/br-6b2 (reads them, joins part, D, main). D's and 1162's and 9b-1's readers run.
+- 07:05 D READ BLIND (e449123f9); its five points given to E. Free place: 1162's and 9b-1's readers run; next 9b-2 when 9b-1's paper is read.
+- 07:07 9b-1 READ (91d0908f1 by me): PR 1169, merge26 runs. STARTED: 9b-2 on claude/br-9b2 (worktree /home/user/br-9b); paper for notices unit 10 on claude/br-people.

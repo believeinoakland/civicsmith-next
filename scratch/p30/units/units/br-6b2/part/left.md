@@ -29,3 +29,8 @@ The whole list that this closes, 53 of them, stands in body.md; close them with 
 
 ## Results
 pnpm check at 4a220f825: breach-effects, edge/words, escalation, determinations pass; norm-answers passed at 0cf7c1ff4; ci green on pull request 1162.
+
+## Second reading (29 December, governs over the above)
+- `broken` of `NormHeld` no longer means "ever": a part on which the rule came to read `followed` or `asked_nothing` since is out of it (28a8dbe80). Who must know whether a rule was ever broken reads `noted` and the history, never `broken.length`.
+- The four suites passed at 28a8dbe80 one by one (logs/r-*.log); a run of all four at once timed out under load (second-read.log). origin/main with br-marks was merged after, types checked only: ci covers it.
+- Question to Bob: `qn1ryajyy`. If he takes option 1: `readList`'s `measured` (found/rule-questions src/list.ts) goes, so that such a list is `one_way`.
