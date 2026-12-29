@@ -180,6 +180,7 @@ import type {
   OutcomeKind,
   QuestionRead,
   Quoted,
+  RuleStands,
   Saying,
   Takes,
   ValueRead,
@@ -858,6 +859,43 @@ export const normsHeld: (
   of: readonly ActAndNorm[],
   within: CallContext | null,
 ) => readonly (NormHeld | null)[] = above.normsHeld;
+
+/** Takes the handle, an act and a norm, which documents may go where it is to be said, `null` for all that count, and the
+ *  context of the call in which it is asked, `null` for none; and returns whether the norm was in force and bound the
+ *  office on the act's days, by what counts in the project and may go, whatever list it has or lacks; `by`, the norm's own
+ *  answers that this was told by, as they read with nothing else in the record, one for each day asked, none where no day
+ *  of the act is known, so that its ground can be put into words; `overriddenBy`, how each rule is cited that overrode it
+ *  then and that its list doesn't name, `null` where it has no list or that can't be told; and, whether they may go or not, the documents that
+ *  count there by which that is told, those of the act's days among them (`rests`), and those of every line `part_of` of
+ *  the office that count there, one that no longer held among them, by which its list is found or isn't (`partOf`); and
+ *  what `lacks` there by all that counts, none for a norm without a list: the documents tied to the act that were neither
+ *  laid nor left out (`unread`), and each question that a removal holds, `""` standing for the act's days and how the rule
+ *  stood, with whether something that holds it was removed for good (`gone`) or is only out of use or limited since, a
+ *  document that a member left out on their word alone among them; and each question of which the words of such a reason
+ *  were expunged (`reasonsGone`), for each of which `normStatement` gives none outside; or
+ *  `null` where the event, the office or the norm isn't held. What doesn't count there it doesn't say. Internal: it applies
+ *  no sight. */
+// canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+export const stoodFor: (
+  answers: NormAnswers,
+  of: ActAndNorm,
+  mayGo: ((document: Id<string>) => boolean) | null,
+  within: CallContext | null,
+) =>
+  | (Pick<RuleStands, "inForce" | "binds"> & {
+      readonly by: readonly NormThen[];
+      readonly overriddenBy: readonly string[] | null;
+      readonly rests: readonly Id<string>[];
+      readonly partOf: readonly Id<string>[];
+      readonly lacks: {
+        readonly unread: readonly Id<string>[];
+        readonly held: readonly { readonly question: string; readonly gone: boolean }[];
+        readonly reasonsGone: readonly string[];
+      };
+    })
+  | null = above.stoodFor;
 
 /** Civicsmith's statement of one norm and one act, with all it was worked out from, by the record's own ids: its list;
  *  the place it was read by, with the digest of its profile; the passages that give the act's days (`actShownBy`), and

@@ -24,6 +24,7 @@ import {
   normsRead,
   readBeforeLaying,
   removeAnswers,
+  stoodFor,
 } from "../../contract.ts";
 import { runIn } from "../../src/state.ts";
 import { NOTED } from "../../src/tables.ts";
@@ -325,14 +326,20 @@ export const Cases = casesObject({
       await w.done("ann", leaveOut, leaving(of, "over_limit", { document: note }, "says_nothing", secret));
       const [read_] = normsRead(answers, ann, [of]);
       const act = read_?.ok === true ? (questionOf(read_.value, "over_limit")?.leftOut[0]?.says.act ?? "") : "";
+      const { document: other } = await bring(w, "Signed for the quay.\n\nThe total price is £48,000.");
+      const { laid: apart } = await laid(w, of, "over_limit", await laying(w, other, "signed_contract", 1, [0]));
+      const beside = leaving(of, "over_limit", { laid: apart }, "another_act", secret);
+      const { norm: left } = await w.done("ann", leaveOut, beside);
+      const alone = questionOf(left, "over_limit")?.leftOut.find(({ why }) => why === "another_act")?.says.act ?? "";
       assert.equal(answersWrote(answers, ann, act)?.stands, true);
       const ground = { ground: "unlawful_to_hold" } as const;
       const refused = await askHold(storeOf(w), { form: "bundle", bundle: of.project as never }, (hold) =>
-        within((tx) => removeAnswers(answers, tx, ann, [act], { ground, hold, reason: "It may not be held." })),
+        within((tx) => removeAnswers(answers, tx, ann, [act, alone], { ground, hold, reason: "It may not be held." })),
       );
       assert.deepEqual(refused, { ok: true, value: null });
       assert.deepEqual(w.keeps(NORM_ANSWERS_PACKAGE, "Whistlejack"), []);
       assert.equal(answersWrote(answers, ann, act)?.stands, false);
+      assert.deepEqual(stoodFor(answers, of, null, null)?.lacks.reasonsGone, ["over_limit"]);
       assert.equal((await read(w, of)).reads, "asked_nothing");
       const { rebuild } = normAnswersRebuild(answers);
       assert.equal(rebuild(null), null);

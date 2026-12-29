@@ -1,0 +1,249 @@
+// The owners choose which rules go into a case; what they left out though it points the other way is told of; a rule
+// without an outcome gives one of four reasons; and what an earlier edition stated is held beside what this one does.
+import assert from "node:assert/strict";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { type NormOutcome, statementOf } from "@civicsmith/slice-determinations";
+import { askForDate, attest } from "@civicsmith/substrate-time";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { TIPS, type World } from "@civicsmith/world";
+import { bring } from "@civicsmith/world/intake-capture";
+import { paragraph } from "@civicsmith/world/slice-content";
+import { determinationsOf } from "@civicsmith/world-determinations";
+import { judged, ruleOf } from "@civicsmith/world-determinations/cases";
+import { carryOutcome } from "../../contract.ts";
+import { caseOf, readsOf, rulesOf } from "./given.ts";
+import { breach, carrying, day, event, harm, purge, putRight } from "./support.ts";
+import { world } from "./world.ts";
+
+type Its = Awaited<ReturnType<typeof breach>>;
+/** Judges an act by the bylaw of another board beside the one that it broke, in a determination of its own. */
+async function byBoard(w: World, its: Its, outcome: NormOutcome, of = its.act) {
+  const rule = await ruleOf(w, "board", its.office);
+  const given = { event: of, office: its.office, findings: its.findings, rule, shownBy: [its.minutes] };
+  const id = await judged(w, given, outcome);
+  const [norm] = statementsOf(w, id);
+  const papers = [...new Set(norm?.from.answers.flatMap(({ laid, keeper }) => [...laid, ...keeper]) ?? [])].map(
+    ({ of: paper }) => String(paper.document),
+  );
+  return { id, rule, papers };
+}
+function statementsOf(w: World, id: string) {
+  const all = rulesOf(w, id).map((of) => statementOf(determinationsOf(w), w.whole(), id, of as never, null));
+  return all.flatMap((one) => (one.ok ? [one.value] : []));
+}
+/** A paper that attests the act and that nobody laid or left out. */
+async function passedOver(w: World, act: string) {
+  const { document } = await bring(w, "The harbour's diary: signed on 3 June 2024.");
+  const passage = { document, extent: paragraph(0) };
+  const dated = { passage, kind: "meeting", value: day("2024-06-03"), method: "read" };
+  const { id: datedFact } = await w.done("ann", askForDate, dated);
+  await w.done("ann", attest, { event: act, attestation: { datedFact, passage } });
+  return document;
+}
+
+export const Cases = casesObject({
+  // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+  // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+  "of two rules that its owners could put in, a case has the one they chose, and the other is nowhere": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const its = await breach(w);
+    const given = caseOf(w, its.found);
+    const other = await ruleOf(w, "board", its.office);
+    const later = await event(w, day("2024-06-12"));
+    const both = await judged(
+      w,
+      {
+        ...{ event: later, office: its.office, findings: its.findings, shownBy: [its.minutes] },
+        ...{ rule: { norm: its.norm, document: its.shown.documents[0] as string } },
+        beside: [{ rule: other, outcome: "noncompliant" }],
+      },
+      "noncompliant",
+    );
+    const [first, second] = rulesOf(w, both);
+    assert.ok(first && second);
+    given.chosen.rules = [first];
+    const settled = given.settle();
+    const read = await given.read();
+    assert.deepEqual(readsOf(read), [["not_followed"]]);
+    assert.deepEqual([read?.leftOut, read?.against, read?.notGiven, read?.otherwise], [null, [], [], []]);
+    assert.deepEqual(given.faults(read as never), []);
+    const namedIn = (...all: readonly unknown[]) =>
+      [other.citation, other.norm, other.document].filter((one) =>
+        all.some((said) => JSON.stringify(said).includes(one)),
+      );
+    assert.deepEqual(namedIn(read?.determinations, read?.unmentioned, settled.could, settled.answer), []);
+    assert.equal(settled.asked.has(other.document as Id<string>), false);
+    const rests = (rules: readonly (typeof first)[] | null) =>
+      JSON.stringify(given.slot.restsOn(TIPS, [{ determination: both as Id<string> }], rules)).includes(other.document);
+    assert.deepEqual([rests([first]), rests(null)], [false, true], "no copy falls for a paper of it");
+    given.chosen.rules = [first, second];
+    assert.deepEqual(readsOf(await given.read()), [["not_followed", "not_followed"]]);
+    assert.deepEqual(namedIn(given.settle().answer), [other.document]);
+
+    // With none chosen no rule is stated, and an outcome carried brings none in.
+    const part = await harm(w, its);
+    await putRight(w, its, part);
+    const { carried } = (await w.done("ann", carryOutcome, carrying({ addressed: part }, its))).carried;
+    given.chosen.rules = [];
+    const none = await given.read();
+    assert.deepEqual([none?.determinations, none?.outcomes, none?.unbroken], [[], [], [carried]]);
+    assert.deepEqual([none?.leftOut, given.settle().could, await given.offices()], [null, [], []]);
+
+    // One whose place another took, one of no finding here, and one that sets the act beside no such rule.
+    const [old] = rulesOf(w, its.id);
+    assert.ok(old);
+    const anew = await its.determined("noncompliant", its.act, its.findings, { inPlaceOf: its.id });
+    const lost = { ...first, norm: "STD-none" as Id<string> };
+    given.chosen.rules = [old, lost, first];
+    const said = await given.read();
+    assert.deepEqual(said?.notGiven, [
+      { ...old, why: "replaced" },
+      { ...lost, why: "not_of_case" },
+    ]);
+    assert.equal(JSON.stringify(said).includes(anew), false);
+  },
+
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+  "a rule left out that reads the other way is named where it could be stated, and else told of by no more than that":
+    async (state, env) => {
+      const w = world(state, env);
+      const its = await breach(w);
+      const given = caseOf(w, its.found);
+      const board = await byBoard(w, its, "compliant");
+      const [left] = rulesOf(w, board.id);
+      const minutes = board.papers.find((one) => !its.shown.documents.includes(one)) as string;
+      given.chosen.rules = rulesOf(w, its.id);
+      const told = async (who?: "bo") => {
+        const { answer, asked } = given.settle();
+        const read = await given.read(who);
+        assert.deepEqual([given.faults(read as never), answer?.holdBack], [[], []]);
+        assert.equal(
+          answer?.brings.some(({ document }) => document === minutes),
+          false,
+          "it brings nothing",
+        );
+        assert.deepEqual([asked.has(minutes as Id<string>), read?.unseen], [true, false]);
+        return [read?.leftOut, read?.against];
+      };
+      const { citation } = board.rule;
+      const named = { at: 0, norm: board.rule.norm, title: citation, citedAs: citation, portion: null };
+      const whole = [{ named: [named], others: false }, [{ ...left, named: true }]];
+      assert.deepEqual([await told(), await told("bo")], [whole, whole]);
+
+      const others = { named: [], others: true };
+      const behind = [others, [{ ...left, named: false }]];
+      given.covers.set(minutes, "approved");
+      assert.deepEqual(await told(), behind, "to name it would tell what the copy covers");
+      given.covers.clear();
+      given.kept.add(minutes);
+      assert.deepEqual(await told(), behind);
+      given.hidden.add(minutes);
+      assert.deepEqual(await told(), [others, []], "who may not see the paper isn't told which rule it is");
+      given.hidden.clear();
+      given.kept.clear();
+
+      // The other way round; and once the case states no rule of the act, nothing points anywhere.
+      given.chosen.rules = rulesOf(w, board.id);
+      const other = await given.read();
+      assert.deepEqual([readsOf(other), other?.leftOut?.named.map(({ norm }) => norm)], [[["followed"]], [its.norm]]);
+      given.chosen.rules = [];
+      assert.deepEqual([(await given.read())?.leftOut, (await given.read())?.against], [null, []]);
+      given.chosen.rules = [...rulesOf(w, its.id), ...rulesOf(w, board.id)];
+      assert.equal((await given.read())?.leftOut, null);
+    },
+
+  // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+  // canon:tnxf4b — The removal of cited material is never silent
+  "a rule without an outcome gives the first reason that holds, alike to all, and what is behind it to who may see it":
+    async (state, env) => {
+      const w = world(state, env);
+      const its = await breach(w);
+      const given = caseOf(w, its.found);
+      const [rule] = rulesOf(w, its.id);
+      const [{ from } = {}] = statementsOf(w, its.id);
+      const certificate = from?.answers.flatMap(({ keeper }) => keeper.map(({ of }) => of.document))[0];
+      assert.ok(certificate);
+      const told = async () => {
+        const read = await given.read();
+        const [one, ...more] = read?.unstated ?? [];
+        assert.deepEqual([more, given.faults(read as never)], [[], []]);
+        const { none, why, ...of } = one ?? { none: null, why: null };
+        assert.deepEqual([of, readsOf(read)], [rule, [[none]]]);
+        given.hidden.add(certificate);
+        const unseen = await given.read("bo");
+        given.hidden.clear();
+        // What went for good is kept from nobody who could see it.
+        assert.deepEqual(unseen?.unstated, [{ ...rule, none, why: none === "removed" ? why : null }]);
+        assert.deepEqual(unseen?.determinations, read?.determinations);
+        return [none, why];
+      };
+      given.kept.add(certificate);
+      const cannotGo = [{ document: certificate, why: "limited_to_projects" }];
+      const behind = { is: "not_publishable", cannotGo, unread: [], held: [] };
+      assert.deepEqual(await told(), ["held_back", behind]);
+
+      const diary = await passedOver(w, its.act);
+      assert.deepEqual(await told(), ["unread", { ...behind, unread: [diary] }], "the first that holds");
+      await purge(w, diary);
+      await purge(w, certificate);
+      const [none, why] = await told();
+      const gone = why !== null && typeof why === "object" && "held" in why ? why.held.map((one) => one.gone) : [];
+      assert.deepEqual([none, new Set(gone)], ["removed", new Set([true])]);
+    },
+
+  // canon:kjhgd2 — Every edition after the first states what changed in it, and why
+  // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+  "what the last edition stated of a rule is held beside what this one does, and told to the owners where it states nothing":
+    async (state, env) => {
+      const w = world(state, env);
+      const its = await breach(w);
+      const first = caseOf(w, its.found);
+      const over = await first.stands();
+      assert.deepEqual(readsOf(over), [["not_followed"]]);
+      const last = await its.found.publish({ of: its.found.edition.case, over });
+      const given = caseOf(w, its.found, last);
+      const [rule] = rulesOf(w, its.id);
+      const before = async () => {
+        const read = await given.read();
+        const [one] = read?.determinations[0]?.rules ?? [];
+        return [one && "before" in one ? one.before : null, read?.otherwise];
+      };
+      assert.deepEqual(await before(), [null, []]);
+
+      const on = [{ from: "published", ...last, finding: its.found.question }] as const;
+      const anew = await its.determined("compliant", its.act, on, { inPlaceOf: its.id });
+      const [now] = rulesOf(w, anew);
+      const told = { edition: last.edition, at: { determination: 0, norm: 0 }, reads: "not_followed" };
+      const otherwise = { ...now, last, read: "not_followed", reads: "followed" };
+      assert.deepEqual(await before(), [told, [otherwise]]);
+
+      // Left out, the page says nothing of it.
+      given.chosen.rules = [];
+      assert.deepEqual(await before(), [null, [{ ...rule, last, read: "not_followed", reads: null }]]);
+    },
+
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  "a determination made on another act ends no prepared case, and one on the act of a chosen rule does": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const its = await breach(w);
+    const given = caseOf(w, its.found);
+    given.chosen.rules = rulesOf(w, its.id);
+    given.moved();
+    await its.determined("noncompliant", await event(w, day("2024-07-01")));
+    assert.equal(given.moved(), false);
+    const board = await byBoard(w, its, "compliant");
+    assert.equal(given.moved(), true, "it may have to be named now");
+
+    const named = async (who: "ann" | "bo") => (await given.offices(who))?.map(({ determination }) => determination);
+    assert.deepEqual([await named("ann"), await named("bo")], [[its.id], [its.id]]);
+    assert.equal(board.id === its.id, false);
+  },
+});
