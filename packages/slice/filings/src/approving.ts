@@ -22,6 +22,7 @@ import { accusesOf, type SentenceRead, sentencesRead, sentencesShown } from "./s
 import { actOnText, Eyes, placeRefused, textSeen } from "./sight.ts";
 import { digestsTold, sentNow } from "./standing.ts";
 import type { State } from "./state.ts";
+import { notCurrent, placedIn } from "./statement.ts";
 import { accept, asJson, blanksIn, fingerprintOf, must, refuse, spelled, utf8 } from "./values.ts";
 import { LONG, wordingOf } from "./wording.ts";
 import { keepApproval, keepSending, keepSignature, keepTakenBack, knowAgain } from "./write.ts";
@@ -30,6 +31,7 @@ type Refusal = {
   readonly code: C.ApproveRefused;
   readonly sentences: readonly string[];
   readonly blanks: readonly C.BlankName[];
+  readonly facts?: readonly RefusalFact[];
 };
 /** How the sentences of a version stood to the record, which had to be waited for, and by what that was judged. */
 type Checked = {
@@ -99,6 +101,10 @@ function judge(eyes: Eyes, of: VersionOf, checked: Checked): readonly Refusal[] 
   ];
   if (accusing.length > 0) give("words_accuse", accusing);
 
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+  const fallen = words === null ? null : notCurrent(asking, of);
+  if (fallen !== null) refusals.push({ code: "statement_not_current", sentences: [], blanks: [], facts: fallen.facts });
+
   const filled = new Set<string>(fillsHeld(state, version).flatMap((one) => (one.value === null ? [] : [one.blank])));
   const open = blanksIn(words ?? "").filter((name) => !filled.has(name));
   if (open.length > 0) give("blank_open", [], open);
@@ -117,7 +123,9 @@ export async function beforeApprovingRun(state: State, ctx: CallContext, args: A
     if (refusals === null || eyes.action === null) continue;
     const place = placeRefused(state, ctx, eyes.action);
     const first = place === null || place === "not_a_session" ? [] : [{ code: place, sentences: [], blanks: [] }];
-    return accept({ refusedFor: [...first, ...refusals] });
+    return accept({
+      refusedFor: [...first, ...refusals.map(({ code, sentences, blanks }) => ({ code, sentences, blanks }))],
+    });
   }
 }
 
@@ -128,6 +136,9 @@ function fileOf(eyes: Eyes, of: VersionOf) {
   const { lines, exhibits } = printedWith(eyes, of);
   const file: C.OutgoingFile = {
     ...{ format: "civicsmith-outgoing/1", words, language: of.version.language, lines, exhibits },
+    statements: placedIn(eyes.state, of.version).flatMap(({ says }) =>
+      says === null ? [] : [{ as: "civicsmith_states", words: says } as const],
+    ),
   };
   return { file: canonicalJson(asJson(file)), fingerprint: fingerprintOf(words) };
 }
@@ -171,7 +182,8 @@ export async function approveTextRun(state: State, ctx: CallContext, args: ArgsO
   }
 }
 /** Each sentence and each blank that a refusal is about, by its words. */
-const factsOf = ({ sentences, blanks }: Refusal): readonly RefusalFact[] => [
+const factsOf = ({ sentences, blanks, facts = [] }: Refusal): readonly RefusalFact[] => [
+  ...facts,
   ...sentences.map((value) => ({ name: "sentence", value }) as const),
   ...blanks.map((value) => ({ name: "blank", value }) as const),
 ];

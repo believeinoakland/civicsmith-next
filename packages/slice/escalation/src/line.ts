@@ -1,5 +1,6 @@
 // The line of a breach: the determinations that took one another's place, and the norms pursued along it. Both are read
 // whole, as the record has them, since they decide what may be done; what a call is shown of them is `eyes.ts`'.
+import { type ListPart, samePart } from "@civicsmith/found-rule-questions";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type DeterminationHeld, type DeterminationId, determinationLine } from "@civicsmith/slice-determinations";
 import { heldWhole } from "./once.ts";
@@ -44,6 +45,9 @@ const keyed = (norms: readonly Named[]): ReadonlyMap<string, Named> =>
 /** What the evidence shows of a norm, though its determination reads undetermined; `null` where nothing is stated. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 export const showsOf = ({ shows }: Norm): Norm["reads"] => ("by" in shows ? shows.worked.states.is : null);
+/** The part of a norm that this speaks of; none where it is all of it, or nothing is stated. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export const partOf = ({ shows }: Norm): ListPart | null => ("by" in shows ? shows.part : null);
 /** The norms of determinations of one line, each once, by the last that names it: the evidence on one act reads alike in
  *  all of them. */
 export const normsOf = (line: readonly (DeterminationHeld | null)[]): ReadonlyMap<string, Norm> =>
@@ -57,9 +61,10 @@ export const heldNorms = (state: State, line: Line): HeldNorms =>
       ({ norms }) => norms.map((one) => [keyOf(one), one] as const),
     ),
   );
-/** Whether a norm's history doesn't tell yet of the last change of what it reads, which waits to be noted. */
+/** Whether a norm's history doesn't tell yet of the last change of what it reads, or of which part, which waits to be noted. */
 export const isUnnoted = (one: Norm, held: HeldNorms): boolean =>
-  held.get(keyOf(one))?.noted.some((reads) => reads !== showsOf(one)) === true;
+  held.get(keyOf(one))?.noted.some(({ reads, part }) => reads !== showsOf(one) || !samePart(part, partOf(one))) ===
+  true;
 /** The norms pursued along a line since an escalation of it was opened (rule: the norms pursued), by their key. One that
  *  had read as not followed only before that is none. One noted last as read so did until its change, which its history
  *  tells once that is noted. */
@@ -70,7 +75,7 @@ export function normsPursued(state: State, line: Line, opened: Instant): Readonl
     [...normsOf(line).values()].filter(
       (one) =>
         showsOf(one) === "not_followed" ||
-        held.get(keyOf(one))?.noted.includes("not_followed") === true ||
+        held.get(keyOf(one))?.noted.some(({ reads }) => reads === "not_followed") === true ||
         one.had.some(({ outcome, until }) => outcome === "not_followed" && Date.parse(until) >= from),
     ),
   );

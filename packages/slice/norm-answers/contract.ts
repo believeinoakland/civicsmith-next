@@ -174,11 +174,13 @@ import type { View } from "@civicsmith/found-jurisdictions";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type {
   Asked,
+  ListPart,
   Needed,
   NotReadCode,
   OutcomeKind,
   QuestionRead,
   Quoted,
+  RuleStands,
   Saying,
   Takes,
   ValueRead,
@@ -408,16 +410,19 @@ export type ListRef = { readonly list: string; readonly version: number; readonl
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 export type NotStated =
   "no_list" | "other_wording" | "other_body" | "other_citation" | "words_unread" | "overridden" | "withheld";
-/** What Civicsmith states of one norm: what was worked out, by which list, the sentences that say why, the last day that
+/** What Civicsmith states of one norm: what was worked out, by which list, which `part` of the norm that list asks about,
+ *  `null` for all of it, without which no outcome is shown, the sentences that say why, the last day that
  *  each record it rests on reaches, and in `stillPartOf` each line by which the office was found to be part of the body
  *  whose list this is, though no end of the line is recorded (rule: which list); and in `aboutOthers` how many documents a
  *  statement within the team says were left out as about another act (`NormStatement.leftOut`), of those alone that the call
  *  is told were; or why it states none. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 export type Shows =
   | {
       readonly by: ListRef;
+      readonly part: ListPart | null;
       readonly worked: AsJson<Worked>;
       readonly sayings: readonly AsJson<Saying>[];
       readonly reaches: readonly { readonly record: string; readonly to: string }[];
@@ -425,14 +430,18 @@ export type Shows =
       readonly aboutOthers: number;
     }
   | { readonly none: NotStated };
-/** An outcome that a norm had: which, by which version of its list, from when until when, and what then changed: an
+/** An outcome that a norm had: which, by which version of its list, on which `part` of the norm as it was noted then,
+ *  `null` for all of it and where none was stated, from when until when, and what then changed: an
  *  `answer`, the `norm`, whom it binds or the act's day, or its `list`; and of an answer, `by`: each question that came
- *  to read otherwise, with the documents that were laid, left out, came to bear on it or went. */
+ *  to read otherwise, with the documents that were laid, left out, came to bear on it or went. The same outcome on
+ *  another part is another. */
 // canon:kx7enk — An escalation can end with "no breach", which says what the evidence now shows, by what, and since when
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 export type OutcomeHad = {
   readonly outcome: OutcomeKind | null;
   readonly list: Pick<ListRef, "list" | "version"> | null;
+  readonly part: ListPart | null;
   readonly from: Instant;
   readonly until: Instant;
   readonly moved: "answer" | "norm" | "list";
@@ -676,13 +685,20 @@ export type PieceRefused = ContentUnknown | NotCitableNow | NotForThisProject;
 /** Takes a question of a norm and what would be laid before it, and answers what would be read there, and never what the
  *  norm would then read, which is stated only of what is laid. `question` is `null` where something that counts is withheld
  *  from the call, so that nobody learns by trying what such a document says. `sums` are the other sums of money in the document
- *  of a passage (`QuestionShown.sums`), so that whoever lays it knows what it leaves to answer for. It writes nothing. */
+ *  of a passage (`QuestionShown.sums`), so that whoever lays it knows what it leaves to answer for. `notReadWhole` names,
+ *  of a look, each document given as one of the record's whose text wasn't read whole, in the order given, so that it can
+ *  be told which to have read again, and `notChecked` those that were, whose words a machine read, some or all, and nobody
+ *  checked against the page; none of a passage, of which `reads` tells it. It writes nothing. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export const readBeforeLaying: Op<
   QuestionOfNorm & { readonly lays: LaidAsked },
   {
     readonly question: AsJson<QuestionRead> | null;
     readonly reads: ReadsAs | null;
     readonly sums: readonly SumShown[];
+    readonly notReadWhole: readonly Id<string>[];
+    readonly notChecked: readonly Id<string>[];
   },
   ArgumentsMalformed | PairRefused | NothingAsked | PieceRefused | LaidMalformed,
   "look"
@@ -777,11 +793,13 @@ export const askForMissing: Op<
 /** Takes the handle, the call's context, and acts with norms from outside, and returns each as `readNormAnswers` does,
  *  or why it is refused, at once, so that it may be asked within a transaction. A portion held here that nobody finds in
  *  its norm any more is read all the same, as one whose words can't be (`words_unread`). What several share, as an act, its day,
- *  an office or a norm, is worked out once. */
+ *  an office or a norm, is worked out once. Where the context is the whole record's own, `within` is the call for which it
+ *  is asked (rule: asked once): it says nothing of what is seen. */
 export const normsRead: (
   answers: NormAnswers,
   ctx: CallContext,
   of: readonly ActAndNorm[],
+  within?: CallContext,
 ) => readonly Outcome<NormRead, PairRefused>[] = above.normsRead;
 /** Takes the handle, a transaction, and acts with norms, each as `normNamed` took it, and holds each from then on,
  *  though nothing is laid for it: its outcome is noted, compared at each firing and told in the feed. It joins the
@@ -812,8 +830,10 @@ export const daysOfAct: (
   event: Id<string>,
 ) => { readonly first: string; readonly last: string } | null = above.daysOfAct;
 
-/** What a norm and an act come to, for the project: how it `reads` now, `null` where none is stated; `wasBroken`,
- *  whether it reads or ever read, by its history, that the norm was not followed; `toldToAll`, whether whoever sees the
+/** What a norm and an act come to, for the project: how it `reads` now, `null` where none is stated; `part`, the
+ *  part of the norm that this speaks of, `null` for all of it and where nothing is stated; `broken`, each part of it on
+ *  which it reads that the norm was not followed, or once did by its history, `null` for all
+ *  of it: one on which it came to read as followed since, or as asking nothing, is none, whatever part is asked about now; `toldToAll`, whether whoever sees the
  *  project, the assistant too, may be told how it reads, since the norm and each document it turns on are open to every
  *  member or limited to that project alone, so that what a search reads may turn on it (one limited to another too is
  *  kept from the assistant once that other says "no AI"); and `mark`, opaque and shown to
@@ -822,17 +842,19 @@ export const daysOfAct: (
  *  it, and whether a reason's words are there; what is unread or removed; the act's days, the office's level and the
  *  days corrected; and of a norm without a list how it stood. A question asked for what is missing doesn't change it.
  *  What moved by nobody's act here and was put back before a firing met it, as a document limited for an hour, leaves
- *  the mark as it was. `noted` is how it read when it was noted last, by which alone a change is told that its history
- *  (`OutcomeHad`) doesn't have yet: none where it never was, and more than one only where two acts were found to be one
- *  since. `rests` names the norm and every document that its outcome turns on, those of the act's day and of whom the norm
+ *  the mark as it was. `noted` is how it read when it was noted last, and on which part, by which alone a change is told
+ *  that its history (`OutcomeHad`) doesn't have yet: none where it never was, and more than one only where two acts were
+ *  found to be one since. `rests` names the norm and every document that its outcome turns on, those of the act's day and of whom the norm
  *  binds too, and `rested` those that an earlier outcome did, the one noted last too where it is another now, by which it is
  *  found who may be told of either. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 export type NormHeld = {
   readonly reads: OutcomeKind | null;
-  readonly noted: readonly (OutcomeKind | null)[];
+  readonly part: ListPart | null;
+  readonly broken: readonly (ListPart | null)[];
+  readonly noted: readonly { readonly reads: OutcomeKind | null; readonly part: ListPart | null }[];
   readonly rests: readonly Id<string>[];
   readonly rested: readonly Id<string>[];
-  readonly wasBroken: boolean;
   readonly toldToAll: boolean;
   readonly mark: AnswersMark;
 };
@@ -846,6 +868,43 @@ export const normsHeld: (
   of: readonly ActAndNorm[],
   within: CallContext | null,
 ) => readonly (NormHeld | null)[] = above.normsHeld;
+
+/** Takes the handle, an act and a norm, which documents may go where it is to be said, `null` for all that count, and the
+ *  context of the call in which it is asked, `null` for none; and returns whether the norm was in force and bound the
+ *  office on the act's days, by what counts in the project and may go, whatever list it has or lacks; `by`, the norm's own
+ *  answers that this was told by, as they read with nothing else in the record, one for each day asked, none where no day
+ *  of the act is known, so that its ground can be put into words; `overriddenBy`, how each rule is cited that overrode it
+ *  then and that its list doesn't name, `null` where it has no list or that can't be told; and, whether they may go or not, the documents that
+ *  count there by which that is told, those of the act's days among them (`rests`), and those of every line `part_of` of
+ *  the office that count there, one that no longer held among them, by which its list is found or isn't (`partOf`); and
+ *  what `lacks` there by all that counts, none for a norm without a list: the documents tied to the act that were neither
+ *  laid nor left out (`unread`), and each question that a removal holds, `""` standing for the act's days and how the rule
+ *  stood, with whether something that holds it was removed for good (`gone`) or is only out of use or limited since, a
+ *  document that a member left out on their word alone among them; and each question of which the words of such a reason
+ *  were expunged (`reasonsGone`), for each of which `normStatement` gives none outside; or
+ *  `null` where the event, the office or the norm isn't held. What doesn't count there it doesn't say. Internal: it applies
+ *  no sight. */
+// canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+export const stoodFor: (
+  answers: NormAnswers,
+  of: ActAndNorm,
+  mayGo: ((document: Id<string>) => boolean) | null,
+  within: CallContext | null,
+) =>
+  | (Pick<RuleStands, "inForce" | "binds"> & {
+      readonly by: readonly NormThen[];
+      readonly overriddenBy: readonly string[] | null;
+      readonly rests: readonly Id<string>[];
+      readonly partOf: readonly Id<string>[];
+      readonly lacks: {
+        readonly unread: readonly Id<string>[];
+        readonly held: readonly { readonly question: string; readonly gone: boolean }[];
+        readonly reasonsGone: readonly string[];
+      };
+    })
+  | null = above.stoodFor;
 
 /** Civicsmith's statement of one norm and one act, with all it was worked out from, by the record's own ids: its list;
  *  the place it was read by, with the digest of its profile; the passages that give the act's days (`actShownBy`), and
@@ -894,7 +953,10 @@ export type NoNormStatement = "not_stated" | "withheld" | "not_publishable";
  *    and whether one that makes no difference is shown two ways, may differ: what is kept back and changes no outcome
  *    silences none;
  *  - the act's first and last day, as those documents give them, stand in the words that do, as `daysIn` finds them: a
- *    month alone is read within the team, and no reader finds its days;
+ *    month alone is read within the team, and no reader finds its days. With `undated`, as a case asks that has to say
+ *    something true of each rule put into it, what lacks these words alone is stated all the same, as of an act whose day
+ *    nobody can read surely (`from.by.act` is `null`): what turns on the day isn't known then, and the outcome says so.
+ *    Where a document that may not go gives the day, or another that may not go changes what is missing, there is none;
  *  - nothing before a question is unread, and no removal holds one or the act's days;
  *  - each document left out on the member's word alone (`LeftOut.checked`) may go, and the words of its reason are
  *    there. One that was removed since holds the statement back until what would end the holding of its question is so
@@ -904,13 +966,15 @@ export type NoNormStatement = "not_stated" | "withheld" | "not_publishable";
  *  It asks the reader of every document that counts, also after one was refused, so that whoever gave it knows which
  *  stand in the way; and of no other, so that one that is gone, or that is limited to projects of which this is none, is
  *  told to nobody by it. So nothing that would change what is stated is passed over in silence, and no published answer tells that something was removed
- *  or is held back. */
+ *  or is held back. `within` is as `normsRead` takes it. */
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
 export const normStatement: (
   answers: NormAnswers,
   ctx: CallContext,
   of: ActAndNorm,
   mayGo: ((document: Id<string>) => boolean) | null,
+  undated?: "undated",
+  within?: CallContext,
 ) => Outcome<{ readonly states: NormStatement; readonly mark: AnswersMark }, PairRefused | NoNormStatement> =
   statementImpl;
 
@@ -926,7 +990,8 @@ export const mayBeLaid: (
 
 /** A position in the feed of what happened here. Positions only increase. */
 export type NormAnswersPosition = Branded<number, "NormAnswersPosition">;
-/** Something that happened to an act and a norm: its outcome came to be another (`restated`), with the one it had, or
+/** Something that happened to an act and a norm: its outcome came to be another (`restated`), with the one it had and the
+ *  `part` of the norm that one spoke of, `null` for all of it and where none was stated, or
  *  something was laid, left out, asked for, removed or came to bear on it, and no outcome changed (`answered`). `by` is
  *  the member whose act it was, `null` for none. */
 export type NormAnswersChanged = {
@@ -934,6 +999,7 @@ export type NormAnswersChanged = {
   readonly of: ActAndNormRead;
   readonly did: "restated" | "answered";
   readonly had: OutcomeKind | null;
+  readonly part: ListPart | null;
   readonly by: Actor | null;
   readonly at: Instant;
 };

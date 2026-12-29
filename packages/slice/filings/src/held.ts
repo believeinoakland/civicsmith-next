@@ -36,7 +36,7 @@ import {
   SIGNATURE,
   WORDS,
 } from "./tables.ts";
-import { filled, jsonOf, jsonOrNull, keyedFingerprint, type Print, partsFilled, textOf } from "./values.ts";
+import { filled, jsonOf, jsonOrNull, keyedFingerprint, type Print, partsFilled, STATEMENT, textOf } from "./values.ts";
 
 // ---- acts and their words ----
 
@@ -278,6 +278,18 @@ export function emptiedAt(state: State, act: string, slot: string): Instant | nu
 /** A version's words with its blanks filled, those without a value standing; `null` once the words are expunged. Whose
  *  they are is `said`'s to say. */
 export const wordsFilled = (state: State, of: VersionHeld): string | null => wordsWith(state, of, () => true);
+/** The same without Civicsmith's statement, which is no sentence of the team's: what is said of a sentence, and what
+ *  accuses, is asked of these alone. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+export function wordsWritten(state: State, of: VersionHeld): string | null {
+  const words = said(state, of.act, "words")?.words ?? null;
+  return words === null ? null : filled(words, writtenBy(fillsHeld(state, of)));
+}
+/** What fills the blanks of words, but that of the statement, which then reads as nothing. */
+export const writtenBy = (
+  fills: readonly { readonly blank: string; readonly value: string | null }[],
+): ReadonlyMap<string, string | null> =>
+  new Map([...fills.map(({ blank, value }) => [blank, value] as const), [STATEMENT, ""] as const]);
 /** The same with the blanks standing that hold a passage of a document. */
 export const wordsSearched = (state: State, of: VersionHeld): string | null =>
   wordsWith(state, of, (one) => passagesIn(one).length === 0);

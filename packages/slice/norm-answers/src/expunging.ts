@@ -48,7 +48,7 @@ export const removeAnswers: typeof C.removeAnswers = (handle, tx, ctx, acts, { g
       if (code === "ground_incomplete" || code === "hold_in_place" || code === "hold_unknown") return code;
       throw new TypeError(`norm-answers: an expunging was refused (${code})`);
     }
-    tell(state, own, on, { did: "answered", had: null, by: ctx.caller }, state.instant());
+    tell(state, own, on, { did: "answered", had: null, part: null, by: ctx.caller }, state.instant());
   }
   return null;
 };

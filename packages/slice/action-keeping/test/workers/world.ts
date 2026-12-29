@@ -6,6 +6,7 @@ import { registerOwnActs } from "@civicsmith/slice-success-records";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, id, packageName, starter, TIPS, value, type Who, type World } from "@civicsmith/world";
 import { sourcesOf } from "@civicsmith/world/intake-sources";
+import { casesOf } from "@civicsmith/world/stated-cases";
 import { entitiesOf } from "@civicsmith/world/substrate-entities";
 import { obligationsOf } from "@civicsmith/world/substrate-obligations";
 import { organisationsOf } from "@civicsmith/world/substrate-organisations";
@@ -50,6 +51,7 @@ const started = starter("slice-action-keeping", (w) => {
       entities: entitiesOf(w),
       organisations: organisationsOf(w),
       sources: sourcesOf(w),
+      cases: casesOf(w),
       stances: stancesOf(w),
       joined: authority.joined,
       owners: authority.owners,

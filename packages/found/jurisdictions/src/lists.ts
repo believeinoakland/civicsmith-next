@@ -294,11 +294,14 @@ export const languageWordKinds = Object.freeze([
   "reference_words",
   "accusing_words",
   "followed_words",
+  "person_fact_heading_words",
+  "person_heading_words",
 ] as const);
 // What a value is for the kinds that carry one: a month's number (1 to 12), a weekday's (1, Monday, to 7), a number
 // word's value, the unit a time word is, which conjunction a word is, which part of a date a blank stands for, the power
 // of ten a magnitude is, the sign of the currency a word names, what a heading's word says of an address or a
-// telephone number, on which side of what it counts a word of counting stands, and what a word heads in a list.
+// telephone number, on which side of what it counts a word of counting stands, what a word heads in a list, and what a
+// heading's word says of the people listed under it.
 export const languageWordValues = Object.freeze({
   months: Object.freeze({ from: 1, to: 12 }),
   month_abbreviations: Object.freeze({ from: 1, to: 12 }),
@@ -328,6 +331,8 @@ export const languageWordValues = Object.freeze({
     "value",
     "contact",
   ] as const),
+  person_fact_heading_words: Object.freeze(["word", "whole", "other"] as const),
+  person_heading_words: Object.freeze(["name", "own", "whole", "person", "official", "beside", "other"] as const),
 } as const);
 export const dataVocabulary = Object.freeze({
   vote_values: ["value", "label", "citation", "basis"],
@@ -526,6 +531,7 @@ export const templateBlanks = Object.freeze([
   "act_day",
   "norms",
   "findings",
+  "statement",
   "laws",
   "dates",
   "venue",

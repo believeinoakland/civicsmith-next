@@ -35,6 +35,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { askAboutRemark, askHow, askWhatColumnsHold, forWhichProject } from "./calculation-asking.ts";
 import { dataOn } from "./calculation-data.ts";
 import { askDraw, askDrawsFrom, askSamples, cellSaid, drawsListed } from "./calculation-draw.ts";
 import { askLabels, chosenInLine, figureSaid, figuresShown, overSaid } from "./calculation-figures.ts";
@@ -273,6 +274,7 @@ function method(view: CalculationView, given: Calculation, names: Names, from: F
         "acts",
         opens(view, "work", "screen.calculation.work", accepted !== null),
         opens(view, "table", "screen.calculation.declare-table"),
+        opens(view, "ask", "screen.calculation.ask"),
         accepting(view, given),
       ),
       formsOn(view, from, names),
@@ -377,6 +379,7 @@ const conditionsOf = ({ recipe }: Calculation, step: string): readonly ViewPart[
 const formsOn = (view: CalculationView, from: From | null, names?: Names): ViewPart => {
   const { form } = view.memory;
   if (form === "work") return section("screen.calculation.work", workOut(view, from, names));
+  if (form === "ask") return section("screen.calculation.ask", askHow(view, from));
   if (form === "table") return section("screen.calculation.declare-table", aTable(view));
   return form === "workbook" ? section("screen.calculation.add-workbook", aWorkbook(view)) : null;
 };
@@ -456,6 +459,10 @@ function workbookOn(view: CalculationView, whole: Calculation, { given, names }:
     // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
     subsection(
       "screen.calculation.lint",
+      lint.length === 0 ? null : layout("acts", opens(view, "remarks", "screen.calculation.ask-remarks")),
+      lint.length === 0 || view.memory.form !== "remarks"
+        ? null
+        : together(note("screen.calculation.ask-remarks-says"), forWhichProject(view)),
       lint.length === 0
         ? note("screen.calculation.lint-none")
         : layout(
@@ -482,6 +489,7 @@ function workbookOn(view: CalculationView, whole: Calculation, { given, names }:
                         : { calculation, kind, sheet, cell, note: words };
                     },
                   }),
+                  view.memory.form === "remarks" ? askAboutRemark(view, { calculation, kind, sheet, cell }) : null,
                 ),
               }),
             ),
@@ -671,8 +679,13 @@ const tableOn = (view: CalculationView): View =>
               ),
           ),
       leftOutOf(table),
-      layout("acts", opens(view, "work", "screen.calculation.work", true)),
+      layout(
+        "acts",
+        opens(view, "work", "screen.calculation.work", true),
+        opens(view, "ask", "screen.calculation.ask"),
+      ),
       formsOn(view, { table }),
+      view.memory.form === "ask" ? askWhatColumnsHold(view, table) : null,
       overThis(view),
       spotCheckOn(
         view,
@@ -716,6 +729,12 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
                 ? note("screen.calculation.trail-empty")
                 : workOut(view, { money: set.included.map(({ fact }) => fact) }),
             ),
+            set === null || set.included.length === 0
+              ? null
+              : together(
+                  layout("acts", opens(view, "ask", "screen.calculation.ask")),
+                  memory.form === "ask" ? formsOn(view, { money: set.included.map(({ fact }) => fact) }) : null,
+                ),
           ),
         ),
     of.of !== "nothing"
@@ -723,8 +742,12 @@ function begin(view: CalculationView, of: ReturnType<typeof ofAddress>): View {
       : together(
           note("screen.calculation.begin"),
           // Each form opens under its button, one at a time, so that none is emptied beneath the member as another opens.
-          layout("acts", opens(view, "table", "screen.calculation.declare-table", true)),
-          view.memory.form === "table" ? formsOn(view, null) : null,
+          layout(
+            "acts",
+            opens(view, "table", "screen.calculation.declare-table", true),
+            opens(view, "ask", "screen.calculation.ask"),
+          ),
+          view.memory.form === "table" || view.memory.form === "ask" ? formsOn(view, null) : null,
           tablesHeld(view),
           section(
             "screen.calculation.samples",
@@ -812,9 +835,10 @@ export const calculation: Screen<Reads, Memory> = {
       ...(input !== null && {
         over: look(OPS.calculationsOf, { focus: null, input, after: after(memory.turnedOver), limit: OVER }),
       }),
-      ...((of.of === "nothing" || (form === "bind" && memory.tied === "table")) && {
+      ...((of.of === "nothing" || form === "ask" || (form === "bind" && memory.tied === "table")) && {
         tables: askTables(memory.turnedTables),
       }),
+      ...((form === "ask" || form === "table" || form === "remarks") && { projects: look(OPS.ownProjects, {}) }),
       ...(of.of === "nothing" && { samples: askSamples(memory.turnedSamples) }),
       ...(sample !== null && { drawn: askDraw(sample, memory.turnedThings), spot: askSpot(sample) }),
       ...((form === "work" ||

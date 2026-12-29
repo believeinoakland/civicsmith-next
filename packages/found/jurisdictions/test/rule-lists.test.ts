@@ -443,6 +443,7 @@ test("the words of English that a rule was followed: each form of them, and not 
     "The council complied with Gov. Code § 54954.2.",
     "The clerk followed O.M.C. § 2.20.080.",
     "The agency complied with Cal. Const. art. XI, § 5.",
+    "The city complied with Fed. R. Civ. P. 26(a).",
     "The city complied with Measure Q.",
     "The office complied with Government Code section 54954.2.",
     "The city complied with the order of the court.",

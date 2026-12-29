@@ -17,7 +17,7 @@ import type {
 import { accusingWords } from "./accuse.ts";
 import { countsFrom, possible } from "./days.ts";
 import { formFaults } from "./form.ts";
-import { reachable, stated } from "./outcome.ts";
+import { canExcuse, reachable, stated } from "./outcome.ts";
 import { readSample } from "./passages.ts";
 import { folded, termStands } from "./phrases.ts";
 import { figureKey, type Reader, readerOf } from "./reader.ts";
@@ -264,7 +264,7 @@ function checkText(l: RuleList, language: string | null, say: Say): void {
   for (const [i, p] of l.parts.entries()) {
     const at = `parts[${i}]`;
     if (!lawOf(p.of)) say(`${at}.of`, "name_unknown");
-    if (p.is === "asks_nothing") {
+    if (p.is === "asks_nothing" || p.is === "not_looked_at") {
       if (p.why.trim() === "")
         say(at, excepting.some((w) => termStands(p.words, w)) ? "exception_unplaced" : "field_invalid");
     } else if (p.is === "judgment") {
@@ -274,6 +274,8 @@ function checkText(l: RuleList, language: string | null, say: Say): void {
         if (!l.questions.some((q) => q.question === by) && !l.excepted.some((e) => e.exception === by))
           say(`${at}.by[${k}]`, "name_unknown");
   }
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  if ((l.part !== null) !== l.parts.some((p) => p.is === "not_looked_at")) say("part", "part_untold");
 }
 
 /** That what names a question names one of the list, that each is used, and that no day is counted from itself. */
@@ -356,6 +358,10 @@ function checkSentences(l: RuleList, place: Jurisdiction, say: Say): void {
       if (/\{\{|\}\}/.test(left)) say(path, "blank_unknown");
     }
   }
+  if (l.part) {
+    accuses(l.part.speaksOf, "part.speaksOf");
+    for (const [i, what] of l.part.notLookedAt.entries()) accuses(what, `part.notLookedAt[${i}]`);
+  }
   for (const [i, e] of l.examples.entries()) accuses(e.says, `examples[${i}].says`);
 }
 
@@ -421,8 +427,19 @@ function checkWorked(l: RuleList, place: Jurisdiction, say: Say): void {
       for (const b of out.states.because) if (typeof b === "object") comes.add(`excepted ${b.excepted}`);
   }
   if (![...reachable(l)].every((o) => comes.has(o))) say("examples", "example_missing");
+  // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
+  // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
+  // Taken as if what the rule gives no measure for could be answered, so that only what the list leaves open is told.
+  const either = reachable(l, "all");
+  // And with such words taken so in `covers` and the exceptions alone, where they are let stand, since what a law excuses
+  // isn't left out: so those are told that stand in what is asked beside what can be checked.
+  const asked = reachable(l, "outside_kept");
+  if (either.has("followed") !== either.has("not_followed") || (asked.has("not_followed") && !asked.has("followed")))
+    say("kept", "one_way");
+  // An exception that such words alone, wherever they stand, keep from ever being seen to excuse has no example of it.
   for (const [i, e] of l.excepted.entries())
-    if (!comes.has(`excepted ${e.exception}`)) say(`excepted[${i}]`, "example_missing");
+    if (!comes.has(`excepted ${e.exception}`) && (canExcuse(l, i) || !canExcuse(l, i, "all")))
+      say(`excepted[${i}]`, "example_missing");
 }
 
 function checkReaders(l: RuleList, say: Say): void {

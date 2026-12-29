@@ -1,62 +1,25 @@
 // The words this package gives a case in the case's own voice, for what the record holds as a code or as somebody else's
 // words. A code that has no words here doesn't compile.
 import type { Did, NormShown } from "@civicsmith/slice-determinations";
-import type { BindingBasis, BindingUndetermined } from "@civicsmith/substrate-norm-binding";
-import type { EventKind } from "@civicsmith/substrate-time";
+import type { BindingBasis } from "@civicsmith/substrate-norm-binding";
 
-/** An act, by the kind of its event: the record gives an event no name of its own. */
-export const ACT: Readonly<Record<EventKind, string>> = {
-  meeting: "A meeting",
-  vote: "A vote",
-  adoption: "An adoption",
-  enactment: "An enactment",
-  signing: "A signing",
-  award: "An award",
-  payment: "A payment",
-  transfer: "A transfer",
-  filing: "A filing",
-  order: "An order",
-  hearing: "A hearing",
-  issuance: "An issuance",
-  publication: "A publication",
-  statement: "A statement",
-  communication: "A communication",
-  appointment: "An appointment",
-  departure: "A departure from office",
-  inspection: "An inspection",
-  discretion: "A use of discretion",
-  waiver: "A waiver",
-  assessment: "An assessment",
-  renewal: "A renewal",
-  termination: "A termination",
-  expiry: "An expiry",
-  other: "An act",
-};
+/** Whatever isn't known of how a rule stood, whether the record can't tell or a case can't show it: one wording, since
+ *  another for what is held back would tell that something is. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+export const UNTOLD_HERE = "What this case carries doesn't show it.";
 
 type InForce = NonNullable<NormShown["inForce"]>;
-/** Why a norm was in force on the day of the act, or why that can't be told. */
+/** Why a rule was in force on the day of the act, or wasn't. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
-export function inForceBecause({ reason }: InForce): string {
+export function inForceBecause({ answer, reason }: InForce): string {
+  if ("overriddenBy" in reason) return "it was in force, and another rule applied in its place";
   if ("covered" in reason) return "the period stated for it covers the day of the act";
   if ("knownThrough" in reason) return "it is recorded as known in force through a day no earlier than the act";
-  if ("boundNotStated" in reason)
-    return reason.boundNotStated === "start"
-      ? "the record doesn't state when it came into force"
-      : "the record doesn't state whether or when it ceased to be in force";
-  if ("eventUndated" in reason) return "an event that this turns on has no known date";
-  if ("versionsCover" in reason) return "more than one version of it covers the day of the act";
-  if ("noVersionDecides" in reason) return "no version of it in the record settles that";
-  if ("textNotHeld" in reason) return "the record doesn't hold its text";
-  if ("pastCurrentThrough" in reason) return "the copy in the record was current only to an earlier day";
-  return "the record says that something else applied on the day of the act";
+  return answer === "in_force"
+    ? "the record says that it was in force on the day of the act"
+    : "the record says that something else applied on the day of the act";
 }
 
-const UNTOLD: Readonly<Record<BindingUndetermined, string>> = {
-  not_recorded: "nothing in the record puts it in force for the office on that day",
-  date_undetermined: "a date that would settle it isn't known",
-  adoption_undetermined: "whether it was adopted isn't settled",
-  in_force_undetermined: "whether it was in force isn't settled",
-};
 const basisSaid = (one: BindingBasis): string => {
   if ("issued" in one) return "the office issued it";
   if ("adoption" in one) return "the office adopted it";
@@ -65,24 +28,24 @@ const basisSaid = (one: BindingBasis): string => {
   if ("benchmark" in one) return "the team holds the office to it as a benchmark alone";
   return "nothing in the record makes it binding on the office";
 };
-/** What makes a norm bind the office or not, or why that can't be told; each ground once. */
+/** What makes a rule bind the office, or a benchmark for it; each ground once. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-export function bindsBecause(binds: NonNullable<NormShown["binds"]>): string {
-  if (binds.answer === "undetermined") return UNTOLD[binds.why];
-  const said = [...new Set(binds.restsOn.map((one) => basisSaid(one as BindingBasis)))];
+export function bindsBecause(all: readonly NonNullable<NormShown["binds"]>[]): string {
+  const said = [...new Set(all.flatMap(({ restsOn }) => restsOn.map((one) => basisSaid(one as BindingBasis))))];
   return said.length === 0 ? "the record says so" : said.join("; ");
 }
+/** Whether something puts a norm in force for the office on another day than the act's, as an adoption that had ended:
+ *  what binds it on another day is no benchmark. */
+// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+export const isAnotherDays = (basis: BindingBasis): boolean =>
+  "incorporatedBy" in basis
+    ? basis.incorporatedBy.restsOn?.some(isAnotherDays) === true
+    : !("benchmark" in basis || "kindDefault" in basis);
 
-/** What a norm asked and what was done are said to stand in what shows them, and never in its words: whoever states a
- *  determination here is told neither which passages a finding of the case relies on, nor what of a document its copy
- *  covers. A finding that relies on a passage quotes it, and is judged for that. */
+/** What was done, on a row beside a rule without an outcome, is said to stand in what shows it, and never in its words:
+ *  a finding that relies on a passage quotes it, and is judged for that. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
-// canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
-// canon:nh6ewp — The published form of an obligation-against-act finding
-export const ASKED = {
-  shown: "What it requires stands in the material shown here.",
-  notCarried: "What it requires stands in material that this case does not carry.",
-} as const;
+// canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 export const DONE = {
   shown: "What was done stands in the material shown here.",
   notCarried: "What was done stands in material that this case does not carry.",

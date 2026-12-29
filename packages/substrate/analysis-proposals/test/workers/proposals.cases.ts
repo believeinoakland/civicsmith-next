@@ -137,7 +137,7 @@ export const Cases = casesObject({
   },
 
   // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
-  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
   // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
   // canon:mm1ddk — The assistant produces no figure from its own knowledge
   // canon:pzpn62 — A number a model states in conversation is labeled derived and is not stored

@@ -2015,6 +2015,36 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1148** [Whoever holds limited material is told, once for each question, which projects it may bear on](rulings/1148.md). 29 December, a session, under Bob's delegation
 - **1149** [A member's reason for an act takes no mark of a machine's draft](rulings/1149.md). 29 December, a session, under Bob's delegation
 - **1150** [A passage goes from a sent letter for real, and with it what an AI had made of the letter's old file](rulings/1150.md). 29 December, a session, under Bob's delegation
+- **1152** [The reason of a voter who left stays while the vote on a removal is open](rulings/1152.md). 29 December, a session, under Bob's delegation
+- **1153** [A letter never says in the team's own words whether a rule was followed, and an act's day in it is the place's own](rulings/1153.md). 29 December, a session, under Bob's delegation
+- **1154** [An outcome names the part of the rule it speaks of, and what was not looked at: how it was built](rulings/1154.md). 29 December, a session, under Bob's delegation
+- **1155** [A letter or a filing carries Civicsmith's own statement whole or not at all, and "not followed" waits for a case that says so](rulings/1155.md). 29 December, a session, under Bob's delegation
+- **1156** [A case states the rules that its owners put there, each whole, and names one left out that points the other way](rulings/1156.md). 29 December, a session, under Bob's delegation
+- **1157** [A case says exactly which act it speaks of](rulings/1157.md). 29 December, Bob
+- **1158** [A case may describe a law's ambiguity, and suggest that an office isn't following the law's spirit](rulings/1158.md). 29 December, Bob
+- **1159** [Whoever is asked to agree to a new administrator is told where an administrator's link was used on that member's account in the last 90 days](rulings/1159.md). 29 December, Bob
+- **1160** [`slice/plans` never waited for Bob's word, and no session says that he said what he didn't](rulings/1160.md). 29 December, Bob
+- **1161** [An AI looks by itself through members' private documents for those that bear on another project's question; for everybody else it goes by names](rulings/1161.md). 29 December, Bob
+- **1162** [A duty whose law ended first has no due day in a case, and its own page says that the law ended, and when](rulings/1162.md). 29 December, a session, under Bob's delegation
+- **1163** [A letter can say that a rule was not followed once a case of the team states the same](rulings/1163.md). 29 December, a session, under Bob's delegation
+- **1164** [Whoever pays for the AI's own look through private documents sees only the total, without names](rulings/1164.md). 29 December, Bob
+- **1165** [A packet for the team's lawyer carries Civicsmith's own statement whole, or says why there is none](rulings/1165.md). 29 December, a session, under Bob's delegation
+- **1166** [An answer keeps what still stands when a document goes, and a change to a duty is told to who sees only a part by their own reading](rulings/1166.md). 29 December, a session, under Bob's delegation
+- **1167** [An administrator agrees to make a member one too on Members alone, where the links used on that account are told first](rulings/1167.md). 29 December, a session, under Bob's delegation
+- **1168** [When a law that an action goes under ends, its later dates go, and whoever answers for the action is told once](rulings/1168.md). 29 December, a session, under Bob's delegation
+- **1169** [The papers that Civicsmith's own statement was worked out from are exhibits of a packet for the team's lawyer](rulings/1169.md). 29 December, a session, under Bob's delegation
+- **1170** [The page on an act says which days an outcome goes by, and which papers of a search weren't read whole or checked](rulings/1170.md). 29 December, a session, under Bob's delegation
+- **1171** [What waits for the owner of an AI account, and an act of theirs can settle, is in their queue](rulings/1171.md). 29 December, a session, under Bob's delegation
+- **1172** [What finds the columns that tell who is on a list of private persons by race or the like is built, and nothing uses it yet](rulings/1172.md). 29 December, a session, under Bob's delegation
+- **1173** [Private material is matched to questions by every name but a government's](rulings/1173.md). 29 December, a session, under Bob's delegation
+- **1176** [Which AI models Civicsmith learns and tests follows what teams come with](rulings/1176.md). 29 December, Bob
+- **1178** [A member can ask for the assistant's work in analysis, and the assistant can ask the program for a due date](rulings/1178.md). 29 December, a session, under Bob's delegation
+- **1179** [Speech to text isn't planned, and what was learned of it stays on record](rulings/1179.md). 29 December, Bob
+- **1180** [A published case mentions a person's race, gender, ethnicity, age or the like where it is material to the case, and otherwise not](rulings/1180.md). 29 December, Bob
+- **1181** [Where an AI's provider marks its final answer, only that is the answer](rulings/1181.md). 29 December, Bob
+- **1182** [Rules 15 and 16 are told to an AI while it looks through the record too, and not only when it writes](rulings/1182.md). 29 December, Bob
+- **1183** [In the tests of AIs, an answer that the program failed and a reader has cleared counts as right](rulings/1183.md). 29 December, Bob
+- **1185** [Where a private person's race or the like is material to the case, the case may name that person beside it, where its owners say why](rulings/1185.md). 29 December, Bob
 
 ### Leaning, not yet firm
 

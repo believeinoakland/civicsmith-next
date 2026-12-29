@@ -28,6 +28,7 @@ import {
   reviseConsequence,
   stateAddressed,
 } from "../../contract.ts";
+import { curesPart, isCleared } from "../../src/line.ts";
 import { begun, day, entity, event, partOf, placed, recorded, says, seenBy } from "./support.ts";
 import { breachEffectsOf, determinationsOf, world } from "./world.ts";
 
@@ -86,6 +87,23 @@ export const Cases = casesObject({
       [await why(elsewhere, brokeOther, other), await why(another), await why(early), await why(untold)],
       ["not_compliant", "another_office", "not_after", "order_untold"].map((one) => ["not_a_cure", [one]]),
     );
+    // canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+    // One that followed another part of the rule cures nothing, nor one on a part where the breach was of the whole.
+    const [vote, copy] = ["vote", "copy"].map((key) => ({ key, speaksOf: `the ${key}`, notLookedAt: ["the rest"] }));
+    const isCure = (later: typeof vote | null, ...broken: (typeof vote | null)[]) =>
+      curesPart({ reads: "followed", part: later ?? null }, { broken: broken.map((one) => one ?? null) });
+    assert.deepEqual(
+      [isCure(vote, vote), isCure(null, vote, copy), isCure(copy, vote), isCure(vote, null), isCure(vote, copy, vote)],
+      [true, true, false, false, false],
+    );
+    // Nor is there no breach where it reads as followed on another part than one it read as broken on.
+    const clears = (reads: "followed" | "asked_nothing", part: typeof vote | null, ...broken: (typeof vote | null)[]) =>
+      isCleared({ reads, part: part ?? null, broken: broken.map((one) => one ?? null) });
+    assert.deepEqual(
+      [clears("followed", vote, vote), clears("asked_nothing", null, vote, copy), clears("followed", copy, vote)],
+      [true, true, false],
+    );
+    assert.equal(clears("followed", vote, null), false);
     assert.deepEqual(await why("DETR-nothing"), ["determination_unknown", undefined]);
     assert.deepEqual(await why(elsewhere, early), ["not_a_breach", undefined]);
     // A member who knows the order states it, where the dates leave it open.
@@ -97,8 +115,8 @@ export const Cases = casesObject({
     assert.deepEqual(await why(untold), ["cure_stands", undefined]);
     const { cures: by } = await seenBy(w, untold);
     assert.deepEqual(
-      by.map((one) => [one.breach, one.norm, one.by, one.why?.words, one.linkedBy, one.withheld]),
-      [[id, its.norm, { followed: untold }, "The vote was held.", "ann", false]],
+      by.map((one) => [one.breach, one.norm, one.part?.key, one.by, one.why?.words, one.linkedBy, one.withheld]),
+      [[id, its.norm, "approval", { followed: untold }, "The vote was held.", "ann", false]],
     );
     assert.equal((await seenBy(w, id)).act.office, office);
     assert.equal(of.office, office);

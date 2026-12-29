@@ -260,6 +260,69 @@ export const Cases = casesObject({
       assert.ok(!JSON.stringify(anew).includes(KEPT_IN));
     },
 
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a document that goes just before an answer is sent takes its own sentences alone, and the address of a sign-in with it":
+    async (state, env) => {
+      const { w, own, desk, begin, reads, quotes, ordered, kept, held, did, uses, ends } = telling(state, env);
+      await w.ready();
+      const open = { document: (await bring(w, PAID)).document, words: PAID };
+      const page = "https://port.example/minutes/2024";
+      const { document } = await capture(w, "https://port.example/index", `See ${page}`);
+      const gone = { document, words: `See ${page}` };
+      // A stop comes once each has written its answer, and before that is sent.
+      const composedAlone = async () => {
+        const run = await begin();
+        const compose = await reads(run, open, gone);
+        const { transact } = own;
+        Object.assign(own, {
+          transact: (...given: Parameters<typeof transact>) => {
+            const answer = transact.apply(own, given);
+            if (kept(run).work?.stepName === "send") throw new Error("a stop");
+            return answer;
+          },
+        });
+        await assert.rejects(desk.next(held(run), did(compose, composed([quotes(open), quotes(gone)]))));
+        Object.assign(own, { transact });
+        return run;
+      };
+      const [first, second] = [await composedAlone(), await composedAlone()];
+      const signsIn = async (run: string, name: string, page: string) => {
+        const place = { site: "port.example", whose: "own" };
+        const takes = { address: page, words: null, page: "as_served", signIn: { place, opening: null } };
+        assert.deepEqual(await uses(run, await ordered(run), name, "request_capture", takes), { halt: true });
+      };
+      const waiting = await begin();
+      const look = await ordered(waiting, did(await ordered(waiting), PLAN));
+      w.now.door.set(READS, () => gone);
+      await uses(waiting, look, "use-0");
+      await signsIn(waiting, "use-1", page);
+      const wait = async (run = waiting) => {
+        const { state: stands } = await w.done("ann", runProgress, { run });
+        return stands.state === "waiting" ? stands.wait : stands.state;
+      };
+      assert.deepEqual(await wait(), { for: "login", address: page, directed: null });
+
+      await w.done("ann", expungeDocument, { document, ground: WHY, reason: "It names a source." });
+      assert.deepEqual(await wait(), { for: "login", address: null, directed: null });
+      // One finds it gone as the worker asks on, the other as the consumer removes it.
+      assert.deepEqual(await desk.next(held(first), null), { halt: true });
+      await w.settle();
+      for (const run of [first, second]) {
+        if (ends(run) === undefined) assert.deepEqual(await desk.next(held(run), null), { halt: true });
+        assert.deepEqual(ends(run), { why: "finished" });
+        const { result } = await w.done("ann", runProgress, { run });
+        assert.deepEqual([words(result), result?.withheld], [[`"${PAID}"`], ["no_longer_seen"]]);
+      }
+      // An address that it finds elsewhere since is told, whatever went before.
+      assert.equal(await wait(), "working");
+      const other = "https://harbor.example/minutes/2024";
+      const elsewhere = await capture(w, "https://harbor.example/index", `See ${other}`);
+      showDocument(w.start.web, waiting as never, id(elsewhere.document), [other]);
+      await signsIn(waiting, "use-2", other);
+      assert.deepEqual(await wait(), { for: "login", address: other, directed: null });
+    },
+
   // canon:xr88q9 — What Civicsmith filled into a letter from a document goes once that document is expunged
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
   "what was read in a letter before a passage went from it is told to nobody and removed, and what was read since stays":

@@ -24,6 +24,13 @@ export const registerSubjectsReader: typeof C.registerSubjectsReader = (watches,
   return accept(true);
 };
 
+export const registerGovernmentReader: typeof C.registerGovernmentReader = (watches, reader) => {
+  const state = State.of(watches);
+  if (state.isGovernment !== null) return refuse("slot_filled");
+  state.isGovernment = reader;
+  return accept(true);
+};
+
 /** The kinds of thing whose owners this package asks itself. */
 const READ_HERE: readonly string[] = ["document", "entity", "follow"];
 export const registerMarkable: typeof C.registerMarkable = (watches, kind, reader) => {

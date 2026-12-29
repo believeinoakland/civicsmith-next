@@ -14,6 +14,7 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  administratorLinksUsed,
   changePassword,
   endSignIn,
   issueRecoveryCodes,
@@ -448,6 +449,49 @@ export const Cases = casesObject({
       assert.equal(await spend(HERS, clean.browser), "reset_browser_unknown");
       assert.equal(await spend(PASSWORD, own.browser), "accepted", "Mel's own browser counts");
       assert.equal((await enters(PASSWORD, own.browser)).browser, own.browser);
+    },
+
+  // canon:xr00fe — A later administrator needs the endorsement of every existing one
+  "administrators are told each link of theirs that was used on a member's account in the last 90 days, and nobody else is":
+    async (state) => {
+      const w = world(state);
+      let fay = await w.founded();
+      await w.member("ann", fay);
+      await w.member("mel", fay);
+      await w.done(fay, endorseAdministrator, { candidate: { member: actor("ann") } });
+      const ann = await w.signedIn("ann");
+      const made = async (by: string, member = "mel") =>
+        (await w.done(by, issueResetLink, { member: actor(member) })).link;
+      const use = (link: string) => w.done(undefined, resetPassword, { link, password: PASSWORD });
+      const told = async (member: string | null = "mel") =>
+        (await w.look(fay, administratorLinksUsed, { member: member === null ? null : actor(member) })).map(
+          (one) => `${one.member} by ${one.by} at ${one.at}`,
+        );
+      const now = () => new Date(w.clock.now()).toISOString();
+
+      await use(await made(ann));
+      const first = `mel by ann at ${now()}`;
+      await w.done(ann, stepDown, {});
+      await w.done(fay, deactivateMember, { member: actor("ann"), reason: null });
+      w.clock.advance(2 * DAY);
+      fay = await w.signedIn("fay");
+      await use(await made(fay));
+      const second = `mel by fay at ${now()}`;
+      await made(fay);
+      await w.done(fay, withdrawResetLink, { member: actor("mel") });
+      await made(fay);
+      assert.deepEqual(await told(), [second, first], "the maker who left is named, and what wasn't used is not told");
+      assert.deepEqual(await told(null), [second, first]);
+      assert.deepEqual(await told("fay"), []);
+      const own = await w.signedIn("mel");
+      assert.equal(await w.code(own, administratorLinksUsed, { member: actor("mel") }), "not_an_administrator");
+
+      w.clock.advance(87 * DAY);
+      fay = await w.signedIn("fay");
+      assert.deepEqual(await told(), [second, first], "used 89 days ago, the first is told");
+      w.clock.advance(2 * DAY);
+      fay = await w.signedIn("fay");
+      assert.deepEqual(await told(), [second], "used 91 days ago, no more");
     },
 
   // canon:szpcqh — A member is never deleted

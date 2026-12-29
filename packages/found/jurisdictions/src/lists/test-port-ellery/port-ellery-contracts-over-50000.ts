@@ -69,6 +69,11 @@ export const contractsOver50000: ListData = {
     stood: { from: "2019-05-01", to: "2027-12-31" },
     basis: "TEST",
   },
+  part: {
+    key: "approval",
+    speaksOf: "the vote before the contract was signed",
+    notLookedAt: ["whether the Town Clerk kept a copy of the contract"],
+  },
   laws: [
     {
       law: "town_contracts_act",
@@ -277,7 +282,7 @@ export const contractsOver50000: ListData = {
     {
       of: "rule",
       words: "The Town Clerk shall keep a copy of every contract so approved.",
-      is: "asks_nothing",
+      is: "not_looked_at",
       why: "It is a duty of the Town Clerk's once a contract is approved, and asks nothing of the signing.",
     },
     {

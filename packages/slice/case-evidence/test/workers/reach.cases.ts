@@ -99,7 +99,7 @@ export const Cases = casesObject({
     const findings = [
       { question: found.question, entry: found.entry, role: "relied_on", version: found.version },
     ] as const;
-    const bo = await C.reachOf(evidenceOf(w), await w.as("bo"), { ...hereOf(w, draft), findings });
+    const bo = await C.reachOf(evidenceOf(w), await w.as("bo"), { ...hereOf(w, draft), findings, chosen: [] });
     assert.deepEqual([bo.findings[0]?.seen, bo.withheld, bo.unread, bo.chains.size], [false, true, [], 0]);
     assert.deepEqual(
       bo.materials.map(({ material, seen }) => [material, seen]).sort(),

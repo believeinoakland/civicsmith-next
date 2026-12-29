@@ -53,6 +53,8 @@ const BROWSER_KNOWN = 400 * DAY;
 
 /** How many days a reset link stays usable. */
 export const RESET_DAYS = 7;
+/** For how long a link used on a member's account is told to whoever is asked to agree to them as an administrator. */
+const USE_TOLD = 90 * DAY;
 
 /** How many recovery codes a set holds. */
 export const RECOVERY_COUNT = 10;
@@ -444,6 +446,19 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
         );
         return withdrawn.length === 0 ? refuse("reset_absent") : accept({ member });
       });
+    }) ??
+    // canon:xr00fe — A later administrator needs the endorsement of every existing one
+    provide(ops, H.administratorLinksUsed, args.rosterArgs, (ctx, { member }) => {
+      const admin = cr.administrator(ctx);
+      if (!admin.ok) return admin;
+      const rows = cr.rows(
+        sql`SELECT member, issued_by, closed_at FROM ${RESET_LINKS} WHERE state = 'used' AND issued_by <> ${OPERATOR}
+          AND closed_at > ${cr.ahead(-USE_TOLD)} AND (${member} IS NULL OR member = ${member})
+          ORDER BY closed_at DESC, link`,
+      );
+      return accept(
+        rows.map((row) => ({ member: row.member as Actor, by: row.issued_by as Actor, at: row.closed_at as Instant })),
+      );
     }) ??
     // canon:91cyry — Choose a new password
     provide(ops, H.resetPassword, args.unknownArgs("link", "password", "browser"), async (ctx, input) => {

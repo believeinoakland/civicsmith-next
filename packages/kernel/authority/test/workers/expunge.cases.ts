@@ -13,6 +13,7 @@ import {
   declareStake,
   expungeWords,
   joinRequests,
+  leaveAsOwner,
   ownerRemovalBallotsReader,
   participants,
   projectHistory,
@@ -164,6 +165,37 @@ export const Cases = casesObject({
     assert.equal(told.length, 2, "the watcher is told of the stake declared, and of its going");
     assert.ok(!everything().includes(ADDRESS));
   },
+
+  // canon:qhktnd — While a vote to remove an owner is open, every owner sees who began it, the reason given and who has voted
+  "the reason of a voter who owns the project no more stays while the vote is open, told to nobody, and goes with it":
+    async (state) => {
+      const { w, project, wipe, everything } = await team(state);
+      const own = async (handle: string, by: readonly string[]) => {
+        const agreed = { project, member: actor(handle), reason: "yes" as Remark };
+        for (const one of by) await w.done(`session:${one}`, agreeOwner, agreed);
+      };
+      await w.joined(project, "ann", "cal");
+      await own("bea", ["ann"]);
+      await own("cal", ["ann", "bea"]);
+      await own("dan", ["ann", "bea", "cal"]);
+      const onAnn = { project, votesOn: actor("ann") };
+      const vote = (by: string, reason = why(by)) =>
+        w.done(`session:${by}`, voteOwnerRemoval, { project, member: actor("ann"), reason });
+      for (const by of ["bea", "cal"]) await vote(by);
+      await w.done("session:bea", leaveAsOwner, { project });
+      assert.ok(everything().includes(why("bea")));
+      for (const by of ["ann", "cal"]) refusedWith(await wipe(by, onAnn), "removal_vote_open", by);
+
+      await w.joined(project, "ann", "bea");
+      await own("bea", ["ann", "cal", "dan"]);
+      const [ballot] = ownerRemovalBallotsReader(w.root)(await w.admit("session:ann"));
+      assert.deepEqual([ballot?.by, ballot?.reason, ballot?.tally.acted], ["cal", why("cal"), ["cal"]]);
+      assert.equal((await vote("bea", why("bea again"))).done, false, "who comes back votes anew");
+      await w.done("session:bea", leaveAsOwner, { project });
+      for (const by of ["bea", "bea again", "cal"]) assert.ok(everything().includes(why(by)), by);
+      await w.done("session:cal", leaveAsOwner, { project });
+      assert.ok(!everything().includes(ADDRESS), "nobody's vote counts any more, so it is over");
+    },
 
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant

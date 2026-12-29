@@ -6,8 +6,8 @@ import { parsePortionPath } from "@civicsmith/found-passages";
 import { INFORMATION, INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, WouldRefuse } from "@civicsmith/kernel-ops";
-import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
-import { type ActionSays, determinationShown, mayStandOutside } from "@civicsmith/slice-action-keeping";
+import { heldAndVisible } from "@civicsmith/kernel-record";
+import { type ActionSays, caseStating, determinationShown, mayStandOutside } from "@civicsmith/slice-action-keeping";
 import {
   type DeterminationHeld,
   type DeterminationUnknown,
@@ -16,7 +16,6 @@ import {
   statementOf,
 } from "@civicsmith/slice-determinations";
 import { questionOf } from "@civicsmith/slice-inquiry";
-import { openToAll } from "@civicsmith/slice-project-stances";
 import { successOf } from "@civicsmith/slice-success-records";
 import type * as C from "../contract.ts";
 import { type State, today } from "./state.ts";
@@ -120,13 +119,6 @@ export type Stated = {
   /** The determination of each, once, which the action then rests on. */
   readonly determinations: readonly DeterminationHeld[];
 };
-/** Whether a document that may not stand outside is named to whoever is refused for it: one that they see, and that counts in
- *  the project. That another stands in the way is told without its id. */
-// canon:yw3b6b — A hidden project answers as an id that names nothing
-const isNamed = (state: State, ctx: CallContext, project: string | null, document: Id<string>): boolean =>
-  isDocument(state, ctx, document) &&
-  (openToAll(state.given.stances, document) ||
-    wholeRestriction(state.given.record, document)?.some((one) => one === project) === true);
 /** Each statement an action of this project is to carry, judged by itself: what it gives is what the evidence shows now,
  *  worked out from what may stand outside the team. */
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
@@ -170,12 +162,16 @@ export function statesOf(
       return may;
     });
     if (stated.ok) {
-      const { determination, worked } = stated.value;
-      kept.push({ determination, norm: norm.norm, portion: norm.portion, gave: worked.states.is });
+      const { determination, worked, from } = stated.value;
+      const of = { determination, norm: norm.norm, portion: norm.portion, part: from.list.part };
+      const gave = worked.states.is;
+      // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
+      if (gave === "not_followed" && caseStating(state.handle, of, ctx) === null) none("no_case");
+      else kept.push({ ...of, gave });
       continue;
     }
     const why = reasonOf(stated);
-    none(why, why === "not_publishable" ? [...inTheWay].filter((id) => isNamed(state, ctx, project, id)) : []);
+    none(why, why === "not_publishable" ? [...inTheWay] : []);
   }
   const carried = new Set<string>(kept.map(({ determination }) => determination));
   return {

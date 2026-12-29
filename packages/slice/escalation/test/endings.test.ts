@@ -48,14 +48,11 @@ test("two norms, however each stands, allow one ending or none, and any other is
           return answer.ok ? "ended" : [answer.code, answer.items?.length ?? 0, answer.facts?.[0]?.code];
         };
         const left = (is: readonly string[]) => worth.filter((each) => is.includes(each)).length;
-        const reads = [one, other].find(({ is }) => is !== "none")?.as.now ?? undefined;
-        const next = [one, other].findLast(({ is }) => is !== "none")?.as.now ?? undefined;
-        const told = asked("no_breach");
-        if (isNone) assert.equal(told, "ended", at);
-        else {
-          assert.deepEqual([told[0], told[1]], ["breach_not_cleared", left(["put_right", "open"])], at);
-          assert.equal(told[2], reads ?? next, at);
-        }
+        assert.deepEqual(
+          asked("no_breach"),
+          isNone ? "ended" : ["breach_not_cleared", left(["put_right", "open"]), undefined],
+          at,
+        );
         assert.deepEqual(
           asked("restored"),
           mayEnd === "restored"

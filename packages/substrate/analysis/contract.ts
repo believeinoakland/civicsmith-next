@@ -1100,7 +1100,7 @@ export type WorkbookForCase = {
  *  besides them, and, for a workbook, what its cells are tied to (`null` for a recipe). Where an input no longer reads
  *  as it was computed over, by a cause the call may see, the calculation's `status` is `stale` at once, and its results
  *  and inputs are still those it was made with; whether that stops a case is for the publication to judge. */
-// canon:v9cwcd — Publication refuses only a load-bearing calculation that differs or is unbound and is not disclosed as such
+// canon:v9cwcd — A calculation that differs or is tied to no source isn't published, disclosed or not
 export type CalculationForCase = {
   readonly calculation: Calculation;
   readonly inputs: readonly ComputedOver[];
@@ -1620,7 +1620,7 @@ export const standsBehind: (
  *  gives it `kernel/authority`'s `hiddenReader` and `kernel/passages`' `standsOutside` over the packages whose rows a
  *  calculation may name, gives the reader to `intake/withholding`'s `registerRestingReader`, and names this package
  *  among `WithholdingStart.resting`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export const analysesResting: (analysis: Analysis, hidden: HiddenReader, stands: OutsideReader) => RestingReader =

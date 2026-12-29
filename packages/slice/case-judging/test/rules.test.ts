@@ -35,9 +35,10 @@ import {
   STATED,
   SUMS,
   stated,
+  statedIfSo,
   textOf,
 } from "./rules-support.ts";
-import { ANA, digest, extent, faultsOf, inOrder, instant, said, unnamed } from "./support.ts";
+import { ANA, complied, cure, digest, extent, faultsOf, inOrder, instant, said, unnamed } from "./support.ts";
 
 const told = STATED as CaseRule & OutcomeTold;
 const without = (one: StatedFault): object =>
@@ -76,6 +77,21 @@ test("a case that states a rule truly has no fault, as often as it is asked", ()
   assert.deepEqual(checkCaseDocument(doc), []);
 });
 
+// canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
+test("a rule set beside an act on an earlier edition's finding brings its papers where this edition answers the question", () => {
+  const doc = ruled();
+  const [first] = doc.chain;
+  assert.ok(first);
+  const published = { manifest: digest("m"), address: "https://team.example/1", strength: doc.findings[0]?.strength };
+  const on = (finding: string) => {
+    const rests = [{ from: "published", case: doc.case, edition: 1, finding, claim: "As it was", published }];
+    return checkCaseDocument({ ...ruled([STATED], { rests } as never), edition: 2 }).map(({ check }) => check);
+  };
+  const unreached = (checks: readonly string[]) => checks.filter((one) => /unreached|self_attested/.test(one));
+  assert.deepEqual(unreached(on(first.inquiry)), []);
+  assert.ok(unreached(on("INQ-2026-another")).includes("evidence_unreached"));
+});
+
 // canon:k08bds — There is one open checker, built from the same check code Civicsmith runs
 test("whatever is stated otherwise than from its answers is found", () => {
   const [first, ...rest] = told.answers;
@@ -84,6 +100,8 @@ test("whatever is stated otherwise than from its answers is found", () => {
     ["another outcome", { worked: { ...told.worked, states: { ...told.worked.states, is: "followed" } } }],
     ["other sentences", { says: `${told.says} The Town Clerk knew it.` }],
     ["another question", { questions: told.questions.map((one) => ({ ...one, asks: "Was it dear?" })) }],
+    // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+    ["all of the rule", { part: null }],
     ["another last day", { reaches: [{ record: "the Selectboard's minute book", to: "2026-12-31" }] }],
     ["the record's order", { answers: [...told.answers].reverse() }],
     ["one thing laid twice", { answers: [{ ...first, laid: twice }, ...rest] }],
@@ -91,6 +109,32 @@ test("whatever is stated otherwise than from its answers is found", () => {
     ["another place", { by: { ...told.by, place: { ...told.by.place, profile: "us-ca-oakland" } } }],
   ];
   for (const [why, over] of cases) assert.deepEqual(judged(ruled([altered(over)])), [OVERSTATED], why);
+});
+
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+test("a cure followed the part that was broken, or all of the rule, and no part is named by blanks", () => {
+  const doc = ruled();
+  const [broke] = doc.determinations;
+  assert.ok(broke !== undefined && told.part !== null);
+  const follows = (part: OutcomeTold["part"], breach = told.part) => {
+    const states = { ...told.worked.states, is: "followed" };
+    const later = altered({ part, worked: { ...told.worked, states } });
+    const determinations = [
+      { ...broke, rules: [altered({ part: breach })] },
+      { ...broke, determination: complied().determination, rules: [later] },
+    ];
+    return new Set(checkCaseDocument({ ...doc, determinations, outcomes: [cure()] }).map(({ check }) => check));
+  };
+  const other = { ...told.part, key: "copy" };
+  assert.deepEqual(
+    [follows(told.part), follows(null), follows(other), follows(told.part, null)].map((one) =>
+      one.has("outcome_unsupported"),
+    ),
+    [false, false, true, true],
+  );
+  assert.ok(follows({ ...told.part, notLookedAt: [" "] }).has("determination_unsupported"));
+  assert.ok(!follows(told.part).has("determination_unsupported"));
 });
 
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
@@ -339,7 +383,7 @@ test("a list of a record's days that says more than the look tells is found, and
     const answers = answering("approved_first", { looks: [look({ listed: [{ ...listed, ...over }] as never })] });
     const asked = { ...askedOf(), answers: answers.filter(({ question }) => question !== "named_in_order") };
     const given = { asked, ...(dated === undefined ? {} : { dated }) };
-    const rule = OUTCOME_KINDS.map((comes) => stated({ ...given, comes })).find((one) => !("none" in one));
+    const rule = OUTCOME_KINDS.map((comes) => statedIfSo({ ...given, comes })).find((one) => one !== null);
     assert.ok(rule);
     return judged(ruled([rule]));
   };
@@ -495,6 +539,17 @@ test("a member's words that accuse are found wherever they stand, and quotation 
   assert.deepEqual(accused(thought("question")), []);
   assert.deepEqual(accused(thought("ruled_out")), []);
   assert.deepEqual(accused(thought("concluded")), ["thinking[0].text"]);
+  // What was said of a rule stands left out, the question's words in place of such a claim; put back by hand it is refused.
+  const question = { is: "question", text: "Did the mayor violate the charter?" };
+  const accuses = "The mayor violated the charter.";
+  const opened = (over: object) =>
+    accused({ thinking: [question, { ...question, is: "concluded", by: ANA, at: instant(), ...over }] as never });
+  const leftOut = { why: { leftOut: "says_of_a_rule" } };
+  assert.deepEqual(opened(leftOut), []);
+  assert.deepEqual(opened({ is: "taken_back", ...leftOut }), []);
+  assert.deepEqual(opened({ is: "taken_back", why: accuses }), ["thinking[1].why"]);
+  assert.deepEqual(opened({ why: null }), ["thinking[1].text"]);
+  assert.deepEqual(opened({ ...leftOut, text: accuses }), ["thinking[1].text"]);
   const comment = (by: object) => [{ by, at: instant(), text: "The board violated its charter." }] as never;
   assert.deepEqual(accused({ comments: comment({ recipient: "The Port Board" }) }), []);
   assert.deepEqual(accused({ comments: comment(ANA) }), ["comments[0].text"]);
@@ -523,7 +578,7 @@ test("the checks of the document judge a determination by its rules as by its no
   const caused = { says: "The agenda left it out", shownBy: [{ to: "material", material: SHAS.minutes }] } as const;
   assert.deepEqual(checkCaseDocument(ruled([STATED], { cause: caused, effect: caused })), []);
   const { title, citedAs, portion, norm, inForce, binding, words } = told;
-  const none = { title, citedAs, portion, norm, inForce, binding, words, heldIn: [], none: "not_stated", rows: [] };
+  const none = { title, citedAs, portion, norm, inForce, binding, words, heldIn: [], none: "held_back", rows: [] };
   // Beside a rule of which nothing is stated, either would tell that there was an outcome.
   holds(ruled([none as CaseRule], { cause: caused }), "determination_overstated");
   holds(ruled([none as CaseRule], { effect: caused }), "determination_overstated");
@@ -538,9 +593,32 @@ test("the checks of the document judge a determination by its rules as by its no
   );
   holds(ruled([STATED, STATED]), "determination_unsupported");
   holds(ruled([{ ...none, none: "no_list" } as CaseRule]), "determination_unsupported");
+  // A rule whose words may not be given has none to set beside what was done.
+  assert.deepEqual(
+    faultsOf(ruled([{ ...none, none: "no_list", words: null } as CaseRule]), "determination_unsupported"),
+    [],
+  );
   holds(ruled([{ ...none, none: "overridden", overriddenBy: [] } as never]), "determination_unsupported");
   holds(ruled([altered({ answers: [{ ...told.answers[0], question: "other" }] })]), "determination_unsupported");
   assert.deepEqual(faultsOf(ruled([none as CaseRule]), "determination_overstated"), []);
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  const other = { at: 0, norm: "LAW-2026-0099-other" as typeof norm, title, citedAs, portion, part: null };
+  const leftOut = (named: readonly object[], of = ruled([STATED])) =>
+    ({ ...of, rulesLeftOut: { named, others: false } }) as CaseDocument;
+  assert.deepEqual(faultsOf(leftOut([other]), "determination_unsupported"), []);
+  for (const one of [
+    leftOut([{ ...other, norm, portion }]),
+    leftOut([other, other]),
+    leftOut([{ ...other, title: " " }]),
+    leftOut([{ ...other, part: { key: "vote", speaksOf: "the vote", notLookedAt: [" "] } }]),
+    leftOut([other], ruled([none as CaseRule])),
+  ])
+    holds(one, "determination_unsupported");
+  holds(leftOut([{ ...other, at: 3 }]), "determination_unsupported", { determination: 3 });
+  // Nor does a case say that something points the other way which states nothing that it could.
+  const others = (of: CaseDocument) => ({ ...of, rulesLeftOut: { named: [], others: true } }) as CaseDocument;
+  assert.deepEqual(faultsOf(others(ruled([STATED])), "determination_unsupported"), []);
+  holds(others(ruled([none as CaseRule])), "determination_unsupported", { determination: 0 });
 
   const ofContract = { determination: 0, material: SHAS.contract };
   const papers = (over: object) => ruled([STATED], {}, { contract: over });

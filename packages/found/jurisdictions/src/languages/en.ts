@@ -10,6 +10,7 @@ import type { LanguageWord, LanguageWordKind } from "../../contract.ts";
 import { notYetReread } from "../checks.ts";
 import { enAccusing } from "./en-accusing.ts";
 import { enFollowed } from "./en-followed.ts";
+import { enPersonFacts, enPersonWords } from "./en-people.ts";
 import { enPhrases } from "./en-phrases.ts";
 
 const R = String.raw;
@@ -66,6 +67,8 @@ export const en: {
     "reference_words",
     "accusing_words",
     "followed_words",
+    "person_fact_heading_words",
+    "person_heading_words",
   ],
   words: {
     months: [
@@ -901,6 +904,8 @@ export const en: {
     ],
     accusing_words: enAccusing,
     followed_words: enFollowed,
+    person_fact_heading_words: enPersonFacts,
+    person_heading_words: enPersonWords,
     ...enPhrases,
   },
 };

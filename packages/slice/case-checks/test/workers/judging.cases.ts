@@ -345,7 +345,7 @@ export const Cases = casesObject({
     assert.deepEqual(await named("The lease of the berth"), ["Jane Doe"]);
   },
 
-  // canon:c02xkd — A member's own words never say that an office or an official broke a rule
+  // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
   "a member's own words that accuse are told with the words, to whoever reads the draft, and by the last look too":
     async (state, env) => {
       const w = world(state, env);

@@ -2,6 +2,7 @@
 
 import { codeWord, type WordKey } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-review";
+import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { ContentPage, ObservationShown } from "@civicsmith/slice-content";
 import type { SearchAnswer } from "@civicsmith/slice-find";
 import type {
@@ -45,7 +46,8 @@ import {
   tableAt,
 } from "./parts.ts";
 
-export type FormName = "work" | "table" | "workbook" | "bind" | "check" | "note" | "draw" | "saw" | "visit" | "data";
+export type FormName =
+  "work" | "table" | "workbook" | "bind" | "check" | "note" | "draw" | "saw" | "visit" | "data" | "ask" | "remarks";
 export type SourceKey = "table" | "workbook" | "cites" | "photo" | "sample" | "account" | "standing";
 /** An account of what the member saw, which a visit rests on: which it is, and when it was seen, as the account says. */
 export type Account = { readonly id: string; readonly observedAt: ObservationShown["observedAt"] };
@@ -213,6 +215,8 @@ export type Reads = {
   readonly samples?: Page<DrawMade>;
   readonly rests?: Bundle<Calculation, Readonly<Record<string, Rested>>>;
   readonly zone?: string | null;
+  /** The member's projects, where something is asked for in one of them. */
+  readonly projects?: readonly ProjectStanding[];
   /** The document chosen to be read in, for the fingerprint of its file. */
   readonly chosen?: HeldDocument;
 } & { readonly [K in SourceKey as `source-${K}`]?: SearchAnswer };

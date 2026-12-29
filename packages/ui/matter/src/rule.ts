@@ -48,7 +48,7 @@ import {
 } from "./parts.ts";
 import { questionForm, questionShown, waysToLay } from "./question.ts";
 import { hadKey, isWithheld, type Rule, ruleKey, workedOut } from "./rule-seen.ts";
-import { outcomeOf, outcomeWord, ruleOf } from "./standing.ts";
+import { otherDays, outcomeOf, outcomeWord, ruleOf } from "./standing.ts";
 import {
   documentNamed,
   entityNamed,
@@ -395,11 +395,11 @@ function hadShown(view: MatterView, things: Things, one: Rule): View | null {
       "stack",
       layout(
         "sheet",
-        ...firstOf(had, key, view.memory.whole).map(({ outcome, from, until, moved, by }, nth) =>
+        ...firstOf(had, key, view.memory.whole).map(({ outcome, part, from, until, moved, by }, nth) =>
           row({
             key: `had-${nth}`,
             words: line(
-              outcome === null ? strong(said("screen.matter.none-stated")) : outcomeWord(outcome, true),
+              outcome === null ? strong(said("screen.matter.none-stated")) : outcomeWord(outcome, part, true),
               together(moment(from), called(" – "), moment(until)),
             ),
             beneath: said(codeWord("norm-answers", moved)),
@@ -439,7 +439,7 @@ export function ruleShown(view: MatterView, known: Known, one: Rule, mayAct: boo
   const evidence = layout(
     "stack",
     none === null
-      ? stated(one)
+      ? together(stated(one), one.says === null ? null : otherDays(things, judged.act.event, one))
       : none === "withheld"
         ? null
         : noneStated(known, one, none, mayAct ? layout("acts", besideDone(view, known)) : null),

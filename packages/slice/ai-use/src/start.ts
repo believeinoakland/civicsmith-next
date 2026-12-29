@@ -19,6 +19,7 @@ import { shareCounts, sharesCounts } from "./counts.ts";
 import { daysFor } from "./days.ts";
 import { OPS } from "./declare.ts";
 import { answerExploring, chooseToExplore, chooseToTest } from "./explore.ts";
+import { registerItems } from "./items.ts";
 import { useOfFree, useOfLimit, useOfLoan } from "./limits.ts";
 import { aiUse, myAi } from "./looks.ts";
 import type { Declared } from "./ops.ts";
@@ -62,6 +63,7 @@ export function startAiUse(start: AiUseStart): Outcome<AiUseRoot, OpNotOwned | O
   }
   must(registerConsumer(start.scheduler, upkeepConsumer(state)), "the upkeep");
   must(registerUseOfAccounts(start.accounts, useOfAccounts(state)), "what is told of the use of accounts");
+  must(registerItems(state), "what waits for an account's owners");
   const held: object = state;
   return accept(held as AiUseRoot);
 }

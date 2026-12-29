@@ -1,6 +1,6 @@
 // What a norm said on the day of an act, as it is shown to a call: the norm's own answers on the day the event gives.
 import type { PortionPath } from "@civicsmith/found-passages";
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
 import { type BindingRead, binds } from "@civicsmith/substrate-norm-binding";
@@ -19,6 +19,7 @@ import { dateGiven, type EventId, eventDateHeld, eventOf } from "@civicsmith/sub
 import type * as C from "../contract.ts";
 import { daysGiven } from "./act.ts";
 import { isSeen } from "./counts.ts";
+import { onceHeld } from "./once.ts";
 import { eventNow, officeNow } from "./spelling.ts";
 import type { State } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -227,8 +228,13 @@ function restsOnKept(
 // canon:m3nb22 — A count is a disclosure
 export function normTold(state: State, ctx: CallContext, one: NormAt, act: ActAt): Told {
   const day = actDaySeen(state, ctx, act.event) ?? "undated";
-  const read = answered(state, ctx, one, act, day);
-  const held = answered(state, state.given.whole(), one, act, actDay(state, act.event));
+  const whole = state.given.whole();
+  const heldOn = (on: ActDay) =>
+    onceHeld(state, `told ${canonicalJson([one.norm, one.portion, act.event, act.office, on])}`, () =>
+      answered(state, whole, one, act, on),
+    );
+  const read = ctx === whole ? heldOn(day) : answered(state, ctx, one, act, day);
+  const held = heldOn(actDay(state, act.event));
   const isKept = restsOnKept(state, ctx, one, act, day, read, held);
   // The norm is read once more only where one of its answers is lacking, which is seldom.
   const none = read.inForce === null || read.binds === null ? untold(state, ctx, one.norm as NormId) : null;

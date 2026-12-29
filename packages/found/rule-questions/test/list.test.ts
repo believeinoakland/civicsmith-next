@@ -23,6 +23,7 @@ test("a whole list is taken, and each fault of one is told by its code", () => {
     says: { yes: "{{day}}", no: "-", notKnown: "-" },
   };
   const law = { ...contracts().rule, law: "act" };
+  const part = { key: "vote", speaksOf: "the vote", notLookedAt: ["who signed the contract"] };
   const cases: [string, (l: Loose) => void][] = [
     ["form form_unknown", (l) => (l.form = "civicsmith-rule-list/9")],
     ["extra field_invalid", (l) => (l.extra = 1)],
@@ -62,6 +63,18 @@ test("a whole list is taken, and each fault of one is told by its code", () => {
       "parts[1] exception_unplaced",
       (l) => (l.parts[1] = { of: "rule", words: l.parts[1].words, is: "asks_nothing", why: "" }),
     ],
+    ["part field_invalid", (l) => delete l.part],
+    ["part part_untold", (l) => (l.part = part)],
+    [
+      "part part_untold",
+      (l) => (l.parts[1] = { of: "rule", words: l.parts[1].words, is: "not_looked_at", why: "Another duty." }),
+    ],
+    [
+      "parts[1] exception_unplaced",
+      (l) => (l.parts[1] = { of: "rule", words: l.parts[1].words, is: "not_looked_at", why: "" }),
+    ],
+    ["part.notLookedAt field_invalid", (l) => (l.part = { ...part, notLookedAt: [] })],
+    ["part.speaksOf word_accuses", (l) => (l.part = { ...part, speaksOf: "how the council violated the bylaw" })],
     ["parts[0].by[0] name_unknown", (l) => (l.parts[0].by[0] = "weight")],
     ["kept.question name_unknown", (l) => (l.kept.question = "weight")],
     ["covers.question name_unknown", (l) => ((l.questions[3] = day), (l.covers = { question: "day" }))],
@@ -123,12 +136,39 @@ test("an example must reach each outcome that the list can state, a judgment and
     l.examples[0].reads.emergency = "no";
     l.examples[0].comes = takes.kind === "judgment" ? "no_measure" : "undetermined";
   };
-  // With either, "followed" can never be stated, so no example of it is asked for.
-  assert.deepEqual(changed(add({ kind: "judgment", beside: [], span: null })), []);
-  assert.deepEqual(changed(add({ kind: "open", because: "form", ways: ["the hour"] })), []);
+  // With either, "followed" can never be stated, so no example of it is asked for, and the list is refused.
+  // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
+  assert.deepEqual(changed(add({ kind: "judgment", beside: [], span: null })), ["kept one_way"]);
+  assert.deepEqual(changed(add({ kind: "open", because: "form", ways: ["the hour"] })), ["kept one_way"]);
   assert.deepEqual(changed(add({ kind: "open", because: "readings", ways: ["one"] })), [
     "questions[3].takes.ways field_invalid",
+    "kept one_way",
   ]);
+  // Such words are asked about where the rule turns on them altogether, and where an exception does. The exceptions that
+  // they alone keep from ever being seen to hold need no example; and that they stand in an exception frees none in
+  // what is asked beside what can be checked.
+  // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
+  const [vote, fair, needed] = ["vote", "fair", "needed"].map((question) => ({ question }));
+  const turning = (kept: Loose, excusing: Loose, comes: object) => (l: Loose) => {
+    add({ kind: "judgment", beside: ["vote"], span: null })(l);
+    l.kept = kept;
+    if (excusing === needed) l.questions.push({ ...l.questions[3], ...needed });
+    if (excusing) l.excepted.push({ ...l.excepted[0], exception: "in_need", when: excusing });
+    for (const [i, one] of Object.entries(comes)) l.examples[i].comes = one;
+  };
+  const none = "no_measure";
+  assert.deepEqual(changed(turning(fair, null, { 1: none, 3: none })), []);
+  assert.deepEqual(changed(turning(vote, fair, { 0: "followed", 1: none })), []);
+  assert.deepEqual(changed(turning({ all: [vote, fair] }, needed, { 1: none })), ["kept one_way"]);
+  // Nor where the exception rests on the very same words. And one that a document can show has its example, though the
+  // words stand in when the rule applies.
+  assert.deepEqual(changed(turning({ all: [vote, fair] }, fair, { 1: none })), ["kept one_way"]);
+  const covered = (l: Loose) => {
+    turning(vote, null, { 0: none, 1: none, 3: "asked_nothing" })(l);
+    l.covers = { all: [{ question: "amount" }, fair] };
+  };
+  assert.deepEqual(changed(covered), []);
+  assert.ok(changed((l) => (covered(l), l.examples.splice(3, 1))).includes("excepted[0] example_missing"));
 });
 
 test("words that accuse are found outside quotations alone", () => {

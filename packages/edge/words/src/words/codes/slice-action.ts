@@ -62,7 +62,8 @@ type Told =
   | "not_stated"
   | "withheld"
   | "not_publishable"
-  | "another_project";
+  | "another_project"
+  | "no_case";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
@@ -116,7 +117,7 @@ export const action = vocabulary<Met | Told>()({
   custodian_of: "It keeps this",
   responsible_for: "It answers for this",
   itself: "This is the office itself",
-  compliant: "It thanks for something found to keep the rules",
+  compliant: "It thanks for an act, and the determination it rests on says for what",
   undone: "It thanks for an act that the office itself undid",
   success: "It thanks for a change for the better that is recorded",
   federal: "Federal",
@@ -139,6 +140,8 @@ export const action = vocabulary<Met | Told>()({
   not_publishable:
     "What may be told outside your team doesn't show this by itself: a document it rests on is limited to a project, or nobody said who gave it, or its giver may not be told, or something that bears on it is unread, was removed, or gives no exact day.",
   another_project: "The determination is of another project than this action.",
+  no_case:
+    "No case of your team's states that this rule was not followed. A letter says so only once a case does: prepare one that states it, or send the facts and what you ask for.",
 
   name: "Name of the action",
   asks: "What it asks for",

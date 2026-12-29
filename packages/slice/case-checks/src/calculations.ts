@@ -23,16 +23,15 @@ import { coveredText } from "@civicsmith/slice-renditions";
 import {
   type CalculationForCase,
   type ComputedOver,
-  calculationForCase,
   calculationRemoved,
   type EvaluationSettings,
   type GradeFacts,
-  gradeFactsOf,
   type Recompute,
   readWorkbook,
   standingMark,
 } from "@civicsmith/substrate-analysis";
 import { citeKey, type Making } from "./making.ts";
+import { calculationGraded, calculationIn } from "./once.ts";
 import { asJson } from "./values.ts";
 
 type Calculation = Id<"CALC">;
@@ -58,22 +57,22 @@ async function calculationStated(
   id: Calculation,
 ): Promise<CaseDocument["calculations"][number] | null> {
   const { analysis } = making.state.given;
-  const read = calculationForCase(analysis, making.ctx, id);
-  const facts = gradeFactsOf(analysis, making.ctx, id);
-  if (!read.ok || !facts.ok) return null;
+  const read = calculationIn(making.state, { of: making.ctx }, id);
+  const graded = calculationGraded(making.state, { of: making.ctx }, id);
+  if (!read.ok || graded === null) return null;
   const { calculation, inputs: given, settings: under } = read.value;
   // What a case is given has nothing of what went, so its owner is told of it apart.
   making.restsOnLeft({ calculation: id }, calculationRemoved(analysis, making.ctx, id));
   const recipe = calculation.recipe as RecipeCalculation["recipe"] | null;
   const over = new Map(given.map((input) => [input.name, overOf(input)]));
-  const documents = new Map(facts.value.restsOn().map((one) => [one.name, one.documents]));
+  const documents = new Map(graded.rests.map((one) => [one.name, one.documents]));
   const inputs: CalculationInput[] = [];
   for (const [name, value] of over) {
     const from = (documents.get(name) ?? []) as readonly Id<string>[];
     if (from.some((document) => making.stated(document) === null)) return null;
     inputs.push(inputStated(making, name, value, from, under.people.includes(name)));
   }
-  if (recipe === null) return workbookStated(making, read.value, inputs, facts.value.grade.inputs);
+  if (recipe === null) return workbookStated(making, read.value, inputs, graded.inputs);
   const isCarried = inputs.every(({ carried }) => carried === true);
   const readings = new Map(under.spaces.map((space) => [space.space, readingsTable(space.readings)]));
   const settings = settingsStated(under, readings);
@@ -145,7 +144,7 @@ const disclosedOf = (making: Making, id: Calculation): string | null =>
 // canon:1mzf2x — A total across funds that includes interfund transfers is answered with a flag saying so
 function isOverMoney(making: Making, id: Calculation, seen: readonly string[] = []): boolean {
   if (seen.includes(id)) return false;
-  const read = calculationForCase(making.state.given.analysis, making.ctx, id);
+  const read = calculationIn(making.state, { of: making.ctx }, id);
   return (
     read.ok &&
     read.value.calculation.inputs.some(

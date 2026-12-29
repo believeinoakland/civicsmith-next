@@ -25,7 +25,14 @@
 // | where an outcome stands, and what moves it on | `OUTCOME_MOVES` below, by `moveOutcome` (`outcomes.ts`) |
 // | what a success's document says | `documentOf` (`bundles.ts`), from the tables, never the other way |
 // | what happened here, in what order | `tell` below, in the commit of what happened |
-// | what a case is given, and in what form | `Answering` (`for-cases.ts`), over `determinationStated` (`stating.ts`) |
+// | is a thing held, does it count in a project, is it kept from a call | `isHeld`, `countsIn`, `isKeptFrom` (`held.ts`) |
+// | what a case is given, and in what form | `Answering` (`for-cases.ts`), over `Determining` and `determinationStated` (`stating.ts`) |
+// | what it states of a rule, by which documents, and which it can't carry | `ruled` (`ruling.ts`), for `settles` and `read` alike; words as they travel, `Walk` (`walked.ts`) |
+// | why it states no outcome of a rule | `whyUnstated` (`unstated.ts`) |
+// | what it says of an act, and whether anything held shows that act | `actTold`, `actShownBy` (`act-told.ts`) |
+// | what shows an outcome still, and was it only that which ended it | `outcomeShownBy`, `isShownNoMore` (`outcomes.ts`) |
+// | what showed an outcome as it was carried | `showedBy` (`showed.ts`) |
+// | what an earlier edition read of a rule | `Editions` (`earlier.ts`) |
 // | which determinations and outcomes are the case's, for `read` and `offices` alike | `onFindings`, `carriedAs` (`for-cases.ts`) |
 // | whether any of that moved since | `movedSince` (`moved.ts`) |
 import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
@@ -78,8 +85,17 @@ export class State {
   /** The document a creation of this package's own is about to hand the record, for the check that only its acts write
    *  one; set and cleared within one step that waits for nothing. */
   writing: string | null = null;
-  constructor(given: C.SuccessRecordsStart) {
+  /** The call it answers now, `null` for none, by which what that call worked out is found again (`once.ts`). */
+  readonly within: CallContext | null;
+  constructor(given: C.SuccessRecordsStart, within: CallContext | null = null) {
     this.given = given;
+    this.within = within;
+  }
+  /** The same, while it answers a call what a case is given; it writes nothing. */
+  during(within: CallContext): State {
+    const its = new State(this.given, within);
+    its.ownActs = this.ownActs;
+    return its;
   }
   static of(handle: C.Successes | State): State {
     const held: object = handle;

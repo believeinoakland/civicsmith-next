@@ -49,12 +49,12 @@ type Comment = Answer<"commentsOnDraft">["items"][number];
 /** The parts of a draft a comment may be on, by the names they have there. */
 const PARTS = [
   ...["left_out", "scope", "findings", "says", "why_this_subject", "acknowledgment", "account", "what_changed"],
-  ...["people", "disclosures", "title", "addressed", "area", "related_work"],
+  ...["rules", "people", "disclosures", "title", "addressed", "area", "related_work"],
 ] as readonly DraftPart[];
 
 /** Letting the case carry a comment, or carrying it no more, which an owner decides: a reader outside was told that an
  *  owner may. */
-// canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+// canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
 function carrying(view: ReviewView, draft: Draft, { comment, included, text }: Comment): View | null {
   if (!isOwner(view) || !contributes(view) || !isOpen(view, draft) || (text === null && !included)) return null;
   const { stamp, words } = draft.parts.comments;

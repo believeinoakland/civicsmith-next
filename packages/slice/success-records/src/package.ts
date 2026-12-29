@@ -21,6 +21,7 @@ export const SUCCESS_RECORDS_PACKAGE: PackageDeclaration<MeaningScope> = Object.
   idKinds: Object.freeze([SUCCESS_ID]),
   dependsOn: Object.freeze(
     [
+      "intake-text",
       "kernel-authority",
       "kernel-ops",
       "kernel-provenance",
@@ -34,6 +35,7 @@ export const SUCCESS_RECORDS_PACKAGE: PackageDeclaration<MeaningScope> = Object.
       "slice-find",
       "slice-import",
       "slice-inquiry",
+      "slice-norm-answers",
       "slice-project-stances",
       "slice-public-docket",
       "slice-publication",

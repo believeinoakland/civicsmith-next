@@ -7,7 +7,7 @@ import type { ActionId } from "@civicsmith/slice-action";
 import type { ClockId } from "@civicsmith/slice-action-dates";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import type { CiteHeld } from "./held.ts";
+import type { CiteHeld, VersionHeld } from "./held.ts";
 import type { Eyes } from "./sight.ts";
 import type { State } from "./state.ts";
 import type { BlankKept } from "./write.ts";
@@ -32,10 +32,15 @@ export type GivenFor = (eyes: Eyes) => Promise<{
   readonly responsible: EntityId | null;
 }>;
 /** What is shown once as a text of the eyes' action is prepared: `namesBallot` is what the member said of the text, and
- *  `profiles` those its template was written for, `null` for any place or no template. At once. */
+ *  `profiles` those its template was written for, `null` for any place or no template; `version`, that of the text, `null`
+ *  before there is one. At once. */
 export type NoticesFor = (
   eyes: Eyes,
-  of: { readonly namesBallot: boolean; readonly profiles: readonly string[] | null },
+  of: {
+    readonly namesBallot: boolean;
+    readonly profiles: readonly string[] | null;
+    readonly version: VersionHeld | null;
+  },
 ) => readonly C.TextNotice[];
 
 /** The one judge of `TextPrepareRefused`, for `beforePreparing`, for preparing and revising, and within the judge of an

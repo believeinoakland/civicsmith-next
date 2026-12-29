@@ -3,7 +3,7 @@
 
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { HowTheyKnow } from "@civicsmith/slice-case-facts";
-import type { RecordCheck } from "@civicsmith/slice-case-judging";
+import type { RecordCheck, StatedCheck } from "@civicsmith/slice-case-judging";
 import type { Composed, Missing } from "@civicsmith/slice-review-copies";
 import type {
   CaseFault,
@@ -12,6 +12,7 @@ import type {
   CHECK_VOIDS,
   DocumentShown,
   MovedCause,
+  RuleUnstated,
   UNREAD_AS,
   WANTED_AS,
 } from "../contract.ts";
@@ -35,9 +36,11 @@ export const wanted: Composed["missing"][number] = { ...place, hour: null, check
 
 /** Every check a second judging could refuse voids a held case by some cause, but the three judged as of its writing. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export const voidsBy: Readonly<Record<RecordCheck, readonly MovedCause[]>> = voids;
+export const voidsBy: Readonly<Record<RecordCheck | StatedCheck, readonly MovedCause[]>> = voids;
 export const asOfItsWriting: Same<
-  { [Check in RecordCheck]: (typeof CHECK_VOIDS)[Check] extends readonly [] ? Check : never }[RecordCheck],
+  {
+    [Check in RecordCheck | StatedCheck]: (typeof CHECK_VOIDS)[Check] extends readonly [] ? Check : never;
+  }[RecordCheck | StatedCheck],
   "searched_misstated" | "machine_drafts_misstated" | "framing_carried"
 > = true;
 
@@ -83,3 +86,9 @@ export const blind: CaseWant = {
   lacking: [],
   askedAgain: null,
 };
+
+/** What is out of sight, or can't be told of, is no reason that anybody is told. */
+// canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+type CannotGo = Extract<RuleUnstated, { readonly is: "not_publishable" }>["cannotGo"][number]["why"];
+// @ts-expect-error `null` stands for it, and says no more
+export const outOfSight: CannotGo = "not_told";

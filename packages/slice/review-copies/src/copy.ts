@@ -32,7 +32,7 @@ const nowhere = {
 
 /** What a publication would refuse the draft's own words for, which no evidence is needed to judge: commentary,
  *  narrative, and framing under a declared bias. */
-// canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+// canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
 // canon:vkwbhb — Framing under a bias statement stays in drafts and working products
 function ownMissing(parts: DraftParts): readonly C.Missing[] {
   return SPOKEN.flatMap((part) =>

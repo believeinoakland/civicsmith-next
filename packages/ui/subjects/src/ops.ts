@@ -13,6 +13,7 @@ import type * as following from "@civicsmith/slice-following";
 import type * as imports from "@civicsmith/slice-register-imports";
 import type * as registers from "@civicsmith/slice-register-list";
 import type * as analysis from "@civicsmith/substrate-analysis";
+import type * as analysisProposals from "@civicsmith/substrate-analysis-proposals";
 import type * as calendar from "@civicsmith/substrate-calendar";
 import type * as datasets from "@civicsmith/substrate-datasets";
 import type * as entities from "@civicsmith/substrate-entities";
@@ -164,6 +165,7 @@ type Owned = Pick<
     | "stateTableData"
     | "tablesHeld"
   > &
+  Pick<typeof analysisProposals, "askForAnalysis"> &
   Pick<
     typeof analysis,
     | "acceptCalculation"
@@ -212,6 +214,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   addParticipant: opRef("add_participant"),
   addWorkbook: opRef("add_workbook"),
   arisingIn: opRef("obligations_arising_in"),
+  askForAnalysis: opRef("ask_for_analysis"),
   attest: opRef("attest_event"),
   attestFigure: opRef("attest_money_figure"),
   authorityChain: opRef("authority_chain"),

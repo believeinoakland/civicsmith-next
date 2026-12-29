@@ -2,6 +2,7 @@
 // The record's own state of it is written from the same table in the same commit (`bundles.ts`).
 
 import type { PortionPath } from "@civicsmith/found-passages";
+import type { ListPart } from "@civicsmith/found-rule-questions";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type { DeterminationActId, DeterminationId, NormShown } from "@civicsmith/slice-determinations";
@@ -21,12 +22,13 @@ import type { State } from "./state.ts";
 import { ACT, ANSWERED, ENDED } from "./tables.ts";
 import { parsed } from "./values.ts";
 
-/** What settled a norm as the escalation ended, by the ids of what did: the cure, with its kind; or since when there was
+/** How a norm read as the escalation ended, on which part of it, and what settled it, by the ids of what did: the cure, with its kind; or since when there was
  *  no breach, and by which changes. All are `null` where the row says nothing of it. */
 export type NormEnded = {
   readonly norm: NormId;
   readonly portion: PortionPath | null;
   readonly now: NormShown["reads"];
+  readonly part: ListPart | null;
   readonly cured: { readonly cure: DeterminationActId; readonly by: "followed" | "undone" } | null;
   readonly noBreach: ShownNoBreach | null;
 };
@@ -35,7 +37,7 @@ const endedOf = (row: unknown): ReadonlyMap<string, NormEnded> =>
   new Map(
     parsed<readonly (NormEnded & { readonly shownBy?: unknown })[]>(row).map(({ shownBy, ...one }) => [
       keyOf(one),
-      shownBy === undefined ? one : { ...one, now: null, cured: null, noBreach: null },
+      shownBy === undefined ? one : { ...one, now: null, part: null, cured: null, noBreach: null },
     ]),
   );
 export type Stands = {

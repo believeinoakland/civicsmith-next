@@ -47,6 +47,8 @@ export class State {
   readonly within: CallContext | null;
   /** What was found where it answers no call, `null` for one that does (`once.ts`). */
   readonly found: Map<string, unknown> | null;
+  /** Whether the act is taken for one whose day no document gives. */
+  readonly isUndated: boolean;
   readonly #apart: Found;
   private constructor(
     given: C.NormAnswersStart,
@@ -54,12 +56,18 @@ export class State {
     within: CallContext | null,
     apart: Found,
     found: State["found"] = null,
+    isUndated = false,
   ) {
     this.given = given;
     this.mayGo = mayGo;
     this.within = within;
     this.found = found;
     this.#apart = apart;
+    this.isUndated = isUndated;
+  }
+  /** The same, by which no document gives the day of the act. */
+  undated(): State {
+    return new State(this.given, this.mayGo, this.within, this.#apart, null, true);
   }
   static begin(given: C.NormAnswersStart): State {
     return new State(given, null, null, new Found());
@@ -75,7 +83,7 @@ export class State {
   }
   /** The same for a working that answers no call, or that of the scheduler's class (`Found`). */
   apart(): State {
-    return new State(this.given, this.mayGo, null, this.#apart, this.#apart.now(this.given.writes()));
+    return new State(this.given, this.mayGo, null, this.#apart, this.#apart.now(this.given.writes()), this.isUndated);
   }
   static of(handle: C.NormAnswers | State): State {
     if (!(handle instanceof State)) throw new TypeError("norm-answers: not a handle of startNormAnswers");

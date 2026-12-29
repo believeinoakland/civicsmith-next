@@ -60,7 +60,7 @@ import {
   valueIn,
 } from "./parts.ts";
 import { isWithheld } from "./rule-seen.ts";
-import { outcomeWord } from "./standing.ts";
+import { otherDays, outcomeWord, partOf } from "./standing.ts";
 import { partKey, thingsOf, whenIt } from "./things.ts";
 
 const FORM = "making";
@@ -247,7 +247,13 @@ const notThen = (now: Now | null): Phrase | null =>
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 // canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
-function knownAlready(view: MatterView, reading: Reading<Now> | null, { found }: RuleMade): View | null {
+function knownAlready(
+  view: MatterView,
+  making: Making,
+  { found }: RuleMade,
+  reading: Reading<Now> | null,
+): View | null {
+  const { things } = readOfRules(view, making);
   if (reading === null) return null;
   const hasFallen = valueIn(judgedOn(view))?.judged.standing.is === "undetermined";
   return state(reading, (now) => {
@@ -267,7 +273,10 @@ function knownAlready(view: MatterView, reading: Reading<Now> | null, { found }:
         ? gap("withheld")
         : !isLaid || reads === null || hasFallen
           ? null
-          : paragraph(said("screen.matter.reads-now"), space, outcomeWord(reads)),
+          : together(
+              paragraph(said("screen.matter.reads-now"), space, outcomeWord(reads, partOf(now))),
+              things === null ? null : otherDays(things, making.event?.id ?? null, now),
+            ),
       ...answers.flatMap(({ question, asks }) => {
         const its = found.filter((one) => one.question === question);
         return its.length === 0
@@ -311,7 +320,7 @@ function oneRule(view: MatterView, making: Making, remake: Remake, rule: RuleMad
             choose: (portion) => change({ portion }),
             ...(paths.length > 4 && { menu: true as const }),
           }),
-      knownAlready(view, known, rule),
+      knownAlready(view, making, rule, known),
       ...rule.rows.map((one) =>
         oneRow(view, making, remake, rule, one, (to) =>
           change({ rows: rule.rows.map((other) => (other.key === one.key ? { ...other, ...to } : other)) }),
@@ -575,7 +584,7 @@ export function makingForm(view: MatterView, making: Making, project: string): V
 
 /** Having the act compared with the rules chosen, which is asked of the member who asks: they do it, or start the
  *  assistant on it. It says no outcome. */
-// canon:dwfzth — An AI's comparison of an act against a norm never yields a breach, a verdict or a determination
+// canon:dwfzth — An AI's comparison of an act against a norm settles nothing: that the norm was broken or followed is only a proposal
 // canon:3f1ekm — Every journey and screen is designed both ways, with and without the assistant
 function askTheAssistant(view: MatterView, { event, office, rules }: Making, project: string): View | null {
   if (event === null || office === null || rules.length === 0 || !view.offers(OPS.askForComparison)) return null;

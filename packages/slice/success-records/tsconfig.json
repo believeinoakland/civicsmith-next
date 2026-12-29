@@ -10,7 +10,16 @@
       "path": "../../found/civil-time"
     },
     {
+      "path": "../../found/passages"
+    },
+    {
+      "path": "../../found/rule-questions"
+    },
+    {
       "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/text"
     },
     {
       "path": "../../kernel/authority"
@@ -37,16 +46,40 @@
       "path": "../../kernel/work"
     },
     {
+      "path": "../../substrate/analysis"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/norm-binding"
+    },
+    {
+      "path": "../../substrate/norms"
+    },
+    {
+      "path": "../../substrate/time"
+    },
+    {
+      "path": "../breach-effects"
+    },
+    {
+      "path": "../case-check-forms"
+    },
+    {
       "path": "../case-checks"
     },
     {
       "path": "../case-document"
     },
     {
-      "path": "../content"
+      "path": "../case-evidence"
     },
     {
-      "path": "../breach-effects"
+      "path": "../case-facts"
+    },
+    {
+      "path": "../content"
     },
     {
       "path": "../determinations"
@@ -61,6 +94,9 @@
       "path": "../inquiry"
     },
     {
+      "path": "../norm-answers"
+    },
+    {
       "path": "../project-stances"
     },
     {
@@ -71,21 +107,6 @@
     },
     {
       "path": "../question-reading"
-    },
-    {
-      "path": "../../substrate/analysis"
-    },
-    {
-      "path": "../../substrate/entities"
-    },
-    {
-      "path": "../../substrate/norm-binding"
-    },
-    {
-      "path": "../../substrate/norms"
-    },
-    {
-      "path": "../../substrate/time"
     }
   ]
 }

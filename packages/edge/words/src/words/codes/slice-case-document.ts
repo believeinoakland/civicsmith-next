@@ -34,6 +34,7 @@ type Met = Codes<
   | At<CaseDocument.NamedPerson, "basis">
   | At<CaseDocument.OpenedThinking, "is">
   | At<CaseDocument.OpenedThinking, "for">
+  | At<CaseDocument.OpenedThinking, "why.leftOut">
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
@@ -152,6 +153,8 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     concluded: "What was concluded",
     taken_back: "What was taken back",
     withheld: "Withheld",
+    says_of_a_rule:
+      "What was said of it isn't shown: it says whether a rule was followed, and a case states that only in Civicsmith's own words.",
     source: "to protect a source",
     limited_material: "because it is limited to certain projects",
   },

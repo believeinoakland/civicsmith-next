@@ -223,6 +223,72 @@
     },
     {
       "path": "../../../../slice/case-judging"
+    },
+    {
+      "path": "../../../../intake/gathering"
+    },
+    {
+      "path": "../../../../intake/inbox"
+    },
+    {
+      "path": "../../../../intake/interpretation"
+    },
+    {
+      "path": "../../../../intake/review"
+    },
+    {
+      "path": "../../../../intake/text"
+    },
+    {
+      "path": "../../../../slice/case-drafts"
+    },
+    {
+      "path": "../../../../slice/case-evidence"
+    },
+    {
+      "path": "../../../../slice/case-check-forms"
+    },
+    {
+      "path": "../../../../slice/docket"
+    },
+    {
+      "path": "../../../../slice/docket-signing"
+    },
+    {
+      "path": "../../../../slice/network"
+    },
+    {
+      "path": "../../../../slice/public-read"
+    },
+    {
+      "path": "../../../../slice/register-list"
+    },
+    {
+      "path": "../../../../slice/registers"
+    },
+    {
+      "path": "../../../../slice/renditions"
+    },
+    {
+      "path": "../../../../slice/review-copies"
+    },
+    {
+      "path": "../../../../slice/standing-acts"
+    },
+    {
+      "path": "../../../../slice/steps"
+    },
+    {
+      "path": "../../../../slice/import-keeping"
+    },
+    {
+      "path": "../../../../substrate/datasets"
+    },
+    {
+      "path": "../../../../substrate/standards"
+    },
+    {
+      "path": "../../../../found/redaction"
     }
   ]
 }

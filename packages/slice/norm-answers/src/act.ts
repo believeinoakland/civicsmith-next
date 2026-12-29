@@ -3,21 +3,13 @@
 import { bounds, localDay } from "@civicsmith/found-civil-time";
 import type { Passage } from "@civicsmith/found-passages";
 import type { WordsRead } from "@civicsmith/found-rule-questions";
-import { gradeOf } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import {
-  type Attestation,
-  datedFactOf,
-  type Event,
-  eventOf,
-  eventOffs,
-  offReadBy,
-  teamTime,
-} from "@civicsmith/substrate-time";
+import { type Attestation, type Event, eventOffs, offReadBy } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { allCount } from "./counts.ts";
 import { textAt } from "./found.ts";
+import { datedFactHeld, eventHeld, gradeHeld, putOffHeld } from "./recorded.ts";
 import { idOf, type State } from "./state.ts";
 
 export type Days = { readonly first: string; readonly last: string };
@@ -53,10 +45,10 @@ export const daysGiven: typeof C.daysGiven = (when, zone) => {
 /** What one attestation rests on, and the day it gives; `null` for one that rests on no document held. */
 function restingOn(state: State, { by }: Attestation, zone: string) {
   if (!("datedFact" in by)) return null;
-  const fact = datedFactOf(state.given.time, state.given.whole(), by.datedFact);
+  const fact = datedFactHeld(state, by.datedFact);
   if (fact === null) return null;
   const documents = [fact.passage.document, ...(by.passage === null ? [] : [by.passage.document])].map(String);
-  const letter = gradeOf(state.given.capturing, state.given.whole(), idOf(fact.passage.document));
+  const letter = gradeHeld(state, idOf(fact.passage.document));
   // A member's own account of the day, and a copy without a letter, are evidence of nothing.
   const isEvidence = letter.ok && letter.value.letter !== null;
   const ends = fact.stale || !isEvidence ? null : endsOf(fact.value as Parameters<typeof bounds>[0], zone);
@@ -88,7 +80,7 @@ export function actHeld(
   { project, event }: { readonly project: string; readonly event: string },
   zone: string,
 ): ActHeld {
-  const read = eventOf(state.given.time, state.given.whole(), event);
+  const read = eventHeld(state, event);
   if (!read.ok) return { days: null, shownBy: [], documents: [] };
   const each = read.value.attestations.flatMap((attestation) => {
     const rests = restingOn(state, attestation, zone);
@@ -99,9 +91,7 @@ export function actHeld(
     return { days: null, shownBy: [], documents };
   // Read as the whole team sees it, since the owner doesn't say by which document a day was put off: one limited to this
   // project leaves both days, and so the act's day not known, rather than have a document hidden from it take one away.
-  const past = new Set(
-    dayTexts(teamTime(state.given.time, state.given.whole(), [zone]).event(read.value.id)?.putOffFrom),
-  );
+  const past = new Set(dayTexts(putOffHeld(state, read.value.id, zone)));
   // Of a document whose text was read anew and no longer gives the day, the day isn't known until it attests the act anew,
   // which it does after that one.
   const isRead = (document: string, after: number) =>

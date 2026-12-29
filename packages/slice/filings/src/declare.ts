@@ -46,6 +46,7 @@ import {
   parser,
   reason,
   refuse,
+  STATEMENT,
   text,
   wording,
 } from "./values.ts";
@@ -177,10 +178,12 @@ export const sentenceMark = fields({
   ...ofSentence,
   resolved: orNull(fields({ stands: reason })),
 });
-/** What fills blanks, by their names. */
+/** What fills blanks, by their names. No member fills Civicsmith's own statement. */
 const fills = (value: unknown): boolean =>
   isObject(value) &&
-  Object.entries(value).every(([name, one]) => (templateBlanks as readonly string[]).includes(name) && text(one));
+  Object.entries(value).every(
+    ([name, one]) => (templateBlanks as readonly string[]).includes(name) && name !== STATEMENT && text(one),
+  );
 /** What a text states (`TextAsked`). */
 const textAsked = fields({
   ...{ words: either(wording, fields({ template: text, version: number })), fills, marks: listOf(sentenceMark) },
@@ -265,7 +268,8 @@ export const prepareText: typeof C.prepareText = act("prepare_text", PARSE.prepa
 export const reviseText: typeof C.reviseText = act("revise_text", PARSE.reviseText, "reversible");
 export const readOutgoing: typeof C.readOutgoing = look("read_outgoing", PARSE.readOutgoing, {
   purpose:
-    "Reads a text prepared to be sent: its words, each sentence with what it rests on and what is wrong with it, its " +
+    "Reads a text prepared to be sent: its words, each sentence with what it rests on and what is wrong with it, " +
+    "Civicsmith's own statements in it, each to be given whole with the part of the rule it speaks of or not at all, its " +
     "blanks, what it discloses, its exhibits, who approved it, and whether it was sent.",
   args: shapes.record("Which text.", {
     text: TEXT_NAMED,
