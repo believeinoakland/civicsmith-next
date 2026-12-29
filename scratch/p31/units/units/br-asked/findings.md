@@ -17,3 +17,10 @@ Read: n7bb45kqx, nbxh6a7e9, items 1128, 1144, 1154, canon vq7txc fahg3b 72p2gr 6
    that "the request comes to you"; only the refusal, after the button, says otherwise.
 9. **76 hundredths.** The bound (docs/engineering/slices/port/owed/six-assistant.md) keeps a plain question from spending its tokens on being told its
    tools again at each call. Rewording it from "under three quarters" to "some three quarters at the most ... 76" loosens it. To fit instead.
+
+## After the writer's notes
+- 1, 2, 3, 5 mended (`told.ts`, contract, model-uses); 4 and 6 said in the contract; the columns of a table whose document is held back are refused (`asking.ts`): commit eb885e5a8, and be79d362f (figures in a comment and the owed page). Nobody but the lander has read these two.
+- 8: real. `kernel/work` can't mend it alone: a new package with a table for the member's route, registered by app/plane. The page's notes and the refusal's words were left: nothing is installed while the notice (np97jx0rb) is open.
+- Second gap real: no `ui` package names open/accept/set_aside_analysis_proposal. ui/subjects, on Calculation.
+- 9: the writer's 76 was measured too low. By the measure of 27 December: ask 31,804 of 40,000 (80), check 39,699 of 50,000 (79); without the tool 76 and 77, so main was over already. Told once, `orNull` of kernel/ops brings them to 73 and 72: notice raised on kernel/ops `shapes` (flaw-ornull.md). Not done here: it reaches every tool and slice/assistant, which isn't opened.
+- ids.txt: both rightly closed by this branch.
