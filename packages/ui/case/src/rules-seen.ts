@@ -230,9 +230,9 @@ export const documentsNoticed = (notices: readonly CaseNotice[]): readonly strin
           : [],
   );
 
-/** Whether a check speaks of just the rules that the evidence of the draft's copy states: every rule chosen, but for those
- *  that its notices tell are not in the case. Only then do its places among them mean the same rules there: what moved
- *  since the evidence was drawn may be told of no finding. */
+/** Whether a check speaks of just the rules that the evidence of the draft's copy states, in their order: every rule
+ *  chosen, but for those that its notices tell are not in the case. Only then do its places among them mean the same
+ *  rules there: what moved since the evidence was drawn may be told of no finding. */
 export function isOfDrawn(
   draft: Draft | null,
   determinations: readonly CaseDetermination[] | null,
@@ -253,6 +253,11 @@ export function isOfDrawn(
             (one.notice === "shown_no_more" && "what" in one.of && one.of.what === "act")) &&
           actNoticed(one) === rule.determination,
     );
-  const checked = chosenRules(draft).filter((one) => !isOut(one));
-  return checked.length === drawn.length && checked.every((one) => drawn.some((other) => isRule(one, other)));
+  // In the same order as well, act by act: the same rules in another order have other places.
+  const left = chosenRules(draft).filter((one) => !isOut(one));
+  const checked = inTurn(left).flatMap((act) => left.filter(({ determination }) => determination === act));
+  return (
+    checked.length === drawn.length &&
+    checked.every((one, at) => drawn[at] !== undefined && isRule(one, drawn[at] as (typeof drawn)[number]))
+  );
 }

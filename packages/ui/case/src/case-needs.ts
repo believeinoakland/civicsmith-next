@@ -140,7 +140,7 @@ export function faultRow(
   const words = said(codeWord("review-copies", fault.check));
   // Words that accuse are shown, so that whoever wrote them finds them.
   const at = "of" in fault ? { ...fault, name: fault.of.words } : fault;
-  const place = placeSaid(at, prepared ?? evidenceOf(view), (finding) => {
+  const place = placeSaid(at, prepared === undefined ? evidenceOf(view) : prepared, (finding) => {
     const question = questionByKey(view, finding);
     return question === null ? said("screen.case.a-finding") : findingHere(view, question);
   });
