@@ -211,7 +211,15 @@ export const Cases = casesObject({
       dues.joined.delete("bo");
       w.said.left.add(`bo ${DUES}`);
       assert.deepEqual([await queue(w, "cy"), await queue(w, "bo"), await toTake(w, "dee")], [[], [other], [WAITS]]);
-      await w.done("bo", markItemsDone, { items: [other] });
+      w.said.drawing = [DUES];
+      assert.deepEqual([await queue(w, "cy"), await queue(w, "bo")], [[], [other]]);
+      // What cy did while bo was in it names cy to him no more once he isn't.
+      dues.joined.add("bo");
+      await w.done("cy", markItemsDone, { items: [other] });
+      const lately = async () => (await w.done("bo", recentlyResolved, {})).resolved.map(({ by }) => by);
+      assert.deepEqual(await lately(), ["cy", "bo"]);
+      dues.joined.delete("bo");
+      assert.deepEqual(await lately(), ["bo"]);
       assert.equal(await w.refused("dee", takeAsked, { item: other }), "asked_unknown");
     },
 

@@ -169,10 +169,13 @@ export async function toldOf(state: State, ctx: CallContext, one: Held | null, l
   const shared = sharedWith ?? [];
   const isOpen = sharedWith !== null && (isJoined(state, shared, caller) || (shared.length === 0 && !listed));
   if (!isParty && !isOpen) return null;
-  // Whoever has it is in a project it is shared with, while there is one: who left that has it no more.
+  // Whoever has it is in a project it is shared with: who left that has it no more, nor has anybody but whoever asked one
+  // that is shared with none any more, unless they are gone, when it would be with nobody.
   const isTaken =
     given !== null &&
-    (given === asker || shared.length === 0 || isJoined(state, shared, given)) &&
+    (given === asker ||
+      isJoined(state, shared, given) ||
+      (shared.length === 0 && !(await mayHave(state, ctx, asker, one)))) &&
     (await mayHave(state, ctx, given, one));
   if (listed && !done && isTaken && caller !== given) return null;
   if (isTaken && !mayKnow(state, ctx, { held: one, shared }, given)) return null;
@@ -201,6 +204,17 @@ const mayKnow = (state: State, ctx: CallContext, of: Whose, member: Actor): bool
   ctx.caller === of.held.asker ||
   isNamed(state, ctx, of, member) ||
   of.shared.some((project) => isVisible(state, project) && state.given.joined(project, member));
+/** Whether the caller may be told who marked a request done: not where that member could be in none of its projects but a
+ *  hidden one that the caller isn't in, or is in no longer. */
+// canon:jgjdb8 — The feed carries a bounded list of to-dos recently resolved, each naming who and when
+// canon:ba1qzw — To an uninvited member, a hidden project is not visible at all
+export async function mayNameDoer(state: State, ctx: CallContext, item: string, by: Actor): Promise<boolean> {
+  const one = heldOf(state, item);
+  if (one === null || by === ctx.caller || by === one.asker) return true;
+  const concerned = (await state.given.sharedWith(ctx, one)) ?? [];
+  const known = concerned.filter((project) => isVisible(state, project) || state.given.joined(project, ctx.caller));
+  return known.length === concerned.length || isJoined(state, known, by);
+}
 const naming = (state: State, ctx: CallContext, told: Told, member: Actor) =>
   isNamed(state, ctx, told, member) ? { items: [member as string as Id<string>] } : {};
 

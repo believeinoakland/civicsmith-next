@@ -97,14 +97,14 @@ A row holds who asked, when, the kind and what is asked. How it ended is the mar
 | open, the asker's | `take`; or whoever took it lets go, leaves the team or loses sight of it | the asker's "To do"; and, of a shared kind that can still be done, "Status" for the other joined members of its project | §4 |
 | open, somebody's (part 4) | taken or passed on, once by the asker themself too | that member's "To do", and no other list | on the page of the thing: who has it |
 | with the assistant | handed over; or begun as a reply was recorded | its holder's | how the run stands, read of the run and never written here |
-| done | marked done by whoever has it | no | "Recently resolved": who and when, for 14 days (`jgjdb8`) |
+| done | marked done by whoever has it | no | "Recently resolved": who and when, for 14 days (`jgjdb8`), but not to an asker to whom it would name a member of a hidden project they aren't in (`ba1qzw`) |
 | opened again | by whoever ended it, within 14 days (`take_back_done`) | as before | both marks stay |
 | **out of date** | the question is divided, the draft published or set aside, the text sent, the action closed, the two sides decided or no longer held as they were, the project closed | stays, and says so | why it can't be done any more; it can be marked done |
 | **material held out of use** | a file under a safety hold | stays | "It waits: a file it rests on can't be used yet"; it isn't handed over |
 | **material out of sight** | limited since, or the member left its project | gone, and back once they see it again | nothing: not even that there was one. *Cost:* the asker may wonder where it went; a hint would tell of the limit |
 | **material expunged or purged** | a thing it names is gone | gone for good | nothing; what was asked is removed (§7) |
 | **the asker gone** | no longer an active member | in nobody's queue | nothing, while requests are the asker's alone; it is theirs again if they return. In part 4 a shared one stays with the project, whose members may take it |
-| **whoever took it gone** (part 4) | as above, or no longer able to see all of it, or in no project it concerns while there is one | the asker's again at once, as a task is nobody's (`holderOf`), and the others may take it | nothing: why would tell of a limit |
+| **whoever took it gone** (part 4) | as above, or no longer able to see all of it, or in no project it concerns | the asker's again at once, as a task is nobody's (`holderOf`), and the others may take it | nothing: why would tell of a limit |
 | whoever took it back in sight of it, or on the team | as above | theirs again, unless another took it meanwhile | - |
 | its run stopped, refused or its member gone | the run's own table | as before the hand-over | "The assistant stopped", with the run's own reason to its own member |
 

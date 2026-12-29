@@ -510,7 +510,7 @@ export const RESOLVED_WITHIN: { readonly days: 14; readonly most: 50 } = RESOLVE
 /** `recently_resolved`. Takes nothing, and answers what was resolved lately, the newest first, and whether there may be
  *  more, as where a source did not answer: the tasks on subjects the caller may see; and the to-dos marked done
  *  (`markItemsDone`) that would else be in the caller's feed, or that they see as an administrator, and the work they
- *  asked for that another did, for as long as what each is of lasts. Of one that several members marked, each of whom saw a part, `by` and `at` are of the mark by which
+ *  asked for that another did, but where that would name a member of a hidden project that the caller isn't in, for as long as what each is of lasts. Of one that several members marked, each of whom saw a part, `by` and `at` are of the mark by which
  *  what the caller sees of it was done. Of a to-do that names its act, what was done with it is that act's package's to
  *  tell. */
 // canon:jgjdb8 — The feed carries a bounded list of to-dos recently resolved, each naming who and when
@@ -909,7 +909,7 @@ export const checksOf: Op<
 // The members who have joined a project it concerns, and may see all it names, are told of it as a Status item while
 // nobody has taken it, and the first who takes it has it (`takeAsked`): it is then a to-do of theirs, and leaves the
 // others' lists, that of whoever asked too. They may let it go, or pass it on. Once they let it go, leave the team, are
-// in no project it concerns while there is one, or may no longer see all it names, it is as it was before: with whoever
+// in no project it concerns, or may no longer see all it names, it is as it was before: with whoever
 // asked, or with nobody where they have left, or may not see it either; and the others may take it. One that concerns no project stays with whoever
 // asked, and is told to others only on the page of what it is about (`askedOfThing`). One of a kind that is its asker's
 // alone is told to nobody else. That a hidden project draws on a question is told to nobody outside it: such a project
