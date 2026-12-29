@@ -1,0 +1,8 @@
+# Left on claude/br-public
+1. **Fixtures not brought up to the rule.** Suites that capture a page openly and then expect `home_details_check`, `unchecked` or `covered_copy` now fail, rightly: such a page was public. Give them `asSignedIn(state, id)` (slice/case-evidence test/workers/support.ts). Expected in slice/case-checks (legs, settled, chosen, moved, beneath, against), slice/case-signing, slice/case-preparation, slice/success-records (whole.cases: "looked through once"), slice/docket (reading.cases: home_not_looked_for, home_to_cover), slice/docket-signing (preparing-filings), slice/case-evidence reach/still/removing. Not run.
+2. **Tests to write:** case-judging, `private_list_told` (a quoted passage, a calculation, a finding on the list and a standard alone; and the sound case), and the list of checks in test/checks.test.ts:164 needs the new name; case-checks, a leg on a list named whole in a case and in a copy, and calculations left out of a copy; renditions, `wasPublic` for a cut address, a signed-in fetch, a file cut from an open archive, and a given register with and without an address; docket, `private_list` and a public document.
+3. Then one `pnpm check` per changed package (git diff --name-only origin/main), after merging origin/main once 1208 is on it.
+4. contract key lists: written; `canon package-keys --check --since origin/main` after that merge.
+5. A public document still gives the "look through" button, as an option; its label speaks of looking for homes. Read ui/case once on a screen.
+6. ui/case (docket): the member may leave "what it prints" open for a public document, and the help beside it doesn't say so yet.
+7. Photos: `isPublic` serves 1217 as it is (`carriedPhoto`). n0725y7e7 stays with it.

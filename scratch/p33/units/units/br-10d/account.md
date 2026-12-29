@@ -6,3 +6,4 @@ New in packages/ui/case/src: rules-seen.ts (what is asked, what is there, which 
 - `rulesBack` gives an unseen entry back by its key.
 Drawn in Chromium through the real shell, with every answer from fixtures: Case as owner (1180 light) and as a member (390 dark), the ceremony with a prepared text (1180 light) and with no rule (390 light), Review copy (1180 light). Mended by it: a leading " · " at a fault, a notice shown twice, an outcome apart from its part, owners' notices not set off from the case's words.
 Tests added: three on Case, one on the ceremony, one more line in the file of the review copy.
+Check passed on e85ec81849 (6 tasks ran, none failed).

@@ -13,3 +13,15 @@
 - 20:11 1251 MERGED (1219, 1206), n2rth6sey closed.
 - 20:14 NOTICES: 17 closed (units/notices/checked-33.md), nsvy3k2y0 and n6de30600 by 1251 (mine). n0x0z867a: two old titles in slice/publication, goes with the small ones after X. nwnyhrw3f with 12b.
 - 20:14 1208's ci green on 1c11f639e (case-evidence passed). STARTED: Y (item 1204), claude/br-public on claude/br-people-1. NEXT free place: njgrz556e + 516a39275 + n0x0z867a in one PR after X.
+- 20:26 1208 READ to the end (a5865cfed by me); merge26 1208 nymfre95t runs. STARTED: small ones after X, claude/br-after-x (njgrz556e, nam833n7m = 516a39275, n0x0z867a).
+- 20:31 Y WRITTEN (20df3c4c6, 482fdc88b), suites not run; its blind reader and finisher STARTED (also: a record released on request is public, by 6mfsp9). The four: act-named, 10d, after-x, Y.
+- 20:31 10d WRITTEN (d1669ba1e, its check passed on 85ec81849); blind reader and lander STARTED; closes nwzz8bc5z. Numbers asked of Arch for 10d and after-x.
+- 20:31 NUMBERS: 10d = 1223, small after X = 1224, Y = 1204; next free 1225. ORDER: X, Port B's joint PR, Y, 10d, 1224, each as ready. Item 1222 (Bob): the package stays the smallest unit of testing.
+- 20:32 1208 (X) MERGED (1175); nymfre95t closed.
+- 20:35 PORT B's 1253 (joint) in ci: NO CODE of ours lands until it is in; no whole checks above it either (workers told). After it: 3 small notices for slice/question-reading, case-evidence, filings (owed/b13-condition.md).
+- 20:35 act-named A, points 1-3 WRITTEN (945f40de5); its worker stopped; blind reader STARTED, who also does point 4 and opens the PR after 1253.
+- 20:38 10d READ and mended (755ea8ad2); after 1253: main in, check if needed, PR from body.md (item 1223), merge26 with nwzz8bc5z.
+- 20:39 10d: 755ea8ad2 read by me; two small mends of mine on top (7bc56d4d6), to be READ by its lander after 1253.
+- 20:39 after-x (1224) WRITTEN (a5566fb0c); blind reader and lander STARTED; about 25 packages cite vkn739 by its old title (account.md): mend each as it is opened, no run for a comment.
+- 20:41 ARCH #32 = session_012hdw2SBmCvC1jh4rAF9xig (follows #31). Order: 1204, 1223, 1224 (then 1217).
+- 20:41 STARTED: design paper for notices unit 12 (units/notices/design-12.md), no code. The four: Y, act-named, after-x, design 12.

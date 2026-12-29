@@ -1,13 +1,8 @@
-## Left of A (start here)
+## Left (resume here once pull request 1253 is on origin/main)
 
-Read `docs/engineering/slices/port/owed/act-named.md` on the branch first, then this.
+1. Fetch, merge origin/main in. Look at edge/words screens.ts and ui/subjects.
+2. ui/subjects: `eventSaid` (src/timeline-page.ts) has kind, day, first who took part; add what it concerned (not the page's own subject), the other party and the larger event, by `names.entity`; see that the events' concerns are among the ids asked for. `eventNamed` of standard.ts and calculation-draw.ts (the latter with `names: null`) go through it. ui/matter's words can serve: screen.matter.concerning, concerned-untold, with-party, within-event, and-more; `whichEvent` in ui/matter/src/things.ts is the pattern. Then take "Left of A" out of act-named.md, and the line in body.md.
+3. One `pnpm check`, in the background, no limit under half an hour: found/rule-questions slice/determinations slice/filings slice/action-keeping slice/success-records ui/matter ui/subjects edge/words, and what the merge made anew and this unit changes. New tests not run yet: found/rule-questions acts.test.ts, slice/determinations named.cases.ts, ui/matter matter.test.ts ("an act is told by what it concerned").
+4. biome on changed files, `canon package-keys --check --since origin/main`, push, pull request with body.md (ready, no auto-merge, unsubscribe).
 
-**Point 4, the screens, isn't begun.** What was found while looking:
-- `ui/matter/src/things.ts` `eventNamed`: its kind alone; the card adds the day. Its users `standing.ts` (`actNamed`, "which event") and `cures.ts` set `whenIt` beside it, so a day in the name would stand twice there; `making-from.ts` (182) and `standing.ts` (226) don't. `making-from.ts` 230, `again.ts` 67 and `making.ts` 141 write kind and day themselves: bring them to `eventNamed`.
-- The names of what an event concerns aren't read there: `asksOf` asks `readEvent` alone. A way that leaves `things.read("event")` as it is: a further key, `about <event>`, an `each(look(readEvent), (event) => [look(labelsOf, { ids: event.concerns })])`, as `line` does it. Not tried.
-- `ui/subjects`: `eventSaid` (`timeline-page.ts`) has kind, day and the first who took part; `standard.ts` and `calculation-draw.ts` use it, the latter with `names: null`. Add what it concerned where `names` is there, by `names.entity`, and see that the events' concerns are among the ids asked for.
-- Words: a phrase such as "concerning {things}" in `edge/words` `screens.ts`.
-
-**Then:** the pull request, with body.md; `canon package-keys --check --since origin/main` after a fresh merge.
-
-**B** (the case's packages) waits for the branches on them: the page in the repository has it.
+`casesAccepted` of app/plane (src/prepared.ts): read, type-checked, tested by nothing until B.
