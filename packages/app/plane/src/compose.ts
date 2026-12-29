@@ -274,6 +274,7 @@ import {
   type Assistant,
   type AssistantStart,
   assistantDesk,
+  requestJudge,
   runInstructions,
   startAssistant,
 } from "@civicsmith/slice-assistant";
@@ -1092,6 +1093,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
         const found = await named(ctx, question);
         return found?.kind === "question" ? found.title : null;
       },
+      looksTested: () => false,
     }),
   );
   kept(registerKeepAway(projects, keepAwayReader(aiCatalog)));
@@ -3108,9 +3110,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       sharedWith: sharedWithReader(readsAsked),
       mayBeAsked: mayBeAskedReader(readsAsked, ops, away),
       run: askedRunReader(ownOps),
-      assists: assistsReader({
-        ...{ ops: ownOps, takes: WORK_TAKEN, inquiries, stances, position, concerns: requestConcerns(read) },
-      }),
+      assists: assistsReader({ ops: ownOps, judge: requestJudge(assistant) }),
       patience: (milliseconds) => {
         let waited: ReturnType<typeof setTimeout>;
         const over = new Promise((resolve) => {

@@ -142,6 +142,7 @@ const uses = {
   standing: false,
   suggestion: true,
   reply: false,
+  limited_look: true,
 };
 /** One of the team's accounts, on and well. */
 export const account = (over: object = {}): AiAccount => {

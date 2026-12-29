@@ -10851,6 +10851,9 @@ export const SCREEN_WORDS = {
   "screen.ai.limit-does": { en: "When it is reached" },
   "screen.ai.limit-does-needed": { en: "Choose what happens when it is reached first." },
   "screen.ai.limit-for": { en: "Set a limit for {name}" },
+  "screen.ai.limit-looks-everyone": {
+    en: "This work is counted for no member by name. Choose all members together.",
+  },
   "screen.ai.limit-most": { en: "The most" },
   "screen.ai.limit-on": { en: "What it limits" },
   "screen.ai.limit-per": { en: "For how long" },
@@ -10889,6 +10892,20 @@ export const SCREEN_WORDS = {
   "screen.ai.list-unread": { en: "because the list of AIs can't be read just now" },
   "screen.ai.list-unreadable": { en: "This release of Civicsmith can't read these in the list:" },
   "screen.ai.look-at": { en: "Account to look at" },
+  "screen.ai.looks": { en: "Looking through documents kept to certain projects" },
+  "screen.ai.looks-came-to": { en: "What this took in" },
+  "screen.ai.looks-nothing": { en: "nothing" },
+  "screen.ai.looks-on-says": {
+    en: "An AI on this account may do this by itself, and what it reads goes to the provider. You can switch it off among the work that the account pays for.",
+  },
+  "screen.ai.looks-one-sum": {
+    en: "This is one sum for the month, without names, days or a number of documents, since those could tell who holds such a document. A limit for all members together counts it. One for each member doesn't.",
+  },
+  "screen.ai.looks-part": { en: "The provider didn't tell what a part of it took." },
+  "screen.ai.looks-says": {
+    en: "In looking through documents kept to certain projects, an AI works by itself, with nobody asking. It reads such a document beside the open questions of other projects, and only the member who holds the document is told which of them it bears on. The document goes to the provider. This uses up some of the account, the more so the more documents and questions there are, and never more than its limits allow. A member's own subscription pays for it only once that member switches it on.",
+  },
+  "screen.ai.looks-untested": { en: "No AI has been tested for this work yet, so nothing is read." },
   "screen.ai.made-by": { en: "Made by" },
   "screen.ai.measured-over": { en: "measured over this many pieces of work: {count}" },
   "screen.ai.move-down": { en: "Move down" },
@@ -11022,7 +11039,7 @@ export const SCREEN_WORDS = {
   "screen.ai.unattended-if": { en: "The provider allows this on a condition, which is yours to keep:" },
   "screen.ai.unattended-judge": { en: "You decide whether to switch such work on." },
   "screen.ai.unattended-ruled-out": {
-    en: "The provider doesn't allow work while nobody is there. Standing questions and exploring don't run on this account, even when they are switched on.",
+    en: "The provider doesn't allow work while nobody is there. Standing questions, exploring and looking through documents kept to certain projects don't run on this account, even when they are switched on.",
   },
   "screen.ai.unattended-unclear": { en: "It isn't clear whether the provider allows work while nobody is there," },
   "screen.ai.until": { en: "It takes more from" },
@@ -11043,7 +11060,7 @@ export const SCREEN_WORDS = {
   "screen.ai.use-day": { en: "Day" },
   "screen.ai.use-member": { en: "Member" },
   "screen.ai.use-nobody": { en: "No one member" },
-  "screen.ai.use-none": { en: "The account wasn't used in these thirty days." },
+  "screen.ai.use-none": { en: "There is no use to list in these thirty days." },
   "screen.ai.use-none-yours": { en: "You used no AI in these thirty days." },
   "screen.ai.use-of": { en: "What {name} was used for" },
   "screen.ai.use-type": { en: "Work" },
