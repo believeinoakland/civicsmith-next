@@ -2,10 +2,10 @@
 
 `slice/action-dates`
 1. A date that falls after the last day its law was in force reads "Nothing is owed any more", with the law and that last day, once that day has passed. It isn't told as passed, and is in no calendar file, reminder of a plan, count or list of what is still to come. What fell due by the last day stays, a missed date too, so an escalation of an earlier breach goes on. What was sent stays.
-2. A date rests on the law it names. One that a law sets and that names none rests on all the laws the action goes under, and goes once every one has ended. Where the action holds no text of the law, the duty that the team adopted for the same date says what it rests on. A promise, a window the team set, the other side's own day and a day before an event stay, unless they name a law. *Tradeoff:* a team that asked for something under a law, and set its own day for it without naming the law, keeps that day.
-3. Whoever answers for the action gets one item for each law that ended: which law, its last day, and how many dates are owed no more, or that none changes. Going on, changing the action or stopping stays theirs. A law that had ended before the action began is told only if it takes a date away.
+2. A date rests on the law it names. One that a law sets and that names none rests on all the laws the action goes under, and goes once every one has ended. While one of them is held and still in force, the date stays. Where the action holds no text of the law, the duty that the team adopted for the same date says what it rests on. A promise, a window the team set, the other side's own day and a day before an event stay, unless they name a law. *Tradeoff:* a team that asked for something under a law, and set its own day for it without naming the law, keeps that day.
+3. Whoever answers for the action gets one item for each law that ended: which law, its last day, and how many dates are owed no more, or that none changes. Going on, changing the action or stopping stays theirs. So it is too where the action was begun after the law's last day, or an earlier end is recorded later: whoever began it may not have known. *Tradeoff:* a member who knowingly starts an action under a law that has ended is told so once.
 4. If the end is corrected to another day, the item goes and another comes, since what was told wasn't so. If the law turns out not to have ended, the item goes and the dates read as before; one that has passed meanwhile is told as passed. *Tradeoff:* that an end told earlier was none is told in no item of its own.
-5. Where the last day isn't known exactly, the latest it may be is told, "at the latest". A doubt, an amendment, a renewal or a later version takes no date away. Each member is answered by what they may see of the law.
+5. Where the last day isn't known exactly, the latest it may be is told, "at the latest". A doubt, an amendment, a renewal or a later version takes no date away. Each member is answered by what they may see of the law: whoever may not see the document that says it ended reads the date as before, and is told when it passes, as anybody was; whoever may see it is told that the law ended, and not that the date passed.
 6. A date that was met after the law's end reads "met", never "met after its date".
 7. A date that a rule of the place would give is proposed no more, where every law the action goes under had ended before it.
 
@@ -15,11 +15,13 @@
 
 **For the canon, `1b41t1`,** add: "The dates that go are those that rest on that law: a team's own window, a promise or the other side's own day stays. Where the end is corrected, the dates are worked out anew, and another last day is told anew." The first half narrows "its dates after that end go", so it is needed if this stands.
 
-**Raised by the merge:** a notice on `slice/escalation`. Where every date the office owed has gone, it still names "that date to pass" as what is lacking; it should name a date that the office owes. This is older than this change: it already happens where a date was waived or its meeting canceled. Which dates count as passed is right.
+`slice/escalation`: where every date the office owes was met or waived, or is owed no more, what is still lacking is named as a date that the office owes, and no longer as "that date to pass", which couldn't come. Which dates count as passed is as it was.
 
 **Left to others:** a plan's own dates (`slice/plans`); a published case that says "Fell due" of a duty whose law ended, and `ui/subjects`, both in notices unit 16.
 
-**Checked:** the suites of the six packages above, `edge/words` and `ui/home` pass with `main` merged in, and the types of `app/plane`, `slice/escalation`, `slice/filings`, `slice/plans`, `slice/counsel-packets`, `ui/subjects` and `ui/question`. No AI was called.
+**Checked:** `pnpm check` of the packages above whose code changed, `edge/words` and `ui/home` among them, and the types of what uses them. Read blind by a second session, whose mends are the commit "A law's end: told whenever the action began…". No AI was called.
+
+**Closes** `nm5j47rf4`, `nnct5v8dq`, `nbnhx4b8m`, `n8frn4h60` (the rule and the changed `startedBy`), `nsexf7gv1` and `n271fb665` (`sources` in two test worlds).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

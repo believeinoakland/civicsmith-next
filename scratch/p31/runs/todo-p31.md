@@ -21,3 +21,6 @@
 - 14:34 br-law-ended WRITTEN (5ff794fa8); blind reader and lander STARTED. After it and 1191: unit 9's thanks (nd0t8m91a, nna8bctmm, nr1973jt3). Unit 18 (nbxh6a7e9): an act of substrate/analysis-proposals by which a member asks first.
 - 14:37 1162 (2) isn't settled: flaw nn6p5zymg raised, in notices unit 12 (evidence left out), before a first case. ARCH #30 comes; 1163 = 1191, 1165 next free.
 - 14:41 1191 MERGED (9b-3) = item 1163. Unit 6 (nw7g5vgd9) can go now.
+- 14:47 ARCH #30 = session_012hdw2R4xeDef5HRbuLHDJZ leads (Arch #29 stopped); writes 1163. Next free 1165.
+- 15:00 br-law-ended READ (c7dc9a2ac by me): PR 1201, merge26 runs. STARTED: unit 6 (claude/br-ai-queue). NEXT: unit 9's thanks when 1201 is in; n57qwv19m.
+- 15:01 PEOPLE 2a WRITTEN (71879076a, a2081d87d); blind reader and lander STARTED.
