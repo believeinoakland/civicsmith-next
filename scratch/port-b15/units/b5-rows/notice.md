@@ -1,0 +1,5 @@
+What goes wrong: the rows of a register are cut with the kept columns alone. `takerOf` in `src/cells.ts` gives `rowCutter` of `found/register-files` the columns of `keptColumns` and their headings, and none of the others. Where a register names the kind of each value in a cell of its own, "Home phone" under "Kind" beside "5550142" under "Value", and the member keeps "Value" but not "Kind", the number stays in the team's own rows, though the row that arrives says what it is. `vkn739` takes no person's telephone number into rows. With both columns kept it is left out.
+
+What to do: give the cutter every column of the file in the file's order, those not kept as `left_out`, which it answers nothing for (its contract says that a cell of such a column speaks for the next); and count the headings that speak so among what two readings of a row are compared by, or a row cut by such a cell before and without it now would read as amended.
+
+How sure: read in the code, 27 December 2026, by the unit on claude/sm-b5-rows, which gave `rowCutter` the rule; not run.

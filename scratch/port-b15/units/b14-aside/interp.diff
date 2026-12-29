@@ -1,0 +1,387 @@
+diff --git a/packages/intake/interpretation/CLAUDE.md b/packages/intake/interpretation/CLAUDE.md
+index 11a3ffa34..770e54a15 100644
+--- a/packages/intake/interpretation/CLAUDE.md
++++ b/packages/intake/interpretation/CLAUDE.md
+@@ -80,7 +80,7 @@ The head of `src/state.ts` has which place answers each fact, and the tables of
+ - `filing.ts`, `links.ts`, `agenda.ts`: an agenda's files. `agenda.ts` says which item a stretch of the text is of, and is pure; `links.ts` where each link stands: an office file's come from `intake/text`, a web page's and a PDF's from the file, a PDF's placed by the words it shows.
+ - `cells.ts`, `grid.ts`: the cells of a range or a table, read from the file each time. `bearing.ts`: the parts that hold a purpose's words.
+ - `proposed.ts`: what is proposed or stated, judged before it is held and again as it is taken up: its form, its words against the document's, what a name earns and the cap of the rest. Every refusal tells which one of a list it is about (`position`, from 1; `row` and `column` of a cell).
+-- `proposals.ts`: asking for work, receiving a proposal, the list of open ones, taking one up or setting it aside, and stating names without one. Nothing is judged or read in the transaction that writes.
++- `proposals.ts`: asking for work, receiving a proposal, the list of open ones or of those set aside, taking one up, set aside before or not, or setting it aside, and stating names without one. Nothing is judged or read in the transaction that writes.
+ - `stated.ts`: stated readings as they are held, shown and withdrawn; and whether words still stand at a place, walked a unit at a time, since a whole document may be longer than is held at once.
+ - `measured.ts`: what is said of data, and the rows by which the same data is found. `states.ts`: how settled a document says its data is, and which documents hold it in another state, asked by a document, by data described or by a title. `standings.ts`: which standing is settled, and the one list of words by which a title says one. `titled.ts`: whole words in a title, whom it names, and what in it tells more than the data named.
+ - `resolving.ts`: one run at the names of a stated reading, a turn of `part-asked`. `rebuilding.ts`: what is made again in a copy put back.
+diff --git a/packages/intake/interpretation/contract.ts b/packages/intake/interpretation/contract.ts
+index ab5a109b8..1a32be460 100644
+--- a/packages/intake/interpretation/contract.ts
++++ b/packages/intake/interpretation/contract.ts
+@@ -106,9 +106,9 @@ import type {
+ import type {
+   Acceptance,
+   OpenProposal,
+-  OpenProposalsAsked,
+   ProposalHeld,
+   ProposalSetAside,
++  ProposalsAsked,
+   Proposed,
+   RouteAbsent,
+   SettingAside,
+@@ -840,8 +840,8 @@ export const cellsIn: Op<
+ 
+ // ---- readings a machine proposes, and readings members state ----
+ //
+-// A proposal is open until a member decides it: `acceptReading` takes it up and `declineReading` sets it aside, each for
+-// good. A reading of the document again, or its going out of use, decides nothing: it is refused, or not listed,
++// A proposal is open until a member takes it up, for good (`acceptReading`), or sets it aside (`declineReading`), and may
++// take it up later. A reading of the document again, or its going out of use, decides nothing: it is refused, or not listed,
+ // meanwhile, and open still. It goes when the document is expunged, and leaves no copy. A stated reading stands from the
+ // member's act until `withdrawStated`, for good; a document read again changes only what `still` says of it.
+ 
+@@ -1074,7 +1074,7 @@ export const proposeReading: Op<
+   "propose"
+ > = proposeReadingImpl;
+ 
+-/** A proposed reading not yet decided: as the work kernel shapes one, with what each name earns, and the cap its chain
++/** A proposed reading: as the work kernel shapes one, with what each name earns, and the cap its chain
+  *  computes, `null` for parts to interpret. Who proposed it is given for a member's; of a machine's it is given to the
+  *  very run that proposed it, by which that knows its own again after a stop, and is `null` to anybody else: that a
+  *  machine did is always said. The request it answers is given to who made that request (`askForReading`)
+@@ -1088,13 +1088,14 @@ export type ReadingProposed = Omit<OpenProposal<ReadingProposal>, "by"> & {
+ };
+ 
+ /** Takes a request and a document, each `null` for any, a position and a limit, and answers the proposals not yet
+- *  decided whose document the call may see and use, newest first. Parts proposed for a question or project are left
+- *  out, unsaid, for a call that does not see all they are for. What the call's own run proposed is given to it, wherever it
+- *  stands (rule: what is kept inside the team). Admitted to a member's session and to the assistant. */
++ *  decided, or with `aside` those set aside, whose document the call may see and use, newest first; by `about`, those
++ *  of parts for a question or project named alone. Parts proposed for one are left out, unsaid, for a call that does
++ *  not see all they are for. What the call's own run proposed is given to it, wherever it stands (rule: what is kept
++ *  inside the team). Admitted to a member's session and to the assistant. */
+ // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
+ // canon:2x4bv8 — Why the evidence is shared and the thinking is not
+ export const openReadingProposals: Op<
+-  OpenProposalsAsked & { readonly document: string | null },
++  ProposalsAsked & { readonly document: string | null },
+   AcquisitionPage<ReadingProposed> & { readonly membersOnly?: true },
+   ArgumentsMalformed | DocumentUnknown | PositionMalformed | NotASession,
+   "look"
+@@ -1164,17 +1165,17 @@ export type ReadingTaken =
+   | { readonly taken: "stated"; readonly reading: StatedReading }
+   | { readonly taken: "parts"; readonly parts: readonly InterpretedPart[] };
+ 
+-/** No proposal of that id waits to be decided, or it is of a document, or for a question or project, the call may not
+- *  see; they answer alike. */
++/** No proposal of that id is held, it is taken up, or set aside where the act would set it aside, or it is of a
++ *  document, or for a question or project, the call may not see; they answer alike. */
+ export type ProposalUnknown = "proposal_unknown";
+ 
+-/** Takes the acceptance of a proposal and does what it proposes, the uptake kept: names, data, a table or a cleaned text
+- *  become the member's stated reading, names being then resolved as an interpreted part's are; and parts are
+- *  interpreted as though the member had asked (`interpretPart`). It answers what it made. What a proposal is refused
+- *  for is judged anew, the live calibration of the program that proposed a table included; one refused waits still. A
+- *  document read again since keeps the proposal only where its words stand where they stood; while its text cannot be
+- *  judged it is refused with why (`NoText` of `intake/text`), and the proposal waits. Admitted to a session of a member
+- *  who holds contribute, at the reversible rung. */
++/** Takes the acceptance of a proposal, set aside or not, and does what it proposes, the uptake kept: names, data, a
++ *  table or a cleaned text become the member's stated reading, names being then resolved as an interpreted part's are;
++ *  and parts are interpreted as though the member had asked (`interpretPart`). It answers what it made. What a proposal
++ *  is refused for is judged anew, the live calibration of the program that proposed a table included; one refused
++ *  stands as it did. A document read again since keeps the proposal only where its words stand where they stood; while
++ *  its text cannot be judged it is refused with why (`NoText` of `intake/text`). Admitted to a session of a member who
++ *  holds contribute, at the reversible rung. */
+ // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ // canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
+ // canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
+@@ -1194,10 +1195,10 @@ export const acceptReading: Op<
+ > = acceptReadingImpl;
+ 
+ /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: nothing it
+- *  proposes is done, it is no longer among those open and is never taken up, and it is kept with who set it aside, when
+- *  and why. Refused, as its acceptance is, where it is not held, is already taken up or set aside, or is of what the
+- *  caller may not see. A reason that begins with a web address is refused, since no cut of an address reaches it. Admitted
+- *  to a session of a member who holds contribute, at the reasoned rung. */
++ *  proposes is done, it is no longer open, and it is kept apart with who set it aside, when and why, until a member
++ *  takes it up. Refused, as its acceptance is, where it is not held, is already taken up or set aside, or is of what
++ *  the caller may not see. A reason that begins with a web address is refused, since no cut of an address reaches it.
++ *  Admitted to a session of a member who holds contribute, at the reasoned rung. */
+ // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+ // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+ export const declineReading: Op<
+diff --git a/packages/intake/interpretation/src/ops.ts b/packages/intake/interpretation/src/ops.ts
+index c5ab0c527..4168e4d4a 100644
+--- a/packages/intake/interpretation/src/ops.ts
++++ b/packages/intake/interpretation/src/ops.ts
+@@ -16,7 +16,7 @@ import {
+   declareWorkKind,
+   openProposalsShape,
+   parseAcceptance,
+-  parseOpenProposalsAsked,
++  parseProposalsAsked,
+   parseProposed,
+   parseSettingAside,
+   proposedShape,
+@@ -92,11 +92,11 @@ const parseStated = (input: unknown): Outcome<ArgsOf<typeof C.stateReading>, "ar
+   const says = isObject(input) && "data" in input ? "data" : "names";
+   return parser<ArgsOf<typeof C.stateReading>>({ document: text, [says]: json, justification: text })(input);
+ };
+-/** What a read of open proposals is asked: what the work kernel's shape holds, with a document beside it. */
++/** What a read of proposals is asked: what the work kernel's shape holds, with a document beside it. */
+ const parseOpen = (input: unknown): Outcome<ArgsOf<typeof C.openReadingProposals>, "arguments_malformed"> => {
+   const { document, ...rest } = isObject(input) ? input : {};
+   if (!orNull(text)(document)) return { ok: false, code: "arguments_malformed" };
+-  const asked = parseOpenProposalsAsked(rest);
++  const asked = parseProposalsAsked(rest);
+   return asked.ok ? { ok: true, value: { ...asked.value, document: document as string | null } } : asked;
+ };
+ 
+diff --git a/packages/intake/interpretation/src/proposals.ts b/packages/intake/interpretation/src/proposals.ts
+index 1e679606e..a8405759e 100644
+--- a/packages/intake/interpretation/src/proposals.ts
++++ b/packages/intake/interpretation/src/proposals.ts
+@@ -1,5 +1,5 @@
+-// What is proposed of a document beyond what its readers found: asked for as work, received and held apart, and decided
+-// once by a member, who takes it up or sets it aside.
++// What is proposed of a document beyond what its readers found: asked for as work, received and held apart, and decided by
++// a member, who takes it up or sets it aside; one set aside may be taken up later.
+ import { canonicalExtent, extentCovers } from "@civicsmith/found-passages";
+ import type { AsData } from "@civicsmith/intake-file-safety";
+ import { ASSISTANT_READS } from "@civicsmith/intake-text";
+@@ -14,6 +14,8 @@ import {
+   judgeUptake,
+   newProposalId,
+   newRequestId,
++  type ProposalSetAside,
++  type ProposalsAsked,
+   type Proposed,
+   type SettingAside,
+   type WorkProposalId,
+@@ -193,25 +195,36 @@ function shownOf(state: State, ctx: CallContext, row: Row, request: string | nul
+     at: String(row.at) as Instant,
+     grades: gradesOf(proposes),
+     cap,
++    ...asideOf(row),
+   };
+ }
++/** What became of a proposal that was set aside: who did it, when and why, and who took it up since, where somebody
++ *  did. Nothing of any other. */
++// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
++function asideOf(row: Row): Pick<C.ReadingProposed, "aside" | "taken"> {
++  const decided = { by: String(row.decided_by) as Actor, at: String(row.decided_at) as Instant };
++  if (row.stands === "set_aside") return { aside: { ...decided, reason: orNull(row.reason) } };
++  if (row.aside === null) return {};
++  return { aside: JSON.parse(String(row.aside)) as Omit<ProposalSetAside, "proposal">, taken: decided };
++}
+ 
+-type Listed = {
+-  readonly request: string | null;
+-  readonly document: string | null;
+-  readonly after: string | null;
+-  readonly limit: number;
+-};
++type Listed = ProposalsAsked & { readonly document: string | null };
+ const ROWS = 200;
+-/** The open proposals of a list that the call may be told of, newest first, from one of them on. */
+-function* openAfter(state: State, ctx: CallContext, { request, document }: Listed, from: number): Iterable<Row> {
++/** The open proposals of a list, or those set aside, that the call may be told of, newest first, from one of them on.
++ *  */
++function* openAfter(state: State, ctx: CallContext, asked: Listed, from: number): Iterable<Row> {
++  const { request, document, aside = false, about = null } = asked;
++  // A call that doesn't see all that a proposal is for isn't told of it, by whichever id it asks.
++  const isAbout = (row: Row): boolean =>
++    about === null || [row.for_question, row.for_project].some((one) => one !== null && about.includes(String(one)));
+   for (let last = from; ; ) {
+     const rows = state.rows(
+-      sql`SELECT * FROM ${PROPOSAL} WHERE stands = 'open' AND n < ${last} AND (${document} IS NULL OR document = ${document}) AND (${request} IS NULL OR request = ${request}) ORDER BY n DESC LIMIT ${ROWS}`,
++      sql`SELECT * FROM ${PROPOSAL} WHERE iif(${aside ? 1 : 0}, stands = 'set_aside' OR aside IS NOT NULL, stands = 'open') AND n < ${last} AND (${document} IS NULL OR document = ${document}) AND (${request} IS NULL OR request = ${request}) ORDER BY n DESC LIMIT ${ROWS}`,
+     );
+     for (const row of rows) {
+       last = Number(row.n);
+-      if (isSeen(state, ctx, row) && isTold(state, ctx, String(row.document), String(row.at))) yield row;
++      if (isAbout(row) && isSeen(state, ctx, row) && isTold(state, ctx, String(row.document), String(row.at)))
++        yield row;
+     }
+     if (rows.length < ROWS) return;
+   }
+@@ -258,9 +271,9 @@ export function openRun(state: State, ctx: CallContext, asked: Listed) {
+ 
+ // ---- deciding one ----
+ 
+-/** An open proposal that the call may decide. */
+-function openSeen(state: State, ctx: CallContext, proposal: string): Row | null {
+-  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${proposal} AND stands = 'open'`);
++/** A proposal that the call may decide: an open one, or one set aside, which a member may take up still. */
++function untakenSeen(state: State, ctx: CallContext, proposal: string): Row | null {
++  const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE proposal = ${proposal} AND stands <> 'taken'`);
+   return row !== undefined && isSeen(state, ctx, row) ? row : null;
+ }
+ type Decided =
+@@ -275,9 +288,10 @@ const decide = (
+ ): void => {
+   const uptake = decided.stands === "taken" ? decided.uptake : null;
+   const reason = decided.stands === "set_aside" ? decided.reason : null;
++  // One taken up after it was set aside keeps both.
+   runIn(
+     tx,
+-    sql`UPDATE ${PROPOSAL} SET stands = ${decided.stands}, decided_by = ${ctx.caller}, decided_at = ${at}, reason = ${reason}, uptake = ${uptake} WHERE proposal = ${proposal} AND stands = 'open'`,
++    sql`UPDATE ${PROPOSAL} SET aside = iif(stands = 'set_aside', json_object('by', decided_by, 'at', decided_at, 'reason', reason), NULL), stands = ${decided.stands}, decided_by = ${ctx.caller}, decided_at = ${at}, reason = ${reason}, uptake = ${uptake} WHERE proposal = ${proposal} AND stands <> 'taken'`,
+   );
+ };
+ 
+@@ -338,7 +352,7 @@ export async function acceptRun(state: State, ctx: CallContext, asked: Acceptanc
+   if (ctx.session === null) return refuse("not_a_session");
+   if (!state.given.contribute(ctx)) return refuse("capability_missing");
+   const { proposal } = asked;
+-  const row = openSeen(state, ctx, proposal);
++  const row = untakenSeen(state, ctx, proposal);
+   if (row === null) return refuse("proposal_unknown");
+   const sent = sentOf(state, proposal);
+   const { document, machine } = sent;
+@@ -386,7 +400,7 @@ export async function acceptRun(state: State, ctx: CallContext, asked: Acceptanc
+ export function declineRun(state: State, ctx: CallContext, { proposal, reason: given }: SettingAside) {
+   if (ctx.session === null) return refuse("not_a_session");
+   if (!state.given.contribute(ctx)) return refuse("capability_missing");
+-  if (openSeen(state, ctx, proposal) === null) return refuse("proposal_unknown");
++  if (untakenSeen(state, ctx, proposal)?.stands !== "open") return refuse("proposal_unknown");
+   const judged = given === null ? accept(null) : reasonOf(given);
+   if (!judged.ok) return judged;
+   const reason = judged.value;
+diff --git a/packages/intake/interpretation/src/state.ts b/packages/intake/interpretation/src/state.ts
+index 10400e926..372e72dc5 100644
+--- a/packages/intake/interpretation/src/state.ts
++++ b/packages/intake/interpretation/src/state.ts
+@@ -66,8 +66,10 @@
+ //   from      what happens                                                     to
+ //   nothing   `proposeReading` holds it                                        open
+ //   open      `acceptReading`, with what it makes, in one commit               taken, for good
+-//   open      `declineReading`                                                 set_aside, for good
+-//   open      either is refused; the document is read again, or out of use     open; not listed while it is out of use
++//   open      `declineReading`                                                 set_aside
++//   set_aside `acceptReading`, as of one open; that it was set aside stays     taken, for good
++//   open      either is refused; the document is read again, or out of use     as it was; not listed while it is out of
++//    or set_aside                                                              use
+ //   nothing   `stateReading`, or `acceptReading` of anything but parts         stated, its names found and owed
+ //   stated    `withdrawStated`                                                 withdrawn, for good: found and owed no more,
+ //                                                                              and its data counted no more
+diff --git a/packages/intake/interpretation/src/tables.ts b/packages/intake/interpretation/src/tables.ts
+index 69bbdd427..a8e498013 100644
+--- a/packages/intake/interpretation/src/tables.ts
++++ b/packages/intake/interpretation/src/tables.ts
+@@ -167,7 +167,8 @@ export const READING_ASK = table(
+   [(t) => [sql`ALTER TABLE ${t} ADD COLUMN part TEXT`, sql`ALTER TABLE ${t} ADD COLUMN seeks TEXT`]],
+ );
+ /** A proposal, all but what it holds: open, `taken` or `set_aside`. `for_question` and `for_project` are what parts are
+- *  proposed for; `words` as a stated reading has it. */
++ *  proposed for; `words` as a stated reading has it; and `aside`, of one taken up after it was set aside, who had done
++ *  that, when and why, as JSON. */
+ export const PROPOSAL = table(
+   "proposal",
+   (t) => [
+@@ -176,6 +177,7 @@ export const PROPOSAL = table(
+     sql`CREATE INDEX ${t}_by_request ON ${t} (request)`,
+   ],
+   { ...NEVER, key: ["proposal"] },
++  [(t) => [sql`ALTER TABLE ${t} ADD COLUMN aside TEXT`]],
+ );
+ export const PROPOSAL_TEXT = table(
+   "proposal_text",
+diff --git a/packages/intake/interpretation/test/workers/proposals.cases.ts b/packages/intake/interpretation/test/workers/proposals.cases.ts
+index 6fdeaf994..2c709fea8 100644
+--- a/packages/intake/interpretation/test/workers/proposals.cases.ts
++++ b/packages/intake/interpretation/test/workers/proposals.cases.ts
+@@ -315,41 +315,61 @@ export const Cases = casesObject({
+     assert.deepEqual([part?.part, reason.for, reason.from], [line(2), TIP, { proposal, uptake: "as_proposed" }]);
+   },
+   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+-  "a proposal set aside is open no more and never taken up, also while its document is out of use": async (
+-    state,
+-    env,
+-  ) => {
+-    const w = await world(state, env, { text: true });
+-    const document = await read(w);
+-    const [first, second] = [await propose(w, document, names(trust)), await propose(w, document, names(contract))];
+-    w.clock.advance(MINUTE);
+-    await w.alter(document);
+-    assert.deepEqual(await open(w, "ann"), []);
+-    const accepting = (proposal: WorkProposalId) => w.ask("ann", acceptReading, { proposal, taken: AS_PROPOSED });
+-    assert.deepEqual(await accepting(second), {
+-      ok: false,
+-      code: "document_not_in_use",
+-      items: [document],
+-      heldFor: "file_altered",
+-    });
+-    // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+-    const paid = { proposal: first, reason: "https://records.example/search?q=trust" };
+-    assert.deepEqual(told(await w.ask("ann", declineReading, paid)), ["words_malformed", {}]);
+-    const aside = await w.done("ann", declineReading, { proposal: first, reason: "It is another trust." });
+-    assert.deepEqual([aside.proposal, aside.by, aside.reason], [first, "ann", "It is another trust."]);
+-    await w.mend(document);
+-    assert.deepEqual(await open(w, "ann"), [], "what was quoted of altered bytes waits for a new reading");
+-    assert.equal(told(await accepting(second))[0], "text_waiting");
+-    await w.read(document, "text", TEXT);
+-    assert.deepEqual(
+-      (await open(w, "ann")).map(({ id }) => id),
+-      [second],
+-    );
+-    assert.deepEqual(told(await accepting(first)), ["proposal_unknown", {}]);
+-    const again = await w.ask("ann", declineReading, { proposal: first, reason: null });
+-    assert.deepEqual(told(again), ["proposal_unknown", {}]);
+-    assert.equal(stated(await w.done("ann", acceptReading, { proposal: second, taken: AS_PROPOSED })).by, "ann");
+-  },
++  "a proposal set aside is open no more, stands apart and may be taken up later, also set aside while its document is out of use":
++    async (state, env) => {
++      const w = await world(state, env, { text: true });
++      const document = await read(w);
++      const [first, second] = [await propose(w, document, names(trust)), await propose(w, document, names(contract))];
++      w.clock.advance(MINUTE);
++      await w.alter(document);
++      assert.deepEqual(await open(w, "ann"), []);
++      const accepting = (proposal: WorkProposalId) => w.ask("ann", acceptReading, { proposal, taken: AS_PROPOSED });
++      assert.deepEqual(await accepting(second), {
++        ok: false,
++        code: "document_not_in_use",
++        items: [document],
++        heldFor: "file_altered",
++      });
++      // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
++      const paid = { proposal: first, reason: "https://records.example/search?q=trust" };
++      assert.deepEqual(told(await w.ask("ann", declineReading, paid)), ["words_malformed", {}]);
++      const aside = await w.done("ann", declineReading, { proposal: first, reason: "It is another trust." });
++      assert.deepEqual([aside.proposal, aside.by, aside.reason], [first, "ann", "It is another trust."]);
++      await w.mend(document);
++      assert.deepEqual(await open(w, "ann"), [], "what was quoted of altered bytes waits for a new reading");
++      assert.equal(told(await accepting(second))[0], "text_waiting");
++      await w.read(document, "text", TEXT);
++      assert.deepEqual(
++        (await open(w, "ann")).map(({ id }) => id),
++        [second],
++      );
++      const again = await w.ask("ann", declineReading, { proposal: first, reason: null });
++      assert.deepEqual(told(again), ["proposal_unknown", {}]);
++      assert.equal(stated(await w.done("ann", acceptReading, { proposal: second, taken: AS_PROPOSED })).by, "ann");
++
++      // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
++      const apart = async (who: Who, about: readonly string[] | null = null) =>
++        (
++          await w.done(who, openReadingProposals, {
++            request: null,
++            document,
++            after: null,
++            limit: 9,
++            aside: true,
++            about,
++          })
++        ).items.map((one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by]);
++      assert.deepEqual(await apart("bo"), [[first, "ann", "It is another trust.", undefined]]);
++      await w.done("bo", acceptReading, { proposal: first, taken: AS_PROPOSED });
++      assert.deepEqual(told(await accepting(first)), ["proposal_unknown", {}]);
++      const ofFirst = [first, "ann", "It is another trust.", "bo"];
++      assert.deepEqual([await apart("ann"), await open(w, "ann")], [[ofFirst], []]);
++      const parts = { of: "parts", for: TIP, parts: [{ part: line(2), quote: "Street paving" }] } as const;
++      const tip = await propose(w, document, parts, "ann");
++      await w.done("ann", declineReading, { proposal: tip, reason: null });
++      assert.deepEqual(await apart("bo", [TIPS]), [[tip, "ann", null, undefined]]);
++      assert.deepEqual([await apart("cy", [TIPS]), await apart("cy")], [[], [ofFirst]], "nothing of a hidden project");
++    },
+   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+   // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team

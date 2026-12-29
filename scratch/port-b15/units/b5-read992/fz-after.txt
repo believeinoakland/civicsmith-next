@@ -1,0 +1,73 @@
+cells 329628 more kept 0 [] crash 0 shapes 161
+pairs of kind cell > figure, heads grouped
+contact/phone heading | Telephone | 0123456 x11
+contact/phone heading | Fax | 1234567 x10
+contact/phone heading | Phone | 5550142 x8
+contact/phone heading | Telephone | 1234567 x8
+contact/phone heading | Phone | 2401234 5 x6
+contact/phone heading | Telephone | 612 345 678 x6
+contact/phone heading | Home phone | 612 345 678 x6
+plain | Phone | 612 345 678 x6
+contact/phone heading | Emergency telephone | 2401234 5 x6
+contact/phone heading | Phone | 1234567 x5
+contact/phone heading | Fax | 5550142 x5
+contact/phone heading | Fax | 612 345 678 x4
+plain | Owner's cell | 5550142 x4
+contact/phone heading | Fax | 2401234 5 x4
+contact/phone heading | Emergency telephone | 612 345 678 x4
+contact/phone heading | Owner's cell | 5550142 x4
+plain | Emergency telephone | 612 345 678 x4
+contact/phone heading | Office phone | 0123456 x4
+contact/phone heading | M | 1234567 x3
+plain | Owner's cell | 0123456 x3
+contact/phone heading | Emergency telephone | 0123456 x3
+contact/phone heading | Text | 1234567 x3
+contact/phone heading | Text | 0123456 x3
+plain, Number | Owner's cell | 0123456 x3
+plain, Number | Owner's cell | 5550142 x3
+contact/phone heading | Cell phone | 2401234 5 x2
+plain, Number | Owner's cell | 612 345 678 x2
+plain | Home phone | 5550142 x2
+contact/phone heading | Phone | 612 345 678 x2
+contact/phone heading | Cell phone | 1234567 x2
+plain | Fax | 612 345 678 x2
+contact/phone heading | Emergency telephone | 5550142 x2
+contact/phone heading | Home phone | 2401234 5 x2
+contact/phone heading | Office phone | 2401234 5 x2
+contact/phone heading | Office phone | 5550142 x2
+plain | Owner's cell | 2401234 5 x2
+contact/phone heading | M | 612 345 678 x2
+contact/phone heading | Office phone | 1234567 x2
+contact/phone heading | Telephone | 5550142 x2
+contact/phone heading | Home phone | 1234567 x2
+contact/phone heading | Cell phone | 5550142 x2
+contact/phone heading | Owner's cell | 612 345 678 x2
+plain | Telephone | 612 345 678 x2
+contact/phone heading | Telephone | 2401234 5 x2
+plain, Number | Emergency telephone | 0123456 x1
+contact/phone heading | Owner's cell | 1234567 x1
+reg/tab kind [
+  [ 'Phone', 26 ],
+  [ 'Telephone', 26 ],
+  [ 'Fax', 22 ],
+  [ 'book', 20 ],
+  [ "Owner's cell", 18 ],
+  [ 'Emergency telephone', 18 ],
+  [ 'Home phone', 12 ],
+  [ 'Office phone', 10 ],
+  [ 'Cell phone', 6 ],
+  [ 'M', 4 ],
+  [ 'Text', 4 ]
+]
+reg/tab heads book 20; kind_of_contact > Value 2 8; Phone type > Values 6; Contact type > contactValue 6; Phone type > Value 6; Type of contact > Info 6; Phone type > Value 2 4; Field > Value 4; Phone type > Entry 4; Contact > Entry 4; Contact > Values 4; kind_of_contact > Values 4; Kind > Entry 4; Contact type > No. 4; kind_of_contact > contactValue 4; Phone type > No. 4; Field > contactValue 4; Phone type > Info 4; Type of contact > Details 4; Label 2 > Value 4; Type of contact > No. 4; Contact type > Entry 4; Phone type > Details 4; Contact > contactValue 4; Contact > Details 4; Label 2 > Values 4; Contact type > Details 2; Kind > Number 2; Contact > Number 2; kind_of_contact > Info 2; Contact type > Number 2; Contact > No. 2; Label > Details 2; Contact > Value 2 2; Label > Value 2; Type of contact > Value 2; Contact type > Values 2; Type > Number 2; Contact type > Value 2 2; Kind > c
+figs [
+  [ '612 345 678', 42 ],
+  [ '1234567', 36 ],
+  [ '5550142', 34 ],
+  [ '0123456', 28 ],
+  [ '2401234 5', 26 ]
+]
+book heads (row1) - 146; kind_of_contact > Value 2 2; Phone type > Entry 1; Entry > Label 2 1; Status > No. 1; Contact type > No. 1; Label > Details 1; Contact type > contactValue 1; Contact > Value 2 1; Phone type > Info 1; Type of contact > Total 1; Type of contact > No. 1; Phone type > Details 1; Phone type > Value 1; Type of contact > Info 1; Type > Number 1; Contact type > Value 2 1; Contact > Details 1; Field > Entry 1; Label 2 > Number 1
+book  Entry: Owner's cell  ->  Label 2: 5550142 [["Entry","Label 2","Type & value","Home"],["Emergency telephone","5105550142","24-005512","612 345 678"],["Total","Type","45000","Cell phone"],["Contact","Info","Contact type","Type"],["(1234567)","Total phone","5550142","Home phone"],["Owner's cell","5550142","","x12"]]
+book  Status: Emergency telephone  ->  No.: 0123456 [["Entry","Number","Status","No.","kind_of_contact"],["Contact","Value","Phone type","No.","Amount"],["","Type","1234567.50","1250000","Mobile home"],["Phone system","Telephone expense","Complaint by phone","20250101","Home phone"],["Value","1/15/2025","Emergency telephone","0123456","1,234,567"]]
+book  Type of contact: Owner's cell  ->  Total: 1234567 [["Entry","Type of contact","Total","Entry","Value"],["Status","Phone type","No.","Phone","Contact"],["1,234,567","Complaint by phone","612 345 678","APN 012-345-67",""],["Telephone","1,234,567","1250000","1234567","Permit"],["Phone system","Owner's cell","1234567","Total phone","M"],["","Phone","Permit","2024-2025","Total"],["20250101","","Permit","Emergency telephone","Text"]]

@@ -1,0 +1,15 @@
+# For all four units (read 29 December 2026, main b656b4096; nothing run)
+- The papers are on claude/sm-b13-like. Each unit starts a branch of its own from main and takes over only what is its: `git checkout origin/claude/sm-b13-like -- <paths>`, or `git apply <its diff>`. Never merge the whole branch into a unit: it holds four packages with a contract alone, and `canon package-keys --check` fails on each without a CLAUDE.md.
+- Pages: docs/engineering/slices/port/owed/like-cases.md, owed/held-to.md, contracts/like-cases-units-1-2.md. Take over the page of the unit too, and mark it built.
+- A new package needs: src/, test/, CLAUDE.md (as a neighbor of its tier, keys by `canon package-keys <dir>`), its "test" script and tsconfig of tests, its lines of pnpm-lock.yaml by `pnpm install --lockfile-only`, `declare const` replaced by the bound item.
+- Each shared file (edge/words, app/plane, pnpm-lock.yaml) takes own lines alone; two units that run at once meet in them, and the later one merges main in.
+- What can run beside what: 9a beside any. 7 beside 9a, 2 and 1. 2 before 1 (1 asks `heldUses` by `powers`); 1 may begin on 2's branch. So 9a, 7 and 2 at once, then 1.
+- The other files in this folder (*.py, *.ts, *.diff, *.txt) are leavings of the drawing; nobody needs them.
+
+# Whether the later units are still right in outline
+- **3** (tables): right in what it does; overtaken in size. `substrate/datasets` is 95,055 bytes on main and would be some 106,300: a cut is drawn and built first (its uses and acts apart from its sets). Two hunks of its diff for datasets and one for `substrate/people` no longer apply. An act whose duty's source ended before it was due (`discharged`, `sourceEnded`) is counted apart from those an exception freed; the page says so.
+- **4** (measures): right. A measure by a column of people is bound by `besideEarlier` of 9a too, once it goes out of the team.
+- **5** (screens): right; it is `ui/subjects`, Port #32's package now, so it waits for that package or for their word. What of units 7 and 2 is shown there joins it.
+- **8** (what the records do): right, and all it waited for is on main (3b-3, 6b-2). Its contract is held-to/norm-binding-unit-8.diff, on top of 7. But `slice/norm-answers`, `slice/determinations` and `slice/success-records` are Port #32's, as is `slice/case-checks`, and all change at once: agree who builds it before it begins. Until it is in, a city's policy reads "undetermined" for its departments unless somebody recorded otherwise, so too little is said, and nothing false.
+- **9b** (the count in a project): right. `determinationsOfActs` isn't in `slice/determinations` yet (93,152 bytes, Port #32's): a notice asks for it. The builder hands each outcome's `part` to `countsAs`, and the list's part to `useSays`. Waits for 9a, 2 and 3. Its `ui/question` part meets no open branch.
+- 10a and 10b (not asked): the diffs of case-document, case-check-forms and case-checks still have the old rule "once in public", and are redrawn.
