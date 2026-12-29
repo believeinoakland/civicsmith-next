@@ -28,6 +28,9 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/passages"
+    },
+    {
       "path": "../../kernel/provenance"
     },
     {
@@ -38,6 +41,9 @@
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../../kernel/work"
     }
   ]
 }

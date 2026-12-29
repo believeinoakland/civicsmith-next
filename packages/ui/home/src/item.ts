@@ -53,6 +53,7 @@ function sentence({ liking }: Reader, kind: string, { code, values }: Item["summ
 const WRITTEN: Readonly<Record<string, readonly string[]>> = {
   authority_undetermined: ["note"],
   check_asked: ["note", "said"],
+  work_asked: ["words"],
   ballot_open: ["reason"],
   join_asked: ["comment"],
 };
