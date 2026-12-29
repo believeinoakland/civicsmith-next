@@ -95,6 +95,7 @@ async function signedIn(w: World, session: string, account?: AiAccount) {
 const NO_CHANGE = {
   ...{ ask: null, draft: null, transcribe: null, check: null, interview: null, case_account: null },
   ...{ explain_rule: null, investigate: null, extract: null, standing: null, suggestion: null, reply: null },
+  limited_look: null,
 };
 
 export const Cases = casesObject({

@@ -107,10 +107,11 @@ export type AiAccountId = Id<"AIACCT">;
 
 /** A type of use, by which use is switched, limited and counted: a part a member asked for; a member's standing
  *  question run without their act; a suggestion nobody asked for; a run that a member's recording a reply to an action
- *  starts; or a connection's test. */
+ *  starts; an AI's looking by itself through documents limited to some projects for what bears on another project's
+ *  question; or a connection's test. */
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
-export type AiUse = AiPart | "standing" | "suggestion" | "reply" | "connection_test";
+export type AiUse = AiPart | "standing" | "suggestion" | "reply" | "limited_look" | "connection_test";
 
 // ---- who owns an account ----
 
@@ -345,16 +346,23 @@ export type AccountCode = ArgumentsMalformed | NotASession | AccountAbsent | Not
 export type Connection = "held" | "awaited" | "refused" | "not_needed";
 
 /** Which uses an account pays for: every part but exploring; standing questions; suggestions, to members who have
- *  switched them on (`switchSuggestions`); and `reply`, the runs for options on a plan that begin as a member records a
- *  reply to an action, which they start without having accepted an estimate. A use switched off is refused, and never
+ *  switched them on (`switchSuggestions`); `reply`, the runs for options on a plan that begin as a member records a
+ *  reply to an action, which they start without having accepted an estimate; and `limited_look`, an AI's looking by
+ *  itself through documents limited to some projects for what bears on another project's question. A use switched off is refused, and never
  *  moves on to another account. One switched on is served only as far as the plan's provider does not rule it out: an
- *  account whose `AiAccount.unattended` is `ruled_out` serves no standing question. A new account pays for every part
- *  and for suggestions, and for no standing question and no run a reply starts, until its owner switches each on. */
+ *  account whose `AiAccount.unattended` is `ruled_out` serves no standing question and no such look. A new account pays
+ *  for every part and for suggestions, and for no standing question and no run a reply starts, until its owner switches
+ *  each on. `limited_look` alone governs those looks, whatever is said of `check`: until its owner says, an account pays
+ *  for them, one connected before there was such a use too; but a member's own on a plan of the kind `subscription`, or
+ *  on one that the list held says nothing of, doesn't until they switch it on. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 // canon:jhjpfs — A member's own subscription may serve that member's unattended work, off until that member switches it on
 // canon:1kt4pe — Choose what your account pays for, and whether the assistant may suggest things without being asked
 // canon:gnxwr1 — Only a joined member starts a planning run, for one plan at a time, and it never starts on its own
-export type AccountUses = { readonly [U in Exclude<AiPart, "explore"> | "standing" | "suggestion" | "reply"]: boolean };
+// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+export type AccountUses = {
+  readonly [U in Exclude<AiPart, "explore"> | "standing" | "suggestion" | "reply" | "limited_look"]: boolean;
+};
 
 /** Whether an account pays for exploring: no; at most one item a day put before its owners, silence meaning no; or yes,
  *  within its limits. A new account's is no, and no account takes another's. One whose `AiAccount.unattended` is
@@ -416,8 +424,8 @@ export type AccountLine = {
 // canon:s8y8kv — AI for this project
 export type AccountWithLimits = AccountLine & { readonly limits: readonly AccountLimit[] | null };
 
-/** An account that was removed: what it was, and when it went. `aiUse` of `slice/ai-use` still answers for it to those
- *  who own what it belonged to. */
+/** An account that was removed: what it was, and when it went. `aiUse` and `aiLooksCost` of `slice/ai-use` still answer
+ *  for it to those who own what it belonged to. */
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
 export type RemovedAccount = {
   readonly account: AiAccountId;
@@ -429,8 +437,8 @@ export type RemovedAccount = {
 /** What the AI of an account was told first and what came of it: when; whom the account was said to serve; the
  *  statement; the AI's reply, cut at 10,000 characters, `null` where it gave none; and whether it objected. A reply is
  *  the AI's words and never its provider's approval, and an objection stops nothing. Where several calls carried a
- *  statement, it is of one that brought an objection; else of one that carried the statement for a group; and of
- *  several such, of the first that brought a reply. */
+ *  statement, it is of one that brought an objection; else of one that carried the statement for a group; else of one
+ *  whose statement told of `limited_look`; and of several such, of the first that brought a reply. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export type OpeningGiven = Opening & {
   readonly sent: Instant;
@@ -460,8 +468,8 @@ export type FreeAmount = LimitUsed & {
  *  it is renewed or nobody said; from then the account is `refused`. `tested` is of what it presents now, `null`
  *  until that was tested. `lentTo` is every project a member's own is lent to, and empty for another owner's.
  *  `unattended` is what its plan says of work nobody is there for, as the account is connected now, which a screen says
- *  beside the switches of standing questions and of exploring: where it is `ruled_out`, neither runs on the account,
- *  switched on or not; where it is `not_clear`, both do once switched on, and why and any words are shown there. It
+ *  beside the switches of standing questions, of exploring and of `limited_look`: where it is `ruled_out`, none runs on
+ *  the account, switched on or not; where it is `not_clear`, each does once switched on, and why and any words are shown there. It
  *  never holds a key, a token, any part of one, its length or a digest of it. */
 // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
 export type AiAccount = AccountLine & {
@@ -1018,7 +1026,8 @@ export type LimitStanding = AccountLimit &
     readonly ends: Instant;
   };
 
-/** The amount is not above zero, or is not a whole number of tokens or calls. */
+/** The amount is not above zero, or is not a whole number of tokens or calls; or the limit is of each member's own use
+ *  of `limited_look`, which is counted as nobody's, so that it would bind nothing. */
 export type LimitMalformed = "limit_malformed";
 /** Two of the limits given cover, count, run and do the same in the same unit. */
 export type LimitsAlike = "limits_alike";
@@ -1173,7 +1182,8 @@ export type OpeningFor = "one_member" | "group_of_members";
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export type Opening = { readonly for: OpeningFor; readonly statement: string };
 
-/** Takes whom an account was connected for, and returns the statement: that, and how Civicsmith will use it. Civicsmith
+/** Takes whom an account was connected for, and returns the statement: that, and how Civicsmith may use it, its looking
+ *  by itself through documents limited to some projects included. Civicsmith
  *  writes it, nobody who uses it can change it, and it names no member. Pure. */
 // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
 export const openingStatement: (whom: OpeningFor) => string = openingStatementImpl;
@@ -1268,6 +1278,9 @@ export type AccountWaits =
       readonly account: AiAccountId;
       readonly connecting: number;
       readonly opening: OpeningGiven;
+      /** Whether the statement objected to told of `limited_look`, so that an objection to it stands beside an earlier
+       *  one to what was told before. */
+      readonly toldOfLooks: boolean;
     }
   | { readonly about: "left_list"; readonly left: string; readonly list: AccountOwner }
   | { readonly about: "account_removed"; readonly removed: RemovedAccount; readonly aiName: string };
@@ -1324,7 +1337,9 @@ export type AccountsHeld = {
     orRemoved: boolean,
   ) => Promise<Outcome<AccountOwner, AccountCode>>;
   /** What the account presents for one call of the work, by which connecting, and what its AI is still to be told
-   *  first. It opens a sign-in only for the call it was sealed for, and refuses another as an account that is absent.
+   *  first. An AI that was told before of how the account is used, by a statement that said nothing of `limited_look`,
+   *  is told again ahead of the first call of that use, and of no other. It opens a sign-in only for the call it was
+   *  sealed for, and refuses another as an account that is absent.
    *  While it was awaited the account may have been stopped, removed, or connected again. */
   // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
   // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
@@ -1332,7 +1347,7 @@ export type AccountsHeld = {
   readonly presents: (
     ctx: CallContext,
     account: AiAccountId,
-    work: Pick<WorkToPay, "member" | "project">,
+    work: Pick<WorkToPay, "member" | "project" | "use">,
   ) => Promise<
     Outcome<
       { readonly presents: CallCredential; readonly connecting: number; readonly opening: Opening | null },
@@ -1375,13 +1390,16 @@ export type AccountsHeld = {
     stop: { readonly account: AiAccountId; readonly charged: Money | null; readonly by: Actor },
   ) => void;
   /** Writes that a call carried the statement on the connecting it presented, though the account was connected again or
-   *  removed since; a later report of the same call adds a reply it left out, or an objection. */
+   *  removed since; a later report of the same call adds a reply it left out, or an objection. `toldOfLooks` is `false`
+   *  for a statement handed out before it told of `limited_look`, which is then written as it read, so that the AI is
+   *  told again ahead of the first such call. */
   // canon:pc2n6f — The first call made with an AI token states how the token was entered and how it will be used
   readonly noteOpening: (
     tx: Transaction,
     sent: Pick<OpeningGiven, "for" | "reply" | "objected"> & {
       readonly account: AiAccountId;
       readonly connecting: number;
+      readonly toldOfLooks: boolean;
       readonly hold: string;
       readonly call: string;
       readonly at: Instant;

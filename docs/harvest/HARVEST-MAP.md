@@ -2057,6 +2057,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1192** [What is proposed in analysis is decided on Calculation, and an AI is told once what an argument is](rulings/1192.md). 29 December, a session, under Bob's delegation
 - **1193** [The tests of `slice/success-records` ask as a case asks, and read their rules once a call](rulings/1193.md). 29 December, a session, under Bob's delegation
 - **1194** [A published list of questions is judged once for its place, and not at each reading of a norm](rulings/1194.md). 29 December, a session, under Bob's delegation
+- **1207** [What a public document says of people isn't hidden in a published case](rulings/1207.md). 29 December, Bob
+- **1208** [The paid run of the AI tests may begin, with `gpt-6-luna` and `claude-haiku-5-5`, within $8 for OpenAI and $9 for Anthropic](rulings/1208.md). 29 December, Bob
+- **1209** [The three mended AI modules go to `main` now, before the paid run](rulings/1209.md). 29 December, Bob
 
 ### Leaning, not yet firm
 

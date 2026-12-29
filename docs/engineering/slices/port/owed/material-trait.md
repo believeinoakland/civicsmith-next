@@ -2,6 +2,8 @@
 
 Bob's items [1180](../../../../harvest/rulings/1180.md) and [1185](../../../../harvest/rulings/1185.md); canon `ew2jnz`, `6mfsp9`, `23w6jr`, `2d7jtz`, `vdyj3p`, `rjqgja`, `k8jkfx`. Nothing of it is built. For Port #31, after pull request 1208 (part 1 of notices unit 10); names of new things are proposals, and nothing was run.
 
+**Since item [1207](../../../../harvest/rulings/1207.md)** (Bob, 29 December) all that this page says of covering a list or a register's row, and of a name beside its covered row, goes for a document that wasn't public alone. In one that was, only home addresses and phone numbers are covered, and a public register's row is such a one. New for the preparer: where the record doesn't settle that a document was public, where anybody can get it; until then it counts as not public. And until there is a sure way to cover, a case or a review copy with a list that wasn't public is refused. The questions on the case's own words, figures and tables stay.
+
 **What changes.** Part 1 leaves the race, the age or the like readable in every list. Now it stays only where a member said that it is material to the case. Nobody publishes before part 3a, so nothing published is wrong meanwhile.
 
 ## What the preparer is asked

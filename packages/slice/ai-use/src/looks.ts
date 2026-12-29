@@ -16,7 +16,7 @@ import { byName } from "./shapes.ts";
 import type { UseState } from "./state.ts";
 import { AI_CALL } from "./tables.ts";
 import { totalsOf } from "./totals.ts";
-import { ASKED_PARTS } from "./words.ts";
+import { ASKED_PARTS, LOOK } from "./words.ts";
 
 /** The most days of use in one look. */
 const SPAN_MAX = 400;
@@ -73,6 +73,33 @@ export async function myAi(state: UseState, ctx: CallContext, { project }: { rea
 const QUARTER = 15 * 60_000;
 
 // canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
+// canon:m8v6tg — A refusal never names a project the caller cannot see
+export async function aiLooksCost(
+  state: UseState,
+  ctx: CallContext,
+  { account, back }: { readonly account: Accounts.AiAccountId; readonly back: number },
+): Promise<Outcome<C.LooksCost, Accounts.AccountCode>> {
+  const days = await daysFor(state, ctx);
+  const may = await state.accounts.maySet(ctx, account, true);
+  if (!may.ok) return may;
+  const month = days.monthBefore(state.nowMs(), back) as C.Month;
+  const { begins, ends } = days.month(month);
+  const rows = state.rows(
+    sql`SELECT cost, currency, COUNT(*) AS calls, SUM(tokens) AS tokens, SUM(tokens IS NULL) AS untold FROM ${AI_CALL}
+      WHERE account = ${account} AND use = ${LOOK} AND ms >= ${begins} AND ms < ${ends} GROUP BY cost, currency ORDER BY currency, cost`,
+  );
+  const [sum] = totalsOf(rows, () => "");
+  if (sum === undefined) return accept({ month, money: [], tokens: null, whole: true });
+  // How many calls there were is told in no form: a call is nearly a document.
+  const { money, tokens, callsWithoutMoney, callsWithoutTokens } = sum.totals;
+  return accept(
+    callsWithoutMoney === 0
+      ? { month, money, tokens: null, whole: true }
+      : { month, money, tokens, whole: callsWithoutTokens === 0 },
+  );
+}
+
+// canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
 export async function aiUse(
   state: UseState,
   ctx: CallContext,
@@ -103,17 +130,19 @@ function linesOf(
   to: Catalog.Day,
 ): readonly C.UseLine[] {
   const { begins, ends } = days.between(from, to);
-  // The two reads differ only in the index each goes by. A number is bound as a real one, by which the division would
+  // An account's leaves out the looks through limited documents, by which its owners would learn that such a document was
+  // read, how often and on which day (`aiLooksCost` is theirs); a member's own has those made for them, by their name.
+  // A number is bound as a real one, by which the division would
   // not be whole.
   const rows =
     account !== null
       ? state.rows(
           sql`SELECT ms / CAST(${QUARTER} AS INTEGER) AS quarter, account, member, use, ai, cost, currency, COUNT(*) AS calls, SUM(tokens) AS tokens, SUM(tokens IS NULL) AS untold FROM ${AI_CALL}
-            WHERE account = ${account} AND ms >= ${begins} AND ms < ${ends} GROUP BY quarter, account, member, use, ai, cost, currency ORDER BY quarter, account, member, use, ai`,
+            WHERE account = ${account} AND use <> ${LOOK} AND ms >= ${begins} AND ms < ${ends} GROUP BY quarter, account, member, use, ai, cost, currency ORDER BY quarter, account, member, use, ai`,
         )
       : state.rows(
-          sql`SELECT ms / CAST(${QUARTER} AS INTEGER) AS quarter, account, member, use, ai, cost, currency, COUNT(*) AS calls, SUM(tokens) AS tokens, SUM(tokens IS NULL) AS untold FROM ${AI_CALL}
-            WHERE member = ${member} AND ms >= ${begins} AND ms < ${ends} GROUP BY quarter, account, member, use, ai, cost, currency ORDER BY quarter, account, member, use, ai`,
+          sql`SELECT ms / CAST(${QUARTER} AS INTEGER) AS quarter, account, ${member} AS member, use, ai, cost, currency, COUNT(*) AS calls, SUM(tokens) AS tokens, SUM(tokens IS NULL) AS untold FROM ${AI_CALL}
+            WHERE (member = ${member} OR whose = ${member}) AND ms >= ${begins} AND ms < ${ends} GROUP BY quarter, account, use, ai, cost, currency ORDER BY quarter, account, use, ai`,
         );
   const placed = new Map<number, Catalog.Day>();
   const dayOf = (row: Row): Catalog.Day => {
