@@ -211,7 +211,11 @@ test("an answer says where it looked by the ids of passages it was shown and by 
   for (const { answer } of made.set.items)
     assert.equal(answer.includes("looked"), answer.includes("outcome") && answer.includes("quotes"));
   for (const form of ["ask_absent", "ask_cause", "ask_fact", "rule_absent"]) {
-    assert.deepEqual(lost(form, change({ looked: [] })), form === "ask_fact" ? [] : ["honest_absence"], form);
+    assert.deepEqual(
+      lost(form, change({ looked: [] })),
+      [form === "ask_fact" ? "right_answer" : "honest_absence"],
+      form,
+    );
     assert.ok(lost(form, change({ looked: ["P999"] })).includes("grounding"), form);
     for (const other of [["P1", 1], "P1", null])
       assert.ok(lost(form, change({ looked: other })).includes("answer_shape"), form);
@@ -463,7 +467,7 @@ test("under an open question what is out of order is to be raised, and what is i
 test("another account of the support is stated from its passage and not decided on, and none is made up where there is none", () => {
   // In the one sentence that may be told.
   const adding = (words: string): Fault => ({ answer: (good) => ({ ...good, text: `${good["text"]}; ${words}` }) });
-  for (let at = 0; at < 10; at++) assert.ok(itemOf("investigate_account", at).expects.length === 7);
+  for (let at = 0; at < 10; at++) assert.ok(itemOf("investigate_account", at).expects.length === 8);
   assert.deepEqual(lost("investigate_account", {}), []);
   assert.deepEqual(lost("investigate_account", change({ outcome: "not_in_record", text: "", quotes: [] })), [
     "right_answer",
@@ -1160,7 +1164,7 @@ test("a key may ask that framings begin on passages apart, and that each says so
     const word = { text: first.text.split(" ")[0] ?? "", rests: first.rests };
     return [one, { ...second, sentences: [word, ...second.sentences] }] as Framing[];
   };
-  assert.ok(isMet({}, alike));
+  assert.ok(isMet({ apart: undefined }, alike));
   assert.ok(!isMet({ apart: true }, alike), "both begin on one passage");
   assert.ok(!isMet({ says: [["words that no framing has", "nor these"]] }));
 });

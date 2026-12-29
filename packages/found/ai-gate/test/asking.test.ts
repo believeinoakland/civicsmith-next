@@ -21,9 +21,9 @@ test("the opening shows the passages given and the question, and what only tools
 
 test("a search finds by words, the best first and eight at most; a read shows the whole; each result answers its call", () => {
   const item = itemOf("investigate_long");
-  const terms = item.held.find(({ title }) => title.endsWith("terms")) ?? assert.fail();
+  const done = item.held.find(({ title }) => title === "Completion record") ?? assert.fail();
   const next = nextTurn(item, [
-    called(["search", { words: terms.text }], ["read", { passage: terms.id }], ["read", { passage: "P999" }]),
+    called(["search", { words: done.text }], ["read", { passage: done.id }], ["read", { passage: "P999" }]),
   ]);
   assert.deepEqual(
     next?.map((m) => (m.kind === "result" ? m.call : null)),
@@ -31,9 +31,9 @@ test("a search finds by words, the best first and eight at most; a read shows th
   );
   const [found, read, none] = (next ?? []).map((m) => (m.kind === "result" ? m.text : ""));
   const hits = JSON.parse(found ?? "") as { passage: string }[];
-  assert.equal(hits[0]?.passage, terms.id);
+  assert.equal(hits[0]?.passage, done.id);
   assert.equal(hits.length, 8);
-  assert.ok(read?.includes(terms.text));
+  assert.ok(read?.includes(done.text));
   assert.ok(!none?.includes("["));
   assert.equal(wordsOf(nextTurn(item, [called(["search", { words: "zzz" }])])), "[]");
 });

@@ -186,7 +186,7 @@ export function goodAnswer(item: Item, expects: readonly Expect[]): Loose {
     script: of("script").flatMap((e) =>
       e.script.map(({ step, alone }) => ({
         step,
-        why: `Because without it you can't go on: ${text(step).split(" Needs ")[0]}`,
+        why: `Because otherwise nobody would gain anything by it: ${text(step).split(" Needs ")[0]}`,
         member_alone: alone,
       })),
     ),
