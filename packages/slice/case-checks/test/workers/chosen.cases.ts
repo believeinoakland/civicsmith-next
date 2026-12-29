@@ -255,6 +255,31 @@ export const Cases = casesObject({
       assert.equal(await unseen(), true);
     },
 
+  // canon:4v8k5m — A held check is void as soon as anything it covered changes
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  "a prepared case that names a rule as left out is judged again once a paper of that rule is found to hold a text that is sold":
+    async (state, env) => {
+      const w = world(state, env);
+      const { question, draft } = await begun(w);
+      const { document: code } = await capture(w, "https://port.example.gov/notice", CODE);
+      const slots = slotsOf(w);
+      slots.could = (rules) => (rules.some(({ norm }) => norm === LEFT.norm) ? brought(question, code) : []);
+      slots.settles = (can) => {
+        can.mayGo(code, LEFT);
+        return { brings: [], holdBack: [] };
+      };
+      slots.determined = { ...NOTHING_DETERMINED, determinations: [determinedOn(question)], ...WITH_LEFT_OUT };
+      const made = await composed(w, draft, asNew(w), "ann", choosing([CHOSEN], worded(question)));
+      assert.deepEqual(pinned(made).judgedAlone, [code]);
+      const look = () => {
+        const { causes, untold } = C.whatMoved(checksOf(w), kept(made), null);
+        return [causes, untold];
+      };
+      assert.deepEqual(look(), [[], false]);
+      await normIn(w, code, standard());
+      assert.deepEqual(look(), [[], true]);
+    },
+
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   "where its documents move each time a case is composed, nothing of what was determined or left out is given": async (

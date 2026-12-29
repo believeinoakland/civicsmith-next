@@ -29,7 +29,7 @@ import { acknowledgedAct } from "./standing.ts";
 import { State } from "./state.ts";
 import { ACKNOWLEDGED } from "./tables.ts";
 import { personStood, stakesMark } from "./team.ts";
-import { bearsOnText, textsMark } from "./unfree.ts";
+import { bearsOnText, textsMark, textsOfNamed } from "./unfree.ts";
 import { asJson, isObject } from "./values.ts";
 
 type Checked = keyof typeof CHECKED;
@@ -517,6 +517,11 @@ export function lookAt(state: State, of: Looked, last: C.MovedMark | null): Look
   const limited = looking.ask(() => limitedIn((one) => isLimited(state, one.document)), null);
   looking.untold ||= limited !== (after?.marks.limited ?? limitedIn((one) => one.limited));
   looking.marks.limited = limited;
+  // A paper of a rule that it names as left out may be found to hold a text that is sold: only judging the case again
+  // tells whether the rule may still be named.
+  const named = looking.ask(() => textsOfNamed(state, pins), null);
+  looking.untold ||= pins.named.length > 0 && (named === null || named !== (after?.marks.named ?? pins.namedTexts));
+  looking.marks.named = named;
   for (const outdated of looking.ask(() => filesOutdated(document), []))
     looking.move("determination_misstated", "determination_changed", outdated);
   const stakes = looking.ask(() => stakesMark(state, project), null);

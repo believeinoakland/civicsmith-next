@@ -40,6 +40,7 @@ import { isSession, State } from "./state.ts";
 import { stillOf } from "./still.ts";
 import { barStated, lensStated, peopleStated, previousStated, stakesMark, stakesStated, teamStated } from "./team.ts";
 import { timelineStated } from "./timeline.ts";
+import { textsOfNamed } from "./unfree.ts";
 import { accept, bytesIn, orElse, refuse } from "./values.ts";
 import { citesOf, commentsStated, exclusionsStated, readersStated, STATEMENTS, sentencesStated } from "./words.ts";
 
@@ -336,7 +337,7 @@ async function composedOn(
 
   const credited = making.credited();
   const evidencePins: readonly EvidencePins[] = [told.pins, creditOf(given.evidencing, draft, credited.of).pins];
-  const pins: Pins = {
+  const all: Omit<Pins, "namedTexts"> = {
     ...making.rests,
     form: 4,
     ...(making.judged?.pins(making) ?? { heldBack: [], judgedAlone: [], givenAlone: [] }),
@@ -364,6 +365,7 @@ async function composedOn(
     carried: slots.carried,
     leftOut: { ...making.rests.leftOut, ...slots.leftOut },
   };
+  const pins: Pins = { ...all, namedTexts: orElse(() => textsOfNamed(state, all), null) };
   const value: C.CaseComposed = {
     asked,
     document,

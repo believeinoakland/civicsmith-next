@@ -57,7 +57,7 @@ export type Grounds = {
 };
 export type Pins = {
   /** 2 since each finding has its `offices`, and `concerned` stands; 3 since `measured` and `officeAct` do; 4 since
-   *  `heldBack`, `judgedAlone`, `givenAlone`, `rules` and `named` do. */
+   *  `heldBack`, `judgedAlone`, `givenAlone`, `rules`, `named` and `namedTexts` do. */
   readonly form: 4;
   /** The form of the text and the checks it was judged by: another program's case is void. */
   readonly format: string;
@@ -162,6 +162,9 @@ export type Pins = {
    *  and rests on all the same. */
   // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
   readonly named: readonly RuleOf[];
+  /** The mark of which texts not known to be free the papers in `judgedAlone` hold, or may (`textsOfNamed`), since a rule
+   *  with one that might go only in passages isn't named; `null` where the case names none, or that couldn't be told. */
+  readonly namedTexts: Sha256Hex | null;
   /** Those of the determinations it states with their cause, whose words may be removed. */
   readonly causes: readonly string[];
   readonly carried: readonly string[];

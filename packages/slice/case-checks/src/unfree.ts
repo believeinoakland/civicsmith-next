@@ -645,12 +645,24 @@ function markOf(
     ),
   );
 }
-export function textsMark(state: State, { project, materials, editions, case: of }: Pins): Sha256Hex | null {
+type Marked = Pick<Pins, "project" | "editions" | "case"> & { readonly materials: readonly Reached[] };
+export function textsMark(state: State, { project, materials, editions, case: of }: Marked): Sha256Hex | null {
   const texts = new Texts(state, materials);
   // The edition itself, once it is published, isn't what it was added to.
   const last = Math.max(0, ...editions.flatMap((one) => (one.case === of ? [one.edition] : [])));
   const beside = texts.heldBeside(materials, publicOf(state, of, last));
   return markOf(state, project, { texts, beside }, materials);
+}
+/** The same of the papers that the case was judged by and doesn't carry, where it names a rule as left out; `null` where it
+ *  names none. */
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+export function textsOfNamed(state: State, pins: Omit<Pins, "namedTexts">): Sha256Hex | null {
+  if (pins.named.length === 0) return null;
+  const materials = pins.judgedAlone.map((one) => ({
+    ...asHeld(state, one),
+    behind: materialBehind(state.given.evidencing, one as Id<string>),
+  }));
+  return textsMark(state, { ...pins, materials });
 }
 
 /** What of a document goes along as it travels: its own file, a copy, or nothing but a fingerprint or rows. Of one that
