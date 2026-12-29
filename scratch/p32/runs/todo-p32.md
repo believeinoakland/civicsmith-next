@@ -72,3 +72,5 @@
 - 19:33 HANDOFF = PR 1247 (ed6aad8e6); its reader STARTED, then merge26 1247 (no ids), then start Port #33.
 - 19:34 1245 MERGED: the way is free (1242, 1244, 1239, X, as ready). ITEM 1217 is folded (jbyp51, k8jkfx, PR 1246), Port #33's after Y; the label 'Faces, plates and camera details removed' changes with it.
 - 19:37 X (1208) PUSHED at 6badbc74f; to be read by somebody new: 682291434, 4e58b9305 (account-x.md); closes nymfre95t alone. ALL WORKERS DONE but the handoff's reader.
+- 19:40 1239 IS RED in ci: app/plane test/workers/assistant.cases.ts:240 gets take_asked, forward_asked where none is expected; the branch lacks 1238. For Port #33: take main in, find the cause, have the mend read. HANDOFF merging (8db630581).
+- 19:40 1247 MERGED: the handoff is on main. merge26 of 1242 stopped (main taken in, ci runs): Port #33 lands it. PORT #32 STOPS.
