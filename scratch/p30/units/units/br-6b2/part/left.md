@@ -26,3 +26,6 @@ In a trial merge with claude/br-6b2 these conflict, each only because both add i
 
 ## Notices
 The whole list that this closes, 53 of them, stands in body.md; close them with the pull request's number once merged (each asks for item 1114 alone, but `ncv5shtmw` and `nfyjffygf`, of which the rest was met on main).
+
+## Results
+pnpm check at 4a220f825: breach-effects, edge/words, escalation, determinations pass; norm-answers passed at 0cf7c1ff4; ci green on pull request 1162.

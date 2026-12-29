@@ -12,3 +12,7 @@
 8. §15, 3's `unstated` shows as `not_publishable` with `held` a question of which a sum's words were expunged.
 
 **Notices D meets** (as the unit's pull request merges): nnmyv6pjf, nktkvm16s, nsn7qsa4e, nt0hsqs9n, ndkzkbjm4, n8th21ahn, n64ch4zwy, ngwpy8ghc, nzepmgfea, n2pz6jj7k, ny2tzx20h, n25qmzy15, n92cmk0ac, nwvwmjp1f, nfhprpk0j, nyhnppej8, n1nd7x4w1, nv2nkqc59, nn75zxmhv. Not D's: n0m2dvfqg, natt9wj3h (6c).
+
+**HEAD:** b2fc4c3d2, pushed, tree clean. **Tested:** `pnpm check packages/slice/success-records` whole at HEAD (seven files), passed; slice/norm-answers all eight files and slice/determinations all but told.test.ts (it ran in the first half), file by file, before 308baf869 was merged in. Under a load above ten the suite of slice/success-records lost cases to "storage operation exceeded timeout": the tests rest (`rested` of test/workers/support.ts) between their acts now.
+**Not tested:** the mend by which a cover that changes only what is missing holds an outcome back (account.md, 1), and `offices` (3).
+**Read by nobody but its writer:** 7564cc627, 18bed43f9, edb271c60, a9e38b1dc, the commit on `restsOn`, and the two of tests alone. First src/left-out.ts, src/for-cases.ts (`chosenIn`, `beside`), src/ruling.ts (`whyUntold`, `ruled`), src/unstated.ts.

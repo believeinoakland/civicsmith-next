@@ -24,3 +24,8 @@
 - 05:33 1157 MERGED (8b): (c) done. Port B #10 works beside us (1150, 1152, 1159 merged).
 - 05:44 (d) WRITTEN (claude/br-marks 474579aba); reader and lander STARTED. Closes n79cffr60,nam4kt4v4,nnqmt961s,ng69xdpjq,n7tj85p2b.
 - 05:56 (d) READ (934fd49e5 by me): PR 1163, merge26 runs. STARTED: blind reader of C3 on claude/br-6b2.
+- 06:13 PR 1162 OPEN (the part of a rule; 4a220f825, ci green); second reader STARTED (5 commits, 53 notices, a question on 7kx8wp). Merge after him.
+- 06:18 1163 MERGED (the draft's marks): (d) done.
+- 06:19 9b-1 WRITTEN (12a6e5730); reader and lander STARTED. QUESTION qy34mxaqn (jehzrp) raised for Bob: another team's accepted case doesn't serve yet.
+- 06:20 D WHOLE WRITTEN (b2fc4c3d2); blind reader STARTED. Then E on claude/br-6b2, once C3's and D's readers have ended and 1162 is on main.
+- 06:26 ARCH #26 (peer, not Bob typing here): Bob would have sessions refresh themselves at 50% and start their successor; Arch #27 leads and records it as 1137. Bob's own prompt to me: start no successor. Ask him; look for 1137 on main.
