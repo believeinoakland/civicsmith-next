@@ -113,7 +113,7 @@ function workedCut(none: Cutting["none"], { method, list, version, states, stood
   };
 }
 /** The list's own words stand as they are. What Civicsmith says repeats what was read in any document of the rule. */
-function toldCut(cutting: Cutting, told: OutcomeTold, isOfUnlooked: boolean): OutcomeTold {
+function toldCut(cutting: Cutting, told: OutcomeTold, isOfUnlooked: boolean, isActCut: boolean): OutcomeTold {
   const { list, part, questions, stands, answers, leftOut, by, worked, reaches, says } = told;
   return {
     ...{ list, part, questions, stands, reaches },
@@ -121,14 +121,16 @@ function toldCut(cutting: Cutting, told: OutcomeTold, isOfUnlooked: boolean): Ou
     leftOut: leftOut.map((one) => leftOutCut(cutting, one)),
     by: byCut(cutting, by),
     worked: isOfUnlooked ? workedCut(cutting.none, worked) : worked,
-    says: isOfUnlooked ? cutting.none(says) : says,
+    // It names the act too.
+    says: isOfUnlooked || isActCut ? cutting.none(says) : says,
   };
 }
 const saidCut = <S extends Exclude<Said, null | undefined>>({ shows, cut }: Cutting, said: S): S => ({
   ...said,
   says: said.shownBy.some(shows) ? cut(said.says) : said.says,
 });
-function ruleCut(cutting: Cutting, rule: CaseRule): CaseRule {
+/** `actCut` is what the act is called, where that is cut: a row beside a rule may say what was done in the same words. */
+function ruleCut(cutting: Cutting, rule: CaseRule, actCut: string | null): CaseRule {
   const { norm, title, citedAs, portion, words, heldIn, inForce, binding, rows, before } = rule;
   const isHeldUnlooked = heldIn.some(({ document }) => cutting.isUnlooked(document));
   const ofRule = (text: string): string => (isHeldUnlooked ? cutting.none(text) : text);
@@ -136,11 +138,13 @@ function ruleCut(cutting: Cutting, rule: CaseRule): CaseRule {
     ...{ norm, title, citedAs, portion, heldIn, inForce, binding },
     words: words === null ? null : ofRule(words),
   };
+  const didCut = (did: NonNullable<RuleRow["did"]>) =>
+    did.says === actCut ? { ...did, says: cutting.none(did.says) } : saidCut(cutting, did);
   const beside = {
     rows: rows.map(
       ({ requires, did }): RuleRow => ({
         requires: ofRule(requires),
-        did: did === null ? null : saidCut(cutting, did),
+        did: did === null ? null : didCut(did),
       }),
     ),
     ...(before === undefined ? {} : { before }),
@@ -149,23 +153,25 @@ function ruleCut(cutting: Cutting, rule: CaseRule): CaseRule {
     return rule.none === "overridden"
       ? { ...named, ...beside, none: rule.none, overriddenBy: rule.overriddenBy }
       : { ...named, ...beside, none: rule.none };
-  return { ...named, ...beside, ...toldCut(cutting, rule, cutting.names(rule)) };
+  return { ...named, ...beside, ...toldCut(cutting, rule, cutting.names(rule), actCut !== null) };
 }
 
-/** What a case states of an act, cut so. */
+/** What a case states of an act, cut so. `isActCut`: what tells of the act itself, its day, whom and what it concerned
+ *  and who acted, was read in such a document, or it can't be told where; then its office alone is given. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address in one that wasn't public
-export function determinationCut(cutting: Cutting, one: CaseDetermination): CaseDetermination {
+export function determinationCut(cutting: Cutting, one: CaseDetermination, isActCut: boolean): CaseDetermination {
   const { determination, act, rests, norms, rules, cause, effect, by, at } = one;
   return {
-    ...{ determination, act, rests, by, at },
+    ...{ determination, rests, by, at },
+    act: isActCut ? { what: cutting.none(act.what), office: act.office, when: null, actedBy: [] } : act,
     norms: norms.map((norm) => ({
       ...norm,
       asked: saidCut(cutting, norm.asked),
       done: norm.done === null ? null : saidCut(cutting, norm.done),
     })),
     cause: cause === "not_established" ? cause : saidCut(cutting, cause),
-    ...(rules === undefined ? {} : { rules: rules.map((rule) => ruleCut(cutting, rule)) }),
+    ...(rules === undefined ? {} : { rules: rules.map((rule) => ruleCut(cutting, rule, isActCut ? act.what : null)) }),
     ...(effect === undefined ? {} : { effect: effect === null ? null : saidCut(cutting, effect) }),
   };
 }

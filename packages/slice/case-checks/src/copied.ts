@@ -219,8 +219,23 @@ export function coveredByForm(making: Making, evidence: CopyEvidence): Composed[
       ),
     })) ?? null;
   const cutting = { isUnlooked, names, shows, none: () => NOTHING_GIVEN, cut };
+  const kept = new Set<string>(
+    making.reach.materials.flatMap(({ material }) => {
+      const one = making.stated(material);
+      return one !== null && unlooked.has(String(one.stated)) ? [String(material)] : [];
+    }),
+  );
+  /** Whether what tells of the act of a determination, its rules apart, was read in such a document, or can't be told. */
+  const isActOf = ({ determination }: CaseDetermination): boolean => {
+    if (kept.size === 0) return false;
+    const [rests] = making.state.determinations?.restsOn(making.project, [{ determination }], []) ?? [];
+    return rests == null || rests.some((on) => "document" in on && kept.has(String(on.document)));
+  };
   const determinations =
-    facts.determinations?.map((one) => determinationCut(cutting, one as unknown as CaseDetermination)) ?? null;
+    facts.determinations?.map((each) => {
+      const one = each as unknown as CaseDetermination;
+      return determinationCut(cutting, one, isActOf(one));
+    }) ?? null;
   const outcomes = facts.outcomes?.map((one) => outcomeCut(cutting, one as unknown as CaseOutcome)) ?? null;
   const calculations = calculated.size > 0 ? null : facts.calculations;
   const timeline = names(facts.timeline) ? null : facts.timeline;

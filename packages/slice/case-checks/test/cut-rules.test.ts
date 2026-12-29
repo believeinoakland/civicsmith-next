@@ -46,11 +46,18 @@ test("a number read where nobody looked is in no passage, no word on a sum and n
   };
   const cause = { says: `They had ${HIDDEN} wrong.`, shownBy: [{ to: "material", material: MINUTES }] };
   const given = { determination: "DETR-1", act: {}, rests: [], norms: [], rules: [RULE], cause, effect: null };
-  const made = determinationCut(cutting as never, given as never);
+  const made = determinationCut(cutting as never, given as never, false);
   const kept = JSON.stringify(made).match(/[^"]*510-555-0142[^"]*/g);
   // The rule's words are held in no document here, and what is said of the contract was looked through.
   assert.deepEqual(kept, [`The rule gives ${HIDDEN}.`, `It is of ${HIDDEN}.`]);
   assert.equal(JSON.stringify(made).split("[left out]").length - 1, 6);
+  // What the act is called, whom it was with and who acted may have been read there too.
+  const act = { what: `An award to ${HIDDEN}`, office: "Port Board", when: null, actedBy: [HIDDEN] };
+  const row = { requires: "Notice", did: { says: act.what, shownBy: [] } };
+  const rules = [{ ...RULE, leftOut: [], words: null, rows: [row] }];
+  const cutToo = determinationCut(cutting as never, { ...given, act, rules } as never, true);
+  assert.doesNotMatch(JSON.stringify(cutToo), /510-555-0142/);
+  assert.equal(cutToo.act.office, "Port Board");
 });
 
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is published but as a public document itself prints it
