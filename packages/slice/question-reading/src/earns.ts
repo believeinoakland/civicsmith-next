@@ -10,12 +10,12 @@ import { type GradeLetter, type Id, parseId, sha256 } from "@civicsmith/kernel-g
 import { call } from "@civicsmith/kernel-ops";
 import type { Bound, BoundKind, LegTarget } from "@civicsmith/slice-basis";
 import { type Content, earnedBy, OBSERVATION_ID, portionEarns } from "@civicsmith/slice-content";
-import type { Subject } from "@civicsmith/slice-question-keeping";
+import type { Subject, TargetLimit } from "@civicsmith/slice-question-keeping";
 import { type CitedPassage, mentionsOf, type Page } from "@civicsmith/substrate-entities";
 import { type OccurrenceRead, occurrenceAt } from "@civicsmith/substrate-obligations";
 import { type Connection, connectionsOf } from "@civicsmith/substrate-ties";
 import type * as C from "../contract.ts";
-import { type Now, nowOf, type OccurrenceNow } from "./now.ts";
+import { documentLimit, limitOf, type Now, nowOf, type OccurrenceNow, reaches } from "./now.ts";
 import type { State } from "./state.ts";
 import { must, orNull } from "./values.ts";
 
@@ -40,6 +40,9 @@ export type Earns = {
   readonly relaysUnnamed: boolean;
   readonly through: readonly C.ConnectedThrough[];
   readonly rows: readonly Id<string>[];
+  /** Whether those are all: of an occurrence, no amount or limit is left out that not everybody may see who may read the
+   *  leg, or whose document isn't told. */
+  readonly allRows: boolean;
   readonly startedBy: Id<string> | null;
   /** Whether the whole team's reading of the document's connections tells that any went, `null` where they weren't read:
    *  where it tells of none, no call is told of any. */
@@ -67,9 +70,14 @@ const untold = (kind: BoundKind): C.Earning => earning([{ kind, letter: null }])
 const bound = (kind: BoundKind, grade: Grade | undefined): readonly Bound[] =>
   grade === undefined ? [] : [{ kind, letter: grade.letter }];
 
-/** Reads what a thing earns a leg of a question about these subjects, as things stand. */
+/** Reads what a thing earns a leg of a question about these subjects and limited to these projects, as things stand. */
 // canon:dsw1m7 — A grade is earned from its basis and never set above what the basis earns
-export async function earnsOf(look: Look, target: LegTarget, about: readonly Subject[]): Promise<Earns> {
+export async function earnsOf(
+  look: Look,
+  target: LegTarget,
+  about: readonly Subject[],
+  limitedTo: readonly Id<string>[] | null,
+): Promise<Earns> {
   const { state } = look;
   const occurrence = target.kind === "occurrence" ? await occurrenceRead(look, target) : null;
   const now = nowOf(state, target);
@@ -82,6 +90,7 @@ export async function earnsOf(look: Look, target: LegTarget, about: readonly Sub
     relaysUnnamed: false,
     through: [],
     rows: [],
+    allRows: true,
     startedBy: null,
     connectionWent: null,
     mentionsWent: [],
@@ -130,18 +139,23 @@ export async function earnsOf(look: Look, target: LegTarget, about: readonly Sub
       if (occurrence === null || typeof occurrence === "string") return { ...base, capture: untold("held_text") };
       const { source, trigger, occurrence: read } = occurrence;
       const startedBy = read.trigger.kind === "event" ? (read.trigger.ref as Id<string>) : null;
+      const amounts = amountsEarn(state, occurrence, () => readersOf(limitOf(state, target, startedBy), limitedTo));
       return {
         ...base,
         capture: earning([
           ...textEarns(state, source.passages, "held_text", source.grade).bounds,
-          ...(trigger === null ? [] : textEarns(state, trigger.passages, "trigger", trigger.grade).bounds),
+          ...(trigger === null
+            ? []
+            : textEarns(state, trigger.passages, "trigger", trigger.grade, amounts.letters).bounds),
         ]),
         rows: [
           ...new Set([
             ...(startedBy === null ? [] : [startedBy]),
             ...documentsOf([...source.passages, ...(trigger?.passages ?? [])]),
+            ...amounts.documents,
           ]),
         ],
+        allRows: amounts.all,
         startedBy,
       };
     }
@@ -164,10 +178,55 @@ export const documentsOf = (passages: readonly CitedPassage[]): readonly Id<stri
   ...new Set(passages.map((one) => one.document as Id<string>)),
 ];
 
-/** What held text earns, as one bound: the grade its owner holds of it, and what each passage it stands in would earn a
- *  leg by itself, the weakest of them. With neither, it can't be told. */
-function textEarns(state: State, passages: readonly CitedPassage[], kind: BoundKind, grade: Grade | null): C.Earning {
-  const stands = passages.flatMap((one) => passageEarns(state, one));
+/** Who may read a leg: whoever sees both what it names and its question; `null` for everybody. */
+const readersOf = (limit: TargetLimit, question: readonly Id<string>[] | null): readonly Id<string>[] | null =>
+  limit === "purged"
+    ? []
+    : limit === null || question === null
+      ? (limit ?? question)
+      : question.filter((one) => limit.includes(one));
+
+/** What the amounts and the limits by which an event set a duty running earn, and the documents that they rest on: those
+ *  that whoever may read the leg sees, since a leg tells everybody the same. The letters are those of each reading and
+ *  of the capture of its document. As to whom no amount is held, so it is where only some may see it: whether anything
+ *  was asked can't be told by the leg; and so where a limit is held no more. */
+// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
+// canon:nvqmnn — Each step of derivation can only weaken a grade
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+function amountsEarn(
+  state: State,
+  { amounts }: OccurrenceRead,
+  readersNow: () => readonly Id<string>[] | null,
+): {
+  readonly letters: readonly (GradeLetter | null)[];
+  readonly documents: readonly Id<string>[];
+  readonly all: boolean;
+} {
+  if (amounts.length === 0) return { letters: [], documents: [], all: true };
+  const { given, whole } = state;
+  const readers = readersNow();
+  const open = amounts.filter(({ document }) => document !== null && reaches(documentLimit(state, document), readers));
+  const documents = open.flatMap(({ document }) => document ?? []);
+  const isTold = open.some((one) => !one.isLimit) && amounts.every((one) => !one.isLimit || open.includes(one));
+  const letters = isTold
+    ? [
+        ...open.map(({ grade }) => grade.letter),
+        ...documents.map((one) => orNull(gradeOf(given.capturing, whole, one))?.letter ?? null),
+      ]
+    : [null];
+  return { letters, documents, all: open.length === amounts.length };
+}
+
+/** What held text earns, as one bound: the grade its owner holds of it, what each passage it stands in would earn a leg
+ *  by itself, and any letters beside, the weakest of them. With none of these, it can't be told. */
+function textEarns(
+  state: State,
+  passages: readonly CitedPassage[],
+  kind: BoundKind,
+  grade: Grade | null,
+  beside: readonly (GradeLetter | null)[] = [],
+): C.Earning {
+  const stands = [...passages.flatMap((one) => passageEarns(state, one)), ...beside];
   const own = grade?.letter ?? null;
   const letters: readonly (GradeLetter | null)[] = own === null ? stands : [...stands, own];
   const letter = letters.length === 0 || letters.includes(null) ? null : (letters as GradeLetter[]).reduce(weaker);

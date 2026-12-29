@@ -341,6 +341,52 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
+  // canon:nvqmnn — Each step of derivation can only weaken a grade
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "an occurrence of a duty with limits is graded by the amounts and rests on their papers, and by none that some of its readers may not see":
+    async (state, env) => {
+      const t = await begin(state, env);
+      const port = await t.entity("office", "The Port Clerk");
+      const [minutes, ledger, law] = [
+        await t.read(LEASE, "https://port.example.org/minutes"),
+        await t.read("Acme was paid $60,000.\n", "https://port.example.org/ledger"),
+        await t.read("Every lease over $50,000 is posted.\n", "https://port.example.org/limit"),
+      ];
+      const passage = { document: minutes, extent: para(1) };
+      const event = await t.done("ann", holdEventFound, {
+        ...{ kind: "meeting", status: "scheduled", passage, directness: "direct", where: null, within: null },
+        date: { passage, kind: "meeting", value: day("2026-12-01"), method: "read" },
+        concerns: [port],
+      });
+      const amount = async (figure: string, document: Id<string>, concerns: readonly Id<string>[]) =>
+        await t.done("ann", recordFact, {
+          ...{ figure, kind: "payment", phase: "actual", stage: "paid", adjusts: null, standing: null, basis: "cash" },
+          ...{ period: { period: day("2026-11-01") }, debtPart: null, balanceClass: null, buys: null, concerns },
+          ...{ payer: { stated: false }, payee: { stated: true, asWritten: "Acme" }, method: "typed", inquiry: null },
+          source: { passage: { document, extent: para(0) as never } },
+        });
+      const { fact: limit } = await amount("$50,000", law, []);
+      await amount("$60,000", ledger, [event.id]);
+      const onlyWhere = {
+        ...{ from: { limit, including: false }, upTo: null },
+        of: { kind: "payment", phase: "actual", stage: "paid" },
+      };
+      const trigger = { kind: "event", eventKind: "meeting", entity: port, onlyWhere };
+      const { obligation } = await t.done("ann", declareObligation, duty(await rule(t), port, trigger) as never);
+      const { id } = await t.asked("Was the lease posted?");
+      const leg = await t.cited(id, t.cites(await occurrenceOf(t, obligation)));
+      assert.deepEqual(
+        [minutes, ledger, law].map((one) => leg.stood?.through.includes(one)),
+        [true, true, true],
+      );
+      const letter = async () =>
+        (await t.shown(id, leg)).capture.bounds.find(({ kind }) => kind === "trigger")?.letter ?? null;
+      assert.equal(await letter(), "C");
+      await t.limit(ledger, [DUES]);
+      assert.equal(await letter(), null);
+    },
+
   // canon:zj8j2j — The obligation is derived on read from facts about the target
   "a calculation is told once an input of it changed, and counts as it was computed": async (state, env) => {
     const t = await begin(state, env);

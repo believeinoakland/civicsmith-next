@@ -113,7 +113,7 @@ export async function walk(look: Look, asked: For & WalkAsked): Promise<Walked> 
   const read = async ({ question, version, basis }: Omit<FindingRead, "legs">): Promise<FindingRead> => {
     const about = question.about.map((one) => one.subject);
     const legs: LegRead[] = [];
-    for (const leg of basis.legs) legs.push(await readLeg(look, leg, about, asked));
+    for (const leg of basis.legs) legs.push(await readLeg(look, leg, about, question.limitedTo, asked));
     if (legs.length < 2 || !legs.some(({ facts }) => facts.credit === "team" || facts.credit === "project"))
       return { question, version, basis, legs };
     const independent = independentWithin(look.state, legs);

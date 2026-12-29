@@ -17,7 +17,7 @@ import { basisNamed, steps } from "./walk.ts";
 function traced(state: State, held: HeldLeg): LegTraced {
   const now = nowOf(state, held.target);
   const rows = now.kind === "standard" ? documentsOf(now.text ?? []) : [];
-  return { held, earns: { now, rows, startedBy: null }, facts: { inherits: inheritsFrom(now) } };
+  return { held, earns: { now, rows, allRows: true, startedBy: null }, facts: { inherits: inheritsFrom(now) } };
 }
 const isWaitedFor = ({ earns }: LegTraced): boolean => earns.now.kind === "occurrence";
 const isCompared = (leg: LegTraced): boolean => counts(leg) && leg.held.ground !== null;
