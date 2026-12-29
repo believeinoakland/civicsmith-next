@@ -5,7 +5,6 @@
 ## Owed by others
 
 - Drafts 4 (the review of a local emergency) and 8 (a school district's budget) of [`rule-lists.md`](rule-lists.md) can't come to "followed" until the form of a list can ask of every stretch of days, and of a fixed day of the year. `readList` refuses them for it (`one_way`).
-- `found/rule-questions`: a list that words without a measure keep from ever coming to "followed" is still taken. Bob has answered (item 1158): it is to be refused. The change is in [`spirit.md`](spirit.md), part 1.
 
 ## Must act
 

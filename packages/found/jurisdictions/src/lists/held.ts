@@ -24,6 +24,6 @@ export type ListData = {
 
 export const heldLists: readonly { readonly holds: ListData; readonly sha256: string }[] = [
   { holds: contractsOver50000, sha256: "abd22d75ef21872b9d588ff790c8cbf988034665e119623dee93b7d411a57344" },
-  { holds: answersToComplaints, sha256: "9c431ddced996f486739c9d05a06041828d80a8987dde468a923f4a5fdf260da" },
+  { holds: answersToComplaints, sha256: "3d99673aaf428dc363794e870f153eed6bbdae3b826e9904feb83bd0bd002afa" },
   { holds: contractsHarbourBoard, sha256: "1438b47c1a6438efb70c3c34c279ddd6630c9d212a58b6874a89549ee47b36a7" },
 ];

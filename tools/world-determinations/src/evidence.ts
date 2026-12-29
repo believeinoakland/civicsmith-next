@@ -131,7 +131,7 @@ async function onContracts(w: World, of: Of, norm: NormRead, outcome: NormOutcom
 /** The bylaw on complaints: one answered ninety days after it came in, which nobody withdrew; or an answer alone, or
  *  nothing. What answers is of the act, since it dates it, and is never left out. */
 async function onReplies(w: World, of: Of, norm: NormRead, outcome: NormOutcome, day: string, who: Who) {
-  if (outcome === "compliant") throw new Error("by the bylaw on complaints no evidence shows that it was followed");
+  if (outcome === "compliant") throw new Error("no papers here show a complaint that was answered in time");
   for (const question of ["received", "was_withdrawn"]) await clear(w, of, norm, question, who);
   if (outcome === "unclear") return;
   papers += 1;
