@@ -24,3 +24,11 @@
 - unit 7 READ sound, e61feafa39 (reader's). ALL FOUR units + docs papers land in ONE PR (norms+obligations are low). 1242 in.
 - 1239 in. asked #33 about n2rth6sey (ui/home, ours unless it objects). datasets cut + unit 3 paper: worker on sm-b13-datasets. told #33: four units = one PR, tell an hour before
 - n2rth6sey: #33 has it in br-route-3 (1219). Order: 1208, br-route-3, then our joint PR (units 7,9a,2,1): tell #33 an hour before
+- 9a READ, 9df5466475 rewrites groups.ts (exchange rule corrected): second new reader going -> read-2.md
+- unit 1 BUILT aa8b18ecdb (condition merged in), blind reader going
+- dataset-forms split BUILT, read by me sound (sm-b13-datasets eac59691da); asked Arch for its key + numbers; unit 3 builder on sm-b13-tables (over datasets+office-acts+condition)
+- Arch: split = item 1220, unit 3 = 1221, next free 1222; key of dataset-forms comes. #14 later: units 4,5(ui/subjects),8,9b
+- dataset-forms key xwr9r5 in, on sm-b13-datasets
+- unit 1 READ sound, 35c12c1838 read by me
+- br-route-3 in (1251); ui/subjects ours: builder on sm-b13-subjects (main+binding+condition), screens of units 7 and 2; item number to ask
+- 9a: 2nd reading NOT SOUND (refusal said; few people); simpler rule without search adopted, 2nd reader builds it; then a30140 (first reader) reads. 9a does NOT hold the joint PR (7,2,1,split) up: lands alone later

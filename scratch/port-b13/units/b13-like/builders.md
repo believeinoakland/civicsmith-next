@@ -6,3 +6,4 @@ Coordinator's word, 29 December 2026. Read $S/p18/runs/worker.md first, then com
 - Commit in steps and push; left.md in your scratch folder as you go. End with pr.md (first line "# title"; what changed; decisions as rulings with tradeoffs, and which are readings of Bob's items for him to overturn; contract changes and who must act; texts the canon needs; checks; notices closed with proof) and ids.txt.
 - Before you end: canon package-keys --check --since origin/main; canon merged --dry-run; pnpm check packages/edge/words where a type of codes is new.
 - Last message at most 8 lines.
+Numbers by Arch: the split substrate/dataset-forms = item 1220, unit 3 (tables) = item 1221.
