@@ -164,7 +164,8 @@ export class Making {
   /** What of each document goes along, what the files in it are held as, and the archive that would travel with it, with
    *  the same (`pins.ts`). */
   readonly archives = new Map<string, Pick<MaterialPin, "inside" | "archive" | "opened" | "goes">>();
-  /** The documents whose words the searches stated give (`searched.ts`). */
+  /** The documents whose words the searches stated give (`searched.ts`), and those that the case doesn't state whose words
+   *  a rule gives though they were free. */
   readonly lookedIn = new Set<string>();
   readonly #credits = new Map<string, { readonly of: ContributionIn; readonly held: CreditHeld | null }>();
   readonly project: Id<string>;

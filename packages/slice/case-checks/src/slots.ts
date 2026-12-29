@@ -12,6 +12,8 @@ import { findingKey } from "./chain.ts";
 import type { OfCase } from "./feeds.ts";
 import { citeKey, type Making } from "./making.ts";
 import { carriedIn, type Judgement } from "./settling.ts";
+import { tellsUnfree } from "./unfree.ts";
+import { orElse } from "./values.ts";
 
 type Read = NonNullable<Awaited<ReturnType<C.DeterminationsForCases["read"]>>>;
 export type OfRules = Pick<Read, "otherwise" | "unstated" | "unmentioned" | "unbroken" | "causeless" | "shownNoMore">;
@@ -121,7 +123,13 @@ function leftUnder(making: Making, { determinations, undetermined, carried, ende
 function statedIn(making: Making, chain: ChainMade, judged: Judgement): C.StatedInCase {
   return {
     // By what it quotes a copy of a draft is known to give words that read otherwise since.
-    ...carriedIn(making, judged, (at) => making.quote(at)),
+    ...carriedIn(making, judged, (at) => {
+      making.quote(at);
+      const { document } = at;
+      // A rule's words may be given from a document that the case doesn't state, which no copy counts among its own.
+      const isStated = making.reach.materials.some(({ material }) => material === document);
+      if (!isStated && !orElse(() => tellsUnfree(making.state, document), true)) making.lookedIn.add(document);
+    }),
     whyNot: (document, rule) => judged.whyNot(document, rule),
     ...statedBeside(making, chain),
   };

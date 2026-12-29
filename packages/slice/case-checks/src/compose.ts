@@ -468,7 +468,9 @@ export const editionOf = ({ stands }: Pick<C.CaseKept["draft"], "stands">): C.Ca
 /** The id that a case composed before it has one is written with, of the form every case's has. */
 const NO_CASE_YET = "CASE-2000-0000000000000000" as Id<"CASE">;
 
-/** A case composed whose documents may not be shown: what is made from them is unread. */
+/** A case composed whose documents may not be shown: what is made from them is unread, a search for what one of them names
+ *  too, and the acts, since an escalation is told of only beside an outcome that the case states. */
+// canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
 function withoutMaterial({ value: made, of }: Composed): Composed {
   const gone: readonly EvidencePart[] = [
     "chain",
@@ -477,8 +479,11 @@ function withoutMaterial({ value: made, of }: Composed): Composed {
     "calculations",
     "timeline",
     "contradictions",
+    "searched",
     "determinations",
     "outcomes",
+    "actions",
+    "risk",
   ];
   const { facts, undrawn } = made.evidence;
   const empty = Object.fromEntries(gone.map((part) => [part, EMPTY[part as keyof typeof EMPTY]]));
