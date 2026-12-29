@@ -7,7 +7,7 @@ import type { AiTested, EndedEarly } from "../contract.ts";
 import type { AdapterName } from "../src/adapters.ts";
 import { addressOf, callsTo } from "../src/asked.ts";
 import { type Fields, isFields, KEY_SAYS, type KeySays } from "../src/wire.ts";
-import type { Purse, Usage } from "./money.ts";
+import { type Purse, sentOf, type Usage } from "./money.ts";
 import { errorIn, isMiswritten, isUnexplained, meaningOf, type Refusal, statusOf } from "./refusal.ts";
 
 export type Sender = (
@@ -101,13 +101,15 @@ const toolOf = ({ name, does, takes }: Item["tools"][number]) => ({
 function usageOf({ metered, text, calls, stopped, kept }: Answered): Usage {
   const { input, output, cache_read, cache_write, cache_write_long } = metered;
   const cacheRead = cache_read ?? 0;
-  const cacheWrite = (cache_write ?? 0) + (cache_write_long ?? 0);
+  const cacheWrite = cache_write ?? 0;
+  const cacheWriteLong = cache_write_long ?? 0;
   // A remark is written too: it is in what goes back, and not in the answer's words.
   const isWritten = text !== "" || calls.length > 0 || kept.length > 0 || stopped === "length";
   return {
-    input: isWritten && input === 0 && cacheRead + cacheWrite === 0 ? null : input,
+    input: isWritten && input === 0 && cacheRead + cacheWrite + cacheWriteLong === 0 ? null : input,
     cacheRead,
     cacheWrite,
+    cacheWriteLong,
     output: isWritten && output === 0 ? null : output,
   };
 }
@@ -448,7 +450,7 @@ export class Caller {
 
   #replyOf(answered: Answered, ms: number): Reply {
     const { text, calls, stopped, model } = answered;
-    const { input, cacheRead, cacheWrite, output } = usageOf(answered);
+    const used = usageOf(answered);
     const isLong = text.length > TEXT_MOST;
     return {
       text: text.slice(0, TEXT_MOST),
@@ -459,8 +461,8 @@ export class Caller {
       })),
       stopped: (isLong && stopped === "finished") || stopped === "length_unknown" ? "length" : stopped,
       model,
-      input: input === null ? null : input + cacheRead + cacheWrite,
-      output,
+      input: used.input === null ? null : sentOf(used),
+      output: used.output,
       ms,
     };
   }

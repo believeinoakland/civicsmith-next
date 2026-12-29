@@ -418,6 +418,16 @@ test("settings are read closely: a field no form takes, or a value it does not, 
   assert.equal("base" in bodyOf("openai-chat", { settings: { base: "https://ai.example" } }), false);
 });
 
+test("sampling is no setting beside the version of Anthropic's form that refuses it, and is one beside the other", () => {
+  const { settings } = adapter("anthropic-messages");
+  assert.equal(settings({ api_version: "2026-10-21", thinking: { type: "adaptive" } }), true);
+  for (const field of ["temperature", "top_p", "top_k"]) {
+    assert.equal(settings({ api_version: "2026-10-21", [field]: 1 }), false, field);
+    assert.equal(settings({ api_version: "2023-06-01", [field]: 1 }), true, field);
+    assert.equal(settings({ [field]: 1 }), true, field);
+  }
+});
+
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
 test("an AI's own search is what its settings say, and none where they say nothing or it cannot be asked for", () => {
   for (const form of FORMS) {

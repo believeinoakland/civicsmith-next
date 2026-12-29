@@ -1,7 +1,7 @@
 // Anthropic's Messages form, which other providers take too. Read on 23 December 2026:
 // https://platform.claude.com/docs/en/api/messages/create, .../build-with-claude/structured-outputs,
 // .../build-with-claude/handling-stop-reasons, .../agents-and-tools/tool-use/server-tools and
-// .../agents-and-tools/tool-use/web-search-tool.
+// .../agents-and-tools/tool-use/web-search-tool; and on 29 December 2026 .../api/migration-2026-10-21.
 
 import type { JsonValue, Message } from "@civicsmith/found-ai-gate";
 import type { Adapter, Answered, Asking, OwnSearch, Turn } from "../../contract.ts";
@@ -32,6 +32,10 @@ import {
 export const MESSAGES_HOME = "https://api.anthropic.com/v1";
 /** The version of the form that every provider of it takes. */
 const VERSION = "2023-06-01";
+/** The later one of the form's own provider. It refuses a request with any field of `SAMPLING`, whatever the model and
+ *  the value, with status 400. */
+const LATER = "2026-10-21";
+const SAMPLING = ["temperature", "top_p", "top_k"] as const;
 /** The one kind of search whose results come back in the answer as they were found: the later ones have the model filter
  *  them by a program first. */
 const SEARCH = "web_search_20250305";
@@ -42,10 +46,17 @@ const TAKEN: Taken = {
     /** Whether the form holds the AI to a tool's arguments, and to the form of its answer. */
     strict: isFlag,
     structured: isFlag,
-    api_version: isOneOf(VERSION, "2026-10-21"),
+    api_version: isOneOf(VERSION, LATER),
   },
-  fields: ["thinking", "output_config", "temperature", "top_p", "top_k", "stop_sequences"],
+  fields: ["thinking", "output_config", ...SAMPLING, "stop_sequences"],
 };
+const isRead = readsSettings(TAKEN);
+
+/** Whether an AI can be asked under them. Sampling beside the later version is refused here and not left out unsaid, since
+ *  the AI would then be asked otherwise than its list says. */
+const settingsOf: Adapter["settings"] = (settings) =>
+  isRead(settings) &&
+  (ownOf(settings).api_version !== LATER || !SAMPLING.some((field) => Object.hasOwn(ownOf(settings), field)));
 
 const said = (messages: readonly Message[]): JsonValue => ({
   role: "user",
@@ -270,7 +281,7 @@ export const anthropicMessages: Adapter = {
   version: 1,
   by: "request",
   pictures: true,
-  settings: readsSettings(TAKEN),
+  settings: settingsOf,
   search: searchIn,
   engines: [],
   write: (asking) => ({
