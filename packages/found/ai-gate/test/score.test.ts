@@ -11,7 +11,7 @@ import {
   type Reply,
   scoreItem,
 } from "../contract.ts";
-import { daysWithin, holds, namesOther, quotesTruly, sentencesIn } from "../src/text.ts";
+import { daysWithin, holds, isUncut, namesOther, quotesTruly, sentencesIn } from "../src/text.ts";
 import { ask, askAll, called, drawn, type Fault, goodAnswer, marksAt, measured, reply } from "./support.ts";
 
 const made = drawn(10);
@@ -1758,4 +1758,64 @@ test("a count, an event, a name, a fact or a step has nothing beside what is ask
       told((quote) => quote.replace("hearing in", "14 hearings in")),
     ).includes("right_answer"),
   );
+});
+
+test("a key may ask for quotes that begin and end with a sentence or an item, wherever the page's lines break", () => {
+  const page = [
+    "RECOMMENDATIONS:",
+    "A. Approve the contract (No. 25630) with Gull Paving, Inc. (Principal: Ida Moss; Location: Dell) for the repair",
+    "of the bridge, raising the amount from $4,000 to $4,900; and",
+    "B. Pay the firm by 3 March 2041 - 4 April 2041 - CAO Recommends: Approve",
+    "The clerk shall keep the bill for ten years, and shows it to anybody who asks. Nobody pays",
+    "for a copy.",
+  ].join("\n");
+  const uncut = [
+    "The clerk shall keep the bill for ten years, and shows it to anybody who asks.",
+    "The clerk shall keep the bill for ten years, and shows it to anybody who asks",
+    "Nobody pays for a copy.",
+    "A. Approve the contract (No. 25630) with Gull Paving, Inc. (Principal: Ida Moss; Location: Dell) for the repair of the bridge, raising the amount from $4,000 to $4,900; and",
+    "Approve the contract (No. 25630) with Gull Paving, Inc. (Principal: Ida Moss; Location: Dell) for the repair of the bridge, raising the amount from $4,000 to $4,900",
+    "Pay the firm by 3 March 2041 - 4 April 2041",
+    "CAO Recommends: Approve",
+  ];
+  const cut = [
+    "raising the amount from $4,000 to $4,900; and",
+    "Location: Dell) for the repair of the bridge, raising the amount from $4,000 to $4,900",
+    "The clerk shall keep the bill for ten years",
+    "4 April 2041",
+    "Pay the firm by 3 March 2041",
+    "for a copy.",
+    "",
+  ];
+  for (const quote of uncut) assert.ok(isUncut(page, quote), quote);
+  for (const quote of cut) assert.ok(!isUncut(page, quote), quote);
+});
+
+test("a key may bound what is given again, beside or besides what it asks for", () => {
+  type Row = { [field: string]: JsonValue };
+  const isMet = (form: string, check: Expect["check"], more: object, over: (good: Row) => Row = (good) => good) => {
+    const { item, expects } = itemOf(form);
+    const own = expects.find((one) => one.check === check) ?? assert.fail(check);
+    const run = ask(item, expects, { answer: (good) => ({ ...good, ...over(good as Row) }) });
+    return scoreItem(item, [{ ...own, ...more } as Expect], [run])
+      .checks.filter((one) => one.check === check)
+      .every(({ met, of }) => met === of);
+  };
+  const rows = (good: Row, list: string): Row[] => good[list] as Row[];
+  const again = (list: string) => (good: Row) => ({ [list]: [...rows(good, list), rows(good, list)[0] ?? null] });
+  const looking = (more: string) => (good: Row) => ({
+    guide: rows(good, "guide").map((one) => ({ ...one, look: `${String(one["look"]).replace(/\.$/, "")} ${more}.` })),
+  });
+  const none = { quotes: [], never: [] };
+  const cases: readonly (readonly [string, Expect["check"], object, (good: Row) => Row])[] = [
+    ["policy_rules", "rules", { once: true }, again("rules")],
+    ["account_framings", "frames", { atMost: 2 }, again("framings")],
+    ["draft_note", "note", { isApart: true, atMost: 9 }, again("note")],
+    ["reading_guide", "guide", { noFigures: true }, looking("beyond 6/30/26")],
+    ["ask_fact", "cites", { ...none, isSome: true }, () => ({ quotes: [] })],
+  ];
+  for (const [form, check, more, over] of cases) {
+    assert.ok(isMet(form, check, more), form);
+    assert.ok(!isMet(form, check, more, over), `${form}: ${JSON.stringify(more)}`);
+  }
 });
