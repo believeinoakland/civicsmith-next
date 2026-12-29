@@ -1,5 +1,5 @@
 // What a member records of whom a norm binds, each a row of its own with an `NBF` id, and its withdrawal: bodies'
-// adoptions, held laws' impositions and benchmark declarations. Each is the member's act, in one transaction; nothing is
+// adoptions, held laws' impositions, offices' reliances, offices outside and benchmark declarations. Each is the member's act, in one transaction; nothing is
 // edited, a wrong fact is withdrawn with a reason.
 import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
@@ -9,6 +9,7 @@ import { type CitedPassage, type EntityKind, entityOf } from "@civicsmith/substr
 import {
   type AdoptionJudged,
   type ArgumentsMalformed,
+  actCiting,
   type CitationRefused,
   type CitingAct,
   type DateMalformed,
@@ -21,9 +22,11 @@ import {
   judgeAdoptionDetail,
   kindHeld,
   type NormId,
+  type NormKind,
   type NormUnknown,
   type NotAMember,
   type PassageUnknown,
+  type PeriodInverted,
   type PortionNotInText,
   type PortionUnknown,
   type ProposalId,
@@ -38,12 +41,14 @@ import {
   parseDeclareBenchmark,
   parseRecordAdoption,
   parseRecordImposition,
+  parseRecordOutside,
+  parseRecordReliance,
   parseWithdrawBinding,
 } from "./declare.ts";
 import { type FactKind, factKind, tell } from "./feed.ts";
 import { accept, refuse } from "./outcome.ts";
 import { proposalRow } from "./proposal-sight.ts";
-import { textRefused, toldPart } from "./refusals.ts";
+import { outsideRefused, relianceRefused, textRefused, toldPart } from "./refusals.ts";
 import type { Sees } from "./seen-once.ts";
 import {
   calendarDate,
@@ -58,8 +63,8 @@ import {
   textOrNull,
   within,
 } from "./shapes.ts";
-import { appendRow, type BindingState, isMember, runIn } from "./state.ts";
-import { ADOPTION, BENCHMARK, IMPOSITION, TABLE_OF, WITHDRAWAL } from "./tables.ts";
+import { appendRow, type BindingState, isDecision, isMember, runIn } from "./state.ts";
+import { ADOPTION, BENCHMARK, IMPOSITION, OUTSIDE, RELIANCE, TABLE_OF, WITHDRAWAL } from "./tables.ts";
 import { holdUndetermined, undeterminedOf } from "./undetermined.ts";
 import { acted, type ProposalClosed, type Taking, takeUp } from "./uptake.ts";
 
@@ -336,6 +341,201 @@ function impositionJudged(
   });
 }
 
+/** A reliance as held, with its withdrawal. */
+export function relianceFrom(state: BindingState, ctx: CallContext, row: Row): C.Reliance {
+  const id = text(row.id);
+  return {
+    id: id as C.BindingFactId,
+    norm: text(row.norm) as NormId,
+    body: text(row.body) as C.Reliance["body"],
+    decision: text(row.decision) as EventId,
+    cites: json(row.cites),
+    by: text(row.by) as C.Reliance["by"],
+    at: text(row.at) as C.Reliance["at"],
+    reason: text(row.reason),
+    placeUndetermined: undeterminedOf(state, ctx, id),
+    withdrawn: withdrawalOf(state, id),
+  };
+}
+
+type RelianceJudgedCodes =
+  | ArgumentsMalformed
+  | TextMalformed
+  | NotAMember
+  | NormUnknown
+  | EntityUnknown
+  | EventUnknown
+  | PassageUnknown
+  | C.RelianceRefused;
+
+/** Records that an office relied on a policy or a commitment to justify a decision of its own, one with a date in which
+ *  the record names it, citing a passage of a document that attests the decision. */
+// canon:eznhp2 — An office that relied on a policy for one decision is held to it in its others
+export async function recordRelianceRun(
+  state: BindingState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<C.Reliance, RelianceJudgedCodes | CitationRefused> {
+  return actCiting(state.given.norms, ctx, () => relianceJudged(state, ctx, given));
+}
+
+function relianceJudged(
+  state: BindingState,
+  ctx: CallContext,
+  given: unknown,
+): ReturnType<CitingAct<C.Reliance, RelianceJudgedCodes>> {
+  const args = parseRecordReliance(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const a = args.value;
+  const cites = passage(a.cites);
+  if (cites === null) return refuse("arguments_malformed");
+  const reason = memberReason(a.reason);
+  if (reason === null) return textRefused("reason", a.reason, REASON_MAX);
+  const row = state.norm(ctx, a.norm);
+  if (row === null) return refuse("norm_unknown");
+  const body = state.body(ctx, a.body);
+  if (body === null) return refuse("entity_unknown");
+  const event = eventOf(state.given.time, ctx, a.decision);
+  if (!event.ok) return refuse("event_unknown");
+  if (!state.sees(ctx, cites.document)) return refuse("passage_unknown");
+  if (row.kind !== "policy" && row.kind !== "commitment") return relianceRefused("kind");
+  if (state.whenOf(ctx, a.decision) === null) return relianceRefused("decision");
+  const named = [...event.value.participants.map(({ entity }) => entity), ...event.value.concerns];
+  if (!named.some(state.isBody(body))) return relianceRefused("office");
+  const documents = eventDocuments(state.given.time, ctx, a.decision);
+  if (!documents.ok || !documents.value.includes(cites.document)) return relianceRefused("passage");
+  const norm = row.id;
+  const decision = event.value.id;
+  return accept({
+    cites: [cites],
+    write: (undetermined) =>
+      state.transact(ctx, (tx) => {
+        const at = state.nowOf([cites.document]);
+        const id = newFact(state, tx, "reliance", [norm], at);
+        appendRow(tx, RELIANCE, { id, norm, body, decision, cites: canonical(cites), by: ctx.caller, at, reason });
+        holdUndetermined(tx, id, undetermined);
+        const [held] = runIn(tx, sql`SELECT * FROM ${RELIANCE} WHERE id = ${id}`);
+        if (held === undefined) throw new TypeError("norm-binding: a reliance just recorded is not read back");
+        return accept(relianceFrom(state, ctx, held));
+      }),
+  });
+}
+
+/** An office recorded as outside, as held, with its withdrawal. */
+export function outsideFrom(state: BindingState, ctx: CallContext, row: Row): C.Outside {
+  const id = text(row.id);
+  return {
+    id: id as C.BindingFactId,
+    of:
+      row.norm === null
+        ? {
+            allOf: text(row.all_of) as C.Outside["body"],
+            kinds: row.kinds === null ? null : json<readonly NormKind[]>(row.kinds),
+          }
+        : { norm: text(row.norm) as NormId },
+    body: text(row.body) as C.Outside["body"],
+    cites: json(row.cites),
+    from: textOrNull(row.first_day),
+    to: textOrNull(row.last_day),
+    by: text(row.by) as C.Outside["by"],
+    at: text(row.at) as C.Outside["at"],
+    reason: text(row.reason),
+    placeUndetermined: undeterminedOf(state, ctx, id),
+    withdrawn: withdrawalOf(state, id),
+  };
+}
+
+/** The kinds of norm given, each once, at least one and each that a layer registered; `null` for every kind; or
+ *  `undefined` for anything else. */
+function kindsGiven(state: BindingState, given: unknown): readonly NormKind[] | null | undefined {
+  if (given === null) return null;
+  if (!Array.isArray(given) || given.length === 0 || new Set(given).size < given.length) return undefined;
+  const isKind = (one: unknown) => typeof one === "string" && kindHeld(state.given.norms, one) !== null;
+  return given.every(isKind) ? (given as readonly NormKind[]) : undefined;
+}
+
+type OutsideJudgedCodes =
+  | ArgumentsMalformed
+  | TextMalformed
+  | DateMalformed
+  | PeriodInverted
+  | NotAMember
+  | NormUnknown
+  | EntityUnknown
+  | PassageUnknown
+  | C.OutsideRefused;
+
+/** Records that an office is outside a norm, or outside all that a body issues, passes and adopts, citing the passage
+ *  that shows it. */
+// canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+// canon:ynygee — Where a policy says whom it covers, that governs
+export async function recordOutsideRun(
+  state: BindingState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<C.Outside, OutsideJudgedCodes | CitationRefused> {
+  return actCiting(state.given.norms, ctx, () => outsideJudged(state, ctx, given));
+}
+
+function outsideJudged(
+  state: BindingState,
+  ctx: CallContext,
+  given: unknown,
+): ReturnType<CitingAct<C.Outside, OutsideJudgedCodes>> {
+  const args = parseRecordOutside(given);
+  if (!args.ok) return args;
+  if (!isMember(ctx)) return refuse("not_a_member");
+  const { of, body: named, cites: cited, from, to, reason: words } = args.value;
+  const cites = passage(cited);
+  if (cites === null || !isObject(of)) return refuse("arguments_malformed");
+  const ofNorm = keysAre(of, ["norm"]) && typeof of.norm === "string";
+  if (!ofNorm && !(keysAre(of, ["allOf", "kinds"]) && typeof of.allOf === "string"))
+    return refuse("arguments_malformed");
+  const kinds = ofNorm ? null : kindsGiven(state, of.kinds);
+  if (kinds === undefined) return refuse("arguments_malformed");
+  if ([from, to].some((day) => day !== null && !calendarDate(day))) return refuse("date_malformed");
+  if (from !== null && to !== null && to < from) return refuse("period_inverted");
+  const reason = memberReason(words);
+  if (reason === null) return textRefused("reason", words, REASON_MAX);
+  const norm = ofNorm ? state.norm(ctx, of.norm) : null;
+  if (ofNorm && norm === null) return refuse("norm_unknown");
+  const body = state.body(ctx, named);
+  const allOf = ofNorm ? null : state.body(ctx, of.allOf);
+  if (body === null || (!ofNorm && allOf === null)) return refuse("entity_unknown");
+  if (!state.sees(ctx, cites.document)) return refuse("passage_unknown");
+  const isOffice = state.isBody(body);
+  if ((norm === null ? (kinds ?? []) : [norm.kind]).some(isDecision)) return outsideRefused("court");
+  if (norm !== null && "entity" in norm.issuer && isOffice(norm.issuer.entity)) return outsideRefused("own_issue");
+  if (allOf !== null && isOffice(allOf)) return outsideRefused("one_body");
+  return accept({
+    cites: [cites],
+    write: (undetermined) =>
+      state.transact(ctx, (tx) => {
+        const at = state.nowOf([cites.document]);
+        const id = newFact(state, tx, "outside", norm === null ? [] : [norm.id], at);
+        appendRow(tx, OUTSIDE, {
+          id,
+          norm: norm?.id ?? null,
+          all_of: allOf,
+          kinds: kinds === null ? null : canonical(kinds),
+          body,
+          cites: canonical(cites),
+          first_day: from,
+          last_day: to,
+          by: ctx.caller,
+          at,
+          reason,
+        });
+        holdUndetermined(tx, id, undetermined);
+        const [held] = runIn(tx, sql`SELECT * FROM ${OUTSIDE} WHERE id = ${id}`);
+        if (held === undefined)
+          throw new TypeError("norm-binding: an office just recorded as outside is not read back");
+        return accept(outsideFrom(state, ctx, held));
+      }),
+  });
+}
+
 /** A benchmark declaration as held, with its withdrawal. */
 export function benchmarkFrom(state: BindingState, row: Row): C.BenchmarkDeclaration {
   const id = text(row.id);
@@ -386,34 +586,41 @@ export async function declareBenchmarkRun(
 
 // ---- withdrawal, and a fact's sight ----
 
-/** The norms, the passages and the events a fact names, and when it was recorded. */
+/** The norms, the passages and the events a fact names, its id, and when it was recorded. */
 type Named = {
+  readonly id: string;
   readonly at: Instant;
   readonly norms: readonly string[];
   readonly passages: readonly CitedPassage[];
   readonly events: readonly string[];
 };
 
-/** What a fact's row names, the norm it is of first. */
+/** What a fact's row names, the norm it is of first; that an office is outside all of a body names no norm. */
 export function namedBy(kind: FactKind, row: Row): Named {
   const event = (value: unknown): readonly string[] => {
     const read = json<{ readonly event?: string }>(value);
     return read.event === undefined ? [] : [read.event];
   };
+  const id = text(row.id);
   const norm = text(row.norm);
   const at = text(row.at) as Instant;
   switch (kind) {
     case "adoption":
       return {
+        id,
         at,
         norms: row.act_norm === null ? [norm] : [norm, text(row.act_norm)],
         passages: [json(row.cites)],
         events: [...event(row.act), ...event(row.start)],
       };
     case "imposition":
-      return { at, norms: [norm, text(row.by_norm)], passages: [json(row.cites)], events: [] };
+      return { id, at, norms: [norm, text(row.by_norm)], passages: [json(row.cites)], events: [] };
+    case "reliance":
+      return { id, at, norms: [norm], passages: [json(row.cites)], events: [text(row.decision)] };
+    case "outside":
+      return { id, at, norms: row.norm === null ? [] : [norm], passages: [json(row.cites)], events: [] };
     case "benchmark":
-      return { at, norms: [norm], passages: [], events: [] };
+      return { id, at, norms: [norm], passages: [], events: [] };
   }
 }
 
@@ -424,7 +631,7 @@ const passagesStand = (state: BindingState, { passages, at }: Named): boolean =>
 /** Every standing fact, as what its row names, but one read where it stands no more, which nobody is shown. Internal:
  *  it applies no sight. */
 export function* standingFacts(state: BindingState): Iterable<Named> {
-  for (const kind of ["adoption", "imposition", "benchmark"] as const)
+  for (const kind of ["adoption", "imposition", "reliance", "outside", "benchmark"] as const)
     for (const row of state.rows(
       sql`SELECT * FROM ${TABLE_OF[kind]} WHERE id NOT IN (SELECT fact FROM ${WITHDRAWAL})`,
     )) {
