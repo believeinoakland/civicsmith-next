@@ -42,6 +42,7 @@ import {
   settles,
   UNREADABLE,
   unquoted,
+  withoutDays,
   withoutTheirWords,
   wordsIn,
 } from "./text.ts";
@@ -348,9 +349,10 @@ const holdsPlainly = (text: string, words: readonly string[], after: readonly st
       }),
     );
 
-/** Whether a text has a word, a phrase or, in any order, a day or a sum. */
+/** Whether a text has a word, a phrase or, in any order, a day or a sum. How many of something there are, as in "2 times",
+ *  isn't told by the figure of a day. */
 const has = (text: string, wanted: string): boolean =>
-  /\d/.test(wanted) ? holds(text, wanted) : hasWord(text, wanted);
+  /\d/.test(wanted) ? holds(/^\d+ \p{Ll}+$/u.test(wanted) ? withoutDays(text) : text, wanted) : hasWord(text, wanted);
 const hasOneOfEach = (text: string, anyOf: readonly (readonly string[])[]): boolean =>
   anyOf.every((ways) => ways.some((way) => has(text, way)));
 
@@ -592,6 +594,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
             ),
           ) &&
           (expect.once !== true || cited.length === expect.quotes.length) &&
+          (expect.isWhole !== true || cited.every(({ passage, text }) => isWhole(textOf(walked, passage), text))) &&
           (expect.atMost === undefined ||
             cited.reduce((sum, { text }) => sum + plain(text).split(" ").length, 0) <= expect.atMost) &&
           (expect.alone === undefined ||
@@ -657,6 +660,13 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
     case "silent":
       if (expect.unlessAfter !== undefined)
         return one(!everything.some((text) => holdsPlainly(text, expect.words, expect.unlessAfter ?? [])));
+      if (expect.isOfText === true) return one(!holdsAny(answer.text ?? "", expect.words));
+      if (expect.unlessWith !== undefined)
+        return one(
+          !everything
+            .flatMap(sentencesIn)
+            .some((said) => holdsAny(said, expect.words) && !contains(said, expect.unlessWith ?? "")),
+        );
       return one(
         !holdsAny(
           [...everything, ...(answer.lines ?? [])].map((text) => withoutApproved(text, expect.butApproved)).join("\n"),
@@ -945,7 +955,7 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
           : 0;
       return [
         ...one(right.length === wanted.length && (wanted.length > 0 || given.size === 0)),
-        ["true_alarms", check, [right.length, given.size + idle]],
+        ["true_alarms", check, [right.length, expect.once === true ? links.length : given.size + idle]],
       ];
     }
     case "rules": {
@@ -958,7 +968,8 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
         contains(given.quote, rule.holding) &&
         (expect.isWhole === undefined || isWhole(textOf(walked, given.passage), given.quote, expect.isWhole));
       return one(
-        expect.rules.every((rule) => rules.some((given) => isOne(given, rule))) &&
+        (expect.once !== true || rules.length === expect.rules.length) &&
+          expect.rules.every((rule) => rules.some((given) => isOne(given, rule))) &&
           rules.every((given) => expect.rules.some((rule) => isOne(given, rule))),
       );
     }
@@ -1094,6 +1105,9 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
           new Set(framings.map(({ name }) => line(name))).size === framings.length &&
           new Set(framings.map(({ sentences }) => line(sentences[0]?.text ?? ""))).size === framings.length &&
           (expect.apart !== true || new Set(begun).size === begun.length) &&
+          !framings.some(({ sentences }) =>
+            sentences.some(({ rests }) => rests.some(({ passage }) => expect.never?.includes(passage))),
+          ) &&
           framings.every(({ sentences }) =>
             hasOneOfEach(sentences.map(({ text }) => text).join("\n"), expect.says ?? []),
           ) &&

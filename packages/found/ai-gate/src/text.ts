@@ -210,6 +210,12 @@ function daysIn(text: string): DaysWritten[] {
   );
   return [...days, ...daysAs(said, MONTHS_WRITTEN).filter((one) => !days.some((other) => overlaps(one, other)))];
 }
+/** A text with its days, and each month of a year, taken out. */
+export const withoutDays = (text: string): string =>
+  daysIn(text).reduce(
+    (rest, { from, to }) => rest.slice(0, from) + " ".repeat(to - from) + rest.slice(to),
+    plain(text),
+  );
 const isOfDay = (one: Day, there: Day): boolean =>
   (one.day === null || one.day === there.day) &&
   one.month === there.month &&
