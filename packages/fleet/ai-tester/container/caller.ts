@@ -41,8 +41,9 @@ const KEY_ASKED_MS = 5_000;
 const DEEPEST = 32;
 /** As deep as anything of an answer is taken. What is deeper is dropped, since it could not be written out again. */
 const ANSWER_DEEPEST = 200;
-/** What a gateway says when it gave up on an answer that may have been written. */
-const GATEWAY = new Set([502, 504, 520, 524]);
+/** Statuses that don't say whether an answer was written, whatever error is stated with them: a time that ran out, a
+ *  conflict, a part that failed, a request sent too early, a caller that left, and a gateway that gave up waiting. */
+const UNSURE = new Set([408, 409, 424, 425, 499, 502, 504, 520, 524]);
 
 /** What the keyholder says of a call it did not send. */
 const KEPT_BACK: ReadonlySet<KeySays> = new Set(["awaited", "absent", "too_long"]);
@@ -226,6 +227,9 @@ export class Caller {
     );
     talk.history.push({ from: "us", messages: said });
     let manner: Manner = { writes: this.#writes, limit: this.#limit, isStoreNamed: this.#isStoreNamed };
+    /** The account's limit, and not the AI, lowered what may be written. */
+    let isHeldBack = false;
+    let unexplained = 0;
     for (let tries = 0; ; ) {
       const { writes, limit, isStoreNamed } = manner;
       const got = await this.#try(talk, manner);
@@ -233,6 +237,8 @@ export class Caller {
       if (got === "closed") return { ok: false, why: "unreached" };
       if ("answered" in got) {
         this.#answered = true;
+        // What was cut for the account's sake is no failure of the AI's.
+        if (isHeldBack && got.answered.stopped === "length") return { ok: false, why: "unreached" };
         const { kept } = got.answered;
         if (kept.length > 0) talk.history.push({ from: "ai", kept });
         return { ok: true, reply: this.#replyOf(got.answered, got.ms), isFiltered: false };
@@ -255,8 +261,8 @@ export class Caller {
         continue;
       }
       const { refused } = got;
-      if (got.isUnexplained && ++tries < TRIES_UNEXPLAINED) {
-        await this.#deps.pause(got.wait || 1000 * 2 ** tries, this.#deps.closing);
+      if (got.isUnexplained && ++unexplained < TRIES_UNEXPLAINED) {
+        await this.#deps.pause(got.wait || 1000 * 2 ** unexplained, this.#deps.closing);
         continue;
       }
       const lower = WRITES.find((most) => most < writes);
@@ -266,6 +272,12 @@ export class Caller {
         case "too_long":
           // Some count what may be written with what was sent.
           if (lower === undefined) return { ok: false, why: "too_long" };
+          manner = { ...manner, writes: lower };
+          break;
+        case "over_rate":
+          // What may be written counts in it, so a lower bound may fit.
+          if (lower === undefined) return { ok: false, why: "unreached" };
+          isHeldBack = true;
           manner = { ...manner, writes: lower };
           break;
         case "limit_renamed":
@@ -353,7 +365,10 @@ export class Caller {
               body: isFields(given) ? JSON.stringify(given) : text,
             })
           : null;
-      if (status === 200 && !isStated && read !== null && !("what" in read) && !isFilter(read)) {
+      // An answer cut before it said a word may come as an error.
+      const isAnswer =
+        (status === 200 && !isStated) || (read !== null && !("what" in read) && read.stopped === "length");
+      if (isAnswer && read !== null && !("what" in read) && !isFilter(read)) {
         this.#purse.settle(held, usageOf(read));
         if (read.model !== null) this.answeredAs.add(read.model);
         return { answered: read, ms: Math.max(0, Math.round(now() - began)) };
@@ -366,7 +381,7 @@ export class Caller {
       }
       // An answer that failed or could not be read may have been charged, and so may one that a gateway lost. A server
       // that states an error of its own did not answer.
-      const isCharged = status === 200 || GATEWAY.has(status) || (status >= 500 && !isStated);
+      const isCharged = status === 200 || UNSURE.has(status) || (status >= 500 && !isStated);
       this.#purse.settle(held, isCharged ? "unknown" : "not_charged");
       const isMore = this.#answered && (tools.length > 0 || pictures > 0);
       // A redirect says that the address is not the form's.

@@ -11,7 +11,7 @@ import type { Answered, Unread } from "../../contract.ts";
 import { count, type Fields, fieldsIn, isFields, isText, parsed, under } from "../values.ts";
 import { type FromProvider, silent } from "./shared.ts";
 
-type Meaning = Unread["what"] | "filtered";
+type Meaning = Unread["what"] | "filtered" | "cut";
 
 /** Codes in words, which no two providers use for different things. */
 const CODES: { readonly [code: string]: Meaning } = {
@@ -144,6 +144,14 @@ const KEY = /\bapi key (is )?(not valid|invalid|expired)|\b(incorrect|invalid) a
  *  https://platform.claude.com/docs/en/api/rate-limits. */
 const OWN_LIMIT = /reached your specified (workspace )?api usage limits/i;
 
+/** That the AI used up all it may write before it had written a word, which OpenAI and Azure say by status 400 in the chat
+ *  form. Read on 29 December 2026 in `openai/common_utils.py` of `litellm` 1.115.1, which holds to the whole sentence. */
+const CUT = /could not finish the message because .*(max_(completion_)?tokens|output limit).*\breached\b/i;
+/** A limit of the account, though a status or the words say too that the request is too large, as Groq does by 413:
+ *  https://community.groq.com/t/gpt-oss-20b-free-tier-getting-413-errors/1411. */
+const RATE = /\btokens per min(ute)?\b|\(TPM\)/i;
+const CONTEXT = /context_length|context (length|window|limit)/i;
+
 /** The errors in a provider's answer, wherever they stand, and the table their digits are read by. */
 function errorsIn(came: unknown): {
   readonly errors: readonly Fields[];
@@ -190,6 +198,7 @@ function meaningOf(status: number, given: unknown): Meaning {
   if (codes.includes("invalid_prompt") && (isWithin || SAFETY.test(words))) return "filtered";
   const isBlocked = FILTERED.test(words) && BLOCKED.test(words) && !FAULT.test(words);
   if (isWithin && isBlocked && codes.some((code) => ANY_FAILURE.has(code))) return "filtered";
+  if ([200, 400, 422].includes(status) && CUT.test(words)) return "cut";
   for (const code of codes) {
     const word = String(code);
     const known = Object.hasOwn(CODES, word) ? CODES[word] : Object.hasOwn(digits, word) ? digits[word] : undefined;
@@ -202,9 +211,10 @@ function meaningOf(status: number, given: unknown): Meaning {
   if (status === 403) return "credential_refused";
   if (status === 404) return TAKES_NONE.test(words) ? "form_refused" : "model_gone";
   if (status === 410) return "model_gone";
+  if (RATE.test(words) && !CONTEXT.test(words)) return "limit";
   if (status === 413) return "too_long";
   if (status === 429) return "limit";
-  if ([408, 409, 425].includes(status) || status >= 500) return "down";
+  if ([408, 409, 425, 499].includes(status) || status >= 500) return "down";
   if (KEY.test(words)) return "credential_refused";
   if (OWN_LIMIT.test(words)) return "limit";
   if (TOO_LONG.test(words)) return "too_long";
@@ -250,10 +260,11 @@ function untilOf(headers: FromProvider["headers"]): string | null {
 }
 
 /** What an answer that is none comes to: why there is none; or, where a provider's own filter stopped it, an answer that
- *  is a refusal. */
+ *  is a refusal; or, where all it may write was used up with nothing said, an answer cut at its length. */
 export function refusalOf(came: FromProvider, given: unknown = parsed(came.body)): Answered | Unread {
   const what = meaningOf(came.status, given);
   if (what === "filtered") return silent("refused");
+  if (what === "cut") return silent("length");
   return what === "limit" ? { what, until: untilOf(came.headers) } : { what };
 }
 

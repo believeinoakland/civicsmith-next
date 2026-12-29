@@ -9,6 +9,8 @@ export type Refusal =
   | "model_unknown"
   /** The conversation is longer than the model takes, or than it takes with room left to write. */
   | "too_long"
+  /** The request is larger than the account may send in a minute, which says nothing of what the model takes. */
+  | "over_rate"
   /** The field that says the most it may write goes by another name for this model. */
   | "limit_renamed"
   /** The address knows no field `store`, by which it is asked to keep nothing. */
@@ -24,6 +26,13 @@ const CREDIT_CODE = /insufficient_quota|billing/i;
 const CREDIT = /credit balance|insufficient (balance|credit|funds)/i;
 const TOO_LONG =
   /context_length|context (length|window|limit)|prompt is too long|(input|request|prompt) (is )?too (long|large)|too many (input )?tokens|string_above_max_length/i;
+/** A limit of the account by the minute: by its code, or in words. Groq says it by status 413 and OpenAI by 429, both with
+ *  "Request too large for model" and "tokens per minute (TPM)" or "tokens per min (TPM)":
+ *  https://community.groq.com/t/gpt-oss-20b-free-tier-getting-413-errors/1411. */
+const RATE_CODE = /rate_limit/i;
+const RATE = /\btokens per min(ute)?\b|\(TPM\)/i;
+const TOO_LARGE = /\brequest too large\b/i;
+const CONTEXT = /context_length|context (length|window|limit)/i;
 const WRITES_LESS = /max_(completion_|output_|new_)?tokens|max(imum)? (output|completion) tokens/i;
 const LIMIT_RENAMED = /\buse\W{1,3}max_completion_tokens/i;
 /** That the field is unknown, and no more: one that refuses its value may keep a call that leaves it out. In words, or as
@@ -78,8 +87,10 @@ export function meaningOf(status: number, error: Fields, isMore: boolean): Refus
   if (status === 403) return "key_refused";
   if (status === 404)
     return TAKES_NONE.test(words) || (isMore && !MODEL.test(words)) ? "form_refused" : "model_unknown";
+  const isRate = (RATE_CODE.test(codes) || RATE.test(words)) && !CONTEXT.test(words);
+  if (isRate && (status === 413 || TOO_LARGE.test(words))) return "over_rate";
   if (status === 413) return "too_long";
-  if ([408, 409, 425, 429].includes(status) || status >= 500) return "busy";
+  if ([408, 409, 425, 429, 499].includes(status) || status >= 500) return "busy";
   if (STORE_UNKNOWN.some((one) => one.test(`${words}\n${JSON.stringify(error)}`))) return "store_unknown";
   if (TOO_LONG.test(words)) return "too_long";
   if (LIMIT_RENAMED.test(words)) return "limit_renamed";

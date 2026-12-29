@@ -303,7 +303,10 @@ export type AiTester = {
    *  learned counts at that most. It rests on the prices being the provider's, and on the provider keeping to the most
    *  the AI is told to write. An AI that is busy is waited for and asked again, and so, a few times, is one that
    *  answered before and is now refused with nothing said of its key or its model. A tool call that the AI wrote so that
-   *  its provider refuses it is the AI's own slip: it counts as one that cannot be read. */
+   *  its provider refuses it is the AI's own slip: it counts as one that cannot be read. An answer that used up all it may
+   *  write before it said a word is one cut at its length, also where the provider says so by an error. A request larger
+   *  than the account may send in a minute is tried with less to be written; an asking that does not come through so, or
+   *  whose answer is then cut, is not reached, and is never the AI's failure. */
   // canon:6444ny — `fleet/ai-tester`: the locked container in which a team tests an AI that is not listed
   // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
   readonly start: (test: TestAsked) => Promise<Started>;
