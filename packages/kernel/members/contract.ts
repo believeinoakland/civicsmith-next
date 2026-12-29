@@ -249,12 +249,16 @@ export const startMembers: (
 ) => Outcome<MembersStarted, OpNotOwned | OpNameTaken | DryRunMismatch> = startMembersImpl;
 
 /** The members table, exposed read-only to the head-scope packages that depend on this one: each member's handle,
- *  whether they are active, and the instant of their latest deactivation (`deactivated_at`; `null` for a member never
- *  deactivated, and kept through a reactivation), and nothing else. It lets `kernel/credentials` check, inside its own
- *  ops and whatever the caller's class, that a member exists and is active, without a call that would tell the caller
- *  so, and refuse whatever it issued them before their latest deactivation. */
+ *  whether they are active, whether they administer the team (`administrator`, 0 for whoever was deactivated), and the
+ *  instant of their latest deactivation (`deactivated_at`; `null` for a member never deactivated, and kept through a
+ *  reactivation), and nothing else. It lets `kernel/credentials` check, inside its own ops and whatever the caller's
+ *  class, that a member exists and is active, without a call that would tell the caller so, hold an administrator's
+ *  reset link to a browser they signed in from, and refuse whatever it issued them before their latest deactivation. */
 // canon:szpcqh — A member is never deleted
-export const MEMBERS_EXPOSURE: Exposure<"member" | "active" | "deactivated_at"> = MEMBERS_EXPOSUREImpl;
+// canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+// canon:dn5rkf — A reset link that an administrator makes for another administrator works only for the one who lost their password
+export const MEMBERS_EXPOSURE: Exposure<"member" | "active" | "administrator" | "deactivated_at"> =
+  MEMBERS_EXPOSUREImpl;
 
 /** Answers whether the call's caller holds the contribute capability: `true` exactly when the call is an active
  *  member's own signed-in session and the member holds it (an administrator holds it always); `false` for every other

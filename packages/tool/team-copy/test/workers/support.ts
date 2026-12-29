@@ -167,7 +167,7 @@ const entryOf = (choices: FirstEntryChoices): FirstEntry => ({
     member === choices.founder || choices.others.includes(member)
       ? { ok: true, value: { link: "csr_0f" as ResetSecret, lapses: "2026-12-29T09:30:00Z" as Instant } }
       : { ok: false, code: "administrator_absent" },
-  entered: () => null,
+  entered: () => [],
 });
 
 export type World = {
@@ -583,7 +583,6 @@ const KEYS: Readonly<Record<TeamCopyWordKey, true>> = {
   "refused.migration_failed": true,
   "refused.row_malformed": true,
   "refused.administrator_absent": true,
-  "refused.already_entered": true,
   "refused.other": true,
   "misfit.table_unknown": true,
   "misfit.table_newer": true,
