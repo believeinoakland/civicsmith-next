@@ -9,6 +9,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { crc32, deflateSync, inflateSync } from "node:zlib";
 import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
+import { errorIn, meaningOf } from "../../packages/fleet/ai-tester/container/refusal.ts";
 import { runTest } from "../../packages/fleet/ai-tester/container/run.ts";
 import { AI_PARTS, drawSet, type Expect, GATE_VERSION, type Item, nextTurn, READ_FORMS, type Reply, type Run, scoreItem } from "../../packages/found/ai-gate/contract.ts";
 import { guard, newLedger, statedCost } from "./guard.ts";
@@ -442,14 +443,12 @@ const test = runTest(
         told.set(kind, (told.get(kind) ?? 0) + 1);
         isFree ||= line.startsWith("not sent") || line === `sent: status 429, ${inDollars(0)}`;
         if (line.startsWith("sent: status 200, cost not stated")) unread += 1;
-        if (line.startsWith("sent: status 429")) turnedAway += 1;
-        else if (line.startsWith("sent:")) turnedAway = 0;
+        if (line.startsWith("sent:") && !line.startsWith("sent: status 429")) turnedAway = 0;
         if (line.startsWith("not sent")) {
           isSent = false;
           endFor("money", line);
         }
         if (unread > 2) endFor("uncounted", `${unread} answers state no use that can be read, so nobody knows what they cost`);
-        if (turnedAway > 11) endFor("too_fast", `the provider turned ${turnedAway} calls in a row away for coming too fast`);
       }, papers !== undefined);
       const answer = await (store?.under(asking) ?? asking).catch((failure: unknown) => {
         const why = `failed: ${failure instanceof Error ? failure.name : "unknown"}`;
@@ -458,14 +457,19 @@ const test = runTest(
       });
       if (!isSent) return Response.json({ error: { code: "insufficient_quota" } }, { status: 402 });
       const isAnswer = answer instanceof Response && answer.ok;
-      const read = isAnswer ? await answer.clone().json().catch(() => null) : null;
+      const read = answer instanceof Response ? await answer.clone().json().catch(() => null) : null;
+      // As the tester reads it: one larger than the account may send in a minute comes through by no waiting.
+      const isTooLarge = answer instanceof Response && !isAnswer && meaningOf(answer.status, errorIn(read), false) === "over_rate";
+      if (answer instanceof Response && answer.status === 429 && !isTooLarge) turnedAway += 1;
+      if (turnedAway > 11) endFor("too_fast", `the provider turned ${turnedAway} calls in a row away for coming too fast`);
       // A refusal, as by the provider's filter, is an answer of its own, whatever it cost.
       const inVain = !(answer instanceof Response) ? (answer instanceof Error ? answer.name : "failure") : answer.status >= 500 ? `status ${answer.status}` : isAnswer && read === null ? "answer that can't be read" : null;
       const [cost, before] = [isAnswer ? statedCost(model, read) : null, costs.get(id)];
       if (!isFree) costs.set(id, cost === null || before === null ? null : (before ?? 0) + cost);
-      // The last of its calls tells: one that was turned away may come through as it is sent again.
-      if (isAnswer) turned.delete(id);
-      else if (answer instanceof Response && inVain === null) turned.set(id, answer.status === 429 ? "too_fast" : "form_refused");
+      // The last of its calls tells: one that was turned away may come through as it is sent again. Where one was too large,
+      // the tester lets less be written, and an answer that is cut by that is none.
+      if (isAnswer && turned.get(id) !== "account_limit") turned.delete(id);
+      else if (answer instanceof Response && !isAnswer && inVain === null) turned.set(id, isTooLarge ? "account_limit" : answer.status === 429 ? "too_fast" : "form_refused");
       if (inVain !== null) {
         lost.set(inVain, (lost.get(inVain) ?? 0) + 1);
         vain.set(id, (vain.get(id) ?? 0) + 1);
@@ -473,7 +477,7 @@ const test = runTest(
         vainInARow += 1;
         if (vainInARow === VAIN_IN_A_ROW) endFor("silent", `${VAIN_IN_A_ROW} calls in a row brought no answer, and each may have been charged`);
       } else if (!isFree) vainInARow = 0;
-      if (typeof read?.model === "string" && !isAsked(read.model)) endFor("other_model", `another model answered than the one asked: ${read.model.slice(0, 80)}`);
+      if (isAnswer && typeof read?.model === "string" && !isAsked(read.model)) endFor("other_model", `another model answered than the one asked: ${read.model.slice(0, 80)}`);
       if (!(answer instanceof Response)) throw answer;
       return answer;
     },
@@ -515,6 +519,7 @@ const MEANS: { readonly [code: string]: string } = {
   model_unknown: "the provider doesn't know this model, or doesn't let this account ask it",
   form_refused: "the provider refuses the form of the request",
   too_fast: "the provider turned calls away for coming too fast, however often they were sent",
+  account_limit: "the request is larger than the provider lets this account send in a minute, so that no waiting helps: its limit there has to be raised first",
   pace: "it is too large for the pace, and was not sent",
   provider_unreachable: "the provider can't be reached, or was too busy each time",
   ceiling: "the ceiling left no room for another call",
@@ -525,9 +530,9 @@ function sayWhy(ended: { readonly code: string; readonly why: string } | null, o
   // Those that were asked in vain have their own cause, and those that came through none.
   const without = [...turned].filter(([id]) => !givenUp.includes(id) && (through.get(id)?.length ?? 0) < (chosen.find((item) => item.id === id)?.times ?? 0));
   const kinds = Map.groupBy(without, ([, one]) => one);
-  const kind = kinds.has("form_refused") ? "form_refused" : without[0]?.[1];
+  const kind = ["form_refused", "too_fast"].find((one) => kinds.has(one)) ?? without[0]?.[1];
   // The tester takes a call that was turned away for one that didn't get through.
-  const code = ended?.code ?? (givenUp.length > 0 ? "given_up" : other === "provider_unreachable" ? (kind ?? other) : other) ?? kind ?? (lost.size > 0 ? "lost" : "unknown");
+  const code = ended?.code ?? (givenUp.length > 0 ? "given_up" : other === "provider_unreachable" || other === "account_limit" ? (kind ?? other) : other) ?? kind ?? (lost.size > 0 ? "lost" : "unknown");
   const losses = lost.size === 0 ? "" : `calls that brought no answer, and may each have been charged: ${inWords(lost)}${givenUp.length > 0 ? `; given up after ${VAIN_OF_ITEM}: ${givenUp.join(", ")}` : ""}`;
   const named = [...kinds].map(([one, items]) => `${MEANS[one]}; namely ${items.map(([id]) => id).join(", ")}`);
   const rest = ended === null ? [code === "given_up" || code === "lost" || kinds.has(code) ? "" : (MEANS[code] ?? code), ...named] : [ended.why];

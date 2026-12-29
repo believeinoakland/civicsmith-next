@@ -9,8 +9,8 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { GATE_VERSION } from "../../packages/found/ai-gate/contract.ts";
-import { askOf, type Failed, formsIn, type Found, inTurn, type Keyed, type Listed, once, Refused, sawNoTurn, scoringAgain, type Test, type Whole } from "./from-store.ts";
+import { type Expect, GATE_VERSION } from "../../packages/found/ai-gate/contract.ts";
+import { askOf, type Failed, formsIn, type Found, inTurn, type Listed, once, Refused, sawNoTurn, scoringAgain, type Test, type Whole } from "./from-store.ts";
 import { INCOMPLETE, MODELS } from "./settings.ts";
 import { paperForms } from "./test-file.ts";
 import { scoringState } from "./tried.ts";
@@ -97,7 +97,7 @@ const standing = once(async (name): Promise<Found | string> => {
 
 // ---------- the scoring ----------
 
-type Scored = Answer & { readonly keyed: Keyed; readonly failed: Failed; readonly isTurned: boolean };
+type Scored = Answer & { readonly expects: readonly Expect[]; readonly failed: Failed; readonly isTurned: boolean };
 const inWords = (failed: Failed): string => failed.map(({ ability, check, met, of }) => `${ability} (${check}) ${met}/${of}`).join(", ") || "passes";
 const rescored = scoringAgain(async (form) => {
   const found = local?.get(form) ?? (await standing(form));
@@ -121,7 +121,7 @@ const standsAt = once(async (name): Promise<Set<string>> => {
   const { answers: own } = (await ask?.<{ answers: readonly Listed[] }>("answers", test ?? "", of ?? "")) ?? { answers: [] };
   return new Set(own.flatMap(({ run, item, protocol }) => [`${run.replace(/-again-\d+-scored-\w+$|-again-\d+$/, "")} ${item}`, `${protocol} ${item}`]));
 });
-async function keep({ file, whole, about, keyed, failed }: Scored): Promise<void> {
+async function keep({ file, whole, about, expects, failed }: Scored): Promise<void> {
   const test = present(whole.form);
   const found = await standing(whole.form);
   if (ask === null) return;
@@ -134,7 +134,7 @@ async function keep({ file, whole, about, keyed, failed }: Scored): Promise<void
   const [own, number] = [`${whole.run} ${whole.id}`, `${about.protocol} ${whole.id}`];
   if (about.version === test.version || stands.has(own) || stands.has(number)) return void (there += 1);
   const { cost, ms, model: of, protocol } = about;
-  const again: Whole & { readonly gate: string } = { ...whole, asked_as: whole.asked_as ?? `${about.test}@${about.version}`, gate: GATE_VERSION, scoring: scoringState(), failed, expects: keyed.expects };
+  const again: Whole & { readonly gate: string } = { ...whole, asked_as: whole.asked_as ?? `${about.test}@${about.version}`, gate: GATE_VERSION, scoring: scoringState(), failed, expects };
   const path = join(scratch, `answer-${file}`);
   writeFileSync(`${path}.whole`, JSON.stringify(again, null, 1), { mode: 0o600 });
   // The run's name is made of the first one's, the version and the state of the scoring, so that sent twice it is stored once.

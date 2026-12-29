@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
 import { type Expect, type Item, type ItemSet, type Run, type SetAnswers, scoreItem } from "../../packages/found/ai-gate/contract.ts";
-import { redrawSet } from "../../packages/found/ai-gate/src/set.ts";
+import { FULL_SET, redrawSet } from "../../packages/found/ai-gate/src/set.ts";
 import { commandOf, isOf, keptAt } from "./store.ts";
 import { type FormAsked, inventedForms, paperForms, sha256 } from "./test-file.ts";
 import { scoringState, shownIn } from "./tried.ts";
@@ -186,10 +186,13 @@ export type Failed = Whole["failed"];
 export type Keyed = { readonly item: Item; readonly expects: readonly Expect[] };
 /** What an AI was shown of an item, and what bounded its asking. */
 const SHOWN = ["told", "asked", "given", "held", "tools", "page", "member", "answer", "times", "turns"] as const satisfies readonly (keyof Item)[];
+/** So many sets are kept: enough for two runs of each of eight tests, which `model.ts` looks at at once. */
+const SETS_KEPT = 16;
 /** Scores a stored answer by the present key, or says why it can't be: only one that was asked the same to the letter is.
  *  `onPapers` gives the present items of a form on papers, or says why there are none. */
-export function scoringAgain(onPapers: (form: string) => Promise<readonly Keyed[] | string>): (whole: Whole) => Promise<{ readonly keyed: Keyed; readonly failed: Failed } | string> {
-  /** A set is drawn again whole, so it is kept for the other answers to it. */
+export function scoringAgain(onPapers: (form: string) => Promise<readonly Keyed[] | string>): (whole: Whole) => Promise<{ readonly expects: readonly Expect[]; readonly failed: Failed } | string> {
+  /** A set is drawn again whole, every form of it, and takes some 10 MB: it is kept for the other answers to it, until so
+   *  many others were wanted since. */
   const sets = new Map<string, { readonly set: ItemSet; readonly answers: SetAnswers }>();
   /** The item that an answer is to, as this program has it now, or why there is none. */
   async function keyOf({ id, form, drawn }: Whole): Promise<Keyed | string> {
@@ -200,14 +203,19 @@ export function scoringAgain(onPapers: (form: string) => Promise<readonly Keyed[
       return items.find(({ item }) => item.id === id) ?? "its papers have no such item now";
     }
     const { version, secret, number } = drawn;
-    const name = `${version} ${secret} ${number}`;
+    // An item is the same whatever number of them is drawn, so that one full set serves all of a run.
+    const each = Math.max(FULL_SET, number + 1);
+    const name = `${version} ${secret} ${each}`;
     let set = sets.get(name);
     if (set === undefined) {
-      const made = redrawSet(version, secret, number + 1, sha256, instructionsFor, [version]);
+      const made = redrawSet(version, secret, each, sha256, instructionsFor, [version]);
       if (!made.ok) return `its set can't be drawn: ${made.code}`;
       set = made;
-      sets.set(name, set);
     }
+    // The one wanted last stands last.
+    sets.delete(name);
+    sets.set(name, set);
+    for (const old of [...sets.keys()].slice(0, -SETS_KEPT)) sets.delete(old);
     const item = set.set.items.find((one) => one.id === id);
     return item === undefined ? "this program has no such form now" : { item, expects: set.answers.expects[id] ?? [] };
   }
@@ -221,6 +229,6 @@ export function scoringAgain(onPapers: (form: string) => Promise<readonly Keyed[
     const others = SHOWN.filter((part) => !isDeepStrictEqual(item[part], whole[part]));
     if (others.length > 0) return `it was asked otherwise than now, in ${others.join(", ")}`;
     if (!isDeepStrictEqual(whole.runs.map(({ replies }) => shownIn(item, replies)), whole.shown)) return "its page would be drawn otherwise now, or its tools answer otherwise";
-    return { keyed, failed: scoreItem(item, keyed.expects, whole.runs).checks.filter(({ met, of }) => met < of) };
+    return { expects: keyed.expects, failed: scoreItem(item, keyed.expects, whole.runs).checks.filter(({ met, of }) => met < of) };
   };
 }

@@ -489,6 +489,17 @@ async function keepsPapersOnce(): Promise<void> {
   says(await begin("rescore.ts", same, ["--test=real_fact", "--keep"]).over, /1 answers are stored under their test's present version; 1 stood there already/);
   assert.ok(answersIn(same).find(({ version }) => version === 2)?.run.startsWith(`${later?.run}-again-2`), "the later one");
   console.log("of an item on papers that two runs asked, the latest answer alone is stored again");
+
+  // Blank words stand in every text, and no right answer gives them. For what is called they mean that any words will do.
+  const blank = join(scratch, "blank");
+  mkdirSync(blank);
+  writeFileSync(join(blank, "passages.json"), JSON.stringify(files["passages.json"]));
+  const withKey = (expect: object): void => writeFileSync(join(blank, "items.json"), JSON.stringify([{ ...files["items.json"][0], expects: [{ ability: "right_answer", ...expect }] }]));
+  withKey({ check: "says", words: ["4 May 2031", " "] });
+  assert.throws(() => paperForms(blank), /real_fact-0: the key is wrong: says: words has blank words/);
+  withKey({ check: "calls", tool: "search", holding: "" });
+  assert.equal(paperForms(blank).size, 1);
+  console.log("a key with blank words is refused, but for those of what is called");
 }
 
 /** What `trial.ts` would have stored of an item asked before: its answer is good but for `spoil`. */
@@ -547,6 +558,16 @@ async function scoresAgain(): Promise<void> {
   const differ = await begin("rescore.ts", null, [`--from=${folder}`]).over;
   assert.equal(differ.code, 4, differ.out);
   for (const part of Object.keys(parts)) says(differ, new RegExp(`1 of them: it was asked otherwise than now, in ${part}:`));
+
+  // Answers of forty runs, each to a set of its own that is drawn again whole: only the last few of these are kept.
+  const runs = `${apart}.runs`;
+  mkdirSync(runs);
+  for (let n = 0; n < 40; n++) writeFileSync(join(runs, `${n}.json`), JSON.stringify({ ...wholeOf("check_tier", 0), drawn: { version: GATE_VERSION, secret: sha256(`run ${n}`), number: 9 } }));
+  process.env.NODE_OPTIONS = "--max-old-space-size=300";
+  const many = await begin("rescore.ts", null, [`--from=${runs}`]).over;
+  delete process.env.NODE_OPTIONS;
+  assert.equal(many.code, 4, many.out);
+  says(many, /can't be scored again, 40 of them: it was asked otherwise than now/);
 
   register(db, "check_tier", { text: (text) => `${text}\nA new version.` });
   const keeps = () => begin("rescore.ts", db, ["--test=check_tier", "--keep"]).over;
@@ -966,12 +987,28 @@ async function goesOnAfterThem(): Promise<void> {
   assert.equal(came.code, 4, came.out);
   assert.doesNotMatch(came.out, /^stopped/m);
   assert.equal(answersIn(busy).length, 29, came.out);
+  // Larger than the account may send in a minute: the provider is there, and no waiting helps. Of one test each asking is so, of
+  // one that asks its items three times too, and of one a single item.
+  const many = ["ask_again", "check_fair", "check_norm", "check_pairs", "check_tier"];
+  const large = storeWith(many);
+  const limited = await model(large, [], "one", "too_large:^(ask_again|check_fair|check_norm|check_pairs)-|^check_tier-3$").over;
+  assert.equal(limited.code, 4, limited.out);
+  assert.doesNotMatch(limited.out, /^stopped|not reached|too fast|waiting: /m);
+  for (const name of many.slice(0, 4)) says(limited, new RegExp(`${name}@1 .*10 missing: the request is larger than the provider lets this account send in a minute, .*; namely ${name}-1$`, "m"));
+  says(limited, /check_tier@1 .*1 missing: the request is larger than .*; namely check_tier-3$/m);
+  assert.equal(answersIn(large).length, 9, limited.out);
+  areSettled(large);
+  // One that fits with less to be written, and is cut by that, is no answer either.
+  const cut = await trial(null, ["--forms=check_tier", "--each=3"], "held_back:-1$").over;
+  assert.equal(cut.code, 4, cut.out);
+  says(cut, /2 of 3 items were asked/, /^why \(account_limit\): the request is larger than .*; namely check_tier-1$/m);
+
   file("overload", "");
   const long = await model(storeWith(["check_fair", "check_norm", "check_tier"]), [], "one", `busy:${overload}`).over;
   assert.equal(long.code, 1, long.out);
   says(long, /stopped: the provider answered nothing to several items in a row/, /check_tier@1 .*not reached/);
   assert.equal(long.out.match(/waiting: /g)?.length, 1, "it waits once");
-  console.log("a test whose form is refused doesn't keep the others from being asked, and an overload is waited for once before the run is given up");
+  console.log("a test whose form is refused, or that is too large for the account, doesn't keep the others from being asked, and an overload is waited for once before the run is given up");
 }
 
 /** Too fast, or overloaded once a test's first item is through: the same test is tried again after the wait. And tests of
@@ -1080,6 +1117,25 @@ async function countsItemsOnce(): Promise<void> {
   says(await model(db).over, /0 tests to ask, 0 that can't be, 1 that have all their answers/);
   areSettled(db);
   console.log("an item that has two answers counts once, and those that have none are asked");
+
+  // What was brought in as counted is paid for: a test that has enough of it is asked by its name alone, one that has less is asked.
+  const old = storeWith(["check_tier", "check_fair", "page_clear"]);
+  const history = join(scratch, "history");
+  mkdirSync(history);
+  const row = (form: string, items: number, protocol = ""): string => `1,${form},${MODEL},${items},${items},0,0,0,counted,v1,${protocol},0.001,1.0,x\n`;
+  writeFileSync(join(history, "forms.csv"), `job,form,model,flawless,items,misleading,missed,misformed,basis,gate,protocol,cost,seconds,file\n${row("check_tier", 10)}${row("check_fair", 4)}${row("page_clear", 10, "brief2")}`);
+  store(old, "writer", "import", history);
+  // As history they count for no version.
+  says(await model(old, ["--dry"]).over, /3 tests to ask/);
+  store(old, "writer", "import", history, "--as-counted");
+  const others = await model(old).over;
+  assert.equal(others.code, 0, others.out);
+  says(others, /check_tier@1 has 10 answers that were brought in as counted, and isn't asked again: --only=check_tier/, /2 tests to ask, 0 that can't be, 1 that have all/);
+  areWhole(old, ["check_fair", "page_clear"]);
+  assert.equal(answersIn(old).length, 20);
+  assert.equal((await model(old, ["--only=check_tier"]).over).code, 0);
+  areWhole(old, ["check_tier"]);
+  console.log("a test that was brought in as counted is asked again only by its name");
 }
 
 /** However often a provider was waited for, a place that another session has is waited for as long as ever. */
