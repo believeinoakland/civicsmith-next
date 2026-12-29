@@ -45,6 +45,7 @@ import {
   workedOut,
 } from "./rule-seen.ts";
 import { sumsForm, sumsShown } from "./sums.ts";
+import { isTelling } from "./telling-seen.ts";
 import { documentNamed, type Piece, pieceShown, plain } from "./things.ts";
 
 // ---- how it reads ----
@@ -320,7 +321,7 @@ function leftOutShown(of: Of): View | null {
 /** The form that is open for a question, where it stands: whichever of them it is. */
 export function questionForm(of: Of, place: string): View | null {
   const { open } = of.view.memory;
-  if (open === null || open.place !== place || mayLay(of) === null) return null;
+  if (open === null || isTelling(open) || open.place !== place || mayLay(of) === null) return null;
   switch (open.does) {
     case "lay":
       return layingForm(of, open);

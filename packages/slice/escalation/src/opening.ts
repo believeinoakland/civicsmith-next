@@ -14,7 +14,7 @@ import { actionsOn } from "./courses.ts";
 import { type ArgsOf, act, look, type RunOf } from "./declare.ts";
 import { curesSeen } from "./exit.ts";
 import { type Reader, readerOf, reasonShown, shownTo } from "./eyes.ts";
-import { firstOf, type Line, lastOf, lineFrom, type Named, normsOf, showsOf } from "./line.ts";
+import { firstOf, type Line, lastOf, lineFrom, normsOf, partOf, showsOf } from "./line.ts";
 import { heldSeen } from "./once.ts";
 import { breachRemoved } from "./removed.ts";
 import { standsOf } from "./standing.ts";
@@ -101,7 +101,7 @@ async function openingFacts(state: State, breach: Breach): Promise<C.OpeningFact
   const { reader, held, first, line } = breach;
   const broken = new Map([...normsOf([held])].filter(([, one]) => showsOf(one) === "not_followed"));
   if (broken.size === 0) return null;
-  const norms = [...broken.values()].map(({ norm, portion }): Named => ({ norm, portion }));
+  const norms = [...broken.values()].map((one) => ({ norm: one.norm, portion: one.portion, part: partOf(one) }));
   const breaches = lineFrom(state, first) ?? line;
   const cures = curesSeen(breaches, shownTo(state, reader.ctx, breaches))
     .filter(({ key }) => broken.has(key))

@@ -11,6 +11,7 @@ import { askPersons, type Naming } from "./naming.ts";
 import { type Answer, OPS, type Taken } from "./ops.ts";
 import { valueIn } from "./parts.ts";
 import { type Laid, papersKey, passageLaid, type Question, type Rule, ruleKey } from "./rule-seen.ts";
+import { askTelling, isTelling, type Telling, type TellingReads } from "./telling-seen.ts";
 import { documentNamed, documentNow, type Piece, pieceNow, pieceShown, plain, type Things } from "./things.ts";
 
 export type LaidAsked = Taken<"lay">["lays"];
@@ -82,7 +83,9 @@ export type AskingMade = Begun & {
   readonly needs: Needs;
   readonly by: "new" | "held" | null;
 };
-export type Open = LayingMade | LookingMade | LeavingMade | SumsMade | AskingMade;
+/** A form of a rule or its questions. */
+export type OfRule = LayingMade | LookingMade | LeavingMade | SumsMade | AskingMade;
+export type Open = OfRule | Telling;
 
 // ---- opening and closing one ----
 
@@ -107,7 +110,7 @@ export const remakeOf =
   (change: Partial<One>): void =>
     view.remember({ open: { ...open, ...change } });
 /** What a field of this form is called. */
-export const fieldOf = ({ nth }: Begun, name: string): string => `${name}-${nth}`;
+export const fieldOf = ({ nth }: Pick<Open, "nth">, name: string): string => `${name}-${nth}`;
 
 export const questionPlace = (rule: Rule, { question }: Pick<Question, "question">): string =>
   `question ${ruleKey(rule)} ${question}`;
@@ -345,10 +348,11 @@ export type OpenReads = {
   /** The project's open questions, of which one may be what is asked. */
   readonly open?: Answer<"questions">;
   readonly persons?: Answer<"personsNamed">;
-};
+} & TellingReads;
 /** What is asked while a form is open, and no more than it needs yet. */
 export function askOpen({ open, naming }: { readonly open: Open | null; readonly naming: Naming }): object {
   if (open === null) return {};
+  if (isTelling(open)) return askTelling(open);
   const lays = laysOf(open);
   return {
     ...(lays !== null &&

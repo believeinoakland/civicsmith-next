@@ -5,10 +5,11 @@ import { codeWord } from "@civicsmith/edge-words";
 import { act, field, fold, form, layout, type Phrase, press, said, together, type View } from "@civicsmith/ui-shell";
 import { findingsTicked, findingsToChoose } from "./making-rests.ts";
 import { type Making, NOTHING_YET, type Rested, restedKey, WHOLE } from "./making-seen.ts";
-import { alsoKnown, type Judged, type Known, type MatterView, wording } from "./matter-seen.ts";
+import { alsoKnown, type Harm, harmOn, type Judged, type Known, type MatterView, wording } from "./matter-seen.ts";
 import { OPS } from "./ops.ts";
-import { asText, choosingAtOnce, courtBefore, line, type Said, small, space, wordsOf } from "./parts.ts";
+import { asText, choosingAtOnce, courtBefore, line, type Said, small, space, valueIn, wordsOf } from "./parts.ts";
 import { groundOf, grounds } from "./removing.ts";
+import { isTold } from "./rule-seen.ts";
 import { entityNamed, eventNamed, normNamed, pieceShown, type Things, whenIt } from "./things.ts";
 
 /** A finding a determination rests on, as an op is given it. */
@@ -149,10 +150,29 @@ export function lookingAgain(view: MatterView, { judged }: Known): View | null {
 
 const TEXTS = "texts";
 type Title = { readonly is: Said & { readonly act: unknown }; readonly of: Phrase };
-/** What members wrote on a determination, each by the act that wrote it: also why something was left out of a question,
+/** What members wrote on one part of what came of the act. */
+const textsOfPart = ({ affected, measure, extent, addressed, replaces }: Harm["parts"][number]): readonly Title[] => [
+  ...("says" in affected ? [{ is: affected.says, of: "screen.matter.harm-who" as const }] : []),
+  ...("each" in measure ? [{ is: measure.each, of: "screen.matter.harm-each" as const }] : []),
+  ...(extent.state === "assessed" ? [{ is: extent.how, of: "screen.matter.assessed-how" as const }] : []),
+  ...(extent.state === "undetermined" ? [{ is: extent.why, of: "screen.matter.harm-unknown" as const }] : []),
+  ...addressed.map(({ why }) => ({ is: why, of: "screen.matter.righted-why" as const })),
+  ...(replaces === null ? [] : [{ is: replaces.why, of: "screen.matter.revised-because" as const }]),
+];
+/** What members wrote on a determination, on what came of it and on what cured it, each by the act that wrote it: also why something was left out of a question,
  *  and what a sum of money is. */
-const textsWritten = ({ norms, cause, supersedes, lookedAgain }: Judged): readonly Title[] =>
+const textsWritten = (
+  { norms, cause, supersedes, lookedAgain, curedBy }: Judged,
+  harm: Harm | null,
+): readonly Title[] =>
   [
+    ...(harm?.parts ?? []).filter((part) => isTold({ norms }, part)).flatMap(textsOfPart),
+    ...curedBy
+      .filter((cure) => isTold({ norms }, cure))
+      .flatMap(({ why, ended }) => [
+        ...(why === null ? [] : [{ is: why, of: "screen.matter.cure-why" as const }]),
+        ...(ended === null ? [] : [{ is: ended.why, of: "screen.matter.cure-ended" as const }]),
+      ]),
     ...(cause === null ? [] : [{ is: cause.says, of: "screen.matter.cause" as const }]),
     ...(supersedes === null ? [] : [{ is: supersedes.why, of: "screen.matter.replaced-because" as const }]),
     ...lookedAgain.map(({ why }) => ({ is: why, of: "screen.matter.looked-again" as const })),
@@ -172,7 +192,7 @@ const textsWritten = ({ norms, cause, supersedes, lookedAgain }: Judged): readon
 // canon:2fvj3r — Expunging
 export function removingWords(view: MatterView, { judged }: Known): View | null {
   const byAct = new Map<string, readonly Title[]>();
-  for (const one of textsWritten(judged)) {
+  for (const one of textsWritten(judged, valueIn(harmOn(view))?.harm ?? null)) {
     const act = String(one.is.act);
     const before = byAct.get(act) ?? [];
     // One text may stand in several places, as what several sums are.

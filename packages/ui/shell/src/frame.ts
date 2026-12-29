@@ -291,6 +291,7 @@ function masthead(at: FrameState): Content {
                 class: "cs-btn",
                 "data-tone": "quiet",
                 "aria-expanded": at.assistant.open ? "true" : "false",
+                "data-docks": "assistant",
                 "aria-label": { words: [sayIt("screen.shell.assistant")] },
               },
               [icon("machine"), sayIt("screen.shell.assistant-short")],
