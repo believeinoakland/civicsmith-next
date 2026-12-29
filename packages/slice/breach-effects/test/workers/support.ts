@@ -115,7 +115,7 @@ export async function paid(w: World, amount: string, sides: Sides, standing: str
 export async function begun(w: World) {
   const office = await officeOf(w);
   const { withdraw, ...its } = await ruleOf(w, "contracts", office);
-  const act = await event(w, day("2024-06-03"));
+  const act = await event(w, day("2026-06-03"));
   const found = await finding(w);
   const edition = await found.publish();
   const asked = { from: "published", ...edition, finding: found.question } as const;
@@ -131,7 +131,7 @@ export const partOf = (its: { readonly norm: string }, given: Partial<Consequenc
   affected: { is: "class", says: says("The harbour's tenants."), entity: null },
   measure: { in: "money", currency: "usd" },
   extent: { state: "assessed", least: "1000", most: "2500.50", how: says("From the rents."), restsOn: [] },
-  period: { from: "2024-06-01", to: "2024-06-30" },
+  period: { from: "2026-06-01", to: "2026-06-30" },
   followsBy: null,
   ...given,
 });

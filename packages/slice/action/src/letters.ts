@@ -336,7 +336,7 @@ export async function armActions(state: State): Promise<void> {
 export async function takeBackEntryRun(
   state: State,
   ctx: CallContext,
-  given: { readonly entry: string; readonly reason: C.Wording },
+  given: { readonly entry: string; readonly reason: C.Reason },
 ): Promise<Outcome<{ readonly entry: C.EntryShown }, ActRefused | C.TextMalformed | C.EntryUnknown, OffendingItems>> {
   const done = state.transact(
     ctx,

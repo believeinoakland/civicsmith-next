@@ -51,6 +51,7 @@ export const contracts = () => ({
   version: 1,
   place: "test-port-ellery",
   rule: law("P.E.B.L. § 12", "Contracts", COUNCIL),
+  part: null as rq.ListPart | null,
   laws: [] as (ReturnType<typeof law> & { law: string })[],
   questions: [
     {

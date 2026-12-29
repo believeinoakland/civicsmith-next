@@ -73,12 +73,34 @@ export const DETERMINATION = table(
   "determination",
   "exported",
 );
-/** One norm of a determination, as the member found it, with its rows and its open questions. */
+/** One norm set beside the act, with its rows. What the evidence shows of it is `slice/norm-answers`' alone. */
 export const JUDGED = table(
   "judged",
   (t) => [
     sql`CREATE TABLE ${t} (determination TEXT NOT NULL, place INTEGER NOT NULL, norm TEXT NOT NULL, portion TEXT, outcome TEXT NOT NULL, rows TEXT NOT NULL, questions TEXT NOT NULL, PRIMARY KEY (determination, place))`,
     sql`CREATE INDEX ${t}_by_norm ON ${t} (norm)`,
+  ],
+  "determination",
+  "exported",
+  [],
+  [
+    {
+      step: 2,
+      statements: (t) => [
+        sql`UPDATE ${t} SET rows = (SELECT json_group_array(json_remove(value, '$.reading')) FROM json_each(${t}.rows))`,
+        sql`ALTER TABLE ${t} DROP COLUMN outcome`,
+        sql`ALTER TABLE ${t} DROP COLUMN questions`,
+      ],
+    },
+  ],
+);
+/** Why the act fell short, each time it was said after the determination was made: the act that said it, and what shows it,
+ *  `NULL` where what was said was taken back. The newest holds, and before any what the making of it said. */
+export const CAUSE = table(
+  "cause",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, act TEXT NOT NULL UNIQUE, determination TEXT NOT NULL, shown_by TEXT)`,
+    sql`CREATE INDEX ${t}_of ON ${t} (determination, n)`,
   ],
   "determination",
   "exported",
@@ -108,13 +130,13 @@ export const STOOD = table(
   "about",
   "exported",
 );
-/** That a norm fell since the look `act`, by its place: it goes on until a member looks, though the norm was put back,
- *  and so it leaves with a copy, where what else the consumer noted does not. */
-export const NORM_FELL = table(
-  "norm_fell",
+/** Each time a determination read undetermined: since which look (`act`), from when until when, `NULL` while it does, and
+ *  by which causes, each with what it is about (`CauseNoted` of `falls.ts`). */
+export const FELL = table(
+  "determination_fell",
   (t) => [
-    sql`CREATE TABLE ${t} (determination TEXT NOT NULL, act TEXT NOT NULL, place INTEGER NOT NULL, at TEXT NOT NULL, PRIMARY KEY (act, place))`,
-    sql`CREATE INDEX ${t}_of ON ${t} (determination)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, determination TEXT NOT NULL, act TEXT NOT NULL, from_at TEXT NOT NULL, until_at TEXT, causes TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_of ON ${t} (determination, n)`,
   ],
   "determination",
   "exported",
@@ -181,11 +203,14 @@ export const UNDER_HOLD = table(
   null,
   "never",
 );
-/** The note of a fall, one for each determination while it goes on: the look it fell since, and every cause found. */
-export const NOTED = table(
-  "noted",
+/** Each time the outcome of a norm of a determination came to be another since the look `act`, as the feed of
+ *  `slice/norm-answers` told it: the norm (`normKey`), the outcome it had, `NULL` for none; the part of
+ *  the norm that one spoke of, `NULL` for all of it; and whose act it was. */
+export const RESTATED = table(
+  "restated",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, determination TEXT NOT NULL UNIQUE, act TEXT NOT NULL, causes TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, determination TEXT NOT NULL, act TEXT NOT NULL, norm TEXT NOT NULL, had TEXT, part TEXT, by_actor TEXT, at TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_of ON ${t} (determination, n)`,
   ],
   "determination",
   "never",
@@ -225,16 +250,17 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   WORDS,
   DETERMINATION,
   JUDGED,
+  CAUSE,
   RESTS,
   STOOD,
-  NORM_FELL,
+  FELL,
   COMPARISON,
   COMPARISON_WORDS,
   COMPARISON_USED,
   COMPARISON_CONTENT,
   CHANGED,
   UNDER_HOLD,
-  NOTED,
+  RESTATED,
   IN_COPY,
   MOVED,
   KEPT,

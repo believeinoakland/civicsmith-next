@@ -214,14 +214,23 @@ function mayBeOffered(state: BiasState, proposal: StatementsProposed): boolean {
   });
 }
 
+/** Whose a proposal is: of the project that the assistant's run is over, by the run and never by what it says, since its
+ *  words may tell of that project; a member's own as the member says. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+function projectFor(ctx: CallContext, said: Id<string> | null): Id<string> | null {
+  if (ctx.class !== "assistant") return said;
+  return ctx.run?.context.kind === "project" ? ctx.run.context.item : null;
+}
+
 // canon:r3byxf — Reading an outside organization's policy produces a proposal only
 export async function proposeRun(
   state: BiasState,
   ctx: CallContext,
   args: Proposed<StatementsProposed>,
 ): Answer<{ readonly proposal: WorkProposalId }, ArgumentsMalformed | StatementsRefused | PositionRefused> {
-  const proposal = proposedOf(args.proposal);
-  if (proposal === null || !mayBeOffered(state, proposal)) return refuse("statements_refused");
+  const sent = proposedOf(args.proposal);
+  if (sent === null || !mayBeOffered(state, sent)) return refuse("statements_refused");
+  const proposal: StatementsProposed = { ...sent, project: projectFor(ctx, sent.project) };
   const position = proposal.project === null ? null : positionRefused(state, ctx, proposal.project, "joined");
   if (position !== null) return refuse(position);
   const id = newProposalId(state.work);

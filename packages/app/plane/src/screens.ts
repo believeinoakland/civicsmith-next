@@ -48,6 +48,7 @@ export const SCREENS: readonly string[] = Object.keys({
   inbox: true,
   join: true,
   leads: true,
+  matter: true,
   members: true,
   money: true,
   more: true,

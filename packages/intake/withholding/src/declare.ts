@@ -16,6 +16,7 @@ import {
   bytesIn,
   type Check,
   either,
+  flag,
   ground,
   list,
   must,
@@ -109,17 +110,25 @@ const REMOVALS_MAX = 1000;
 const REMOVALS_BYTES_MAX = 500_000;
 const documents: Check = (value) =>
   list(text, 1, DOCUMENTS_MAX)(value) && new Set(value as readonly string[]).size === (value as unknown[]).length;
+/** However many, or none, which the act refuses. */
+const projects: Check = list(text, 0, Number.POSITIVE_INFINITY);
 const removals: Check = (value) => list(removal, 1, REMOVALS_MAX)(value) && bytesIn(value) <= REMOVALS_BYTES_MAX;
 const shownElsewhere = word("refuse", "allow");
 
 /** Each op's parser; the door uses it for a request, and `start.ts` for a call by another package. */
 export const PARSE = {
-  limitedDocuments: parser<ArgsOf<typeof C.limitedDocuments>>({ after: orNull(text), limit: number }),
+  limitedDocuments: parser<ArgsOf<typeof C.limitedDocuments>>({
+    document: orNull(text),
+    mine: flag,
+    after: orNull(text),
+    limit: number,
+  }),
+  shareWithProjects: parser<ArgsOf<typeof C.shareWithProjects>>({ documents, projects, reason: text }),
   openToTeam: parser<ArgsOf<typeof C.openToTeam>>({ documents, reason: text }),
   handOver: parser<ArgsOf<typeof C.handOver>>({ documents, to: text, reason: text }),
   limitToProjects: parser<ArgsOf<typeof C.limitToProjects>>({
     documents,
-    projects: list(text, 0, Number.POSITIVE_INFINITY),
+    projects,
     reason: text,
   }),
   flagForRedaction: parser<ArgsOf<typeof C.flagForRedaction>>({ document: text, removals }),
@@ -144,6 +153,14 @@ export const PARSE = {
 // ---- what was limited to named projects ----
 
 export const limitedDocuments: typeof C.limitedDocuments = look("limited_documents", PARSE.limitedDocuments);
+/** What more members have read can't be made unread, and nothing takes a project away again. */
+export const shareWithProjects: typeof C.shareWithProjects = act(
+  "share_with_projects",
+  PARSE.shareWithProjects,
+  { rung: "reasoned", neverUndone: true },
+  "item_by_item",
+  false,
+);
 /** What the team has read can't be made unread, though the document may be limited again. */
 export const openToTeam: typeof C.openToTeam = act(
   "open_to_team",

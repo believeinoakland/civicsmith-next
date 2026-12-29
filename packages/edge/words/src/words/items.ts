@@ -11,6 +11,88 @@ import { reevaluation } from "./codes/slice-reevaluation.ts";
 const { not_said: _, ...AGAIN } = reevaluation.words;
 
 export const ITEMS = {
+  run_waits: {
+    name: "The assistant waits for you",
+    says: {
+      estimate: "Before it begins, look at what this work would take, and accept it or leave it.",
+      payer: "Somebody else's account would pay from here on. Agree, choose another account, or stop the work.",
+      recipient: "What is sent would go to somebody you have not been told of. Read who that is, then let it go on.",
+      provider_down: "The provider isn't answering, or very slowly. Wait, choose another account, or stop the work.",
+      member: "The provider doesn't allow this work while nobody is there. Open it to let it go on.",
+      login: "A site asks for a sign-in. Let the work use one of yours, or let it go on without that page.",
+    },
+  },
+  run_ended: {
+    name: "The assistant's work ended",
+    says: {
+      finished: "It did what you asked. Open it to read what it came to.",
+      nothing_new: "It ended, since looking further would have added nothing. Open it to read what it came to.",
+      stopped: "It was stopped. What it had come to by then is there to read.",
+      unreadable: "It ended, because its AI's answers couldn't be read. Try again, or choose another AI.",
+      too_long:
+        "It ended, because there was more to send than its AI takes. Ask about less at once, or choose another AI.",
+      form_refused: "It ended, because its provider didn't take what was sent. Try again with another account.",
+      no_sign_of_life:
+        "It ended, because it gave no sign of life any more. What it had come to by then is there to read.",
+      credential_ended: "It ended, because its time was over. Start it again if you still need it.",
+      bound: "It ended at a limit it was given. Open it to see which, and what it had come to by then.",
+      refused:
+        "It ended, because no account could serve it or something it rests on was withdrawn. Open it to see why.",
+    },
+  },
+  find_offered: {
+    name: "The assistant found something for a question",
+    says: {
+      supports:
+        "The assistant judges that this supports the question's claim. That is a hint, and no finding. False alarms its AI was measured to raise: {false_alarms} of {false_alarms_of}.",
+      cuts_against:
+        "The assistant judges that this cuts against the question's claim. That is a hint, and no finding. False alarms its AI was measured to raise: {false_alarms} of {false_alarms_of}.",
+      unclear:
+        "The assistant judges that this bears on the question, and can't tell which way. That is a hint, and no finding. False alarms its AI was measured to raise: {false_alarms} of {false_alarms_of}.",
+    },
+  },
+  ai_exploring_asked: {
+    name: "May the assistant explore this today?",
+    says: {
+      explore_today:
+        "“{account}” would pay for the assistant to explore this question once. Say yes or no. With no answer by the end of the day, it is left alone.",
+      estimate_money: "It is estimated to cost {amount} {currency}.",
+      estimate_calls: "It is estimated to take this many calls to the AI: {calls}. What they cost can't all be told.",
+      estimate_none: "There is no estimate yet of what it would take.",
+      since_unknown: "It isn't known when this was asked.",
+    },
+  },
+  ai_account_to_reconnect: {
+    name: "An AI account has to be connected again",
+    says: {
+      connect_again:
+        "“{account}” no longer reaches its AI with what it was connected by, so it pays for no work. Connect it again, or remove it.",
+    },
+  },
+  ai_warning_to_accept: {
+    name: "An AI account has a warning to accept",
+    says: {
+      warning_to_accept:
+        "The provider of “{account}” may learn from what is sent to it, and the warning about that is new or has changed. The account pays for no work until you accept it. If you don't want to, remove the account.",
+    },
+  },
+  ai_account_stopped: {
+    name: "An AI account was stopped",
+    says: {
+      account_stopped:
+        "A call of “{account}” was charged to your team's hosting account. The account is stopped until an administrator lets it go on.",
+      another_owners_stopped:
+        "A call of an account that isn't the team's was charged to your team's hosting account. That account is stopped until an administrator lets it go on.",
+    },
+  },
+  ai_gateway_name_needed: {
+    name: "An AI of your team's own needs a name at your hosting provider",
+    says: {
+      name_needed:
+        "Civicsmith can't tell your hosting provider of “{ai}”, so no account can use it with a key. Add it there yourself, then give its name here, or remove the AI.",
+      since_unknown: "It isn't known since when.",
+    },
+  },
   case_not_published: {
     name: "A signed case was not published",
     says: {
@@ -356,6 +438,19 @@ export const ITEMS = {
         "Everything promised in the plan that needed this watch was done. Keep the watch until a day, or stop it.",
     },
   },
+  limited_bears: {
+    name: "What you hold in confidence may be of use to another project",
+    says: {
+      bears_on:
+        "What you hold in confidence may bear on this question: “{question}” These projects draw on it, and you haven't shared all of that with them: {projects}. Only you are told.",
+      bears_on_first:
+        "What you hold in confidence may bear on this question: “{question}” These projects draw on it, and you haven't shared all of that with them: {projects}. Only you are told. There are {count} pieces, and the first {bound} are listed here. As you share those, others take their place.",
+      named_there: "It names what the question is about: {names}.",
+      cited_there:
+        "The question already rests on it, and it isn't shared with every project that draws on the question.",
+      both_there: "The question already rests on some of it. Some names what the question is about: {names}.",
+    },
+  },
   copy_due: {
     name: "A new copy is due",
     says: {
@@ -509,13 +604,28 @@ export const ITEMS = {
         "{member} was to be told of the dates named here, and takes no part here now. Dates still to come: {dates}. Name somebody else to answer for these actions.",
     },
   },
+  action_source_ended: {
+    name: "A law that an action goes under has ended",
+    says: {
+      source_ended:
+        "{source} has ended: its last day in force was {day}. Dates of this action that are owed no more, since they fall due after it: {dates}. What was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
+      source_ended_by:
+        "{source} has ended: its last day in force was {day} at the latest. Dates of this action that are owed no more, since they fall due after it: {dates}. What was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
+      source_ended_no_date:
+        "{source} has ended: its last day in force was {day}. No date of this action changes by that, and what was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
+      source_ended_by_no_date:
+        "{source} has ended: its last day in force was {day} at the latest. No date of this action changes by that, and what was sent stays as it was. Go on, change the action or stop: that is yours to decide.",
+    },
+  },
   action_basis_moved: {
     name: "What an action rests on has changed",
     says: {
       basis_undetermined:
         "An action rests on a determination that reads undetermined now. Look at it before anything more is sent.",
       basis_superseded: "An action rests on a determination, and a later one has taken its place since.",
-      breach_not_found: "An action says that a rule was broken, and a determination it rests on no longer finds that.",
+      breach_not_found: "An action says that a rule wasn't followed, and the evidence no longer shows that.",
+      statement_moved:
+        "An action carries a statement of Civicsmith's, and what the evidence shows has changed since. Take the statement as it is now, or take it off.",
     },
   },
   escalation_stage_proposed: {
@@ -523,6 +633,50 @@ export const ITEMS = {
     says: {
       stage_proposed:
         "The escalation with {office} may move on to its next stage, by what the record holds now. Move it on, or say why not.",
+    },
+  },
+  plan_day_due: {
+    name: "A day your team set in a plan",
+    says: {
+      checkpoint_due: "A checkpoint of this plan is to be judged. Its day was {day}. Say whether its condition is met.",
+      review_due: "This plan is due to be looked over. Its day was {day}. Record what you decide.",
+      look_again:
+        "This plan is paused until {day}. Look at it again and let it go on; from there you can pause it until another day.",
+      preparation_due:
+        "Something an option of this plan needs was to be ready by {day}. Say how it stands, or set another day.",
+    },
+  },
+  option_reminder: {
+    name: "A reminder you asked for",
+    says: { reminder: "You asked to be reminded on {day} of a date that an option of this plan hangs on." },
+  },
+  plan_marked: {
+    name: "A plan to look at after a reply",
+    says: {
+      marked_after_reply:
+        "After a reply that was recorded, something in this plan is marked: a date, what an option rests on, a phase that can start, or next steps. Look at it, and decide what to do.",
+    },
+  },
+  plan_member_left: {
+    name: "What was with somebody who left",
+    says: {
+      plan_days_of_one_who_left:
+        "{member} was to be told of days set in the plans named here, and takes no part here now. Days not dealt with yet: {days}. Take them up, or ask somebody to.",
+      milestones_of_one_who_left:
+        "{member} had asked to be reminded of milestones named here, and takes no part here now. Milestones: {milestones}. Ask to be reminded yourself if somebody should be.",
+    },
+  },
+  plan_source_ended: {
+    name: "A law or an order that a plan waits on, or a part of one, has ended",
+    says: {
+      source_ended:
+        "{source} has ended: its last day in force was {day}. Phases of this plan that wait for what is therefore owed no more: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
+      source_ended_by:
+        "{source} has ended: its last day in force was {day} at the latest. Phases of this plan that wait for what is therefore owed no more: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
+      portion_ended:
+        "Provision {portion} of {source} has ended: its last day in force was {day}. Phases of this plan that wait for what is therefore owed no more: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
+      portion_ended_by:
+        "Provision {portion} of {source} has ended: its last day in force was {day} at the latest. Phases of this plan that wait for what is therefore owed no more: {phases}. What was done stays as it was. Go on, change the plan or stop: that is yours to decide.",
     },
   },
   determination_undetermined: {
@@ -540,10 +694,14 @@ export const ITEMS = {
         "A determination rests on another team's finding whose acceptance can't be read right now. It reads undetermined while that is so.",
       edition_withdrawn:
         "A determination rests on a published finding that was withdrawn. It reads undetermined until a member looks again.",
-      norm_moved:
-        "A rule that a determination names was found not to apply to the act, or was changed more than once since. It reads undetermined until a member looks again.",
       cause_withheld:
         "A determination reads undetermined, and what leaves it so is withheld from you. Somebody who can see it has to look again.",
+    },
+  },
+  determination_outcome_moved: {
+    name: "What the evidence shows of a rule changed",
+    says: {
+      outcome_moved: "What the evidence shows of a rule has changed. Look at the determination again.",
     },
   },
   milestone_overdue: {
@@ -812,12 +970,12 @@ export const ITEMS = {
     },
   },
   first_in_named: {
-    name: "Who gets in first after your team's record was put back",
+    name: "An administrator let in by whoever holds your team's hosting account",
     says: {
       named:
-        "Your team's record was put back, and {member} was named to get in first, by whoever installed your team's Civicsmith.",
+        "Whoever holds your team's hosting account made a link for {member}, an administrator, to choose a new password. It opens in any browser.",
       entered:
-        "Your team's record was put back, and {member} got in first, named by whoever installed your team's Civicsmith.",
+        "{member}, an administrator, chose a new password by a link that whoever holds your team's hosting account made.",
       reason_given: "The reason given: {reason}",
     },
   },
@@ -941,6 +1099,56 @@ export const ITEMS = {
       taken_by_you: "You took this check, which {by} asked for. Say what you found.",
       passed_to_you: "{from} passed this check on to you. {by} asked for it. Say what you found.",
       from_owner: "{by}, an owner of the project, asked for it.",
+    },
+  },
+  work_asked: {
+    name: "Work you asked for",
+    says: {
+      next_step: "You asked what could be done next.",
+      hypotheses: "You asked what might explain this.",
+      versions: "You asked for ways to argue this.",
+      comparison: "You asked to have this compared with the rules.",
+      recipe: "You asked what to count, and how.",
+      table: "You asked how to read this table.",
+      lint: "You asked what a remark on this calculation means.",
+      respects: "You asked how these two may differ.",
+      judgments: "You asked whether these disagree.",
+      drafting: "You asked for a draft, or a look through, of this case's account.",
+      responses: "You asked for responses to this case.",
+      policy: "You asked for a policy to be read for statements.",
+      reading: "You asked for a reading of this document.",
+      follow: "You asked for something to follow.",
+      gathering: "You asked for a request or a regular search to be worked out.",
+      action: "You asked for a look at this action.",
+      filings: "You asked for the letter of this action to be looked through.",
+      theories: "You asked for theories a lawyer might weigh.",
+      script: "You asked for a wizard.",
+      registers: "You asked for something in the public registers.",
+      plan_options: "You asked for options for this plan.",
+      plan_options_reply: "When you recorded a reply, options for this plan were asked for.",
+      question_divided: "This can't be done any more: the question was divided.",
+      project_closed: "This can't be done while the project is closed.",
+      action_closed: "This can't be done any more: the action is over.",
+      text_sent: "This can't be done any more: the letter was sent.",
+      draft_closed: "This can't be done any more: the draft was published or set aside.",
+      plan_closed: "This can't be done any more: the plan is closed.",
+      sides_changed: "This can't be done any more: the two were decided, or aren't held as they were.",
+      file_waits: "This waits: something it rests on can't be used now.",
+      run_estimate:
+        "The assistant has it, and begins only once you accept what it would take. Open the assistant to see that.",
+      run_waits: "The assistant has it, and waits for you. Open the assistant to see for what.",
+      run_finished:
+        "The assistant has finished. Proposals of its that you can see: {proposed}. Decide on them, then mark this done. To have it look again, ask anew after that.",
+      run_nothing:
+        "The assistant has finished, and there is nothing of its for you to decide. Do it yourself, or mark this done. To have it look again, ask anew after that.",
+      run_stopped:
+        "You stopped the assistant. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
+      run_bound:
+        "The assistant came to a limit before it was done. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
+      run_refused:
+        "The assistant couldn't go on: no account served it, or something it rests on was withdrawn. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
+      run_broke_off:
+        "The assistant ended before it was done: its time was over, or there was a fault. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
     },
   },
   check_untaken: {

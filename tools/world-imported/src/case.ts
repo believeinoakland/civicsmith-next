@@ -168,6 +168,7 @@ const material = (sha: Sha256Hex, id: string, title: string, text: Sha256Hex | n
     author: { named: "City Clerk" },
     source: { named: "Port of Oakland", basis: "published_it" },
     origin: `https://example.org/${id}`,
+    cutFromServed: false,
     archivedCopy: null,
     attestations: [{ by: "project", at: AT }],
     selfAttested: { by: ANA, at: AT, reason: "The page takes no archive" },

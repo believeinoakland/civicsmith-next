@@ -46,7 +46,8 @@ export function openRequestsFor(
     if (asked === undefined || to === undefined) return [];
     const closes = inOrder(eyes, [action]).find(
       ({ date, reading }) =>
-        date.owedBy === "them" && !["met", "met_late", "waived", "taken_back", "nothing_owed"].includes(reading.stands),
+        date.owedBy === "them" &&
+        !["met", "met_late", "waived", "taken_back", "nothing_owed", "source_ended"].includes(reading.stands),
     );
     return [
       {
@@ -92,7 +93,8 @@ export const actionReader = (state: State): ReturnType<typeof C.actionReader> =>
     return clocksForStep(state, step).some((date) => {
       if (eyes.action(date.action)?.step !== step || !goesOn(eyes, date.action)) return false;
       const { days, stands } = readingOf(eyes, date);
-      return days !== null && days.first === day && days.last === day && !["waived", "taken_back"].includes(stands);
+      const isOver = ["waived", "taken_back", "source_ended"].includes(stands);
+      return days !== null && days.first === day && days.last === day && !isOver;
     });
   },
 });
@@ -154,7 +156,7 @@ export const markableActions = (state: State): ReturnType<typeof C.markableActio
 // ---- withholding ----
 
 /** A date is seen as its action is, so it rests on its document and on what its action is seen by. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const datesResting =
   (state: State): ReturnType<typeof C.datesResting> =>
   (documents, within, projects) => {
@@ -184,8 +186,8 @@ export function takeReminder(
   if (project === undefined || !activeMember(member) || (project !== null && !joined(project, member))) return null;
   const eyes = new Eyes(state, whole());
   const falls = (date: HeldClock): boolean => {
-    const { days } = readingOf(eyes, date);
-    return days !== null && days.first === due && days.last === due;
+    const { days, stands } = readingOf(eyes, date);
+    return days !== null && days.first === due && days.last === due && stands !== "source_ended";
   };
   const date = clocksOf(state, action).find((one) => one.settled === null && !takenBack(eyes, one) && falls(one));
   if (date === undefined) return null;

@@ -10,7 +10,7 @@ import { IMPORTED_EDITION_ID } from "@civicsmith/slice-import";
 import { gate, openToAll, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import type * as C from "../contract.ts";
 import { TEXT_ID } from "./declare.ts";
-import { fillsHeld, passagesIn, said, type TextHeld, textHeld, type VersionHeld } from "./held.ts";
+import { fillsHeld, type ProposalKept, passagesIn, said, type TextHeld, textHeld, type VersionHeld } from "./held.ts";
 import { type State, sessionRefused } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -25,7 +25,7 @@ export const actionSeen = (state: State, ctx: CallContext, action: unknown): Act
 
 /** What each call is told in its own way and `withheld` says nothing of: what was removed, and what moved since; and the
  *  cures, which are records of their own. */
-const APART: ReadonlySet<string> = new Set(["removed", "changed", "stirred", "curedBy", "cures"]);
+const APART: ReadonlySet<string> = new Set(["removed", "removedSince", "changed", "stirred", "curedBy", "cures"]);
 const sayingsOf = (read: unknown): string => JSON.stringify(read, (key, one) => (APART.has(key) ? undefined : one));
 
 /** What a call sees through, made once a call for one action, or for words that are of none. Everything
@@ -58,6 +58,14 @@ export class Eyes {
     return new Eyes(state, ctx, null, false);
   }
 
+  /** Whether the call takes part in the action's project, and not only sees it; in one of no project whoever sees it
+   *  does. */
+  takesPart(): boolean {
+    const project = this.action?.project ?? null;
+    if (project === null) return true;
+    const place = gate(this.state.given.stances, this.ctx, project);
+    return place.ok && place.value.reads === "part";
+  }
   /** Whether an act's words, or a thing the record holds, would tell this call of a source that a published case
    *  withholds. */
   // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
@@ -112,6 +120,12 @@ export class Eyes {
     );
   }
 }
+
+/** Whether a call may be told of a proposal, by the project in whose run the assistant made it: why it proposes may tell of
+ *  that project. Nothing says to any other call that one is there. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+export const isToldOf = ({ sight }: CallContext, { project }: Pick<ProposalKept, "project">): boolean =>
+  project === null || sight.projects === "all" || sight.projects.includes(project);
 
 /** A text as a call reaches it: the only way to one, so that a text of an action it may not see is not there for it. */
 export type TextSeen = { readonly text: TextHeld; readonly eyes: Eyes };

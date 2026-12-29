@@ -5,12 +5,9 @@ import type {
   AiAsked,
   Bound,
   CallTold,
-  CallToldNow,
   Desk,
   Metered as MeteredTold,
   OpeningFor as OpeningTold,
-  OwnSearch,
-  OwnSearchMade,
   Presents,
   Trouble,
 } from "@civicsmith/fleet-agent";
@@ -24,26 +21,24 @@ import type { Metered } from "@civicsmith/slice-ai-catalog";
 import type { CallCredential, CallMade, Chosen, ProviderTrouble } from "@civicsmith/slice-ai-use";
 import type { registerWorkProducts } from "@civicsmith/slice-bias";
 import type { registerMeasured } from "@civicsmith/slice-contradiction-acts";
-import type { registerRulesCheck } from "@civicsmith/slice-guides";
-import type { LookId, registerAuthority, registerFrontierSource } from "@civicsmith/slice-looks";
+import type { registerRemovedUnderHold } from "@civicsmith/slice-litigation-holds";
+import type { registerAuthority } from "@civicsmith/slice-looks";
 import type { registerReplyRuns } from "@civicsmith/slice-plan-replies";
 import type { registerTranslator } from "@civicsmith/slice-renditions";
 import type { registerStandingReader } from "@civicsmith/slice-standing";
 import type { registerFalseAlarms } from "@civicsmith/slice-understanding";
-import type { SearchCode, searchFor, WebResult } from "@civicsmith/slice-web-search";
 import type {
-  AddressInConfidence,
   AnswerJudged,
   AnswerMark,
   assistantDesk,
+  assistantExpungedUnderHold,
   assistantGate,
   assistantRoute,
   Find,
-  guideRules,
+  FindSignal,
   measuredAtJudging,
   measuredFalseAlarms,
-  NotRead,
-  placesProposed,
+  NewsNotRead,
   ReadingWaits,
   RunShown,
   RunStanding,
@@ -52,14 +47,10 @@ import type {
   runMember,
   runSeen,
   runsUnderLens,
-  SearchCame,
-  SearchedBy,
-  Signal,
   standingReading,
   stopRun,
   transcriber,
   translator,
-  WebSearched,
   WrongBecause,
 } from "../contract.ts";
 
@@ -81,15 +72,14 @@ export type Slots = [
   Yes<Takes<Slot<typeof registerRunReader, 1>, ReturnType<typeof runMember>>>,
   Yes<Takes<Slot<typeof registerMandateReader, 2>, ReturnType<typeof runMandate>>>,
   Yes<Takes<Slot<typeof registerAuthority, 2>, ReturnType<typeof runSeen>>>,
-  Yes<Takes<Slot<typeof registerFrontierSource, 3>, ReturnType<typeof placesProposed>>>,
   Yes<Takes<Slot<typeof registerWorkProducts, 2>, ReturnType<typeof runsUnderLens>>>,
   Yes<Takes<Slot<typeof registerMeasured, 1>, ReturnType<typeof measuredAtJudging>>>,
   Yes<Takes<Slot<typeof registerFalseAlarms, 1>, ReturnType<typeof measuredFalseAlarms>>>,
   Yes<Takes<Slot<typeof registerStandingReader, 1>, ReturnType<typeof standingReading>>>,
-  Yes<Takes<Slot<typeof registerRulesCheck, 1>, typeof guideRules>>,
   Yes<Takes<Slot<typeof registerAssistantGate, 1>, ReturnType<typeof assistantGate>>>,
   Yes<Takes<Route, ReturnType<typeof assistantRoute>>>,
   Yes<Takes<Slot<typeof registerReplyRuns, 1>, ReturnType<typeof replyRuns>>>,
+  Yes<Same<ReturnType<Slot<typeof registerRemovedUnderHold, 2>>, ReturnType<typeof assistantExpungedUnderHold>>>,
   Yes<Same<Desk, ReturnType<typeof assistantDesk>>>,
 ];
 
@@ -116,13 +106,12 @@ type OpsAnswering<K extends string> = {
 }[keyof Contract];
 
 type Judging = Asked<Contract["judgeAnswer"]>;
-type SearchRefusal = Extract<Awaited<ReturnType<typeof searchFor>>, { readonly ok: false }>;
 
 export type Fences = [
   // canon:gzmswj — A member sees the assistant's progress as it happens, and its answer only after the system's check
   Yes<Same<OpsAnswering<"result">, "runProgress">>,
   // canon:zq7qze — The system's judgment of a find is a labeled signal, never a grade, a stored score or a ranking
-  Yes<Same<keyof Signal, "bears" | "how" | "falseAlarms">>,
+  Yes<Same<keyof FindSignal, "bears" | "how" | "falseAlarms">>,
   No<"by" extends keyof Find ? true : false>,
   // canon:dgrs2v — Read a run: its log, lens, bar and bounds
   Yes<Same<keyof RunShown["did"], Exclude<Bound, "calls" | "tokens" | "sent">>>,
@@ -146,31 +135,9 @@ export type Fences = [
   No<Takes<Judging, { readonly run: ""; readonly mark: ""; readonly right: true; readonly because: "misread" }>>,
   // canon:g3cdbq — The secret of an AI credential is held by the system and shown to nobody
   Yes<Same<OpsAnswering<"bearer">, never>>,
-  // canon:sepgak — The assistant may read any public site to plan research, and nothing it reads that way enters the record
-  Yes<Same<NatureOf<Contract["searchWeb"]> | NatureOf<Contract["readWebPage"]>, "look">>,
-  // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
-  Yes<Same<keyof WebSearched, "at" | "by" | "words" | "cut" | "look" | "came" | "askAgain" | "captures" | "others">>,
-  Yes<Same<Extract<SearchedBy, { readonly by: "ai" }>["engine"], string | null>>,
-  // What a search brought reaches the main program with its call while the stretch goes on, and no later.
-  Yes<Same<keyof CallTold["searched"][number], keyof OwnSearchMade>>,
-  No<"results" extends keyof OwnSearchMade ? true : false>,
-  Yes<Same<Parameters<Desk["told"]>[2], CallToldNow>>,
-  Yes<Same<CallToldNow["searched"][number], OwnSearch>>,
-  Yes<Same<Parameters<Desk["toldLater"]>[0], CallTold>>,
-  // Each way an engine's search is not made has its own word, for the AI and for the member alike.
-  Yes<Same<Extract<Codes<Contract["searchWeb"]>, SearchCode>, SearchRefusal["code"]>>,
-  Yes<Same<Exclude<SearchCame, "found" | "nothing_found">, "refused" | "no_credit" | "unreached" | "unready">>,
-  Yes<Same<SearchRefusal["others"], WebSearched["others"]>>,
-  // canon:arfq6z — What each level's looks record
-  // Every search has its look in the log, and none waits for words to be said or kept.
-  Yes<Same<WebSearched["look"], LookId>>,
-  Yes<Takes<WebSearched["words"], null>>,
-  Yes<Takes<readonly WebResult[], NonNullable<OwnSearch["results"]>>>,
-  // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
-  Yes<Same<Extract<Codes<Contract["readWebPage"]>, AddressInConfidence>, AddressInConfidence>>,
   // canon:r5nsz0 — A run is driven and closed only by its principal
   Yes<Same<NatureOf<typeof stopRun>, "authored">>,
   Yes<Same<Extract<Codes<typeof stopRun>, "not_a_session" | "run_absent">, "not_a_session" | "run_absent">>,
   // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
-  Yes<Same<Extract<NotRead, ReadingWaits>, never>>,
+  Yes<Same<Extract<NewsNotRead, ReadingWaits>, "limit_reached" | "free_amount_used">>,
 ];

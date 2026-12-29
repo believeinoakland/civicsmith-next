@@ -17,6 +17,9 @@
       "path": "../../dist/ai-list"
     },
     {
+      "path": "../../fleet/agent"
+    },
+    {
       "path": "../../fleet/ai-tester"
     },
     {
@@ -60,6 +63,9 @@
     },
     {
       "path": "../../found/part-locks"
+    },
+    {
+      "path": "../../found/rule-questions"
     },
     {
       "path": "../../intake/acquisition"
@@ -311,6 +317,9 @@
       "path": "../../slice/review-copies"
     },
     {
+      "path": "../../slice/run-kinds"
+    },
+    {
       "path": "../../slice/run-web"
     },
     {
@@ -345,6 +354,9 @@
     },
     {
       "path": "../../substrate/analysis"
+    },
+    {
+      "path": "../../substrate/analysis-proposals"
     },
     {
       "path": "../../substrate/calendar"
@@ -423,6 +435,18 @@
     },
     {
       "path": "../../slice/filings"
+    },
+    {
+      "path": "../../slice/assistant"
+    },
+    {
+      "path": "../../slice/basis"
+    },
+    {
+      "path": "../../slice/plan-replies"
+    },
+    {
+      "path": "../../slice/plans"
     }
   ]
 }

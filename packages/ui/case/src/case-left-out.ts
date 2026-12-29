@@ -180,7 +180,7 @@ export function readers(view: CaseView, draft: Draft): View {
   );
 }
 
-// canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, fresh for each edition
+// canon:23zjx3 — A case cannot be signed before its statement of what was left out is authored, and confirmed anew for each edition
 // canon:ac84h9 — The statement's writer and the case's publisher are two acts and two names
 export function leftOut(view: CaseView, draft: Draft): View {
   const part = draft.parts.left_out;

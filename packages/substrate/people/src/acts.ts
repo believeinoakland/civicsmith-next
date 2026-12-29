@@ -8,7 +8,7 @@ import { stringsIn } from "./shapes.ts";
 import type { PeopleState } from "./state.ts";
 
 /** Whether the call is a member acting in their own session. */
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const isMember = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
 
 /** Refuses a value from outside that names a hypothesis anywhere. */

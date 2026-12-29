@@ -33,6 +33,7 @@ import {
   type Op,
   type PackageOps,
   type ResolvedCaller,
+  type RunId,
   registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
@@ -226,6 +227,14 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
   away: { caller: actor("ann"), class: "interface", actsFor: actor("ann"), session: null, away: true },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("bo"), session: null },
+  /** The assistant in a run that Ann started over her project. */
+  inRun: {
+    caller: actor("ai-1"),
+    class: "assistant",
+    actsFor: actor("ann"),
+    session: null,
+    run: { id: "RUN-1" as RunId, context: { kind: "project", item: PROJECT_A } },
+  },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 
@@ -236,20 +245,21 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
   cy: { projects: [], skeleton: [], administers: false },
 };
 
-export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "sessionless" | "away" | "assistant", CallContext>>;
+export type Contexts = Readonly<
+  Record<"ann" | "bo" | "ada" | "sessionless" | "away" | "assistant" | "inRun", CallContext>
+>;
 
 // ---- the test layers ----
 
 const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {}): KindRegistration => ({
   kind: k,
-  unbound: "undetermined",
   imposes: false,
   restrictable: false,
   textKeptInTeam: null,
   ...over,
 });
 
-/** Laws: statutes, regulations, ordinances and court decisions, which impose and read undetermined unbound; the
+/** Laws: statutes, regulations, ordinances and court decisions, which impose; the
  *  temporal roles and refers to, defines, excepts. */
 export const LAW: LayerRegistration = {
   layer: pkg("substrate-law"),
@@ -288,17 +298,14 @@ export function named(detail: JsonValue): JsonValue | NamedDetail {
   return names.length === 0 ? detail : namedDetail(detail, names);
 }
 
-/** Policies: restrictable, a benchmark unbound; a policy's detail is an object, `{ bad: true }` refused, and a force's
+/** Policies: restrictable; a policy's detail is an object, `{ bad: true }` refused, and a force's
  *  any, each naming the passages and the event as `named` does; a detail `{ echo: true }` is held as what the validator
  *  is shown of the norm held cited, or of the provision, and a policy's `{ parts: [...] }` is answered naming the parts
  *  given as they are. Claims `implements`, from a policy to a law; a relation's detail any, named as `named` does, and
  *  an adoption's any; for both, `{ echo: true }` held as the norms' details the validator is shown. */
 export const POLICIES: LayerRegistration = {
   layer: pkg("substrate-policies"),
-  kinds: [
-    kind("policy", { unbound: "benchmark", restrictable: true }),
-    kind("commitment", { unbound: "benchmark", restrictable: true }),
-  ],
+  kinds: [kind("policy", { restrictable: true }), kind("commitment", { restrictable: true })],
   roles: [{ role: "implements", from: ["policy"], to: ["statute", "ordinance", "regulation"] }],
   own: [],
   detail: {
@@ -329,14 +336,13 @@ export const POLICIES: LayerRegistration = {
   },
 };
 
-/** Standards: a benchmark unbound, a reading-room text kept inside the team; claims `incorporates`, to a standard; a
+/** Standards: a reading-room text kept inside the team; claims `incorporates`, to a standard; a
  *  standard's detail any, naming the passages at `lone` and in `list`; an adoption's and an incorporation's detail
  *  any, but for an adoption's `{ bad: true }`, which is refused. */
 export const STANDARDS: LayerRegistration = {
   layer: pkg("substrate-standards"),
   kinds: [
     kind("standard", {
-      unbound: "benchmark",
       textKeptInTeam: (detail) =>
         detail !== null && typeof detail === "object" && (detail as { access?: unknown }).access === "reading_room",
     }),
@@ -618,6 +624,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     sessionless: value(await admitCaller(ops, "sessionless")),
     away: value(await admitCaller(ops, "away")),
     assistant: value(await admitCaller(ops, "assistant")),
+    inRun: value(await admitCaller(ops, "inRun")),
   };
   return {
     clock,

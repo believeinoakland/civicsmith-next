@@ -68,6 +68,7 @@ import {
   type Aspiring,
   aspirationsRebuild,
 } from "@civicsmith/slice-aspirations";
+import { ASSISTANT_PACKAGE, ASSISTANT_READINGS } from "@civicsmith/slice-assistant";
 import { BIAS_PACKAGE, BIAS_READINGS, type Bias, biasRebuild } from "@civicsmith/slice-bias";
 import {
   BREACH_EFFECTS_PACKAGE,
@@ -161,6 +162,8 @@ import {
   type Operating,
   operationsRebuild,
 } from "@civicsmith/slice-operations";
+import { PLAN_REPLIES_PACKAGE, PLAN_REPLIES_READINGS } from "@civicsmith/slice-plan-replies";
+import { PLANS_PACKAGE, PLANS_READINGS, type Plans, plansRebuild } from "@civicsmith/slice-plans";
 import {
   PROJECT_JOURNAL_PACKAGE,
   PROJECT_JOURNAL_READINGS,
@@ -262,6 +265,7 @@ import {
   wizardScriptsRebuild,
 } from "@civicsmith/slice-wizard-scripts";
 import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
+import { ANALYSIS_PROPOSALS_PACKAGE, ANALYSIS_PROPOSALS_READINGS } from "@civicsmith/substrate-analysis-proposals";
 import { CALENDAR_PACKAGE, CALENDAR_READINGS, type Calendar, calendarRebuild } from "@civicsmith/substrate-calendar";
 import { CONTRACTS_PACKAGE, CONTRACTS_READINGS } from "@civicsmith/substrate-contracts";
 import { DATASETS_PACKAGE, DATASETS_READINGS } from "@civicsmith/substrate-datasets";
@@ -345,6 +349,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   OBLIGATIONS_PACKAGE,
   DATASETS_PACKAGE,
   ANALYSIS_PACKAGE,
+  ANALYSIS_PROPOSALS_PACKAGE,
   PATTERNS_PACKAGE,
   BIAS_PACKAGE,
   PUBLIC_DOCKET_PACKAGE,
@@ -400,9 +405,12 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   FILING_TEMPLATES_PACKAGE,
   FILINGS_PACKAGE,
   COUNSEL_PACKETS_PACKAGE,
+  PLANS_PACKAGE,
+  PLAN_REPLIES_PACKAGE,
   GUIDES_PACKAGE,
   WIZARD_SCRIPTS_PACKAGE,
   RUN_WEB_PACKAGE,
+  ASSISTANT_PACKAGE,
   EXPORT_PACKAGE,
   RESTORE_PACKAGE,
   FEED_PACKAGE,
@@ -457,6 +465,7 @@ export const READINGS: readonly OwnerReadings[] = [
   OBLIGATIONS_READINGS,
   DATASETS_READINGS,
   ANALYSIS_READINGS,
+  ANALYSIS_PROPOSALS_READINGS,
   PATTERNS_READINGS,
   BIAS_READINGS,
   PUBLIC_DOCKET_READINGS,
@@ -510,9 +519,12 @@ export const READINGS: readonly OwnerReadings[] = [
   FILING_TEMPLATES_READINGS,
   FILINGS_READINGS,
   COUNSEL_PACKETS_READINGS,
+  PLANS_READINGS,
+  PLAN_REPLIES_READINGS,
   GUIDES_READINGS,
   WIZARD_SCRIPTS_READINGS,
   RUN_WEB_READINGS,
+  ASSISTANT_READINGS,
   EXPORT_READINGS,
   RESTORE_READINGS,
   FEED_READINGS,
@@ -548,12 +560,15 @@ export const RESTING: readonly Declared[] = [
   DOCKET_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   REVIEW_COPIES_PACKAGE,
+  NORM_ANSWERS_PACKAGE,
   ACTION_KEEPING_PACKAGE,
   CASE_PREPARATION_PACKAGE,
   LITIGATION_HOLDS_PACKAGE,
   ACTION_DATES_PACKAGE,
   FILINGS_PACKAGE,
   COUNSEL_PACKETS_PACKAGE,
+  PLANS_PACKAGE,
+  PLAN_REPLIES_PACKAGE,
 ];
 
 /** The root's own name to the record and to ops, through which it reads whether a document is held and seen, and what the
@@ -564,13 +579,19 @@ export const PLANE_PACKAGE: PackageDeclaration<"meaning"> = Object.freeze({
   tables: Object.freeze([]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([
+    AI_USE_PACKAGE.name,
+    ASSISTANT_PACKAGE.name,
     AUTHORITY_PACKAGE.name,
     BIAS_PACKAGE.name,
+    CONTRADICTION_PACKAGE.name,
+    CONTRADICTION_ACTS_PACKAGE.name,
     FOLLOWING_PACKAGE.name,
     IMPORT_PACKAGE.name,
+    JUDGMENTS_PACKAGE.name,
     NORM_BINDING_PACKAGE.name,
     QUESTION_READING_PACKAGE.name,
     TIES_PACKAGE.name,
+    WIZARD_SCRIPTS_PACKAGE.name,
   ]),
 });
 /** Its name to the record in the projects' own scope, through which it reads what a project's bundles cite. */
@@ -639,6 +660,7 @@ export const rebuildsOf = (made: {
   readonly dates: ActionDates;
   readonly filings: Filings;
   readonly packets: CounselPackets;
+  readonly plans: Plans;
   readonly pursued: Projects;
   readonly signingCases: CaseSigning;
 }): readonly OwnerRebuild[] => [
@@ -695,6 +717,7 @@ export const rebuildsOf = (made: {
   actionDatesRebuild(made.dates),
   filingsRebuild(made.filings),
   counselPacketsRebuild(made.packets),
+  plansRebuild(made.plans),
   projectsRebuild(made.pursued),
   caseSigningRebuild(made.signingCases),
   NETWORK_REBUILD,

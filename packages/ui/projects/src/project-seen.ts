@@ -63,12 +63,14 @@ export type Reads = {
   readonly accounts: Answer<"accounts">;
   readonly reruns: Answer<"reruns">;
   /** Asked only while they are wanted: whom the words being written may name; what is being looked for; the members a
-   *  handle being typed may be of; what the project is left with if somebody leaves; every text kept in it; the draft of
+   *  handle being typed may be of; what the project is left with if somebody leaves, and what the reader
+   *  holds in confidence, once somebody is about to; every text kept in it; the draft of
    *  a report; the reader's own notes; their projects; what an invited member may see; and a rerun beside its original. */
   readonly persons?: Answer<"personsNamed">;
   readonly found?: Answer<"search">;
   readonly handles?: Answer<"membersByHandle">;
   readonly ifGone?: Answer<"ifTheyLeave">;
+  readonly confided?: Beside<Answer<"limitedDocuments">, Answer<"heldDocument">>;
   readonly kept?: Answer<"wordsKept">;
   readonly draft?: Beside<Answer<"draftReport">, Named>;
   readonly notes?: Answer<"notes">;
@@ -235,7 +237,13 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
     ...(memory.handle !== null && {
       handles: look(OPS.membersByHandle, { beginning: memory.handle || null, after: null, limit: PAGE }),
     }),
-    ...(memory.leaving !== null && { ifGone: look(OPS.ifTheyLeave, { project, member: memory.leaving }) }),
+    ...(memory.leaving !== null && {
+      ifGone: look(OPS.ifTheyLeave, { project, member: memory.leaving }),
+      confided: each(
+        look(OPS.limitedDocuments, { document: null, mine: true, after: null, limit: PAGE }),
+        ({ items }) => heldEach(items.map(({ document }) => String(document))),
+      ),
+    }),
     ...(memory.keptOn !== null && { kept: look(OPS.wordsKept, page(memory.keptOn)) }),
     ...(memory.drafting !== null && {
       draft: each(

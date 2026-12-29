@@ -193,7 +193,7 @@
 // Rule: what a list's second reader looks for. `readList` refuses what it can see: a vote said to be possible but `once`;
 // a record looked through from no earlier than its last day; terms that leave a silence to one chosen word; and a term, or
 // a word for the thing done, with no sentence of a real record beside it (`samples`). Four faults that would state a false
-// "not followed" it can't see, so whoever reads the list a second time does:
+// "not followed", and one that would tell of more than was asked, it can't see, so whoever reads the list a second time does:
 //
 // - a term that the record doesn't use. Minutes give a file or a resolution's number where a contract has one of its own,
 //   and "Acme" where the contract says "Acme Paving, Inc.". Take several minutes of that body, and see that each act of
@@ -201,6 +201,10 @@
 // - `from` too late: ask how long before the act the thing may lawfully have been done, and begin before that;
 // - `once` for what can be done again: an agenda is posted anew, a notice corrected, a report filed a second time. It is
 //   for what by its nature has one day, as a signing;
+// - a part that says less than it seems to (`RuleList.part`): an exception that bears on it, or a question that decides
+//   it, named among what wasn't looked at; or a `key` kept where another version, or a list for another wording, asks
+//   about more or less. `readList` refuses a list that words without a measure keep from "followed" while it can come to
+//   "not followed" (`one_way`); ask whether what then names them as not looked at left out an exception with them;
 // - samples made up. Each is to be copied from a document of that body, the ordinary form first: a list whose words don't
 //   read how that clerk writes a vote leaves everything undetermined.
 //
@@ -215,6 +219,7 @@ import type { Passage } from "@civicsmith/found-passages";
 import { accusingUnlessGiven as accusingUnlessGivenImpl, accusingWords as accusingWordsImpl } from "./src/accuse.ts";
 import { LIST_FORMS as formsImpl, LIST_MAX as maxImpl } from "./src/form.ts";
 import { EXCEPTING_WORDS as exceptingImpl, readList as readListImpl } from "./src/list.ts";
+import { coversPart as coversPartImpl, samePart as samePartImpl } from "./src/part.ts";
 import { termStands as termStandsImpl } from "./src/phrases.ts";
 import {
   daysIn as daysInImpl,
@@ -375,9 +380,11 @@ export type AbsenceFrom = {
  *    favor against those voting for or against, those present, or the seats that the list states; short of it, it
  *    was lost. A vote can be taken again, so `once` is never true of one (`field_invalid`).
  *  - `named`: yes or no by which of the names the document gives itself.
- *  - `judgment`: words that ask for a judgment that no binding text and no court has given a measure ("promptly").
- *    It is never answered. `beside` are the questions whose readings are set beside it, and `span` two of them whose
- *    days are counted from one to the other.
+ *  - `judgment`: words that ask for a judgment that no binding text and no court has given a measure ("promptly"),
+ *    where the whole rule turns on them, or `covers` or an exception does. Those that ask for one thing beside others
+ *    that can be checked, as in "within ten days, and promptly", have no question: they are `not_looked_at`, and the
+ *    list's part names them, for which the law gives no measure (`one_way`). It is never answered. `beside` are the
+ *    questions whose readings are set beside it, and `span` two of them whose days are counted from one to the other.
  *  - `open`: what the list itself leaves open. It is never answered, and an outcome that turns on it is
  *    `undetermined` and never `no_measure`. `because` is `readings`, that the words can be held in more ways than
  *    one and nobody binding has said which, or `form`, that a document could tell and this form can't ask it: an
@@ -470,8 +477,33 @@ export type Excepted = {
   readonly by: string | null;
 };
 
+/** The part of a rule that its list asks about, where it doesn't ask about all of it. `speaksOf`, in words that follow
+ *  "On": "when and where the agenda was posted"; `notLookedAt`, each thing that the rule asks and the list doesn't, in
+ *  words that follow "Not looked at:": "what the agenda says of each item". Both stand beside every outcome, whichever
+ *  way it comes out; where there is no room for them the outcome isn't given. `key` names the part: it stays through a
+ *  list's versions, and in a list for another wording of the same rule, while what is asked about is the same; a list
+ *  that asks about more or less has another. Every question that decides whether the part was followed is in the list:
+ *  an exception that bears on it is asked about, and is never among what wasn't looked at. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+// canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
+export type ListPart = {
+  readonly key: string;
+  readonly speaksOf: string;
+  readonly notLookedAt: readonly string[];
+};
+
+/** Takes the parts that two outcomes of one rule speak of, `null` for all of it, and returns whether they are one: only
+ *  then are the two compared. */
+export const samePart: (one: ListPart | null, other: ListPart | null) => boolean = samePartImpl;
+/** Takes the part that a later outcome of a rule speaks of, and that of a breach of it, and returns whether the later
+ *  one says how the act came out on all that was broken: it is of the same part, or of the whole rule. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+export const coversPart: (later: ListPart | null, broken: ListPart | null) => boolean = coversPartImpl;
+
 /** One stretch of a law's text and what was made of it. All stretches of a text, joined, are the text: nothing is
- *  passed over in silence. `asked` names the questions or exceptions it stands in; `asks_nothing` says why.
+ *  passed over in silence. `asked` names the questions or exceptions it stands in; `asks_nothing` says why;
+ *  `not_looked_at` says what other duty the words are, or why an exception in them doesn't bear on the list's part.
+ *  Words without a measure, beside others that can be checked, are `not_looked_at` too.
  *  `judgment` is for words that no document can answer, never for what a document could answer and this form can't
  *  ask, since "no measure" would be untrue of it: such a part is `asked` by a question that is `open`. */
 // canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
@@ -479,6 +511,7 @@ export type TextPart = { readonly of: Quoted["of"]; readonly words: string } & (
   | { readonly is: "asked"; readonly by: readonly string[] }
   | { readonly is: "judgment"; readonly by: string }
   | { readonly is: "asks_nothing"; readonly why: string }
+  | { readonly is: "not_looked_at"; readonly why: string }
 );
 
 /** A worked example: the act in words, what each question reads as, by its key, one left out reading not known; and the
@@ -502,7 +535,8 @@ export type ListReading = {
 };
 
 /** One rule's list. `list` is its id, small letters, digits and hyphens, the same through its versions; `version` a
- *  whole number from 1; `place` the id of the profile whose calendar and language it is read by. `covers`: when the
+ *  whole number from 1; `place` the id of the profile whose calendar and language it is read by. `part`: what of the
+ *  rule it asks about, `null` for all of it, and never left out. `covers`: when the
  *  rule asks anything of an act, `null` for always; `kept`: when what it asks was done. `disputed` says what about
  *  the law's meaning is disputed, `null` for nothing known: such a list needs a lawyer's reading. `corrects`, from
  *  version 2: what was wrong or has come to be otherwise, and which questions, exceptions or turns are changed.
@@ -517,6 +551,7 @@ export type RuleList = {
   readonly version: number;
   readonly place: string;
   readonly rule: LawText;
+  readonly part: ListPart | null;
   readonly laws: readonly OtherLaw[];
   readonly questions: readonly RuleQuestion[];
   readonly covers: Turn | null;
@@ -564,6 +599,19 @@ export type ListFaultCode =
   /** A part that holds a word by which an exception is made (`EXCEPTING_WORDS`) stands in no exception and no question,
    *  and doesn't say why. */
   | "exception_unplaced"
+  /** A part of the rule is named (`RuleList.part`) and no words of a law are marked as not looked at, or the other way
+   *  round. */
+  | "part_untold"
+  /** The list can come to "not followed" and never to "followed", or the other way round, because of a question that it
+   *  leaves open itself (`open`). Or words that the law gives no measure for (`judgment`) stand in `kept` beside what can
+   *  be checked, so that a check can show it wasn't followed and nothing that it was. Then take their question out of
+   *  `kept`, mark the words `not_looked_at` (`TextPart`), and name them in the list's `part`; where `covers` or an
+   *  exception rests on them too, their question stays there. Taken all the same is a list whose `kept` turns on such
+   *  words altogether; one where what can be checked is enough by itself; and one where they stand only in `covers` or an
+   *  exception, since to leave that out could call "not followed" what the law excuses. */
+  // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
+  // canon:0bwqpp — What a norm turns on is asked in one published list of questions, the same for everybody
+  | "one_way"
   /** A turn, a part, a day, a span or an example names no question or exception of the list; a turn uses a day question
    *  without a test as a yes; a day is counted from a question that gives none; or an example reads a question that is
    *  never a yes or a no. */
@@ -585,7 +633,8 @@ export type ListFaultCode =
   | "example_differs"
   /** No example comes to one of the outcomes that the list's questions can lead to (`asked_nothing` where it has
    *  `covers` or an exception, `undetermined` always, `no_measure` where a judgment can decide), or none has one of its
-   *  exceptions hold; or a term, or a thing done or voted, has no sample that shows it. */
+   *  exceptions hold, unless words without a measure alone keep every act from being seen to; or a term, or a thing done
+   *  or voted, has no sample that shows it. */
   | "example_missing"
   /** Nobody but its writer has read this version; or it is disputed and no lawyer has. */
   | "reading_missing"

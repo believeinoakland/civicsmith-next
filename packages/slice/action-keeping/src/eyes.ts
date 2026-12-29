@@ -4,14 +4,16 @@ import { localDay } from "@civicsmith/found-civil-time";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RemovedNote } from "@civicsmith/kernel-passages";
-import { type DeterminationId, determinationOf } from "@civicsmith/slice-determinations";
+import type { DeterminationHeld, DeterminationId, NormShown } from "@civicsmith/slice-determinations";
 import { gate, tellsOfSource, thingsSeen } from "@civicsmith/slice-project-stances";
 import { stepOf } from "@civicsmith/slice-steps";
 import { type SuccessId, successOf } from "@civicsmith/slice-success-records";
 import { type EntityId, entitySeen } from "@civicsmith/substrate-entities";
 import { holderOf } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
-import { type HeldAction, placeHeld } from "./held.ts";
+import { leavesNormsOut } from "./basis.ts";
+import { type HeldAction, placeHeld, restsHeld } from "./held.ts";
+import { judgedSeen } from "./once.ts";
 import { type ActionParts, isQuoted, isSlot, type Quoted, type Slot } from "./parts.ts";
 import { type State, sightInto } from "./state.ts";
 import { isObject } from "./values.ts";
@@ -24,6 +26,7 @@ export class Eyes {
   /** Whether anything asked for so far was withheld. */
   withheld = false;
   readonly #told = new Map<string, boolean>();
+  #determined: ReturnType<typeof judgedSeen> | null = null;
   private constructor(state: State, ctx: CallContext, held: HeldAction, sight: "sees" | "opened") {
     this.state = state;
     this.ctx = ctx;
@@ -74,12 +77,32 @@ export class Eyes {
     });
     return this.#unless(hidden, id);
   }
-  determination(id: DeterminationId): DeterminationId | null {
-    const hidden = this.#once(
-      `hidden ${id}`,
-      () => !determinationOf(this.state.given.determinations, this.ctx, id).ok || this.tells(id),
-    );
-    return this.#unless(hidden, id);
+  /** A determination that the action rests on or advances, as the call sees it. */
+  determination(id: DeterminationId): DeterminationHeld | null {
+    const judged = this.#judged().find((one) => one?.determination === id) ?? null;
+    return this.#unless(judged === null || this.tells(id), judged);
+  }
+  /** A determination that the action doesn't name itself: that of a later act by which a breach it rests on was cured. */
+  curedBy(id: DeterminationId): DeterminationHeld | null {
+    const [judged = null] = judgedSeen(this.state, this.ctx, [id]);
+    return this.#unless(judged === null || this.tells(id), judged);
+  }
+  /** Asked once for this one reading of the action, also where nothing is kept for the call, as for the scheduler's. */
+  #judged() {
+    this.#determined ??= judgedSeen(this.state, this.ctx, this.#determinations());
+    return this.#determined;
+  }
+  #determinations(): readonly DeterminationId[] {
+    return restsHeld(this.held).flatMap(({ on }) => ("determination" in on ? [on.determination] : []));
+  }
+  /** One norm of a determination that the call sees, whose answers it may see too: what it reads is then so. */
+  isTold({ norm, withheld }: NormShown): boolean {
+    return this.#unless(withheld || this.thing(norm) === null, true) ?? false;
+  }
+  /** Whether the call is told how every norm of a determination that it sees reads. */
+  isToldWhole(judged: DeterminationHeld): boolean {
+    const isEach = judged.norms.map((one) => this.isTold(one)).every(Boolean);
+    return isEach && (this.#unless(leavesNormsOut(this.state, this.ctx, judged), true) ?? false);
   }
   success(id: SuccessId): SuccessId | null {
     const hidden = this.#once(

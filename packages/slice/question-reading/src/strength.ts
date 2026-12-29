@@ -11,23 +11,21 @@ import {
   gradeFinding,
   type LegFacts,
   type LegReading,
-  type OfficeKept,
   readQuestionBasis,
   type SetReading,
   type Strength,
+  supportOf,
   writeQuestionBasis,
 } from "@civicsmith/slice-basis";
 import type { VersionUnknown } from "@civicsmith/slice-inquiry";
 import type { HeldBasis, HeldLeg, HeldQuestion, LegKey, QuestionUnknown } from "@civicsmith/slice-question-keeping";
 import type * as C from "../contract.ts";
 import { basisAsked, chainRead, type Reading } from "./chain.ts";
-import { Look } from "./earns.ts";
 import { Gone } from "./gone.ts";
 import { FOR_THE_TEAM } from "./legs.ts";
-import { basisShown, conditionsTold, goneIn, legsSeen } from "./show.ts";
+import { basisShown, goneIn, legsSeen } from "./show.ts";
 import { State } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
-import { walk } from "./walk.ts";
 
 type Refusal<K extends string> = { readonly ok: false; readonly code: K } & OffendingItems;
 const NO_STANCES: C.ChainAsked["stands"] = new Map();
@@ -93,6 +91,14 @@ function axesShown(chain: C.Chain, question: string, strength: Strength): C.Stre
 const gradedIn = (chain: C.Chain, question: string): Strength =>
   must(gradeFinding(GRADING_VERSION, chain.facts, question), "a chain just read");
 
+/** Whether anything for the finding counts, naming no leg that the call may not see. */
+// canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
+function supportShown(chain: C.Chain, question: string, strength: Strength): C.SupportShown {
+  const { legs } = chain.findings.get(question) as C.FindingResolved;
+  const { state, legs: places } = supportOf(strength);
+  return { state, legs: places.flatMap((place) => (legs[place]?.seen ? [legs[place].leg] : [])) };
+}
+
 export const axesRead: typeof C.axesRead = (chain, question) => axesShown(chain, question, gradedIn(chain, question));
 
 /** The strength of the finding a chain was asked for, as the call is given it. */
@@ -109,6 +115,7 @@ export function strengthShown(
     ...of,
     method: strength.version,
     axes: axesShown(chain, of.question, strength),
+    support: supportShown(chain, of.question, strength),
     hunches: facts.filter((one, place) => one.hunch && legs[place]?.seen).length,
     ungraded: strength.ungraded.flatMap((place) => (legs[place]?.seen ? [legs[place].leg] : [])),
     origins,
@@ -266,12 +273,6 @@ export const basisRead: typeof C.basisRead = async (reading, ctx, question, aske
   };
 };
 
-/** The legs that an answer on an office names. */
-const officeLegs = (kept: OfficeKept): readonly string[] =>
-  kept === null || kept === "not_asked" || !kept.against
-    ? []
-    : [...kept.duty, ...kept.did, ...(kept.cause?.legs ?? []), ...(kept.effect?.legs ?? [])];
-
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 export const conclusionRead: typeof C.conclusionRead = async (reading, ctx, question) => {
   const state = State.of(reading);
@@ -279,15 +280,13 @@ export const conclusionRead: typeof C.conclusionRead = async (reading, ctx, ques
   if (conclusion === null)
     throw new TypeError("question-reading: the question has no conclusion of its own that stands");
   // One older than versions stands on none, so nothing is known of its legs.
-  const basis = question.versions.find((one) => one.name === conclusion.version) ?? { legs: [], grounds: [] };
-  const asked = { ...FOR_THE_TEAM, question, basis, version: conclusion.version, stands: NO_STANCES, depth: 1 };
-  const { root } = await walk(new Look(state), asked);
-  const seen = legsSeen(state, ctx, basis.legs);
-  const conditions = root.legs.flatMap(({ held, conditions: raised }, place) => {
-    const told = seen[place] ? conditionsTold(state, ctx, raised) : [];
-    return told.length === 0 ? [] : [{ leg: held.leg, conditions: told }];
-  });
-  const shown = new Set<string>(basis.legs.flatMap((held, place) => (seen[place] ? [held.leg] : [])));
-  const isTold = officeLegs(conclusion.againstOffice).every((leg) => shown.has(leg));
-  return { ...conclusion, againstOffice: isTold ? conclusion.againstOffice : "withheld", conditions };
+  const basis = question.versions.find((one) => one.name === conclusion.version);
+  if (basis === undefined) return { ...conclusion, conditions: [], support: { state: "undetermined", legs: [] } };
+  const asked = { ...FOR_THE_TEAM, question, basis, version: conclusion.version, stands: NO_STANCES };
+  const { chain } = await chainRead(state, ctx, asked);
+  const { legs } = chain.findings.get(question.id) as C.FindingResolved;
+  const conditions = legs.flatMap(({ leg, seen, conditions: told }) =>
+    seen && told.length > 0 ? [{ leg, conditions: told }] : [],
+  );
+  return { ...conclusion, conditions, support: supportShown(chain, question.id, gradedIn(chain, question.id)) };
 };

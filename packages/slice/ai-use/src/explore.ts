@@ -1,7 +1,7 @@
 // Choosing an account for what is not a member's asking: exploring a question worth it, and one call that tests a
 // connection. Each names its account, so no list is gone along.
 import type { ProjectId } from "@civicsmith/kernel-authority";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as Accounts from "@civicsmith/slice-ai-accounts";
@@ -12,9 +12,9 @@ import { daysFor } from "./days.ts";
 import { estimateFor } from "./estimates.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isHidden } from "./owners.ts";
-import { json } from "./running.ts";
+import { json, textOrNull } from "./running.ts";
 import { isAsked, onPlan, servedBy } from "./serving.ts";
-import { said } from "./shapes.ts";
+import { said, whole } from "./shapes.ts";
 import { maySee } from "./standing.ts";
 import type { UseState } from "./state.ts";
 import { EXPLORE_ASK } from "./tables.ts";
@@ -34,14 +34,19 @@ function mayExplore(owner: Accounts.AccountOwner, asker: Actor | null, project: 
 }
 
 // canon:bg3m67 — Each account’s owner sets exploring on it to No, Ask every day or Yes
-// canon:fxg4qc — Every AI run starts at a member's act, with two exceptions
+// canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
 export async function chooseToExplore(
   state: UseState,
   ctx: CallContext,
   asked: ExploreAsked,
 ): Promise<Outcome<C.Chosen, ExploreCode, C.ChooseDetail>> {
-  const { account, act, question, asker, project, room } = asked;
-  if (said(ID_MAX)(act) === undefined || said(ID_MAX)(question) === undefined || !isRoom(room))
+  const { account, act, question, asker, project, room, reads } = asked;
+  if (
+    said(ID_MAX)(act) === undefined ||
+    said(ID_MAX)(question) === undefined ||
+    !isRoom(room) ||
+    whole(0)(reads) === undefined
+  )
     return refuse("arguments_malformed", {});
   const exploring: Accounts.WorkToPay = { member: null, project, part: "explore", use: "explore", unattended: true };
   const before = state.accounts.forWork(account, exploring);
@@ -53,7 +58,7 @@ export async function chooseToExplore(
   const waited = await ready(state, ctx, { project: member === null ? null : project, member });
   const pay = state.accounts.forWork(account, exploring);
   if (pay === null) return refuse("account_absent", {});
-  const work: Work = { ...exploring, answers: member, act, room };
+  const work: Work = { ...exploring, answers: member, act, room, reads };
   const refused = barred(state, ctx, { ...work, member }, waited);
   if (refused !== null) return refused;
   if (pay.exploring === "no") return refuse("use_switched_off", { account, payer: owner });
@@ -81,7 +86,7 @@ export async function chooseToExplore(
     const estimate = estimateFor(state, bench.catalog, judged.view, pay.line.plan, "explore");
     state.write(ctx.caller, (put) =>
       put(
-        sql`INSERT INTO ${EXPLORE_ASK} (account, day, question, project, estimate) VALUES (${account}, ${day}, ${question}, ${project}, ${JSON.stringify(estimate)})`,
+        sql`INSERT INTO ${EXPLORE_ASK} (account, day, question, project, estimate, asked_at) VALUES (${account}, ${day}, ${question}, ${project}, ${JSON.stringify(estimate)}, ${state.now()})`,
       ),
     );
     await wakeFor(state, project, owner);
@@ -130,6 +135,8 @@ export async function answerExploring(
 
 type AskedToday = {
   readonly day: Catalog.Day;
+  /** When it was put before them; `null` where the row was made before that was kept. */
+  readonly at: Instant | null;
   readonly question: Id<string>;
   readonly project: ProjectId | null;
   readonly estimate: Catalog.Estimate;
@@ -152,6 +159,7 @@ export function askedToday(
   const project = row.project === null ? null : (String(row.project) as ProjectId);
   return {
     day,
+    at: textOrNull<Instant>(row.asked_at),
     question: String(row.question) as Id<string>,
     project,
     estimate: json(row.estimate),
@@ -183,6 +191,7 @@ export async function chooseToTest(
     project: null,
     unattended: false,
     room: TEST_ROOM,
+    reads: TEST_READS,
   };
   const pay = state.accounts.forWork(account, work);
   if (pay === null) return refuse("account_absent", {});
@@ -225,3 +234,5 @@ const UNREACHED: ReadonlySet<Catalog.NotOffered["why"]> = new Set<Catalog.NotOff
 
 /** The room of a connection's test: one short question and its answer. */
 const TEST_ROOM = Object.freeze({ tokens: 2000, calls: 1 });
+/** More than such a question sends. */
+const TEST_READS = 100;

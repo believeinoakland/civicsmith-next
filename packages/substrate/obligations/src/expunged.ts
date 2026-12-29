@@ -296,7 +296,8 @@ function takeVersions(state: ObligationsState, tx: Transaction, ctx: CallContext
  *  cites it, who owes, is owed and enforces it, its matter and the norm it commits to where its current version does, and
  *  why it was proposed where what was proposed cites it; and what the feed tells of its occurrences by keys that a day
  *  read there may be told from. Of a proposal, what was proposed and what a member took up in its place each go where that
- *  cites it: one not decided goes whole, and one decided keeps who decided it, when, and as what. */
+ *  cites it: one not decided goes whole, and one decided keeps who decided it, when, and as what, and whether the member
+ *  kept why it was proposed, by which it is told to all or to one project (`whyHeldFor`). */
 // canon:2fvj3r — Expunging
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 function takeWords(state: ObligationsState, tx: Transaction, ctx: CallContext, went: Went): void {
@@ -334,7 +335,7 @@ function takeWords(state: ObligationsState, tx: Transaction, ctx: CallContext, w
   const taken = listed(takenIn(rows, went).map(({ id }) => id));
   runIn(
     tx,
-    sql`UPDATE ${PROPOSAL} SET uptake = json_remove(uptake, '$.content') WHERE uptake IS NOT NULL AND (made IN (SELECT value FROM json_each(${adopted})) OR id IN (SELECT value FROM json_each(${taken})))`,
+    sql`UPDATE ${PROPOSAL} SET uptake = json_remove(iif(json_extract(uptake, '$.content.why') = json_extract(proposal, '$.why'), json_set(uptake, '$.whyKept', json('true')), uptake), '$.content') WHERE uptake IS NOT NULL AND (made IN (SELECT value FROM json_each(${adopted})) OR id IN (SELECT value FROM json_each(${taken})))`,
   );
   const proposed = listed(proposedIn(rows, went).map(({ id }) => id));
   keepWhyNotes(state, tx, proposed);

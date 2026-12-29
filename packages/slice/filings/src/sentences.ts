@@ -8,12 +8,24 @@ import { entryOf } from "@civicsmith/slice-action";
 import { determinationOf, type FindingAsked, findingStands, judgeFinding } from "@civicsmith/slice-determinations";
 import { acceptedWork } from "@civicsmith/slice-import";
 import type * as C from "../contract.ts";
+import { type Accuses, accusedIn } from "./accusing.ts";
 import { FILINGS_MAX } from "./declare.ts";
 import { checked, type SentenceChecked } from "./evidence.ts";
-import { type CiteHeld, type MarkHeld, marksHeld, type VersionHeld, whySlot, wordsFilled } from "./held.ts";
+import {
+  type CiteHeld,
+  type MarkHeld,
+  marksHeld,
+  proposalHeld,
+  type ReasonHeld,
+  textHeld,
+  type VersionHeld,
+  whySlot,
+  wordsWritten,
+  writtenBy,
+} from "./held.ts";
 import { pointedIn, reasonKey } from "./pointing.ts";
 import { citeSeen, determinationWhole } from "./rests.ts";
-import type { Eyes } from "./sight.ts";
+import { type Eyes, isToldOf } from "./sight.ts";
 import { sentencesOf } from "./splitting.ts";
 import { sentenceState } from "./stands.ts";
 import type { State } from "./state.ts";
@@ -38,7 +50,7 @@ export type SentenceRead = {
  *  judged by it in its own transaction. */
 export function sentencesRead(eyes: Eyes, of: VersionHeld): readonly SentenceRead[] {
   const { state } = eyes;
-  const words = eyes.writtenIn(of).words === null ? null : wordsFilled(state, of);
+  const words = eyes.writtenIn(of).words === null ? null : wordsWritten(state, of);
   if (words === null) return [];
   const sentences = sentencesOf(state, words, of.language);
   const marks = new Map(marksHeld(state, of).map((one) => [one.sentence, one] as const));
@@ -80,16 +92,23 @@ export const citesOf = (
   Promise.all(sentences.map(({ cites }, place) => citesShown(eyes, cites, place)));
 function resolvedShown(eyes: Eyes, act: C.FilingsActId, { mark, covers }: SentenceRead): C.SentenceShown["resolved"] {
   if (mark === null || mark.resolved === null) return null;
-  if (mark.resolved === "claims_breach") return { claimsBreach: true, covers };
   const stands = eyes.written(act, whySlot(mark.mark));
   return stands === null ? null : { stands, covers };
 }
+/** What accuses in a sentence, of all that was found in its version. */
+export const accusesOf = (accused: ReturnType<typeof accusedIn>, sentence: string): Accuses => {
+  const found = accused.get(sentenceKey(sentence));
+  return found === undefined ? [] : found;
+};
 /** The sentences of a version as its page reads them; none where its words are gone. */
 export async function sentencesShown(eyes: Eyes, of: VersionHeld): Promise<readonly C.SentenceShown[]> {
   const read = sentencesRead(eyes, of);
   const asked = read.map(({ words, mark }) => ({ words, as: mark?.as ?? "fact", cites: mark?.cites ?? [] }));
   const found = await checked(eyes, asked, of.language);
   const cites = await citesOf(eyes, asked);
+  const text = textHeld(eyes.state, of.text);
+  if (text === null) throw new TypeError("filings: a version of no text");
+  const accused = accusedIn(eyes, of, text.purpose);
   return read.map((one, place): C.SentenceShown => {
     const { faults, whole } = found[place] as SentenceChecked;
     if (!whole) eyes.withheld = true;
@@ -98,6 +117,7 @@ export async function sentencesShown(eyes: Eyes, of: VersionHeld): Promise<reado
       cites: cites[place] ?? [],
       faults: whole ? faults : null,
       pointed: one.pointed,
+      accuses: accusesOf(accused, one.words),
       resolved: resolvedShown(eyes, of.act, one),
     };
   });
@@ -140,10 +160,12 @@ export type Marked = {
 export async function marksJudged(
   eyes: Eyes,
   asked: readonly C.SentenceMark[],
-  of: Marked,
+  given: Marked,
 ): Promise<Judged<{ readonly marks: readonly MarkKept[]; readonly judged: readonly CiteHeld[] }>> {
   const { state } = eyes;
-  const sentences = sentencesOf(state, filled(of.stated, of.fills), of.language);
+  const fills = writtenBy([...given.fills].map(([blank, value]) => ({ blank, value })));
+  const of = { ...given, fills };
+  const sentences = sentencesOf(state, filled(of.stated, fills), of.language);
   const named = sentencesNamed(state, sentences, asked, of);
   if (!named.ok) return named;
   const hidden = of.before === null ? [] : hiddenIn(eyes, of.before);
@@ -174,9 +196,23 @@ export async function marksJudged(
   const { text, language } = of;
   const all = marks.flatMap((one) => one.cites.map(({ on }) => on));
   const pointed = pointedIn(eyes, { text, sentences, language, cites: all });
-  const covering = marks.map((one) =>
-    one.resolved === null ? one : { ...one, covered: pointed.get(one.sentence) ?? [] },
-  );
+  const projectOf = ({ by }: ReasonHeld) =>
+    typeof by === "string" ? null : (proposalHeld(state, by.proposal)?.project ?? null);
+  const before = of.before === null ? [] : marksHeld(state, of.before).filter((one) => one.resolved !== null);
+  const covering = marks.map((one) => {
+    if (one.resolved === null) return one;
+    const reasons: readonly ReasonHeld[] = pointed.get(one.sentence) ?? [];
+    // One that the version read was resolved for, and that this member isn't told of, stays resolved for those who are.
+    const unseen = (before.find(({ sentence }) => sentence === one.sentence)?.covered ?? []).filter(
+      (reason) => !isToldOf(eyes.ctx, { project: projectOf(reason) }),
+    );
+    // Why a project's own run proposed it stays with the proposal: this version is read by all who see the text.
+    // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+    const covered = [...reasons, ...unseen].map((reason) =>
+      projectOf(reason) === null ? reason : { ...reason, phrase: null },
+    );
+    return { ...one, covered };
+  });
   return accept({ marks: covering, judged });
 }
 
@@ -246,9 +282,9 @@ function tooMany(cites: readonly C.TextCiteAsked[], sentence: string) {
   return given.size < cites.length ? refuse("too_many", { facts: which }) : null;
 }
 function resolvedJudged(resolved: C.ResolutionAsked | null): Judged<MarkKept["resolved"]> {
-  if (resolved === null || "claimsBreach" in resolved) return accept(resolved);
+  if (resolved === null) return accept(null);
   const stands = wordingOf(resolved.stands, "stands", LONG());
-  return stands.ok ? accept({ stands: stands.value }) : stands;
+  return stands.ok ? accept({ stands: { words: stands.value.words, drafted: null } }) : stands;
 }
 
 /** Whether what marks cite stands still as it was judged, asked at once in the transaction that writes them. */

@@ -8,10 +8,18 @@
  *  answers the main one, likewise. `names`: a consumer, a table, a column or a kind that code is found by, and no
  *  answer. `shape`: it says which of several forms an answer has, and a screen lays the answer out by it.
  *  `programs_own_words`: the program says them by the keys its contract lists (`src/words/programs.ts`). `quote`: they
- *  are what a published case says in its own voice, which its writer keeps. */
+ *  are what a published case says in its own voice, which its writer keeps. `told_an_ai`: an AI of the assistant's is told
+ *  them by a look that no screen asks, and says what they come to in its own words. */
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type WhyUnmet =
-  "starting" | "between_packages" | "between_programs" | "names" | "shape" | "programs_own_words" | "quote";
+  | "starting"
+  | "between_packages"
+  | "between_programs"
+  | "names"
+  | "shape"
+  | "programs_own_words"
+  | "quote"
+  | "told_an_ai";
 
 export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnmet, readonly string[]>>>>> = {
   "fleet/agent": {
@@ -395,6 +403,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ConflictCode",
       "ContactPlace",
       "LanguageWordsCode",
+      "PersonHeading",
       "ProfileFaultCode",
       "ProfileId",
       "RuleListFound",
@@ -1034,6 +1043,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ResponseMissing",
       "Restricted",
       "RestrictionCited",
+      "RestrictionCovers",
       "RestrictionHeld",
       "RestrictionNotAllowed",
       "RowsExpunged",
@@ -1041,6 +1051,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "TransitionUnauthored",
       "VersionLive",
       "VersionUnknown",
+      "Widened",
     ],
   },
   "kernel/scheduler": {
@@ -1165,6 +1176,12 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "slice/ai-use": {
     between_packages: ["CallMade", "HoldAbsent", "NotAnswered", "NotThisAccounts", "ProviderTrouble", "QuestionHidden"],
   },
+  "slice/assistant": {
+    starting: ["ProposalsCitedRegistered", "RegistrationRefused"],
+    // An AI is told it in place of its tool's answer.
+    between_programs: ["GateCode"],
+    names: ["AssistantConsumer"],
+  },
   "slice/answer-check": {
     between_packages: ["AnswerUnreadable"],
     shape: ["AnswerSentence", "RunResult", "SentenceRests"],
@@ -1186,12 +1203,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "LegByMachine",
       "LegOnItself",
       "LegReading",
-      "OfficeAnswerMalformed",
-      "OfficeAnswerMissing",
       "LetterByMachine",
       "RegroupUnattributed",
       "RowMalformed",
       "RowOrphaned",
+      "Support",
       "VersionOriginRefused",
       "VersionUndescribed",
     ],
@@ -1216,7 +1232,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   },
   "slice/case-checks": {
     starting: ["DeterminationsRegistered", "OutwardActsRegistered", "RegistrationRefused"],
-    between_packages: ["FindingStatedAs"],
+    between_packages: ["CarriedInCase", "DeterminationsForCases", "FindingStatedAs", "StatedInCase"],
   },
   "slice/case-document": {
     between_packages: ["CaseFormatUnknown", "CaseMalformed", "CaseMethodUnknown", "CasePageDiffers", "CaseTooLarge"],
@@ -1476,14 +1492,24 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused"],
     names: ["NormAnswersConsumer"],
     between_packages: ["NoNormStatement", "NormAnswersChanged", "NormNotInForce"],
+    // What a question takes: the form is drawn by it, in the words of whoever draws it.
+    shape: ["QuestionForm"],
   },
   "slice/determinations": {
     starting: ["EffectsRegistered", "RegistrationRefused"],
     names: ["DeterminationsConsumer"],
-    between_packages: ["BreachStands", "DeterminationsChanged", "EffectsOfBreach"],
+    between_packages: ["BreachStands", "DeterminationsChanged", "EffectsOfBreach", "NoStatement"],
   },
   "slice/success-records": {
     starting: ["RegistrationRefused", "SlotFilled"],
+  },
+  "slice/plan-replies": {
+    between_packages: ["ReplyRuns"],
+  },
+  "slice/plans": {
+    between_packages: ["OptionProposal", "PlanAt"],
+    names: ["PlansConsumer"],
+    shape: ["OptionOrigin", "PhaseStart"],
   },
   "slice/project-journal": {
     starting: ["RegistrationRefused"],
@@ -1606,10 +1632,14 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["CalculationStale", "EngineCell", "EvaluationSettings", "InputDocuments"],
     starting: ["RegistrationRefused"],
   },
+  "substrate/analysis-proposals": {
+    starting: ["RegistrationRefused"],
+  },
   "substrate/calendar": {
     starting: ["RegistrationRefused", "SlotClosed"],
     between_packages: ["DueAsk", "InForce", "LateStageCase", "MeetingSight", "StageChanged"],
     names: ["CalendarField", "CalendarPart", "CalendarRecordType"],
+    told_an_ai: ["DayStanding", "DeadlineTold"],
   },
   "substrate/contracts": {
     starting: ["RegistrationRefused"],
@@ -1763,6 +1793,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "ui/feed": {
     names: ["FeedConsumer"],
     starting: ["RegistrationRefused"],
+    between_packages: ["AskedRun"],
     shape: ["CaseShown", "Named", "QuietShown"],
   },
 };

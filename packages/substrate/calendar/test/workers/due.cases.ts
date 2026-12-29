@@ -8,6 +8,7 @@ import {
   actOnLocalFact,
   type Calendar,
   correctedDays,
+  type DeadlineTold,
   type DueDate,
   dueDate,
   factsDue,
@@ -17,6 +18,7 @@ import {
   registerGoverningLines,
   registerLiveDeadlines,
   rulesDue,
+  workOutDeadline,
 } from "../../contract.ts";
 import {
   act,
@@ -854,5 +856,102 @@ export const Cases = casesObject({
         const day = (value: string) => ({ value, precision: "day", zone: "America/Los_Angeles" });
         assert.deepEqual(dues, [day("2026-12-18"), day("2026-12-05")]);
       }
+    },
+
+  // canon:6kg9g3 — Who does what in time and events: the member, the system and the assistant
+  // canon:jfns9s — Something is overdue on the local day, never on the day in universal time
+  // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
+  "the assistant is told the day something falls due, what was counted, and how that stands to a day it need not compare":
+    async (s) => {
+      const w = await world(s);
+      w.setJurisdiction(
+        jurisdiction({
+          ...HARBOR,
+          deadlines: [
+            HARBOR.deadlines[0],
+            { ...HARBOR.deadlines[1], extension: { days: 14, count: "calendar", when: "by notice" } },
+          ],
+        }),
+      );
+      const told = async (asked: object, ctx = w.ctx.assistant) =>
+        value(
+          await act(w, workOutDeadline, { from: "2026-12-14", rule: null, office: null, on: null, ...asked }, ctx),
+        ) as unknown as DeadlineTold;
+      // It is evening in California, and already the next day in universal time.
+      w.clock.set(Date.UTC(2026, 11, 22, 5));
+      const answered = await told({ rule: "records_answer" });
+      assert.deepEqual(answered, {
+        due: "2026-12-21",
+        hour: null,
+        countedFrom: "2026-12-14",
+        counted: { amount: 5, units: "days", days: "business", direction: "forward" },
+        on: "2026-12-21",
+        stands: "on_the_day",
+        longer: { due: "2027-01-04", counted: { amount: 14, days: "calendar" }, stands: "before" },
+        calendar: answered.calendar,
+        notes: answered.notes,
+        why: null,
+        removed: [],
+      });
+      assert.deepEqual(answered.calendar, ["unconfirmed"], "nobody confirmed the holidays it was counted on");
+      const stood = async (asked: object) => (await told(asked)).stands;
+      assert.equal(await stood({ rule: "records_answer", on: "2026-12-22" }), "after");
+      assert.equal(await stood({ rule: "records_answer", on: "2026-12-20" }), "before");
+      const stated = await told({ from: "2026-12-21", on: "2026-12-22" });
+      assert.deepEqual(
+        [stated.due, stated.counted, stated.countedFrom, stated.stands],
+        ["2026-12-21", null, null, "after"],
+      );
+      // Where it may be one of several days, nothing is said between the first and the last.
+      const span = await event(w, "meeting", {
+        value: "2026-12-11/2026-12-14",
+        precision: "edtf",
+        zone: "America/Los_Angeles",
+      });
+      assert.deepEqual((await told({ from: span.id })).due, ["2026-12-11", "2026-12-14"]);
+      for (const [on, stands] of [
+        ["2026-12-10", "before"],
+        ["2026-12-14", "undetermined"],
+        ["2026-12-15", "after"],
+      ])
+        assert.equal(await stood({ from: span.id, on }), stands, on);
+      const open = await event(w, "meeting", {
+        value: "2026-12-11/..",
+        precision: "edtf",
+        zone: "America/Los_Angeles",
+      });
+      const unended = await told({ from: open.id, on: "2026-12-10" });
+      assert.deepEqual([unended.due, unended.stands, unended.why], [null, "before", "due_open_end"]);
+      const canceled = await event(w);
+      const attestation = testimony("The notice says so.");
+      await wrote(w, setStatus, { event: canceled.id, status: "canceled", attestation });
+      for (const rule of ["minutes_due", null]) assert.equal(await stood({ from: canceled.id, rule }), "nothing_owed");
+      // An extension that can't be counted is one all the same.
+      w.setJurisdiction(
+        jurisdiction({
+          ...HARBOR,
+          deadlines: [
+            HARBOR.deadlines[0],
+            { ...HARBOR.deadlines[1], extension: { days: 900, count: "business", when: "by notice" } },
+          ],
+        }),
+      );
+      assert.deepEqual((await told({ rule: "records_answer" })).longer, {
+        due: null,
+        counted: null,
+        stands: "undetermined",
+      });
+      const refused = [
+        [{ from: "2026-02-30" }, "date_malformed"],
+        [{ on: "tomorrow" }, "date_malformed"],
+        [{ rule: "none" }, "rule_unknown"],
+        [{ office: "ENT-2026-9999" }, "arguments_malformed"],
+        [{ from: "EVT-2026-zzzzzzzzzzzzzzzz" }, "event_unknown"],
+      ] as const;
+      for (const [asked, code] of refused)
+        refusedWith(
+          await act(w, workOutDeadline, { from: "2026-12-14", rule: null, office: null, on: null, ...asked }),
+          code,
+        );
     },
 });

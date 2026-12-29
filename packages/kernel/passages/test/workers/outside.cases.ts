@@ -34,7 +34,7 @@ const NOTE = "note" as ObjectTypeName;
 const note = (w: World, fields: Fields = {}): Id<string> => (value(writeNote(w, { fields })) as Promoted).bundle;
 
 export const Cases = casesObject({
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:8ghvb1 — Undetermined is a first-class answer
   "how anything stands is its own kind's reader's to say, a bundle's by its sight, and a row's untold with none":
     async (s) => {
@@ -65,7 +65,7 @@ export const Cases = casesObject({
       assert.throws(() => all({ ZZZ: () => () => "apart" }), TypeError);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a bundle stands outside as one of the documents, or else as the record says it is seen": async (s) => {
     const w = await world(s);
     const terms = bindTerms(w);
@@ -77,7 +77,7 @@ export const Cases = casesObject({
     assert.deepEqual(stands, ["goes", "goes", "hidden", "apart"]);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "what is seen by several things together stands as whoever needs them all is left": () => {
     const each: readonly (readonly [readonly StandsOutside[], StandsOutside])[] = [
       [[], "apart"],
@@ -93,7 +93,7 @@ export const Cases = casesObject({
     for (const [on, stands] of each) assert.equal(outsideTogether(on), stands, on.join());
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "what a package keeps rests outside where it draws on more than the documents, or where a bundle outside cites it":
     async (s) => {
       const w = await world(s);

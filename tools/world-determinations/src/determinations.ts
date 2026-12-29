@@ -1,6 +1,10 @@
 // `slice/determinations` over a world of `tools/world` and of `tools/world-stances`, for the tests of every package above
 // it. The prepared cases, which it asks and which stand above it, are what a test sets. It starts nothing that rests on
 // determinations, since the tests of `slice/breach-effects` begin their world over it too.
+
+import { combine, get } from "@civicsmith/found-jurisdictions";
+import { canonicalJson, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
+import { writesSoFar } from "@civicsmith/kernel-store";
 import {
   COMPARISON_WORK,
   DETERMINATIONS_ITEMS,
@@ -9,6 +13,7 @@ import {
   type HeldCases,
   startDeterminations,
 } from "@civicsmith/slice-determinations";
+import { NORM_ANSWERS_PACKAGE, type PlaceGiven, startNormAnswers } from "@civicsmith/slice-norm-answers";
 import { starter, value } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { capturingOf, reviewingOf } from "@civicsmith/world/intake-capture";
@@ -34,6 +39,56 @@ export const preparedOf = starter("the prepared cases", (): { held: HeldCases } 
   },
 }));
 
+/** A place's own profile, as shipped, made once for all the cases. */
+const places = new Map<string, ReturnType<PlaceGiven["shipped"]>>();
+const shipped: PlaceGiven["shipped"] = (place) => {
+  if (!places.has(place)) places.set(place, made(place));
+  return places.get(place) ?? null;
+};
+const made: PlaceGiven["shipped"] = (place) => {
+  const profile = get(place as never);
+  const combined = profile === null ? null : combine([profile]);
+  return combined?.ok === true
+    ? { place: combined as never, sha256: sha256(canonicalJson(profile as unknown as JsonValue)) }
+    : null;
+};
+/** What the evidence shows of the team's norms. */
+export const answersOf = starter("slice-norm-answers", (w) => {
+  const own = w.holds(NORM_ANSWERS_PACKAGE);
+  const { authority } = w;
+  return value(
+    startNormAnswers({
+      store: own.store,
+      ops: own.ops,
+      record: own.record(),
+      scheduler: own.scheduler,
+      opener: openerOf(w, NORM_ANSWERS_PACKAGE.name),
+      inquiries: inquiriesOf(w),
+      stances: stancesOf(w),
+      importing: importingOf(w),
+      contents: contentsOf(w),
+      text: textKeepingOf(w),
+      capturing: capturingOf(w),
+      norms: normsOf(w),
+      bindings: bindingsOf(w),
+      time: timeOf(w),
+      entities: entitiesOf(w),
+      organisations: organisationsOf(w),
+      contribute: authority.contribute,
+      joined: authority.joined,
+      jurisdiction: () => w.jurisdiction(),
+      view: () => {
+        return w.jurisdiction().view;
+      },
+      place: { shipped, corrected: () => [] },
+      whole: w.whole,
+      writes: () => writesSoFar(w.store),
+      clock: w.clock,
+      randomness: w.randomness,
+    }),
+  );
+});
+
 /** The team's determinations. */
 export const determinationsOf = starter("slice-determinations", (w) => {
   const own = w.holds(DETERMINATIONS_PACKAGE);
@@ -47,7 +102,7 @@ export const determinationsOf = starter("slice-determinations", (w) => {
       scheduler: own.scheduler,
       work: own.work([COMPARISON_WORK]),
       items: own.items(DETERMINATIONS_ITEMS),
-      opener: openerOf(w, DETERMINATIONS_PACKAGE.name),
+      answers: answersOf(w),
       inquiries: inquiriesOf(w),
       contradictions: contradictionActsOf(w),
       publication: publicationOf(w),

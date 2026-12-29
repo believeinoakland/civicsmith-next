@@ -7,7 +7,7 @@ import type { EntryShown } from "@civicsmith/slice-action";
 import type { ClockHeld } from "@civicsmith/slice-action-dates";
 import type * as C from "../contract.ts";
 import { type AttachedSeen, isReply } from "./attached.ts";
-import { breachOf } from "./breach.ts";
+import { isPressed, toldOf } from "./breach.ts";
 import { wasSent } from "./courses.ts";
 import { dayOf, daysBetween, lastDay, lastMoment, teamDay } from "./days.ts";
 import { STAGE_EDGES } from "./effects.ts";
@@ -51,8 +51,8 @@ function dueDay(state: State, due: ClockHeld["due"]): string | null {
 // ---- what meets each ----
 
 const breachStands: Condition = ({ state, one }) => {
-  const { determination, at } = lastOf(one.line);
-  return breachOf(state, determination) === "live"
+  const { determination, standing, at } = lastOf(one.line);
+  return standing.is === "live"
     ? met([{ met: { determination }, action: null, day: teamDay(state, at), known: at }])
     : lacking("live_determination");
 };
@@ -92,6 +92,7 @@ const cameOf = (ground: Ground, { held, entries, dates }: AttachedSeen): readonl
     ),
   ];
 };
+const MAY_PASS: ReadonlySet<ClockHeld["stands"]> = new Set(["pending", "possibly_overdue", "overdue", "undetermined"]);
 /** What time still lacks to meet the edge out of `clock`, the one thing that comes first. */
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 function timeLacks(sentUnder: readonly AttachedSeen[]): C.StillLacks {
@@ -100,7 +101,8 @@ function timeLacks(sentUnder: readonly AttachedSeen[]): C.StillLacks {
   const dates = owing.flatMap((of) => of.dates);
   if (dates.length === 0) return "stated_date";
   const theirs = dates.filter(({ owedBy }) => owedBy === "them");
-  if (theirs.length === 0) return "date_of_theirs";
+  // One that was met or waived, or that is owed no more, never passes.
+  if (!theirs.some(({ stands }) => MAY_PASS.has(stands))) return "date_of_theirs";
   return theirs.some(({ stands }) => stands === "possibly_overdue" || stands === "undetermined")
     ? "date_uncertain"
     : "date_passed";
@@ -201,14 +203,14 @@ function goneBeneath({ state, one, attached }: Ground, by: readonly Fact[]): C.E
   const dates = attached.flatMap((of) => of.dates).filter(({ clock }) => clocks.has(clock));
   return oneEach(dates.flatMap(({ removed }) => removed)).filter(({ document }) => !tells(state, one.reader, document));
 }
-/** Every edge from the stage an escalation stands at. Once the last determination finds no breach nothing is left to
- *  press, and none is met. */
+/** Every edge from the stage an escalation stands at. While the evidence shows of no norm pursued that it was not followed,
+ *  nothing is left to press and none is met; nor for a call that isn't told how each norm of the line reads. */
 // canon:3vfby0 — The proposal is computed from the record at the time of reading
 // canon:s0wwq3 — An escalation pursues one noncompliant determination, and each determined breach keeps its own
 export function edgesOf(ground: Ground): readonly EdgeRead[] {
   const { state, one } = ground;
   const { stage, state: stands } = one.stands;
-  const none = breachOf(state, lastOf(one.line).determination) === "no_breach";
+  const none = !isPressed(state, one) || !toldOf(state, one).isWhole;
   const conditions = CONDITIONS[stage] as Readonly<Partial<Record<C.Stage, Condition>>>;
   return STAGE_EDGES[stage].map((to): EdgeRead => {
     const condition = conditions[to] as Condition;

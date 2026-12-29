@@ -5,20 +5,25 @@
 import { ruleList } from "@civicsmith/found-jurisdictions";
 import type { PieceAsked } from "@civicsmith/slice-content";
 import {
+  beginDetermination,
   type DeterminationAsked,
   type DidAsked,
-  determine,
   type FindingAsked,
   type NormAsked,
   type NormOutcome,
+  type Reason,
   supersede,
 } from "@civicsmith/slice-determinations";
+import { askForMissing, readNormAnswers } from "@civicsmith/slice-norm-answers";
 import { recordAdoption, withdrawBinding } from "@civicsmith/substrate-norm-binding";
 import { declareNorm } from "@civicsmith/substrate-norms";
+import { addParticipant, holdEventFound } from "@civicsmith/substrate-time";
 import { type DUES, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
+
+import { shows } from "./evidence.ts";
 
 type Wording = NonNullable<DeterminationAsked["cause"]>["says"];
 const wrote = (words: string) => ({ words, drafted: null });
@@ -30,9 +35,14 @@ export const officeOf = (w: World, who: Who = "ann") => entity(w, "office", OFFI
 
 // ---- a rule in force ----
 
-/** The rules with a list: `contracts`, that one over an amount is voted on first; and `replies`, that a complaint is
- *  answered within ten days, and promptly, by which the evidence never shows that a rule was followed. */
-const LISTS = { contracts: "port-ellery-contracts-over-50000", replies: "port-ellery-answers-to-complaints" } as const;
+/** The rules with a list: `contracts`, that one over an amount is voted on first; `board`, the same of another board, by
+ *  which one act can be judged beside it and come to something else; and `replies`, that a complaint is answered within
+ *  ten days. */
+const LISTS = {
+  contracts: "port-ellery-contracts-over-50000",
+  board: "port-ellery-contracts-harbour-board",
+  replies: "port-ellery-answers-to-complaints",
+} as const;
 type Listed = { readonly citation: string; readonly rule: { readonly text: string } };
 
 /** A rule as a test names it: the norm, and the document whose first paragraph is its text. */
@@ -98,8 +108,9 @@ export async function ruleOf(w: World, list: keyof typeof LISTS, office: string,
 // ---- an act judged ----
 
 /** What a determination is of. The act is shown by minutes of its own, unless a test says by what (`shownBy`); each norm
- *  is set beside what shows the act, or beside what else is given (`did`), with a note where one is. An unclear outcome
- *  leaves a question open, of the words given (`asks`). A cause is shown by what shows the act, or by what is given. */
+ *  is set beside what shows the act, or beside what else is given (`did`), with a note where one is. The outcome comes of
+ *  papers laid before the rule's questions (`evidence.ts`); of an unclear one a question is opened for what is missing,
+ *  where its words are given (`asks`). A cause is shown by what shows the act, or by what is given. */
 export type Judged = {
   readonly project?: string;
   readonly event: string;
@@ -115,11 +126,17 @@ export type Judged = {
   readonly cause?: { readonly says: Wording; readonly shownBy?: readonly PieceAsked[] };
   /** The determination whose place it takes, and why. */
   readonly inPlaceOf?: string;
-  readonly reason?: Wording;
+  readonly reason?: Reason;
 };
 
-const READS = { compliant: "aligns", noncompliant: "diverges", unclear: "open" } as const;
-
+/** Opens a question for the first thing that the outcome misses. */
+async function asksOf(w: World, of: Parameters<typeof shows>[1], words: string, who: Who) {
+  const { norm } = await w.done(who, readNormAnswers, of);
+  const missing = "by" in norm.shows ? norm.shows.worked.states : null;
+  const [needs] = missing?.is === "undetermined" ? missing.missing : [];
+  if (needs === undefined) throw new Error("nothing is missing to ask for");
+  await w.done(who, askForMissing, { ...of, needs: needs.needs, by: { ask: wrote(words), acknowledged: [] } } as never);
+}
 async function stated(w: World, its: Judged, outcome: NormOutcome, who: Who) {
   const { event, office, findings, cause } = its;
   const minutes = async () => (await bring(w, `The minutes of ${event}: the paper was signed.`, {}, who)).document;
@@ -129,11 +146,10 @@ async function stated(w: World, its: Judged, outcome: NormOutcome, who: Who) {
   const norms: NormAsked[] = [];
   for (const { rule, outcome: comes } of [{ rule: its.rule, outcome }, ...(its.beside ?? [])]) {
     const requires = await passage(w, rule.document, 0, who);
-    const open = { ask: wrote(its.asks ?? "Was there a quorum that day?"), acknowledged: [] };
-    norms.push({
-      ...{ norm: rule.norm, portion: null, outcome: comes, questions: comes === "unclear" ? [open] : [] },
-      rows: [{ requires, did, reading: READS[comes], note: its.note ?? null }],
-    });
+    const of = { project: its.project ?? TIPS, event, office, norm: rule.norm, portion: null };
+    await shows(w, of, comes, who);
+    if (comes === "unclear" && its.asks !== undefined) await asksOf(w, of, its.asks, who);
+    norms.push({ norm: rule.norm, portion: null, rows: [{ requires, did, note: its.note ?? null }] });
   }
   const explained =
     cause === undefined ? null : { says: cause.says, shownBy: (cause.shownBy ?? shownBy).map((piece) => ({ piece })) };
@@ -147,10 +163,47 @@ export async function judged(w: World, its: Judged, outcome: NormOutcome, who: W
   const { project = TIPS, inPlaceOf, reason = wrote("Anew.") } = its;
   const { determination } =
     inPlaceOf === undefined
-      ? await w.done(who, determine, { project, ...asked })
+      ? await w.done(who, beginDetermination, { project, ...asked })
       : await w.done(who, supersede, { determination: inPlaceOf, by: asked, reason });
   return determination;
 }
 /** Why the same is refused, or `accepted`. */
 export const notJudged = async (w: World, its: Judged, outcome: NormOutcome, who: Who = "ann") =>
-  w.refused(who, determine, { project: its.project ?? TIPS, ...(await stated(w, its, outcome, who)) });
+  w.refused(who, beginDetermination, { project: its.project ?? TIPS, ...(await stated(w, its, outcome, who)) });
+
+// ---- an act undone ----
+
+/** A paper by which a contract was canceled, dated a day; and, by an event that is held of it, who wrote it, where one is
+ *  named, as the paper says of itself or only reports. */
+export async function canceled(
+  w: World,
+  {
+    on,
+    by,
+    role = "author",
+    directness = "direct",
+  }: { on: string; by: string | null; role?: string; directness?: string },
+) {
+  const { document } = await bring(w, `Of ${on}: the contract is canceled, and nothing is paid by it.`);
+  const its = { document, extent: paragraph(0) };
+  const held = await w.done("ann", holdEventFound, {
+    ...{ kind: "termination", status: "scheduled", passage: its, directness },
+    ...{
+      date: {
+        passage: its,
+        kind: "issued",
+        value: { value: on, precision: "day", zone: "America/Halifax" },
+        method: "read",
+      },
+      where: null,
+      concerns: [],
+      within: null,
+    },
+  });
+  const attestation = held.attestations[0]?.id ?? "";
+  const writer =
+    by === null
+      ? null
+      : await w.done("ann", addParticipant, { event: held.id, entity: by, role, attestation, vote: null });
+  return { document, piece: await passage(w, document), writer: writer?.id ?? null };
+}

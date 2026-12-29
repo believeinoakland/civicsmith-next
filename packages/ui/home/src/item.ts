@@ -53,6 +53,7 @@ function sentence({ liking }: Reader, kind: string, { code, values }: Item["summ
 const WRITTEN: Readonly<Record<string, readonly string[]>> = {
   authority_undetermined: ["note"],
   check_asked: ["note", "said"],
+  work_asked: ["words"],
   ballot_open: ["reason"],
   join_asked: ["comment"],
 };
@@ -317,7 +318,16 @@ function subjectOf({ kind, subject, homes, summary, detail }: Item, within: stri
   return joined(names) ?? titled(subject) ?? said("screen.queue.unnamed");
 }
 /** The kinds of thing that have no page: one whose title the sentence holds is named by that alone. */
-const PAGELESS = ["engine", "jurisdiction_profile", "milestone", "security_tool", "team_domain", "wait"];
+const PAGELESS = [
+  "ai",
+  "ai_account",
+  "engine",
+  "jurisdiction_profile",
+  "milestone",
+  "security_tool",
+  "team_domain",
+  "wait",
+];
 
 /** What an item is called where it is spoken of apart from its row, such as in a refusal. */
 export const itemNamed = (reader: Reader, item: Item): View =>

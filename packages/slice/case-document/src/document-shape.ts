@@ -110,7 +110,7 @@ import type {
   StatementWriter,
   TieAttestation,
 } from "../contract.ts";
-import { ruleShape } from "./rule-shape.ts";
+import { ruleShape, rulesLeftOut } from "./rule-shape.ts";
 import {
   chosen,
   count,
@@ -586,6 +586,7 @@ const fromNamed = object({
   selfAttested: orNull(object<SelfAttested>({ by: credit, at: moment, reason: text })),
   source: namedSource,
   origin: orNull(text),
+  cutFromServed: flag,
   archivedCopy: orNull(text),
 });
 const accountFields = { ...materialFields, is: word("observation"), author: none, origin: none, archivedCopy: none };
@@ -666,7 +667,7 @@ const shownBy: Shape<readonly ShownBy[]> = list(
 const saidAndShown: Shape<SaidAndShown> = object({ says: text, shownBy });
 const cause: Shape<SaidAndShown | "not_established"> = (value, at) =>
   value === "not_established" ? null : saidAndShown(value, at);
-// canon:c4nwjv — A determination names one act and one or more norms, with an outcome for each norm
+// canon:c4nwjv — A determination names one act and one or more norms, with one of five outcomes for each norm
 const normJudged: Shape<NormJudged> = object({
   norm: id<string>(),
   title: text,
@@ -859,8 +860,11 @@ const machineDraft: Shape<MachineDraft> = object<MachineDraft>({
   part: (value, at) => (isRow(value) ? object({ finding: text })(value, at) : oneOf(PARTS)(value, at)),
   then: oneOf<MachineDraft["then"]>({ revised: true, adopted: true }),
 });
+const whyLeftOut = object({ leftOut: word("says_of_a_rule") });
+const whyActed: Shape<string | { readonly leftOut: "says_of_a_rule" } | null> = (value, at) =>
+  isRow(value) ? whyLeftOut(value, at) : orNull(text)(value, at);
 const actedOn = <W extends "ruled_out" | "hunch_cleared" | "concluded" | "taken_back">(is: W) =>
-  object({ is: word(is), text, why: orNull(text), by: credit, at: moment });
+  object({ is: word(is), text, why: whyActed, by: credit, at: moment });
 // canon:50fjkk — Opened to the public, a hidden project's thinking crosses with the signed case, labeled as thinking and never relied on
 const thinking: Shape<OpenedThinking> = tagged<OpenedThinking, "is">("is", {
   question: object({ is: word("question"), text }),
@@ -908,7 +912,7 @@ const caseId = id("CASE");
 
 // canon:fzgj82 — The case document states its identity, its findings and their roles, the bar, the exclusions and what was searched
 // canon:ta68p1 — A case document without its manifest block is refused
-const fields: Shape<CaseDocument> = object<CaseDocument>({
+const always: Fields<Omit<CaseDocument, "rulesLeftOut">> = {
   format: caseFormat,
   language: word("en"),
   method: object({
@@ -955,7 +959,12 @@ const fields: Shape<CaseDocument> = object<CaseDocument>({
   ties: list(tie),
   comments: list(object({ by: reader, at: moment, text })),
   thinking: list(thinking),
-});
+};
+const nothingLeftOut = object(always);
+const someLeftOut = object<CaseDocument>({ ...always, rulesLeftOut });
+const fields = chosen<CaseDocument>((row) =>
+  has(row, "rulesLeftOut") ? someLeftOut : (nothingLeftOut as Shape<CaseDocument>),
+);
 
 /** Where a rule says what an edition read that isn't before this one, or `null`. */
 // canon:kjhgd2 — Every edition after the first states what changed in it, and why

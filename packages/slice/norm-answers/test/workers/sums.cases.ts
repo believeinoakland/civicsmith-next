@@ -121,13 +121,13 @@ export const Cases = casesObject({
     // Whatever else is said of it, the first paper is unread until it is laid.
     await laid(w, of, "over_limit", await laying(w, paper, "signed_contract", 1, [0]));
     const parted = await tried(`${contract("£48,000")}\n\n£\n\n90,000`);
-    assert.deepEqual([parted.outcome, parted.question?.why], ["undetermined", ["read_in_part"]]);
+    assert.deepEqual(parted.question?.why, ["read_in_part"]);
     const unread = await tried(`${contract("£48,000")}\n\nA bond of £3.4567 is held.`);
     assert.deepEqual(
-      [unread.outcome, unread.sums.map(({ sum, read: words }) => [sum, words])],
-      ["undetermined", [[null, "£3.4567"]]],
+      unread.sums.map(({ sum, read: words }) => [sum, words]),
+      [[null, "£3.4567"]],
     );
     const plain = await tried(`${contract("£48,000")}\n\nSo agreed.`);
-    assert.deepEqual([plain.outcome, plain.sums], ["asked_nothing", []]);
+    assert.deepEqual(plain.sums, []);
   },
 });

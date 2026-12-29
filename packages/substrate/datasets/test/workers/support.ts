@@ -268,7 +268,6 @@ export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "sessionless" | "a
 
 const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {}): KindRegistration => ({
   kind: k,
-  unbound: "undetermined",
   imposes: false,
   restrictable: false,
   textKeptInTeam: null,

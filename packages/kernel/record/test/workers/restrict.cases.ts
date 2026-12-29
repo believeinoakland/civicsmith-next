@@ -12,6 +12,7 @@ import {
   citedOutside,
   declareMechanicalOperation,
   deleteBundle,
+  dependentsOf,
   focusOf,
   onProject,
   type Promoted,
@@ -31,7 +32,9 @@ import {
   restrictBundles,
   seenOutside,
   type VersionKey,
+  type Widening,
   wholeRestriction,
+  widenRestriction,
   withdrawEdges,
 } from "../../contract.ts";
 import {
@@ -63,14 +66,15 @@ const CASE = "case" as ObjectTypeName;
 const WHY = "It was given to me in confidence.";
 const accepted = { ok: true, value: true };
 
-/** The world with whoever may restrict a note judged so (anyone, unless told otherwise), and both projects read. */
-async function started(s: DurableObjectState, judge: RestrictionJudge = () => true) {
+/** The world with whoever may restrict a note, and release one, judged so (anyone, unless told otherwise), and both
+ *  projects read. */
+async function started(s: DurableObjectState, judge: RestrictionJudge = () => true, releases = () => true) {
   const w = await world(s);
   const terms = bindTerms(w);
   const known = [PROJECT_A, PROJECT_B];
   value(registerProjectReader(w.record, (project) => (known.includes(project) ? { owners: [actor("ann")] } : null)));
   value(registerRestrictionJudge(w.notes, NOTE, judge));
-  value(registerReleaseJudge(w.notes, NOTE, () => true));
+  value(registerReleaseJudge(w.notes, NOTE, releases));
   value(registerFocusReader(w.notes, NOTE, (_bundle, limits) => ({ ok: true, value: limits ?? [] })));
   return { w, terms };
 }
@@ -88,6 +92,11 @@ const restrict = (w: World, bundles: readonly Id<string>[], more: Partial<Restri
 
 const release = (w: World, bundle: Id<string>) =>
   inTx(w.notesStore, (tx) => releaseRestriction(w.notes, tx, w.ctx.ann, { bundle, reason: "They agreed." }));
+
+const widen = (w: World, bundle: Id<string>, more: Partial<Widening> = {}, ctx = w.ctx.ann) =>
+  inTx(w.notesStore, (tx) =>
+    widenRestriction(w.notes, tx, ctx, { bundle, projects: [PROJECT_B], reason: "They asked for it.", ...more }),
+  );
 
 const note = (w: World, fields: Fields = {}): Id<string> => (value(writeNote(w, { fields })) as Promoted).bundle;
 
@@ -128,7 +137,7 @@ const termOf = (
   ).bundle;
 
 export const Cases = casesObject({
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
   // canon:gse9ge — Retirement is refused while a live edge cites the item
   "an owner withdraws the links the system wrote, from what the caller can't see too and untold, and never a member's own":
@@ -166,7 +175,7 @@ export const Cases = casesObject({
       refusedWith(limit(byMember), "restriction_cited");
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a link the system wrote is withdrawn where a member severed an earlier one, and from beside a member's own": async (
     s,
   ) => {
@@ -199,7 +208,7 @@ export const Cases = casesObject({
     assert.deepEqual(value(readBundle(w.notes, w.ctx.ann, both.bundle)).edges, [own]);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a type's owner says who may restrict what is held of it, and a type whose owner says nothing is never restricted since":
     async (s) => {
       const w = await world(s);
@@ -243,7 +252,7 @@ export const Cases = casesObject({
       );
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   "what is restricted is from then on an id not held to who sees none of its projects, and is released and restricted again":
     async (s) => {
@@ -253,7 +262,7 @@ export const Cases = casesObject({
       assert.deepEqual([seenBy(w.ctx.ann), seenBy(w.ctx.bo)], [true, true]);
       const { entries } = value(restrict(w, [held]));
       const at = entries[0]?.at;
-      const entry = { bundle: held, restrictedTo: [PROJECT_A], by: actor("ann"), at, reason: WHY };
+      const entry = { bundle: held, widened: false, restrictedTo: [PROJECT_A], by: actor("ann"), at, reason: WHY };
       assert.deepEqual(entries, [entry]);
       assert.deepEqual([seenBy(w.ctx.ann), seenBy(w.ctx.bo), seenBy(w.ctx.scheduler)], [true, false, true]);
       assert.deepEqual(wholeRestriction(w.notes, held), [PROJECT_A]);
@@ -296,7 +305,105 @@ export const Cases = casesObject({
       );
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+  // canon:m3nb22 — A count is a disclosure
+  "a widened bundle is seen by the projects added too, and tells nobody of a project they do not see, released since or not":
+    async (s) => {
+      const { w } = await started(s);
+      const target = note(w);
+      const held = note(w, { references: [cites(target)] });
+      value(restrict(w, [held]));
+      w.clock.advance(1_000);
+      const { entry } = value(widen(w, held, { projects: [PROJECT_B, PROJECT_A] }));
+      assert.deepEqual(entry.restrictedTo, [], "Ann is told of no project she does not see");
+      const restrictions = (ctx: CallContext) =>
+        value(bundleHistory(w.notes, ctx, held, 0, 5)).restrictions.map((one) => [one.widened, one.restrictedTo]);
+      const told = (ctx: CallContext) =>
+        changesAfter(w.notes, null, 20, ctx)
+          .changes.filter(({ bundle }) => bundle === held)
+          .map(({ change, restrictedTo }) => [change, restrictedTo]);
+
+      assert.deepEqual(wholeRestriction(w.notes, held), [PROJECT_A, PROJECT_B]);
+      assert.deepEqual([w.ctx.ann, w.ctx.bo].map(restrictions), [[[false, [PROJECT_A]]], [[true, [PROJECT_B]]]]);
+      assert.deepEqual(restrictions(w.ctx.scheduler), [
+        [true, [PROJECT_B]],
+        [false, [PROJECT_A]],
+      ]);
+      // Each change once, with the limits as they stand now.
+      assert.deepEqual(told(w.ctx.ann), [
+        ["created", [PROJECT_A]],
+        ["restricted", [PROJECT_A]],
+      ]);
+      assert.deepEqual(
+        told(w.ctx.bo).map(([change]) => change),
+        ["created", "restricted", "widened"],
+      );
+      const both = [PROJECT_A, PROJECT_B];
+      assert.deepEqual(
+        changesIn(w)
+          .filter(({ bundle }) => bundle === held)
+          .map(({ change, restrictedTo, writer }) => [change, restrictedTo, writer?.writer]),
+        ["created", "restricted", "widened"].map((change) => [change, both, "authored"]),
+      );
+      refusedWith(readBundle(w.notes, w.ctx.run, held), "bundle_unknown", "kept from AI where one of them is");
+      assert.deepEqual(value(focusOf(w.notes, held)), both, "a hold on either covers it");
+      const citing = (ctx: CallContext) => value(dependentsOf(w.notes, ctx, target)).map(({ from }) => from);
+      assert.deepEqual([w.ctx.ann, w.ctx.bo, w.ctx.scheduler].map(citing), [[held], [held], [held]]);
+      const cited = restrict(w, [target]);
+      refusedWith(cited, "restriction_cited", "it is read by those of the project added");
+      assert.deepEqual("citedBy" in cited && cited.citedBy, [], "nor told by this that there is one");
+
+      value(release(w, held));
+      assert.deepEqual([wholeRestriction(w.notes, held), readBundle(w.notes, w.ctx.bo, held).ok], [null, true]);
+      assert.deepEqual(value(bundleHistory(w.notes, w.ctx.scheduler, held, 0, 5)).releases[0]?.restrictedTo, both);
+      assert.deepEqual(
+        told(w.ctx.ann).map(([change]) => change),
+        ["created", "restricted", "released"],
+        "nor of a project it was once widened to",
+      );
+    },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "a restriction is widened by whom the release judge lets, or as far as all that the bundle was made of is seen":
+    async (s) => {
+      let lets = false;
+      const { w, terms } = await started(
+        s,
+        () => true,
+        () => lets,
+      );
+      const [held, open] = [note(w), note(w)];
+      refusedWith(widen(w, open), "release_unrestricted");
+      value(restrict(w, [held]));
+      refusedWith(widen(w, held), "release_not_owner");
+      lets = true;
+      refusedWith(widen(w, held, {}, w.ctx.bo), "bundle_unknown", "who does not see it");
+      refusedWith(widen(w, held, {}, w.ctx.scheduler), "release_not_owner", "no member's own call");
+      refusedWith(widen(w, held, { projects: [] }), "restriction_malformed");
+      refusedWith(widen(w, held, { projects: [id("PRJ-2026-0009")] }), "restriction_not_project");
+      refusedWith(widen(w, held, { reason: "" }), "reason_missing");
+      refusedWith(widen(w, held, { projects: [PROJECT_A] }), "restriction_covers");
+
+      const made = termOf(w, terms, open, [PROJECT_A]);
+      const follow = (follows: readonly Id<string>[]) =>
+        inTx(terms.store, (tx) =>
+          widenRestriction(terms.hold, tx, w.ctx.scheduler, {
+            bundle: made,
+            projects: [PROJECT_B],
+            reason: "What it was made of was shared.",
+            follows,
+          }),
+        );
+      refusedWith(follow([open, held]), "release_not_owner", "one of the two is not seen there");
+      refusedWith(follow([open, id("NOTE-2026-0099")]), "release_not_owner", "nor one that is not held");
+      assert.throws(() => follow([]), TypeError);
+      value(widen(w, held));
+      assert.equal(value(follow([open, held])).entry.by, "scheduler");
+      assert.equal(readBundle(w.notes, w.ctx.bo, made).ok, true);
+    },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "nothing is restricted that a bundle outside those projects cites, which is named only to who may see it": async (
     s,
   ) => {
@@ -308,8 +415,8 @@ export const Cases = casesObject({
     cited([byTeam], [open], "a bundle the whole team sees");
     caseIn(w, PROJECT_B, byHidden);
     cited([byHidden], [], "a case of a project Ann does not see: the code alone tells of it");
-    const wider = termOf(w, terms, byBoth, [PROJECT_A, PROJECT_B], w.ctx.scheduler);
-    cited([byBoth], [wider], "one some of whose readers would lose it");
+    termOf(w, terms, byBoth, [PROJECT_A, PROJECT_B], w.ctx.scheduler);
+    cited([byBoth], [], "one some of whose readers would lose it, which Ann is shown as limited to her project alone");
     termOf(w, terms, free, [PROJECT_B], w.ctx.bo);
     cited([free], [], "one restricted to another project");
     cited([note(w), byTeam], [open], "all are restricted or none");
@@ -319,7 +426,7 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:75741y — Severing an edge discharges support, never connection
   "what those projects cite, what is restricted with it and an edge that is severed do not keep it open": async (s) => {
     const { w, terms } = await started(s);
@@ -417,7 +524,7 @@ export const Cases = casesObject({
     assert.deepEqual([wholeRestriction(w.notes, kept), wholeRestriction(w.notes, opened)], [[PROJECT_A], null]);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a bundle is seen from outside named projects by its own sight, in whatever scope it is held": async (s) => {
     const { w, terms } = await started(s);
     const [open, released] = [note(w), note(w)];
@@ -437,7 +544,7 @@ export const Cases = casesObject({
     assert.equal(seen(theirs), false);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:75741y — Severing an edge discharges support, never connection
   "what cites given ids from outside a restriction is named once and in order, by edges that are not severed": async (
     s,

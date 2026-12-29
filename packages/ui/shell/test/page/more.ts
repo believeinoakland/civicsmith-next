@@ -460,7 +460,61 @@ const leaving = defineScreen<Nothing, Nothing>({
 });
 const nameIn = (one: Reading<Made> | undefined): string => (one?.is === "read" ? one.value.name : String(one?.is));
 
+/** One that keeps something on the device, which a test does with its desk, as a panel would. */
+const keeping = defineScreen<Nothing, Nothing>({
+  ...usual,
+  id: "keeping",
+  at: ["app", "keeping"],
+  begins: ({ kept, window }) => {
+    const page = window as unknown as { kept: typeof kept; heard: number };
+    page.kept = kept;
+    page.heard = 0;
+    return kept?.heard(() => (page.heard += 1)) ?? (() => {});
+  },
+  draw: () => heading("screen.shell.path", "screen.shell.path"),
+});
+
+type Moving = { readonly rows: readonly string[]; readonly open: boolean };
+/** A list that a test changes under the member's hands, and a form that stands in the place of what opened it. */
+const moving = defineScreen<Nothing, Moving>({
+  ...usual,
+  id: "moving",
+  at: ["app", "moving"],
+  memory: { rows: ["a", "b", "c", "d"], open: false },
+  draw: ({ memory, remember }) => {
+    (window as unknown as { move: typeof remember }).move = remember;
+    const to = (key: string, does: () => void) =>
+      press({ key, label: "screen.shell.pick", means: "screen.shell.sorts", does });
+    return together(
+      to("top", () => {}),
+      ...memory.rows.map((key) =>
+        row({
+          key,
+          words: field({ name: `of-${key}`, label: "screen.shell.reason", takes: "line" }),
+          end: to(`end ${key}`, () => remember({ rows: memory.rows.filter((one) => one !== key) })),
+        }),
+      ),
+      memory.open
+        ? form(
+            field({ name: "words", label: "screen.shell.reason", takes: "line" }),
+            to("close", () => remember({ open: false })),
+          )
+        : together(
+            to("beside", () => {}),
+            to("open", () => remember({ open: true })),
+          ),
+      fold(
+        "under",
+        "screen.shell.path",
+        to("under", () => {}),
+      ),
+    );
+  },
+});
+
 export const MORE: readonly AnyScreen[] = [
+  moving,
+  keeping,
   kit,
   handed,
   broughtBack,

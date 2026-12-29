@@ -174,9 +174,7 @@ export const Cases = casesObject({
         value(
           registerLayer(norms, {
             layer: pkg("substrate-other"),
-            kinds: [
-              { kind: "statute", unbound: "undetermined", imposes: false, restrictable: false, textKeptInTeam: null },
-            ],
+            kinds: [{ kind: "statute", imposes: false, restrictable: false, textKeptInTeam: null }],
             roles: [],
             own: [],
             detail: {},

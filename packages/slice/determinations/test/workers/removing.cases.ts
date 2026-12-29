@@ -4,9 +4,9 @@ import assert from "node:assert/strict";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { TIPS, type Who, type World } from "@civicsmith/world";
 import {
+  beginDetermination,
   type ComparisonProposal,
   DETERMINATIONS_PACKAGE,
-  determine,
   expungeFromDeterminations,
   openComparisons,
   proposeComparison,
@@ -41,13 +41,15 @@ export const Cases = casesObject({
       project: TIPS,
       event: act,
       office,
-      norms: [{ norm: its.norm, portion: null, rows }],
+      norms: [
+        { norm: its.norm, portion: null, found: [], rows: rows.map((row) => ({ ...row, reading: "open" as const })) },
+      ],
       unanswered: [],
     };
     const sent = async () => (await w.done("bo", proposeComparison, { request: null, proposal })).proposal as string;
     const [open, aside, drawn, left] = [await sent(), await sent(), await sent(), await sent()];
     await w.done("ann", setComparisonAside, { proposal: aside, reason: `So ${SECRET} asked.` } as never);
-    const { determination } = await w.done("ann", determine, { project: TIPS, ...breach, comparison: drawn });
+    const { determination } = await w.done("ann", beginDetermination, { project: TIPS, ...breach, comparison: drawn });
     const named = [open, aside, drawn].map((comparison) => ({ comparison }));
     assert.equal(await expunge(w, named, undefined, "dee"), "nothing_there");
     assert.equal(await expunge(w, named), "accepted");
@@ -58,7 +60,7 @@ export const Cases = casesObject({
     assert.equal(await expunge(w, [{ comparison: left }]), "accepted");
     assert.deepEqual(w.keeps(DETERMINATIONS_PACKAGE, SECRET), []);
     assert.equal(await expunge(w, [...named, { comparison: left }]), "accepted", "what is gone is passed over");
-    assert.deepEqual((await seenBy(w, determination)).comparison, { proposal: drawn, machine: false });
+    assert.deepEqual((await seenBy(w, determination)).comparison, { proposal: drawn, machine: false, found: [] });
     assert.equal(
       await w.refused("ann", setComparisonAside, { proposal: open, reason: null } as never),
       "comparison_unknown",

@@ -2,18 +2,28 @@
 // with the scheduler's sight, which is every project; a member reads a recorded change only where they may see all it
 // rests on: the obligation, the occurrence's trigger (for an event, its event and that event's naming the entity), the
 // governing match's event or money facts and the attestations that date it, the measured evidence that counted, the
-// clauses a contract's period beside its source cites. What the source's in-force answer rested on says only
-// which line of changes a reader goes by, and each is told what they read of the source themselves (`restsSeen`). A
+// clauses a contract's period beside its source cites. Of what the source's in-force answer
+// rested on, each is told what they read of the source themselves (`restsSeen`), and the change where it is one to their
+// reading (`ForceRests.told`). A
 // public document a hidden project captured is held team-wide and seen by all; what rests on confidential material or a
 // project's own thinking is withheld.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { bundleHeld, purgedBundle } from "@civicsmith/kernel-record";
 import { clauseAt } from "@civicsmith/substrate-contracts";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
-import { type AttestationId, type Event, type EventId, eventOf } from "@civicsmith/substrate-time";
+import {
+  type AttestationId,
+  type Event,
+  type EventId,
+  eventOf,
+  type LimitedTo,
+  limitedTo,
+} from "@civicsmith/substrate-time";
 import type {
+  ChangeLimits,
   Derivation,
   EvidenceAsk,
   InForceRead,
@@ -24,10 +34,13 @@ import type {
   OccurrenceTrigger,
   Transition,
 } from "../contract.ts";
-import { type Force, type ForceRests, forceReader, forceSeen, isToldOf } from "./force.ts";
-import { type Gone, goneSeen, seenHeld } from "./held.ts";
-import { canonical, isObject, json, placeless, text } from "./shapes.ts";
+import { factIn } from "./behind.ts";
+import { type ForceReader, type ForceRests, forceReader, forceSeen, isToldOf } from "./force.ts";
+import { type Gone, goneSeen, seenBy, seenHeld } from "./held.ts";
+import { dayOf } from "./occurrences.ts";
+import { canonical, dayBand, isObject, json, placeless, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
+import { limitsTold, toldStill } from "./whom.ts";
 
 /** An event that dates what is met, or leaves it undated, as read: the attestation that governed its when, and, where
  *  it was put off or canceled, the one that says so (each `null` where there was none). */
@@ -202,6 +215,9 @@ export function daysStand(state: ObligationsState, row: Record<string, unknown>,
   return documentsOf(row)?.every((one) => gone.has(one) || state.standsIn(one, at)) ?? true;
 }
 
+/** What a derivation says of the source: its answer, and that it had ended before the due date. */
+type OnSource = Pick<Derivation, "sourceInForce" | "sourceEnded">;
+
 /** What the call is told of the source by a recorded change of state, where it may see what the change rests on, the
  *  obligation aside, and goes by it: the answer recorded, where it sees all that this turned on, else its own for the same
  *  days (`own`), whatever that is; `null` where it may not. */
@@ -211,8 +227,8 @@ function restsSeen(
   ctx: CallContext,
   row: Record<string, unknown>,
   gone: ReturnType<Gone>,
-  own: (rests: ForceRests) => InForceRead,
-): InForceRead | null {
+  own: OwnReading,
+): OnSource | null {
   const documents = documentsOf(row);
   if (!daysStand(state, row, gone)) return null;
   const rests = json<Rests>(row.rests);
@@ -227,7 +243,8 @@ function restsSeen(
     const read = source === undefined ? null : source(ctx, ask);
     if (read === null || !read.ok || !read.value.evidence.some((one) => one.calculation === calculation)) return null;
   }
-  const { sourceInForce } = json<{ readonly sourceInForce: InForceRead }>(row.derivation);
+  const { sourceInForce, sourceEnded } = json<OnSource>(row.derivation);
+  const recorded = { sourceInForce, ...(sourceEnded === undefined ? {} : { sourceEnded }) };
   const force = rests.force ?? null;
   if (force === null)
     for (const id of idsIn(sourceInForce)) {
@@ -236,21 +253,28 @@ function restsSeen(
     }
   if (!periodSeen(state, ctx, sourceInForce, documents, gone)) return null;
   if (!triggerSeen(state, ctx, text(row.obligation), json<OccurrenceTrigger>(row.trigger), rests)) return null;
-  if (force === null) return sourceInForce;
+  if (force === null) return recorded;
   if (!isToldOf(state, ctx, force, gone)) return null;
-  if (forceSeen(state, ctx, force, gone) === "seen") return sourceInForce;
-  const mine = own(force);
-  return "answer" in mine ? { ...mine, answer: { ...mine.answer, removed: [] } } : mine;
+  if (forceSeen(state, ctx, force, gone) === "seen") return recorded;
+  const { sourceInForce: mine, sourceEnded: ended } = own(force, row);
+  return {
+    sourceInForce: "answer" in mine ? { ...mine, answer: { ...mine.answer, removed: [] } } : mine,
+    ...(sourceEnded === undefined || ended === undefined ? {} : { sourceEnded: ended }),
+  };
 }
 
 /** The word on its source that a recorded change rests on; `null` where it rests on none, or it wasn't kept. */
 export const forceOf = (row: Record<string, unknown>): ForceRests | null =>
   json<Pick<Rests, "force">>(row.rests).force ?? null;
 
-/** Whether a recorded change took an occurrence back, its source not having been in force on the day that set it off. */
-export const isTakenBack = (row: Record<string, unknown>): boolean => forceOf(row)?.holds === "no";
+/** Whether a recorded change took an occurrence back, its source not having been in force on the day that set it off
+ *  (`back`), or having ended before the due date (`ended`). */
+export function takenBack(row: Record<string, unknown>): "back" | "ended" | null {
+  const force = forceOf(row);
+  return force?.holds === "no" ? "back" : force?.ended === true ? "ended" : null;
+}
 
-/** Whether a recorded change is one of those that the call goes by, and not one told to others alone (`ForceRests.to`). */
+/** Whether a recorded change is one of those that the call goes by, and not one told to others alone (`ForceRests.told`). */
 export function isTheirs(
   state: ObligationsState,
   ctx: CallContext,
@@ -261,20 +285,34 @@ export function isTheirs(
   return force === null || isToldOf(state, ctx, force, gone);
 }
 
+/** What a call reads itself of the source of a recorded change, for the same days. */
+type OwnReading = (rests: ForceRests, row: Record<string, unknown>) => OnSource;
+/** Answers that, memoised for one read by the source. */
+function ownReading(state: ObligationsState, ctx: CallContext): OwnReading {
+  const forces = new Map<string, ForceReader>();
+  return ({ source, days }, row) => {
+    const key = canonical(source);
+    const force = forces.get(key) ?? forceReader(state, ctx, { source });
+    forces.set(key, force);
+    const { dueDate } = json<Derivation>(row.derivation);
+    const dueFrom = dueDate === null ? null : dayBand(dueDate).earliest;
+    const sourceEnded = dueFrom === null ? null : force.ended(dueFrom, dayOf(state, text(row.as_of)));
+    return { sourceInForce: force(days).read, ...(sourceEnded === null ? {} : { sourceEnded }) };
+  };
+}
+
+const withoutSource = ({ sourceInForce: _, sourceEnded: __, ...rest }: Derivation) => rest;
+
 /** A recorded change as answered, with what the call is told of the source, each passage that went with a text its
  *  obligation was adopted from naming its document whole. */
-const transitionOf = (
-  row: Record<string, unknown>,
-  gone: ReturnType<Gone>,
-  sourceInForce: InForceRead,
-): Transition => ({
+const transitionOf = (row: Record<string, unknown>, gone: ReturnType<Gone>, onSource: OnSource): Transition => ({
   obligation: text(row.obligation) as ObligationId,
   occurrence: text(row.occurrence) as OccurrenceKey,
   state: text(row.state) as OccurrenceState,
   asOf: text(row.as_of) as Instant,
   at: text(row.recorded_at) as Instant,
   cause: text(row.cause) as Transition["cause"],
-  derivation: placeless({ ...json<Derivation>(row.derivation), sourceInForce }, gone),
+  derivation: placeless({ ...withoutSource(json<Derivation>(row.derivation)), ...onSource }, gone),
   by: text(row.author) as Transition["by"],
 });
 
@@ -287,13 +325,7 @@ export function transitionSight(
   ctx: CallContext,
 ): (row: Record<string, unknown>) => Transition | null {
   const memo = new Map<string, Gone | null>();
-  const forces = new Map<string, (days: ForceRests["days"]) => Force>();
-  const own = ({ source, days }: ForceRests) => {
-    const key = canonical(source);
-    const force = forces.get(key) ?? forceReader(state, ctx, { source });
-    forces.set(key, force);
-    return force(days).read;
-  };
+  const own = ownReading(state, ctx);
   return (row) => {
     const obligation = text(row.obligation);
     let seen = memo.get(obligation);
@@ -306,4 +338,75 @@ export function transitionSight(
     const source = restsSeen(state, ctx, row, gone, own);
     return source === null ? null : transitionOf(row, gone, source);
   };
+}
+
+/** The limits of what nobody is taken to see. */
+const NOBODY: LimitedTo = [[]];
+/** What a change that nobody is taken to see is limited to. */
+export const SEEN_BY_NOBODY: ChangeLimits = { limitedTo: NOBODY, item: null };
+/** The limits on who may see a recorded change, by all that `transitionSight` judges, read with a sight of the whole
+ *  record: a trigger source's item is named and not judged, and a matter's proceeding, an entity, limits no member. What
+ *  can't be told is seen by nobody: so too, which of an event's attestations a reader has to see is not told apart, and
+ *  each of them counts. The word on its source limits nobody, who reads their own in its place, but says to which readings
+ *  the change is told (`ForceRests.told`): their projects then count, and one told to a reading and not to every larger one
+ *  is told to nobody here, since whom it leaves out no limit says. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function limitsOf(state: ObligationsState, whole: CallContext, row: Record<string, unknown>): ChangeLimits {
+  const held = seenHeld(state, whole, row.obligation);
+  const rests = json<Rests>(row.rests);
+  const read = documentsOf(row);
+  if (held === null || rests.evidence !== null || read === null) return SEEN_BY_NOBODY;
+  // What went with a text is as limited as that text was, or as it is where it is held still.
+  const under = (gone: ReturnType<Gone>) => (id: string) => {
+    const went = gone.get(id);
+    return went?.limitedTo ?? limitedTo(state.time, went?.document ?? (id as Id<string>));
+  };
+  const factUnder = (gone: ReturnType<Gone>) => (id: string) => {
+    const documents = gone.has(id) ? [id] : factIn(state, whole, id);
+    return documents.length === 0 ? NOBODY : documents.flatMap(under(gone));
+  };
+  const then = held.gone(text(row.recorded_at) as Instant);
+  const by = under(then);
+  const byEvent = (id: string): LimitedTo => {
+    const event = eventOf(state.time, whole, id);
+    return event.ok ? event.value.attestations.flatMap((one) => by(one.id)) : NOBODY;
+  };
+  const named = held.versions.flatMap(({ fields, at }): LimitedTo => {
+    const gone = held.gone(at);
+    const { held: documents, facts } = seenBy(state, () => whole, fields, gone);
+    return [...documents.flatMap((id) => (id === null ? NOBODY : under(gone)(id))), ...facts.flatMap(factUnder(gone))];
+  });
+  const trigger = json<OccurrenceTrigger>(row.trigger);
+  const force = rests.force ?? null;
+  const toSome = force?.told === undefined ? [] : limitsTold(toldStill(state, force.told));
+  if (force?.to === "others" || toSome === null) return SEEN_BY_NOBODY;
+  // A document deleted since is seen by whom it was limited to, where that is told still, as `forceSeen` has it.
+  const isTold = (id: string): boolean =>
+    then.has(id) ||
+    (id.startsWith("STD-")
+      ? normOf(state.norms, whole, id as NormId).ok
+      : bundleHeld(state.record, id as Id<string>) ||
+        (!purgedBundle(state.record, id as Id<string>) && limitedTo(state.time, id as Id<string>).length > 0));
+  const seers = force?.to === "seers" ? force : null;
+  const turnedOn = seers?.by ?? [];
+  // One with a word on its source kept says the same to whoever may not see what that names.
+  const inForce =
+    force === null ? idsIn(json<{ readonly sourceInForce: InForceRead }>(row.derivation).sourceInForce) : turnedOn;
+  if (!turnedOn.every((id) => id.startsWith("EVT-") || isTold(id))) return SEEN_BY_NOBODY;
+  const dated = [...(rests.dated ?? []), ...(seers?.events ?? [])];
+  const events = [
+    ...[rests.match?.event ?? null, trigger.kind === "event" ? trigger.ref : null],
+    ...[...dated.map(({ event }) => event), ...inForce.filter((id) => id.startsWith("EVT-"))],
+  ];
+  const statuses = [rests.status ?? null, ...dated.map(({ putOffBy }) => putOffBy)];
+  const others = [...inForce.filter((id) => !id.startsWith("EVT-")), ...read];
+  const limits = [
+    ...toSome,
+    ...named,
+    ...[...new Set(events)].flatMap((id) => (id === null ? [] : byEvent(id))),
+    ...statuses.flatMap((id) => (id === null ? [] : by(id))),
+    ...others.flatMap(by),
+    ...(rests.match?.payment ?? []).flatMap(factUnder(then)),
+  ];
+  return { limitedTo: limits, item: trigger.kind === "source" ? (trigger.ref as Id<string>) : null };
 }

@@ -46,6 +46,7 @@ import {
 import { type Id, type Instant, instantAt, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import { INSTANCE_PACKAGE, startInstance } from "@civicsmith/kernel-instance";
 import { MEMBERS_PACKAGE, startMembers } from "@civicsmith/kernel-members";
+import { bindItemPackage, createItemCatalog, itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
 import {
   type Answer,
   admitCaller,
@@ -108,6 +109,7 @@ import {
   startAiCatalog,
 } from "@civicsmith/slice-ai-catalog";
 import {
+  AI_USE_ITEMS,
   AI_USE_PACKAGE,
   accountsForWork,
   type CallMade,
@@ -166,6 +168,8 @@ export async function world(
     readonly list?: object | string | null;
     readonly signedBy?: ListKey;
     readonly reach?: Partial<AiAccountsReach & AiCatalogReach>;
+    /** Has every AI count as tested for looking through limited documents, as no real start does. */
+    readonly looksTested?: boolean;
   } = {},
 ) {
   let now = Date.UTC(2026, 11, 22, 18, 0);
@@ -385,6 +389,11 @@ export async function world(
     }),
   );
   const own = value(bindPackage(store, AI_USE_PACKAGE));
+  const items = createItemCatalog();
+  /** The questions there are, by their words, each with who may see it: everybody, for `null`. */
+  const questions = new Map<string, { readonly words: string; readonly to: readonly string[] | null }>([
+    [QUESTION, { words: "Who paid for the harbor?", to: null }],
+  ]);
   const root = value(
     startAiUse({
       catalog,
@@ -398,6 +407,12 @@ export async function world(
       joined: joinedReader(authority.root),
       hidden: hiddenReader(authority.root),
       projects: projectReader(authority.root),
+      items: value(bindItemPackage(items, AI_USE_PACKAGE.name, AI_USE_ITEMS as never)),
+      questionWords: async ({ caller }, question) => {
+        const found = questions.get(question);
+        return found === undefined || found.to?.includes(caller) === false ? null : found.words;
+      },
+      ...(options.looksTested === true ? { looksTested: () => true } : {}),
     }),
   );
   const seam = accountsForWork(root);
@@ -471,6 +486,14 @@ export async function world(
     args: A,
   ): Promise<T> {
     return value(await act(credential, op, args)) as T;
+  }
+
+  /** What of it is in a member's queue. */
+  async function queued(credential: unknown): Promise<readonly ReadItem[]> {
+    const ever = new Promise(() => {});
+    const [reading] = value(await readItems(itemReader(items), await admit(credential), 100, ever)).producers;
+    if (reading?.answered !== true) assert.fail(`not answered: ${reading?.failure}`);
+    return reading.items;
   }
 
   const signedIn = async (handle: string) =>
@@ -547,6 +570,7 @@ export async function world(
       agreed: [],
       instead: null,
       room: { tokens: 1000, calls: 2 },
+      reads: 0,
       ...change,
     } as UseAsked;
   };
@@ -655,6 +679,8 @@ export async function world(
     act,
     done,
     look,
+    queued,
+    questions,
     member,
     signedIn,
     project,

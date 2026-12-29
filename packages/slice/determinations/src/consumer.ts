@@ -5,26 +5,38 @@
 // A round goes through the determinations in the order they were made and begins again only once it is through, so none
 // waits behind another that moves often. Where it goes on is kept (`KEPT`), and moved in the transaction that wrote
 // what was found there; so it may be stopped at any instant, and run twice.
-import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import { cascadesSetOff } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { importChangesAfter } from "@civicsmith/slice-import";
+import {
+  keepNorms,
+  type NormAnswersChanged,
+  type NormAnswersPosition,
+  normAnswersChangedAfter,
+} from "@civicsmith/slice-norm-answers";
 import { movesAfter } from "@civicsmith/slice-publication";
 import { normsChangedAfter } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
+import { pairOf } from "./answers.ts";
 import { renewBundle } from "./bundles.ts";
 import { type Compared, compared, keepCompared } from "./copies.ts";
 import { wholeEyes } from "./eyes.ts";
+import { addToFall, beginFall, endFall, fallNow } from "./falls.ts";
 import { takeEditions, tell } from "./feed.ts";
 import { clearSpent } from "./flags.ts";
-import { type DeterminationKept, determinationKept, latestLook, supersededBy } from "./kept.ts";
+import { isGone } from "./gone.ts";
+import { type DeterminationKept, determinationKept, latestLook, lineOf, supersededBy } from "./kept.ts";
 import { FEEDS, type Feed, gather, hasMore, lastKept, WAKING } from "./moves.ts";
 import { arrivalsKept, documentsClosed } from "./named.ts";
 import { mayBeKept } from "./norms.ts";
-import { noteFallen, standingOf } from "./standing.ts";
+import { normKey, sameAct } from "./spelling.ts";
+import { standingOf } from "./standing.ts";
 import { idOf, keep, runIn, type State } from "./state.ts";
-import { DETERMINATION, KEPT, NOTED, RESTS } from "./tables.ts";
+import { COMPARISON_WORDS, DETERMINATION, JUDGED, KEPT, RESTATED, RESTS } from "./tables.ts";
 import { accept, must, readAs, written } from "./values.ts";
+import { takeAddresses, takeFromComparisons } from "./went.ts";
 
 /** How many determinations one firing looks at, how many pieces it compares with a newer copy, and how much of each feed
  *  it reads. */
@@ -51,7 +63,7 @@ const STANDS_STILL: ReadonlySet<string> = new Set([
 ]);
 const bears = ({ happened }: { readonly happened: string }): boolean => !STANDS_STILL.has(happened);
 function hearings(state: State): readonly Hearing[] {
-  const { publication, importing, held, norms } = state.given;
+  const { publication, importing, held, norms, record, whole } = state.given;
   const projects = state.rows(
     sql`SELECT DISTINCT d.project FROM ${RESTS} r JOIN ${DETERMINATION} d ON d.determination = r.determination WHERE r.arm = 'held' ORDER BY d.project`,
   );
@@ -76,6 +88,16 @@ function hearings(state: State): readonly Hearing[] {
         const { changes, next } = normsChangedAfter(norms, after as never, limit);
         const bearing = changes.some((one) => "norm" in one && one.did !== "released" && mayBeKept(state, one.norm));
         return { bears: bearing, next };
+      },
+    },
+    {
+      name: "removed",
+      read: (after, limit) => {
+        const { cascades, next } = must(
+          cascadesSetOff(record, whole(), "corpus", after as never, limit),
+          "what documents set off",
+        );
+        return { bears: cascades.some(({ event }) => isGone(state, String(event.source))), next };
       },
     },
     { name: "arrived", read: (after, limit) => arrivalsKept(state, after, limit) },
@@ -129,7 +151,7 @@ export const oweWhole = (tx: Transaction): void => {
 };
 /** What of this file's a copy put back starts anew. */
 export const forgetHeard = (tx: Transaction): void =>
-  void runIn(tx, sql`DELETE FROM ${KEPT} WHERE name LIKE ${`${PLACE}%`} OR name IN (${OWED}, ${TAKEN})`);
+  void runIn(tx, sql`DELETE FROM ${KEPT} WHERE name LIKE ${`${PLACE}%`} OR name IN (${OWED}, ${TAKEN}, ${ANSWERS})`);
 
 function begin(state: State): Round | null {
   const began = state.instant();
@@ -147,9 +169,10 @@ function begin(state: State): Round | null {
 // ---- one determination ----
 
 type Noted = "none" | "noted";
-/** The note of a fall, by how the determination stands: a fall is told once, with the note that a To-do is read from;
+/** The note of a fall, by how the determination stands: a fall is told once, with the note that a To-do is read from, and
+ *  which stays, with when it ended, once it has;
  *  a further cause is added and told to nobody; and one that reads live again by itself is told as settled. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 // canon:89dx9s — The machine's own writes are three mechanical marks that decide nothing
 const NOTES: Readonly<Record<Noted, Readonly<Record<"live" | "undetermined", "nothing" | "note" | "add" | "end">>>> =
   Object.freeze({
@@ -160,22 +183,16 @@ function noteStanding(state: State, tx: Transaction, kept: DeterminationKept): v
   const standing = standingOf(state, kept);
   if (standing.is === "superseded") return;
   const { determination } = kept;
-  const row = state.row(sql`SELECT causes FROM ${NOTED} WHERE determination = ${determination}`);
-  const known = row === null ? [] : readAs<readonly C.Unsettled[]>(row.causes);
-  const causes = standing.is === "live" ? [] : standing.causes.map(({ because }) => because);
-  const all = written([...new Set([...known, ...causes])]);
-  if (standing.is === "undetermined") noteFallen(state, tx, kept);
-  switch (NOTES[row === null ? "none" : "noted"][standing.is]) {
+  const fall = fallNow(state, determination);
+  const causes = standing.is === "live" ? [] : standing.causes;
+  switch (NOTES[fall === null ? "none" : "noted"][standing.is]) {
     case "note":
-      runIn(
-        tx,
-        sql`INSERT INTO ${NOTED} (determination, act, causes, at) VALUES (${determination}, ${latestLook(state, determination).act}, ${all}, ${state.instant()})`,
-      );
+      beginFall(state, tx, determination, latestLook(state, determination).act, causes);
       return tell(state, tx, kept, "unsettled");
     case "add":
-      return void runIn(tx, sql`UPDATE ${NOTED} SET causes = ${all} WHERE determination = ${determination}`);
+      return fall === null ? undefined : addToFall(tx, fall, causes);
     case "end":
-      runIn(tx, sql`DELETE FROM ${NOTED} WHERE determination = ${determination}`);
+      endFall(state, tx, determination);
       return tell(state, tx, kept, "settled");
     case "nothing":
   }
@@ -192,7 +209,15 @@ function lookAt(
 ): void {
   const kept = determinationKept(state, determination);
   if (kept === null) return;
+  // Whichever isn't held there, as after a team's copy is put back, is from now on.
+  keepNorms(
+    state.given.answers,
+    tx,
+    kept.norms.map((one) => pairOf(kept, one)),
+  );
   keepCompared(state, tx, kept, found);
+  takeAddresses(state, tx, determination);
+  state.effects?.takeAddresses(tx, kept.determination);
   harm?.keep(tx);
   takeEditions(state, tx, kept);
   noteStanding(state, tx, kept);
@@ -201,6 +226,63 @@ function lookAt(
   // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
   renewBundle(state, tx, null, determination);
   if (supersededBy(state, determination) === null) state.effects?.lineMoved(tx, kept.determination);
+}
+
+// ---- what the evidence came to show ----
+
+/** How far the feed of `slice/norm-answers` was read, and how much of it one firing reads. */
+const ANSWERS = "answers heard";
+const TOLD = 50;
+const answersAfter = (state: State): NormAnswersPosition | null => {
+  const kept = state.kept(ANSWERS);
+  return kept === null ? null : (Number(kept) as NormAnswersPosition);
+};
+const answersWaiting = (state: State): boolean => {
+  const after = answersAfter(state);
+  const { next } = normAnswersChangedAfter(state.given.answers, after, 1);
+  return next !== null && next !== after;
+};
+/** The determinations of an act in its project that name a norm, those another took the place of among them. */
+function determinationsOf(state: State, of: NormAnswersChanged["of"]): readonly DeterminationKept[] {
+  const name = normKey(of.norm, of.portion);
+  return state
+    .rows(
+      sql`SELECT DISTINCT d.n, d.determination FROM ${DETERMINATION} d JOIN ${JUDGED} j ON j.determination = d.determination WHERE d.project = ${of.project} AND j.norm = ${of.norm} ORDER BY d.n`,
+    )
+    .flatMap((row) => determinationKept(state, String(row.determination)) ?? [])
+    .filter((kept) => sameAct(state, kept, of) && kept.norms.some((one) => normKey(one.norm, one.portion) === name));
+}
+/** Tells each determination of an act what happened before one norm of it, once, with the note that an outcome moved; and
+ *  asks once for each line whether a cure of it stands otherwise now. The document that a search reads is written anew
+ *  where a cause was said, though no outcome moved: its words stand there only while a norm reads that it wasn't followed
+ *  and whoever sees the project may be told so, which a paper laid since may end. */
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
+// canon:rmtktn — The consequences of a change are written before the record of the change
+function tellAnswers(state: State, tx: Transaction, { of, did, had, part, by, at }: NormAnswersChanged): void {
+  const lines = new Map<string, C.DeterminationId>();
+  for (const kept of determinationsOf(state, of)) {
+    const { determination } = kept;
+    lines.set(kept.line, lineOf(state, kept.line).at(-1)?.determination ?? determination);
+    if (kept.cause !== null) renewBundle(state, tx, null, determination);
+    if (supersededBy(state, determination) !== null) continue;
+    const look = latestLook(state, determination);
+    if (did === "restated" && at >= look.at)
+      runIn(
+        tx,
+        sql`INSERT INTO ${RESTATED} (determination, act, norm, had, part, by_actor, at) VALUES (${determination}, ${look.act}, ${normKey(of.norm, of.portion)}, ${had}, ${part === null ? null : canonicalJson(part)}, ${by}, ${at})`,
+      );
+    tell(state, tx, kept, did);
+  }
+  if (did === "restated") for (const newest of lines.values()) state.effects?.lineMoved(tx, newest);
+}
+function hearAnswers(state: State): boolean {
+  const { changes, next } = normAnswersChangedAfter(state.given.answers, answersAfter(state), TOLD);
+  if (next === null || next === answersAfter(state)) return false;
+  state.transact(null, (tx) => {
+    for (const one of changes) tellAnswers(state, tx, one);
+    return accept(keep(tx, ANSWERS, next));
+  });
+  return true;
 }
 
 // ---- a firing ----
@@ -219,7 +301,7 @@ function hear(state: State): boolean {
     });
     hasRead = true;
   }
-  return hasRead;
+  return hearAnswers(state) || hasRead;
 }
 /** The next determinations of a round, those another took the place of among them, since the harm of a breach may be
  *  read under one. */
@@ -249,14 +331,17 @@ async function goRound(state: State, round: Round): Promise<void> {
   if (batch.length === BATCH) return;
   state.transact(null, (tx) => {
     if (round.isWhole) keep(tx, ENDED, state.instant());
+    takeFromComparisons(state, tx);
     return accept(forget(tx, ROUND));
   });
 }
 
-const hasAny = (state: State): boolean => state.row(sql`SELECT 1 AS one FROM ${DETERMINATION} LIMIT 1`) !== null;
+/** Whether anything is held that a round looks at: a determination, or a comparison, which names passages too. */
+const hasAny = (state: State): boolean =>
+  [DETERMINATION, COMPARISON_WORDS].some((table) => state.row(sql`SELECT 1 AS one FROM ${table} LIMIT 1`) !== null);
 /** When there is something to do: at once while a round is under way or owed, or a feed has more; else as the next
- *  round that looks at everything is due, which costs a team that determined anything one wake a day; and never where
- *  nothing was determined. */
+ *  round that looks at everything is due, which costs a team that determined or compared anything one wake a day; and never
+ *  where nothing was. */
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
 // canon:aqe6nw — What a consumer costs a team
 function wanted(state: State, now: Instant): Instant | null {
@@ -264,6 +349,7 @@ function wanted(state: State, now: Instant): Instant | null {
   const isWaiting =
     roundNow(state) !== null ||
     isOwed(state) ||
+    answersWaiting(state) ||
     WAKING.some((feed) => hasMore(state, feed)) ||
     hearings(state).some((one) => toHear(state, one));
   return isWaiting ? now : nextWhole(state, now);

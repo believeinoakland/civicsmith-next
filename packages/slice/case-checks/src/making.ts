@@ -14,9 +14,9 @@ import {
   type ContributionIn,
   type CreditHeld,
   creditOf,
-  type DaysKept,
   type FileBehind,
   type MaterialHere,
+  type materialOf,
   momentOf,
 } from "@civicsmith/slice-case-evidence";
 import type { AcceptedWork, CaseMoment, Credit, Travels } from "@civicsmith/slice-case-facts";
@@ -25,7 +25,9 @@ import type { EntityId } from "@civicsmith/substrate-entities";
 import { officeReadAs } from "@civicsmith/substrate-organisations";
 import type * as C from "../contract.ts";
 import type { MaterialPin, Pins } from "./pins.ts";
+import { readsAs } from "./quoted.ts";
 import { opensOf } from "./seen.ts";
+import type { Judgement } from "./settling.ts";
 import type { Thing } from "./standing.ts";
 import type { How, State } from "./state.ts";
 
@@ -64,6 +66,9 @@ export type Quoted = { readonly document: Id<string> } & (
   | { readonly address: ContentAddress }
   | { readonly extent: Extent }
 );
+
+/** The same with the mark of how the words read as they were quoted (`readsAs`). */
+export type QuotedAs = { readonly from: Quoted; readonly stood: Sha256Hex | null };
 
 type Resting = Pick<
   Pins,
@@ -151,7 +156,7 @@ export class Making {
   readonly cited = new Map<string, Map<ContentAddress, { readonly address: ContentAddress; readonly place: Extent }>>();
   /** What the case quotes: each piece, or place in a document, whose words it gives, by which a copy of a draft is known
    *  to quote what reads otherwise since (`copied.ts`). */
-  readonly quoted = new Map<string, Quoted>();
+  readonly quoted = new Map<string, QuotedAs>();
   /** The documents that hold the text of a standard not free to publish which a leg, or a duty that one names, rests on,
    *  and how each travels. */
   // canon:5xvd8y — Where relied-on material cannot travel whole, the team finds a presentable copy, stops relying on it, or moves the finding to supporting
@@ -159,7 +164,8 @@ export class Making {
   /** What of each document goes along, what the files in it are held as, and the archive that would travel with it, with
    *  the same (`pins.ts`). */
   readonly archives = new Map<string, Pick<MaterialPin, "inside" | "archive" | "opened" | "goes">>();
-  /** The documents whose words the searches stated give (`searched.ts`). */
+  /** The documents whose words the searches stated give (`searched.ts`), and those that the case doesn't state whose words
+   *  a rule gives though they were free. */
   readonly lookedIn = new Set<string>();
   readonly #credits = new Map<string, { readonly of: ContributionIn; readonly held: CreditHeld | null }>();
   readonly project: Id<string>;
@@ -169,26 +175,32 @@ export class Making {
   readonly reach: CaseReach;
   /** What the case rests on as it was prepared, where one already prepared is read anew; else `null`. */
   readonly prepared: Pins | null;
-  readonly #days: DaysKept;
+  /** What the rounds found of what its rules and its standards rest on; `null` where nothing was settled, when none of
+   *  that may go. */
+  judged: Judgement | null = null;
+  readonly told: Awaited<ReturnType<typeof materialOf>>;
   readonly materials: ReadonlyMap<string, MaterialHere>;
   constructor(
     state: State,
     ctx: CallContext,
     asked: C.CaseAsked,
     reach: CaseReach,
-    told: { readonly days: DaysKept; readonly materials: readonly MaterialHere[] },
+    told: Awaited<ReturnType<typeof materialOf>>,
     prepared: Pins | null = null,
   ) {
     this.prepared = prepared;
     [this.state, this.ctx, this.asked, this.reach] = [state, ctx, asked, reach];
     this.project = asked.draft.project;
-    this.#days = told.days;
+    this.told = told;
     this.materials = new Map(told.materials.map((one) => [one.material, one]));
   }
 
   /** Every instant the case states goes through this. */
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
-  moment = (at: Instant): CaseMoment => momentOf(this.#days, at);
+  moment = (at: Instant): CaseMoment => momentOf(this.told.days, at);
+  /** Whether a document may show something of a standard that a leg names, though the case doesn't carry it. */
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+  mayGo = (document: Id<string>): boolean => this.judged?.mayGo(document, null) === true;
   /** Something the case needs, once. A word for a document tells that it came off the record: to owners alone. */
   want(wanted: Wanted, told: MissingToldTo = TOLD_WANT[wanted.want]): void {
     const same = JSON.stringify(wanted);
@@ -221,7 +233,12 @@ export class Making {
       if ((last.get(note.document)?.on ?? "") < note.on) last.set(note.document, note);
     this.left.set(key, { what, removed: [...last.values()].sort((a, b) => (a.document < b.document ? -1 : 1)) });
   }
-  quote = (one: Quoted): void => void this.quoted.set(JSON.stringify(one), one);
+  /** Notes a place whose words are quoted, in the turn that read them: what is composed waits, and they may read otherwise
+   *  by its end. */
+  quote(from: Quoted): void {
+    const key = JSON.stringify(from);
+    if (!this.quoted.has(key)) this.quoted.set(key, { from, stood: readsAs(this.state, this.project, from) });
+  }
   /** A document or an observation the case can state, or `null`. */
   stated(id: string): Stated | null {
     const one = this.materials.get(id);

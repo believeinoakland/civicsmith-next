@@ -38,6 +38,7 @@ const BARRED = saying(barredBy(WAYS));
 const NO_CHANGE = {
   ...{ ask: null, draft: null, transcribe: null, check: null, interview: null, case_account: null },
   ...{ explain_rule: null, investigate: null, extract: null, standing: null, suggestion: null, reply: null },
+  limited_look: null,
 };
 const switchOn = (w: World, session: string, { account }: AiAccount) =>
   w.done(session, setAccountUses, { account, uses: { ...NO_CHANGE, standing: true } });
@@ -77,6 +78,7 @@ export const Cases = casesObject({
       const explored = await w.seam.chooseToExplore(await w.admit(w.scheduler), {
         ...{ account: own, act: "explore", question: QUESTION, asker: actor("fay"), project: null },
         room: { tokens: 100, calls: 1 },
+        reads: 0,
       });
       assert.deepEqual(refusedWith(explored, "unattended_ruled_out").ruledOut, said(own));
       const steps = [w.asked("fay"), w.asked("fay", AWAY)].map((asked) => ({ asked, times: 1 }));

@@ -25,7 +25,7 @@ export const sentence = (text: string, cites: readonly object[] = [], as = "fact
 });
 const NAMES = [
   ...["title", "addressed", "area", "findings", "account", "left_out", "disclosures", "people", "related_work"],
-  ...["comments", "offices", "says", "why_this_subject", "scope", "acknowledgment", "what_changed"],
+  ...["rules", "comments", "offices", "says", "why_this_subject", "scope", "acknowledgment", "what_changed"],
 ];
 export const FINDINGS = part([
   { key: "k1", question: "INQ-1", role: "relied_on" },

@@ -281,9 +281,15 @@ export const Cases = casesObject({
       }
       for (const whom of ["one_member", "group_of_members"] as const)
         for (const name of ["ann", "fay", "Harbor", "oakland"]) assert.ok(!openingStatement(whom).includes(name), name);
-      // Every use an account may pay for is said: asked for, unasked, exploring, and with nobody present.
+      // Every use an account may pay for is said: asked for, unasked, exploring, with nobody present, and looking by itself.
       for (const whom of ["one_member", "group_of_members"] as const)
-        for (const use of [/work they ask for/, /suggest things they did not ask for/, /explore questions/, /while/])
+        for (const use of [
+          /work they ask for/,
+          /suggest things they did not ask for/,
+          /explore questions/,
+          /while/,
+          /read documents that/,
+        ])
           assert.match(openingStatement(whom), use);
       assert.notEqual(openingStatement("one_member"), openingStatement("group_of_members"));
       const none = { plan: BUILT_IN, given: { way: "built_in" }, told: [CLOUD] } as const;
@@ -549,7 +555,7 @@ export const Cases = casesObject({
       const { account } = await w.account(ann, OWN);
       await w.done(ann, setExploring, { account, exploring: "yes" });
       const question = { question: QUESTION, asker: actor("ann"), project: null } as const;
-      const asked = { account, act: "explore-1", ...question, room: { tokens: 100, calls: 1 } };
+      const asked = { account, act: "explore-1", ...question, room: { tokens: 100, calls: 1 }, reads: 0 };
       const exploring = await w.seam.chooseToExplore(await w.admit(w.scheduler), asked);
       // Her account's exploring of her own question is hers too, though it is counted as nobody's.
       for (const { hold } of [value(await w.choose(ann, w.asked("ann"))), value(exploring)]) {

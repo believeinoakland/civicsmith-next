@@ -6,6 +6,7 @@ import type { ActNeeds } from "@civicsmith/kernel-ops";
 import type { Address, Ask, DeviceKnown, Liking, Reading, ScreenView } from "../contract.ts";
 import { type ActDesk, Acts } from "./acts.ts";
 import { GivenHere } from "./given.ts";
+import { keptFor } from "./kept.ts";
 import type { Picture } from "./kit/lines.ts";
 import {
   type Came,
@@ -21,6 +22,7 @@ import {
 } from "./reach.ts";
 import type { HeldScreen } from "./screen.ts";
 import { type Content, contentOf, type Offers, type Sizes } from "./view.ts";
+import { mayBeStep } from "./weight.ts";
 
 /** One thing asked: the ask as last drawn, which drawing that was, what came of it, and whether the last time it was
  *  asked it was not answered, so that it is to be asked again. */
@@ -41,6 +43,8 @@ export type Surroundings = {
   readonly choose: (some: Partial<Liking>) => void;
   readonly device: () => DeviceKnown;
   readonly team: () => string | null;
+  /** Whether what stands here is before the member now. */
+  readonly isBefore: () => boolean;
   /** Something was not answered that may be later: it is to be asked again. */
   readonly again: () => void;
   readonly acting: Pick<ActDesk, "phone" | "moment" | "signedIn" | "signedOut" | "pressed" | "sound" | "later"> & {
@@ -97,16 +101,27 @@ export class Instance {
         at.acting.settled(op);
       },
     });
+    const me = at.me();
     this.#ends =
       screen.begins?.({
         window: at.window,
-        me: at.me(),
+        me,
         remember: (some) => this.#remember(some),
         ask: async (given) => {
           const ask = held(given);
           onlyReads(ask, at.offers());
           return readingOf(ask, await at.program.ask(ask.request), at.offers() ?? new Map()) as Reading<never>;
         },
+        tell: async (told, args) => {
+          const { name } = told as unknown as { readonly name: string };
+          const op = at.offers()?.get(name) ?? null;
+          if (op !== null && !mayBeStep(op)) throw new Error(`${name} is a member's act, and never told by a page`);
+          const came = await at.program.send(name, args, null);
+          return (came.is === "refused" ? { ...came, op } : came) as Reading<never>;
+        },
+        isBefore: () => !this.#ended && at.isBefore(),
+        // What a member said to the assistant is theirs, and a shared device is not.
+        kept: me === null || !at.device().own ? null : keptFor(at.window, me.member, screen.id),
         now: at.now,
       }) ?? (() => {});
   }

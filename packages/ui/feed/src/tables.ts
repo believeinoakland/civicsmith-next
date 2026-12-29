@@ -1,6 +1,7 @@
 // The tables. No statement applies a call's sight, so every read does. A row goes in a purge with the one bundle its
 // table names, so what names two, as a setting aside names a project and what it is about, stands in a table for each,
 // and is read only where both are held.
+import { declareExpungedTables } from "@civicsmith/kernel-passages";
 import { declareTable, type Statement, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./values.ts";
 
@@ -156,6 +157,46 @@ export const REACHED = table(
   { key: ["task", "member"], bundleColumn: "subject" },
 );
 
+// ---- work asked for ----
+
+/** Each request for work, by who made it: its kind, the op that receives what comes of it, and how many things it names.
+ *  How it ended is in `done`, as of any to-do that names no act of its own. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+export const ASKED = table(
+  "asked",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, request TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, receiver TEXT NOT NULL, asker TEXT NOT NULL, at TEXT NOT NULL, names INTEGER NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_asker ON ${t} (asker, n)`,
+  ],
+  { key: ["request"] },
+);
+/** Each thing it names. A purge of one takes its row, and the request is then told to nobody. */
+export const ASKED_OF = table(
+  "asked_of",
+  (t) => [
+    sql`CREATE TABLE ${t} (request TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY (request, id))`,
+    sql`CREATE INDEX ${t}_by_id ON ${t} (id)`,
+  ],
+  { key: ["request", "id"], bundleColumn: "id" },
+);
+/** What is asked, as its package said it, which may hold a member's words. */
+export const ASKED_WHAT = table(
+  "asked_what",
+  (t) => [sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, ask TEXT NOT NULL, subject TEXT)`],
+  { key: ["request"] },
+);
+/** Each request that a member gave to the assistant, by the latest press: `mark` is that press's own, by which one that
+ *  was refused takes back its own note alone. How the run stands is its owner's to say, and never here. */
+export const ASKED_HANDED = table(
+  "asked_handed",
+  (t) => [
+    sql`CREATE TABLE ${t} (request TEXT PRIMARY KEY, by_actor TEXT NOT NULL, at TEXT NOT NULL, mark TEXT NOT NULL)`,
+  ],
+  { key: ["request"] },
+);
+/** By which what is held of a document goes once it is expunged. */
+export const EXPUNGED = declareExpungedTables();
+
 // ---- how far provenance's queue was read ----
 
 /** What was raised and dealt with, so that a queue read again from its start, as in a copy put back, doubles nothing. */
@@ -195,6 +236,12 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   LINE_PROJECT,
   CHECK,
   REACHED,
+  ASKED,
+  ASKED_OF,
+  ASKED_WHAT,
+  ASKED_HANDED,
+  EXPUNGED.read,
+  EXPUNGED.gone,
   RAISED,
   UNMADE,
   KEPT,

@@ -1,14 +1,20 @@
 // What waits for a caller and what they are told once; exploring asked every day; and a purged project's name taken out.
 import assert from "node:assert/strict";
 import { removeParticipant, setProjectSight } from "@civicsmith/kernel-authority";
+import { describeOp } from "@civicsmith/kernel-ops";
 import {
   type AccountLimit,
   type AiAccountId,
+  acceptWarning,
   agreeToRecipient,
+  clearStop,
+  confirmKeyEntered,
   connectAccount,
   type Exploring,
+  reconnectAccount,
   setExploring,
   setLimits,
+  switchAccount,
 } from "@civicsmith/slice-ai-accounts";
 import { type OwnerGiven, switchRetests } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -44,6 +50,7 @@ const explore = async (w: World, account: AiAccountId, change: object = {}) =>
     asker: null,
     project: null,
     room: { tokens: 100, calls: 1 },
+    reads: 0,
     ...change,
   });
 const setting = (w: World, session: string, account: AiAccountId, exploring: Exploring) =>
@@ -173,6 +180,113 @@ export const Cases = casesObject({
       "nothing_asked",
     );
   },
+
+  // canon:h6zan6 — Anything can reach a member through the one queue; a member does not learn three inboxes
+  // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+  "a question to explore is in the queue of those owners who may see it, once for each account, until one of them answers":
+    async (state) => {
+      const w = await world(state);
+      const [ann, bob] = [await w.member("ann"), await w.member("bob")];
+      const project = await w.project(ann, "The Harbor", "hidden");
+      const own = await w.account(bob, OWN, { name: "Bob's own" });
+      const harbor = await w.account(ann, { kind: "project", project }, { name: "The harbor's" });
+      const team = await w.account(w.fay, TEAM, { name: "The team's" });
+      for (const [who, { account }] of [
+        [bob, own],
+        [ann, harbor],
+        [w.fay, team],
+      ] as const)
+        await setting(w, who, account, "ask_every_day");
+      refusedWith(await explore(w, own.account, { asker: actor("bob") }), "not_answered");
+      refusedWith(await explore(w, harbor.account, { project }), "not_answered");
+      refusedWith(await explore(w, team.account), "not_answered");
+      const day = from<never>("2026-12-22");
+      const told = async (who: string) =>
+        (await w.queued(who)).map((one) => [one.summary.values.account, one.addressed, one.subject.title]);
+      const words = "Who paid for the harbor?";
+      assert.deepEqual(await told(w.fay), [["The team's", [{ to: "administrators" }], words]]);
+      assert.deepEqual(await told(ann), [["The harbor's", [{ to: "owners", project }], words]]);
+      assert.deepEqual(await told(bob), [["Bob's own", [{ to: "member", member: "bob" }], words]]);
+      // Switched off it can pay for nothing, so nothing is asked.
+      await w.done(w.fay, switchAccount, { account: team.account, on: false });
+      assert.deepEqual(await told(w.fay), []);
+      await w.done(w.fay, switchAccount, { account: team.account, on: true });
+      const [item] = await w.queued(ann);
+      assert.deepEqual(
+        [item?.case, item?.deadline, item?.detail.code, item?.raised, item?.door],
+        [
+          { kind: "question", id: QUESTION },
+          { day },
+          "estimate_none",
+          { at: at(w.now()) },
+          [{ op: describeOp(answerExploring), on: { kind: "ai_account", id: harbor.account } }],
+        ],
+      );
+      w.questions.set(QUESTION, { words, to: ["ann"] });
+      assert.deepEqual([await told(w.fay), await told(bob)], [[], []]);
+      await w.done(ann, answerExploring, { account: harbor.account, question: QUESTION, day, explore: false });
+      assert.deepEqual(await told(ann), []);
+    },
+
+  // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
+  // canon:m8v6tg — A refusal never names a project the caller cannot see
+  "a stopped account is in administrators' queue alone, another owner's with nothing of which or whose, until it is cleared":
+    async (state) => {
+      const w = await world(state);
+      const ann = await w.member("ann");
+      const project = await w.project(ann, "The Harbor", "hidden");
+      const { account } = await w.account(ann, { kind: "project", project }, { name: "The harbor's" });
+      const stop = async () => w.used(ann, "ann", { charged: "gateway_credits" }, { project });
+      await stop();
+      assert.deepEqual(await w.queued(ann), []);
+      const [item, ...others] = await w.queued(w.fay);
+      assert.deepEqual([others, item?.summary.code, item?.case], [[], "another_owners_stopped", "installation"]);
+      const said = JSON.stringify(item);
+      assert.ok(!said.includes(project) && !said.includes("arbor") && !said.includes("ann"));
+      await w.done(w.fay, clearStop, { account });
+      assert.deepEqual(await w.queued(w.fay), []);
+      // Stopped again it is another thing to settle.
+      w.pass(MINUTE);
+      await stop();
+      assert.notEqual((await w.queued(w.fay))[0]?.id, item?.id);
+    },
+
+  // canon:13278s — A Status item is recorded, shown in place, or actionable, and only an actionable one reaches the queue
+  "an account to connect again and a warning to accept each leave the queue by their act, and what nobody can settle is never in it":
+    async (state) => {
+      const w = await world(state);
+      const { account } = await w.account(w.fay, OWN);
+      const kinds = async () => (await w.queued(w.fay)).map((one) => String(one.kind.name));
+      const limit: AccountLimit = {
+        covers: "all",
+        counts: "everyone",
+        per: "month",
+        amount: { in: "calls", most: 1 },
+        does: "stop",
+      };
+      await w.done(w.fay, setLimits, { account, limits: [limit] });
+      await w.done(w.fay, switchRetests, { on: false });
+      const { hold } = value(await w.choose(w.fay, w.asked("fay")));
+      value(w.seam.count(w.made(hold)));
+      assert.deepEqual(
+        (await seen(w, w.fay)).map((one) => one.about),
+        ["limit", "retests_off"],
+      );
+      assert.deepEqual(await kinds(), []);
+      value(w.trouble(hold, { what: "credential_refused" }));
+      const warned = withPlan(KEYS, { trainsOnContent: { version: "warning-1", warning: { en: "It may train." } } });
+      w.published.list = await w.key.sign({ ...warned, number: 2 });
+      await w.later(DAY);
+      await w.fire();
+      assert.deepEqual(await kinds(), ["ai_account_to_reconnect", "ai_warning_to_accept"]);
+      await w.done(w.fay, acceptWarning, { account, version: "warning-1" });
+      const again = { account, given: { way: "key" }, limitsTold: LIMITS } as const;
+      const { account: due } = await w.done(w.fay, reconnectAccount, again);
+      assert.deepEqual(await kinds(), ["ai_account_to_reconnect"]);
+      w.keys.set(due.keyDue as string, "new");
+      await w.done(w.fay, confirmKeyEntered, { account });
+      assert.deepEqual(await kinds(), []);
+    },
 
   // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
   "a limit reached waits until it passes, and an alert is told once to each owner": async (state) => {

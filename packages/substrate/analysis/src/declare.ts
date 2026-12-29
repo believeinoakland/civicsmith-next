@@ -1,6 +1,6 @@
-// What analysis declares: its package and id kind, its closed lists, its work kinds, and its ops with the parsers their
+// What analysis declares: its package and id kind, its closed lists, and its ops with the parsers their
 // arguments enter by from outside. A parser checks only each argument's type; what each holds is judged by the op.
-import { combinings, type FieldType as FoundFieldType, fieldTypes, figureStandings } from "@civicsmith/found-calc";
+import { combinings, figureStandings } from "@civicsmith/found-calc";
 import { civilPeriodUnits } from "@civicsmith/found-civil-time";
 import { declareIdKind, type IdKind, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -9,7 +9,6 @@ import {
   declareOp,
   type LookNature,
   type Op,
-  type ProposeNature,
   type Weight,
 } from "@civicsmith/kernel-ops";
 import {
@@ -18,31 +17,11 @@ import {
   type PackageName,
   parsePackageName,
 } from "@civicsmith/kernel-store";
-import {
-  declareWorkKind,
-  type Proposed,
-  parseAcceptance,
-  parseOpenProposalsAsked,
-  parseProposed,
-  parseSettingAside,
-  type WorkKind,
-  type WorkProposalId,
-} from "@civicsmith/kernel-work";
-import {
-  type ArgumentsMalformed,
-  type CaptureUnknown,
-  COLUMN_ROLES,
-  type Column,
-  type DocumentNotInUse,
-  type FigureLocale,
-  type TableUnknown,
-  type TextMalformed,
-} from "@civicsmith/substrate-datasets";
-import type { ContactInText } from "@civicsmith/substrate-money";
+import type { ArgumentsMalformed } from "@civicsmith/substrate-datasets";
 import type * as C from "../contract.ts";
-import { modelUses } from "./model-uses.ts";
+import { type Lists, modelUses, recipeShape } from "./model-uses.ts";
 import { must } from "./outcome.ts";
-import { isObject, keysAre, shaKey } from "./shapes.ts";
+import { isObject } from "./shapes.ts";
 import { TABLES } from "./tables.ts";
 
 const named = (name: string): PackageName => must(parsePackageName(name), `the package name ${name}`);
@@ -78,7 +57,6 @@ export const ANALYSIS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze(
     named("@civicsmith/kernel-authority"),
     named("@civicsmith/kernel-dimension"),
     named("@civicsmith/kernel-scheduler"),
-    named("@civicsmith/kernel-work"),
     named("@civicsmith/substrate-datasets"),
     named("@civicsmith/substrate-entities"),
     named("@civicsmith/substrate-time"),
@@ -91,9 +69,6 @@ export const ANALYSIS_PACKAGE: PackageDeclaration<MeaningScope> = Object.freeze(
 }) as PackageDeclaration<MeaningScope>;
 
 // ---- closed lists ----
-
-/** The locales a column may state its figures in, as `substrate/datasets` lists them. */
-const FIGURE_LOCALES: readonly FigureLocale[] = Object.freeze(["decimal_point", "decimal_comma"]);
 
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 // canon:9pqt3j — What is measured over uses of powers: outcome shares, consistency, change after a norm changed, reasons missing or repeated, waivers
@@ -232,15 +207,16 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
   );
 }
 
-const MODEL_USES = modelUses({
+const LISTS: Lists = {
   calculationKinds: CALCULATION_KINDS,
-  columnRoles: COLUMN_ROLES,
-  figureLocales: FIGURE_LOCALES,
-  lintKinds: LINT_KINDS,
   standings: figureStandings,
   combinings,
   periodUnits: civilPeriodUnits.filter((one) => one !== "fiscal_year"),
-});
+};
+const MODEL_USES = modelUses(LISTS);
+
+// canon:mm1ddk — The assistant produces no figure from its own knowledge
+export const RECIPE_SHAPE = recipeShape(LISTS);
 
 /** Declares a look, which members in their session and the assistant reach. */
 function lookOp<A, T extends JsonValue, Codes extends string>(
@@ -263,7 +239,7 @@ function lookOp<A, T extends JsonValue, Codes extends string>(
   );
 }
 
-type Args<O> = O extends Op<infer A, JsonValue, string, "look" | "authored" | "propose"> ? A : never;
+type Args<O> = O extends Op<infer A, JsonValue, string, "look" | "authored"> ? A : never;
 
 // ---- calculations ----
 
@@ -368,89 +344,3 @@ export const parseSecondCheck = parser<Args<typeof C.recordSecondCheck>>({
   note: "text?",
 });
 export const recordSecondCheck: typeof C.recordSecondCheck = authoredOp("record_second_check", parseSecondCheck);
-
-// ---- what the assistant proposes ----
-
-// canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
-export const proposeToAnalysis: typeof C.proposeToAnalysis = must(
-  declareOp<
-    Proposed<C.AnalysisProposal>,
-    "one",
-    { readonly proposal: WorkProposalId },
-    | ArgumentsMalformed
-    | TextMalformed
-    | ContactInText
-    | C.SuggestionsOff
-    | TableUnknown
-    | CaptureUnknown
-    | C.PassageUnknown
-    | DocumentNotInUse
-    | C.WorkbookUnknown,
-    ProposeNature
-  >({
-    owner: PACKAGE_NAME,
-    name: "propose_to_analysis",
-    classes: ["interface", "assistant"],
-    applies: "one",
-    target: null,
-    dryRun: false,
-    nature: "propose",
-    parse: parseProposed,
-    model: MODEL_USES.propose_to_analysis,
-  }),
-  "the op propose_to_analysis",
-);
-
-export const openAnalysisProposals: typeof C.openAnalysisProposals = lookOp(
-  "open_analysis_proposals",
-  parseOpenProposalsAsked,
-);
-
-/** Reads an acceptance, and the member's reason beside it. */
-export function parseAcceptAnalysisProposal(
-  input: unknown,
-): Outcome<Args<typeof C.acceptAnalysisProposal>, ArgumentsMalformed> {
-  if (!isObject(input) || typeof input.reason !== "string") return { ok: false, code: "arguments_malformed" };
-  const { reason, ...rest } = input;
-  const read = parseAcceptance<C.AnalysisProposal>(rest);
-  return read.ok ? { ok: true, value: { ...read.value, reason } } : read;
-}
-export const acceptAnalysisProposal: typeof C.acceptAnalysisProposal = authoredOp(
-  "accept_analysis_proposal",
-  parseAcceptAnalysisProposal,
-);
-
-// canon:3c03sk — Proposal
-export const setAsideAnalysisProposal: typeof C.setAsideAnalysisProposal = authoredOp(
-  "set_aside_analysis_proposal",
-  parseSettingAside,
-);
-
-/** The three kinds of work analysis asks for, each received by `proposeToAnalysis`. */
-export const ANALYSIS_WORK_KINDS: readonly [
-  WorkKind<JsonValue, C.AnalysisProposal>,
-  WorkKind<JsonValue, C.AnalysisProposal>,
-  WorkKind<JsonValue, C.AnalysisProposal>,
-] = Object.freeze([
-  must(declareWorkKind<JsonValue, C.AnalysisProposal>("analysis_recipe", proposeToAnalysis, false), "a work kind"),
-  must(declareWorkKind<JsonValue, C.AnalysisProposal>("analysis_table", proposeToAnalysis, false), "a work kind"),
-  must(declareWorkKind<JsonValue, C.AnalysisProposal>("analysis_lint", proposeToAnalysis, false), "a work kind"),
-]) as never;
-
-// ---- the columns proposed ----
-
-/** Whether a value from outside is a column with every part of its type. Whether it fits its table is for the act that
- *  declares the table to judge. */
-export const isColumn = (one: unknown): one is Column =>
-  isObject(one) &&
-  keysAre(one, ["name", "type", "role", "resolves", "unit", "combinedMeasure", "locale"]) &&
-  typeof one.name === "string" &&
-  oneOf<FoundFieldType>(fieldTypes, one.type) &&
-  (one.role === null || oneOf(COLUMN_ROLES, one.role)) &&
-  (one.resolves === null ||
-    (isObject(one.resolves) &&
-      ((keysAre(one.resolves, ["space"]) && typeof one.resolves.space === "string") ||
-        (keysAre(one.resolves, ["crosswalk"]) && shaKey(one.resolves.crosswalk) !== null)))) &&
-  (one.unit === null || typeof one.unit === "string") &&
-  typeof one.combinedMeasure === "boolean" &&
-  (one.locale === null || oneOf(FIGURE_LOCALES, one.locale));

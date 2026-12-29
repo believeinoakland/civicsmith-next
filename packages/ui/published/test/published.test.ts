@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
+import { codeWord } from "@civicsmith/edge-words";
 import { caseRatifyStatement, NS_RATIFY } from "@civicsmith/found-signatures";
 import { type CaseDocument, writeCaseDocument } from "@civicsmith/slice-case-document";
 import * as docket from "@civicsmith/slice-docket-inbox";
@@ -716,6 +717,7 @@ const ruled = (over: object = {}) => {
   return {
     ...NAMED,
     list: { list: "contracts", version: 1, sha256: shaOf("the list") },
+    part: { key: "vote", speaksOf: "the vote", notLookedAt: ["who signed", "its price"] },
     questions: [
       question("amount", "Is it over $50,000?"),
       question("vote", "Did the council approve it?", "the approved minutes"),
@@ -754,7 +756,7 @@ const acted = (rules: readonly object[] | undefined, over: object = {}) => ({
 const RULE_KEY = /^screen\.published\.(?:act|rule|against|list-corrected)/;
 
 // canon:bas156 — Published case
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:nh6ewp — The published form of an obligation-against-act finding
 test("a rule stands with Civicsmith's statement, what each question rests on and the team's word, and leads there from its finding", () => {
   const { againstOffice: _, ...found } = stated().chain[0] as unknown as Record<string, unknown>;
@@ -791,7 +793,7 @@ test("a rule stands with Civicsmith's statement, what each question rests on and
 
 // canon:qqqxdc — A norm without a published list gets no outcome: its words stand beside the facts
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-test("a rule of which nothing is stated says so by its fixed word, and one that is not stated tells nothing more", () => {
+test("a rule of which no outcome is stated says why by its fixed word, and one held back tells nothing more", () => {
   const of = (none: string, over: object = {}) =>
     page(paged(bare({ determinations: [acted([{ ...NAMED, none, ...over }])] }))).keys.filter((key) =>
       RULE_KEY.test(key),
@@ -803,23 +805,74 @@ test("a rule of which nothing is stated says so by its fixed word, and one that 
     ["other_body", {}],
     ["other_citation", {}],
     ["overridden", { overriddenBy: ["Charter, section 3"] }],
+    ["words_unread", { words: null, heldIn: [] }],
+    ["unread", {}],
+    ["removed", {}],
   ] as const)
     assert.ok(of(none, over).includes(`screen.published.rule-none-${none}`), none);
   assert.deepEqual(
-    of("not_stated").map((key) => key.replace("screen.published.", "")),
+    of("held_back").map((key) => key.replace("screen.published.", "")),
     [
       "acts",
       "rule-of_rules",
       "act",
       "rule-acted_by",
       "rule",
-      "rule-none-not_stated",
+      "rule-none-held_back",
       "rule-words",
       "rule-force-in_force",
       "rule-binding-binds",
       "rule-set_by",
     ],
   );
+});
+
+// canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+// canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+test("what was left out though it points the other way stands beneath its act and among what the case leaves out", () => {
+  const { norm, title, citedAs, portion } = NAMED;
+  const drawnBy = (rulesLeftOut: object) =>
+    page(paged(bare({ determinations: [acted([ruled()])], rulesLeftOut }))).keys.filter((key) =>
+      /left_out_|rule-(?:part|whole)/.test(key),
+    );
+  const against = "screen.published.rule-left_out_against";
+  const others = "screen.published.rule-left_out_others";
+  const whole = "screen.published.rule-whole";
+  assert.deepEqual(drawnBy({ named: [{ at: 0, norm, title, citedAs, portion, part: null }], others: false }), [
+    ...[against, whole],
+    ...[against, whole],
+  ]);
+  assert.deepEqual(drawnBy({ named: [], others: true }), [others]);
+});
+
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+test("a reason left out of what is opened of the project's thinking is said to be left out", () => {
+  const one = { is: "ruled_out", text: "Did the board follow its charter?", by: ANA, at: AT_ONCE };
+  const drawn = (why: unknown) => page(paged(bare({ thinking: [{ ...one, why }] })));
+  const key = codeWord("case-document", "says_of_a_rule");
+  assert.ok(drawn({ leftOut: "says_of_a_rule" }).keys.includes(key));
+  const given = drawn("The minutes show it");
+  assert.ok(given.text.includes("The minutes show it") && !given.keys.includes(key));
+});
+
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+test("a rule that a harm or a cure names stands there with the part it speaks of, or that it speaks of all of it", () => {
+  const carried = { on: "2024-03-10", says: "It voted", shownBy: [], carriedBy: ANA, carriedAt: AT_ONCE };
+  const [breach, curedBy] = [0, 1].map((determination) => ({ determination, norm: 0 }));
+  const { keys, text } = page(
+    paged(
+      bare({
+        determinations: [acted([ruled()]), acted([ruled({ part: null })])],
+        outcomes: [
+          { ...carried, is: "harm_addressed", consequence: "HARM-2026-2k7m2p9qa3xtn6bw", breach, how: null },
+          { ...carried, is: "cure", breach, curedBy },
+        ],
+      }),
+    ),
+  );
+  const times = (of: string) => keys.filter((key) => key === `screen.published.${of}`).length;
+  assert.deepEqual([times("rule-part"), times("rule-whole")], [2, 1]);
+  assert.ok(text.includes("the vote") && text.includes("who signed; its price"));
 });
 
 // canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it

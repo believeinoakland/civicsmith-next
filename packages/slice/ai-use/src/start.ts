@@ -13,14 +13,16 @@ import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { registerUseOfAccounts, type UseOfAccounts } from "@civicsmith/slice-ai-accounts";
 import type { AccountsForWork, AiUseRoot, AiUseStart } from "../contract.ts";
 import { aiAttention, markAttentionSeen } from "./attention.ts";
-import { costOf, count, credential, end, trouble } from "./calls.ts";
+import { costOf, count, credential, end, fits, trouble } from "./calls.ts";
 import { choose, estimate, others } from "./choose.ts";
 import { shareCounts, sharesCounts } from "./counts.ts";
 import { daysFor } from "./days.ts";
 import { OPS } from "./declare.ts";
 import { answerExploring, chooseToExplore, chooseToTest } from "./explore.ts";
+import { registerItems } from "./items.ts";
 import { useOfFree, useOfLimit, useOfLoan } from "./limits.ts";
-import { aiUse, myAi } from "./looks.ts";
+import { chooseToLook } from "./look.ts";
+import { aiLooksCost, aiUse, myAi } from "./looks.ts";
 import type { Declared } from "./ops.ts";
 import { accept, must } from "./outcome.ts";
 import { UseState } from "./state.ts";
@@ -51,6 +53,7 @@ export function startAiUse(start: AiUseStart): Outcome<AiUseRoot, OpNotOwned | O
     provide(OPS.shareCounts, shareCounts),
     provide(OPS.myAi, myAi),
     provide(OPS.aiUse, aiUse),
+    provide(OPS.aiLooksCost, aiLooksCost),
     provide(OPS.aiAttention, aiAttention),
   ];
   for (const provided of provisions) {
@@ -62,6 +65,7 @@ export function startAiUse(start: AiUseStart): Outcome<AiUseRoot, OpNotOwned | O
   }
   must(registerConsumer(start.scheduler, upkeepConsumer(state)), "the upkeep");
   must(registerUseOfAccounts(start.accounts, useOfAccounts(state)), "what is told of the use of accounts");
+  must(registerItems(state), "what waits for an account's owners");
   const held: object = state;
   return accept(held as AiUseRoot);
 }
@@ -86,11 +90,13 @@ export function accountsForWork(root: AiUseRoot): AccountsForWork {
     choose: (ctx, asked) => choose(state, ctx, asked),
     others: (ctx, asked) => others(state, ctx, asked),
     chooseToExplore: (ctx, asked) => chooseToExplore(state, ctx, asked),
+    chooseToLook: (ctx, asked) => chooseToLook(state, ctx, asked),
     chooseToTest: (ctx, account) => chooseToTest(state, ctx, account),
     estimate: (ctx, steps) => estimate(state, ctx, steps),
     credential: (ctx, hold, present) => credential(state, ctx, hold, present),
     count: (made) => count(state, made),
     trouble: (hold, connecting, what) => trouble(state, hold, connecting, what),
+    fits: (hold, room, made, wanted) => fits(state, hold, room, made, wanted),
     end: (hold) => end(state, hold),
     costOf: (act) => costOf(state, act),
   } satisfies AccountsForWork);

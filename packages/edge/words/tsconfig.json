@@ -196,6 +196,9 @@
       "path": "../../slice/answer-check"
     },
     {
+      "path": "../../slice/assistant"
+    },
+    {
       "path": "../../slice/basis"
     },
     {
@@ -386,6 +389,9 @@
     },
     {
       "path": "../../substrate/analysis"
+    },
+    {
+      "path": "../../substrate/analysis-proposals"
     },
     {
       "path": "../../substrate/calendar"

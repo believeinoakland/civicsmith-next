@@ -129,7 +129,8 @@ import {
 import { aiUse, aiUseAiAttentionAbout, aiUseMovedFromWhy } from "./slice-ai-use.ts";
 import { answerCheck } from "./slice-answer-check.ts";
 import { aspirations } from "./slice-aspirations.ts";
-import { basisOfficeAnswerPart, basisOfficeKept, basisUnmet } from "./slice-basis.ts";
+import { assistant, assistantNewsNotRead, assistantRunEndWhy, assistantRunWaitFor } from "./slice-assistant.ts";
+import { basisUnmet } from "./slice-basis.ts";
 import { bias, biasAdoptionPins, biasPolicySentenceWhy } from "./slice-bias.ts";
 import { breachEffects } from "./slice-breach-effects.ts";
 import { caseChecks, caseChecksCause, caseChecksNotice, caseChecksWant } from "./slice-case-checks.ts";
@@ -150,7 +151,7 @@ import {
 } from "./slice-contradiction.ts";
 import { contradictionActs } from "./slice-contradiction-acts.ts";
 import { counselPackets } from "./slice-counsel-packets.ts";
-import { determinations, determinationsOtherStates } from "./slice-determinations.ts";
+import { determinations, determinationsCureBecause, determinationsOtherStates } from "./slice-determinations.ts";
 import {
   docket,
   docketFilingActDid,
@@ -168,7 +169,13 @@ import {
 import { escalation, escalationActDid, escalationWhether } from "./slice-escalation.ts";
 import { exported, exportedUnmet } from "./slice-export.ts";
 import { filingTemplates } from "./slice-filing-templates.ts";
-import { filings, filingsBlankFilledFrom, filingsFaceLineLine, filingsUnmet } from "./slice-filings.ts";
+import {
+  filings,
+  filingsBlankFilledFrom,
+  filingsFaceLineLine,
+  filingsStatementPlacedStands,
+  filingsUnmet,
+} from "./slice-filings.ts";
 import {
   find,
   findCameCame,
@@ -213,6 +220,8 @@ import { looks, looksFrontierChannel, looksUnmet } from "./slice-looks.ts";
 import { network } from "./slice-network.ts";
 import { normAnswers } from "./slice-norm-answers.ts";
 import { operations, operationsFoundUnreachableFound, operationsLookBecause } from "./slice-operations.ts";
+import { planMomentDid, planReplies } from "./slice-plan-replies.ts";
+import { optionDisposition, planActDid, planCheckStands, plans, preparationStands } from "./slice-plans.ts";
 import { projectJournal } from "./slice-project-journal.ts";
 import { projectStances, projectStancesStanceEntryDid, projectStancesUnmet } from "./slice-project-stances.ts";
 import { projects, projectsReportLineSays } from "./slice-projects.ts";
@@ -269,6 +278,7 @@ import {
   wizardScriptsUsed,
 } from "./slice-wizard-scripts.ts";
 import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./substrate-analysis.ts";
+import { analysisProposals } from "./substrate-analysis-proposals.ts";
 import { calendar, calendarStageReadingState } from "./substrate-calendar.ts";
 import { contracts, contractsPeriodBoundStated } from "./substrate-contracts.ts";
 import { datasets } from "./substrate-datasets.ts";
@@ -421,6 +431,10 @@ export const VOCABULARIES = {
   "ai-use.ai-attention.about": aiUseAiAttentionAbout,
   "ai-use.moved-from.why": aiUseMovedFromWhy,
   "answer-check": answerCheck,
+  assistant,
+  "assistant.run-wait.for": assistantRunWaitFor,
+  "assistant.run-end.why": assistantRunEndWhy,
+  "assistant.news-not-read": assistantNewsNotRead,
   bias,
   "bias.policy-sentence.why": biasPolicySentenceWhy,
   "bias.adoption.pins": biasAdoptionPins,
@@ -441,16 +455,25 @@ export const VOCABULARIES = {
   "breach-effects": breachEffects,
   "norm-answers": normAnswers,
   determinations,
+  "determinations.cure-shown.because": determinationsCureBecause,
   "determinations.figure-read.other-states": determinationsOtherStates,
   escalation,
   "escalation.escalation-act.did": escalationActDid,
   "escalation.whether-escalated.stands": escalationWhether,
+  "plan-replies": planReplies,
+  "plan-replies.plan-moment.did": planMomentDid,
+  plans,
+  "plans.disposition": optionDisposition,
+  "plans.preparation.stands": preparationStands,
+  "plans.plan-check.stands": planCheckStands,
+  "plans.plan-act.did": planActDid,
   export: exported,
   "counsel-packets": counselPackets,
   "filing-templates": filingTemplates,
   filings,
   "filings.blank-filled.from": filingsBlankFilledFrom,
   "filings.face-line.line": filingsFaceLineLine,
+  "filings.statement-placed.stands": filingsStatementPlacedStands,
   find,
   "find.came.came": findCameCame,
   "find.held-now.since": findHeldNowSince,
@@ -504,8 +527,6 @@ export const VOCABULARIES = {
   "citing.in": citingIn,
   "citing.narrower-part.because": citingNarrowerPartBecause,
   "citing.leg-in.in": citingLegInIn,
-  "basis.office-answer-part": basisOfficeAnswerPart,
-  "basis.office-kept": basisOfficeKept,
   looks,
   "looks.frontier-channel": looksFrontierChannel,
   network,
@@ -567,6 +588,7 @@ export const VOCABULARIES = {
   analysis,
   "analysis.lint-kind": analysisLintKind,
   "analysis.target-reading.definition": analysisTargetReadingDefinition,
+  "analysis-proposals": analysisProposals,
   datasets,
   calendar,
   "calendar.stage-reading.state": calendarStageReadingState,

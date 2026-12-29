@@ -10,7 +10,7 @@ import { type ArgsOf, FILINGS_WORK } from "./declare.ts";
 import { type ProposalKept, proposalHeld, proposalsAfter, versionsHeld } from "./held.ts";
 import { reasonKey } from "./pointing.ts";
 import { type SentenceRead, sentencesRead } from "./sentences.ts";
-import { actOnText, type TextSeen, textSeen } from "./sight.ts";
+import { actOnText, isToldOf, type TextSeen, textSeen } from "./sight.ts";
 import { closedNow } from "./standing.ts";
 import { proposalState } from "./stands.ts";
 import type { State } from "./state.ts";
@@ -82,7 +82,7 @@ function opened(
   read: (version: number) => readonly SentenceRead[],
 ): C.FilingsProposal | null {
   const { proposal, says, version } = held;
-  if (says === null || eyes.tells(proposal)) return null;
+  if (says === null || !isToldOf(eyes.ctx, held) || eyes.tells(proposal)) return null;
   const latest = read(versionsHeld(state, text.text).at(-1)?.version ?? version);
   const unresolved = latest.some(({ mark, pointed }) => {
     const covered = new Set(mark?.resolved == null ? [] : mark.covered.map(reasonKey));
@@ -108,7 +108,8 @@ export async function openFilingsProposalsRun(
 ) {
   const start = after === null ? null : proposalHeld(state, after);
   // One that the call may not see is answered as one that isn't held: nothing follows it.
-  if (after !== null && (start === null || textSeen(state, ctx, start.text) === null)) return accept([]);
+  if (after !== null && (start === null || !isToldOf(ctx, start) || textSeen(state, ctx, start.text) === null))
+    return accept([]);
   const open: OpenProposal<C.FilingsProposal>[] = [];
   const texts = new Map<string, ReturnType<typeof readerOf> | null>();
   for (const held of proposalsAfter(state, after, request)) {

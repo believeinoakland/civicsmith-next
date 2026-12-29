@@ -112,8 +112,9 @@ export type Reads = {
   readonly project: Answer<"projectStanding">;
   readonly bar: Answer<"projectBar">;
   readonly stance: { readonly given: Stance; readonly each: readonly Reading<StoodOn>[] };
-  /** The version the member is about to conclude on. */
+  /** The version the member is about to conclude on, and its strength. */
   readonly concludingOn: Naming<Version>;
+  readonly concludingStrength: Strength;
   /** What was done to it lately, by which it is told who reopened or divided it; and a page further back. */
   readonly history: Answer<"questionHistory">;
   readonly earlier: Answer<"questionHistory">;
@@ -611,7 +612,10 @@ export function asks(address: Address, memory: Memory): Asked {
     ...toCite(memory),
     ...into(question, memory),
     ...around(question, project, memory),
-    ...(memory.concluding.version !== null && { concludingOn: version(memory.concluding.version) }),
+    ...(memory.concluding.version !== null && {
+      concludingOn: version(memory.concluding.version),
+      concludingStrength: strength(memory.concluding.version),
+    }),
     bearing: bearing(chosen),
     leaning: leaning(chosen),
     court: look(OPS.courtNotice, {}),

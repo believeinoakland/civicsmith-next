@@ -679,7 +679,7 @@ export const followWordsExpungedUnderHold: (
 // canon:7fvqxm — Every policy the team holds whose text came from a public address is watched with no member's act
 // canon:v4vvtc — What is followed, and how each is read
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type PolicyWatch = {
   readonly watch: PolicyWatchId;
   readonly policy: NormId;
@@ -791,8 +791,9 @@ export const askForFollow: Op<
 > = askForFollowImpl;
 
 /** Takes a proposal and the request it answers (or `null`), judges it as `followSubject` would, and holds it, fetching
- *  nothing. One for a project is held only from a call that sees it. Admitted to a member's session and to the
- *  assistant. */
+ *  nothing. One for a project is held only from a call that sees it; the assistant's is for the project its run is over,
+ *  or for none, whatever it says. Admitted to a member's session and to the assistant. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:crkvxx — A session never plants a standing request: the assistant proposes one and a member writes it
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 export const proposeFollow: Op<

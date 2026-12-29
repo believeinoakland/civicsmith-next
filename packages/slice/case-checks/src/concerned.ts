@@ -2,10 +2,10 @@
 import { canonicalJson, type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { questionOf } from "@civicsmith/slice-inquiry";
-import { calculationForCase } from "@civicsmith/substrate-analysis";
 import type { EntityId } from "@civicsmith/substrate-entities";
 import { factOf } from "@civicsmith/substrate-money";
 import { officeReadAs, tiesConcerning } from "@civicsmith/substrate-organisations";
+import { calculationIn } from "./once.ts";
 import type { Pins } from "./pins.ts";
 import type { State } from "./state.ts";
 import { asJson } from "./values.ts";
@@ -22,11 +22,12 @@ export type Resting = {
  *  where those offices couldn't be told: a tie that nobody looked for would else read as none. */
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
 export function concernedBy(
-  { given }: State,
+  state: State,
   ctx: CallContext,
   { findings, calculations, concerned: offices }: Resting,
 ): readonly EntityId[] | null {
   if (offices === null) return null;
+  const { given } = state;
   const readAs = (one: string) => officeReadAs(given.organisations, one as EntityId);
   const concerned = new Set<EntityId>(offices.map(readAs));
   for (const { question } of findings) {
@@ -37,7 +38,7 @@ export function concernedBy(
   const countOf = (calculation: Id<"CALC">): void => {
     if (counted.has(calculation)) return;
     counted.add(calculation);
-    const read = calculationForCase(given.analysis, ctx, calculation);
+    const read = calculationIn(state, { of: ctx }, calculation);
     if (!read.ok) return;
     for (const { ref } of read.value.calculation.inputs) {
       if ("calculation" in ref) countOf(ref.calculation as Id<"CALC">);

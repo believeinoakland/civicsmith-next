@@ -367,6 +367,40 @@ export const Cases = casesObject({
     assert.deepEqual(disclosed.words?.[0]?.of, { calculation: "CALC-SECRET" });
   },
 
+  // canon:1vvs96 — A case may claim no broken rule: whether it sets an act beside a rule is its owners' choice, in every edition
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a rule chosen reads as unseen to who may not see its determination, who keeps it by its key and can't guess at it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const draft = await w.start();
+      const rule = { determination: "DETR-1", norm: "LAW-1", portion: "(b)" };
+      const [hidden, whole] = [
+        { ...rule, determination: "DETR-SECRET" },
+        { ...rule, portion: null },
+      ];
+      await w.write(draft, { rules: [hidden, rule, whole] });
+      const chosen = (await w.shown(draft)).parts.rules.words ?? [];
+      assert.deepEqual(
+        chosen.map((one) => one.rule),
+        [hidden, rule, whole],
+      );
+      w.copies.hidden.add("SECRET");
+      const [first, second] = (await w.shown(draft)).parts.rules.words ?? [];
+      assert.deepEqual([first, second], [{ key: chosen[0]?.key, rule: { unseen: true } }, chosen[1]]);
+      const kept = { key: String(first?.key) };
+      for (const [rules, code] of [
+        [[kept, hidden], "cite_unknown"],
+        [[{ ...hidden, norm: "LAW-2" }], "cite_unknown"],
+        [[rule, { key: String(second?.key) }], "too_many"],
+        [[rule, rule], "too_many"],
+        [[{ key: "entry-none" }], "entry_unknown"],
+      ] as const)
+        assert.equal(await w.refusedWrite(draft, { rules }), code);
+      await w.write(draft, { rules: [rule, kept] });
+      w.copies.hidden.clear();
+      assert.deepEqual((await w.shown(draft)).parts.rules.words, [chosen[1], chosen[0]]);
+    },
+
   // canon:343836 — A write over a stale base is never silently applied
   "a hidden cite is given back by the sentence and place it had, wherever its sentence goes": async (state, env) => {
     const w = await world(state, env);
@@ -417,6 +451,7 @@ export const Cases = casesObject({
       const began = { draft: DRAFT as never, edited: false };
       const words = {
         findings: [],
+        rules: [],
         left_out: leftOut("All of it."),
         disclosures: [],
         people: [],
@@ -500,7 +535,7 @@ export const Cases = casesObject({
     assert.deepEqual([lastChange.what, lastChange.by, lastChange.at], ["words", { member: "bo" }, parts.area.at]);
   },
 
-  // canon:nw5e3w — The publisher decides which evidence to cite and states what was left out; a reviewer's objection does not travel with the case automatically
+  // canon:nw5e3w — A published case holds only what the evidence supports, and its project's owners have the final say on what goes in; a reviewer's objection does not travel with it automatically
   "a case carries only comments on this draft that still have their words": async (state, env) => {
     const w = await world(state, env);
     const [draft, other] = [await w.start(), await w.start()];

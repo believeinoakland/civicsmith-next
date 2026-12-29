@@ -141,7 +141,7 @@ const recommended = (doc: string) => ({
 });
 
 export const Cases = casesObject({
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "an obligation naming the document alone, by a passage or a clause, goes with it, and rests on it only by what cites it":
     async (s) => {
       const w = await world(s);
@@ -160,7 +160,7 @@ export const Cases = casesObject({
       assert.deepEqual(resting(w, doc), [citesDuty]);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a standing obligation naming the document beside something else, or matched or linked to what goes with it, is left behind":
     async (s) => {
       const w = await world(s);
@@ -196,7 +196,7 @@ export const Cases = casesObject({
       assert.deepEqual(resting(w, doc), []);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a standing obligation adopted from a proposal read from the document is left behind, whatever its fields name":
     async (s) => {
       const w = await world(s);
@@ -210,7 +210,7 @@ export const Cases = casesObject({
       assert.deepEqual(resting(w, doc), [obligation]);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "what cites an obligation rests on an event that goes and set off an occurrence recorded of it": async (s) => {
     const w = await world(s);
     const office = await entity(w);
@@ -225,7 +225,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, doc), [citing]);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:8ghvb1 — Undetermined is a first-class answer
   "whether an obligation rests on the document can't be told where it names a money fact whose table names no document":
     async (s) => {
@@ -243,7 +243,7 @@ export const Cases = casesObject({
       assert.equal(resting(w, doc), null);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:8ghvb1 — Undetermined is a first-class answer
   "how an obligation stands is told by all its versions name, withdrawn or not, and is untold only where that turns on what can't be told":
     async (s) => {
@@ -480,11 +480,12 @@ export const Cases = casesObject({
             exceptions: [{ words: `but in a ${word}`, cites: page(letter, 6) }],
           }),
         );
-      const proposing = async (word: string) => {
-        const read = { clause: `Clause ${word}`, from: page(letter, 7), why: `It tells of a ${word}.` };
-        const proposal = { fields: fields(office, n), ...read };
-        return value(await act(w, proposeToObligations, { request: null, proposal }, w.ctx.assistant)).proposal;
-      };
+      const read = (word: string) => ({
+        ...{ fields: fields(office, n), clause: `Clause ${word}` },
+        ...{ from: page(letter, 7), why: `It tells of a ${word}.` },
+      });
+      const proposing = async (word: string, ctx = w.ctx.assistant) =>
+        value(await act(w, proposeToObligations, { request: null, proposal: read(word) }, ctx)).proposal;
       const open = async () =>
         (await looked(w, openObligationsProposals, { request: null, after: null, limit: 10 })).items.map(
           ({ id }) => id,
@@ -510,10 +511,11 @@ export const Cases = casesObject({
         return (await looked(w, transitionsOf, ask)).items.map(({ at }) => at);
       };
       const swept = await reading("low tide", bylaw);
+      // Proposed in a run over a project, whose words the member kept: all are told of them, and that they went.
       const accepted = value(
         await act(w, acceptObligationsProposal, {
-          proposal: await proposing("mist"),
-          taken: { uptake: "as_proposed" },
+          proposal: await proposing("mist", w.ctx.inRun),
+          taken: { uptake: "edited", content: { ...read("mist"), clause: "§ 9" } },
         }),
       ).written.obligation;
       /** The letters named to a call as those that something read in them went from: of the office's duties, of the places

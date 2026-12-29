@@ -30,7 +30,6 @@ export const packetsOf = starter("slice-counsel-packets", (w) => {
       ...{ publication: publicationOf(w), contents: contentsOf(w), norms: normsOf(w), time: timeOf(w) },
       ...{ calendar: calendarOf(w), profiles: w.jurisdiction, contribute: w.authority.contribute },
       ...{ counselMatter: w.authority.counselMatter, demandKinds: w.demandKinds, whole: w.whole },
-      jurisdiction: () => w.jurisdiction(),
       ...{ clock: w.clock, randomness: w.randomness },
     }),
   );
@@ -39,8 +38,25 @@ export const packetsOf = starter("slice-counsel-packets", (w) => {
   return packets;
 });
 
+/** A call that begins once all that was written before it is stored. With nothing awaited from outside, the writes of all
+ *  the calls of a case would otherwise be one, where in production each request is apart. */
+const apart = <Call extends (...given: never[]) => Promise<unknown>>(state: DurableObjectState, call: Call): Call =>
+  (async (...given: Parameters<Call>) => {
+    await state.storage.sync();
+    return call(...given);
+  }) as unknown as Call;
+
 export function world(state: DurableObjectState, env: CasesEnv, given: Given = {}) {
   const w = begin(state, env, { ...given, forgetters: DRAFTS_FORGETTERS, resting: [COUNSEL_PACKETS_PACKAGE.name] });
   packetsOf(w);
-  return w;
+  // For two calls that meet: what each waits for is then its own alone.
+  const atOnce = w.done;
+  const [ask, done, refused, items] = [
+    apart(state, w.ask),
+    apart(state, w.done),
+    apart(state, w.refused),
+    apart(state, w.items),
+  ];
+  const [settle, pass] = [apart(state, w.settle), apart(state, w.pass)];
+  return Object.assign(w, { ask, done, refused, items, settle, pass, atOnce });
 }

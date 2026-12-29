@@ -289,7 +289,7 @@ export const Cases = casesObject({
     // What was answered while members were still asked is read by nobody.
     const { againstOffice: _, ...plain } = await concluding(w, question, "Said");
     const { conclusion } = await w.done("ann", concludeQuestion, plain);
-    assert.deepEqual([conclusion.claim, conclusion.againstOffice], ["The port paid twice on one invoice.", null]);
+    assert.deepEqual([conclusion.claim, "againstOffice" in conclusion], ["The port paid twice on one invoice.", false]);
   },
 
   // canon:c02xkd — A member's own words never say whether an office or an official followed a rule

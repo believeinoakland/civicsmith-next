@@ -55,7 +55,8 @@ export type ToolUse =
   /** Whether two sides contradict, or in what respects they may differ. No part has it, since a run of a part reads
    *  more than the two sides: it is made only as the receiving op of work that asks for it (`WorkTaken`). */
   | "propose_judgment"
-  /** What norms require set beside what was done, with no outcome. */
+  /** What norms require set beside what was done, and passages found for the questions of a norm's list; with no outcome,
+   *  and no yes or no. */
   | "propose_comparison"
   /** An option for a plan: how a question might be pursued, or what might be asked of whom. */
   | "propose_option"
@@ -92,8 +93,11 @@ export type WordsOf = {
   readonly work: readonly { readonly project: Id<string>; readonly what: string }[];
 };
 /** What of a use was proposed, as its holder answers it: a proposal; another thing held, such as a passage, a question
- *  surfaced or a place in a theme; or `null` where there is none, as of what a member had done already. */
-export type ProposedAs = { readonly proposal: WorkProposalId } | { readonly thing: Id<string> } | null;
+ *  surfaced or a place in a theme; what has no id of its own, such as a place in a document that was flagged, by the
+ *  thing it is within, which two of them may share; or `null` where there is none, as of what a member had done
+ *  already. */
+export type ProposedAs =
+  { readonly proposal: WorkProposalId } | { readonly thing: Id<string> } | { readonly within: Id<string> } | null;
 /** An op an AI may be offered, by its owner's own handle; what it is for; and what its answer, plain data, can't say of
  *  itself, which the composition root says by a function for each.
  *
@@ -104,7 +108,26 @@ export type ProposedAs = { readonly proposal: WorkProposalId } | { readonly thin
  *    it was, for the log, `null` for a plain read.
  *  - `proposes`: what was proposed; everything that what was sent names; and by which look of its owner's one of the
  *    same content that this run sent before a stop is found, `null` only where the owner, given the same again, makes
- *    no second one. An op whose owner does neither is given as no tool until it does.
+ *    no second one. An op whose owner does neither is given as no tool until it does. `same` asks `isOurs` of each
+ *    that reads alike, by its id and who its owner says proposed it (`null` where it doesn't say), since another run
+ *    may have proposed the very same. `quotes` names the fields whose text the owner takes as a document's own words,
+ *    letter for letter, wherever in what is sent they stand: such a text is held to what was read, and is no word of
+ *    the AI's. `repeats` names those whose text is sentences or names of a text that an answer gave, such as a
+ *    letter, or that came with the work handed over, such as a policy, where the op is the one that receives it.
+ *    `cells` names those whose text is what one cell of a table on a page holds, and `named` those whose text is what
+ *    something is called, or an identifier or a figure, as it is printed (`checkProposed` of `slice/answer-check`). Each is a field's name, with that of the
+ *    field it stands within before it where another has the same (`cells.text`), and a list's is its items'. `worded` is
+ *    what the AI is told, beside what the op says of itself, of how words sent to it pass the check: true of that op's
+ *    own fields, with no example that states what may not be so. `byAi` puts the AI that answered, by its id and its
+ *    model, in place of whatever it wrote where the op takes who proposes: an AI isn't asked which it is. `ofAsk` puts
+ *    what the work was asked for, by what was asked, in place of whatever the AI wrote, where the op receives work for
+ *    one thing alone, such as a plan: so no run proposes for another.
+ *
+ *  `parts` are those whose steps are offered it, `null` for every part that has its use, and none for one that comes with
+ *  its work alone: a tool is told to an AI at
+ *  every call, so a part is given what it needs, and what all its tools tell stays under three quarters of what the
+ *  part's usual tokens leave each of its usual calls (`PART_BOUNDS` of `fleet/agent`). The op that receives a run's
+ *  work is always offered, and so are those that such work alone allows (`WorkTaken`).
  *
  *  Both are `null` for the two ops of `slice/run-web` and for a request to capture. The type ties the four together: an
  *  op that looks is given for a use that reads, one that proposes for a use that proposes or captures, and neither
@@ -113,7 +136,7 @@ export type ProposedAs = { readonly proposal: WorkProposalId } | { readonly thin
 // canon:trqgam — Partial results survive, and a resumed run continues from its own log
 // canon:ehs7m7 — A member who has left a project still gets the answer of a run they started there, without anything that rests on the project's documents
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export type ToolGiven =
+export type ToolGiven = { readonly parts: readonly AiPart[] | null } & (
   | { readonly op: OpOf<"look">; readonly use: "read"; readonly reads: ReadsOf; readonly proposes: null }
   | { readonly op: OpOf<"look">; readonly use: "web"; readonly reads: null; readonly proposes: null }
   | { readonly op: OpOf<"propose">; readonly use: "capture"; readonly reads: null; readonly proposes: null }
@@ -122,7 +145,8 @@ export type ToolGiven =
       readonly use: Exclude<ToolUse, "read" | "web" | "capture">;
       readonly reads: ReadsOf;
       readonly proposes: ProposesOf;
-    };
+    }
+);
 /** An op of one nature, whatever its arguments, its answer and its refusals. */
 type OpOf<N extends Nature> = Op<unknown, JsonValue, string, N>;
 /** What an answer's words are of, as `reads` says it. */
@@ -130,14 +154,31 @@ type ReadsOf = (
   args: JsonValue,
   answer: JsonValue,
 ) => WordsOf & Pick<ReadInRun, "own"> & { readonly look: LookGiven | null };
-/** What was proposed, and how it is found again, as `proposes` says it. */
+/** What was proposed, by the answer and by what was sent, and how it is found again, as `proposes` says it; and
+ *  `ofProject`, which puts the run's project, or none, where the op takes one, in place of whatever the AI wrote there:
+ *  `null` for an op that takes none. `open.args` is given that project too, since an owner may list what was proposed by
+ *  the project it was made for. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 type ProposesOf = {
-  readonly made: (answer: JsonValue) => ProposedAs;
+  readonly ofProject: ((sent: JsonValue, project: Id<string> | null) => JsonValue) | null;
+  readonly made: (answer: JsonValue, sent: JsonValue) => ProposedAs;
+  readonly quotes?: readonly string[];
+  readonly repeats?: readonly string[];
+  readonly cells?: readonly string[];
+  readonly named?: readonly string[];
+  readonly byAi?: (sent: JsonValue, by: { readonly function: string; readonly version: string }) => JsonValue;
+  readonly ofAsk?: (sent: JsonValue, ask: JsonValue) => JsonValue;
+  readonly worded?: string;
   readonly names: (sent: JsonValue) => WordsOf;
   readonly open: {
     readonly op: OpOf<"look">;
-    readonly args: (sent: JsonValue) => JsonValue;
-    readonly same: (answer: JsonValue, sent: JsonValue, run: RunId) => { readonly as: ProposedAs } | null;
+    readonly args: (sent: JsonValue, run: RunId, project: Id<string> | null) => JsonValue;
+    readonly same: (
+      answer: JsonValue,
+      sent: JsonValue,
+      run: RunId,
+      isOurs: (id: string, by: string | null) => boolean,
+    ) => { readonly as: ProposedAs } | null;
   } | null;
 };
 
@@ -184,13 +225,18 @@ export type SaidBefore = { readonly by: "member" | "assistant"; readonly words: 
  *  (`WorkTaken`).
  *
  *  - `ask`: a question in plain words, with what was said before it.
- *  - `explain`: what a charge, a rule or a provision held in the record means.
+ *  - `explain`: what a charge, a rule or a provision held in the record means, and never whether somebody followed it.
+ *    `what` is its id: a fact of money or a duty for a charge, a norm for a rule or a provision, or the document that
+ *    states one. The id of any other thing held is taken too; one that the caller or the run may not see is
+ *    `subject_absent`, as one of nothing.
  *  - `read`: propose what is worth citing in a document, and what it connects to.
  *  - `check`: read what the run is over adversarially, and raise what is found.
  *  - `pursue`: look for what bears on the question, for and against.
  *  - `objective`: look for what the project's condition still lacks (`gapsOf` of `slice/projects`).
  *  - `step`: do a step that a member hands over (`handToRun` of `slice/steps`).
- *  - `suggest`: what might be done next, on a page the member has open.
+ *  - `suggest`: what might be done next, on a page the member has open. `about` is the id of what the page is of: what
+ *    the run is over, or any one thing of the record that the caller sees and the run may read. A page of no one thing,
+ *    such as a list or the settings, has none, and nothing is asked there.
  *  - `interview`: ask the intake interview's questions, one at a time, skipping what was said.
  *  - `draft`: words for one field, from what the member typed, and from the record only where their suggestions are on
  *    (`AssistantStart.suggestions` of `slice/assistant`).

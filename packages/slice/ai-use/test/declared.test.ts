@@ -30,7 +30,7 @@ const ops = Object.values(contract as Record<string, unknown>).filter(
 );
 
 test("every op is a member's own session's to call, and no assistant's", () => {
-  assert.equal(ops.length, 6);
+  assert.equal(ops.length, 7);
   for (const op of ops) assert.deepEqual(describeOp(op).classes, ["interface"]);
 });
 

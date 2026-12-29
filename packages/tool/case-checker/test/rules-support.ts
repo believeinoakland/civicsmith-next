@@ -165,6 +165,7 @@ export function stated(given: Partial<RuleGiven> = {}, act = ACT, named: Partial
     act,
     (sha) => sha as Sha256Hex,
   );
+  assert.ok(made !== null, "an outcome is stated");
   return { ...made, rows: [] };
 }
 

@@ -16,10 +16,12 @@ import {
 import { eventOf, limitedTo, seenOrGone } from "@civicsmith/substrate-time";
 import type { InForceRead, ObligationFields } from "../contract.ts";
 import { attestedIn } from "./behind.ts";
+import { actsOn, endingNorms, endReader } from "./ended.ts";
 import { type Gone, goneSeen, inForceOn, periodOf } from "./held.ts";
 import { type DatedBy, datedBeside, datedBy, eventSeen, idsIn } from "./rests.ts";
 import { addDays, isObject } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
+import { isToldTo, type Told, toldStill } from "./whom.ts";
 
 /** Inclusive local days, `null` at an end left open. */
 export type Days = { readonly earliest: string | null; readonly latest: string | null };
@@ -35,6 +37,10 @@ const EACH_MAX = 366;
 const holdsBy = ({ answer }: InForceAnswer): Force["holds"] =>
   answer === "in_force" ? "yes" : answer === "undetermined" ? "unsure" : "no";
 
+/** What answers, for one obligation and one call, whether its source was in force on the days given; and, by `ended`,
+ *  whether it had ended before a due date. */
+export type ForceReader = ((days: Days) => Force) & { readonly ended: ReturnType<typeof endReader> };
+
 /** What answers, for one obligation and one call, whether its source was in force on the days given. Where they are
  *  several it holds or doesn't only as it does on each. A day asked once isn't asked again. */
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
@@ -45,7 +51,7 @@ export function forceReader(
   state: ObligationsState,
   ctx: CallContext,
   fields: Pick<ObligationFields, "source">,
-): (days: Days) => Force {
+): ForceReader {
   const period = periodOf(state, ctx, fields);
   const memo = new Map<string, InForceRead>();
   const on = (day: string): InForceRead => {
@@ -53,7 +59,7 @@ export function forceReader(
     memo.set(day, read);
     return read;
   };
-  return ({ earliest, latest }) => {
+  const over = ({ earliest, latest }: Days): Force => {
     const [first, last] = [earliest ?? latest, latest ?? earliest];
     const one = on(first ?? "0001-01-01");
     if (!("answer" in one)) return { read: one, holds: "yes" };
@@ -83,38 +89,40 @@ export function forceReader(
     }
     return { read: one, holds };
   };
+  return Object.assign(over, { ended: endReader(state, ctx, fields.source, on) });
 }
 
 /** What a recorded change's word on its source rests on: the norm and the days it was asked of; whether it was in force on
- *  them, as the change has it (`no` where it says that nothing was owed for that); and what the answer turned on: the ids
- *  of documents, norms and events, and the events with what gave the day of each. Where the record's answer and the one
- *  that everybody reads part, or had parted, `to` says who alone is told of the change: whoever sees all that it turned on
- *  (`seers`), or everybody else (`others`). Where the two agree again, `parted` holds what had parted them, each apart: who
- *  sees all of one of these was told otherwise by it, and is told of the change though they don't see the rest. */
+ *  them, as the change has it (`no` where it says that nothing was owed for that); whether it says that the source had
+ *  ended before the due date (`ended`); and what the answer turned on: the ids
+ *  of documents, norms and events, and the events with what gave the day of each. `told` says to whom the change is told,
+ *  where not to all, by the reading that each has of the source. Changes recorded before that was kept may have `to` in
+ *  its place: whoever sees all that the answer turned on (`seers`), or everybody else (`others`). */
 export type ForceRests = {
   readonly source: Extract<ObligationFields["source"], { readonly kind: "norm" | "court" }>;
   readonly days: Days;
   readonly holds: Force["holds"];
+  readonly ended?: true;
   readonly by: readonly string[];
   readonly events: readonly DatedBy[];
+  readonly told?: Told;
   readonly to?: "seers" | "others";
-  readonly parted?: readonly Pick<ForceRests, "by" | "events">[];
 };
 
-const withSight = (ctx: CallContext, projects: "all" | readonly []): CallContext =>
+/** The call with the sight of whoever is in these projects and no other. */
+export const withSight = (ctx: CallContext, projects: "all" | readonly string[]): CallContext =>
   ({ ...ctx, sight: { projects, skeleton: [], administers: false } }) as unknown as CallContext;
 
-/** The call with the sight that everybody has: of no project's own material. */
-export const withoutProjects = (ctx: CallContext): CallContext => withSight(ctx, []);
-
 /** What an in-force answer of a norm on the days turns on, as the call sees it: the documents that say it, those that date
- *  an event it goes by among them; the norms, and what else it names, by their ids; and the events. */
+ *  an event it goes by among them; the norms, and what else it names, by their ids; and the events. Where it is said, or
+ *  isn't, that the source had ended, `withEnd` adds all that this is told by (`endReader`). */
 export function forceBehind(
   state: ObligationsState,
   ctx: CallContext,
   source: ForceRests["source"],
   read: InForceRead,
   { earliest, latest }: Days,
+  withEnd = false,
 ): {
   readonly documents: readonly string[];
   readonly norms: readonly string[];
@@ -132,6 +140,7 @@ export function forceBehind(
     source.norm,
     ...(version === null ? [] : [version]),
     ...(normsIn(reason) as readonly NormId[]),
+    ...(withEnd ? endingNorms(state, ctx, source.norm).keys() : []),
   ]);
   for (const date of dates) {
     const own = versionInForce(state.norms, ctx, { norm: source.norm, date });
@@ -147,8 +156,10 @@ export function forceBehind(
         else documents.push(bound.cites.document);
       }
     const relations = relationsAt(state.norms, ctx, id, "temporal");
-    for (const { id: fact, from, to, cites, effective } of relations.ok ? relations.value : []) {
-      if (to.norm !== id || !(isUnsure || fact === boundBy)) continue;
+    for (const relation of relations.ok ? relations.value : []) {
+      const { id: fact, from, to, cites, effective } = relation;
+      const isTold = isUnsure || fact === boundBy || (withEnd && actsOn(relation, id, source.path));
+      if (to.norm !== id || !isTold) continue;
       documents.push(cites.document);
       beside.push(from.norm);
       if (effective !== null && "event" in effective) events.add(effective.event);
@@ -226,7 +237,8 @@ export function forceSeen(
   return unseen.length > 0 && isGone ? "saw" : "hidden";
 }
 
-/** Whether a call goes by a recorded change, and not only others do (`ForceRests.to`). */
+/** Whether a call goes by a recorded change, and not only others do (`ForceRests.told`). One told to some alone goes
+ *  from each whose answer turned on a document purged since (`toldStill`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function isToldOf(
   state: ObligationsState,
@@ -234,7 +246,7 @@ export function isToldOf(
   force: ForceRests,
   gone: ReturnType<Gone>,
 ): boolean {
-  if (force.to === undefined) return true;
-  const sees = (one: Pick<ForceRests, "by" | "events">) => forceSeen(state, ctx, one, gone) !== "hidden";
-  return force.to === "others" ? !sees(force) : (force.parted ?? [force]).some(sees);
+  const { told, to } = force;
+  if (told !== undefined) return isToldTo(toldStill(state, told), ctx);
+  return to === undefined || (forceSeen(state, ctx, force, gone) !== "hidden") === (to === "seers");
 }

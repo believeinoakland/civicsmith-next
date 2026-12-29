@@ -10,7 +10,6 @@ import {
   createCalculation,
   exportCalculation,
   gradeFactsOf,
-  proposeToAnalysis,
   suggestResolution,
 } from "../../contract.ts";
 import {
@@ -348,22 +347,6 @@ export const Cases = casesObject({
       for (const words of ["asked", "month", "2025-01", "row 3", "left out: period coarser", "1 more"])
         assert.ok(parts.includes(`>${words}</t>`), words);
     },
-
-  // canon:fg7emm — A resolution the system suggests is shown, and takes effect only when the member accepts it
-  "a recipe proposed carries a longer period as a suggestion, never as one that somebody asked for": async (s) => {
-    const w = await world(s);
-    const key = await amounts(w, ["2025-01,1,a"]);
-    const { question, kind, period, inputs } = args({ table: key }, null);
-    const measure = { op: "sum", field: "amount" };
-    const steps = [{ as: "y", op: "group", from: NAME, by: [], over: { unit: "year" }, measure }];
-    const propose = (by: string) => {
-      const figures = { resolution: { by, over: { unit: "year" } }, combining: "sum" };
-      const proposed = { question, kind, period, inputs, terms: { ...TERMS, figures }, recipe: recipe(steps) };
-      return act(w, proposeToAnalysis, { request: null, proposal: { recipe: proposed } }, w.ctx.assistant);
-    };
-    refusedWith(await propose("asked"), "arguments_malformed");
-    assert.ok((await propose("accepted")).ok);
-  },
 
   // canon:jfn9af — A result is keyed by recipe, inputs and method version together
   "a table's column named period has no role in a calculation made before figures were judged": async (s) => {

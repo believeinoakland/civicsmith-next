@@ -1,26 +1,34 @@
 // How a norm reads, whoever laid what and in which order: the day of the act, the record looked through, what counts in
 // which project, and what a call is told that may not see all of it.
 import assert from "node:assert/strict";
+import { limitToProjects, registerRestingReader } from "@civicsmith/intake-withholding";
+import { recordAdoption } from "@civicsmith/substrate-norm-binding";
 import { markDatedFactsStale, readEvent, setStatus, splitEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { aiIn, DUES, TIPS } from "@civicsmith/world";
-import { bring, capture, limit } from "@civicsmith/world/intake-capture";
-import { passage } from "@civicsmith/world/slice-content";
+import { aiIn, DUES, MINE, TIPS } from "@civicsmith/world";
+import { bring, capture, limit, withholdingOf } from "@civicsmith/world/intake-capture";
+import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { aboveOf } from "@civicsmith/world-stances";
 import {
   lay,
   leaveOut,
+  NORM_ANSWERS_PACKAGE,
   normAnswersChangedAfter,
+  normAnswersResting,
   normNamed,
   normStatement,
   normsHeld,
   readBeforeLaying,
+  stoodFor,
 } from "../../contract.ts";
+import { reader, scan as scanned } from "./scans.ts";
 import {
   begun,
   certified,
   contract,
   eventAlso,
+  eventOn,
+  expunge,
   inProject,
   type Lays,
   laid,
@@ -28,10 +36,11 @@ import {
   leaving,
   questionOf,
   read,
-  rested,
+  whyOf,
 } from "./support.ts";
 import { answersOf, world } from "./world.ts";
 
+const DAY = 24 * 60 * 60 * 1000;
 const NUMBERED = `${contract("£72,000")}\n\n24-118\n\nDray and Sons`;
 type W = Parameters<typeof answersOf>[0];
 
@@ -61,7 +70,6 @@ export const Cases = casesObject({
       await eventAlso(w, tips.event, note, "2026-03-03");
       const dues = inProject(tips, DUES);
       const out = (question: string) => async (of: typeof tips) => {
-        await rested();
         return w.done("ann", leaveOut, leaving(of, question, { document: note }, "says_nothing"));
       };
       const put = (question: string, lays: Lays) => (of: typeof tips) => laid(w, of, question, lays);
@@ -89,7 +97,7 @@ export const Cases = casesObject({
       assert.deepEqual([await read(w, tips), normsHeld(answers, [tips], null)], [before, mark]);
       const since = normAnswersChangedAfter(answers, null, 100).changes.slice(fed);
       assert.deepEqual([...new Set(since.map((one) => one.of.project))], [DUES]);
-      assert.equal(normsHeld(answers, [dues], null)[0]?.wasBroken, true);
+      assert.equal(normsHeld(answers, [dues], null)[0]?.broken.length, 1);
     },
 
   // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
@@ -115,6 +123,10 @@ export const Cases = casesObject({
     const month = await attesting("It was signed in March 2026.", "2026-03");
     assert.deepEqual(days(), exact, "a less exact day adds nothing to a more exact one within it");
     await month.split();
+    // An evening is of the day that it was in the town, though UTC has the next.
+    const evening = await attesting("It was signed in the evening, at half past nine.", "2026-03-04T01:30:00Z");
+    assert.deepEqual((await read(w, of)).dated, { zone: "America/Halifax", days: exact });
+    await evening.split();
     const later = await attesting("The page was countersigned on 5 March 2026.", "2026-03-05");
     assert.deepEqual(days(), { first: "2026-03-03", last: "2026-03-05" });
     // Read anew, the paper no longer gives its day: the act's is open until the paper is found to be of another act.
@@ -137,7 +149,7 @@ export const Cases = casesObject({
     assert.deepEqual([gone.reads, gone.removedSince], ["undetermined", null]);
   },
 
-  // canon:7tkt9r — That a rule was broken stands in a letter, a filing or a case only as Civicsmith's own statement, taken whole from a live determination
+  // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   "an act of which only the month is given is read within the team, and stated to nobody outside, who finds no day":
     async (state, env) => {
       const w = world(state, env);
@@ -149,16 +161,108 @@ export const Cases = casesObject({
       const ann = await w.as("ann");
       const stated = normStatement(answersOf(w), ann, of, () => true);
       assert.equal(stated.ok ? "stated" : stated.code, "not_publishable");
+      // canon:8ghvb1 — Undetermined is a first-class answer
+      // A case, which has to say something true of the rule, says that the day is missing.
+      const undated = (mayGo: () => boolean) => normStatement(answersOf(w), ann, of, mayGo, "undated");
+      const said = undated(() => true);
+      const from = said.ok ? said.value.states : assert.fail(said.code);
+      assert.deepEqual([from.worked.states.is, from.from.by.act, from.actShownBy], ["undetermined", null, []]);
+      const kept = undated(() => false);
+      assert.equal(kept.ok ? "stated" : kept.code, "not_publishable");
+      // Where a paper that may not go gives the day, a case that said it is missing would say what isn't so.
+      const { document: exact } = await bring(w, "It was signed on 3 March 2026.");
+      await eventAlso(w, of.event, exact, "2026-03-03");
+      for (const question of ["over_limit", "with_public_body"])
+        await w.done("ann", leaveOut, leaving(of, question, { document: exact }, "says_nothing"));
+      const without = normStatement(answersOf(w), ann, of, (document) => document !== exact, "undated");
+      assert.equal(without.ok ? "stated" : without.code, "not_publishable");
+      const every = undated(() => true);
+      assert.equal(every.ok ? every.value.states.worked.states.is : every.code, "asked_nothing");
       assert.equal(normStatement(answersOf(w), ann, of, null).ok, true);
       assert.equal(normNamed(answersOf(w), ann, of).ok, true);
     },
+
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  "a paper of a hidden project is asked after of nobody, and neither what rests on it nor a hold that lasts tells of it":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, contract: paper } = await begun(w, contract("£48,000"));
+      const price = async (document: string) => laying(w, document, "signed_contract", 1, [0]);
+      await laid(w, of, "over_limit", await price(paper));
+      await laid(w, of, "with_public_body", await laying(w, paper, "signed_contract", 2, [0]));
+      const bo = await w.as("bo");
+      /** What a member is told where one paper may not go, and all that was asked after. */
+      const out = (kept: string | null) => {
+        const asked = new Set<string>();
+        const stated = normStatement(answersOf(w), bo, of, (document) => {
+          asked.add(document);
+          return document !== kept;
+        });
+        return [stated.ok ? stated.value.states.worked.states.is : stated.code, [...asked].sort()];
+      };
+      const before = [out(null), out(paper)];
+      assert.deepEqual(
+        before.map(([is]) => is),
+        ["asked_nothing", "not_publishable"],
+      );
+
+      // Kept from bo: one that dates the act by itself, and one by whose words another paper, which bo sees, dates it.
+      const words = "Signed at the quay, as the pilot attests.\n\nThe total price is £48,000.";
+      const { document: hidden } = await bring(w, words);
+      const { document: open } = await bring(w, "The page was filed on 3 March 2026.");
+      await limit(w, hidden, [MINE]);
+      await eventAlso(w, of.event, hidden, "2026-03-03");
+      await eventAlso(w, of.event, open, "2026-03-03", hidden);
+      assert.deepEqual([out(null), out(paper)], before);
+
+      // A removal holds the question until another paper says the same; that the hidden one has its words already is no
+      // reason, for bo to wonder at, why it doesn't.
+      const { document: gone } = await bring(w, "Signed anew.\n\nThe total price is £72,000.");
+      await laid(w, of, "over_limit", await price(gone));
+      await expunge(w, gone);
+      await w.pass(1000);
+      assert.deepEqual(whyOf(await read(w, of, "bo"), "over_limit"), ["evidence_removed"]);
+      const { document: fresh } = await bring(w, words.replace("at the quay", "at  the quay"));
+      await laid(w, of, "over_limit", await price(fresh));
+      assert.equal((await read(w, of, "bo")).reads, "asked_nothing");
+    },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
+  "a paper laid here, or left out, isn't limited to another project, and one that shows why isn't either": async (
+    state,
+    env,
+  ) => {
+    const { name } = NORM_ANSWERS_PACKAGE;
+    const w = world(state, env, { resting: [name] });
+    assert.equal(registerRestingReader(withholdingOf(w), name, normAnswersResting(answersOf(w))).ok, true);
+    const { of } = await begun(w, contract("£48,000"));
+    const [paper = "", shows = ""] = [
+      (await bring(w, "Signed for the quay.\n\nThe total price is £72,000.")).document,
+      (await bring(w, "The chair wrote of the quay.")).document,
+    ];
+    const limits = (document: string, project: string) =>
+      w.refused("ann", limitToProjects, {
+        documents: [document],
+        projects: [project],
+        reason: "It came in confidence.",
+      });
+    const { laid: its } = await laid(w, of, "over_limit", await laying(w, paper, "signed_contract", 1, [0]));
+    assert.equal(await limits(paper, MINE), "rests_elsewhere");
+    const why = leaving(of, "over_limit", { laid: its }, "another_act", "It is for the quay.");
+    await w.done("ann", leaveOut, { ...(why as object), shownBy: [await passage(w, shows, 0)] } as never);
+    assert.deepEqual([await limits(paper, MINE), await limits(shows, MINE)], ["rests_elsewhere", "rests_elsewhere"]);
+    assert.equal(await limits(paper, TIPS), "accepted");
+  },
 
   // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
   "a record is silent only where each paper of it was read whole, is of its day, and names the act in no item": async (
     state,
     env,
   ) => {
-    const w = world(state, env);
+    const w = world(state, env, {
+      ocr: reader(["Minutes of the sitting of 5 May 2020.", "Confirmed.", "Item 1: the roof."]).client,
+    });
     const { of, contract: paper } = await begun(w, NUMBERED);
     await laid(w, of, "over_limit", await laying(w, paper, "signed_contract", 1, [0]));
     const address = "https://minutes.port-ellery.example/entry/1";
@@ -174,22 +278,29 @@ export const Cases = casesObject({
       marks: isText ? [await passage(w, document, 0)] : [],
     });
     const [first, last] = [await minutes("5 May 2020"), await minutes("10 March 2026")];
+    const { document: byMachine } = await bring(w, scanned());
     const terms = [
       { term: "contract_number", piece: await passage(w, paper, 3) },
       { term: "other_party", piece: await passage(w, paper, 4) },
     ];
     const listed = [await as(calendar.document, "calendar_of_sittings")];
+    let [notWhole, unchecked]: (readonly string[])[] = [[], []];
     const look = async (held: Readonly<Record<string, string>>, more: typeof listed = [], lists = listed) => {
       const all = Object.entries(held).map(async ([day, document]) => ({
         day,
-        of: await as(document, "confirmed_minutes"),
+        of: await as(document, "confirmed_minutes", document !== byMachine),
       }));
       const lays = { lays: "look" as const, listed: [...lists, ...more], held: await Promise.all(all), terms };
-      const { question } = await w.done("ann", readBeforeLaying, { ...of, question: "approved_first", lays });
+      const tried = { ...of, question: "approved_first", lays };
+      const { question, notReadWhole, notChecked } = await w.done("ann", readBeforeLaying, tried);
+      [notWhole, unchecked] = [notReadWhole, notChecked];
       return [question?.reads, ...(question?.why ?? [])];
     };
     const then = "2020-05-05";
-    assert.deepEqual(await look({ [then]: first }), ["no"]);
+    assert.deepEqual([await look({ [then]: first }), notWhole, unchecked], [["no"], [], []]);
+    // Minutes that a machine read and nobody checked are told apart from those that weren't read whole.
+    assert.equal((await look({ [then]: byMachine })).includes("text_unchecked"), true);
+    assert.deepEqual([notWhole, unchecked], [[], [byMachine]]);
     assert.deepEqual(await look({}), ["not_known", "record_incomplete"]);
     assert.deepEqual(await look({ [then]: last }), ["not_known", "record_incomplete"], "of another day");
     // A day of the calendar that runs over two cells may be one of a sitting; a row's number is none of a day.
@@ -218,7 +329,7 @@ export const Cases = casesObject({
     // Another calendar, which nobody could read, may list a sitting that the first doesn't.
     const { document: scan } = await bring(w, new TextEncoder().encode("%PDF-1.7 calendar of sittings"));
     const untold = await look({ [then]: first }, [await as(scan, "calendar_of_sittings", false)]);
-    assert.deepEqual([untold[0], untold.includes("held_unread")], ["not_known", true]);
+    assert.deepEqual([untold[0], untold.includes("held_unread"), notWhole], ["not_known", true, [scan]]);
     // So may one that tells its sittings by a rule, in which no day stands.
     const { document: ruled } = await bring(w, "Calendar of sittings.\n\nEvery second Tuesday.");
     const byRule = await look({ [then]: first }, [await as(ruled, "calendar_of_sittings")]);
@@ -271,6 +382,44 @@ export const Cases = casesObject({
     assert.deepEqual([after.reads, after.withheld, tells(after)], ["asked_nothing", true, []]);
     assert.deepEqual([after.had, (await read(w, of, "bo")).had.length], [[], 2], "what it bore on, or made change");
     assert.equal(await w.refused("ann", leaveOut, leaves), "nothing_to_leave_out");
+    // Nor of which day the act was, once a paper that they may not see gives it too.
+    assert.notEqual(after.dated?.days, null);
+    await eventAlso(w, of.event, secret, "2026-03-03");
+    const undated = await read(w, of, "dee");
+    assert.deepEqual([undated.dated?.days, undated.withheld, tells(undated)], [null, true, []]);
+    assert.deepEqual((await read(w, of, "bo")).dated, after.dated);
+  },
+
+  // canon:m3nb22 — A count is a disclosure
+  "that an outcome rested on what a member may not see is told them before its change is noted, as after": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const { of, contract: paper } = await begun(w, contract("£48,000"));
+    aboveOf(w).opened.set(TIPS, "team");
+    await laid(w, of, "over_limit", await laying(w, paper, "signed_contract", 1, [0]));
+    const { document: secret } = await bring(w, "It was countersigned on 5 March 2026.", { limitedTo: [TIPS] });
+    const { attestations } = await eventAlso(w, of.event, secret, "2026-03-05");
+    const fact = String((await factsOf(w, of.event)).at(-1));
+    await w.done("ann", markDatedFactsStale, { document: secret, facts: [fact] });
+    await w.pass(DAY);
+    assert.equal((await read(w, of)).reads, "undetermined");
+    const last = String(attestations.at(-1)?.id);
+    await w.done("ann", splitEvent, { event: of.event, attestations: [last], reason: "It is of another signing." });
+    const told = async () => {
+      const { reads, had, withheld } = await read(w, of, "dee");
+      return [reads, had, withheld];
+    };
+    const [held] = normsHeld(answersOf(w), [of], null);
+    assert.deepEqual(
+      [held?.noted.map((one) => one.reads), held?.rested.includes(secret as never)],
+      [["undetermined"], true],
+    );
+    const before = await told();
+    assert.deepEqual([before[0], before[2]], ["asked_nothing", true]);
+    await w.pass(DAY);
+    assert.deepEqual(await told(), before);
   },
 
   // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
@@ -297,5 +446,48 @@ export const Cases = casesObject({
         questionOf(owns, "over_limit")?.laid.map(({ is }) => is),
         ["gave_way", "stands", "not_now"],
       );
+    },
+
+  // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "how a norm stood is told by what may go alone, with its ground; what another project holds is told to nobody":
+    async (state, env) => {
+      const w = world(state, env);
+      const { of, text, adoption, contract: paper } = await begun(w);
+      const adopts = async (only: typeof TIPS) => {
+        const { document } = await bring(w, `The city adopts the bylaw, as ${only} has it.`, { limitedTo: [only] });
+        const act = { event: await eventOn(w, document, "2019-06-01") };
+        await w.done("ann", recordAdoption, {
+          ...{ norm: of.norm, body: of.office, cites: { document, extent: paragraph(0) } },
+          ...{ act, from: act, detail: null, reason: "It says so." },
+        } as never);
+        return document as string;
+      };
+      const stood = (...kept: readonly string[]) => {
+        const asked = new Set<string>();
+        const goes = (one: string) => asked.add(one).size > 0 && !kept.includes(one);
+        const told = stoodFor(answersOf(w), of, goes, null);
+        return { ...told, reads: [told?.inForce, told?.binds], asked };
+      };
+      const [yes, no] = [{ reads: "yes" }, { reads: "not_known", why: "not_recorded" }];
+      assert.deepEqual(stood().rests, [adoption, paper, text].sort());
+      assert.deepEqual(stood().lacks, { unread: [paper], held: [], reasonsGone: [] });
+      const other = await adopts(DUES);
+      assert.deepEqual(stood(adoption).reads, [yes, no], "another project's adoption is as none");
+      const mine = await adopts(TIPS);
+      const { reads, by, rests, asked } = stood(mine);
+      assert.deepEqual(reads, [yes, yes]);
+      assert.equal(by?.length, 1);
+      assert.deepEqual(rests, [adoption, mine, paper, text].sort());
+      assert.equal(JSON.stringify([by, rests, [...asked]]).includes(other), false);
+      const ground = (one: ReturnType<typeof stood>) => JSON.stringify(one.by?.[0]?.binds?.restsOn);
+      assert.deepEqual(stood(adoption).reads, [yes, yes]);
+      assert.notEqual(ground(stood(adoption)), ground(stood(mine)), "a ground whose paper may not go isn't given");
+      assert.deepEqual(stood(paper).reads, [
+        { reads: "not_known", why: "act_undated" },
+        { reads: "not_known", why: "act_undated" },
+      ]);
+      assert.equal(stoodFor(answersOf(w), { ...of, norm: "STD-none" }, null, null), null);
     },
 });

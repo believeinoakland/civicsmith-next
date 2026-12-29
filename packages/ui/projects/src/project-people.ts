@@ -77,6 +77,20 @@ function handleField({ memory, readings, remember }: ProjectView, name: string):
 
 // ---- before somebody leaves ----
 
+/** What the reader holds in confidence of what is limited to this project, each leading to its page, where it is handed on. */
+// canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
+const yoursInConfidence = ({ address, readings: { confided } }: ProjectView): View =>
+  state(asked(confided), ({ given: { items, next }, each: held }) => {
+    const here = items.filter(({ limitedTo }) => limitedTo.some((one) => String(one) === projectOf(address)));
+    return here.length === 0 && next === null
+      ? together()
+      : sentences(
+          said("screen.project.leaving-confidential-yours"),
+          joined(here.map(({ document }) => documentAmong(held, String(document)))),
+          next === null ? null : said("screen.project.leaving-confidential-more"),
+        );
+  });
+
 /** What the project is left with if a member goes: said before they do, and stopping nobody. */
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 const ifGone = (view: ProjectView, member: string): View =>
@@ -91,6 +105,7 @@ const ifGone = (view: ProjectView, member: string): View =>
           : layout(
               "note",
               said({ key: "screen.project.leaving-confidential", values: { member, count: confidential } }),
+              member === view.me?.member ? yoursInConfidence(view) : null,
             ),
       onlyOwner ? layout("small", said("screen.project.leaving-only-owner")) : null,
       accounts === 0

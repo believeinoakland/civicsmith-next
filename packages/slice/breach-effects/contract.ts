@@ -1,30 +1,58 @@
 // `slice/breach-effects`: what a breach did, and what cured it. Whom a breach harmed, by how much, whether by the act and
-// whether it was put right, each part a record of its own; and the link from a breach to the later act that complied. The
-// breach itself is a norm that a determination of `slice/determinations` finds noncompliant: this package keeps no
-// determination, asks that one how each stands, and tells it, as it asks (`EffectsOfBreach`), what of these bears on its
-// page, its looks and its consumer. What happened here is told in its feed, and what was written here is expunged by its
-// act.
+// whether it was put right, each part a record of its own; and the link from a breach to what put it right, a later act
+// that followed the norm or the act itself undone. The breach itself is a norm of a determination of
+// `slice/determinations` that Civicsmith states was not followed: this package keeps no determination, asks that one how
+// each stands, and tells it, as it asks (`EffectsOfBreach`), what of these bears on its page, its looks and its consumer.
+// What happened here is told in its feed, and what was written here is expunged by its act.
 //
 // Rule: who sees a record. Who sees the determination it was recorded on. A cure is of the breach's project; to any who
-// doesn't see both its determinations it is as none, on either's page too. What is withheld inside a record, and what a
-// refusal tells, are by the rules of `slice/determinations`, and so is a figure pinned, by its `figureNow`.
+// doesn't see what it joins, both determinations or the breach's and the document, it is as none, on either's page too. A
+// part and a cure tell by being there that the norm wasn't followed, now or once. So where something of how that norm
+// reads, or read, is withheld from the call (`NormRead.withheld`), and the call isn't told either that it reads so now, each
+// is as none too, in every list, total and count, and the determination says that something is withheld; and so is a cure
+// whose later act it isn't told to have followed the norm. What is withheld inside a record, and what a refusal tells, are
+// by the rules of `slice/determinations`, and so is a figure pinned, by its `figureNow`.
 //
-// Rule: where a breach is read. A breach is one norm, and
-// one portion of it or the whole, that a determination finds noncompliant; its harm and its cures are read under the
-// last of the line that finds so. So with `supersede` they go on, with their ids and what was said of them, to a new
-// one that finds the breach too; where it doesn't, they stay with the earlier, can still be acted on there, and go on
-// to a third that does.
+// Rule: where a breach is read. A breach is one norm, and one portion of it or the whole, of which Civicsmith states, or
+// once stated, that the act didn't follow it. Its harm and its cures are read under the last of the line that names that
+// norm and portion, whatever it reads there now: a line is of one act, so the norm reads alike in all of it. So with
+// `supersede` they go on, with their ids and what was said of them, to a new one that names the norm; where it doesn't,
+// they stay with the earlier, and can still be acted on there.
 //
 // | Of a breach | Moved by | Comes to |
 // |---|---|---|
 // | a part of its harm | `reviseConsequence` | replaced, for good; what was said of it stays with it |
 // | a cure | `endCure` | ended, for good |
 //
+// Rule: a breach that reads so no more. The evidence, the norm or its list may come to show something else, and the norm
+// reads undetermined while its determination does. The harm and the cures stay as they are: a part says how the norm reads
+// now (`breachReads`), and a cure stands no more. An act that reads as kept shows no harm: such a part is in no total and
+// no count. It can be read, said to be addressed and removed, and a cure ended; and it can be revised, where the norm reads
+// `followed` or `asked_nothing` on every part that was broken (`broken` of `NormHeld`), to one of the same norm that measures zero,
+// which settles it: nothing broke the norm, so nothing was done by a breach of it. That measured nothing else: while the evidence doesn't show so any more, such a part
+// reads undetermined, by the reason that was given for it, until it is revised. No other part is recorded or revised, and no cure linked, until the norm reads
+// `not_followed` again (`not_a_breach`). No case states either of them meanwhile (`outcomeStands`).
+//
+// Rule: what cures a breach. This rule alone says it, and `cures.ts` and `curing.ts` alone judge it; every other place asks
+// whether a cure stands.
+//
+// | A cure is | Shown by | Stands while | Told as |
+// |---|---|---|---|
+// | `followed`: a later act of the same office that follows the norm | its determination, which reads `followed` for that norm, on every part on which the norm reads as broken, or did and was not shown followed since (`broken` of `NormHeld`), or on all of it | the newest of its line is live and does, it is another act still, and the dates don't put it before this one | the norm was followed later |
+// | `undone`: the act itself canceled, withdrawn or reversed | a passage of the office's own document in the record, dated after the act | that passage can be read, and the record tells both still | the act was undone, and never that the norm was followed |
+//
+// Each is linked by a member, and stands only while the breach does. That the office merely stops, or promises to, is no
+// cure. Neither says anything of the harm. That a passage says the act was undone is the word of the member who links it,
+// open to every reader, as that a document is about an act is. That the document is the office's own the record tells by an
+// event that it states directly, in which that office is its author, sender or signatory; and its day, by the dates it
+// gives of when it was made or given out, every one of which has to lie after the act. A day on which both lie doesn't tell.
+//
 // Rule: acts that meet. An act judges first, and in the transaction that writes reads all it rests on again, refusing
 // by what it finds. None writes back words expunged meanwhile.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
+import type { ListPart } from "@civicsmith/found-rule-questions";
 import type { Reviewing } from "@civicsmith/intake-review";
 import type {
   ArgumentsMalformed,
@@ -54,7 +82,7 @@ import type {
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
-import type { Contents, PieceAsked, PieceNamed } from "@civicsmith/slice-content";
+import type { Contents, ContentUnknown, NotCitableNow, PieceAsked, PieceNamed } from "@civicsmith/slice-content";
 import type {
   CureShown,
   DeterminationActId,
@@ -70,6 +98,7 @@ import type {
   FigureRead,
   FigureRefused,
   NormShown,
+  Reason,
   RegistrationRefused,
   Stirred,
   TextMalformed,
@@ -250,11 +279,13 @@ export type ConsequenceAsked = {
   readonly period: { readonly from: string | null; readonly to: string | null };
   readonly followsBy: { readonly question: string; readonly answer: string | null } | null;
 };
-/** The determination does not find the act noncompliant with that norm. A consequence belongs to a breach alone. */
+/** The norm doesn't read `not_followed` there now, or how it reads is withheld from the call. A consequence belongs to a
+ *  breach alone; but one recorded while it read so may be revised to measure zero where the norm reads `followed` or
+ *  `asked_nothing` (rule: a breach that reads so no more). */
 // canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
 export type NotABreach = "not_a_breach";
 /** The determination reads undetermined. A member looks at it again first. */
-// canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed, or a norm it names didn't apply
+// canon:e2accy — A determination is worked out anew when what it rests on changes, and reads "undetermined" while something it needs has fallen away
 export type DeterminationUnsettled = "determination_unsettled";
 /** What a refusal of an act on a breach begins with. */
 type BreachRefused = ActRefused | DeterminationUnknown | DeterminationSuperseded | DeterminationUnsettled;
@@ -286,10 +317,12 @@ export type ConsequenceUnknown = "consequence_unknown";
 export type AlreadyRevised = "already_revised";
 /** Takes a part, what is stated in its place and why, and records the new one. The earlier stays readable, what was
  *  said of whether it was put right stays with that one, and the record's flag on it is cleared; whatever had stirred
- *  under it that this member wasn't told of goes on under the new one. Rung: reasoned. */
+ *  under it that this member wasn't told of goes on under the new one. Where the evidence shows that the norm of
+ *  the part wasn't broken, it is revised to one of that norm that measures zero, or not at all (`not_a_breach`). Rung:
+ *  reasoned. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const reviseConsequence: Op<
-  { readonly consequence: string; readonly states: ConsequenceAsked; readonly reason: Wording },
+  { readonly consequence: string; readonly states: ConsequenceAsked; readonly reason: Reason },
   { readonly consequence: ConsequenceShown },
   | ActRefused
   | ConsequenceUnknown
@@ -325,15 +358,20 @@ export type AddressedShown = Reasoned & {
   readonly shownBy: readonly Evidence[];
 };
 /** One part of a consequence as it is read: `addressed` has the latest statement first, and none where nobody has said;
- *  `stirred` says what moved or was flagged under it since; and `withheld`, whether something of it is withheld, as the
- *  norm with its portion may be. */
+ *  `breachReads`, how the norm reads now where this is read: `not_followed` while the breach stands, and `null` where nothing
+ *  is stated of it, and `part`, the part of the norm that this speaks of, `null` for all of it and where the norm is
+ *  withheld or nothing is stated of it; `stirred` says what moved or was flagged under it since; and `withheld`, whether something of it is
+ *  withheld. */
 // canon:jv5536 — Consequence
 // canon:34yx72 — A consequence states who or what was affected, the measure and the period
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 export type ConsequenceShown = {
   readonly consequence: ConsequenceId;
   readonly determination: DeterminationId;
   readonly norm: NormId | null;
   readonly portion: PortionPath | null;
+  readonly breachReads: NormShown["reads"];
+  readonly part: ListPart | null;
   readonly affected: Affected;
   readonly measure: Measure;
   readonly extent: Extent;
@@ -359,7 +397,7 @@ export const stateAddressed: Op<
     readonly consequence: string;
     readonly addressed: boolean;
     readonly how: PutRight | null;
-    readonly why: Wording;
+    readonly why: Reason;
     readonly shownBy: readonly EvidenceAsked[];
   },
   { readonly consequence: ConsequenceShown },
@@ -367,7 +405,8 @@ export const stateAddressed: Op<
   "authored"
 > = recording.stateAddressed;
 
-/** Assessed amounts of one measure and one period added up, over the parts nobody replaced: from least to most, and the
+/** Assessed amounts of one measure and one period added up, over the parts nobody replaced whose breach
+ *  stands (`breachReads`): from least to most, and the
  *  parts it adds. Measures are one only with one unit or currency, or the same words for what is counted, letter for
  *  letter; periods, with the same first and last day.
  *
@@ -384,19 +423,20 @@ export type ConsequenceTotal = {
   readonly parts: readonly ConsequenceId[];
 };
 /** Whether what a breach did was put right: the first of these that fits, over the parts nobody replaced, by the latest
- *  statement on each.
+ *  statement on each. A part whose breach reads so no more is among them until it is settled as measuring zero, or said to
+ *  be addressed.
  *  - `none_recorded`: no part is recorded, which says nothing of whether there was harm.
  *  - `not_addressed`: a part is said not to be addressed; or nobody has said of one whose amount is known and not zero.
  *  - `undetermined`: a part's amount is undetermined or can't be read, or its cause is unproven or withheld, whatever
- *    was said.
+ *    was said; or how a norm of the determination reads is withheld from the call, whether or not any part is.
  *  - `addressed`: every part is, one that measures zero needing no statement. */
 // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
 // canon:28jaft — A consequence part that measures zero has no cause to establish: it reads not applicable, never unproven
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 export type AllAddressed = "addressed" | "not_addressed" | "undetermined" | "none_recorded";
 /** Takes a determination, and answers what the breaches read under it did (rule: where a breach is read): each part,
- *  the replaced ones with it; the totals; how many parts are undetermined and how many unproven, which no total counts
- *  as zero, one whose cause is withheld not being unproven; and whether all was put right. */
+ *  the replaced ones with it; the totals; how many parts of breaches that stand are undetermined and how many
+ *  unproven, which no total counts as zero, one whose cause is withheld not being unproven; and whether all was put right. */
 // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
 // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
 export const consequencesOf: Op<
@@ -414,36 +454,44 @@ export const consequencesOf: Op<
 
 // ---- what cured a breach ----
 
-/** The determination given as the cure does not find its act compliant with that norm, is of another office's act, or
- *  is of an act that did not come after the breach, or can't be told to have, its date or the breach's being uncertain;
- *  the refusal tells which (`reason`: `not_compliant`, `another_office`, `not_after` or `order_untold`). A member who
- *  knows the order states it between the two events first. */
+/** What a member gives as the cure, unchecked (rule: what cures a breach): the determination of a later act, or a piece of
+ *  the office's own document that shows the act undone. */
+// canon:c3fsvd — Cure
+export type CureAsked = { readonly by: string } | { readonly undone: PieceAsked };
+/** What is given cures no such breach, and the refusal tells why (`reason`). Of a determination: it doesn't read `followed`
+ *  for that norm on every part that was broken (`coversPart` of `found/rule-questions`), or how it reads is withheld from
+ *  the call (`not_compliant`); it is of another office's act (`another_office`); or its act did not come after the breach (`not_after`), or can't be told to have, its date or the
+ *  breach's being uncertain (`order_untold`): a member who knows the order states it between the two events first. Of a
+ *  document: its passage can't be read as the document stands now (`passage_unread`); it isn't the office's own, or the
+ *  record doesn't tell that it is (`not_the_office`); or it is dated before the act (`not_after`), or can't be told to be
+ *  dated after it (`order_untold`): whose it is and its day are told by an event held of it. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 export type NotACure = "not_a_cure";
 /** The breach has a cure standing for that norm that the call may see. */
 export type CureStands = "cure_stands";
-/** Takes a breach, by its determination and norm, the determination of the later act that cured it, and why or `null`,
- *  and links the two, in the breach's project; the other's they need not have joined. It ends no escalation and says
- *  nothing of the harm done. Rung: reversible. */
+/** Takes a breach, by its determination and norm, what cured it, and why or `null`, and links the two, in the breach's
+ *  project; that of a later act's determination they need not have joined. It ends no escalation and says nothing of the
+ *  harm done. Rung: reversible. */
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
 export const linkCure: Op<
   {
     readonly breach: string;
     readonly norm: string;
     readonly portion: string | null;
-    readonly by: string;
-    readonly why: Wording | null;
+    readonly cure: CureAsked;
+    readonly why: Reason | null;
   },
   { readonly cure: CureShown },
-  BreachRefused | NotABreach | NotACure | CureStands,
+  BreachRefused | NotABreach | NotACure | CureStands | ContentUnknown | NotCitableNow,
   "authored"
 > = curing.linkCure;
 /** No such cure is held that the call may see; or, to end it, it was ended already. */
 export type CureUnknown = "cure_unknown";
 /** Takes a cure and why, and ends the link. It stays readable as ended. Rung: reasoned. */
 export const endCure: Op<
-  { readonly cure: string; readonly why: Wording },
+  { readonly cure: string; readonly why: Reason },
   { readonly cure: CureShown },
   ActRefused | CureUnknown,
   "authored"
@@ -465,8 +513,9 @@ export const cureOf: AnswersNow<CureShown, CureUnknown> = above.cureOf;
 
 /** Takes the handle and the id of a part of a harm or of a cure, and returns whether a case may state it as an outcome
  *  now, the determinations it is of and, for a part, the act of its latest statement; or `null` for none such. A part
- *  `stands` while nobody replaced it, its latest statement says that it is addressed, and its determination is live; a
- *  cure, while it stands and the determination of its breach is live; `null` where one of those rests on a held
+ *  `stands` while its norm reads `not_followed`, nobody replaced it, its latest statement says that it is addressed, and its
+ *  determination is live; a cure of either kind, while it stands (rule: what cures a breach) and the determination of its
+ *  breach is live; `null` where one of those rests on a held
  *  finding (`restsOnHeld`), and nothing is asked of it. `mark` is of those together, `null` unless it `stands`. It answers
  *  at once. Internal: it applies no sight. */
 // canon:c4q48b — A member may carry a success record, a harm addressed or a cure into the case's next edition as an outcome
@@ -480,24 +529,32 @@ export const outcomeStands: (
   readonly mark: DeterminationMark | null;
 } | null = above.outcomeStands;
 
-/** What shows that a norm once found broken is complied with again: `determination`, that the newest determination of
- *  the line is live and finds the act compliant with it; `cure`, that a cure of the breach stands, whenever it was
- *  linked; or `null`, that nothing does. A promise to do better is neither. */
+/** What settles a norm that an escalation pursues: `determination`, that the evidence now shows no breach: the newest
+ *  determination of the line is live, and the norm reads `followed` or `asked_nothing` for the act, whether or not that one
+ *  names it, on every part that was broken (`broken` of `NormHeld`, `coversPart` of `found/rule-questions`); `cure`, that a cure of the breach stands, of either kind (`CureShown.by`), whenever it was linked; or `null`,
+ *  that nothing does. The first settles a norm and never by itself makes an ending one of a breach put right. A promise to
+ *  do better is neither. */
+// canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
 export type BreachRestored = Pick<NormShown, "norm" | "portion"> & {
   readonly by: "determination" | "cure" | null;
 };
-/** Takes the handle, the call's context and a determination, and returns, for each norm that it, or one that took its
- *  place since, found broken, what shows it restored; and whether what those breaches did was all put right, over the
- *  parts of each wherever in the line it is read (rule: where a breach is read), so that the harm is still asked for
- *  where a new determination finds the norm complied with. Whether that one means that the norm is kept now or that
- *  there was no breach, the member who ends the escalation says; for "no breach" nothing here is asked. `null` for no
+/** Takes the handle, the call's context, a determination and norms that its line names, and returns, for each in that
+ *  order, what settles it; and whether what the breaches of those norms did was all put right, over the parts of each
+ *  wherever in the line it is read (rule: where a breach is read): so what was recorded as harm of one that the evidence
+ *  clears is asked for until it is settled as measuring zero. For "no breach" nothing of the harm is asked. `null` for no
  *  such determination. It answers at once. Internal: it applies the call's sight to cures alone, so that one hidden
- *  from the caller shows nothing restored to them. */
-// canon:v2vz12 — Ending is a member's act, refused unless every pursued norm is shown complied with again and the consequences read addressed, or there was no breach
+ *  from the caller shows nothing restored to them; and `addressedSeen` is what `addressed` is by what the call sees of
+ *  the parts, `undetermined` where it would read as put right, or as none recorded, while a part is kept from it. */
+// canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
 // canon:gvzb94 — An action uses five kinds of link, from a closed list
 // canon:esbb23 — Whether each part of a consequence is addressed is a member's reasoned statement with evidence, never a percentage
 export const breachEnded: (
   effects: BreachEffects,
   ctx: CallContext,
   determination: Id<string>,
-) => { readonly restored: readonly BreachRestored[]; readonly addressed: AllAddressed } | null = above.breachEnded;
+  norms: readonly Pick<NormShown, "norm" | "portion">[],
+) => {
+  readonly restored: readonly BreachRestored[];
+  readonly addressed: AllAddressed;
+  readonly addressedSeen: AllAddressed;
+} | null = above.breachEnded;

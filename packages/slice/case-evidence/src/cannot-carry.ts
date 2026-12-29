@@ -18,7 +18,7 @@ function keptBack(travels: Carried): C.CannotCarry | null {
 }
 
 // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:dd0nv6 — A relied-on finding on anonymous testimony or evidence is signed only beside an independent corroborating leg
 export const cannotCarry: typeof C.cannotCarry = (one) => {
   if (!("limitedUncited" in one)) return "not_told";

@@ -1,5 +1,6 @@
 // Concluding: for the project the question was opened from, or, where it was opened as the team's, outside any project.
-// The member chooses the reading and says what would change it. Nobody is asked whether a rule was followed.
+// The member chooses the reading and says what would change it. Nobody is asked whether a rule was followed: where a
+// reading says so, it is told where that is shown instead.
 
 import {
   act,
@@ -34,7 +35,7 @@ import {
   stanceIn,
   type Version,
 } from "./seen.ts";
-import { legNamed } from "./strength.ts";
+import { legNamed, strengthHere, supportShown } from "./strength.ts";
 import { quoted, quotedWhole } from "./targets.ts";
 
 const missing = (what: Phrase): Missing => ({ missing: what });
@@ -64,8 +65,11 @@ const answeredThere = ({ origin: from }: Question): View | null =>
         }),
       );
 
-/** What the reading chosen says, in the words that become the answer; and what in it is still held as a hunch, for which
- *  the act is refused. */
+/** What the reading chosen says, in the words that become the answer; what in it is still held as a hunch, for which the
+ *  act is refused; and whether nothing for it counts, which refuses nothing here and keeps it out of a case. A project
+ *  that stands on another reading is told that as the team reads it: how it reads this one itself is told once it stands
+ *  on it. */
+// canon:ang3nk — Every finding in a case has at least one piece of evidence for it that counts
 function chosenShown(view: QuestionView, question: Question, version: Naming<Version>): View {
   const { basis, claim } = version.given;
   const cited = { basis, known: knownOfVersion(version, question.question, view.memory.every, view.address.within) };
@@ -82,6 +86,18 @@ function chosenShown(view: QuestionView, question: Question, version: Naming<Ver
           space,
           joined(held.map(({ leg }) => legNamed(cited, leg, question.question))),
         ),
+    state(asked(view.readings.concludingStrength), (read) => {
+      const here = strengthHere(view, { version: version.given.name, basis }, read);
+      const says = supportShown(here, (leg) => legNamed(cited, leg, question.question));
+      if (says === null) return null;
+      const isTeams = view.address.within !== null && here === read;
+      return together(
+        says,
+        // Not where the act is refused for a hunch.
+        held.length === 0 ? layout("small", said("screen.question.conclude-all-the-same")) : null,
+        isTeams ? layout("small", said("screen.question.for-it-as-team")) : null,
+      );
+    }),
   );
 }
 
@@ -236,11 +252,15 @@ export function concluding(view: QuestionView, { given: question }: Naming<Quest
           : { project, was: stance.stance.act, seen: stance.lookAgain.stamp as string };
       const isAgain = stands === "concluded";
       const more = next === null ? null : layout("small", said("screen.question.conclude-more-readings"));
-      if (offered.length === 0) return [layout("note", said("screen.question.conclude-no-reading")), ...worded, more];
+      // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
+      const ofRules = offered.length === open.length ? null : layout("small", said("screen.question.conclude-rule"));
+      if (offered.length === 0)
+        return [layout("note", said("screen.question.conclude-no-reading")), ...worded, ofRules, more];
       const all = together(
         answeredThere(question),
         concludingForm(view, question, own, offered, isAgain ? "screen.question.conclude-again" : null),
         ...worded,
+        ofRules,
         more,
       );
       return isAgain ? fold("conclude", "screen.question.conclude-again", all) : all;

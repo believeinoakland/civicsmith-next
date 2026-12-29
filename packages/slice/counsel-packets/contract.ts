@@ -5,9 +5,9 @@
 //
 // It never says that there is a claim or that a protection applies, asserts nothing, lets no member say in their own
 // words whether anybody followed a rule, and is never published, sent from
-// here or fileable as it stands. What an exhibit is worth at a venue, what must be disclosed and the stamp
-// are `slice/filings`', beneath, and are asked there; so is a briefing's template, which is `slice/filing-templates`'. It
-// lives in the meaning scope.
+// here or fileable as it stands. What an exhibit is worth at a venue, what must be disclosed, the stamp, and Civicsmith's
+// own statement of whether a rule was followed are `slice/filings`', beneath, and are asked there; so is a briefing's
+// template, which is `slice/filing-templates`'. It lives in the meaning scope.
 //
 // A version of a packet is never edited: a change is a new one. To a call that may not know of a packet it answers
 // exactly as one that does not exist, and no list, count, position or refusal turns on it.
@@ -30,8 +30,11 @@
 // (`thingsSeen` of `slice/project-stances`). Where nobody can say who could, as of one purged (`untold`), whoever sees
 // the project it was of when it was pinned, which is kept with the pin, does; and where that is gone too, only who made
 // a version of the packet. `moved` compares how each thing pinned, and a briefing's template, stood when the version was
-// assembled, whoever may see it, with how the call reads it now. It is told of what the call may see alone: a part of it
-// that something hidden from the call told of, then or now, is passed over.
+// assembled, whoever may see it, with how the call reads it now. How a determination stood is told with what the evidence
+// showed of each norm (`reads`), the words in which Civicsmith states it with the documents and the passages laid that
+// these were worked out from, or why there are none; and an action's with each statement it carries and how that stands.
+// It is told of what the call may see alone: a part of it that something hidden from the call told of, then or now, is
+// passed over.
 //
 // Rule: whose words. What a member wrote, why the packet was made, counsel's name, a statement, a theory, a briefing,
 // is kept by the act that assembled that version, and is expunged with it, and so is what a proposal said that one of its
@@ -41,12 +44,14 @@
 // Rule: words that accuse. The reason, a theory, its remedy and a briefing in the member's own words or by a template of
 // the team's own, what the action declares of its stake, or why it claimed a breach early, what a blank of a template's
 // briefing gives in a member's words (the action's own, or what a finding claims), and a theory proposed, with why, are
-// refused where they say that somebody violated, broke or failed to follow a rule, or that they followed one
-// (`accusingUnlessGiven` of `found/rule-questions`, by the team's own place; in a language it has no list for, nothing is
-// found). What stands behind "whether" says neither, and a theory is worded so: whether a rule was followed is for the
-// lawyer to weigh. A quotation is let stand only where its words stand in a passage of a norm's own text that a
-// determination of the packet relies on. The statement that the team is challenged for is given as it was said, is told
-// as that and never as what the team says now, and isn't looked through.
+// refused where they say that somebody violated, broke or failed to follow a rule, or that they followed one, or give
+// themselves out as Civicsmith's statement (`wordsAccusing` of `slice/filings`; in a language without a list of such words,
+// only the last is found). What stands behind "whether" says neither, and a theory is worded so: whether a rule was
+// followed is for the lawyer to weigh. A quotation is judged as in a letter (`slice/filings`): it stands only where its
+// words do in a passage of a document that a determination of the packet was made on, or of a norm's own text that one
+// relies on, as the call may read it, and never in a member's own account or a letter that the team sent. Civicsmith's own
+// statement, in the matters or in a blank of a briefing, is nobody's words here. The statement that the team is challenged
+// for is given as it was said, is told as that and never as what the team says now, and isn't looked through.
 //
 // Rule: how a proposed theory stands.
 //
@@ -66,7 +71,7 @@
 // (`RefusalFact` of `kernel/ops`): the `field` at fault, a `size` and its `bound`. What a package beneath told of its
 // own refusal is passed on whole. A thing hidden from the caller is refused as one not held, and nothing tells of it.
 
-import type { Jurisdiction } from "@civicsmith/found-civil-time";
+import type { PortionPath } from "@civicsmith/found-passages";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
@@ -227,8 +232,7 @@ export type CounselPackets = Branded<object, "CounselPackets">;
 
 /** What this package is given at startup: its store handle; its holds on ops, the record, and work, bound with
  *  `THEORIES_WORK`; the handles it reads by; the active profiles read as one; authority's readers of who may contribute
- *  and of which project is a counsel matter; the kinds of lawful demand; the team's jurisdiction, by
- *  whose language words are looked through; the context of the scheduler's own calls,
+ *  and of which project is a counsel matter; the kinds of lawful demand; the context of the scheduler's own calls,
  *  which sees every project, for what is so and is shown to nobody; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type CounselPacketsStart = {
@@ -252,7 +256,6 @@ export type CounselPacketsStart = {
   readonly contribute: ContributeReader;
   readonly counselMatter: CounselMatterReader;
   readonly demandKinds: DemandKindReader;
-  readonly jurisdiction: () => Jurisdiction;
   readonly whole: () => CallContext;
   readonly clock: Clock;
   readonly randomness: Randomness;
@@ -332,9 +335,11 @@ export type PacketSeen = Branded<string, "PacketSeen">;
  *  which for a next version are the packet's own; whether it is for a claim or for the team's own defense; what it is
  *  about; for a defense, each statement challenged with the findings it rests on, and the pressure received, wherever
  *  it came; counsel, or `null`; the theories; a briefing in the member's own words, kept as written, or by a template's
- *  version, or `null`; and why it is made. */
+ *  version, or `null`; and why this version is made. No machine drafts that reason, so a mark of a draft on it is refused
+ *  (`arguments_malformed`); one kept from before is read with it. */
 // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
 // canon:84v8v9 — A defense packet holds each challenged statement with its findings, the pressure received and the defense deadlines
+// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
 export type PacketAsked = {
   readonly packet: string | null;
   readonly seen: string | null;
@@ -347,7 +352,7 @@ export type PacketAsked = {
   readonly counsel: Counsel | null;
   readonly theories: readonly TheoryAsked[];
   readonly brief: Wording | { readonly template: string; readonly version: number } | null;
-  readonly reason: Wording;
+  readonly reason: Wording & { readonly drafted: null };
 };
 /** The action's risk is the highest, and no counsel is named. */
 // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
@@ -369,9 +374,21 @@ export type PacketMoved = "packet_moved";
 
 // ---- briefing counsel ----
 
-/** One matter as a packet states it, read anew: a determination, how it stands, the findings it rests on and the norms
- *  it was judged against, and nothing of whether one was followed: that stands in Civicsmith's own statement alone, and a
- *  packet carries none; or a question, whether it is still open, and the strength it has now, one letter on each axis
+/** Civicsmith's own statement of what the evidence shows of one norm of a determination, or of a portion of it, as it may
+ *  stand outside the team (`statementOutside` of `slice/filings`): the statement whole, which says that it is
+ *  Civicsmith's, and the documents it was worked out from; or `null`, and `why` there is none, from no document. It waits for no case. */
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
+// canon:g4s4a6 — A counsel packet holds the facts, chronology, exhibits, norms and candidate theories, and never asserts a claim
+export type PacketStatement = {
+  readonly norm: NormId;
+  readonly portion: PortionPath | null;
+  readonly says: string | null;
+  readonly from: readonly Id<string>[];
+  readonly why: "not_live" | "not_stated" | "withheld" | "not_publishable" | null;
+};
+/** One matter as a packet states it, read anew: a determination, how it stands, the findings it rests on, the norms
+ *  it was judged against, and of each norm and portion what Civicsmith states (`states`), beside which no outcome is told;
+ *  or a question, whether it is still open, and the strength it has now, one letter on each axis
  *  and never one for both, as `strengthOf` of `slice/question-reading` has it. */
 // canon:g65vv8 — Counsel may be briefed at any tier and stage without a determination, and named counsel is required at tier 3
 export type PacketMatter =
@@ -380,6 +397,7 @@ export type PacketMatter =
       readonly standing: Standing;
       readonly rests: readonly RestsOn[];
       readonly norms: readonly NormId[];
+      readonly states: readonly PacketStatement[];
     }
   | { readonly question: QuestionId; readonly open: boolean; readonly strength: FrozenStrength };
 /** What a packet is marked as, always the first three: prepared for counsel's review; no legal advice; and not for
@@ -396,16 +414,17 @@ export type PacketMarks = readonly ["for_counsels_review", "no_legal_advice", "n
  *
  *  What it holds: the matters; the statements challenged and the pressure; the chronology, what others did and what the
  *  team did kept apart, read over the offices and events of its matters and whom its action speaks to, with whether
- *  either lane was cut; the exhibits beside the venue's standard; each norm with the pieces of its text relied on; the
- *  theories, each labeled a candidate, by whom, whether the machine proposed it, and the proposal it was taken from, `null`
+ *  either lane was cut; the exhibits beside the venue's standard, among them, as in a letter, the passages laid before
+ *  a norm's questions that a statement of Civicsmith's was worked out from, for as long as it is; each norm with the
+ *  pieces of its text relied on; the theories, each labeled a candidate, by whom, whether the machine proposed it, and the proposal it was taken from, `null`
  *  for none, by which a next version names it again; the deadlines; the stake its
  *  action declares in the matter, and what must be disclosed (`disclosuresFor` of `slice/filings`); the briefing, a
  *  template's with each blank of its words as it reads now; the profile's legal organizations that take such matters, as facts, each
  *  with whether anybody has read its entry again at its source; what the call is told went, with a passage or a document
  *  removed since, of what is read here, each document once with its last day (`removed`), an older day or a weaker letter
  *  being then what is left; whether something it pinned, or that a determination it
- *  is about names, is held no longer; and whether something its file must disclose, an exhibit, or what fills a blank of its briefing, is
- *  withheld from the call. It never says that there is a claim, or that a protection applies, and has no caption, signature or prayer.
+ *  is about names, is held no longer; and whether something its file must disclose, an exhibit, a statement of Civicsmith's, or what fills a
+ *  blank of its briefing, is withheld from the call. It never says that there is a claim, or that a protection applies, and has no caption, signature or prayer.
  *
  *  The deadlines are those the profile holds for a claim, or, for a defense, those it marks as one's; and, where its
  *  action's kind has any that the team itself owes, those too. One whose time runs from the act is counted from the
@@ -479,11 +498,11 @@ export type PacketShown = {
     readonly withheld: boolean;
   } | null;
 };
-/** Words of a member's own, or of the action that the packet is for, say whether somebody followed a rule (rule: words
- *  that accuse); facts name the field (`field`) and each such words in it (`forbidden_word`). They say what happened, or,
+/** Words of a member's own, or of the action that the packet is for, say whether somebody followed a rule, or give
+ *  themselves out as Civicsmith's statement (rule: words that accuse); facts name the field (`field`) and each such words in it (`forbidden_word`). They say what happened, or,
  *  in a theory, what is to be weighed: "whether ...". */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
-// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination
+// canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 export type WordsAccuse = "words_accuse";
 /** Takes what a packet states and assembles it, or its next version. It is made of what the member may see alone. It
  *  may be made at any risk, before any determination, and says how each matter stands as it is. Rung: reasoned. */
@@ -538,7 +557,7 @@ export const packets: Op<
 export type PacketWithheld = "packet_withheld";
 /** Takes a packet, a version, how the caller is credited and that they were told that what leaves can't be called back;
  *  and answers its file, for one who may see that version whole: the canonical JSON of the packet, its marks in it,
- *  but for `seen`, what is told of removals, why a blank has no value, the proposals, and every member who wrote anything:
+ *  but for `seen`, what is told of removals, why a blank has no value or a norm no statement, the proposals, and every member who wrote anything:
  *  it names none, says that something is gone and never what, says of a theory only whether the machine proposed it, and of another team's finding whose it is and when it was accepted, as
  *  `FaceDisclosure` of `slice/filings` does; and the stamp over its bytes (`stampFor` of `slice/filings`), with the bar
  *  and the stake of its project. What its action says of itself is looked through once more (rule: words that accuse),
@@ -581,7 +600,8 @@ export type TheoriesAsk = { readonly project: string | null; readonly about: rea
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export const THEORIES_WORK: WorkKind<TheoriesAsk, TheoryProposal> = THEORIES_WORKImpl;
 /** Takes matters, and asks for theories about them: the request goes to the member, who may do it or hand it to the
- *  assistant by starting a run. Rung: reversible. */
+ *  assistant by starting a run. It concerns the project it is for, by which that run can read what it is about; for
+ *  none, the one matter, or nothing where there are several. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export const askForTheories: Op<
   TheoriesAsk,
@@ -590,7 +610,9 @@ export const askForTheories: Op<
   "authored"
 > = askForTheoriesImpl;
 /** Takes a theory and holds it apart, labeled the machine's where the assistant sent it. It enters a packet only as a
- *  member puts it there (`TheoryAsked`). Admitted to a member's session and to the assistant. */
+ *  member puts it there (`TheoryAsked`). The assistant's is for the project its run is over, or for none, whatever it
+ *  says. Admitted to a member's session and to the assistant. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export const proposeTheory: Op<
@@ -673,5 +695,5 @@ export const packetsExpungedUnderHold: (
 /** Takes the handle, and returns the reader `intake/withholding` asks what rests on documents about to be limited to
  *  some projects (`registerRestingReader`): the packets known to somebody outside those projects of which a version
  *  pins a piece of one of the documents, or what cites one. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const packetsResting: (packets: CounselPackets) => RestingReader = packetsRestingImpl;

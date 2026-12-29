@@ -200,21 +200,17 @@ export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "sessionless" | "a
 
 const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {}): KindRegistration => ({
   kind: k,
-  unbound: "undetermined",
   imposes: false,
   restrictable: false,
   textKeptInTeam: null,
   ...over,
 });
 
-/** Policies: restrictable, a benchmark unbound; a policy's detail is an object, `{ bad: true }` refused; a force's
+/** Policies: restrictable; a policy's detail is an object, `{ bad: true }` refused; a force's
  *  detail any. Claims `implements`, from a policy to a law. */
 export const POLICIES: LayerRegistration = {
   layer: pkg("substrate-policies"),
-  kinds: [
-    kind("policy", { unbound: "benchmark", restrictable: true }),
-    kind("commitment", { unbound: "benchmark", restrictable: true }),
-  ],
+  kinds: [kind("policy", { restrictable: true }), kind("commitment", { restrictable: true })],
   roles: [{ role: "implements", from: ["policy"], to: ["statute", "ordinance", "regulation"] }],
   own: [],
   detail: {
@@ -226,13 +222,12 @@ export const POLICIES: LayerRegistration = {
   },
 };
 
-/** Standards: a benchmark unbound, a reading-room text kept inside the team; claims `incorporates`, to a standard; an
+/** Standards: a reading-room text kept inside the team; claims `incorporates`, to a standard; an
  *  adoption's and an incorporation's detail any. */
 export const STANDARDS: LayerRegistration = {
   layer: pkg("substrate-standards"),
   kinds: [
     kind("standard", {
-      unbound: "benchmark",
       textKeptInTeam: (detail) =>
         detail !== null && typeof detail === "object" && (detail as { access?: unknown }).access === "reading_room",
     }),

@@ -1,17 +1,19 @@
 // What the cases do again and again: a breach of two rules that a member determined, and what comes after it.
+import assert from "node:assert/strict";
+import { recordGiver } from "@civicsmith/intake-sources";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { linkCure, recordConsequence } from "@civicsmith/slice-breach-effects";
-import type { DeterminationId, FindingAsked } from "@civicsmith/slice-determinations";
-import { recordImposition } from "@civicsmith/substrate-norm-binding";
-import { declareNorm, recordKnownThrough } from "@civicsmith/substrate-norms";
+import { mayStandOutside } from "@civicsmith/slice-action";
+import { linkCure, recordConsequence, reviseConsequence } from "@civicsmith/slice-breach-effects";
+import { type DeterminationId, type FindingAsked, statementOf } from "@civicsmith/slice-determinations";
 import { holdEvent } from "@civicsmith/substrate-time";
-import { at, START, TIPS, type Who, type World } from "@civicsmith/world";
+import { TIPS, type Who, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
-import { bring } from "@civicsmith/world/intake-capture";
-import { paragraph, passage } from "@civicsmith/world/slice-content";
+import { arrivedAt, bring } from "@civicsmith/world/intake-capture";
+import { passage } from "@civicsmith/world/slice-content";
 import { concluded } from "@civicsmith/world/slice-inquiry";
+import { determinationsOf } from "@civicsmith/world-actions";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
-import { type Judged, judged, type Rule } from "@civicsmith/world-determinations/cases";
+import { canceled, type Judged, judged, type Rule, ruleOf } from "@civicsmith/world-determinations/cases";
 import {
   changePursuit,
   type EscalationEnding,
@@ -20,6 +22,7 @@ import {
   openEscalation,
   type PursuitChange,
 } from "../../contract.ts";
+import { actionsOf } from "./family.ts";
 
 export const wrote = (words: string) => ({ words, drafted: null });
 export const WHY = wrote("Leases must be published.");
@@ -29,7 +32,12 @@ export type Finds = { readonly publish?: Outcome; readonly vote?: Outcome };
 
 type Piece = Awaited<ReturnType<typeof passage>>;
 /** A breach: one of each thing, a second rule, and the determination that finds both broken. */
-export type Breach = OneOfEach & { readonly second: Rule; readonly vote: string; readonly did: Piece };
+export type Breach = OneOfEach & {
+  readonly project: Id<string>;
+  readonly second: Rule;
+  readonly vote: string;
+  readonly did: Piece;
+};
 const day = (text: string) => ({ value: text, precision: "day", zone: "America/Halifax" });
 /** Has a member judge an act of the office's by the rules that something is found of. */
 async function found(w: World, one: Breach, finds: Finds, more: Partial<Judged>, who: Who): Promise<DeterminationId> {
@@ -38,31 +46,23 @@ async function found(w: World, one: Breach, finds: Finds, more: Partial<Judged>,
     { rule: one.second, outcome: finds.vote },
   ].flatMap(({ rule, outcome }) => (outcome === undefined ? [] : [{ rule, outcome }]));
   if (first === undefined) throw new TypeError("neither rule is judged by");
-  const { event, office, did } = one;
-  const of = { event, office, shownBy: [did], findings: [heldIn(one)], asks: "When was the lease due?", beside };
+  const { project, event, office, did } = one;
+  const of = {
+    project,
+    event,
+    office,
+    shownBy: [did],
+    findings: [heldIn(one)],
+    asks: "When was the lease due?",
+    beside,
+  };
   return judged(w, { ...of, rule: first.rule, ...more }, first.outcome, who);
-}
-/** A second rule, which one act can keep or break beside the first: neither of the rules that have a list would do. */
-async function ordinance(w: World, office: string, who: Who): Promise<Rule> {
-  const { document } = await bring(w, "Harbour Ordinance 9: a lease is put to a vote.", {}, who);
-  const cites = { document, extent: paragraph(0) };
-  const { id: norm } = await w.done(who, declareNorm, {
-    ...{ citation: "Harbour Ordinance 9", kind: "ordinance", issuer: { entity: office }, basis: { enactment: cites } },
-    held: { state: "text", text: [cites] },
-    copy: { declared: "official", saysOfItself: [], currentThrough: null },
-    period: { start: { stated: true, date: day("2020-01-01"), cites }, end: { stated: false } },
-    ...{ supersedes: null, reason: "It binds the office too.", inquiry: null, restrictedTo: null, detail: null },
-  } as never);
-  const through = at(START).slice(0, 10);
-  await w.done(who, recordKnownThrough, { norm, through, source: cites, reason: "It was read." } as never);
-  const by = { norm, path: null };
-  await w.done(who, recordImposition, { norm, body: office, by, cites, reason: "It names it." } as never);
-  return { norm, document };
 }
 export async function breach(w: World, project: Id<string> = TIPS, who: Who = "ann"): Promise<Breach> {
   const one = await oneOfEach(w, { project, who });
-  const second = await ordinance(w, one.office, who);
-  const both = { ...one, second, vote: second.norm, did: await passage(w, one.document, 1, who) };
+  // Another board asks the same of the act, so one can be kept and the other broken.
+  const second = await ruleOf(w, "board", one.office);
+  const both = { ...one, project, second, vote: second.norm, did: await passage(w, one.document, 1, who) };
   return { ...both, determination: await judgedAnew(w, both, { publish: "noncompliant", vote: "noncompliant" }, who) };
 }
 /** The platform ends a storage operation that never yields, as acts one after the other in a case are. */
@@ -100,26 +100,81 @@ export async function laterAct(w: World, one: Breach, project: Id<string>, who: 
   } as never);
   return found(w, one, { publish: "compliant", vote: "compliant" }, { project, event: event.id }, who);
 }
+/** Has the office cancel the act by a paper of its own, and a member link that as the cure of a breach by it. */
+export async function undone(
+  w: World,
+  one: Breach,
+  norm: string,
+  determination = one.determination,
+  on = "2026-08-04",
+) {
+  await breathe();
+  const { document, piece } = await canceled(w, { on, by: one.office });
+  const breach = { breach: determination, norm, portion: null };
+  const { cure } = await w.done("ann", linkCure, { ...breach, cure: { undone: piece }, why: null });
+  return { document, piece, cure: cure.cure };
+}
 export const cured = async (w: World, breach: string, norm: string, by: string, who: Who = "ann") =>
-  (await w.done(who, linkCure, { breach, norm, portion: null, by, why: null })).cure.cure;
-/** The breach of one rule is judged to have done no harm. */
-export const harmless = (w: World, determination: string, norm: string, who: Who = "ann") =>
-  w.done(who, recordConsequence, {
-    determination,
-    states: {
-      ...{
-        norm,
-        portion: null,
-        affected: { is: "class", says: wrote("The harbour's tenants"), entity: null },
-        measure: { in: "people" },
-      },
-      ...{
-        extent: { state: "assessed", least: "0", most: "0", how: wrote("Nobody was turned away."), restsOn: [] },
-        period: { from: null, to: null },
-        followsBy: null,
-      },
-    },
-  } as never);
+  (await w.done(who, linkCure, { breach, norm, portion: null, cure: { by }, why: null })).cure.cure;
+const part = (norm: string, amount: string, how: string) => ({
+  ...{
+    norm,
+    portion: null,
+    affected: { is: "class", says: wrote("The harbour's tenants"), entity: null },
+    measure: { in: "people" },
+  },
+  ...{
+    extent: { state: "assessed", least: amount, most: amount, how: wrote(how), restsOn: [] },
+    period: { from: null, to: null },
+    followsBy: null,
+  },
+});
+/** What the breach of one rule did: seven were turned away. */
+export const did = async (w: World, determination: string, norm: string) =>
+  (await w.done("ann", recordConsequence, { determination, states: part(norm, "7", "Counted.") } as never)).consequence
+    .consequence;
+/** The breach of one rule did no harm, or what was recorded of it (`before`) is settled as that. */
+export const harmless = (
+  w: World,
+  determination: string,
+  norm: string,
+  who: Who = "ann",
+  before: string | null = null,
+) => {
+  const states = part(norm, "0", "Nobody was turned away.");
+  return before === null
+    ? w.done(who, recordConsequence, { determination, states } as never)
+    : w.done(who, reviseConsequence, { consequence: before, states, reason: wrote("There was no breach.") } as never);
+};
+
+// ---- what may be told outside ----
+
+/** The papers that a statement rests on and that may not stand outside the team; or why there is no statement at all. */
+export async function inTheWay(w: World, determination: string, norm: string): Promise<readonly string[] | string> {
+  const kept: string[] = [];
+  const of = { norm: norm as never, portion: null };
+  const answer = statementOf(determinationsOf(w), await w.as("ann"), determination, of, (document) => {
+    const may = mayStandOutside(actionsOf(w), document);
+    if (!may) kept.push(document);
+    return may;
+  });
+  return answer.ok || kept.length > 0 ? kept : String(answer.facts?.[0]?.code);
+}
+/** Says of every paper that what is stated of a norm rests on that no one gave it, so that it may stand outside. */
+export async function tellable(w: World, determination: string, ...norms: readonly string[]) {
+  for (const norm of norms) {
+    for (const document of await inTheWay(w, determination, norm)) {
+      await breathe();
+      await noOneGave(w, document);
+    }
+    assert.deepEqual(await inTheWay(w, determination, norm), []);
+  }
+}
+export const noOneGave = (w: World, document: string) =>
+  w.done("ann", recordGiver, {
+    ...{ document, arrived: arrivedAt(w, document), giver: "no_one" },
+    reason: "It lay on the counter.",
+  });
 
 // ---- escalations ----
 

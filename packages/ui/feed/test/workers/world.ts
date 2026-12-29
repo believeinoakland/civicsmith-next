@@ -11,6 +11,7 @@ import { declareItemKind, itemReader, registerItemProducer } from "@civicsmith/k
 import { type CallContext, declareOp, type ForeignCode, provideOp } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import type { PackageDeclaration } from "@civicsmith/kernel-store";
+import type { WorkRequest } from "@civicsmith/kernel-work";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import {
   actor,
@@ -27,10 +28,15 @@ import {
 import { capturingOf } from "@civicsmith/world/intake-capture";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import {
+  type AskedOver,
+  type AskedReader,
+  type AskedRun,
   FEED_ITEMS,
   FEED_PACKAGE,
+  type Feed,
   type FeedItem,
   type FeedWaiting,
+  memberRoute,
   type Named,
   readFeed,
   startFeed,
@@ -105,6 +111,16 @@ const saying = () => ({
   meanwhile: null as (() => Promise<unknown>) | null,
   /** The requests to join that the caller answered. */
   answered: [] as ReturnType<RequestsAnsweredReader>,
+  /** Why nothing that was asked for can be done any more. */
+  over: null as AskedOver | null,
+  /** Whether the assistant could take what is asked; the runs it has, by request; what it was given; and the code it
+   *  refuses with instead. No AI stands behind it. */
+  assists: false,
+  runs: new Map<string, AskedRun>(),
+  given: [] as WorkRequest[],
+  refusing: null as string | null,
+  /** The feed's handle, once it has started. */
+  handle: null as Feed | null,
   /** The waits for producers that were begun and not stopped. */
   waits: 0,
   expertise: new Map<string, readonly { readonly label: string; readonly confirmed: boolean }[]>(),
@@ -226,8 +242,24 @@ const feedOf = (said: Said) =>
         ? { kind: "document", title: said.titles.get(id) ?? null }
         : null;
     };
+    /** What a request asks here: some things, by their ids, and a member's words. */
+    const asked: AskedReader = async (ctx, { ask, subject }) => {
+      const { of, words } = ask as { readonly of: readonly string[]; readonly words: string };
+      const [about = null] = await Promise.all(of.map((id) => named(ctx, id)));
+      for (const id of of) if ((await named(ctx, id)) === null) return null;
+      return about === null
+        ? null
+        : {
+            says: "hypotheses",
+            subject: { kind: about.kind, id: of[0] ?? "", title: about.title },
+            case: about.kind === "question" ? question(of[0] ?? "") : null,
+            words,
+            names: subject === null ? of : [...of, subject],
+            over: said.over,
+          };
+    };
     const everywhere = (ctx: CallContext) => ctx.sight.projects === "all";
-    return value(
+    const handle = value(
       startFeed({
         store: own.store,
         ops: own.ops,
@@ -281,8 +313,22 @@ const feedOf = (said: Said) =>
         zone: () => "America/Los_Angeles",
         clock: w.clock,
         randomness: w.randomness,
+        asked,
+        run: async (_, request) => said.runs.get(request) ?? null,
+        assists: () => async () => said.assists,
+        demandKnown: w.demandKnown,
       }),
     );
+    said.handle = handle;
+    const route = memberRoute(handle);
+    if (route.route === "member")
+      route.registered(async (_, request) => {
+        said.given.push(request);
+        if (said.refusing !== null) return { ok: false, code: said.refusing as ForeignCode };
+        said.runs.set(request.id, { run: `run of ${request.id}`, stands: "waits", says: "run_estimate" });
+        return { ok: true, value: true };
+      });
+    return handle;
   });
 
 export function world(state: DurableObjectState, env: CasesEnv, given: Given = {}) {

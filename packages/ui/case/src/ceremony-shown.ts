@@ -127,7 +127,7 @@ export function strengths(view: CeremonyView): View {
 }
 
 /** Sentences of the case, each with how it is stated where that is no fact. */
-// canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+// canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
 const words = (all: readonly DraftSentence[]): View =>
   list(all.map((one) => line(written(one.text), ...statedAs(one))));
 
@@ -292,7 +292,7 @@ export function documents(view: CeremonyView, draft: Draft): View {
 }
 
 /** The bias in force, and what the publisher says of it for this edition. */
-// canon:r61a2m — The acknowledgment is fresh for each edition
+// canon:r61a2m — The acknowledgment is given anew for each edition, and may say the same as the last
 export function declaredBias(view: CeremonyView, draft: Draft): View {
   const held = draft.parts.acknowledgment.words ?? [];
   return section(

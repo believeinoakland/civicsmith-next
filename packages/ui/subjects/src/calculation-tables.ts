@@ -11,6 +11,7 @@ import {
   link,
   look,
   moment,
+  type Phrase,
   press,
   type Reading,
   row,
@@ -95,7 +96,7 @@ export const sourceOf = (table: Table, from: Reading<FileRead> | undefined): Vie
     : together(said("screen.calculation.read-from"), gapless, inLine(named_, extentSaid(table)));
 };
 
-const extentSaid = ({ extent }: Table): ViewPart =>
+export const extentSaid = ({ extent }: Pick<Table, "extent">): ViewPart =>
   extent === null
     ? null
     : "whole" in extent
@@ -204,7 +205,7 @@ export const tablesHeld = (view: CalculationView): View =>
 
 /** Choosing one of them: each as a row with its way to choose it, and then the chosen one alone. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
-export function chooseTable(view: CalculationView): View {
+export function chooseTable(view: CalculationView, label: Phrase = "screen.calculation.table-which"): View {
   const { readings, memory, remember } = view;
   const { table } = memory;
   const choose = (one: Table, isChosen: boolean): View =>
@@ -217,13 +218,13 @@ export function chooseTable(view: CalculationView): View {
     });
   if (table === null)
     return together(
-      strong(said("screen.calculation.table-which")),
+      strong(said(label)),
       listed(view, (one) => choose(one, false)),
     );
   const tables = atTimes(readings.tables);
   const from = tables?.is === "read" ? fileOf(tables.value.more, table) : tables?.is === "waiting" ? tables : undefined;
   return together(
-    strong(said("screen.calculation.table-which")),
+    strong(said(label)),
     layout("sheet", tableRow(table, from, view.liking.language, choose(table, true))),
   );
 }

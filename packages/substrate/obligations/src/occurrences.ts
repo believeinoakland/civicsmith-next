@@ -47,11 +47,12 @@ import type {
   OccurrenceKey,
   OccurrenceState,
   OccurrenceTrigger,
+  SourceEnded,
   SourceUnread,
   Transition,
   UndeterminedReason,
 } from "../contract.ts";
-import { type Days as Band, type Force, forceReader } from "./force.ts";
+import { type Days as Band, type ForceReader, forceReader } from "./force.ts";
 import { fieldsOf, type Held } from "./held.ts";
 import { matchesRemoved, oneEach } from "./matched.ts";
 import { type DatedBy, datedBy, entityIds, matchRests, namesEntity, type Rests, transitionSight } from "./rests.ts";
@@ -599,28 +600,32 @@ function evidenceFor(
 // canon:vvsgb4 — An occurrence is dated from an event's own date, never from when the team captured a document
 function setOffOn({ when }: OccurrenceTrigger, answer: DueDate): Band | null {
   if (when === null) return null;
-  const value = dueValue(answer);
-  const dues = value === null ? [] : typeof value === "object" && "candidates" in value ? value.candidates : [value];
-  const last = dues.map((one) => dayBand(one).latest);
-  const due: Band | null =
-    dues.length === 0
-      ? null
-      : {
-          earliest: leastOf(dues.map((one) => dayBand(one).earliest)),
-          latest: last.includes(null) ? null : (last.sort().at(-1) ?? null),
-        };
+  const due = dueDays(answer);
   const day = dayBand(when);
   if (due === null) return day;
   const lasts = [day.latest, due.latest].filter((one) => one !== null).sort();
   return { earliest: leastOf([day.earliest, due.earliest]), latest: lasts[0] ?? null };
 }
 
+/** The days a due date may fall on; `null` where there is none. */
+function dueDays(answer: DueDate): Band | null {
+  const value = dueValue(answer);
+  const dues = value === null ? [] : typeof value === "object" && "candidates" in value ? value.candidates : [value];
+  if (dues.length === 0) return null;
+  const last = dues.map((one) => dayBand(one).latest);
+  return {
+    earliest: leastOf(dues.map((one) => dayBand(one).earliest)),
+    latest: last.includes(null) ? null : (last.sort().at(-1) ?? null),
+  };
+}
+
 /** The first of some days, `null` where one of them may be any day before. */
 const leastOf = (days: readonly (string | null)[]): string | null =>
   days.includes(null) ? null : ([...days].sort()[0] ?? null);
 
-/** What answers, for one obligation, whether its source was in force on the day that sets an occurrence off. */
-export type SourceForce = (days: Band) => Force;
+/** What answers, for one obligation, whether its source was in force on the day that sets an occurrence off, and whether
+ *  it had ended before what that starts is due. */
+export type SourceForce = ForceReader;
 
 /** Whether what a trigger gives is known to be no occurrence, the obligation's source not having been in force on the day
  *  that would set it off. */
@@ -641,7 +646,10 @@ export function isNotOwed(
 /** One occurrence as of the instant, and the sources that could not be read while deriving it. Where its source is known
  *  not to have been in force on the day that sets it off it is none (`isOwed`), and what is derived says that nothing is
  *  owed. Where that can't be told it stands as its dates and what met it say, and its derivation says beside it that it
- *  can't, with why: a deadline is never dropped for want of a record of its source, since "overdue" only asks. */
+ *  can't, with why: a deadline is never dropped for want of a record of its source, since "overdue" only asks. Where the
+ *  source is known to have ended before the due date, on every day that this may be, and by the instant, nothing is owed
+ *  any more, and the derivation says the last day it was in force; but what was met stays met. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
 // canon:8ghvb1 — Undetermined is a first-class answer
 export function deriveOccurrence(
@@ -659,6 +667,8 @@ export function deriveOccurrence(
   readonly isOwed: boolean;
   /** The state that its dates and what met it give, whatever its source. */
   readonly stands: OccurrenceState;
+  /** What a reading of the source tells of its having ended before this was due, where that would change how it stands. */
+  readonly endBy: (force: SourceForce) => SourceEnded | null;
   readonly unread: readonly SourceUnread[];
   readonly rests: Rests;
 } {
@@ -717,7 +727,13 @@ export function deriveOccurrence(
   const { read: inForce, holds } = force(days ?? { earliest: today, latest: today });
   const isOwed = days === null || holds !== "no";
   const stands = state_.state;
-  if (!isOwed) state_ = { state: "discharged", reason: null };
+  const dueFrom = dueDays(due)?.earliest ?? null;
+  const endedBy = (by: SourceForce): SourceEnded | null =>
+    dueFrom === null || stands === "met" ? null : by.ended(dueFrom, today);
+  // One that an exception excused says that its source ended too, and stands no otherwise for it.
+  const endBy = (by: SourceForce): SourceEnded | null => (stands === "discharged" ? null : endedBy(by));
+  const sourceEnded = isOwed ? endedBy(force) : null;
+  if (!isOwed || sourceEnded !== null) state_ = { state: "discharged", reason: null };
   if (state_.state !== "met" && state_.state !== "met_late") met = null;
   const dueAt = dueValue(due);
   const derivation: Derivation = {
@@ -729,6 +745,7 @@ export function deriveOccurrence(
     ...("statedBy" in due ? { statedBy: due.statedBy } : {}),
     level: "meaning",
     evidenceRead: read,
+    ...(sourceEnded === null ? {} : { sourceEnded }),
   };
   return {
     occurrence: {
@@ -748,6 +765,7 @@ export function deriveOccurrence(
     },
     isOwed,
     stands,
+    endBy,
     unread,
     rests: {
       triggerSource: fields.trigger.kind === "source" ? fields.trigger.source : null,
@@ -758,9 +776,13 @@ export function deriveOccurrence(
       dated,
       evidence: counted,
       force:
-        days !== null && (fields.source.kind === "norm" || fields.source.kind === "court")
-          ? { source: fields.source, days, holds, by: [], events: [] }
-          : null,
+        fields.source.kind !== "norm" && fields.source.kind !== "court"
+          ? null
+          : days !== null
+            ? { source: fields.source, days, holds, by: [], events: [] }
+            : dueFrom === null
+              ? null
+              : { source: fields.source, days: { earliest: today, latest: today }, holds: "yes", by: [], events: [] },
     },
   };
 }

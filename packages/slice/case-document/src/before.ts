@@ -1,12 +1,22 @@
 // What the earlier editions of a case gave of a rule, held to what a later one says that they gave.
 
-import type { OutcomeKind } from "@civicsmith/found-rule-questions";
-import type { CaseDocument, CaseRule, JudgedRef } from "../contract.ts";
+import { type ListPart, type OutcomeKind, samePart } from "@civicsmith/found-rule-questions";
+import type { CaseDetermination, CaseDocument, CaseRule, JudgedRef } from "../contract.ts";
 
 const readsOf = (rule: CaseRule): OutcomeKind | null => ("none" in rule ? null : rule.worked.states.is);
-/** A rule by the determination it stands in, its id and its portion. */
-const keyOf = (determination: string, { norm, portion }: CaseRule): string =>
-  JSON.stringify([determination, norm, portion]);
+/** The part of a rule that its outcome speaks of, `null` for all of it. */
+const partOf = (rule: CaseRule): ListPart | null => ("none" in rule ? null : rule.part);
+/** A rule by the determination it stands in, its id and its portion, with the part of it that its outcome speaks of: an
+ *  outcome on another part is no other outcome of this one. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+const keyOf = (determination: string, rule: CaseRule): string =>
+  JSON.stringify([determination, rule.norm, rule.portion, partOf(rule)?.key ?? null]);
+/** Whether an edition gives the same outcome of a rule under another determination. Whether that is of the same act only
+ *  the record tells, and an act may be called otherwise from one edition to the next, so it is taken to be. */
+const givesSame = ({ determinations }: CaseDocument, rule: CaseRule, reads: OutcomeKind): boolean =>
+  determinations.some(({ rules = [] }) =>
+    rules.some((one) => isSameRule(rule, one) && samePart(partOf(rule), partOf(one)) && readsOf(one) === reads),
+  );
 /** Whether two editions name one rule, as a reader of both can tell: one record may take another's place since, so an id
  *  that differs settles nothing where the citation or the words are the same. */
 const isSameRule = (one: CaseRule, other: CaseRule): boolean =>
@@ -15,7 +25,7 @@ const isSameRule = (one: CaseRule, other: CaseRule): boolean =>
 
 type Read = { readonly at: JudgedRef; readonly reads: OutcomeKind };
 type Edition = { readonly document: CaseDocument; readonly stated: ReadonlyMap<string, Read> };
-/** An edition with every outcome that it states, by its rule. */
+/** An edition with every outcome that it states, by its rule and its part. */
 function editionOf(document: CaseDocument): Edition {
   const stated = new Map<string, Read>();
   for (const [determination, { determination: id, rules = [] }] of document.determinations.entries())
@@ -42,7 +52,7 @@ export function readBefore(
     return made;
   };
   let untold = false;
-  const isWrong = (id: string, rule: CaseRule): boolean => {
+  const isWrong = ({ determination: id }: CaseDetermination, rule: CaseRule): boolean => {
     const reads = readsOf(rule);
     if (reads === null) return false;
     const { before } = rule;
@@ -54,7 +64,10 @@ export function readBefore(
         break;
       }
       const own = held.stated.get(keyOf(id, rule));
-      if (own === undefined) continue;
+      if (own === undefined) {
+        if (before === undefined && givesSame(held.document, rule, reads)) return false;
+        continue;
+      }
       if (before === undefined) return own.reads !== reads;
       const { at } = before;
       if (number !== before.edition || own.at.determination !== at.determination || own.at.norm !== at.norm)
@@ -68,10 +81,11 @@ export function readBefore(
       return false;
     }
     const there = named.document.determinations[before.at.determination]?.rules?.[before.at.norm];
-    return there === undefined || !isSameRule(rule, there) || readsOf(there) !== before.reads;
+    if (there === undefined || !isSameRule(rule, there) || !samePart(partOf(rule), partOf(there))) return true;
+    return readsOf(there) !== before.reads;
   };
-  const wrong = document.determinations.flatMap(({ determination: id, rules = [] }, determination) =>
-    rules.flatMap((rule, norm) => (isWrong(id, rule) ? [{ determination, norm }] : [])),
+  const wrong = document.determinations.flatMap((one, determination) =>
+    (one.rules ?? []).flatMap((rule, norm) => (isWrong(one, rule) ? [{ determination, norm }] : [])),
   );
   return { wrong, untold };
 }

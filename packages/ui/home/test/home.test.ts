@@ -249,7 +249,7 @@ test("a vote to remove an owner or an administrator is the member's to cast, and
 });
 
 // canon:xr00fe — A later administrator needs the endorsement of every existing one
-test("a proposal of somebody not yet a member leads to Members, where the link is handed over that the last word makes", () => {
+test("a proposal of an administrator is agreed to on Members, which tells first what links were used on a member's account", () => {
   const seen = (kind: string) => {
     const door = [{ op: { name: "endorse_administrator" }, on: { kind, id: "The surveyor" } }];
     const subject = { kind, id: "The surveyor", title: null };
@@ -258,13 +258,7 @@ test("a proposal of somebody not yet a member leads to Members, where the link i
     const { acts, says } = drawn(queue, { readings: { feed: page({ items: [vote] }) } });
     return [acts.includes("endorse_administrator"), says("screen.queue.see-to-it")];
   };
-  assert.deepEqual(
-    [seen("invitee"), seen("member")],
-    [
-      [false, true],
-      [true, false],
-    ],
-  );
+  for (const kind of ["invitee", "member"]) assert.deepEqual(seen(kind), [false, true], kind);
 });
 
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
@@ -379,6 +373,16 @@ test("what the member answered names nobody it can't tell, and what was lately d
 test("a to-do is marked done where it says that it leaves so, and an invitation is answered by joining", () => {
   const { acts } = drawn(queue, { readings: { feed: page({ items: [TO_END, INVITED] }) } });
   assert.deepEqual([...new Set(acts)], ["mark_items_done", "join_project", "snooze_case"]);
+  const asked = item({ id: "feed-10:w", kind: "work_asked", door: "general_resolve" });
+  const start = { op: { name: "start_assistant_on" }, on: null };
+  const offers = (over: object) =>
+    drawn(queue, { readings: { feed: page({ items: [{ ...asked, ...over }] }) } }).acts.filter(
+      (op) => op !== "snooze_case",
+    );
+  assert.deepEqual(
+    [offers({}), offers({ options: [start] })],
+    [["mark_items_done"], ["mark_items_done", start.op.name]],
+  );
   const lately = (resolved: readonly object[], more = false) =>
     drawn(queue, { memory: { shows: "answered" }, readings: { resolved: yes({ resolved, more }) } });
   const done = { kind: "copy_left_behind", subject: TO_END.subject, by: "bo", at: AT, undecided: false };

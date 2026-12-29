@@ -27,9 +27,10 @@ import { calledOutside, type FrameState, framed, lockedOver, type Panelled } fro
 import { Instance, type Surroundings } from "./instance.ts";
 import { couldNotRead, empty, loading, refusal } from "./kit/states.ts";
 import { ROOT, TIP_BOX } from "./page.ts";
-import { patch } from "./patch.ts";
+import { keyOf, patch } from "./patch.ts";
 import {
   type Came,
+  type HeldAsk,
   held,
   onlyReads,
   opRef,
@@ -172,6 +173,8 @@ class Running {
   #noted = 0;
   #sounds: AudioContext | null = null;
   readonly #entered = new WeakSet<HTMLElement>();
+  /** By the key of which control each form was opened that came in the control's place. */
+  readonly #openedBy = new WeakMap<Element, string>();
   #ended = false;
 
   constructor(browser: Browser, parts: InterfaceParts) {
@@ -459,10 +462,23 @@ class Running {
   async #learn(name: string, ask: Ask<unknown>, failing?: unknown): Promise<void> {
     const asked = held(ask);
     onlyReads(asked, this.#offers);
-    const reading = readingOf(asked, await this.#program.ask(asked.request), this.#offers ?? new Map());
+    const reading = await this.#readOnce(asked);
     if (this.#ended || (reading.is !== "read" && failing === undefined)) return;
     this.#known.set(name, reading.is === "read" ? reading.value : failing);
     this.#redraw();
+  }
+
+  /** Asks something once, with whatever is asked of its answer. */
+  async #readOnce(asked: HeldAsk): Promise<Reading<unknown>> {
+    const came = await this.#program.ask(asked.request);
+    const offers = this.#offers ?? new Map();
+    const then: Ask<unknown>[] = [];
+    readingOf(asked, came, offers, (one) => {
+      then.push(one);
+      return { is: "waiting" };
+    });
+    const read = await Promise.all(then.map((one) => this.#readOnce(held(one))));
+    return readingOf(asked, came, offers, () => read.shift() ?? { is: "unreached" });
   }
 
   #forget(): void {
@@ -726,6 +742,7 @@ class Running {
   }
 
   #instance({ screen, address }: Opened): Instance {
+    let made: Instance | null = null;
     const at: Surroundings = {
       window: this.#window,
       now: () => this.#browser.now(),
@@ -739,6 +756,7 @@ class Running {
       choose: (some) => this.#choose(some),
       device: () => ({ own: this.#device.get("kind") === "own", left: this.#left }),
       team: () => calledOutside(this.#teamShown()),
+      isBefore: () => made !== null && this.#isBefore(made),
       sessionOver: () => void this.#over(),
       again: () => this.#askAgain(),
       acting: {
@@ -758,7 +776,25 @@ class Running {
         },
       },
     };
-    return new Instance(screen, address, at);
+    made = new Instance(screen, address, at);
+    return made;
+  }
+
+  #isBefore(instance: Instance): boolean {
+    if (this.#away !== null || this.#window.document.visibilityState !== "visible") return false;
+    return instance === this.#here || instance === this.#docked();
+  }
+  /** What stands in the dock now. */
+  #docked(): Instance | null {
+    if (this.#me === null) return null;
+    if (this.#guideShown && this.#panels.guide !== null) return this.#panels.guide;
+    return this.#assistantOpen && this.#servesAssistant ? this.#panels.assistant : null;
+  }
+  /** Whether the assistant is there for the member: an account serves them, and they are offered what its panel uses. */
+  // canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
+  get #servesAssistant(): boolean {
+    const uses = this.#parts.assistant?.uses ?? [];
+    return this.#known.get("assistant") === true && uses.every(({ name }) => this.#offers?.has(name) === true);
   }
 
   #open(): void {
@@ -1114,7 +1150,7 @@ class Running {
     if (this.#ended) return;
     const { document } = this.#window;
     const was = document.activeElement;
-    const kept = was !== null && was !== this.#root && this.#root.contains(was) ? ancestry(was) : null;
+    const kept = was !== null && was !== this.#root && this.#root.contains(was) ? placeOf(was as HTMLElement) : null;
     const made = this.#madeWhole();
     if (made === null) return;
     const { drawn, title } = made;
@@ -1202,7 +1238,7 @@ class Running {
         const found = this.#map.landmark(mark);
         return found === null ? null : screenAddress(found.at);
       },
-      assistant: this.#known.get("assistant") === true ? { open: this.#assistantOpen } : null,
+      assistant: this.#servesAssistant ? { open: this.#assistantOpen } : null,
       panel,
       menuOpen: this.#menuOpen,
       askPace:
@@ -1298,7 +1334,8 @@ class Running {
   }
 
   #panel(): Panelled | null {
-    if (this.#me === null) return null;
+    const docked = this.#docked();
+    if (docked === null) return null;
     const drawn = (which: Panelled["which"], instance: Instance): Panelled => {
       const content = instance.draw(instance.view);
       const settled = (one: Content): Content => this.#settledIn(instance, one);
@@ -1306,10 +1343,7 @@ class Running {
       const { beside, body, foot } = content;
       return { which, beside: settled(beside), body: settled(body), foot: foot === null ? null : settled(foot) };
     };
-    if (this.#guideShown && this.#panels.guide !== null) return drawn("guide", this.#panels.guide);
-    if (this.#assistantOpen && this.#known.get("assistant") === true && this.#panels.assistant !== null)
-      return drawn("assistant", this.#panels.assistant);
-    return null;
+    return drawn(docked === this.#panels.guide ? "guide" : "assistant", docked);
   }
 
   // canon:ch7f9n — Can't open this
@@ -1348,9 +1382,11 @@ class Running {
   }
 
   /** Puts the member in the first field of what has just opened, once; else, where what held the keyboard's focus was
-   *  taken away, at what it had been opened from, or as near as anything still stands. */
+   *  taken away, at what it had been opened from, or what stands there for it anew; in the form that came, or whatever
+   *  stands in its place now; at what followed it, or came before it; or at the start of the work. What was only moved
+   *  holds the focus again. The page scrolls there only where what held it was in sight. */
   // canon:n7xh77 — Every member screen, and the published case as page, print and file, meets WCAG 2.2 at level AA
-  #focus(kept: readonly Element[] | null): void {
+  #focus(kept: Place | null): void {
     const { document } = this.#window;
     const opened = [...this.#root.querySelectorAll<HTMLElement>("[data-first]")].filter(
       (one) => !this.#entered.has(one),
@@ -1361,20 +1397,84 @@ class Running {
       return;
     }
     if (kept === null || this.#away !== null) return;
-    const [was, ...around] = kept;
+    const { was, around, whole, forms, preventScroll } = kept;
     const at = document.activeElement;
     if (at !== null && at !== document.body && !(at === was && at.matches(":disabled"))) return;
+    /** Whether this holds the focus now: what isn't shown, or takes none, doesn't. */
+    const takes = (one: HTMLElement | null | undefined): boolean => {
+      one?.focus({ preventScroll });
+      return one != null && document.activeElement === one && !one.matches(":disabled");
+    };
+    if (was.isConnected && takes(was)) return;
     const holder = around.find((one) => one.isConnected && one.matches(HOLDERS));
-    const home = holder?.querySelector<HTMLElement>("[data-home]:not(:disabled)");
-    (home ?? this.#root.querySelector<HTMLElement>("main"))?.focus({ preventScroll: true });
+    if (takes(holder?.querySelector<HTMLElement>("[data-home]:not(:disabled)"))) return;
+    const docked = whole.isConnected ? undefined : (whole as HTMLElement).dataset.panel;
+    if (takes(this.#root.querySelector<HTMLElement>(`[data-docks="${docked}"]`))) return;
+    const near = around.slice(0, around.indexOf(whole) + 1).find((one) => one.isConnected);
+    if (near !== undefined) {
+      const now = controlsIn(near);
+      const came = near === whole ? undefined : [...near.querySelectorAll("form")].find((one) => !forms.has(one));
+      const [last, next] = [
+        kept.before.findLast((one) => now.includes(one)),
+        kept.after.find((one) => now.includes(one)),
+      ];
+      const until = next === undefined ? now.length : now.indexOf(next);
+      const instead = now.slice(last === undefined ? 0 : now.indexOf(last) + 1, until);
+      const gone = around.find((one) => !one.isConnected && this.#openedBy.has(one));
+      const opener = gone && instead.find((one) => keyOf(one) === this.#openedBy.get(gone));
+      const all = [
+        ...(came === undefined ? [] : controlsIn(came)),
+        opener,
+        ...instead,
+        next,
+        near === whole ? null : last,
+      ];
+      const taken = all.find(takes);
+      const form = taken?.closest("form");
+      const key = keyOf(was);
+      if (form != null && key !== undefined && !forms.has(form)) this.#openedBy.set(form, key);
+      if (taken !== undefined) return;
+    }
+    this.#root.querySelector<HTMLElement>("main")?.focus({ preventScroll: true });
   }
 }
 
+/** What a member can go on with by keyboard, in the order of the page. */
+const controlsIn = (within: Element): readonly HTMLElement[] => [
+  ...within.querySelectorAll<HTMLElement>(
+    ':is(input, textarea, select, button, summary, a[href], [tabindex="0"]):not(:disabled, [tabindex="-1"])',
+  ),
+];
 /** What opens and closes something of its own, and holds the control that did, marked `data-home`. */
 const HOLDERS = ".mk-actwrap, .mk-menuwrap, .cs-field";
-/** An element and all it stands in, from the inside out. */
-function ancestry(element: Element): readonly Element[] {
-  const all: Element[] = [];
-  for (let one: Element | null = element; one !== null; one = one.parentElement) all.push(one);
-  return all;
+
+/** Where the keyboard's focus is before a page is drawn anew. */
+type Place = {
+  readonly was: HTMLElement;
+  /** All it stands in, from the inside out. */
+  readonly around: readonly Element[];
+  /** The part of the page it is in: the work, or what is docked beside it. */
+  readonly whole: Element;
+  readonly forms: ReadonlySet<Element>;
+  /** The controls of that part that come before it, and those after. */
+  readonly before: readonly HTMLElement[];
+  readonly after: readonly HTMLElement[];
+  readonly preventScroll: boolean;
+};
+function placeOf(was: HTMLElement): Place {
+  const around: Element[] = [];
+  for (let one = was.parentElement; one !== null; one = one.parentElement) around.push(one);
+  const whole = was.closest("main, .cs-dock") ?? was;
+  const all = controlsIn(whole).filter((one) => one !== was);
+  const isAfter = (one: Element): boolean => (was.compareDocumentPosition(one) & was.DOCUMENT_POSITION_FOLLOWING) !== 0;
+  const { top, bottom } = was.getBoundingClientRect();
+  return {
+    was,
+    around,
+    whole,
+    forms: new Set(whole.querySelectorAll("form")),
+    before: all.filter((one) => !isAfter(one)),
+    after: all.filter(isAfter),
+    preventScroll: bottom < 0 || top > was.ownerDocument.documentElement.clientHeight,
+  };
 }

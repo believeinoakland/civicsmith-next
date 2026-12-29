@@ -32,6 +32,10 @@ export const Cases = casesObject({
   ) => {
     const w = await world(state, env);
     const { question, candidate } = await concluded(w);
+    // No one project sees both conclusions, so a member says how they differ, and no run is asked.
+    const ann = await w.as("ann");
+    const may = [null, TIPS, DUES].map((project) => C.mayHandOver(w.acts, ann, project, { candidate }));
+    assert.deepEqual(await Promise.all(may), [false, false, false]);
     for (const wrong of ["a", "b"] as const)
       assert.equal(await w.refused("ann", C.sayOneIsWrong, { candidate, wrong, reason: "It is." }), "no_wrong_side");
     const dismissing = { candidate, as: "real_not_pursued", words: null } as const;

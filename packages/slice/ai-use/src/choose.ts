@@ -10,12 +10,12 @@ import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as Accounts from "@civicsmith/slice-ai-accounts";
 import type * as Catalog from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
-import { unitOf } from "./amounts.ts";
+import { amountOf, type Unit, unitOf } from "./amounts.ts";
 import { type Days, daysFor } from "./days.ts";
 import { estimateFor, together, typicalCost } from "./estimates.ts";
 import { instantOf } from "./instants.ts";
 import { type Against, against, againstFree, againstLoan, covers } from "./limits.ts";
-import { type Decimal, decimal, isAbove, least, moneyOf, mostFor, plain, ZERO } from "./money.ts";
+import { bears, type Decimal, decimal, least, moneyOf, mostFor, plain } from "./money.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isActive, isSession, keyOf, payerOf, placeIn, sameOwner } from "./owners.ts";
 import type { Put } from "./running.ts";
@@ -24,20 +24,29 @@ import { flag, said, whole } from "./shapes.ts";
 import { namedTo, placeOf } from "./standing.ts";
 import type { UseState } from "./state.ts";
 import { END_USER, USE_HOLD } from "./tables.ts";
-import { ASKED_PARTS, ID_MAX, isAtGateway } from "./words.ts";
+import { ASKED_PARTS, ID_MAX, isAtGateway, LOOK } from "./words.ts";
 
 /** How long a step's room is held where nothing ends it: longer than a step of several slow calls, and short enough
  *  that one cut short does not keep its room for long. */
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
-const HOLD_MS = 30 * 60_000;
+export const HOLD_MS = 30 * 60_000;
 
-/** A piece of work as an account is judged for it. It is counted as the use of its `member`. */
+/** A piece of work as an account is judged for it. It is counted as the use of its `member`, but for a look through
+ *  limited documents, which is that member's to have paid and is counted as nobody's (`countedTo`). */
 export type Work = Accounts.WorkToPay & {
   /** The member told, whose own checks bind it; `null` where the paying account's owners stand for it. */
   readonly answers: Actor | null;
   readonly act: string;
   readonly room: Omit<C.Room, "money">;
+  readonly reads: number;
+  /** For a look through limited documents: every project the document is limited to, whose checks each bind the AI. */
+  readonly limitedTo?: readonly ProjectId[];
 };
+
+/** Whose use a piece of work is counted as: every member's limit, every total by name and the name a provider is given
+ *  go by this. */
+// canon:jghyy1 — Use and cost are tracked per account, per member and per type of use, and the payer sees what it pays for
+const countedTo = ({ use, member }: Work): Actor | null => (use === LOOK ? null : member);
 
 /** What judging needs, read once for the call. */
 type Bench = {
@@ -100,11 +109,11 @@ export function judge(bench: Bench, pay: Accounts.AccountToPay, work: Work): Ser
     return cannot(kept.by, { ruledOut: [{ account, words: kept.words }] }, "unattended_ruled_out");
   if (kept !== undefined) return cannot(KEPT[kept.by]);
 
-  const served = servedBy(catalog, pay).map((view) => ({
-    view,
-    why: catalog.offered(view.ai, onPlan(pay), { part: work.part, project: work.project, member: work.answers }),
-  }));
-  const offered = served.flatMap(({ view, why }) => (why.length === 0 && isAsked(view) ? [view] : []));
+  const served = servedBy(catalog, pay).map((view) => ({ view, why: whyNot(catalog, pay, view.ai, work) }));
+  const isTested = (ai: Catalog.AiId): boolean => work.use !== LOOK || state.given.looksTested?.(ai) === true;
+  const offered = served.flatMap(({ view, why }) =>
+    why.length === 0 && isAsked(view) && isTested(view.ai) ? [view] : [],
+  );
   const prefers = work.member === null ? null : state.accounts.prefers(work.member);
   // canon:62q7rj — Your AI
   const view = offered.find((one) => one.ai === prefers) ?? offered[0];
@@ -125,11 +134,27 @@ export function judge(bench: Bench, pay: Accounts.AccountToPay, work: Work): Ser
   return "code" in room ? cannot(room.code, room.detail, PASSED_AS[room.code]) : { ok: true, pay, view, room };
 }
 
-/** The room a step may take within what the limits that stop leave, or which limit leaves none. */
+/** Why an AI is not offered for a piece of work: for a look, by the checks of every project the document is limited to,
+ *  each reason once. */
+// canon:x28xse — The team alone decides which privacy checks are required; Civicsmith only suggests them
+function whyNot(
+  catalog: Catalog.CatalogNow,
+  pay: Accounts.AccountToPay,
+  ai: Catalog.AiId,
+  { part, project, answers, limitedTo }: Work,
+): readonly Catalog.NotOffered[] {
+  const all = (limitedTo ?? [project]).flatMap((one) =>
+    catalog.offered(ai, onPlan(pay), { part, project: one, member: answers }),
+  );
+  return [...new Map(all.map((why) => [JSON.stringify(why), why])).values()];
+}
+
+/** The room a step may take within what the limits that stop leave, or which limit leaves none, or too little for what
+ *  the step must send. */
 // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
 export function roomFor(
   { state, catalog, days }: Bench,
-  { line: { account, plan }, limits, loan, free: given }: Accounts.AccountToPay,
+  { line: { account, owner, plan }, limits, loan, free: given }: Accounts.AccountToPay,
   view: ServingAi,
   work: Work,
 ): C.Room | { readonly code: NoRoom; readonly detail: C.ChooseDetail } {
@@ -137,6 +162,7 @@ export function roomFor(
   const most = mostFor(view.prices, tokens, calls);
   let money: Catalog.Money | null = null;
   let taken: C.ChooseDetail | null = null;
+  const isEnough = (left: Decimal, unit: Unit): boolean => bears(view.prices, work.reads, left, unit);
   /** The money a step may take where so much is left, or less if another limit has said so. */
   const holdTo = (free: Decimal, currency: string): void => {
     const wants = most ?? typicalCost(state, catalog, view, plan, work.part, currency);
@@ -146,10 +172,11 @@ export function roomFor(
   // canon:0d89fp — The built-in AI stops at the free daily amount until an administrator agrees to pay and sets a limit
   if (given !== null && !given.goesPast) {
     if (!given.measurable) return { code: "money_not_measurable", detail: {} };
-    const { isReached, free, until } = againstFree(state, plan, given.most);
-    if (isReached) return { code: "free_amount_used", detail: { until } };
-    if (!isAbove(free, ZERO)) taken = { until };
-    holdTo(free, given.most.currency);
+    const { left, free, until } = againstFree(state, plan, given.most);
+    const { currency } = given.most;
+    if (!isEnough(left, { currency })) return { code: "free_amount_used", detail: { until } };
+    if (!isEnough(free, { currency })) taken = { until };
+    holdTo(free, currency);
   }
   type Binds = {
     readonly limit: NonNullable<C.ChooseDetail["limit"]>;
@@ -160,13 +187,13 @@ export function roomFor(
   const binding = limits
     .filter((limit) => limit.does === "stop" && covers(limit, work.use))
     // A limit on each member's use says nothing of work that is no member's.
-    .filter((limit) => limit.counts === "everyone" || work.member !== null)
+    .filter((limit) => limit.counts === "everyone" || countedTo(work) !== null)
     .map(
       ({ measurable, ...limit }): Binds => ({
         limit: { covers: limit.covers, counts: limit.counts, per: limit.per },
         amount: limit.amount,
         measurable,
-        stands: () => against(state, account, limit, days, work.member),
+        stands: () => against(state, account, limit, days, countedTo(work)),
       }),
     );
   // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
@@ -183,13 +210,21 @@ export function roomFor(
   for (const { limit, amount, measurable, stands } of binding) {
     const detail: C.ChooseDetail = { limit };
     if (!measurable) return { code: "money_not_measurable", detail };
-    const { isReached, free } = stands();
-    if (isReached) return { code: "limit_reached", detail };
+    const { left, free } = stands();
     const unit = unitOf(amount);
+    if (!isEnough(left, unit)) {
+      // canon:pt2ag7 — The owner of a project's or the team's AI account can give each member a budget on it for a day or a month
+      const isTheirs = limit.counts === "each_member" || (owner.kind === "member" && owner.member === work.member);
+      const ends = instantOf(days.around(state.nowMs(), limit.per).ends);
+      return {
+        code: "limit_reached",
+        detail: { ...detail, leaves: { most: isTheirs ? amountOf(left, unit) : null, ends } },
+      };
+    }
     if (unit === "tokens") tokens = Math.min(tokens, Math.floor(Number(plain(free))));
     else if (unit === "calls") calls = Math.min(calls, Number(plain(free)));
     else holdTo(free, unit.currency);
-    if (!isAbove(free, ZERO)) taken ??= detail;
+    if (!isEnough(free, unit)) taken ??= detail;
   }
   return taken !== null ? { code: "room_taken", detail: taken } : { tokens, calls, money };
 }
@@ -207,8 +242,31 @@ function stepBefore(
   return row === null ? null : { account: row.account as Accounts.AiAccountId, owner: payerOf(row.owner) };
 }
 
+/** Every account that may pay for a piece of work, in the order they are used. For a look through limited documents the
+ *  account of a project that the document isn't limited to is none of them, though its holder has it on a list of their
+ *  own, since that project may be the one whose question is asked; nor is one that a teammate lent. */
+// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+export function mayPayFor({ accounts }: UseState, work: Work): readonly Accounts.AccountToPay[] {
+  const { limitedTo } = work;
+  const list = accounts.mayPay(work);
+  if (limitedTo === undefined) return list;
+  return list.filter(
+    ({ line: { owner }, loan }) => loan === null && (owner.kind !== "project" || limitedTo.includes(owner.project)),
+  );
+}
+
 /** What ends the search wherever along the accounts it is met. */
 const ENDS: ReadonlySet<C.ChooseCode> = new Set(["use_switched_off", "provider_down", "room_taken"]);
+
+/** Who paid for the act so far, or who pays first where nothing of it was done yet. */
+const paidBy = (state: UseState, act: string, first: Accounts.AccountToPay) => stepBefore(state, act) ?? first.line;
+/** Whether an owner may pay for an act's next step with nothing asked of the member: the one place that says so. */
+// canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
+const isAgreed = (
+  owner: Accounts.AccountOwner,
+  from: ReturnType<typeof paidBy>,
+  agreed: readonly Accounts.AccountOwner[],
+): boolean => (from.owner !== null && sameOwner(owner, from.owner)) || agreed.some((one) => sameOwner(one, owner));
 
 type Decided = Serves & { readonly movedFrom: C.Chosen["movedFrom"] };
 type Along = {
@@ -227,7 +285,7 @@ type Asked = { readonly agreed: readonly Accounts.AccountOwner[]; readonly inste
  *  room steps under way hold, which waits. */
 // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
 function along(bench: Bench, work: Work): Along {
-  const list = bench.state.accounts.mayPay(work);
+  const list = mayPayFor(bench.state, work);
   const passed = new Map<string, Passes>();
   const ruledOut: RuledOut[number][] = [];
   let first: Cannot | null = null;
@@ -280,10 +338,8 @@ function decideAmong(
 
   const { pay, view } = serves;
   const { account, owner, plan } = pay.line;
-  // Who paid for the act so far, or who pays first where nothing of it was done yet.
-  const from = stepBefore(state, work.act) ?? first.line;
-  // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
-  if ((from.owner === null || !sameOwner(owner, from.owner)) && !agreed.some((one) => sameOwner(one, owner))) {
+  const from = paidBy(state, work.act, first);
+  if (!isAgreed(owner, from, agreed)) {
     // canon:m8v6tg — A refusal never names a project the caller cannot see
     const payer = from.owner === null ? null : namedTo(state, work.member, from.owner);
     return {
@@ -320,14 +376,20 @@ function withoutPasses({ passes: _, ...refusal }: Cannot): Refusal {
 
 /** What the seam asked, read as this package judges it, or `null` where it is malformed. */
 function workOf(ctx: CallContext, asked: C.UseAsked): Work | null {
-  const { part, use, act, project, room } = asked;
+  const { part, use, act, project, room, reads } = asked;
   const isPart = ASKED_PARTS.includes(part);
   if (!isPart || (use !== part && use !== "standing" && use !== "suggestion" && use !== "reply")) return null;
-  if (!isRoom(room) || said(ID_MAX)(act) === undefined || flag(asked.present) === undefined) return null;
+  if (
+    !isRoom(room) ||
+    whole(0)(reads) === undefined ||
+    said(ID_MAX)(act) === undefined ||
+    flag(asked.present) === undefined
+  )
+    return null;
   const member = asked.for === ("team" satisfies ForTeam) ? null : asked.for;
   const unattended = use === "standing" || !isAttended(ctx, asked.present);
   const upTo = { tokens: room.tokens, calls: room.calls };
-  return { member, answers: member, act, part, use, project, unattended, room: upTo };
+  return { member, answers: member, act, part, use, project, unattended, room: upTo, reads };
 }
 
 /** Whether a call has a person there behind it, by its caller's word. The scheduler's has none, whatever is said. */
@@ -362,8 +424,9 @@ async function placeFor(
 }
 
 /** What refuses a step whichever account would pay: what the team keeps from AI, whose work it is, their place in the
- *  project, what the project keeps, and suggestions they did not switch on. A project's keeping away is said only once
- *  the member is known to have joined it. */
+ *  project, what the project keeps, of a limited document every project it is limited to, and suggestions they did
+ *  not switch on. A project's keeping away is said only once the member is known to have joined it, but to a look, which
+ *  the scheduler alone asks for. */
 // canon:50n2r8 — Keep-away binds every account
 // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
 // canon:m8v6tg — A refusal never names a project the caller cannot see
@@ -372,12 +435,13 @@ export function barred(state: UseState, ctx: CallContext, work: Work, { place }:
   const kept = state.keptNow();
   if (kept === null) return no("keep_away_unreadable");
   if (kept.team) return no("team_kept_away");
-  const { member, project } = work;
+  const { member, project, limitedTo } = work;
   if (ctx.class === "interface" ? member !== ctx.caller || !isSession(ctx) : ctx.class === "stranger")
     return no("member_not_served");
   if (member !== null && !isActive(state, member)) return no("member_not_served");
   if (!place.ok) return no(place.code);
-  if (project !== null && kept.projects.includes(project)) return no("project_kept_away");
+  const away = limitedTo ?? (project === null ? [] : [project]);
+  if (away.some((one) => kept.projects.includes(one))) return no("project_kept_away");
   // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
   if (work.use === "suggestion" && (member === null || !state.suggests(member))) return no("suggestions_off");
   return null;
@@ -436,14 +500,15 @@ export function hold(
   // Kept whether or not a limit in money stands now, for one set later counts what this step's calls leave unstated.
   const money =
     room.money ?? mostFor(prices, room.tokens, room.calls) ?? typicalCost(state, catalog, view, plan, work.part, null);
+  const counted = countedTo(work);
   const user = state.write(ctx.caller, (put) => {
     put(
-      sql`INSERT INTO ${USE_HOLD} (hold, account, owner, member, made_by, act, part, use, project, ai, plan, names, prices, made_ms, lapses_ms, tokens, calls, money, currency, unattended, asked_by)
-        VALUES (${id}, ${account}, ${keyOf(owner)}, ${work.member}, ${ctx.caller}, ${work.act}, ${work.part}, ${work.use}, ${work.project}, ${view.ai}, ${plan},
+      sql`INSERT INTO ${USE_HOLD} (hold, account, owner, member, whose, made_by, act, part, use, project, ai, plan, names, prices, made_ms, lapses_ms, tokens, calls, money, currency, unattended, asked_by)
+        VALUES (${id}, ${account}, ${keyOf(owner)}, ${counted}, ${work.use === LOOK ? work.member : null}, ${ctx.caller}, ${work.act}, ${work.part}, ${work.use}, ${work.project}, ${view.ai}, ${plan},
           ${JSON.stringify([view.model, ...view.answersAs])}, ${prices === null ? null : JSON.stringify(prices)}, ${now}, ${now + HOLD_MS}, ${room.tokens}, ${room.calls}, ${money?.amount ?? null}, ${money?.currency ?? null}, ${work.unattended ? 1 : 0}, ${askedAs(catalog, pay, view.form)})`,
     );
     also(put);
-    return endUser(state, put, work.member ?? work.answers, view.recipient.provider);
+    return endUser(state, put, work.use === LOOK ? null : (work.member ?? work.answers), view.recipient.provider);
   });
   return {
     hold: id,
@@ -503,6 +568,9 @@ export async function others(state: UseState, ctx: CallContext, asked: C.UseAske
   const { list, end } = along(bench, work);
   if (end === null || end.ok || end.code !== "provider_down" || end.account === undefined) return [];
   const down = end.account;
+  const [first] = list;
+  if (first === undefined) return [];
+  const from = paidBy(state, work.act, first);
   return list.flatMap((pay) => {
     const { line } = pay;
     if (line.account === down) return [];
@@ -514,6 +582,7 @@ export async function others(state: UseState, ctx: CallContext, asked: C.UseAske
         account: line,
         ai,
         adds: estimateFor(state, bench.catalog, judged.view, line.plan, work.part),
+        payerAgreed: isAgreed(line.owner, from, asked.agreed),
         recipientToTell: state.accounts.told(work.answers, line.owner, recipient) ? null : recipient,
       },
     ];

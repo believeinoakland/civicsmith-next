@@ -1,11 +1,20 @@
 // Sessions and passwords through credentials' ops in workerd: signing in and out, the session's term, changing a
 // password, the seam of member secrets, reset links and recovery codes.
 import assert from "node:assert/strict";
-import { type Cover, deactivateMember, enroll, inviteMember, reactivateMember } from "@civicsmith/kernel-authority";
+import {
+  type Cover,
+  deactivateMember,
+  endorseAdministrator,
+  enroll,
+  inviteMember,
+  reactivateMember,
+  stepDown,
+} from "@civicsmith/kernel-authority";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  administratorLinksUsed,
   changePassword,
   endSignIn,
   issueRecoveryCodes,
@@ -357,6 +366,133 @@ export const Cases = casesObject({
     assert.match(await w.signedIn("ann", OTHER_PASSWORD), SECRET);
     assert.equal(await use(live), "reset_used");
   },
+
+  // canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+  // canon:dn5rkf — A reset link that an administrator makes for another administrator works only for the one who lost their password
+  "an administrator's link opens only in a browser its member signed in from and its maker did not, and isn't spent elsewhere":
+    async (state) => {
+      const w = world(state);
+      const first = await w.founded();
+      await w.member("bo", first);
+      await w.member("ann", first);
+      const endorse = (by: string, member: string) =>
+        w.done(by, endorseAdministrator, { candidate: { member: actor(member) } });
+      await endorse(first, "bo");
+      const enters = (handle: string, browser?: string, password = PASSWORD) =>
+        w.done(undefined, signIn, { handle, password, browser });
+      const fay = await enters("fay");
+      const bos = await enters("bo");
+      const made = async (by: string, member: string) =>
+        (await w.done(by, issueResetLink, { member: actor(member) })).link;
+      const use = (link: string, browser?: unknown) =>
+        w.code(undefined, resetPassword, { link, password: PASSWORD, browser });
+
+      const link = await made(fay.session, "bo");
+      for (const browser of [undefined, "", 7, `csb_${sha256("made up")}`, fay.browser])
+        assert.equal(await use(link, browser), "reset_browser_unknown");
+      assert.equal(await use(link, bos.browser), "accepted", "no refusal spent it");
+
+      // Bo signs in at Fay's browser too: her link for him still does nothing there, and one of his own does.
+      const there = await enters("bo", fay.browser);
+      assert.equal(there.browser, fay.browser);
+      assert.equal(await use(await made(fay.session, "bo"), fay.browser), "reset_browser_unknown");
+      assert.equal(await use(await made(there.session, "bo"), fay.browser), "accepted");
+
+      // Whether they administer is asked as the link is used.
+      const anns = await made(fay.session, "ann");
+      for (const by of [fay.session, (await enters("bo", bos.browser)).session]) await endorse(by, "ann");
+      assert.equal(await use(anns), "reset_browser_unknown");
+      const last = await enters("ann");
+      const lost = await made(fay.session, "ann");
+      await w.done(last.session, stepDown, {});
+      assert.equal(await use(lost), "accepted", "a member who is no administrator opens theirs in any browser");
+
+      w.clock.advance(400 * DAY);
+      const again = await enters("fay", fay.browser);
+      assert.equal(await use(await made(again.session, "bo"), bos.browser), "reset_browser_unknown", "long unused");
+    },
+
+  // canon:rhk8yx — A reset link that one administrator makes for another opens only in a browser where the one who lost their password has signed in before
+  "what somebody gained by a member's link ends with the member's next one, before anyone makes that member an administrator":
+    async (state) => {
+      const w = world(state);
+      const ann = await w.founded("ann");
+      const mel = await w.member("mel", ann);
+      await w.done(mel, issueRecoveryCodes, {});
+      const [HERS, LATEST] = ["a password that Ann chose", "a password that Mel chose"];
+      const linked = async () => (await w.done(ann, issueResetLink, { member: actor("mel") })).link;
+      const spend = async (password: string, browser?: string) =>
+        w.code(undefined, resetPassword, { link: await linked(), password, browser });
+      const enters = (password: string, browser?: string) =>
+        w.done(undefined, signIn, { handle: "mel", password, browser });
+
+      assert.equal(await spend(HERS), "accepted");
+      const clean = await enters(HERS);
+      assert.equal((await w.look(clean.session, recoveryCodesLeft, {})).left, 0, "Mel's own codes went");
+      const { codes } = await w.done(clean.session, issueRecoveryCodes, {});
+
+      // Mel comes back by a link too, while Ann signs in once more with the password it replaces.
+      const link = await linked();
+      const [back, late] = await Promise.all([
+        w.code(undefined, resetPassword, { link, password: LATEST }),
+        w.act(undefined, signIn, { handle: "mel", password: HERS, browser: clean.browser }),
+      ]);
+      assert.equal(back, "accepted");
+      for (const session of [clean.session, ...(late.ok ? [late.value.written.session] : [])])
+        refusedWith(await w.admitted(session), "credential_revoked");
+      const own = await enters(LATEST);
+      assert.equal((await w.look(own.session, recoveryCodesLeft, {})).left, 0);
+      const given = { handle: "mel", code: codes[0], password: HERS };
+      assert.equal(await w.code(undefined, recover, given), "recovery_refused");
+
+      await w.done(ann, endorseAdministrator, { candidate: { member: actor("mel") } });
+      assert.equal(await spend(HERS, clean.browser), "reset_browser_unknown");
+      assert.equal(await spend(PASSWORD, own.browser), "accepted", "Mel's own browser counts");
+      assert.equal((await enters(PASSWORD, own.browser)).browser, own.browser);
+    },
+
+  // canon:xr00fe — A later administrator needs the endorsement of every existing one
+  "administrators are told each link of theirs that was used on a member's account in the last 90 days, and nobody else is":
+    async (state) => {
+      const w = world(state);
+      let fay = await w.founded();
+      await w.member("ann", fay);
+      await w.member("mel", fay);
+      await w.done(fay, endorseAdministrator, { candidate: { member: actor("ann") } });
+      const ann = await w.signedIn("ann");
+      const made = async (by: string, member = "mel") =>
+        (await w.done(by, issueResetLink, { member: actor(member) })).link;
+      const use = (link: string) => w.done(undefined, resetPassword, { link, password: PASSWORD });
+      const told = async (member: string | null = "mel") =>
+        (await w.look(fay, administratorLinksUsed, { member: member === null ? null : actor(member) })).map(
+          (one) => `${one.member} by ${one.by} at ${one.at}`,
+        );
+      const now = () => new Date(w.clock.now()).toISOString();
+
+      await use(await made(ann));
+      const first = `mel by ann at ${now()}`;
+      await w.done(ann, stepDown, {});
+      await w.done(fay, deactivateMember, { member: actor("ann"), reason: null });
+      w.clock.advance(2 * DAY);
+      fay = await w.signedIn("fay");
+      await use(await made(fay));
+      const second = `mel by fay at ${now()}`;
+      await made(fay);
+      await w.done(fay, withdrawResetLink, { member: actor("mel") });
+      await made(fay);
+      assert.deepEqual(await told(), [second, first], "the maker who left is named, and what wasn't used is not told");
+      assert.deepEqual(await told(null), [second, first]);
+      assert.deepEqual(await told("fay"), []);
+      const own = await w.signedIn("mel");
+      assert.equal(await w.code(own, administratorLinksUsed, { member: actor("mel") }), "not_an_administrator");
+
+      w.clock.advance(87 * DAY);
+      fay = await w.signedIn("fay");
+      assert.deepEqual(await told(), [second, first], "used 89 days ago, the first is told");
+      w.clock.advance(2 * DAY);
+      fay = await w.signedIn("fay");
+      assert.deepEqual(await told(), [second], "used 91 days ago, no more");
+    },
 
   // canon:szpcqh — A member is never deleted
   // canon:91cyry — Choose a new password

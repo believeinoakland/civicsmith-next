@@ -12,6 +12,7 @@
   "dependencies": {
     "@civicsmith/found-calc": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
+    "@civicsmith/found-rule-questions": "workspace:*",
     "@civicsmith/intake-addresses": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",

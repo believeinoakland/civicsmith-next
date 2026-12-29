@@ -111,7 +111,7 @@ export const Cases = casesObject({
 
   // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
   // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
-  // canon:j08amc — Only a draft may carry a non-factual passage, and only labeled
+  // canon:j08amc — A draft may carry a non-factual passage only labeled, and a published case only its author's opinion, marked as one
   "what is missing is told to whoever may know it, and to others that there is more": async (state, env) => {
     const w = await world(state, env);
     const lens = await w.scrutiny(TIPS);
@@ -440,7 +440,7 @@ export const Cases = casesObject({
     assert.equal((await w.copy(draft)).copy.words.title, "The lease");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a draft whose evidence states a document rests on it outside its own project, while that evidence stands": async (
     state,
     env,

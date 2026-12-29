@@ -109,6 +109,7 @@ import {
   rulesDue as rulesDueImpl,
   takeOutOfStage as takeOutOfStageImpl,
   withdrawRecurrence as withdrawRecurrenceImpl,
+  workOutDeadline as workOutDeadlineImpl,
 } from "./src/declare.ts";
 import { calendarExpungedUnderHold as calendarExpungedUnderHoldImpl } from "./src/expunged.ts";
 import { stagesChangedAfter as stagesChangedAfterImpl } from "./src/feed.ts";
@@ -775,7 +776,7 @@ export const stageKinds: (calendar: Calendar) => { readonly placed: Relationship
  *  by the entity its instance follows, or by the progression's key. The composition root gives it to
  *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. What rests
  *  there of events themselves is told by `substrate/time`'s `eventsResting`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const stagesResting: (calendar: Calendar) => RestingReader = stagesRestingImpl;
 
@@ -949,6 +950,79 @@ export const proposeDeadline: Op<
   ArgumentsMalformed | RuleUnknown | EventUnknown | EntityUnknown | VenueUnknown | DateMalformed | WhenStale,
   "look"
 > = proposeDeadlineImpl;
+
+// ---- a deadline, told to whoever counts no days ----
+
+/** What `workOutDeadline` is asked: the day it is counted from (`YYYY-MM-DD`) or the event, by its id; the rule's key in
+ *  the jurisdiction's deadlines, or `null` where `from` is itself the day due; the office whose calendar counts, `null`
+ *  for none, and always without a rule; and the day to judge it on, `null` for today. */
+export type DeadlineAsked = {
+  readonly from: string;
+  readonly rule: string | null;
+  readonly office: string | null;
+  readonly on: string | null;
+};
+/** A day, whole, as `YYYY-MM-DD`; or the first and the last that it may be. */
+export type DaysTold = string | readonly [first: string, last: string];
+/** How a day due stands to the day it is judged on: that one is before it, is the day itself, or is after it; nothing is
+ *  owed, since the event was canceled; or it can't be told, as where one of the two days it may be has come. `after` says
+ *  that the day is over, and never that anything was late. */
+export type DayStanding = "before" | "on_the_day" | "after" | "nothing_owed" | "undetermined";
+/** A deadline as it is told, each day in the zone the due date falls in:
+ *
+ *  - `due`: the day, `null` where it can't be told or nothing is owed; `hour`, where it ends at an hour (`HH:MM`).
+ *  - `countedFrom`: the day counted from, after whatever moved the day of receipt; `null` where nothing was counted.
+ *  - `counted`: how much, in which units, whether of every day (`calendar`) or of those the office is open (`business`),
+ *    and which way.
+ *  - `on` and `stands`: the day it is judged on (`null` where no zone tells which day it is), and how the two stand.
+ *  - `longer`: the same with the extension that the rule allows, and how many days that is and of which kind (`null` where
+ *    that can't be counted, and then `due` is too); `null` where the rule allows none. Whether one was taken isn't known
+ *    here.
+ *  - `calendar`: how each calendar entry that the count read stands (`FactStatus` of `found/civil-time`), each once;
+ *    `notes`: the codes of what the count noted (`NoteCode` there); `why`: the code of why it can't be told, or `null`.
+ *  - `removed`: as `DueProposed` has it.
+ *
+ *  What an office was seen to practice beside the rule (`Observed` of `found/civil-time`) isn't told: `proposeDeadline`
+ *  has it. */
+// canon:7m3k4f — Dates are computed in the office's local day
+// canon:swbmf2 — A computed deadline states the calendar's confirmation, or says "undetermined" with why
+// canon:tnxf4b — The removal of cited material is never silent
+export type DeadlineTold = {
+  readonly due: DaysTold | null;
+  readonly hour: string | null;
+  readonly countedFrom: DaysTold | null;
+  readonly counted: {
+    readonly amount: number;
+    readonly units: string;
+    readonly days: "calendar" | "business";
+    readonly direction: "forward" | "backward";
+  } | null;
+  readonly on: string | null;
+  readonly stands: DayStanding;
+  readonly longer: {
+    readonly due: DaysTold | null;
+    readonly counted: { readonly amount: number; readonly days: "calendar" | "business" } | null;
+    readonly stands: DayStanding;
+  } | null;
+  readonly calendar: readonly string[];
+  readonly notes: readonly string[];
+  readonly why: string | null;
+  readonly removed: readonly RemovedNote[];
+};
+
+/** Takes what is asked and answers when it falls due and how that stands to a day, for whoever counts and compares no
+ *  days themselves, as the assistant: the same count as `proposeDeadline`'s, told in days alone. It writes nothing. A
+ *  `from` that is neither a day nor an event's id, and an `on` that is no day, are `date_malformed`; an office without a
+ *  rule is `arguments_malformed`. */
+// canon:6kg9g3 — Who does what in time and events: the member, the system and the assistant
+// canon:jfns9s — Something is overdue on the local day, never on the day in universal time
+// canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
+export const workOutDeadline: Op<
+  DeadlineAsked,
+  AsJson<DeadlineTold>,
+  ArgumentsMalformed | RuleUnknown | EventUnknown | EntityUnknown | DateMalformed | WhenStale,
+  "look"
+> = workOutDeadlineImpl;
 
 // ---- local facts ----
 

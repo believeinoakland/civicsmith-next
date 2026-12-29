@@ -70,11 +70,17 @@ export const withdrawResetLink: typeof C.withdrawResetLink = authoredOp({
   parse: args.memberArg,
 });
 
+export const administratorLinksUsed: typeof C.administratorLinksUsed = lookOp({
+  name: "administrator_links_used",
+  classes: SESSION,
+  parse: args.rosterArgs,
+});
+
 export const resetPassword: typeof C.resetPassword = authoredOp({
   name: "reset_password",
   classes: STRANGER,
   weight: OWN_SETTINGS,
-  parse: args.unknownArgs("link", "password"),
+  parse: args.unknownArgs("link", "password", "browser"),
 });
 
 export const issueRecoveryCodes: typeof C.issueRecoveryCodes = authoredOp({

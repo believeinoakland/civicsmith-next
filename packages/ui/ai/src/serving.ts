@@ -24,6 +24,7 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
+import { ableKey, ableShown, type Reach, restShown } from "./able.ts";
 import { moved, onOff } from "./accounts.ts";
 import { type Answer, OPS } from "./ops.ts";
 import {
@@ -145,22 +146,32 @@ const whyNot = (code: Extract<ServedBy, { readonly served: false }>["code"]): Vi
   const word = foreignCodeWord("@civicsmith/slice-ai-use" as never, code);
   return said(word ?? "screen.your-ai.unserved");
 };
-/** Which AI would do each part of the work, by which account, or why none would: parts that stand alike in one line. */
+const isUnoffered = (by: ServedBy): boolean => !by.served && by.code === "no_ai_offered";
+/** Which AI would do each part of the work, by which account, or why none would, with the AIs that can where none of
+ *  theirs may: parts that stand alike in one line. */
 // canon:62q7rj — Your AI
 // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
-export function servingShown({ serving }: MyAi, known: Known): View {
+// canon:bw5c8w — A team whose AI isn't capable of a job is told which job and which AIs are, and nothing pushes it off its provider
+export function servingShown({ serving, paying }: MyAi, known: Known): View {
+  const reach: Reach = { whose: "mine", accounts: paying, checks: null };
   const parts = Object.keys(serving) as Exclude<AiPart, "explore">[];
   const alike = new Map<string, { readonly by: ServedBy; readonly parts: AiPart[] }>();
   for (const part of parts) {
     const by = serving[part];
-    const key = by.served ? `${by.account.account} ${by.ai}` : by.code;
+    const key = by.served
+      ? `${by.account.account} ${by.ai}`
+      : isUnoffered(by)
+        ? `${by.code} ${ableKey(part, reach, known)}`
+        : by.code;
     const held = alike.get(key) ?? { by, parts: [] };
     held.parts.push(part);
     alike.set(key, held);
   }
-  return list(
-    [...alike.values()].map(({ by, parts: those }) =>
-      together(
+  const isLacking = parts.some((part) => isUnoffered(serving[part]));
+  return layout(
+    "stack",
+    list(
+      [...alike.values()].map(({ by, parts: those }) => [
         strong(
           those.length === parts.length
             ? said("screen.ai.usable-all")
@@ -173,18 +184,22 @@ export function servingShown({ serving }: MyAi, known: Known): View {
               values: { ai: aiNamed(known, by.ai), account: by.account.name },
             })
           : whyNot(by.code),
-      ),
+        ...(isUnoffered(by) ? those.slice(0, 1).map((part) => ableShown(part, reach, known)) : []),
+      ]),
     ),
+    // Where a limit, say, keeps them from everything, that they go on with the rest isn't so.
+    isLacking && parts.some((part) => serving[part].served) ? restShown(paying, known) : null,
   );
 }
 
 // ---- the AI they would rather have ----
 
 const CHOSEN = "prefers";
-/** Choosing the AI that serves the reader's work, among those their accounts reach and that may be used here. */
+/** Choosing the AI that serves the reader's work, among those their accounts reach and that may be used here. `then` is
+ *  what the page does once it is chosen. */
 // canon:62q7rj — Your AI
 // canon:qqzcdd — The team's administrator sets which listed AIs members may use; a project only narrows; a member adds accounts, not entries
-export function choosing({ paying, prefers }: MyAi, known: Known): View {
+export function choosing({ paying, prefers }: Pick<MyAi, "paying" | "prefers">, known: Known, then?: () => void): View {
   const reached = [...new Set(paying.flatMap(({ ais }) => ais))].filter((id) =>
     Object.values(entryOf(known, id)?.notOffered ?? {}).some((why) => why.length === 0),
   );
@@ -217,6 +232,7 @@ export function choosing({ paying, prefers }: MyAi, known: Known): View {
                 const ai = given.chosen(CHOSEN);
                 return ai === null ? missing("screen.your-ai.prefers-needed") : { ai };
               },
+              ...(then === undefined ? {} : { then }),
             }),
           ),
         ),

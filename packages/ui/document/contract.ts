@@ -20,8 +20,9 @@ export const document: AnyScreen = defineScreen(documentImpl);
 
 /** Two things the record holds that contradict each other, or may, at `/app/contradiction/<contradiction>`: both sides in
  *  their own words, why they were set beside each other, and what a member may do about it, which is never to be told which
- *  is wrong, nor asked whether an office broke a rule. Opened from a project (`/app/contradiction/<contradiction>/<project>`), it shows that project's part in one
- *  whose other side the member may not see, and nothing of that side. Opens the kind `contradiction`, whose id is the
+ *  is wrong, nor asked whether an office broke a rule. Of one concluded as an obligation against an act it leads to Matter
+ *  (`ui/matter`), where the act is set beside the rule. Opened from a project (`/app/contradiction/<contradiction>/<project>`),
+ *  it shows that project's part in one whose other side the member may not see, and nothing of that side. Opens the kind `contradiction`, whose id is the
  *  candidate's (`readCandidate` of `slice/contradiction`). */
 // canon:8x26f7 — Two documents in tension
 // canon:ghfdbc — A finding is against an office by what Civicsmith states in it from the evidence, and no member is asked

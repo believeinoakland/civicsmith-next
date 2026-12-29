@@ -15,6 +15,7 @@ import type {
   OccurrenceRead,
   OccurrenceTrigger,
   OccurrenceUnread,
+  SourceEnded,
   SourceUnread,
   StartedOccurrences,
 } from "../contract.ts";
@@ -139,18 +140,50 @@ export async function occurrenceAtRun(
   });
 }
 
+/** The obligations whose current version a trigger source sets running, by id. */
+const setRunningBy = (state: ObligationsState, source: string) =>
+  state.rows(
+    sql`SELECT o.id AS id FROM ${OBLIGATION} o JOIN ${VERSION} v ON v.obligation = o.id AND v.version = o.version WHERE json_extract(v.fields, '$.trigger.kind') = 'source' AND json_extract(v.fields, '$.trigger.source') = ${source} ORDER BY o.id`,
+  );
+
+/** Whether what a held obligation rests on was over by a day, the portion alone where it names one; nothing of one withdrawn. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+const endedOf = (state: ObligationsState, ctx: CallContext, held: Held, today: string): SourceEnded | null =>
+  textOrNull(held.row.withdrawn_at) !== null ? null : forceReader(state, ctx, fieldsOf(held)).ended(today, today);
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export function dutyEndedRead(
+  state: ObligationsState,
+  ctx: CallContext,
+  obligation: string,
+  today: string,
+): SourceEnded | null {
+  const held = seenHeld(state, ctx, obligation);
+  return held === null ? null : endedOf(state, ctx, held, today);
+}
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
+export const dutiesEndedRead = (
+  state: ObligationsState,
+  ctx: CallContext,
+  source: string,
+  today: string,
+): readonly ObligationId[] =>
+  setRunningBy(state, source).flatMap((row) => {
+    const held = seenHeld(state, ctx, row.id);
+    return held === null || endedOf(state, ctx, held, today) === null ? [] : [text(row.id) as ObligationId];
+  });
+
 /** Takes a trigger source's name, one item of it and the instant, and answers the occurrence it started of each
  *  obligation the call may see that the source sets running, by the obligation's current version. */
 // canon:4ahvgz — Every read of occurrences names the date it is read as of
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-export async function startedByRun(
+export function startedByRun(
   state: ObligationsState,
   ctx: CallContext,
   source: string,
   ref: Id<string>,
   at: string,
-): Promise<Outcome<StartedOccurrences, "date_malformed">> {
+): Outcome<StartedOccurrences, "date_malformed"> {
   const asOf = instantOf(at);
   if (asOf === null) return refuse("date_malformed");
   // Said whatever obligations there are, so that it tells nothing of one the call may not see.
@@ -161,9 +194,7 @@ export async function startedByRun(
   const miss = (one: SourceUnread): void => {
     if (!unread.some((x) => x.source === one.source && x.why === one.why && x.code === one.code)) unread.push(one);
   };
-  for (const row of state.rows(
-    sql`SELECT o.id AS id FROM ${OBLIGATION} o JOIN ${VERSION} v ON v.obligation = o.id AND v.version = o.version WHERE json_extract(v.fields, '$.trigger.kind') = 'source' AND json_extract(v.fields, '$.trigger.source') = ${source} ORDER BY o.id`,
-  )) {
+  for (const row of setRunningBy(state, source)) {
     const held = seenHeld(state, ctx, row.id);
     if (held === null) continue;
     const asked = itemOf(state, ctx, text(row.id), source, ref);

@@ -25,9 +25,10 @@ import type {
 } from "../contract.ts";
 import { clauseKey } from "./behind.ts";
 import { obligorBinding } from "./fields.ts";
+import { forceReader } from "./force.ts";
 import { fieldsOf, goneNow, type Held, inForceOn, seenHeld } from "./held.ts";
 import { oneEach } from "./matched.ts";
-import { occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
+import { dutiesEndedRead, dutyEndedRead, occurrenceAtRun, startedByRun } from "./occurrence-at.ts";
 import { allMet, occurrencesRun } from "./occurrence-reads.ts";
 import { dayOf } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -38,7 +39,14 @@ import { listRemoved, passagesRemoved } from "./removed.ts";
 import { dayBand, isWords, text, whole } from "./shapes.ts";
 import { ObligationsState } from "./state.ts";
 import { OBLIGATION } from "./tables.ts";
-import { liveDeadlinesRead, overdueNoticedRead, stateKnownOnRead, transitionsRun } from "./transitions.ts";
+import {
+  changeLimitsRead,
+  changeSeenRead,
+  liveDeadlinesRead,
+  overdueNoticedRead,
+  stateKnownOnRead,
+  transitionsRun,
+} from "./transitions.ts";
 
 /** Fills a slot that takes one filler, unless obligations has served a call or the slot is filled. */
 function fillOnce(state: ObligationsState, filled: boolean, fill: () => void): Outcome<true, SlotClosed> {
@@ -207,8 +215,26 @@ export const occurrencesFor: typeof C.occurrencesFor = (obligations, ctx, ask) =
 export const transitionsFor: typeof C.transitionsFor = (obligations, ctx, ask) =>
   transitionsRun(ObligationsState.of(obligations).serve(), ctx, ask);
 
+export const changeSeen: typeof C.changeSeen = (obligations, ctx, change) =>
+  changeSeenRead(ObligationsState.of(obligations).serve(), ctx, change);
+
+export const changeLimits: typeof C.changeLimits = (obligations, whole, change) =>
+  changeLimitsRead(ObligationsState.of(obligations).serve(), whole, change);
+
 export const startedBy: typeof C.startedBy = (obligations, ctx, source, item, asOf) =>
   startedByRun(ObligationsState.of(obligations).serve(), ctx, source, item, asOf);
+
+export const normEnded: typeof C.normEnded = (obligations, ctx, norm, due, today) =>
+  forceReader(ObligationsState.of(obligations).serve(), ctx, { source: { kind: "norm", norm, path: null } }).ended(
+    due,
+    today,
+  );
+
+export const dutyEnded: typeof C.dutyEnded = (obligations, ctx, obligation, today) =>
+  dutyEndedRead(ObligationsState.of(obligations).serve(), ctx, obligation, today);
+
+export const dutiesEnded: typeof C.dutiesEnded = (obligations, ctx, source, today) =>
+  dutiesEndedRead(ObligationsState.of(obligations).serve(), ctx, source, today);
 
 export function overdueNoticed(
   obligations: Obligations,

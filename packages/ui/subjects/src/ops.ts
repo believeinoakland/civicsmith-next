@@ -6,12 +6,14 @@ import type * as authority from "@civicsmith/kernel-authority";
 import type * as instance from "@civicsmith/kernel-instance";
 
 import type * as content from "@civicsmith/slice-content";
+import type * as acts from "@civicsmith/slice-determinations";
 import type * as find from "@civicsmith/slice-find";
 import type * as readings from "@civicsmith/slice-follow-readings";
 import type * as following from "@civicsmith/slice-following";
 import type * as imports from "@civicsmith/slice-register-imports";
 import type * as registers from "@civicsmith/slice-register-list";
 import type * as analysis from "@civicsmith/substrate-analysis";
+import type * as analysisProposals from "@civicsmith/substrate-analysis-proposals";
 import type * as calendar from "@civicsmith/substrate-calendar";
 import type * as datasets from "@civicsmith/substrate-datasets";
 import type * as entities from "@civicsmith/substrate-entities";
@@ -164,6 +166,10 @@ type Owned = Pick<
     | "tablesHeld"
   > &
   Pick<
+    typeof analysisProposals,
+    "acceptAnalysisProposal" | "askForAnalysis" | "openAnalysisProposals" | "setAsideAnalysisProposal"
+  > &
+  Pick<
     typeof analysis,
     | "acceptCalculation"
     | "addWorkbook"
@@ -181,6 +187,7 @@ type Owned = Pick<
     | "unbindWorkbookInput"
   > &
   Pick<typeof content, "myObservations" | "recordObservation"> &
+  Pick<typeof acts, "determinations"> &
   Pick<typeof authority, "ownProjects"> &
   Pick<typeof instance, "deadlineRules" | "heldPlaces" | "proceedingKinds" | "responseStatuses" | "teamFiscalYear"> & {
     /** Two owners call an act by one name, so each stands here by its own. */
@@ -201,6 +208,7 @@ type Owned = Pick<
 
 /** An op under each name its owner's contract has it by. */
 export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
+  acceptAnalysisProposal: opRef("accept_analysis_proposal"),
   acceptCalculation: opRef("accept_calculation"),
   acceptMoneyProposal: opRef("accept_money_proposal"),
   acceptNormsProposal: opRef("accept_norms_proposal"),
@@ -210,6 +218,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   addParticipant: opRef("add_participant"),
   addWorkbook: opRef("add_workbook"),
   arisingIn: opRef("obligations_arising_in"),
+  askForAnalysis: opRef("ask_for_analysis"),
   attest: opRef("attest_event"),
   attestFigure: opRef("attest_money_figure"),
   authorityChain: opRef("authority_chain"),
@@ -235,6 +244,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   declareTable: opRef("declare_table"),
   stateTableData: opRef("state_table_data"),
   deriveThrough: opRef("derive_connections_through"),
+  determinations: opRef("determinations"),
   dischargeStage: opRef("discharge_stage"),
   drawsFrom: opRef("draws_from"),
   drawsHeld: opRef("draws_held"),
@@ -274,6 +284,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   noteLint: opRef("note_lint"),
   occurrencesOf: opRef("occurrences_of"),
   officesAsHeld: opRef("offices_as_held"),
+  openAnalysisProposals: opRef("open_analysis_proposals"),
   ownProjects: opRef("own_projects"),
   personAt: opRef("person_at"),
   personFactsOf: opRef("person_facts_of"),
@@ -326,6 +337,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   sayWhetherSame: opRef("say_whether_money_is_same"),
   search: opRef("search"),
   sequence: opRef("event_sequence"),
+  setAsideAnalysisProposal: opRef("set_aside_analysis_proposal"),
   setAsideMoneyProposal: opRef("set_aside_money_proposal"),
   setAsideNormsProposal: opRef("set_aside_norms_proposal"),
   setsOf: opRef("money_sets_of"),

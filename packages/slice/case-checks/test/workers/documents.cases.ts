@@ -50,6 +50,7 @@ import {
   sheet,
   sold,
   standard,
+  tarred,
   textsAsked,
   textsKnown,
   wants,
@@ -112,24 +113,6 @@ async function fetched(w: World, address: string, type: string, body: Uint8Array
   return ended.document;
 }
 
-/** A TAR archive of these texts, each under its name. */
-function tarred(files: Readonly<Record<string, string>>): Uint8Array {
-  const block = (text: string, size = 512) => {
-    const bytes = new Uint8Array(Math.ceil(text.length / size) * size);
-    bytes.set(new TextEncoder().encode(text));
-    return bytes;
-  };
-  const octal = (n: number, width: number) => `${n.toString(8).padStart(width - 1, "0")}\0`;
-  const all = Object.entries(files).flatMap(([name, text]) => {
-    const [before, after] = [
-      `${name.padEnd(100, "\0")}${octal(0o644, 8)}${octal(0, 8)}${octal(0, 8)}${octal(text.length, 12)}${octal(0, 12)}`,
-      `0${"\0".repeat(100)}ustar\x0000`.padEnd(512 - 156, "\0"),
-    ];
-    const sum = [...`${before}        ${after}`].reduce((total, letter) => total + letter.charCodeAt(0), 0);
-    return [block(`${before}${octal(sum, 7)} ${after}`), block(text)];
-  });
-  return new Uint8Array([...all, new Uint8Array(1024)].flatMap((one) => [...one]));
-}
 /** Has a member capture an archive, and answers the documents its files are held as, in their order. */
 async function unpacked(w: World, files: Readonly<Record<string, string>>): Promise<readonly Id<string>[]> {
   const archive = await fetched(w, "https://port.example.gov/files.tar", "application/x-tar", tarred(files));

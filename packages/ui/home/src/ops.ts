@@ -59,10 +59,7 @@ type Owned = Pick<
     | "teamDescription"
     | "toldOfCourt"
   > &
-  Pick<
-    typeof members,
-    "confirmExpertise" | "endorseAdministrator" | "invitations" | "membersByHandle" | "voteAdministratorRemoval"
-  > &
+  Pick<typeof members, "confirmExpertise" | "invitations" | "membersByHandle" | "voteAdministratorRemoval"> &
   Pick<typeof provenance, "determineAuthority"> &
   Pick<typeof gathering, "retryCaptureRequest" | "takeOverCaptureRequest"> &
   Pick<typeof review, "heldCaptures" | "heldDocument"> &
@@ -107,6 +104,7 @@ type Owned = Pick<
     | "recordCheck"
     | "setItemsAside"
     | "snoozeCase"
+    | "startAssistantOn"
     | "takeBackDone"
     | "takeBackSettingAside"
     | "takeCheck"
@@ -140,7 +138,6 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   endMute: opRef("end_mute"),
   endSnooze: opRef("end_snooze"),
   endStep: opRef("end_step"),
-  endorseAdministrator: opRef("endorse_administrator"),
   follows: opRef("follows"),
   forwardTask: opRef("forward_task"),
   heldCaptures: opRef("held_captures"),
@@ -192,6 +189,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   setWatched: opRef("set_register_import_watched"),
   settleClock: opRef("settle_clock"),
   snoozeCase: opRef("snooze_case"),
+  startAssistantOn: opRef("start_assistant_on"),
   stopAct: opRef("stop_act"),
   stopAlert: opRef("stop_register_alert"),
   stopBringing: opRef("stop_bringing"),

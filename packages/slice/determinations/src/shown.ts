@@ -2,11 +2,13 @@
 // else. Each pin that an act makes in the place of an older one comes from here, or, of a norm, from `changed.ts`, of a
 // question, from `questions.ts`, and of a finding, from `findings.ts`; what stood under a flag is `flags.ts`'. A look,
 // and a determination in another's place, go by it alike.
+
 import { sql, type Transaction } from "@civicsmith/kernel-store";
+import type { AnswersPin } from "./answers.ts";
 import { newerCopies } from "./evidence.ts";
 import type { Eyes } from "./eyes.ts";
 import { figureNow } from "./figures.ts";
-import { type CopiesPin, copiesKnown, figuresPinned, type Pinned } from "./kept.ts";
+import { type CopiesPin, copiesKnown, figuresPinned, type Pinned, stoodOf } from "./kept.ts";
 import { runIn, type State } from "./state.ts";
 import { IN_COPY } from "./tables.ts";
 import { must, readAs, written } from "./values.ts";
@@ -70,11 +72,16 @@ export function settledFrom(eyes: Eyes, was: string | null, pins: readonly Pinne
   if (was === null) return pins;
   const { state } = eyes;
   const figures = new Map(figuresPinned(state, was).map((one) => [one.name, one]));
+  const before = stoodOf(state, was)?.pins ?? [];
   return pins.map((one) => {
+    if (one.what === "answers") {
+      const stood = before.find(({ what, name }) => what === "answers" && name === one.name);
+      return stood === undefined || readAs<AnswersPin>(one.pin).told ? one : stood;
+    }
     if (one.what === "figure") {
-      const before = figures.get(one.name);
-      if (before === undefined) return one;
-      return { ...one, pin: must(figureNow(eyes, before.from, before.pin), "a figure pinned before").pin };
+      const its = figures.get(one.name);
+      if (its === undefined) return one;
+      return { ...one, pin: must(figureNow(eyes, its.from, its.pin), "a figure pinned before").pin };
     }
     if (one.what !== "piece" || copiesKnown(state, was, one.name) === null) return one;
     return { ...one, pin: written(copiesSettled(eyes, was, one.name)) };

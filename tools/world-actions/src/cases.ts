@@ -1,5 +1,6 @@
 // What a test above does again and again: a project with one of each thing that an action may rest on.
 import type { Id } from "@civicsmith/kernel-grammar";
+import { linkCure } from "@civicsmith/slice-breach-effects";
 import type { DeterminationId } from "@civicsmith/slice-determinations";
 import { recordSuccess, type SuccessId } from "@civicsmith/slice-success-records";
 import { holdEvent } from "@civicsmith/substrate-time";
@@ -7,7 +8,7 @@ import { at, id, START, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
 import { passage } from "@civicsmith/world/slice-content";
 import { concluded } from "@civicsmith/world/slice-inquiry";
-import { judged, officeOf, type Rule, ruleOf } from "@civicsmith/world-determinations/cases";
+import { canceled, judged, officeOf, type Rule, ruleOf } from "@civicsmith/world-determinations/cases";
 import { preparedOf } from "./beneath.ts";
 
 const wrote = (words: string) => ({ words, drafted: null });
@@ -79,4 +80,34 @@ export async function succeeded(
     ...{ shownBy: [{ question }], figures: [], sequence: null, cause: null, replaces: null },
   });
   return success.success;
+}
+
+/** Has the office undo the act by which its rule was broken, by a paper of its own, and a member link that as the cure. */
+export async function undone(w: World, one: Pick<OneOfEach, "office" | "determination" | "norm">): Promise<void> {
+  const { piece } = await canceled(w, { on: "2026-08-04", by: one.office });
+  const breach = { breach: one.determination, norm: one.norm, portion: null };
+  await w.done("ann", linkCure, { ...breach, cure: { undone: piece }, why: null });
+}
+
+/** Has a later act of the office follow the rule it had broken, and a member link the determination of that as the cure;
+ *  `beside`, what the same act shows of other rules. */
+export async function followedLater(
+  w: World,
+  one: OneOfEach,
+  beside: Parameters<typeof judged>[1]["beside"] = [],
+): Promise<DeterminationId> {
+  const event = await w.done("ann", holdEvent, {
+    ...{ kind: "discretion", status: "scheduled", where: null, concerns: [id(one.office)], within: null },
+    attestation: {
+      testimony: {
+        basis: "I was there too.",
+        date: { value: "2026-09-10", precision: "day", zone: "America/Halifax" },
+      },
+    },
+  });
+  const findings = [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: one.question }] as const;
+  const later = await judged(w, { event: event.id, office: one.office, rule: one.rule, findings, beside }, "compliant");
+  const breach = { breach: one.determination, norm: one.norm, portion: null };
+  await w.done("ann", linkCure, { ...breach, cure: { by: later }, why: null });
+  return later;
 }

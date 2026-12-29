@@ -20,18 +20,20 @@ type Met = Codes<
   | Escalation.PursuitChange
   | At<Escalation.Written, "gone">
   | At<Escalation.ExitShown, "norms.now">
-  | At<Escalation.ExitShown, "norms.restoredBy.shownBy">
+  | At<Escalation.ShownNoBreach, "changes.moved">
   | At<Escalation.ExitShown, "consequences">
 >;
 /** Codes of other packages among them, by the vocabulary that has their words. */
 const ELSEWHERE = {
-  determinations: ["live", "superseded", "compliant", "noncompliant", "unclear", "expunged", "source"],
+  determinations: ["live", "superseded", "expunged", "source"],
+  "rule-questions": ["followed", "not_followed", "asked_nothing", "no_measure"],
+  "norm-answers": ["answer", "norm", "list"],
   "breach-effects": ["addressed", "not_addressed", "none_recorded"],
 } as const satisfies Elsewhere<Met>;
 
 export const escalation = vocabulary<Met | Told, Readonly<Record<never, never>>, typeof ELSEWHERE>()(
   {
-    documentation: "Documenting the breach",
+    documentation: "Discovery and documentation",
     notification: "Notifying the office",
     clock: "Waiting for its answer",
     response_evaluation: "Judging its response",
@@ -43,10 +45,12 @@ export const escalation = vocabulary<Met | Told, Readonly<Record<never, never>>,
     suspended: "Suspended",
     stopped: "No longer pursued",
     ended: "Ended",
-    restored: "The rules are kept again, and what the breach did was put right.",
-    no_breach: "A member judged again and found that there was no breach.",
+    restored: "All that there was to put right was put right, and so was what came of it.",
+    no_breach:
+      "As “no breach”. Its page says of each rule what the evidence shows, on which part of it, and what wasn't looked at.",
+    none_shown: "The evidence shows no breach now. That isn't to say that there was none.",
 
-    official_request: "To ask an elected office to act on the breach",
+    official_request: "To ask an elected office to act on this",
     oversight_request: "To ask for oversight",
     audit_request: "To ask for an audit",
     testimony: "To testify",
@@ -54,12 +58,13 @@ export const escalation = vocabulary<Met | Told, Readonly<Record<never, never>>,
     profile: "By the profile of your place",
     undetermined: "Undetermined",
 
-    complied: "It complied.",
-    partial: "It complied in part.",
+    complied: "It did all that was asked.",
+    partial: "It did part of what was asked.",
     denied: "It refused.",
     none: "Nothing came back in time.",
 
-    live_determination: "A determination that stands and finds a breach",
+    live_determination:
+      "A determination that stands, while the evidence shows that a rule this is about wasn't followed",
     attached_action: "An action attached at this stage",
     sending: "Something sent under it",
     reply: "A reply, or a record that none came",
@@ -67,7 +72,7 @@ export const escalation = vocabulary<Met | Told, Readonly<Record<never, never>>,
     date_of_theirs: "A date that the office owes",
     date_passed: "That date to pass",
     evaluation: "A member's judgment of the response",
-    found_short: "A judgment that the office didn't comply, or only in part",
+    found_short: "A judgment that the office didn't do all that was asked",
     no_reply_owed: "The office owes no reply, so waiting alone leads nowhere",
     date_uncertain: "It can't be told whether that date passed",
 
@@ -75,10 +80,6 @@ export const escalation = vocabulary<Met | Told, Readonly<Record<never, never>>,
     resume: "Resume",
     stop: "Stop pursuing it",
     reopen: "Reopen",
-
-    not_judged: "The latest determination leaves this rule out.",
-    determination: "By a new determination that finds it kept",
-    cure: "By a later act that cured the breach",
 
     reason: "The reason",
     purpose: "The purpose",

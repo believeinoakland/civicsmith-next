@@ -28,12 +28,11 @@ export const againstOfficeStated = (
   determinations.flatMap(({ act, rests, rules = [], cause, effect = null }, determination) => {
     if (!rests.some((on) => on.from === "this_case" && on.finding === finding)) return [];
     return rules.flatMap((rule, norm): readonly AgainstOfficeStated[] => {
-      if ("none" in rule) return [];
-      const compared = rule.binding.answer === "benchmark" && rule.worked.states.compares === "not_as_it_asks";
-      const as = notFollowed(rule) ? "had_to_follow" : compared ? "compared_with" : null;
-      if (as === null) return [];
+      // canon:wbsmnh — A finding against an office names what the office is measured against
+      // A benchmark gives none: no case can show yet who has taken it on.
+      if ("none" in rule || !notFollowed(rule)) return [];
       const { citedAs, portion, words, says } = rule;
-      const criteria = { citedAs, portion, words, as } as const;
+      const criteria = { citedAs, portion, words, as: "had_to_follow" } as const;
       return [{ at: { determination, norm }, office: act.office, criteria, condition: act.what, says, cause, effect }];
     });
   });

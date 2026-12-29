@@ -116,10 +116,10 @@ export const READ_AS: Readonly<
     refusal: ["ReadingUnderWay"],
   },
   "intake/withholding": {
-    refusal: ["AddressNotCut"],
+    refusal: ["AddressNotCut", "SharedAlready"],
   },
   "kernel/credentials": {
-    refusal: ["AdministratorAbsent", "AlreadyEntered", "SealKeyMissing", "SecretUnreadable"],
+    refusal: ["AdministratorAbsent", "SealKeyMissing", "SecretUnreadable"],
   },
   "kernel/dimension": {
     refusal: ["AnswerNonconforming"],
@@ -188,7 +188,6 @@ export const READ_AS: Readonly<
   "slice/action-keeping": {
     // What `slice/action` passes on is said under it.
     action: [
-      "ActionHeld",
       "ActionState",
       "BasisKept",
       "BasisShown",
@@ -199,10 +198,13 @@ export const READ_AS: Readonly<
       "PromiseKind",
       "Resolution",
       "SentStage",
+      "StatementStands",
+      "ThanksFor",
       "VenueForOffice",
       "WhoseMove",
     ],
     "action-dates": ["ActionDeed", "ActionField", "DisclosureHeld"],
+    determinations: ["BreachShown"],
     refusal: [
       "ActionMoved",
       "AddresseeFixed",
@@ -259,6 +261,9 @@ export const READ_AS: Readonly<
   "slice/contradiction": {
     refusal: ["QuoteAbsent", "SideUnknown", "SidesOne"],
   },
+  "slice/determinations": {
+    determinations: ["ComparisonShown", "DeterminationsSought"],
+  },
   "slice/export": {
     refusal: [
       "FileAltered",
@@ -295,6 +300,10 @@ export const READ_AS: Readonly<
   },
   "slice/standing-acts": {
     refusal: ["ActMovedOn", "AddressClosed", "ProjectUnknown"],
+  },
+  "slice/plans": {
+    plans: ["PlanListed"],
+    "action-keeping": ["OptionTo", "PutByAct"],
   },
   "slice/project-journal": {
     // Said under `projects`, the source that each item of the lane names.
@@ -584,7 +593,8 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   limits_not_told: ["slice/ai-catalog", "slice/web-search"],
   line_unknown: ["substrate/money"],
   link_unknown: ["substrate/judgments"],
-  matter_unknown: ["slice/watches"],
+  matter_unknown: ["slice/plans", "slice/watches"],
+  mark_unknown: ["slice/renditions"],
   moved: ["slice/project-stances", "slice/understanding"],
   norm_unknown: ["substrate/norms", "substrate/obligations"],
   not_a_contract: ["substrate/contracts", "substrate/money"],
@@ -611,7 +621,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/organisations",
     "substrate/patterns",
   ],
-  not_an_office: ["slice/determinations", "slice/norm-answers", "substrate/obligations"],
+  not_an_office: ["slice/norm-answers", "substrate/obligations"],
   not_an_owner: ["kernel/authority"],
   not_asked: ["slice/contradiction"],
   not_held: ["slice/determinations"],
@@ -648,6 +658,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   phone_in_text: ["intake/interpretation", "substrate/entities", "substrate/money", "substrate/organisations"],
   place_malformed: ["intake/text", "slice/content"],
   place_outside: ["intake/text", "slice/content"],
+  plan_closed: ["slice/plans", "slice/watches"],
   plan_unknown: [],
   policy_over: ["slice/bias"],
   portion_unknown: ["substrate/norms", "substrate/obligations"],
@@ -675,12 +686,14 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "ui/feed",
   ],
   positions_unreadable: ["substrate/interest-checks", "substrate/money-sums"],
+  preparation_unknown: ["slice/case-preparation"],
   project_not_joined: ["intake/acquisition", "slice/content", "slice/looks"],
   project_unknown: [
     "slice/case-drafts",
     "slice/case-evidence",
     "slice/find",
     "slice/following",
+    "substrate/analysis-proposals",
     "substrate/organisations",
   ],
   proposal_set_aside: ["substrate/norm-binding"],
@@ -695,7 +708,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/sweeps",
     "slice/understanding",
     "slice/wizard-scripts",
-    "substrate/analysis",
+    "substrate/analysis-proposals",
     "substrate/money",
     "substrate/norm-binding",
     "substrate/obligations",
@@ -703,12 +716,12 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/ties",
     "substrate/time",
   ],
-  question_not_open: ["slice/determinations", "slice/norm-answers"],
   reading_unknown: ["slice/review-copies"],
   reason_malformed: ["kernel/instance", "slice/standing-acts"],
-  reason_missing: ["slice/ai-catalog", "slice/bias", "slice/understanding", "substrate/datasets"],
+  reason_missing: ["slice/ai-catalog", "slice/bias", "slice/plans", "slice/understanding", "substrate/datasets"],
   recurrence_malformed: ["substrate/calendar", "substrate/obligations"],
   relation_unknown: ["substrate/entities", "substrate/ties"],
+  request_absent: ["kernel/authority"],
   rows_over: ["substrate/money", "substrate/organisations"],
   rule_unknown: ["substrate/calendar", "substrate/obligations"],
   secrets_unready: ["intake/file-tools", "kernel/members"],
@@ -732,11 +745,11 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "slice/wizard-scripts",
     "ui/feed",
   ],
-  too_many: ["slice/action", "slice/case-drafts", "slice/determinations"],
+  too_many: ["slice/action", "slice/case-drafts", "slice/determinations", "substrate/analysis-proposals"],
   version_unknown: ["slice/operations", "slice/wizard-scripts", "substrate/contracts"],
   vocabulary_unknown: ["substrate/datasets", "substrate/money", "substrate/organisations", "substrate/time"],
   withdrawn_already: ["slice/content", "slice/project-journal"],
   words_accuse: ["slice/citing", "slice/norm-answers"],
-  words_malformed: [],
+  words_malformed: ["slice/assistant"],
   words_missing: ["slice/ai-catalog"],
 };

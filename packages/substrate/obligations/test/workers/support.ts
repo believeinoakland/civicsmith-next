@@ -37,6 +37,7 @@ import {
   type Op,
   type PackageOps,
   type ResolvedCaller,
+  type RunId,
   registerAssistantGate,
   registerClassResolver,
   registerSightProducer,
@@ -255,6 +256,14 @@ const CALLERS: Readonly<Record<string, ResolvedCaller>> = {
   ada: { caller: actor("ada"), class: "interface", actsFor: actor("ada"), session: "s-3" as SessionId },
   sessionless: { caller: actor("cy"), class: "interface", actsFor: actor("cy"), session: null },
   assistant: { caller: actor("ai-1"), class: "assistant", actsFor: actor("ann"), session: null },
+  /** The assistant in a run that Ann started over her project. */
+  inRun: {
+    caller: actor("ai-1"),
+    class: "assistant",
+    actsFor: actor("ann"),
+    session: null,
+    run: { id: "RUN-1" as RunId, context: { kind: "project", item: PROJECT_A } },
+  },
   scheduler: { caller: actor("scheduler"), class: "scheduler", actsFor: null, session: null },
 };
 
@@ -265,13 +274,14 @@ const SIGHTS: Readonly<Record<string, Sight>> = {
   cy: { projects: [], skeleton: [], administers: false },
 };
 
-export type Contexts = Readonly<Record<"ann" | "bo" | "ada" | "sessionless" | "assistant" | "scheduler", CallContext>>;
+export type Contexts = Readonly<
+  Record<"ann" | "bo" | "ada" | "sessionless" | "assistant" | "inRun" | "scheduler", CallContext>
+>;
 
 // ---- the test layers ----
 
 const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {}): KindRegistration => ({
   kind: k,
-  unbound: "undetermined",
   imposes: false,
   restrictable: false,
   textKeptInTeam: null,
@@ -281,16 +291,13 @@ const kind = (k: KindRegistration["kind"], over: Partial<KindRegistration> = {})
 const LAW: LayerRegistration = {
   layer: pkg("substrate-law"),
   kinds: [kind("statute", { imposes: true }), kind("ordinance", { imposes: true }), kind("court")],
-  roles: [],
+  roles: (["amends", "repeals"] as const).map((role) => ({ role, from: null, to: null })),
   own: [],
   detail: {},
 };
 const POLICIES: LayerRegistration = {
   layer: pkg("substrate-policies"),
-  kinds: [
-    kind("policy", { unbound: "benchmark", restrictable: true }),
-    kind("commitment", { unbound: "benchmark", restrictable: true }),
-  ],
+  kinds: [kind("policy", { restrictable: true }), kind("commitment", { restrictable: true })],
   roles: [],
   own: [],
   detail: {},
@@ -370,6 +377,8 @@ export type World = {
   readonly litigation: { stands: boolean };
   /** The policies layer's hold, which writes an override. */
   readonly policies: LayerHold;
+  /** The laws layer's hold, which writes an amendment or a repeal. */
+  readonly laws: LayerHold;
 };
 
 export type Options = {
@@ -580,7 +589,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     jurisdiction: () => current,
     clock,
   });
-  value(registerLayer(norms, LAW));
+  const laws = value(registerLayer(norms, LAW));
   const policies = value(registerLayer(norms, POLICIES));
   value(registerLayer(norms, JUDGMENTS));
   value(openNorms(norms));
@@ -684,6 +693,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     ada: value(await admitCaller(ops, "ada")),
     sessionless: value(await admitCaller(ops, "sessionless")),
     assistant: value(await admitCaller(ops, "assistant")),
+    inRun: value(await admitCaller(ops, "inRun")),
     scheduler: value(await admitCaller(ops, "scheduler")),
   };
   return {
@@ -706,6 +716,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
     replaces,
     litigation,
     policies,
+    laws,
   };
 }
 

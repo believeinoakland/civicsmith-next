@@ -1,5 +1,6 @@
 // The dates an action runs under: what is judged of one, how each stands, whose eyes see what, and a member's reminder.
 import assert from "node:assert/strict";
+import { newDraftId } from "@civicsmith/kernel-work";
 import { type ActionPage, actionOf, changeWithReason } from "@civicsmith/slice-action";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { declareObligation, withdrawObligation } from "@civicsmith/substrate-obligations";
@@ -11,6 +12,7 @@ import { paragraph } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
 import { oneOfEach } from "@civicsmith/world-actions/cases";
 import {
+  acceptForAction,
   beforeStarting,
   type ClockShown,
   type ClockStands,
@@ -26,6 +28,8 @@ import {
   clock,
   day,
   ended,
+  eventOn,
+  lawUntil,
   officesMade,
   opened,
   receivedOn,
@@ -312,6 +316,47 @@ export const Cases = casesObject({
     assert.deepEqual(await told("ann"), [null, null]);
   },
 
+  // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
+  "a rule's date goes with the source of the duty it is, where the action's list holds no norm": async (state, env) => {
+    const w = world(state, env);
+    const office = await entity(w, "office", "Harbour Master", "ann");
+    const repeal = await eventOn(w, "vote", "2030-12-31", []);
+    const norm = await lawUntil(w, office, "Harbour Ordinance 4", repeal.event);
+    const fields = {
+      ...{ modality: "duty", obligor: office, obligee: null, actingFor: null, commitsTo: null },
+      source: { kind: "norm", norm, path: null },
+      performance: { act: "answer a request", moneyFacts: [], reaches: [] },
+      due: { basis: "rule", rule: "records_answer", office: null },
+      trigger: { kind: "source", source: "requests_sent" },
+      ...{ exceptions: [], enforcer: null, observers: [], matter: null, reported: [], delegation: null },
+      ...{ reviews: null, focus: null },
+    };
+    const { obligation } = await w.done("ann", declareObligation, { fields, clause: "in time" });
+    const stays = await lawUntil(w, office, "Harbour Ordinance 5", null);
+    const requested = async (...norms: readonly (string | null)[]) => {
+      const laws = norms.map((of, at) => ({ level: "city", citation: words(`Test Stat. § 1.14${at}`), norm: of }));
+      const action = await opened(w, office, { laws: laws as never });
+      const { entry } = await sent(w, action, "2026-12-21", { receipt: receivedOn("2026-12-21") });
+      const dates = async () => (await w.done("ann", clocksProposed, { action })).dates;
+      return { action, entry, dates, law: String((await shown(w, action)).laws[0]?.law) };
+    };
+    const [one, held, both] = [await requested(null), await requested(norm), await requested(norm, stays)];
+    const basis = (await one.dates())[0]?.states.basis;
+    await w.done("ann", stateClock, { action: one.action, entry: one.entry, states: clock({ basis, law: one.law }) });
+    const reads = async () => {
+      const [date] = (await w.done("ann", clocks, { ...ALL, action: one.action })).items;
+      return [date?.stands, date?.toldBy?.obligation ?? null, date?.ended?.norm ?? null];
+    };
+    assert.deepEqual(await reads(), ["pending", obligation, null]);
+    assert.equal((await held.dates()).length, 1);
+    await repeal.isOn("2026-12-22");
+    await w.pass(2 * DAY);
+    assert.deepEqual(await reads(), ["source_ended", null, norm]);
+    assert.deepEqual(await held.dates(), [], "none is proposed that nobody owes");
+    assert.equal((await both.dates()).length, 1, "a law of the list still stands");
+  },
+
   // canon:3x3dej — Every deadline names its basis, one of five kinds, and a duty takes only the first four
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   // canon:m3nb22 — A count is a disclosure
@@ -405,5 +450,19 @@ export const Cases = casesObject({
     await settle({ open: true });
     const { items } = await w.done("ann", clocks, { ...ALL, project: id(TIPS) });
     assert.equal(items[0]?.reminder, null);
+  },
+
+  // canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
+  "why a date is settled or a proposal taken up takes no mark of a machine's draft": async (state, env) => {
+    const w = world(state, env);
+    const office = await entity(w, "office", "Harbour Master", "ann");
+    const { clock: which } = await stated(w, await opened(w, office));
+    const marked = { words: "So it is.", drafted: { draft: newDraftId(w.randomness), edited: true } } as never;
+    const waived = { clock: which, as: { waived: true }, why: marked } as const;
+    const taking = { proposal: "none" as never, taken: { uptake: "as_proposed" }, seen: "x", reason: marked } as const;
+    assert.deepEqual(
+      [await w.refused("ann", settleClock, waived), await w.refused("ann", acceptForAction, taking)],
+      ["arguments_malformed", "arguments_malformed"],
+    );
   },
 });
