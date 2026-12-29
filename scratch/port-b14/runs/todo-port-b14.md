@@ -69,3 +69,4 @@ Tue Dec 29 21:25:01 UTC 2026
 - duties 78b112b35 read by me, sound. aside-slices asked to stop cleanly; handover: only 2b's STATE left
 - 1275 MERGED, 21 closed. Handover f53e87c75 being read, then its PR. #14 STOPS; Bob asked for the prompt at 50%
 - Handover = PR 1276 (49fc4e73a). All workers ended or stopped, all branches pushed. #14 STOPS
+- FOR #15, newer than the page (23:40 UTC): 1276 is on main. Port #34 = session_012hdw2SVp9dCjskWunwVqj8 has started; the agreement on 8b stands (ours, slice/case-checks last). Its 1224, photos, br-material and cells land joined as claude/br-joint-34; it tells you when that is in: then write 8b's case-checks. Told it that the slice part of 8b can be read now on claude/sm-b14-binds 63c8b4161, and that the signing reads land next
