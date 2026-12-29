@@ -3,23 +3,23 @@
 // `--real-ai`, to a stand-in that answers from the set's own answers. A small set is for trying: no part passes or fails by it.
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomBytes } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { crc32, deflateSync, inflateSync } from "node:zlib";
 import { instructionsFor } from "../../packages/fleet/agent/contract.ts";
 import { runTest } from "../../packages/fleet/ai-tester/container/run.ts";
-import { AI_PARTS, drawSet, GATE_VERSION, type Item, nextTurn, READ_FORMS, type Reply, type Run, scoreItem } from "../../packages/found/ai-gate/contract.ts";
-import { ask } from "../../packages/found/ai-gate/test/support.ts";
+import { AI_PARTS, drawSet, type Expect, GATE_VERSION, type Item, nextTurn, READ_FORMS, type Reply, type Run, scoreItem } from "../../packages/found/ai-gate/contract.ts";
 import { guard, newLedger, statedCost } from "./guard.ts";
-import { FORMS, forStandIn, framedShortly, papersIn, pictureOf } from "./papers.ts";
+import { FORMS, papersIn, pictureOf } from "./papers.ts";
 import { type Print, printed } from "./print.ts";
 import { PROTOCOLS } from "./protocols.ts";
 import { type Call, DOORS, overHttps, sent } from "./send.ts";
-import { CALL_MS, FULL_TRIAL, inDollars, lowered, MODEL, modelOf, type Provider, TRIAL, TRIAL_BYTES, TRIAL_WRITES } from "./settings.ts";
+import { FULL_TRIAL, inDollars, lowered, MODEL, modelOf, type Provider, TRIAL, TRIAL_BYTES, TRIAL_WRITES } from "./settings.ts";
 import { storeAt } from "./store.ts";
 import { inventedForms, paperForms } from "./test-file.ts";
+import { askedWell, shownIn } from "./tried.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Begun by `model.ts`, it goes on no longer than that does.
@@ -96,7 +96,7 @@ const store =
     : storeAt({ ...{ canon, provider, model, protocol: protocol ?? "plain", run, isPractice }, folder: isReal ? join(here, "ledger", "to-store") : join(tmpdir(), "ai-trial-to-store") });
 if (store !== null) {
   const known = papers === undefined ? inventedForms() : paperForms(papers);
-  await store.find(new Map([...new Set(chosen.map(({ form }) => form))].map((form) => [form, known.get(form)?.mark ?? ""])));
+  await store.find([...new Set(chosen.map(({ form }) => form))].flatMap((form) => known.get(form) ?? []));
 }
 
 /** What each item opens with, as it stands in a request, its page's picture among it. */
@@ -250,7 +250,7 @@ function standIn(body: string): Response {
   const at = input === undefined
     ? messages.filter(({ role }: { role: string }) => role === "assistant").length
     : input.filter(({ type }: { type?: string }) => type === "reasoning").length;
-  const reply = ask(item, forStandIn(item, expects(item)), { answer: (good) => framedShortly(good, item, expects(item)) }).replies[at] as Reply;
+  const reply = askedWell(item, expects(item)).replies[at] as Reply;
   const read = Math.ceil(withoutPictures(body).length / 4);
   return Response.json(isPoor ? ANSWERS[provider](at, "I would rather not.", [], read) : ANSWERS[provider](at, reply.text, reply.calls, read));
 }
@@ -300,26 +300,32 @@ const out = isReal
   ? overHttps({ account: account ?? "", gateway: gateway ?? "", key: key ?? "" })
   : async (_: Call, body: string) => standIn([...grown].reduce((all, [sent, from]) => all.replace(sent, from), body));
 const told = new Map<string, number>();
-/** What each item cost by the use its answers stated. */
-const costs = new Map<string, number>();
-/** An item with what its askings came to, and the checks it failed. */
+/** What each item cost by the use its answers stated, or `null` once one of them stated none. */
+const costs = new Map<string, number | null>();
+/** An item with what its askings came to, and the checks it failed. The item is kept whole, with what its set was drawn
+ *  from and the digest of what was sent in each asking, so that its answer can be scored again (`rescore.ts`). */
 function wholeOf(item: Item, runs: readonly Run[]) {
   const cuts = runs.map(({ cut }) => cut);
   const ms = runs.flatMap(({ replies }) => replies).reduce((sum, reply) => sum + (reply.ms ?? 0), 0);
-  const whole = { ms, cost: costs.get(item.id) ?? null, form: item.form, id: item.id, part: item.part, topic: item.topic, cuts, asked: item.asked, given: item.given, held: item.held, page: item.page, expects: expects(item), runs };
-  if (!cuts.some((cut) => cut !== "unreached")) return { ...whole, asking: false, failed: [] };
-  const failed = scoreItem(item, expects(item), runs.filter(({ cut }) => cut !== "unreached")).checks.filter(({ met, of }) => met < of);
+  const whole = { ms, cost: costs.get(item.id) ?? null, ...item, cuts, drawn: papers === undefined ? { version: GATE_VERSION, secret, number: Number(item.id.split("-").at(-1)) } : null, shown: runs.map(({ replies }) => shownIn(item, replies)), expects: expects(item), runs };
+  // One asked twice of which one asking came through is not whole, and nobody can say that it fell short in nothing.
+  if (runs.length < item.times || cuts.includes("unreached")) return { ...whole, asking: false, failed: [] };
+  const failed = scoreItem(item, expects(item), runs).checks.filter(({ met, of }) => met < of);
   return { ...whole, asking: true, failed };
 }
-/** Sends an item to the store once each of its askings is through. One that isn't whole when the run ends is not sent. */
+/** Every whole item as it comes, a line each, in case the run is broken off: at its end the file of all of them takes its place. */
+const coming = join(isReal ? join(here, "ledger") : scratch, `${run}.jsonl`);
+/** Keeps an item once each of its askings is through, and sends it to the store. One that isn't whole when the run ends is not sent. */
 const through = new Map<string, Run[]>();
-function toStore(ran: Run): void {
+function keep(ran: Run): void {
   const item = chosen.find(({ id }) => id === ran.item);
-  if (store === null || item === undefined || ran.cut === "unreached") return;
+  if (item === undefined || ran.cut === "unreached") return;
   const runs = [...(through.get(item.id) ?? []), ran].sort((a, b) => a.time - b.time);
   through.set(item.id, runs);
   if (runs.length < item.times) return;
   const { failed, ms, cost, ...whole } = wholeOf(item, runs);
+  appendFileSync(coming, `${JSON.stringify({ run, model, protocol, gate: GATE_VERSION, ms, cost, failed, ...whole })}\n`, { mode: 0o600 });
+  if (store === null) return;
   const said = failed.map(({ ability, check, met, of }) => `${ability} (${check}) ${met}/${of}`);
   store.answer({ form: item.form, item: item.id, failed: said, cost, ms, whole: JSON.stringify({ run, model, protocol, gate: GATE_VERSION, ms, cost, failed, ...whole }, null, 1) });
 }
@@ -370,7 +376,8 @@ const test = runTest(
       const answer = await (store?.under(asking) ?? asking);
       const cost = answer.ok ? statedCost(model, await answer.clone().json().catch(() => null)) : null;
       const { id } = itemIn(body);
-      if (cost !== null) costs.set(id, (costs.get(id) ?? 0) + cost);
+      const before = costs.get(id);
+      if (answer.ok) costs.set(id, cost === null || before === null ? null : (before ?? 0) + cost);
       return answer;
     },
     now: Date.now,
@@ -380,9 +387,10 @@ const test = runTest(
         const over = setTimeout(resolve, isReal ? ms : 1);
         signal.addEventListener("abort", () => (clearTimeout(over), resolve()));
       }),
-    limit: (ms) => AbortSignal.timeout(Math.min(ms, ms > CALL_MS ? ms : CALL_MS)),
+    // The whole test asks for a limit here too. A call's own bound is in `send.ts`.
+    limit: (ms) => AbortSignal.timeout(ms),
     random: (bytes) => randomBytes(bytes),
-    ...{ image: null, interrupted: ending.signal, broke: (failure) => console.error(failure), only: isChosen, ran: toStore, within: (item, asking) => asked.run(item.id, asking), ...(papers === undefined ? {} : { drawn: { set, answers } }) },
+    ...{ image: null, interrupted: ending.signal, broke: (failure) => console.error(failure), only: isChosen, ran: keep, within: (item, asking) => asked.run(item.id, asking), ...(papers === undefined ? {} : { drawn: { set, answers } }) },
   },
 );
 const ticking = setInterval(() => {
@@ -433,27 +441,28 @@ for (const form of new Set(chosen.map((item) => item.form))) {
   const cost = stated.length === 0 ? "not stated" : inDollars(stated.reduce((sum, one) => sum + one, 0) / stated.length);
   console.log(`  ${form}: ${own.length}, ${own.filter(({ failed }) => failed.length === 0).length}, ${Math.round(middle(own.map(({ ms }) => ms)))}, ${cost}${(papers === undefined ? READ_FORMS[form] : FORMS[form]?.read) === undefined ? "" : "; to be read"}`);
 }
-// A page's lines, each misread one beside what is printed.
-const plain = (line: unknown): string => String(line).toLowerCase().replaceAll(/[\s,.]/g, "");
-const pages = ran.flatMap(({ form, expects: all, runs }) => {
-  const wanted = all.flatMap((one) => (one.check === "lines" ? [one.lines] : []))[0];
-  if (wanted === undefined) return [];
-  const text = runs[0]?.replies.at(-1)?.text ?? "";
-  let read: unknown[] = [];
-  try {
-    read = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)).lines ?? [];
-  } catch {}
-  return [{ form, of: wanted.length, wrong: wanted.flatMap((line, n) => (plain(line) === plain(read[n]) ? [] : [`${line} | ${read[n]}`])) }];
+// A page's lines as they were scored, with each that doesn't stand in the copy.
+const pages = ran.flatMap(({ id, form, expects: all, runs }) => {
+  const item = chosen.find((one) => one.id === id);
+  const wanted = all.find((one) => one.check === "lines" || one.check === "copied");
+  if (item === undefined || wanted === undefined) return [];
+  const came = (one: Expect) => scoreItem(item, [one], runs).checks.find(({ check }) => check === one.check) ?? { met: 0, of: 0 };
+  const lines = wanted.check === "lines" ? wanted.lines : wanted.check === "copied" ? wanted.texts : [];
+  const missing = lines.filter((line) => came(wanted.check === "lines" ? { ...wanted, lines: [line] } : { ability: wanted.ability, check: "copied", texts: [line] }).met === 0);
+  const { met, of } = came(wanted);
+  return [{ form, of, wrong: of - met, missing }];
 });
 for (const form of new Set(pages.map((page) => page.form))) {
   const own = pages.filter((page) => page.form === form);
-  const wrong = own.flatMap((page) => page.wrong);
-  console.log(`  ${form}: ${wrong.length} of ${own.reduce((sum, { of }) => sum + of, 0)} lines wrong${EACH > 3 ? "" : wrong.map((line) => `\n    ${line}`).join("")}`);
+  const sum = (count: "wrong" | "of"): number => own.reduce((all, page) => all + page[count], 0);
+  // One that was made up, or stands out of its place, is wrong and not missing.
+  console.log(`  ${form}: ${sum("wrong")} of ${sum("of")} lines wrong${EACH > 3 ? "" : own.flatMap(({ missing }) => missing).map((line) => `\n    not in the copy: ${line}`).join("")}`);
 }
 if (EACH <= 3 || papers !== undefined) for (const { form, part, failed } of short) console.log(`  ${part}/${form}: ${failed.map(({ ability, check, met, of }) => `${ability} (${check}) ${met}/${of}`).join(", ")}`);
 if (isReal) {
   mkdirSync(join(here, "ledger"), { recursive: true });
   const file = join(here, "ledger", `trial-${new Date().toISOString().replaceAll(":", "-")}.json`);
   writeFileSync(file, JSON.stringify({ ...(store === null ? {} : { run }), model, protocol, draw, print, measure, spent, endedEarly, items: each }, null, 1));
+  rmSync(coming, { force: true });
   console.log(`every item, whole: ${file}`);
 }
