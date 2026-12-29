@@ -4,6 +4,7 @@
 
 import {
   type Ask,
+  askedHere,
   called,
   heading,
   layout,
@@ -97,7 +98,14 @@ function read(view: QuestionView, naming: Naming<Question>, shown: Shown): View 
     decidedBefore(view, naming),
     more(view, naming),
     doing(view, question),
+    askedBesides(view),
   );
+}
+/** What was asked about it that no part of this page asks for. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+function askedBesides(view: QuestionView): View | null {
+  const besides = askedHere(view, { but: ["next_step", "hypotheses", "versions"] });
+  return besides === null ? null : section("screen.shell.asked-besides", besides);
 }
 
 /** What stands in place of the evidence while nothing is cited: that a source comes first, and the ways to one. */

@@ -5,6 +5,8 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { BiasSet, Statement, StatementKind, StatementRef } from "@civicsmith/slice-bias";
 import {
   type Ask,
+  type AskedMemory,
+  type AskedRead,
   called,
   layout,
   look,
@@ -36,6 +38,8 @@ export type Debts = {
   readonly each: readonly Reading<Answer<"projectStanding">>[];
 };
 export type BiasReads = {
+  /** The policies that members asked to have read. */
+  readonly askedWork?: AskedRead;
   readonly lens: Named<Answer<"readLens">>;
   readonly project?: Answer<"projectStanding">;
   readonly sets?: Answer<"biasSets">;
@@ -125,8 +129,7 @@ export type BiasMemory = {
   readonly policyMissing: Phrase | null;
   readonly policyTurned: Turned;
   readonly proposalsTurned: Turned;
-  /** That members were asked on this visit to read the policy. */
-  readonly asked: boolean;
+  readonly askedWork: AskedMemory;
   readonly debtsTurned: Turned;
   readonly settledTurned: Turned;
 };
