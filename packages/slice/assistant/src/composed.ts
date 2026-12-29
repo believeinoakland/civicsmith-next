@@ -96,8 +96,11 @@ export function readSoFar(state: State, run: AtWork): readonly ReadInRun[] {
   const { answer } = run.work;
   const rests = restsOf(state, run, answer, "read");
   const may = aiMayHave(state, run, [...new Set([...rests.values()].flatMap(({ documents }) => documents))]);
-  return readingsOf(state, run, answer, (use) =>
-    (rests.get(use)?.documents ?? []).every((document) => may.has(document)),
+  return readingsOf(
+    state,
+    run,
+    answer,
+    (use) => rests.get(use)?.old !== true && (rests.get(use)?.documents ?? []).every((document) => may.has(document)),
   );
 }
 

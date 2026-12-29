@@ -56,6 +56,7 @@ export const DOCKET_INBOX_PACKAGE: PackageDeclaration<MeaningScope> = Object.fre
     [
       "kernel-store",
       "kernel-ops",
+      "kernel-passages",
       "kernel-record",
       "kernel-notice",
       "kernel-scheduler",
