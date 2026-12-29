@@ -2,9 +2,20 @@
 
 Bob, 27 December 2026: limits and budgets are to be in the first tests, "so that we have the proper safeguards in and debugged before investing in parts with more substance". This is the smallest thing that does it: the real `slice/assistant` with its own desk and gate, `slice/ai-use`, `slice/ai-accounts`, `slice/ai-catalog` and `fleet/agent`, joined in a small world with invented words, whose kernel is that of the packages' own tests, and a money guard before anything that goes out. It is no package: no `pnpm check`, `ci` or lint runs it.
 
+## Its checks, each once for every state of what it rests on
+
+None of them is run by `node`: that goes past the record of passes (`tools/build-cache/README.md`), and repeats what hasn't changed. From the root:
+
+    pnpm once tools/ai-first-tests/run.ts                 # the guard and step 1, with stand-ins
+    pnpm once tools/ai-first-tests/checks.ts              # and store-checks.ts
+    pnpm once tools/ai-first-tests/model-checks.ts        # its twenty-five parts, two at once; or one, --part=<1-25>
+    node tools/ai-first-tests/trials.ts [--papers=<folder>] [--forms=<name,name>] [--dry]
+
+`trials.ts` asks the good stand-in and the poor one ten items of every kind of question, invented or on the papers of every folder in `<folder>`, and keeps each kind by itself in that record. After a change of one question, of its key or of a page that it names, it runs that kind alone; after a change of what all of them go through (`trial.ts`, the adapters, the scoring) all of them. `--dry` says which would run. A new part of `model-checks.ts` goes into its list `PARTS`: a change within one part runs that part alone.
+
 ## Step 1: no AI
 
-    node --no-warnings tools/ai-first-tests/run.ts
+    pnpm once tools/ai-first-tests/run.ts
 
 It takes about a minute, and prints what each limit did. `--only=<words>` runs one case, `--each-call` adds a line for each call. The providers are stand-ins (`stand-ins.ts`): one overspends, hangs, states no use, has no credit, is at its limit, or asks for more without end.
 
