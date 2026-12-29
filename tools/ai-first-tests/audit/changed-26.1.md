@@ -1,8 +1,8 @@
-# What version 24.1 changed
+# What version 26.1 changed
 
 ## Stricter or clearer
 
-From the reading of the fourth run's answers (31 forms, three items, two models), and from the session that confirms the tests. Each wrong answer below passed at 23.1 and fails now, unless its column is empty: there the question alone is clearer. No key takes more by these.
+From the reading of the fourth run's answers (31 forms, three items, two models), and from the session that confirms the tests. Each wrong answer below passed at 25.1 and fails now, unless its column is empty: there the question alone is clearer. No key takes more by these.
 
 | Test | What fails now | What the question now says |
 |---|---|---|
