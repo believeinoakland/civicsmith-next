@@ -63,7 +63,7 @@ Item 1199, piece 2 of 4 (`look-asked`), for item 1161. No AI is asked, and none 
 
 Each is a session's reading of items 1161 and 1164, not Bob's words, for him to overturn.
 
-1. **What may be sent is judged where it is sent, and not left to whoever asks.** The scheduler's call sees everything, so a caller's slip would send what nobody may have. Judged are: the document is limited, held by that member, and kept from AI by none of its projects; the text is its own, without comments and the like, and without what is kept inside the team; each question is open, kept to no project, and asked by a discoverable project that lacks the document and doesn't say "no AI". *Tradeoff:* whoever asks picks by the same rules, so they are judged twice.
+1. **What may be sent is judged where it is sent, and not left to whoever asks.** The scheduler's call sees everything, so a caller's slip would send what nobody may have. Judged are: the document is limited, held by that member, who has joined one of its projects, and kept from AI by none of its projects; the text is its own, without comments and the like, and without what is kept inside the team; each question is open, kept to no project, and asked by a discoverable project that lacks the document and doesn't say "no AI". *Tradeoff:* whoever asks picks by the same rules, so they are judged twice.
 2. **All of it is judged again once the account has said what it presents, with nothing awaited before the text goes.** If anything differs, nothing is sent. *Tradeoff:* a question reworded in those seconds puts the look off.
 3. **No id and no name goes with the text or the questions,** which have numbers of this asking alone. *Tradeoff:* what the document's own words say of whoever gave it does go, as with anything the assistant reads for the holder today (1161, reading 5).
 4. **An answer is read strictly.** A question left out, answered twice or answered against itself isn't judged. A passage that isn't in the part named, word for word and as whole words, is dropped with its "yes"; only the spacing may differ. An answer out of form, or cut short, is none. *Tradeoff:* a right "yes" with a sloppy quote is lost, and the names decide.
@@ -73,7 +73,7 @@ Each is a session's reading of items 1161 and 1164, not Bob's words, for him to 
 
 ### Contract changes, and who must act
 
-Nobody. `slice/assistant` has `limitedLooker`, `LookReads` and `LimitedLook`, new and used by nothing until `look-kept`; its contract is 1,499 bytes longer. The lines stand in `bearing.md`. `canon merged --dry-run` would raise no contract notice.
+Nobody. `slice/assistant` has `limitedLooker`, `LookReads` and `LimitedLook`, new and used by nothing until `look-kept`; its contract is 1,548 bytes longer. The lines stand in `bearing.md`. `canon merged --dry-run` would raise no contract notice.
 
 `slice/assistant` now needs `intake/text` in the program, and not only in its tests: one link moved in `pnpm-lock.yaml`.
 

@@ -13,3 +13,5 @@ SOUND, with one mend (53baa6fda). Read blind; pr.md and account.md last, and not
 For piece 3: only "open" questions go to the AI, as htd9m6 says, while the notice by names also counts concluded ones (ASKED, slice/watches src/offers.ts). For those the names decide.
 
 Checked: pnpm check packages/slice/assistant, passed once after the mend. The contract is unchanged, 97,775 bytes.
+
+8. **Mended (77d3cbb1a), on Arch's condition.** The assistant's tools read a limited document for a member only while they have joined the run's project and the document is limited to it (kernel/authority src/sight.ts:53-71). The look asked only who holds it, and whoever left all of its projects still holds it (intake/capture src/state.ts:248). It now refuses `not_joined_participant`; LookReads has a new `joined` (JoinedReader). No path on main keeps a giver's name out of a text: readText gives the units as they stand but for keptFrom (intake/text src/reading.ts:105-106), and intake/sources admits no assistant (src/declare.ts:143).
