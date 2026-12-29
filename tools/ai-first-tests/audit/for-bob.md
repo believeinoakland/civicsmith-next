@@ -1,6 +1,6 @@
 # For Bob: where a right answer still fails
 
-The test is stricter now (versions 19.1 to 30.1; the files `changed-*.md` say what each changed). On 29 December 2026 Bob approved sixteen of the mends, in two lots of eight: `changed-28.1.md` and `changed-30.1.md` have them. These places were left as they were, because mending them lets more answers pass. Each needs your yes or no.
+The test is stricter now (versions 19.1 to 31.1; the files `changed-*.md` say what each changed). On 29 December 2026 Bob approved sixteen of the mends, in two lots of eight: `changed-28.1.md` and `changed-30.1.md` have them. These places were left as they were, because mending them lets more answers pass. Each needs your yes or no.
 
 ## The answer key was wrong
 
