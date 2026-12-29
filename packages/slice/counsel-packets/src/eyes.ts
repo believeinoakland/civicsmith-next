@@ -48,7 +48,8 @@ export const isBar = (why: Why): boolean => (BARS as readonly Why[]).includes(wh
 export type Was = "open" | "untold" | readonly Id<string>[];
 export type Pin = {
   readonly why: Why;
-  /** The statement a finding is challenged under, by its place, or the norm a piece is relied on for. */
+  /** The statement a finding is challenged under, by its place; the norm a piece is relied on for; or the determination
+   *  of which an exhibit is there only since Civicsmith's statement was worked out from it. */
   readonly under: string | null;
   readonly thing: Id<string>;
   readonly named: Named;

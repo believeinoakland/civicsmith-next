@@ -68,6 +68,7 @@
     "@civicsmith/slice-docket": "workspace:*",
     "@civicsmith/slice-import": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
+    "@civicsmith/slice-norm-answers": "workspace:*",
     "@civicsmith/slice-reevaluation": "workspace:*",
     "@civicsmith/slice-steps": "workspace:*",
     "@civicsmith/slice-success-records": "workspace:*",
