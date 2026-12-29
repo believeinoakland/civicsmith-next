@@ -24,6 +24,7 @@ import { foresee, reachedBy } from "./foreseen.ts";
 import { TOLD_WANT } from "./making.ts";
 import { noticesOf, stancesOf } from "./notices.ts";
 import { ownMatterStated } from "./own-matter.ts";
+import { contactsObserved, contactsTold, observedIn, personFactsSaid } from "./person-facts.ts";
 import { type Pins, pinsOf } from "./pins.ts";
 import { concernsShown, documentsShown, findingsWeighed } from "./shown.ts";
 import { isSession, State } from "./state.ts";
@@ -251,7 +252,10 @@ async function ofKept(state: State, ctx: CallContext, of: C.CaseKept): Promise<J
   try {
     now = await composedAgain(state, ctx, of, pins);
     // The owner's word on a member's own matter is over the case's own words.
-    if (now !== null) ownMatterStated(now.making, read.value);
+    if (now !== null) {
+      ownMatterStated(now.making, read.value);
+      personFactsSaid(now.making, read.value);
+    }
   } catch {
     return "chain";
   }
@@ -307,7 +311,15 @@ export async function judgeCase(
     isNew,
   );
   const still = stillOf(state, ctx, draft, judged.evidencePins);
-  const judging: Judging = { ...asked, tells: tells ?? [], refused, still };
+  const offices = now.making.asked.draft.parts.offices.words ?? [];
+  const contacts = orElse(
+    () => [
+      ...contactsTold(state.given.jurisdiction().view, document, offices),
+      ...contactsObserved(state, ctx, observedIn(now.making), offices),
+    ],
+    [{ isUnmade: true }],
+  );
+  const judging: Judging = { ...asked, tells: toldOnce(tells ?? [], contacts), refused, still };
   // What an owner is shown beside the faults is as much of the answer: what can't be read of it is wanted too.
   const shown = noticesOf({ document, now, stances });
   const unshown = new Set<EvidencePart>(shown.unread);
@@ -348,6 +360,12 @@ export async function judgeCase(
     findings,
     concerns,
   });
+}
+
+/** Where a case tells what a copy covers, and what its own words hold: a place that is both is told with the words. */
+function toldOnce(tells: readonly Found[], contacts: readonly Found[]): readonly Found[] {
+  const places = new Set(contacts.map(({ name: _, ...at }) => JSON.stringify(at)));
+  return [...tells.filter((at) => !places.has(JSON.stringify(at))), ...contacts];
 }
 
 /** What one check finds, each fault once. One that throws is that check's fault, never passed over; one that is judged

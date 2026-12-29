@@ -8,11 +8,13 @@ import type { CopyMaterial, Missing } from "@civicsmith/slice-review-copies";
 import { act, field, fold, form, layout, type Phrase, said, strong, type View, written } from "@civicsmith/ui-shell";
 import { leavingOut, readying } from "./case-documents.ts";
 import { coverUnmade, lookingAt, lookThrough } from "./case-home.ts";
+import { factsFound } from "./case-person-facts.ts";
 import {
   type CaseView,
   type Draft,
   documentsHeld,
   draftOf,
+  isObservation,
   isOpenTo,
   materialHere,
   mayWrite,
@@ -259,6 +261,8 @@ export function mending(view: CaseView, draft: Draft, want: CaseWant): View | nu
       return small(said("screen.document.genuine-again"));
     case "own_matter_stated":
       return isOpen ? ownMatter(view, want) : null;
+    case "person_facts_said":
+      return factsFound(view, want, isOpen);
     case "acceptance_words":
       return small(said("screen.case.mend-acceptance"));
     case "falsifier_stated":
@@ -293,6 +297,11 @@ export function faultMended(view: CaseView, draft: Draft, fault: Fault) {
   const settled = isOwner(view) ? onDocket(draft, fault) : null;
   if (settled !== null) return settled;
   const document = materialHere(view, fault.material)?.document ?? null;
+  // The case's own words hold it, those on a document among them, or a member's account that it carries, and no copy.
+  if (fault.check === "home_detail_told" && "name" in fault && fault.name !== null) {
+    if (document === null) return small(said("screen.case.contact-told"));
+    return small(said(isObservation(document) ? "screen.case.contact-observed" : "screen.case.contact-of-document"));
+  }
   if (document === null) return null;
   if (fault.check === "home_details_unchecked" || fault.check === "home_detail_told")
     return mayWrite(view, draft) ? looking(view, document, fault.check) : null;

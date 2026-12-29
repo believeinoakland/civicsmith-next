@@ -100,6 +100,7 @@ import type {
   NamedPerson,
   NormJudged,
   OpenedThinking,
+  PersonFact,
   PreviousEdition,
   RelatedWork,
   SaidAndShown,
@@ -815,7 +816,7 @@ const contradiction: Shape<DisclosedContradiction> = tagged<DisclosedContradicti
   held_irreconcilable: object({ ...disclosed, standing: word("held_irreconcilable"), sides: bothSides }),
   not_shown: object({ ...disclosed, standing: word("not_shown"), sides: oneSide }),
 });
-const person: Shape<NamedPerson> = object({
+const personFields = {
   name: text,
   basis: oneOf<NamedPerson["basis"]>({
     act: true,
@@ -827,7 +828,14 @@ const person: Shape<NamedPerson> = object({
     private_party: true,
   }),
   cites: list(cite),
-});
+};
+const person = chosen<NamedPerson>((row) =>
+  has(row, "beside") ? object({ ...personFields, beside: text }) : (object(personFields) as Shape<NamedPerson>),
+);
+const personFact: Shape<PersonFact> = object({ fact: text, why: text, cites: list(cite) });
+/** What a case calls material of people: one that calls nothing so leaves it out. */
+const personFacts: Shape<readonly PersonFact[]> = (value, at) =>
+  Array.isArray(value) && value.length === 0 ? at : list(personFact)(value, at);
 const tie: Shape<TieAttestation> = object({ by: credit, at: moment, signs: flag, ties: list(text) });
 const PARTS: Readonly<Record<Extract<DraftablePart, string>, true>> = {
   title: true,
@@ -913,7 +921,7 @@ const caseId = id("CASE");
 
 // canon:fzgj82 — The case document states its identity, its findings and their roles, the bar, the exclusions and what was searched
 // canon:ta68p1 — A case document without its manifest block is refused
-const always: Fields<Omit<CaseDocument, "rulesLeftOut">> = {
+const always: Fields<Omit<CaseDocument, "rulesLeftOut" | "personFacts">> = {
   format: caseFormat,
   language: word("en"),
   method: object({
@@ -961,10 +969,12 @@ const always: Fields<Omit<CaseDocument, "rulesLeftOut">> = {
   comments: list(object({ by: reader, at: moment, text })),
   thinking: list(thinking),
 };
-const nothingLeftOut = object(always);
-const someLeftOut = object<CaseDocument>({ ...always, rulesLeftOut });
 const fields = chosen<CaseDocument>((row) =>
-  has(row, "rulesLeftOut") ? someLeftOut : (nothingLeftOut as Shape<CaseDocument>),
+  object({
+    ...always,
+    ...(has(row, "rulesLeftOut") ? { rulesLeftOut } : {}),
+    ...(has(row, "personFacts") ? { personFacts } : {}),
+  } as Fields<CaseDocument>),
 );
 
 /** Where a rule says what an edition read that isn't before this one, or `null`. */

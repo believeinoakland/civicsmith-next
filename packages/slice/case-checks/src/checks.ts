@@ -295,6 +295,8 @@ export const JUDGED: { readonly [C in RecordCheck | "not_publishable"]: (judging
   copy_outdated: (judging) => lapsed(judging, "copy_changed"),
   home_details_unchecked: (judging) => lapsed(judging, "cover_changed"),
   home_detail_told: ({ tells }) => tells,
+  // What was found is wanted of an owner, and so is no fault beside it.
+  person_fact_unsaid: () => [],
   unpublished_reference: (judging) => ofText("unpublished_reference", judging),
   independence_misstated: (judging) => {
     const { document, now, kept } = judging;

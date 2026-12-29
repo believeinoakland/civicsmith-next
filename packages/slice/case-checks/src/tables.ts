@@ -41,8 +41,8 @@ const table = (
     `the table ${name}`,
   );
 
-/** One acknowledgment. `kind` is `conflict`, `self_attested` or `own_matter`; `thing` the conflict or the document and
- *  empty for the last; `finding` the question whose conflict it is, and else empty; `stood` how the thing stood,
+/** One acknowledgment. `kind` is `conflict`, `self_attested`, `own_matter` or `person_facts`; `thing` the conflict or the
+ *  document and empty for the last two; `finding` the question whose conflict it is, and else empty; `stood` how the thing stood,
  *  by which alone it stands still, under the act's own word (`keptUnder` of `state.ts`). `gone` marks one whose reason
  *  was expunged: it counts as none. */
 const ACKNOWLEDGED_STEPS: Parameters<typeof declareTable>[0]["migrations"] = [

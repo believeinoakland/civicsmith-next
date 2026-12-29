@@ -293,8 +293,8 @@ class Teller {
     }
   }
 
-  cites(cites: readonly Cite[]): string {
-    return this.say("label.rests_on", { cites: cites.map((cite) => this.cite(cite)).join("; ") });
+  cites(cites: readonly Cite[], how: "label.rests_on" | "label.matters_to" = "label.rests_on"): string {
+    return this.say(how, { cites: cites.map((cite) => this.cite(cite)).join("; ") });
   }
 
   /** What shows something: each part of the case that does, and that something the case does not carry does too. */
@@ -2097,14 +2097,29 @@ function contradictions(teller: Teller): readonly Block[] {
 // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
 function people(teller: Teller): readonly Block[] {
   const { doc, say } = teller;
-  return listed(
-    doc.people.map(({ name, basis, cites }) =>
-      item(
-        say("label.person", { name, basis: say(`person.${basis}`) }),
-        cites.length === 0 ? [] : [list([teller.cites(cites)])],
+  // canon:ew2jnz — A published case gives a person's race, ethnicity, sex, age or the like only where that is material to the case
+  const facts = doc.personFacts ?? [];
+  return [
+    ...listed(
+      doc.people.map(({ name, basis, beside, cites }) => {
+        const under = [
+          ...(cites.length === 0 ? [] : [teller.cites(cites)]),
+          // canon:2d7jtz — A published case names a private person beside their race, ethnicity, sex, age or the like only where that is material to the case and its owners say why
+          ...(beside === undefined ? [] : [say("label.person_beside", { why: beside })]),
+        ];
+        return item(
+          say("label.person", { name, basis: say(`person.${basis}`) }),
+          under.length === 0 ? [] : [list(under)],
+        );
+      }),
+    ),
+    ...(facts.length === 0 ? [] : [paragraph(say("label.person_facts"))]),
+    ...listed(
+      facts.map(({ fact, why, cites }) =>
+        item(say("label.person_fact", { fact, why }), [list([teller.cites(cites, "label.matters_to")])]),
       ),
     ),
-  );
+  ];
 }
 
 /** One who signs attests to having no undeclared tie, and the ties disclosed stand beside; a contributor who does not
