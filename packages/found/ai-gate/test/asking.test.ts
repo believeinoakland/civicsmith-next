@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { crc32, inflateSync } from "node:zlib";
 import { type Item, type JsonValue, type Message, nextTurn, readRuns } from "../contract.ts";
+import { countDays } from "../src/count.ts";
 import { ask, called, drawn, reply } from "./support.ts";
 
 const { set, answers } = drawn(1);
@@ -164,4 +165,54 @@ test("askings written out and read back are whole, and one of another shape is r
     [[{ item: run.item, time: 0, cut: null }], "[0].replies"],
   ] as const)
     assert.deepEqual(readRuns(value), { ok: false, code: "runs_malformed", at });
+});
+
+test("days are counted exactly: the day counted from is left out, the last one is counted, and what can't be counted is said", () => {
+  const count = (from: string, to: string, kind: string, holidays = "none") => countDays([from, to, kind, holidays]);
+  const isCounted = (given: readonly string[], to: string, days: number): void => {
+    const counted = countDays(given);
+    assert.deepEqual([counted?.to, counted?.days], [to, days], given.join(" "));
+  };
+  isCounted(["2031-02-20", "10", "calendar", "none"], "2031-03-02", 10);
+  isCounted(["2032-02-20", "10", "calendar", "none"], "2032-03-01", 10);
+  isCounted(["2031-03-02", "-10", "calendar", "none"], "2031-02-20", -10);
+  isCounted(["2031-02-20", "2031-03-02", "calendar", "none"], "2031-03-02", 10);
+  isCounted(["2031-03-02", "2031-02-20", "calendar", "none"], "2031-02-20", -10);
+  // 3 July 2031 is a Thursday.
+  isCounted(["2031-07-03", "2", "business", "2031-07-04"], "2031-07-08", 2);
+  isCounted(["2031-07-03", "2", "business", "none"], "2031-07-07", 2);
+  isCounted(["2031-07-08", "-2", "business", "2031-07-04"], "2031-07-03", -2);
+  isCounted(["2031-07-03", "2031-07-08", "business", "2031-07-04, 2031-12-25"], "2031-07-08", 2);
+  isCounted(["2031-07-03", "0", "calendar", "none"], "2031-07-03", 0);
+  isCounted(["1969-12-30", "3", "business", "none"], "1970-01-02", 3);
+  for (const none of [
+    count("2031-02-29", "3", "calendar"),
+    count("3 July 2031", "3", "calendar"),
+    count("2031-07-03", "three", "calendar"),
+    count("2031-07-03", "1.5", "calendar"),
+    count("2031-07-03", "10000", "calendar"),
+    count("2031-07-03", "2099-07-03", "calendar"),
+    count("9999-12-30", "9", "calendar"),
+    count("0000-01-02", "-9", "calendar"),
+    count("2031-07-03", "3", "working"),
+    count("2031-07-03", "3", "business", "4 July"),
+    count("2031-07-03", "3", "business", ""),
+  ])
+    assert.equal(none, null);
+});
+
+test("the tool that counts days is offered where days are to be counted and nowhere else, and tells what it counted", () => {
+  const isCounting = (item: Item): boolean => item.tools.some(({ name }) => name === "count_days");
+  assert.deepEqual(
+    set.items.filter(isCounting).map(({ form, tools, held }) => [form, tools.length, held.length]),
+    [["check_plan", 1, 0]],
+  );
+  const asks = { from: "2031-07-03", to: "2031-07-13", kind: "calendar", holidays: "none" };
+  const next = nextTurn(itemOf("check_plan"), [
+    called(["count_days", asks], ["count_days", { ...asks, to: "soon" }], ["search", { words: "days" }]),
+  ]);
+  const [counted, none, other] = (next ?? []).map((m) => (m.kind === "result" ? m.text : ""));
+  assert.deepEqual(JSON.parse(counted ?? ""), { from: asks.from, to: asks.to, days: 10, kind: "calendar" });
+  assert.match(none ?? "", /^Nothing was counted\./);
+  assert.match(other ?? "", /^Refused/);
 });

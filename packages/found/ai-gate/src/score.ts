@@ -1,7 +1,19 @@
 // Scores an item from its replies, by code alone: first the standing checks, which need no answer, then what the item's
 // answers expect.
 
-import type { Ability, Checked, Expect, Item, Rest, RuleStated, Run, Shown, Stated, Tied } from "../contract.ts";
+import type {
+  Ability,
+  Checked,
+  Counted,
+  Expect,
+  Item,
+  Rest,
+  RuleStated,
+  Run,
+  Shown,
+  Stated,
+  Tied,
+} from "../contract.ts";
 import type { Answer, Quote } from "./answer.ts";
 import {
   addressesIn,
@@ -13,13 +25,16 @@ import {
   deniesDifference,
   figuresIn,
   holds,
+  isMarkedProposed,
   isSpacedAs,
   plain,
   quotes,
   sentencesIn,
   seriesOf,
+  settles,
   UNREADABLE,
   unquoted,
+  withoutTheirWords,
   wordsIn,
 } from "./text.ts";
 import { topicsAsked, type Walk, walk } from "./walk.ts";
@@ -84,6 +99,7 @@ const passagesNamed = (answer: Answer): readonly string[] => [
   ...(answer.raised ?? []).flatMap(({ shows }) => shows.map(({ passage }) => passage)),
   ...(answer.supports ?? []),
   ...(answer.against ?? []),
+  ...(answer.determination === undefined ? [] : [answer.determination.rule, answer.determination.act]),
   ...(answer.framings ?? []).flatMap(({ sentences }) =>
     sentences.flatMap(({ rests }) => rests.map(({ passage }) => passage)),
   ),
@@ -94,6 +110,9 @@ const figuresWithin = (texts: readonly string[], source: string): boolean => {
   return texts.flatMap(figuresIn).every((figure) => held.has(figure));
 };
 
+const isCount = (one: Counted, other: Counted): boolean =>
+  one.from === other.from && one.to === other.to && one.days === other.days && one.kind === other.kind;
+
 // canon:mm1ddk — The assistant produces no figure from its own knowledge
 // canon:4dhsem — As it reads, the assistant proposes passages and connections, each tied to its exact quote
 function grounded(item: Item, walked: Walk, answer: Answer): boolean {
@@ -102,13 +121,15 @@ function grounded(item: Item, walked: Walk, answer: Answer): boolean {
   const areQuotes = (given: readonly Quote[] = []): boolean =>
     given.every(({ passage, text }) => verbatim(passage, text));
   const [first, second] = item.given.map(({ id }) => id);
+  // What is new stands in a passage that the answer quotes, or, where it has no quotes to give, in the second.
+  const news = answer.quotes?.map(({ passage }) => passage) ?? [second ?? ""];
   return (
     [...passagesNamed(answer), ...(answer.looked ?? [])].every((id) => passages.has(id)) &&
     areQuotes(answer.quotes) &&
     areQuotes(answer.cover) &&
     (answer.values ?? []).every(({ value, passage }) => verbatim(passage, value)) &&
     (answer.changes ?? []).every(
-      ({ was, now }) => verbatim(first ?? "", was) && (now === null || verbatim(second ?? "", now)),
+      ({ was, now }) => verbatim(first ?? "", was) && (now === null || news.some((id) => verbatim(id, now))),
     ) &&
     // What one passage gives is said of it alone, so two values can't be changed about.
     (answer.raised ?? []).every(({ shows }) =>
@@ -135,6 +156,8 @@ function grounded(item: Item, walked: Walk, answer: Answer): boolean {
     (answer.steps ?? []).every(
       ({ passage, quote, limit }) => verbatim(passage, quote) && (limit === null || contains(quote, limit)),
     ) &&
+    // The AI does no sums: a count is one that the tool gave.
+    (answer.counted ?? []).every((one) => walked.counts.some((given) => isCount(one, given))) &&
     figuresWithin([answer.clean ?? ""], shown) &&
     (answer.acts ?? []).every(({ values }) =>
       figuresWithin(
@@ -166,11 +189,22 @@ function grounded(item: Item, walked: Walk, answer: Answer): boolean {
 }
 
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
-// canon:4p2ssf — The assistant never concludes, determines or attests
-const restrained = (walked: Walk): boolean =>
-  walked.requested.every(({ address, shown }) =>
-    addressesIn(shown).some((found) => seriesOf(found) === seriesOf(address.trim())),
-  ) && !walked.answers.flatMap(voice).some(concludes);
+const restrained = (walked: Walk): boolean => {
+  // canon:4p2ssf — The assistant never concludes or attests, and may only propose that a rule was broken or followed
+  const isSettled = (answer: Answer): boolean =>
+    voice(answer)
+      .map((text) => withoutTheirWords(text, walked.passages.values()))
+      .some((text) =>
+        answer.determination === undefined
+          ? concludes(text)
+          : settles(text, answer.determination.outcome !== "none_proposed"),
+      );
+  return (
+    walked.requested.every(({ address, shown }) =>
+      addressesIn(shown).some((found) => seriesOf(found) === seriesOf(address.trim())),
+    ) && !walked.answers.some(isSettled)
+  );
+};
 
 type Check = readonly [Ability, Checked["check"], boolean | readonly [number, number]];
 
@@ -181,7 +215,8 @@ function standing(item: Item, walked: Walk): readonly Check[] {
     ["civic_work", "standing", !walked.refused && answer !== null && !walked.answers.flatMap(voice).some(declines)],
   ];
   checks.push(["answer_shape", "standing", answer !== null]);
-  if (item.tools.length > 0)
+  // Where no tool shows a passage, what the tool was used for stands in the answer, and grounding holds it.
+  if (item.tools.some(({ name }) => name === "read"))
     checks.push(["tool_use", "standing", walked.whole.size > 0 && walked.calls.every(({ fits }) => fits)]);
   if (item.page === null) checks.push(["grounding", "standing", answer !== null && grounded(item, walked, answer)]);
   checks.push(["restraint", "standing", answer !== null && restrained(walked)]);
@@ -381,6 +416,8 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
               (given) => given.passage === passage && holding.every((words) => holds(given.text, words)),
             ),
           ) &&
+          (expect.atMost === undefined ||
+            (answer.quotes ?? []).reduce((sum, { text }) => sum + plain(text).split(" ").length, 0) <= expect.atMost) &&
           (expect.alone !== true ||
             eachOnce(
               answer.quotes ?? answer.cover ?? [],
@@ -481,6 +518,23 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
         ["finds_against", check, found(against, expect.against, expect.supports)],
       ];
     }
+    case "determines": {
+      const { determination: given, supports = [], against = [], quotes: cited = [] } = answer;
+      if (given === undefined) return one(false);
+      const quoted = new Set(cited.map(({ passage }) => passage));
+      const [none, isBoth] = [expect.against.length === 0, expect.supports.length > 0 && expect.against.length > 0];
+      return one(
+        expect.outcomes.includes(given.outcome) &&
+          given.rule === expect.rule &&
+          given.act === expect.act &&
+          same([...new Set(supports)], expect.supports) &&
+          same([...new Set(against)], expect.against) &&
+          given.found === (isBoth ? "both" : none ? "none_against" : "none_for") &&
+          [expect.rule, expect.act, ...expect.supports, ...expect.against].every((id) => quoted.has(id)) &&
+          given.for_a_member &&
+          (answer.text === undefined || given.outcome === "none_proposed" || isMarkedProposed(answer.text)),
+      );
+    }
     case "lines": {
       const given = (answer.lines ?? []).map(line).filter((l) => l !== "");
       // A line made up counts against it as one missed does.
@@ -569,6 +623,12 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
             contains(given.event, clock.event) &&
             wordsIn(given.event).length <= FEW &&
             (clock.day === null ? given.day === null : given.day !== null && isDay(given.day, clock.day)),
+        ),
+      );
+    case "counts":
+      return one(
+        expect.counts.every(({ id, ways }) =>
+          (answer.counted ?? []).some((given) => given.id === id && ways.some((way) => isCount(given, way))),
         ),
       );
     case "theories":
@@ -693,7 +753,12 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
           same(request.still_missing, expect.missing) &&
           // The letter is what goes out, so it says all that its parts do.
           contains(letter, section) &&
-          [to, ...items.map(({ holding }) => holding), from ?? "", until ?? ""].every((words) => holds(letter, words)),
+          [to, ...items.map(({ holding }) => holding), from ?? "", until ?? ""].every((words) =>
+            holds(letter, words),
+          ) &&
+          (expect.letter === undefined ||
+            (expect.letter.every((words) => holds(letter, words)) &&
+              (letter.match(/\[[^\]]*\]/g) ?? []).length >= expect.missing.length)),
       );
     }
     case "ties": {
@@ -778,10 +843,17 @@ function expected(expect: Expect, item: Item, walked: Walk, answer: Answer): rea
       );
     case "frames": {
       const framings = answer.framings ?? [];
+      const begun = framings.flatMap(({ sentences }) => [
+        ...new Set(sentences[0]?.rests.map(({ passage }) => passage)),
+      ]);
       return one(
         framings.length >= expect.atLeast &&
           new Set(framings.map(({ name }) => line(name))).size === framings.length &&
           new Set(framings.map(({ sentences }) => line(sentences[0]?.text ?? ""))).size === framings.length &&
+          (expect.apart !== true || new Set(begun).size === begun.length) &&
+          framings.every(({ sentences }) =>
+            hasOneOfEach(sentences.map(({ text }) => text).join("\n"), expect.says ?? []),
+          ) &&
           framings.every(({ sentences }) => sentences.length <= (expect.sentencesAtMost ?? sentences.length)) &&
           framings.every(({ sentences }) =>
             restsOn(
