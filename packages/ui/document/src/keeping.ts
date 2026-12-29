@@ -929,13 +929,18 @@ function photoSays({ checked, publicBy, copy }: PhotoRead): View {
   const none = copy.is === "cannot" ? copy.why : null;
   return layout(
     "stack",
-    publicBy !== null
-      ? paragraph(said(publicBy.by === "record" ? "screen.document.photo-public" : "screen.document.photo-public-said"))
-      : paragraph(
-          said(codeWord("renditions", checked)),
-          space,
-          said(codeWord("renditions.photo-copy-stands.is", copy.is)),
-        ),
+    // There is something to do where no copy can be made of one that was public.
+    publicBy?.by === "record" && none !== null
+      ? null
+      : publicBy !== null
+        ? paragraph(
+            said(publicBy.by === "record" ? "screen.document.photo-public" : "screen.document.photo-public-said"),
+          )
+        : paragraph(
+            said(codeWord("renditions", checked)),
+            space,
+            said(codeWord("renditions.photo-copy-stands.is", copy.is)),
+          ),
     // canon:wzpvt6 — Every photo in a case that wasn't public is checked by members before signing, and one whose format can't be covered stops the signing
     none === null
       ? null

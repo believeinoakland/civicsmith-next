@@ -62,5 +62,5 @@ With the draft (`slice/case-drafts`): one entry a kind, with the reason, who and
 - `slice/case-facts` Travels, Material -> none: a case may state `private_list`, and an origin that says a private link isn't given.
 - `slice/case-judging` DocumentCheck, RecordCheck -> none: `private_list_told` is a new check, and what a public document prints is no fault of `home_detail_told`.
 - `slice/case-check-forms` CaseNotice, CHECKED, DocumentShown, Wanted -> none: `public_by_word` is a new notice, and each document says what holds of it as a photo.
-- `slice/docket` HomeDetailsPrinted, MayPublish, mayPublish, PlacingBar -> none: `private_list` is a new answer and a new bar, and of a photo that goes uncovered by a member's word it is said whose word that is.
+- `slice/docket` HomeDetailsPrinted, MayPublish, PlacingBar -> none: `private_list` is a new answer and a new bar, and of a photo that goes uncovered by a member's word it is said whose word that is.
 - `slice/docket-signing` CarriedCopyTold -> none: the same is told to whoever signs.

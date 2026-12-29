@@ -127,7 +127,9 @@ function markRow(view: CeremonyView, one: Shown["marks"][number]): View {
 
 /** Why nothing is asked of a photo that was public, or what is still to be said of one that was marked before. */
 // canon:jbyp51 — The ceremony's Photos step: marking who and what to obscure
-function photoSays({ checked, publicBy, marks }: Shown): View | null {
+function photoSays({ checked, publicBy, marks, copy }: Shown): View | null {
+  // There is something to do where no copy can be made of one that was public, and its row says what.
+  if (publicBy?.by === "record" && copy.is === "cannot") return null;
   if (publicBy !== null)
     return note(publicBy.by === "record" ? "screen.document.photo-public" : "screen.document.photo-public-said");
   return checked === "unchecked" && marks.some(({ withdrawn }) => withdrawn === null)
@@ -142,7 +144,7 @@ function opened(view: CeremonyView, document: string): View {
     picture(fileAddress("picture", { document, place: WHOLE }), "screen.document.photo-picture"),
     state(asked(view.readings.photo), (shown) => [
       photoSays(shown),
-      shown.publicBy !== null && shown.copy.is === "made"
+      shown.publicBy !== null && (shown.copy.is === "made" || shown.copy.is === "cannot")
         ? null
         : small(said(codeWord("renditions.photo-copy-stands.is", shown.copy.is))),
       shown.marks.length > 0
