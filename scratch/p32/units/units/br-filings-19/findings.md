@@ -31,3 +31,15 @@ Mended:
 
 Judged right: the same-day rule; the copies and parts of replies; the marks ">"; (d), told and not void; the two sentences of what to do. An office's own document and a public record stand unless recorded as sent, or no more than twice a letter it holds whole.
 Left: a member who sees an action but not the document it sent may quote a copy of that document they do see; nothing is said to them of it (read, not run).
+
+# Third reader (945c1b9fd and fb78e129a; own-letters.ts whole)
+
+Mended (four ways a refusal, or its absence, still told of what the call may not see):
+1. What was attached to a letter could be quoted once a hidden project's archive brought the same bytes (`arrivalsUntold`): the vanished refusal told of that archive. A way the call may not see is as none now. Price: such an honest quotation is refused to whoever can't see the other way.
+2. A member let in by a published case could try, by the refusal, words of its letters that are kept from them for telling of a source (98qhc1; `compareCopy` guards the same). Such words are as none; where the document is kept too, "can't be told".
+3. A document whose sending in a visible action was taken back went on being refused while a hidden project's sending of it stood (`isLetter` reads the whole record). Now only a passage taken out of it does that (`wasCut`).
+4. A document kept from one let in by a published case, as telling of a source, was known by its signature or cut.
+The contract says these, that a quotation refused to one member may stand for another, and that `wordsAccusing` refuses a reply to a letter kept from the call.
+
+Judged right: "can't be told" tells only that the document of an entry is kept, which the entry shows; the price, now in contract and body alike; the member's sentence; both lines in slice/counsel-packets. `once` is keyed by the call itself, and what is kept for nobody is the whole record's words, never answered, asked only after the call's own sight.
+Left: no case covers the four mends (read, not run). A document cut only for a hidden project's sending, whose visible sending was taken back, is still refused.
