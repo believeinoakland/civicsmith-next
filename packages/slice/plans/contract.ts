@@ -1589,6 +1589,10 @@ export type OptionReminderCode = "reminder";
 /** What an item about a member who left says: that days of the plan were theirs to be told of, or milestones of the
  *  project. */
 export type PlanMemberLeftCode = "plan_days_of_one_who_left" | "milestones_of_one_who_left";
+/** What an item about a source that ended says: `source`, the citation of the norm or order; `day`, the last day it was in
+ *  force, or with `_by` the latest that may be; and `phases`, how many wait for what is owed no more by that. */
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+export type PlanSourceEndedCode = "source_ended" | "source_ended_by";
 /** The kinds of item plans puts before members, for the composition root to bind to the catalog. One about a plan is
  *  seen only by who may see it and what the item is on, and nothing is sent outside the queue.
  *
@@ -1604,7 +1608,10 @@ export type PlanMemberLeftCode = "plan_days_of_one_who_left" | "milestones_of_on
  *  of `slice/project-journal`), a project with no plan too. Who left is read in the owner's own call, from
  *  `projectHistory` and `participants` of `kernel/authority` and from who is active. For a plan of no project it
  *  goes to the administrators, when the member has left the team. It names those days that the owner may see. Dates
- *  under actions are `slice/action-dates`' to tell of. */
+ *  under actions are `slice/action-dates`' to tell of.
+ *
+ *  A Status, once for a plan not closed, a source and the day it ended, where a phase waits for what is owed no more by
+ *  that (`sourceEnded`), as the reader sees it: to whom the checkpoints of such phases go, else to all who see. */
 // canon:2r91pg — A paused plan carries a reason and an optional date to look again, and what it set running continues
 // canon:xenz0n — One date gives one reminder
 // canon:sfza3r — A wait on a question is seen wherever the question is; a reminder only by the member who asked for it
@@ -1614,8 +1621,12 @@ export type PlanMemberLeftCode = "plan_days_of_one_who_left" | "milestones_of_on
 // canon:dt26kx — A deadline reminder is the member's own request, set when the option is chosen, and fires as asked
 // canon:mjtjfb — A checkpoint's condition is written in words and judged by a member, never by the system
 // canon:qmmacp — The team's own checkpoint is never a finding about government, and a dependency date is never a legal deadline
-export const PLAN_ITEMS: readonly [ItemKind<PlanDueCode>, ItemKind<OptionReminderCode>, ItemKind<PlanMemberLeftCode>] =
-  PLAN_ITEMSImpl;
+export const PLAN_ITEMS: readonly [
+  ItemKind<PlanDueCode>,
+  ItemKind<OptionReminderCode>,
+  ItemKind<PlanMemberLeftCode>,
+  ItemKind<PlanSourceEndedCode>,
+] = PLAN_ITEMSImpl;
 
 // ---- slots of others ----
 

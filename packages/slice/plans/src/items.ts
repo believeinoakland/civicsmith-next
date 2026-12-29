@@ -1,10 +1,11 @@
-// What members are told: a day of a plan's own that came, a reminder one asked for, and which days and milestones were
-// those of a member who left. Each item is worked out at each reading, as the caller sees the plan; what a member wrote
+// What members are told: a day of a plan's own that came, a reminder one asked for, which days and milestones were those
+// of a member who left, and that a source which phases wait on has ended. Each item is worked out at each reading, as the caller sees the plan; what a member wrote
 // is named by the act that wrote it, and a title is read as the item is.
 import type { ProjectId } from "@civicsmith/kernel-authority";
 import { ownProjects, participants, projectHistory } from "@civicsmith/kernel-authority";
 import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import {
+  type Addressed,
   declareItemKind,
   type Item,
   type ItemKind,
@@ -14,11 +15,16 @@ import {
 import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import { type MilestoneKey, remindersLeft, remindMeOfMilestone } from "@civicsmith/slice-project-journal";
+import { normOf } from "@civicsmith/substrate-norms";
+import { obligationOf } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
-import { type DayHeld, daysOf, isDue } from "./days.ts";
+import type { PhaseStood } from "./answers.ts";
+import { checkpointClaim, type DayHeld, daysOf, isDue } from "./days.ts";
 import {
   changePlan,
+  closePlan,
   judgeCheckpoint,
+  layOutScenario,
   PACKAGE_NAME,
   prepareOption,
   recordReview,
@@ -26,6 +32,8 @@ import {
   takeUpItem,
 } from "./declare.ts";
 import { certainDay, dateNow, dateOf, reminderStands } from "./option-dates.ts";
+import { phasesOf } from "./phases.ts";
+import type { ScenarioHeld } from "./rows.ts";
 import { type Door, doorOf, inSession } from "./sight.ts";
 import { orderAfter, positionAt, type State } from "./state.ts";
 import { ACT, PLAN, REMINDER } from "./tables.ts";
@@ -64,7 +72,15 @@ const LEFT: ItemKind<C.PlanMemberLeftCode> = must(
   }),
   "the kind of item for a member who left",
 );
-export const PLAN_ITEMS: typeof C.PLAN_ITEMS = Object.freeze([DAY_DUE, REMINDED, LEFT] as const);
+const ENDED: ItemKind<C.PlanSourceEndedCode> = must(
+  declareItemKind<C.PlanSourceEndedCode>({
+    ...KIND,
+    ...{ name: "plan_source_ended", id: "plans-4", class: "status" },
+    says: ["source_ended", "source_ended_by"],
+  }),
+  "the kind of item for a source that ended",
+);
+export const PLAN_ITEMS: typeof C.PLAN_ITEMS = Object.freeze([DAY_DUE, REMINDED, LEFT, ENDED] as const);
 
 /** The same thing on the same day has the same key, whatever it holds. */
 const keyOf = (...parts: readonly (string | null)[]): string => sha256(JSON.stringify(parts));
@@ -109,17 +125,26 @@ function dayItem(door: Door, day: DayHeld): Item<C.PlanDueCode> {
     addressed,
   };
 }
-/** Every day due in the plans that a call sees by itself, each with its place: a plan's own, and the day's in it. */
-async function* daysDue(state: State, ctx: CallContext, after: number): AsyncGenerator<Placed> {
+/** The plans not closed that a call sees by itself, from the one that a place is in. */
+function* plansFrom(
+  state: State,
+  ctx: CallContext,
+  after: number,
+): Generator<{ readonly n: number; readonly door: Door }> {
   const rows = state.rows(
     sql`SELECT p.n, p.plan FROM ${PLAN} p JOIN ${ACT} a ON a.act = p.moved WHERE a.did <> 'closed' AND p.n >= ${Math.floor(after / IN_PLAN)} ORDER BY p.n`,
   );
   for (const { n, plan } of rows) {
     const door = doorOf(state, ctx, plan);
-    if (door?.reads !== "sees") continue;
+    if (door?.reads === "sees") yield { n: Number(n), door };
+  }
+}
+/** Every day due in the plans that a call sees by itself, each with its place: a plan's own, and the day's in it. */
+async function* daysDue(state: State, ctx: CallContext, after: number): AsyncGenerator<Placed> {
+  for (const { n, door } of plansFrom(state, ctx, after)) {
     const due = (await daysOf(door)).filter((day) => isDue(door.rows, day));
     for (const [i, day] of due.slice(0, IN_PLAN - 1).entries()) {
-      const place = Number(n) * IN_PLAN + i + 1;
+      const place = n * IN_PLAN + i + 1;
       if (place > after) yield { place, item: () => dayItem(door, day) };
     }
   }
@@ -209,12 +234,16 @@ type DayIn = { readonly door: Door; readonly day: DayHeld };
 const daysIn = async (doors: readonly Door[]): Promise<readonly DayIn[]> =>
   (await Promise.all(doors.map(async (door) => (await daysOf(door)).map((day) => ({ door, day }))))).flat();
 
+const scenarioSubject = ({ rows }: Door, { scenario, name }: ScenarioHeld): ItemSubject => ({
+  ...{ kind: "scenario", id: scenario },
+  title: heldAt(rows, name),
+});
 /** What a day is on, as one of the things an item names. */
 function daySubject({ door, day }: DayIn): ItemSubject {
   const { rows } = door;
   if (day.code === "checkpoint_due") {
     const held = rows.scenario(day.scenario);
-    return { kind: "scenario", id: day.scenario, title: held === null ? null : heldAt(rows, held.name) };
+    return held === null ? { kind: "scenario", id: day.scenario, title: null } : scenarioSubject(door, held);
   }
   if (day.code !== "preparation_due") return planSubject(door);
   const option = rows.option(day.option);
@@ -290,6 +319,82 @@ async function* leavings(state: State, ctx: CallContext, after: number): AsyncGe
     if (i + 1 > after) yield { place: i + 1, item: () => leftItem(one) };
 }
 
+// ---- a source that ended ----
+
+type Waiting = { readonly scenario: ScenarioHeld; readonly stood: PhaseStood };
+type Over = Pick<Item, "key"> & {
+  readonly ended: NonNullable<PhaseStood["ended"]>;
+  readonly norm: string;
+  readonly source: string;
+  readonly phases: readonly Waiting[];
+};
+/** The norms and orders that ended before what phases of a plan wait for was due, as the call sees it, each with those
+ *  phases: `substrate/obligations` alone says that one ended. */
+async function endedUnder(door: Door): Promise<readonly Over[]> {
+  const { rows, eyes } = door;
+  const { state, ctx } = eyes;
+  const found = new Map<string, Over>();
+  for (const scenario of rows.scenarios) {
+    if (scenario.aside !== null || !scenario.phases.some(({ starts }) => starts.on === "occurrence")) continue;
+    for (const stood of await phasesOf(door, scenario)) {
+      const { ended, phase } = stood;
+      if (ended === null || phase.starts.on !== "occurrence") continue;
+      const duty = obligationOf(state.given.obligations, ctx, phase.starts.obligation, state.today() ?? "");
+      if (!duty.ok || duty.value.withdrawn !== null || !("norm" in duty.value.fields.source)) continue;
+      const { norm } = duty.value.fields.source;
+      const law = normOf(state.given.norms, ctx, norm);
+      if (!law.ok) continue;
+      // Found to have ended on another day, it is another item, since what was told wasn't so.
+      const key = keyOf(rows.plan, norm, ended.lastDay);
+      const phases = [...(found.get(key)?.phases ?? []), { scenario, stood }];
+      found.set(key, { key, ended, norm, source: law.value.citation, phases });
+    }
+  }
+  return [...found.values()];
+}
+/** Whoever answers for the phases, as their checkpoints' days go to them; where nobody does, whoever sees the plan. */
+function answering(door: Door, { norm, phases }: Over): Addressed {
+  const each = phases.flatMap(({ scenario, stood }) => {
+    const { first, on } = checkpointClaim(door.rows, scenario, stood);
+    const { addressed } = toldOf(door, { first, on: [...on, { kind: "norm", id: norm }] });
+    return typeof addressed === "string" ? [] : addressed;
+  });
+  const [one, ...others] = new Map(each.map((to) => [JSON.stringify(to), to])).values();
+  return one === undefined ? "all_who_see" : [one, ...others];
+}
+function endedItem(door: Door, over: Over): Item<C.PlanSourceEndedCode> {
+  const { key, ended, norm, source, phases } = over;
+  const code = ended.exact ? "source_ended" : "source_ended_by";
+  const says = { code, values: { source, day: ended.lastDay, phases: phases.length } } as const;
+  const on = planRef(door);
+  return {
+    kind: ENDED,
+    key,
+    subject: planSubject(door),
+    instances: once(phases.map(({ scenario }) => scenarioSubject(door, scenario))),
+    case: caseOf(door),
+    summary: says,
+    detail: says,
+    basis: { rests: [on, { kind: "norm", id: norm }], derivation: null },
+    door: null,
+    // Going on, changing or stopping is the member's act.
+    options: [layOutScenario, changePlan, closePlan].map((op) => ({ op, on })),
+    raised: { at: null, why: code },
+    deadline: null,
+    addressed: answering(door, over),
+  };
+}
+/** One for each plan not closed and each source that ended. Nothing keeps that it was told: its key does, by which a
+ *  member's acknowledging is kept. */
+// canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+async function* sourcesEnded(state: State, ctx: CallContext, after: number): AsyncGenerator<Placed> {
+  for (const { n, door } of plansFrom(state, ctx, after))
+    for (const [i, over] of (await endedUnder(door)).slice(0, IN_PLAN - 1).entries()) {
+      const place = n * IN_PLAN + i + 1;
+      if (place > after) yield { place, item: () => endedItem(door, over) };
+    }
+}
+
 // ---- read ----
 
 type Place = (state: State, ctx: CallContext, after: number) => AsyncGenerator<Placed> | Generator<Placed>;
@@ -298,6 +403,7 @@ const LISTS: readonly (readonly [string, Place])[] = [
   ["items: days", daysDue],
   ["items: reminders", reminded],
   ["items: who left", leavings],
+  ["items: sources that ended", sourcesEnded],
 ];
 export const producer = (state: State): ItemProducerSpec => ({
   name: "plans",

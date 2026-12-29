@@ -29,6 +29,7 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - `slice/plans`: `nfxc2pq10`, `n627j6xc5`, `nyqmhh343`: a start of an option takes `states`, and `beforeStartingOption` proposes them, but one that no case states; why another is refused (`no_case`) is handed on; and an outcome is told with its part.
 - `slice/plans`: `n35xa0x9b`, `nw6e1shts`: the reasons of `changePlan`, `closePlan`, `writeOption`, `decideOptions`, `setScenarioAside`, `startOption` (`whyFirst`) and why nobody is addressed yet take no draft's mark.
 - `slice/plans`: `n1eb0j4mz`: a phase that waits for what its duty owes no more says that the source ended, and on what day (`sourceEnded`), and no day of that occurrence counts.
+- `slice/plans`: `1b41t1`: that such a source ended is told once to whoever answers for those phases (`plan_source_ended`).
 - `slice/plans`, of "Every package that raises items": the values that come with each code are below, under "Decided".
 
 ## Owes
@@ -100,7 +101,7 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - A day that goes to a project's owners, or to nobody, reads `with: null` on the page; the item says which. Where only some of the owners see what the day hangs on, the item names those.
 - An item about a day is shown to whoever sees the plan in full, and to nobody whom a published case alone let in: it asks for an act, and they may take none.
 - What a checkpoint asks is known by the act that wrote its condition, so that expunging the words tells nobody of the day anew.
-- The items' values: of a day, `day` and `member` (`null` for owners or nobody), and by their ids `scenario`, `phase` and `act` of a checkpoint, `option` and `act` of preparation; of a reminder, `day`, `option`, `date`, `act` and `due`; of who left, `member`, `days` and `milestones`, as counts, what they are standing in the item's instances.
+- The items' values: of a day, `day` and `member` (`null` for owners or nobody), and by their ids `scenario`, `phase` and `act` of a checkpoint, `option` and `act` of preparation; of a reminder, `day`, `option`, `date`, `act` and `due`; of who left, `member`, `days` and `milestones`, as counts, what they are standing in the item's instances; of a source that ended, `source`, `day` and `phases`, as a count, the scenarios standing in its instances.
 - The item for a member who left the team is keyed by when they last left it (`lastDepartureReader` of `kernel/members`), so one who comes back and leaves again is told of anew, as one who left the project is.
 - `whereItStands` lists every checkpoint still to be judged, one whose day has come too, since leaving it out would tell of nothing outstanding; and of the watches those that still run.
 - The copy kept at closing is told by the same function as the present (`standsTold`), of the same facts. A date's words and the passage it was taken from are not in it; how it was counted is shown only while it still falls the same.
@@ -124,6 +125,7 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - A phase that started by a cure goes back once that cure stands no more. What was done stays done, and its judgment is history.
 - `startOption` takes no claim that a norm was broken and no ground of an override: until `slice/action` asks for neither, `slice/plans` passes "no" and `null` for the two. Which actions went on such a ground is no longer told of where a plan stands, since the grounds are gone (`5b700g`).
 - What went with a letter's old file, or with a document, is told once on the plan's page (`PlanShown.removed`), for what the plan works out itself: the days its options' dates are counted from, who holds the offices they address, and the duties its phases wait on, those of scenarios set aside too. Of a date under an action, an escalation or a determination that thing's own page tells. An event kept from the call tells nothing; one that went whole is told of by what it was read in. *Tradeoff:* it doesn't say which option or phase, and one more read of each duty of which a phase names one occurrence.
+- That a source ended is told once for a plan, that source and the day, as `slice/action-dates` tells it of an action, however many phases and scenarios wait on it, to whom the checkpoints of those phases go. The end is what `substrate/obligations` answers the reader. The action's item tells which of its dates went and the plan's which phases wait, so somebody who answers for both is told of each. *Tradeoff:* the item may name as whose it is a member who can't see the end, and who is then told nothing of it.
 - A refusal tells a field at fault and a state in the way by their codes, with this package as whose they are; an option that nobody has decided is told as `undecided`, since `open` is said of a plan. A field that no phase has is told as it was sent.
 
 ## Must act
@@ -132,6 +134,7 @@ Written part by part from its contract, by [`six-plans-contracts.md`](six-plans-
 - `slice/plans` `beforeStartingOption`, `startOption` -> none: `states` are proposed and taken.
 - `slice/plans` `changePlan`, `closePlan`, `writeOption`, `decideOptions`, `setScenarioAside` -> none: a reason takes no draft's mark.
 - `slice/plans` `ScenarioShown` -> none: `sourceEnded` is new.
+- `slice/plans` `PLAN_ITEMS`, `PlanSourceEndedCode` -> none: a Status that a source which phases wait on has ended is new; `app/plane` binds the list whole, and `edge/words` has its words.
 - `slice/plans` `OptionProposal` -> `slice/plan-replies`: a proposal that addresses nobody yet gives no `why`; whoever takes it up writes it.
 - `slice/plans` `MatterStands`, `PlansConsumer` -> none: only the head's rules on what is withheld and on what was done changed.
 - `substrate/obligations` `changeSeen`, `changeLimits`, `ChangeLimits` -> none: new, and asked by `slice/plans` alone.
