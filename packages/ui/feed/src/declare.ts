@@ -126,7 +126,8 @@ export const PARSE = {
   askForCheck: parser<ArgsOf<typeof C.askForCheck>>({ project: name, of: thing, expertise: name, note: orNull(text) }),
   recordCheck: parser<ArgsOf<typeof C.recordCheck>>({ task: name, says: oneOf("holds", "concern"), words: text }),
   checksOf: parser<ArgsOf<typeof C.checksOf>>({ of: thing }),
-  startAssistantOn: parser<ArgsOf<typeof C.startAssistantOn>>({ item: name }),
+  item: parser<{ readonly item: string }>({ item: name }),
+  forwardAsked: parser<ArgsOf<typeof C.forwardAsked>>({ item: name, to: name }),
   expungeAskedWords: parser<ArgsOf<typeof C.expungeAskedWords>>({ item: name, ground }),
 };
 
@@ -184,7 +185,11 @@ export const takeCheck: typeof C.takeCheck = act("take_check", PARSE.task, { run
 export const recordCheck: typeof C.recordCheck = act("record_check", PARSE.recordCheck, { rung: "reasoned" }, "task");
 export const checksOf: typeof C.checksOf = look("checks_of", PARSE.checksOf);
 
-export const startAssistantOn: typeof C.startAssistantOn = act("start_assistant_on", PARSE.startAssistantOn, {
+export const takeAsked: typeof C.takeAsked = act("take_asked", PARSE.item, { rung: "reversible" });
+export const letGoAsked: typeof C.letGoAsked = act("let_go_asked", PARSE.item, { rung: "reversible" });
+export const forwardAsked: typeof C.forwardAsked = act("forward_asked", PARSE.forwardAsked, { rung: "reversible" });
+export const askedOfThing: typeof C.askedOfThing = look("asked_of_thing", PARSE.checksOf);
+export const startAssistantOn: typeof C.startAssistantOn = act("start_assistant_on", PARSE.item, {
   rung: "reversible",
 });
 export const expungeAskedWords: typeof C.expungeAskedWords = must(

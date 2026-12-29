@@ -382,6 +382,11 @@ export const Cases = casesObject({
         (await answering("ann", null)).items.map((one) => one.request),
         [null, null],
       );
+      // Whoever took the work from who asked knows the request, and asks by it.
+      assert.deepEqual(
+        (await answering("ann", request)).items.map((one) => one.request),
+        [request],
+      );
       const page = await answering("ann", null, null, 1);
       const rest = await answering("ann", null, page.next, 1);
       assert.deepEqual([rest.items.map(({ proposal }) => proposal.proposes), rest.next], [[names(trust)], null]);

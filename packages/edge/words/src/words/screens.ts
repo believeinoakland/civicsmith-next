@@ -13545,7 +13545,7 @@ export const SCREEN_WORDS = {
   "screen.matter.leave-form-means": { en: "Closes the form without recording anything." },
   "screen.matter.have-compared": { en: "Have the act compared with these rules first" },
   "screen.matter.have-compared-says": {
-    en: "A comparison sets out what each rule asks beside what was done, finds passages for its questions, and names what is still unanswered. It never says whether a rule was followed. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one.",
+    en: "A comparison sets out what each rule asks beside what was done, finds passages for its questions, and names what is still unanswered. It never says whether a rule was followed. What you ask goes to your queue: do it yourself, or start the assistant on it if you have one. The project's other members see it too, and one of them may take it.",
   },
   "screen.matter.from-contradiction": { en: "The two that disagree" },
   "screen.matter.from-contradiction-says": {

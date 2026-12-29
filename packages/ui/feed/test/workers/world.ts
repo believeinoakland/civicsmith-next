@@ -36,9 +36,11 @@ import {
   type Feed,
   type FeedItem,
   type FeedWaiting,
+  type MayBeAskedReader,
   memberRoute,
   type Named,
   readFeed,
+  type SharedWithReader,
   startFeed,
 } from "../../contract.ts";
 
@@ -113,6 +115,12 @@ const saying = () => ({
   answered: [] as ReturnType<RequestsAnsweredReader>,
   /** Why nothing that was asked for can be done any more. */
   over: null as AskedOver | null,
+  /** Whether what is asked for stays with whoever asks it. */
+  alone: false,
+  /** Projects that what is asked concerns, though it doesn't name them. */
+  drawing: [] as readonly string[],
+  /** Who left which project, as "member project". */
+  left: new Set<string>(),
   /** Whether the assistant could take what is asked; the runs it has, by request; what it was given; and the code it
    *  refuses with instead. No AI stands behind it. */
   assists: false,
@@ -258,6 +266,18 @@ const feedOf = (said: Said) =>
             over: said.over,
           };
     };
+    const sharedWith: SharedWithReader = async (_, { ask }) => {
+      const { of } = ask as { readonly of: readonly string[] };
+      const named = of.filter((id) => w.here.projects.has(id));
+      return said.alone ? null : [...named, ...said.drawing].map((id) => id as Id<string>);
+    };
+    /** Whether a member who isn't calling sees all that. */
+    const mayBeAsked: MayBeAskedReader = async (_, member, { ask }) =>
+      (ask as { readonly of: readonly string[] }).of.every((id) =>
+        w.here.projects.has(id)
+          ? authority.joined(id as Id<string>, member)
+          : (said.questions.get(id)?.seenBy?.includes(member) ?? true),
+      );
     const everywhere = (ctx: CallContext) => ctx.sight.projects === "all";
     const handle = value(
       startFeed({
@@ -272,6 +292,8 @@ const feedOf = (said: Said) =>
         position: authority.position,
         owners: authority.owners,
         joined: authority.joined,
+        lastJoined: (project, member) =>
+          authority.joined(project, member) || said.left.has(`${member} ${project}`) ? at(START) : null,
         hidden: authority.hidden,
         custody: () => ({
           administrators: [...w.here.members]
@@ -314,6 +336,8 @@ const feedOf = (said: Said) =>
         clock: w.clock,
         randomness: w.randomness,
         asked,
+        sharedWith,
+        mayBeAsked,
         run: async (_, request) => said.runs.get(request) ?? null,
         assists: () => async () => said.assists,
         demandKnown: w.demandKnown,
