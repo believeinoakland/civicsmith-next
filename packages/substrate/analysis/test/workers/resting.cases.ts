@@ -325,7 +325,7 @@ export const Cases = casesObject({
       );
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
   "a table and what is computed over it alone go with its document, and count where something outside cites them":
     async (s) => {
@@ -338,7 +338,7 @@ export const Cases = casesObject({
       assert.deepEqual(resting(w, one.document), [citing]);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:p80hn5 — A fact from a public document follows that document's visibility
   "a calculation rests on the document of each thing it names, unless nobody outside sees another of them": async (
     s,
@@ -365,7 +365,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, read), [paid]);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "a table another document shows whole stays, and so does what is computed over it": async (s) => {
     const w = await world(s);
     const one = await held(w, 1);
@@ -377,7 +377,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, one.document), []);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
   "what a project not named made rests on the document, and what a hidden one that is named made does not": async (
     s,
@@ -392,7 +392,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, one.document), [mixed], "a project anybody may learn of shows what it made");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:77a2gt — A draw the viewer may not see, or with any visit's testimony or exhibit hidden, is answered as absent
   "what is computed over a draw rests on each document of its set, and on every visit's testimony and exhibits": async (
     s,
@@ -426,7 +426,7 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
   "a workbook rests on its own file and on each source bound to it": async (s) => {
     const w = await world(s);
@@ -450,7 +450,7 @@ export const Cases = casesObject({
     assert.deepEqual([resting(w, own), resting(w, source.document)], [[calculation], [calculation]]);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
   "a calculation measured against a released policy whose text stays limited is seen by nobody outside, so it rests on nothing":
     async (s) => {
@@ -522,7 +522,7 @@ export const Cases = casesObject({
       assert.deepEqual([await told(w.ctx.ann), await told(w.ctx.bo)], gone, "told alike once it is taken");
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
   "a calculation rests on its document where an obligation that stays is left without what measured it": async (s) => {
     const w = await world(s);
@@ -538,7 +538,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, one.document, PROJECT_A, going), [], "the obligation goes with it");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:8ghvb1 — Undetermined is a first-class answer
   "what is computed over a frozen table of uses rests on each event, and nothing is told where how one stands can't be":
     async (s) => {
@@ -576,7 +576,7 @@ export const Cases = casesObject({
       assert.deepEqual([await over(uses.table.key), await over(told.table.key)], ["loses", "goes"]);
     },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
   "what is computed over a table resolved through a crosswalk rests on the crosswalk's document": async (s) => {
     const w = await world(s);
