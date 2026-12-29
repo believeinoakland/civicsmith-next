@@ -305,15 +305,25 @@ const papersOf = (made: LayingMade | LookingMade): readonly { readonly document:
  *  shown once this is brought. */
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export function wouldRead({ view, rule, question }: Of, made: LayingMade | LookingMade): View | null {
   if (laysOf(made) === null) return null;
   return layout(
     "box",
     strong(said("screen.matter.would-read")),
-    state(asked(view.readings.tried), ({ reads, question: read, sums, notReadWhole }) => {
+    state(asked(view.readings.tried), ({ reads, question: read, sums, notReadWhole, notChecked }) => {
       const then = isWithheld(rule) ? null : read;
       const here = question.laid.map(({ laid }) => String(laid));
       const unread = (then?.gave ?? []).filter(({ by }) => !here.includes(by)).flatMap(({ sentences: all }) => all);
+      const named = (label: Phrase, which: readonly unknown[]): View | null =>
+        which.length === 0
+          ? null
+          : together(
+              paragraph(said(label)),
+              list(
+                papersOf(made).flatMap(({ document, says }) => (which.some((one) => one === document) ? [says] : [])),
+              ),
+            );
       const unsaid = sums.filter(({ said: is }) => is === null);
       return layout(
         "stack",
@@ -329,16 +339,8 @@ export function wouldRead({ view, rule, question }: Of, made: LayingMade | Looki
                       : naming("screen.matter.on-day", dateShown(reads.day)),
                   ),
             ),
-        notReadWhole.length === 0
-          ? null
-          : together(
-              paragraph(said("screen.matter.not-read-whole")),
-              list(
-                papersOf(made).flatMap(({ document, says }) =>
-                  notReadWhole.some((one) => one === document) ? [says] : [],
-                ),
-              ),
-            ),
+        named("screen.matter.not-read-whole", notReadWhole),
+        named("screen.matter.not-checked", notChecked),
         unread.length === 0 ? null : layout("note", said("screen.matter.read-by-eye")),
         ...unread.map((one) => layout("passage", written(one))),
         paragraph(naming("screen.matter.then-question", then === null ? gap("withheld") : strong(readingOf(then)))),

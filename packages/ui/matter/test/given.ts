@@ -244,9 +244,14 @@ export const THINGS: Readonly<Record<string, (args: Readonly<Record<string, unkn
   read_event: ({ event }) => ({
     id: event,
     kind: "signing",
-    when: event === "EVT-2" ? null : { value: "2024-03-12", precision: "day" },
+    when:
+      event === "EVT-2"
+        ? null
+        : event === "EVT-3"
+          ? { value: "2024-03-13T02:00", precision: "minute", zone: "UTC" }
+          : { value: "2024-03-12", precision: "day", zone: "America/Los_Angeles" },
     putOff: false,
-    status: "held",
+    status: event === "EVT-4" ? "canceled" : "held",
     attestations: [{ id: "a1", by: { datedFact: "DF-1", passage: null } }],
   }),
   read_norm: ({ norm: id }) => ({

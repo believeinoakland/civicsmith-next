@@ -21,6 +21,7 @@ import {
   readBeforeLaying,
   stoodFor,
 } from "../../contract.ts";
+import { reader, scan as scanned } from "./scans.ts";
 import {
   begun,
   certified,
@@ -259,7 +260,9 @@ export const Cases = casesObject({
     state,
     env,
   ) => {
-    const w = world(state, env);
+    const w = world(state, env, {
+      ocr: reader(["Minutes of the sitting of 5 May 2020.", "Confirmed.", "Item 1: the roof."]).client,
+    });
     const { of, contract: paper } = await begun(w, NUMBERED);
     await laid(w, of, "over_limit", await laying(w, paper, "signed_contract", 1, [0]));
     const address = "https://minutes.port-ellery.example/entry/1";
@@ -275,25 +278,29 @@ export const Cases = casesObject({
       marks: isText ? [await passage(w, document, 0)] : [],
     });
     const [first, last] = [await minutes("5 May 2020"), await minutes("10 March 2026")];
+    const { document: byMachine } = await bring(w, scanned());
     const terms = [
       { term: "contract_number", piece: await passage(w, paper, 3) },
       { term: "other_party", piece: await passage(w, paper, 4) },
     ];
     const listed = [await as(calendar.document, "calendar_of_sittings")];
-    let notWhole: readonly string[] = [];
+    let [notWhole, unchecked]: (readonly string[])[] = [[], []];
     const look = async (held: Readonly<Record<string, string>>, more: typeof listed = [], lists = listed) => {
       const all = Object.entries(held).map(async ([day, document]) => ({
         day,
-        of: await as(document, "confirmed_minutes"),
+        of: await as(document, "confirmed_minutes", document !== byMachine),
       }));
       const lays = { lays: "look" as const, listed: [...lists, ...more], held: await Promise.all(all), terms };
       const tried = { ...of, question: "approved_first", lays };
-      const { question, notReadWhole } = await w.done("ann", readBeforeLaying, tried);
-      notWhole = notReadWhole;
+      const { question, notReadWhole, notChecked } = await w.done("ann", readBeforeLaying, tried);
+      [notWhole, unchecked] = [notReadWhole, notChecked];
       return [question?.reads, ...(question?.why ?? [])];
     };
     const then = "2020-05-05";
-    assert.deepEqual([await look({ [then]: first }), notWhole], [["no"], []]);
+    assert.deepEqual([await look({ [then]: first }), notWhole, unchecked], [["no"], [], []]);
+    // Minutes that a machine read and nobody checked are told apart from those that weren't read whole.
+    assert.equal((await look({ [then]: byMachine })).includes("text_unchecked"), true);
+    assert.deepEqual([notWhole, unchecked], [[], [byMachine]]);
     assert.deepEqual(await look({}), ["not_known", "record_incomplete"]);
     assert.deepEqual(await look({ [then]: last }), ["not_known", "record_incomplete"], "of another day");
     // A day of the calendar that runs over two cells may be one of a sitting; a row's number is none of a day.

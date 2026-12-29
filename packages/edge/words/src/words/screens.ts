@@ -13515,6 +13515,9 @@ export const SCREEN_WORDS = {
   "screen.matter.act-undated": {
     en: "No document settles the day of this act, so no question about days can be answered. Its day is recorded on",
   },
+  "screen.matter.act-canceled": {
+    en: "The record says that this act was canceled, so no question about its day can be answered. That is recorded on",
+  },
   "screen.matter.fell-from": { en: "Undetermined from" },
   "screen.matter.fell-until": { en: "until" },
   "screen.matter.why-it-happened": { en: "Why it happened" },
@@ -13583,6 +13586,9 @@ export const SCREEN_WORDS = {
   "screen.matter.would-read": { en: "What would be read there" },
   "screen.matter.not-read-whole": {
     en: "These weren't read whole, so nobody can tell from them that something isn't there:",
+  },
+  "screen.matter.not-checked": {
+    en: "A machine read these, and nobody has checked all of their words against the page:",
   },
   "screen.matter.then-question": { en: "The question would then read:" },
   "screen.matter.leaves-sums": { en: "Other sums of money there, which somebody then has to say something about:" },

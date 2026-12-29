@@ -91,11 +91,19 @@ export const projectName = (own: Reading<Own>, id: string): View => {
 export const isIn = (own: Reading<Own>, project: string): boolean =>
   valueIn(own)?.some((one) => String(one.project) === project && ["joined", "owner"].includes(one.position)) ?? false;
 
-type When = { readonly value: string; readonly precision: string };
-/** The date of a when, as it is written: of a time its day. */
-export const dateOf = ({ value, precision }: When): string => (precision === "edtf" ? value : value.slice(0, 10));
-/** When something happened, as it is known. */
-export const whenOf = (when: When): View => dateShown(dateOf(when));
+type When = { readonly value: string; readonly precision: string; readonly zone: string };
+/** The names that a zone table gives to UTC. */
+const UTC = /^(Etc\/)?(UTC|UCT|GMT|Universal|Zulu|Greenwich)$/i;
+/** The date of a when, as it is written: of a time its day in the zone that it is held in, that of the place where it was;
+ *  `null` for a time held in UTC, which tells no place, and so not on which day it was there. */
+// canon:exh7c2 — Every world date-time is held with its precision and its zone
+export const dateOf = ({ value, precision, zone }: When): string | null =>
+  precision === "edtf" ? value : value.length > 10 && UTC.test(zone) ? null : value.slice(0, 10);
+/** When something happened, as it is known: one whose day isn't told stands with its time. */
+export function whenOf(when: When): View {
+  const date = dateOf(when);
+  return date === null ? moment(`${when.value.padEnd(19, ":00")}Z`) : dateShown(date);
+}
 
 /** That something read in a letter was removed, beside what may lack it; nothing where nothing was. */
 // canon:tnxf4b — The removal of cited material is never silent

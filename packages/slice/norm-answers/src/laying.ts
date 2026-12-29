@@ -251,13 +251,15 @@ type Tried = {
   readonly reads: C.ReadsAs | null;
   readonly sums: readonly C.SumShown[];
   readonly notReadWhole: readonly Id<string>[];
+  readonly notChecked: readonly Id<string>[];
 };
-/** The documents of a look that weren't read whole, but those that a term alone is of. Whoever asks named each of them. */
-const partRead = (state: State, lays: C.LaidAsked): readonly Id<string>[] =>
+/** The documents of a look that were read so far and no further, but those that a term alone is of. Whoever asks named
+ *  each of them. */
+const readThrough = (state: State, lays: C.LaidAsked, how: "part" | "unchecked"): readonly Id<string>[] =>
   lays.lays !== "look"
     ? []
     : [...new Set([...lays.listed, ...lays.held.map(({ of }) => of)].map(({ document }) => document))]
-        .filter((document) => searchedIn(state, document).through === "part")
+        .filter((document) => searchedIn(state, document).through === how)
         .map(idOf);
 export async function runReadBeforeLaying(
   state: State,
@@ -285,7 +287,8 @@ export async function runReadBeforeLaying(
     sums: sums.filter(({ document }) => document === from),
     question: isKept ? null : (reads as C.QuestionShown["reads"]),
     reads: read === null ? null : ((read.ok ? { value: read.value, day: read.day } : { why: read.why }) as C.ReadsAs),
-    notReadWhole: partRead(state, lays),
+    notReadWhole: readThrough(state, lays, "part"),
+    notChecked: readThrough(state, lays, "unchecked"),
   });
 }
 export const mayBeLaid: typeof C.mayBeLaid = async (handle, ctx, of, lays) => {

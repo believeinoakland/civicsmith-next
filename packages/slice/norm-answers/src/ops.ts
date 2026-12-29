@@ -182,7 +182,7 @@ export const readNormAnswers: typeof C.readNormAnswers = look("read_norm_answers
 });
 export const readBeforeLaying: typeof C.readBeforeLaying = look("read_before_laying", PARSE.before, {
   purpose:
-    "Tries what a passage or a look would read as before one question of a norm's list. It never says what the norm would then come to. `sums` holds every other sum of money in the document, each of which a member lays too or says what it is. `notReadWhole` holds the documents of a look that weren't read whole: say which. It writes nothing: a member lays it.",
+    "Tries what a passage or a look would read as before one question of a norm's list. It never says what the norm would then come to. `sums` holds every other sum of money in the document, each of which a member lays too or says what it is. `notReadWhole` holds the documents of a look that weren't read whole, and `notChecked` those whose words a machine read and nobody checked: say which. It writes nothing: a member lays it.",
   args: taking("The question, and what would be laid before it.", {
     ...OF_SHAPE,
     question: word("The question's key in the list."),

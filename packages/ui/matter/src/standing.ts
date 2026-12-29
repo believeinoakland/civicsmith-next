@@ -93,7 +93,7 @@ function whereStated(
 }
 /** The days of the act that an outcome goes by, where the page shows others for its event: the outcome goes by every
  *  document that counts and gives the day, in the time of the place whose list it is. Nothing while the event isn't read;
- *  where it gives no days, or can't be read, no others are spoken of. That no document
+ *  where it gives no days, or a time that tells no place, or can't be read, no others are spoken of. That no document
  *  settles the day is said of the act, for all its rules at once. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 // canon:exh7c2 — Every world date-time is held with its precision and its zone
@@ -104,7 +104,8 @@ export function otherDays(things: Things, event: string | null, { dated }: Pick<
   if (read.is === "waiting") return null;
   const { first, last } = days;
   const when = read.is === "read" && !read.value.putOff ? read.value.when : null;
-  const own = when === null ? null : daysOf(dateOf(when));
+  const date = when === null ? null : dateOf(when);
+  const own = date === null ? null : daysOf(date);
   if (own?.first === first && own.last === last) return null;
   const label = first === last ? "screen.matter.goes-by-day" : "screen.matter.goes-by-days";
   const goesBy = said(own === null ? `${label}-alone` : label);
@@ -185,14 +186,16 @@ export function theActShown(view: Pick<MatterView, "liking">, { judged: { act, n
   const { office, event, actors, shownBy: pieces, removed } = act;
   const read = event === null ? null : things.read("event", String(event));
   // A document may give a day and settle none, as one that a machine alone read: a rule with a list then goes by no day.
+  // While one rule goes by a day it isn't said of the act that it has none: what is missing stands at the other's questions.
   // An attestation that the reader may not see is no entry here, so nothing is said where anything of a rule is withheld,
   // or every rule is.
   const isUndated =
     read?.is === "read" &&
     (!read.value.attestations.some(({ by }) => "datedFact" in by) ||
-      norms.some(({ dated }) => dated !== null && dated.days === null)) &&
+      (norms.some(({ dated }) => dated !== null) && !norms.some(({ dated }) => (dated?.days ?? null) !== null))) &&
     norms.length > 0 &&
     !norms.some(({ withheld }) => withheld);
+  const isCanceled = read?.is === "read" && read.value.status === "canceled";
   return section(
     "screen.matter.the-act",
     layout(
@@ -218,7 +221,12 @@ export function theActShown(view: Pick<MatterView, "liking">, { judged: { act, n
               ] as const,
             ]),
       ]),
-      isUndated && event !== null ? small(said("screen.matter.act-undated"), eventNamed(things, String(event))) : null,
+      isUndated && event !== null
+        ? small(
+            said(isCanceled ? "screen.matter.act-canceled" : "screen.matter.act-undated"),
+            eventNamed(things, String(event)),
+          )
+        : null,
       wentFrom(view, removed),
       strong(said("screen.matter.act-shown-by")),
       pieces.length === 0

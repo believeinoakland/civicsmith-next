@@ -687,7 +687,9 @@ export type PieceRefused = ContentUnknown | NotCitableNow | NotForThisProject;
  *  from the call, so that nobody learns by trying what such a document says. `sums` are the other sums of money in the document
  *  of a passage (`QuestionShown.sums`), so that whoever lays it knows what it leaves to answer for. `notReadWhole` names,
  *  of a look, each document given as one of the record's whose text wasn't read whole, in the order given, so that it can
- *  be told which to have read again; none of a passage, of which `reads` tells it. It writes nothing. */
+ *  be told which to have read again, and `notChecked` those that were, whose words a machine read, some or all, and nobody
+ *  checked against the page; none of a passage, of which `reads` tells it. It writes nothing. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 // canon:g7b99s — That something wasn't done counts as shown only where the record for it is complete for those days
 export const readBeforeLaying: Op<
   QuestionOfNorm & { readonly lays: LaidAsked },
@@ -696,6 +698,7 @@ export const readBeforeLaying: Op<
     readonly reads: ReadsAs | null;
     readonly sums: readonly SumShown[];
     readonly notReadWhole: readonly Id<string>[];
+    readonly notChecked: readonly Id<string>[];
   },
   ArgumentsMalformed | PairRefused | NothingAsked | PieceRefused | LaidMalformed,
   "look"
