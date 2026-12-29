@@ -1,4 +1,12 @@
 # Port #31: what happens, newest last (UTC)
 - 13:42 TOOK OVER from Port #30 (stopped). main at da7a7e9d. Scratch, scripts, limit in place.
-- 13:55 STARTED: 9b-3 (claude/br-9b3), notices unit 10 part 1 (claude/br-people-1), rest of unit 8 (claude/br-law-ended), sorter of the newer notices (units/notices/plan-31.md). Arch #29 told. NEXT: a blind reader and lander for each; then unit 10 part 2a, unit 6 (app/plane, after 9b-3), unit 9's rest (after br-law-ended).
-- 14:00 QUESTION raised on nxrq5r: may the rest (10d, 10f, 6c, 12, action and matter screens, wizards, installer) begin after the notices? None is begun until he answers.
+- 13:43 STARTED: 9b-3 (claude/br-9b3), notices unit 10 part 1 (claude/br-people-1), rest of unit 8 (claude/br-law-ended), sorter of the newer notices (units/notices/plan-31.md). Arch #29 told. NEXT: a blind reader and lander for each; then unit 10 part 2a, unit 6 (app/plane, after 9b-3), unit 9's rest (after br-law-ended).
+- 13:44 QUESTION qejfcvjq7 raised on nxrq5r: may the rest (10d, 10f, 6c, 12, action and matter screens, wizards, installer) begin after the notices? None is begun until he answers.
+- 13:45 ARCH #29 = session_012hdw2TT9guz44JDvf3LkAk leads. 1181 = item 1156, folded (1183). Next free item 1157: ask Arch for a number after each merge with code.
+- 13:50 ARCH #29 reports Bob's answer to qy34mxaqn (item 1157, not on main yet): a case must say exactly which act it speaks of; no member's act 'the two are one'. 9b-3 goes on for the team's own cases; another team's still doesn't serve. A new unit (the act's identity in a case; case packages, so in the main line beside notices unit 10) comes with Arch's text.
+- 13:52 NOTICES SORTED (plan-31.md): 637 open; 203 closable, second reader STARTED (closes them). NEXT places: reader of whichever unit ends; unit 16 (duty ended; case-checks; before 10 part 3a), unit 10 part 2a, unit 17; after 9b-3: 6, 18 (design; ask Arch); after br-law-ended: 9's thanks. nn7cedef0 was closed with 1181 though 10d still owes it: say so in the handoff.
+- 13:54 9b-3 WRITTEN (e0194e433, 94205732c); blind reader and lander STARTED. Then merge26 with units/br-9b3/ids.txt.
+- 13:54 ARCH: item 1157's unit (port/owed/act-named.md, to come) goes after unit 10 part 3a, and must be on main before a first case is published.
+- 13:58 ITEM 1157 on main (1185); unit in port/owed/act-named.md, ten flaw notices are that unit's. Second hold: no case published until it is on main. Next free item 1158.
+- 14:00 NOTICES: 209 closed by the second reader, 440 open. STARTED: unit 16 on claude/br-duty-ended.
+- 14:03 ARCH: Bob answered qn1ryajyy = item 1158 (coming; port/owed/spirit.md): as option 1. Rebuild's unit 11 (Oakland's lists) and California drafts: wait for that page. Nothing of 'the law's spirit' is begun. Next free 1159.

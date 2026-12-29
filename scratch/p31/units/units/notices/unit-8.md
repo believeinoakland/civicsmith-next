@@ -17,3 +17,10 @@
   - `nm5j47rf4` slice/action: cited nowhere yet
   - `nnct5v8dq` slice/action-dates: cited nowhere yet
   - `nbnhx4b8m` slice/action-keeping: cited nowhere yet
+
+## Newer, 29 December, Port #31
+
+- **contract `substrate/obligations.startedBy`** (1152): a duty that ended with its source tells nobody of the date any more; the date goes, and `sourceEnded.lastDay` is the day that whoever answers is told. The other half of `nnct5v8dq`
+  - `n8frn4h60` slice/action-dates: src/teller.ts
+
+**In work** on claude/br-law-ended, with the five still open above. `n7tj85p2b` is closed (1163).

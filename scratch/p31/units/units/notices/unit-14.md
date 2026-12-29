@@ -41,3 +41,7 @@
   - `n75yfta4w` slice/case-preparation: cited nowhere yet
   - `nesq20sf9` slice/case-signing: cited nowhere yet
   - `n48ej0jmx` ui/case: cited nowhere yet
+
+## Newer, 29 December, Port #31
+
+`nebxk0z4n` (edge/words) stays open for one sentence, `screen.publish.owners-say`; its other three were mended by 1150. Nothing newer.

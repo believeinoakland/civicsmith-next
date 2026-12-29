@@ -49,3 +49,11 @@ Figures by race (`rh116q`, `8g2s0y`, `wg6dga`, `23w6jr`) stay with like cases.
   - `nk53zhnz4` slice/renditions: contract.ts:654, contract.ts:812, contract.ts:859
   - `nmgz8ynf8` tool/case-checker: cited nowhere yet
   - `ncjtjznyw` ui/case: src/case-documents.ts:91, src/case-home.ts:106
+
+## Newer, 29 December, Port #31
+
+- **requirement `k8jkfx`**, by part 3a (case-people-answers.md §9 names both): a list that the team adds to a docket goes public uncovered
+  - `npccwqyzk` slice/docket: contract.ts:718, contract.ts:1083, src/bars.ts:24
+  - `ndpp1n2z6` slice/docket-signing: contract.ts:651, src/originals.ts:73
+
+Both stood in close-now.md, and failed its check. Of the notices newer than the plan none is this unit's. **Part 1 is in work** on claude/br-people-1 and closes 13.

@@ -39,3 +39,10 @@
   - `nt4p05vxz` tool/case-checker: contract.ts:422, contract.ts:577, src/calculations.ts:69
 
 **Added 29 December (writer of 6b-2 B2):** the code publishes a differing calculation if it is disclosed, against `v9cwcd` (item 1086); no notice stands on it. It belongs here.
+
+## Newer, 29 December, Port #31
+
+- **requirement `kz6rn4`**: the words on a contradiction are held to evidence, on the owners' screen too
+  - `n817c8gtv` ui/case: src/case-tensions.ts:291, src/case-seen.ts:204, src/review-file.ts:65
+
+It stood in close-now.md, and failed its check. The notice of `ang3nk` for slice/case-judging can ask `supportOf` of slice/basis (1155), and has to settle what its `undetermined` does.

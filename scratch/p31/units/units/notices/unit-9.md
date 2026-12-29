@@ -42,3 +42,9 @@ Wherever an outcome is shown, counted or quoted: the part it speaks of, and what
 - **requirement `vs0tsj`** "Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its o": "on the part that was broken"; the rest is built by 3b-4
   - `nfyjffygf` slice/breach-effects: contract.ts:472, src/cures.ts:59, src/curing.ts:72
   - `ncv5shtmw` slice/determinations: contract.ts:783
+
+## Newer, 29 December, Port #31
+
+16 were closed with 1162. Four more were met and are closed: `nqecbaaxz`, `nvy5aycg6`, `nmxfs5m92`, `new3ajvqs`; `nmch2mazq` waits for the proposed determination (1127). No other screen words an outcome without its part (searched: ui/home, ui/question, ui/feed show none).
+
+**Left, small (120,000), closing `nr1973jt3` (`d738cc`, slice/action-keeping) too:** `nd0t8m91a` slice/action-keeping, `nna8bctmm` slice/action-dates. `thanksFor` answers `compliant` alone (src/shown.ts:114-140): it has to give the `part` of the norm and what wasn't looked at, and slice/action-dates to pass it on (contract.ts:688). `slice/action-keeping`'s contract has 92,944 bytes. After claude/br-law-ended and 9b-3, which open or stand on both; beside notices units 10 to 14.
