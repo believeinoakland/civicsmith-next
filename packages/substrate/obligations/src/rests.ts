@@ -40,7 +40,7 @@ import { type Gone, goneSeen, seenBy, seenHeld } from "./held.ts";
 import { dayOf } from "./occurrences.ts";
 import { canonical, dayBand, isObject, json, placeless, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
-import { limitsTold } from "./whom.ts";
+import { limitsTold, toldStill } from "./whom.ts";
 
 /** An event that dates what is met, or leaves it undated, as read: the attestation that governed its when, and, where
  *  it was put off or canceled, the one that says so (each `null` where there was none). */
@@ -378,7 +378,7 @@ export function limitsOf(state: ObligationsState, whole: CallContext, row: Recor
   });
   const trigger = json<OccurrenceTrigger>(row.trigger);
   const force = rests.force ?? null;
-  const toSome = force?.told === undefined ? [] : limitsTold(force.told);
+  const toSome = force?.told === undefined ? [] : limitsTold(toldStill(state, force.told));
   if (force?.to === "others" || toSome === null) return SEEN_BY_NOBODY;
   // A document deleted since is seen by whom it was limited to, where that is told still, as `forceSeen` has it.
   const isTold = (id: string): boolean =>

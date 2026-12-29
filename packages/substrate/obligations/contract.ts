@@ -1045,7 +1045,7 @@ export const matchOccurrence: Op<
  *  then is answered for each caller by the documents that they see, of the projects they are in, and each is told the
  *  changes that this gives, once each, and nothing of what others are told. Who is told a change is settled as it is
  *  recorded: no later correction of the source takes it from them, and whoever comes to be in other projects is told
- *  what those in them were. One that was told to some alone, and turned on a document purged since, is told to nobody.
+ *  what those in them were. One that was told to some alone goes from each whose answer turned on a document purged since.
  *  Where the documents are limited to more than four projects, whoever is in some of them and not in all goes by the
  *  first four alone, and may so be told less than they see. Whoever may not see what an answer
  *  turned on is told beside the change what they read of the source themselves, though by that nothing were owed. The same holds for `stateKnownOn`, `overdueNoticed`,

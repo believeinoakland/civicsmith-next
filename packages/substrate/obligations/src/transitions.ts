@@ -255,14 +255,14 @@ async function recordPart(
       const { sets, ...among } = readingsBy(
         state,
         force === null ? [] : limits,
-        force === null ? [] : [...recorded].reverse().flatMap((one) => forceOf(one) ?? []),
+        [...recorded].reverse().flatMap((one) => forceOf(one) ?? []),
       );
       const readings = sets.map((set) => {
         const { by, force: reader } = readerOf(set);
         const asked = force && reader(force.days);
         const holds = occurrence.trigger.when === null ? "yes" : (asked?.holds ?? "yes");
         const end = force === null || holds === "no" ? null : endBy(reader);
-        const sight = withSight(ctx, force === null ? "all" : set);
+        const sight = withSight(ctx, set);
         const last = recorded.find((one) => isTheirs(state, sight, one, held.gone(text(one.recorded_at) as Instant)));
         const derivation: Occurrence["derivation"] = {
           ...own,
@@ -296,17 +296,24 @@ async function recordPart(
         if (runIn(tx, same).length > 0) return;
         // What is owed no more goes with the documents that say so, so it is recorded as those read it who see the least;
         // any other state by those who see the most.
-        const { by, holds, derivation } = isGone ? told[0] : (told.at(-1) ?? told[0]);
-        const bears = force && forceBehind(state, by, force.source, derivation.sourceInForce, force.days, withEnd);
+        const { holds, derivation, ...as } = isGone ? told[0] : (told.at(-1) ?? told[0]);
+        const behind = ({ by, derivation: { sourceInForce } }: Pick<Reading, "by" | "derivation">) =>
+          force && forceBehind(state, by, force.source, sourceInForce, force.days, withEnd);
+        const idsOf = (one: ReturnType<typeof behind>) =>
+          [...new Set([...(one?.documents ?? []), ...(one?.norms ?? [])])].sort();
+        const bears = behind({ ...as, derivation });
+        const on = () => told.map((one) => idsOf(behind(one)).filter((id) => !id.startsWith("EVT-")));
         const rests: Rests = {
           ...read,
           force: force && {
             ...force,
             holds,
-            by: [...new Set([...(bears?.documents ?? []), ...(bears?.norms ?? [])])].sort(),
+            by: idsOf(bears),
             events: bears?.events ?? [],
             ...(back === "ended" ? { ended: true as const } : {}),
-            ...(told.length === readings.length ? {} : { told: { ...among, sets: told.map(({ set }) => set) } }),
+            ...(told.length === readings.length
+              ? {}
+              : { told: { ...among, sets: told.map(({ set }) => set), on: on() } }),
           },
         };
         // Only what is owed no more goes with whatever its source's answer turned on: no other state rests on that.

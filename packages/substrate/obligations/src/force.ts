@@ -21,7 +21,7 @@ import { type Gone, goneSeen, inForceOn, periodOf } from "./held.ts";
 import { type DatedBy, datedBeside, datedBy, eventSeen, idsIn } from "./rests.ts";
 import { addDays, isObject } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
-import { isToldTo, type Told } from "./whom.ts";
+import { isToldTo, type Told, toldStill } from "./whom.ts";
 
 /** Inclusive local days, `null` at an end left open. */
 export type Days = { readonly earliest: string | null; readonly latest: string | null };
@@ -237,8 +237,8 @@ export function forceSeen(
   return unseen.length > 0 && isGone ? "saw" : "hidden";
 }
 
-/** Whether a call goes by a recorded change, and not only others do (`ForceRests.told`). One told to some alone that turned
- *  on a document purged since is told to nobody. */
+/** Whether a call goes by a recorded change, and not only others do (`ForceRests.told`). One told to some alone goes
+ *  from each whose answer turned on a document purged since (`toldStill`). */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export function isToldOf(
   state: ObligationsState,
@@ -246,10 +246,7 @@ export function isToldOf(
   force: ForceRests,
   gone: ReturnType<Gone>,
 ): boolean {
-  const { told, to, by } = force;
-  if (told !== undefined) {
-    const isPurged = (id: string) => !id.startsWith("EVT-") && purgedBundle(state.record, id as Id<string>);
-    return isToldTo(told, ctx) && (told.sets.some((set) => set.length === 0) || !by.some(isPurged));
-  }
+  const { told, to } = force;
+  if (told !== undefined) return isToldTo(toldStill(state, told), ctx);
   return to === undefined || (forceSeen(state, ctx, force, gone) !== "hidden") === (to === "seers");
 }

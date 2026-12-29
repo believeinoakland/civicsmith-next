@@ -13,6 +13,7 @@ import {
   type OccurrenceKey,
   occurrencesOf,
   overdueNoticed,
+  reviseObligation,
   transitionsFor,
   transitionsOf,
 } from "../../contract.ts";
@@ -99,7 +100,7 @@ async function readBy(w: World) {
     }
     return out;
   };
-  return { governs, after, tellings, told, readers };
+  return { id, governs, after, tellings, told, readers };
 }
 
 /** Has all read an end, one project's document give the duty back, and the other's end it again. */
@@ -345,5 +346,43 @@ export const Cases = casesObject({
       inNeither: [`${p} ${d}`, 0, 0],
       inBoth: [`${p} ${d} ${d}`, 0, 0],
     });
+  },
+
+  // canon:arfayn — Purging one record item leaves its observations, withheld from every member
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "of one change told to two projects by a document of each, a purge of one takes it from that project alone": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const { governs, after, tellings } = await readBy(w);
+    await after(NOW);
+    await governs("2026-01-15", false);
+    await after("2026-06-01T14:00:00Z");
+    const document = await governs("2030-06-01", true);
+    await governs("2030-07-01", PROJECT_B);
+    await after("2026-06-01T16:00:00Z");
+    await after("2026-06-20T12:00:00Z");
+    value(await purge(w.store, value(parseStoreName("ellery-team")), { form: "bundle", bundle: document }));
+    assert.deepEqual(await tellings(), {
+      inA: [`${p} ${d}`, 0, 0],
+      inB: [`${p} ${d} ${p} ${o}`, 1, 1],
+      inNeither: [`${p} ${d}`, 0, 0],
+      inBoth: [`${p} ${d} ${p} ${o}`, 1, 1],
+    });
+  },
+
+  // canon:6t0dsw — An overdue occurrence of an adopted obligation reaches members once
+  "a duty that a revision bases on no law comes back for whoever alone was told that the law had ended": async (s) => {
+    const w = await world(s);
+    const { id, governs, after } = await readBy(w);
+    await after(NOW);
+    await governs("2026-01-15", false);
+    await after("2026-06-01T14:00:00Z");
+    await governs("2030-06-01", true);
+    await after("2026-06-01T16:00:00Z");
+    const source = { kind: "practice", statement: "it reports each June", cites: [page(captured(w))] };
+    await wrote(w, reviseObligation, { obligation: id, changes: { source }, reason: "It rests on practice." });
+    const { inB, inNeither } = await after("2026-06-01T18:00:00Z");
+    assert.deepEqual([inB, inNeither], Array(2).fill([`${p} ${d} ${p}`, 1, 0]));
   },
 });
