@@ -8,6 +8,7 @@ import { stateClock } from "@civicsmith/slice-action-dates";
 import { type ActionField, type ActionSays, actionOf } from "@civicsmith/slice-action-keeping";
 import { writeTemplate } from "@civicsmith/slice-filing-templates";
 import { placeHold, releaseLitigationHold } from "@civicsmith/slice-litigation-holds";
+import { declareStake } from "@civicsmith/slice-public-read";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { at, DUES, id, START, value, type Who, type World } from "@civicsmith/world";
 import { bring } from "@civicsmith/world/intake-capture";
@@ -222,6 +223,9 @@ export const Cases = casesObject({
       const { sentences, blanks, lines, exhibits, words: held } = await readAs(w, cut);
       assert.deepEqual([sentences, blanks, lines, exhibits, held.gone], [[], [], [], [], "expunged"]);
       const { text: waiting } = await prepare(w, await start(), PLEASE);
+      await w.done("ann", declareStake, { says: own });
+      assert.deepEqual(await refusals(w, waiting), [{ code: "words_accuse", sentences: [own], blanks: [] }]);
+      await w.done("ann", declareStake, { says: null });
       givenOf(w).unread = true;
       assert.deepEqual(await told(waiting), ["stake_unread"]);
     },
@@ -501,6 +505,8 @@ export const Cases = casesObject({
       credit: { level: "team" },
     } as const;
     assert.equal((await w.done("ann", holdNotice, { ...ask, words: null })).file, null);
+    const accusing = { words: "Keep every letter. The office broke the law.", drafted: null };
+    assert.equal(await w.refused("ann", holdNotice, { ...ask, words: accusing }), "words_accuse");
     const { file } = await w.done("ann", holdNotice, ask);
     assert.ok(file !== null);
     assert.deepEqual(

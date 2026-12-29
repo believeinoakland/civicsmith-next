@@ -3993,7 +3993,7 @@ export const OWNERS_REFUSALS = {
   filings: {
     words_accuse: [
       "These words say whether somebody followed a rule, or give themselves out as Civicsmith's. No member says that: the evidence decides it, and Civicsmith states it.",
-      "Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted. What a document says goes in quotation marks, in a sentence that names what cites that document.",
+      "Say what happened and what shows it: not that the clerk failed to post a notice, but that none was posted. In a letter you may quote a document that says it: in quotation marks, in a sentence that cites the reply, the finding or the determination it belongs to.",
     ],
   },
   projects: {

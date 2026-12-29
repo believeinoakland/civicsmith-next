@@ -830,7 +830,7 @@ In `slice/action` (9b-2): the reasons of `no_statement` gain `no_case`, asked la
 +// on. A member's own account is none of them, nor are the words of a determination or a finding itself, a letter that this
 +// team sent, an edition, or anything that another team's case cites. Where one of them is kept from the call it can't be
 +// told whether the quotation stands (`text_withheld`). So a document's passage that accuses, filled in without marks, is refused until the member
-+// sets it in them. The stakes printed, the action's and the project's, are judged too. A text in a language without such a list says that it wasn't
++// sets it in them. The stakes printed, the action's, the project's and the team's, are judged too. A text in a language without such a list says that it wasn't
 +// looked through (`phrasingsHeld`), though what is found in it is refused.
 +//
 +// Rule: the norms and the day a text names. `act_day` gives the day that the statement for outside of a determination

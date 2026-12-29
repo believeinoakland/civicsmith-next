@@ -43,8 +43,8 @@
 // rests on. A member's own account is none of them, nor are the words of a determination or a finding itself, a letter
 // that the team sent, or anything that another team's case cites. Where one of them is kept from the call, whether the
 // quotation stands can't be told (`text_withheld`). So a document's passage that accuses, filled in without marks, is
-// refused until the member sets it in them. The stakes printed, the action's and the project's, are judged too, and may
-// quote such a norm alone. A text in a language without such a list says that it wasn't looked through (`phrasingsHeld`),
+// refused until the member sets it in them. The stakes printed, the action's, the project's and the team's, are judged
+// too, and may quote such a norm alone. A text in a language without such a list says that it wasn't looked through (`phrasingsHeld`),
 // though what is found in it is refused.
 //
 // Rule: the day of an act. The blank `act_day`, and the check of a sentence that names the day, go by the day that
@@ -224,6 +224,7 @@ import type {
   HeldAsAsked,
   NothingThere,
   PositionMalformed,
+  Reason,
   RegistrationRefused,
   TextMalformed,
   TooMany,
@@ -616,9 +617,6 @@ export type TextCite =
 // canon:wh5t51 — A statement of fact the record contradicts is not sent, and a member's own opinion or question is never flagged
 // canon:ens6rx — Claims about a body rest on published, held or accepted findings, or on the team's own dated correspondence
 export type StatedAs = "fact" | "opinion" | "question" | "own_doing";
-/** Why a member does something, in their own words, bare: one with the mark of a machine's draft is `arguments_malformed`. */
-// canon:4kb8pd — No draft is ever placed in a field that states a member's reason for an act
-export type Reason = { readonly words: string; readonly drafted: null };
 /** How a member resolves a sentence pointed out, for whatever reason, but by rewriting it: it stands, and why, in their
  *  own words, such as that the act only asks, that it is no policy position, that it asks nothing for the team, or that
  *  a name is needed. Nothing judges those words, and none let an accusing sentence stand (rule: words that accuse). */
@@ -1074,8 +1072,8 @@ export type HoldOver = "hold_over";
 /** Takes a litigation hold that stands, the words of a notice telling members what to keep outside Civicsmith, or
  *  `null` for none yet, their language and how the caller is credited; and answers the hold, from which the words are
  *  put together, and, for words, the file to send, stamped for the project of what the hold is on, with the mark of the
- *  machine's draft they began as, `null` for none, which its text states too. Words that accuse are refused, with none that
- *  they may quote. It keeps nothing: the member sends it by
+ *  machine's draft they began as, `null` for none, which its text states too. Words that accuse are refused, each
+ *  sentence told as a fact, and quote nothing. It keeps nothing: the member sends it by
  *  their own hand and says so (`recordHoldNotice` of `slice/litigation-holds`). */
 // canon:9sq2hv — A notice of what to keep outside Civicsmith is sent by a member's own hand, and nothing records who read it
 // canon:c0p1qh — Hold notice

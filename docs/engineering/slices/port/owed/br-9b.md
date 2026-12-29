@@ -8,6 +8,7 @@ Unit 9b of [`action-answers.md`](../../contracts/action-answers.md) §1 (5 to 8,
 - From [`br-day.md`](br-day.md): the blank for the day of an act, and the check of a sentence that names it, go by the day that Civicsmith's statement goes by, else by the event's own in the zone of the outcome.
 - For unit `br-marks`: `ResolutionAsked`, and the reason by which an approval is taken back.
 - `n2snvcbtj`: a duty that ended with its source is told no day on which it fell due.
+- `nkpcd52dr`: a rule cited in short, as "Gov. Code § 54954.2", is found as one named in full is.
 
 ## Owed by others
 
@@ -22,5 +23,5 @@ Unit 9b of [`action-answers.md`](../../contracts/action-answers.md) §1 (5 to 8,
 
 - `slice/filings` `ResolutionAsked`, `SentenceShown`, `ApproveRefused` -> none: no page of a letter is built yet; `claimsBreach` is gone, `accuses` is new, `words_accuse` stands in place of `breach_not_claimed` and `breach_ungrounded`, and `edge/words` has it.
 - `slice/filings` `FaceDisclosure` -> none: the disclosure of an override is gone, and `slice/counsel-packets` reads it no more.
-- `slice/filings` `Reason`, `WordsAccuse`, `wordsAccusing` -> none: new.
+- `slice/filings` `WordsAccuse`, `wordsAccusing` -> none: new.
 - `slice/filings` * -> none: comments, and cites under their newer titles.

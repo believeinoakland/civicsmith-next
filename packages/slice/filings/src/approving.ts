@@ -6,6 +6,7 @@ import type { CallContext, RefusalFact } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { recordSentFor } from "@civicsmith/slice-action-dates";
+import { teamIdentityOf } from "@civicsmith/slice-public-read";
 import { entityOf } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { accusedBeside, accusedIn } from "./accusing.ts";
@@ -75,7 +76,10 @@ function judge(eyes: Eyes, of: VersionOf, checked: Checked): readonly Refusal[] 
   if (file !== null && words !== null) printedWith(file, of);
   const accused = words === null ? new Map() : accusedIn(asking, version, text.purpose);
   const stake = stakeDeclared(state, text.project);
-  const stakes = [action.stake?.words, stake.ok ? stake.value?.says : null].flatMap((one) => one ?? []);
+  // The stamp prints the team's own stake too.
+  const ofTeam = teamIdentityOf(state.given.publicRead).stake?.says;
+  const declared = [action.stake?.words, stake.ok ? stake.value?.says : null, ofTeam];
+  const stakes = [...new Set(declared.flatMap((one) => one ?? []))];
   const beside = stakes.map((one) => [one, accusedBeside(asking, one)] as const);
   const unchecked = [
     ...those((one) => checked.unchecked.has(one.words) || accusesOf(accused, one.words) === null),
