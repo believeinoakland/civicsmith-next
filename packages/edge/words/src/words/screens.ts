@@ -5767,7 +5767,7 @@ export const SCREEN_WORDS = {
     en: "The link is shown only now. It works once. Civicsmith sends no email: give it to them yourself.",
   },
   "screen.members.reset-other": {
-    en: "This link opens only in a browser where {member} has signed in before, and never in one where you have. It does nothing for you or for anybody else. If they have lost every such browser and their recovery codes, only whoever holds your team's hosting account can let them in.",
+    en: "This link opens only in a browser where {member} has signed in before, and never in one where you have. In any other it does nothing, for you or for anybody else. If they have lost every such browser and their recovery codes, only whoever holds your team's hosting account can let them in.",
     protected: true,
   },
   "screen.members.reset-says": {
