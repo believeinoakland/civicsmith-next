@@ -94,7 +94,8 @@ function standing(
 ): { readonly lacks: Lacks; readonly as: (stated: Statement | null) => Standing } {
   const pair = { project, event: event ?? "", office, norm, portion };
   const [all, may] = [null, goes].map((which) => stoodFor(state.given.answers, pair, which, null));
-  for (const document of all?.rests ?? []) goes(document);
+  // A copy of the case rests on what says of which bodies the office is part too, whatever list the rule has or lacks.
+  for (const document of [...(all?.rests ?? []), ...(all?.partOf ?? [])]) goes(document);
   const same = (one: "inForce" | "binds"): Told =>
     all && may && all[one].reads === may[one].reads ? may[one] : { reads: "not_known", why: "rule_untold" };
   const by = may?.by ?? [];

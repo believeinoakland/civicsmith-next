@@ -1,9 +1,11 @@
 // What a case may say of an act and of how its rule stood, by papers that may go and count in its project alone; and what
 // is left out once no held paper shows it any more.
 import assert from "node:assert/strict";
+import { beginDetermination } from "@civicsmith/slice-determinations";
 import { lay } from "@civicsmith/slice-norm-answers";
 import { recordAdoption } from "@civicsmith/substrate-norm-binding";
 import { declareNorm } from "@civicsmith/substrate-norms";
+import { recordLine } from "@civicsmith/substrate-organisations";
 import { addParticipant, askForDate, attest, holdEventFound, readEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { MINE, TIPS, type World } from "@civicsmith/world";
@@ -167,6 +169,41 @@ export const Cases = casesObject({
         given.settle().answer?.holdBack.map(({ document }) => document),
         [amount?.document],
       );
+    },
+
+  // canon:m8t6ry — What the team's record holds on a question counts, whether or not a member cited it
+  "what says of which bodies an office is part is asked about for a rule without a list too, since a copy rests on it":
+    async (state, env) => {
+      const w = world(state, env);
+      const its = await breach(w);
+      const given = caseOf(w, its.found);
+      const { document } = await bring(w, "The harbour office is a part of the city, as was told us.");
+      const city = await entity(w, "institution", "Port City");
+      await w.done("ann", recordLine, {
+        ...{ kind: "part_of", from: its.office, to: city, role: null, capacity: null, title: null },
+        valid: { valid: { from: "2015-01-01", to: null, precision: "day", zone: "America/Halifax" } },
+        basis: { passage: { document, extent: paragraph(0) } },
+      } as never);
+      const requires = await passage(w, its.shown.documents[1] as string, 0);
+      const { determination } = await w.done("ann", beginDetermination, {
+        ...{ project: TIPS, act: { event: its.act, office: its.office, shownBy: [its.minutes] } },
+        ...{ findings: its.findings, cause: null, comparison: null },
+        norms: [
+          { norm: its.shown.adopting, portion: null, rows: [{ requires, did: { piece: its.minutes }, note: null }] },
+        ],
+      } as never);
+      given.chosen.rules = rulesOf(w, determination);
+      const before = await given.read();
+      assert.deepEqual(readsOf(before), [["no_list"]]);
+      const [rests] = given.slot.restsOn(TIPS, [{ determination }], given.of.rules);
+      assert.equal(
+        rests?.some((one) => "document" in one && one.document === document),
+        true,
+      );
+      given.kept.add(document);
+      const { answer, asked } = given.settle();
+      assert.deepEqual([asked.has(document), answer?.holdBack], [true, []]);
+      assert.deepEqual(await given.read(), before, "and nothing is said of it");
     },
 
   // canon:exh7c2 — Every world date-time is held with its precision and its zone
