@@ -1,6 +1,7 @@
 // The world of a whole case: `slice/case-evidence`, `slice/case-checks` and `slice/case-preparation` for real over the
 // world of this package, whose own slot fills theirs, as `app/plane` does. The team's outward acts alone are stood in for.
 import { beginUpload, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
+import { recordGiver } from "@civicsmith/intake-sources";
 import { registerRegisterFiles } from "@civicsmith/intake-text";
 import {
   CASE_CHECKS_PACKAGE,
@@ -24,7 +25,14 @@ import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { starter, value, type Who, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { attestingOf } from "@civicsmith/world/intake-attestations";
-import { capture, capturingOf, gatheringOf, reviewingOf, withholdingOf } from "@civicsmith/world/intake-capture";
+import {
+  arrivedAt,
+  capture,
+  capturingOf,
+  gatheringOf,
+  reviewingOf,
+  withholdingOf,
+} from "@civicsmith/world/intake-capture";
 import { fetchingOf } from "@civicsmith/world/intake-fetch";
 import { safetyOf } from "@civicsmith/world/intake-file-safety";
 import { sourcesOf } from "@civicsmith/world/intake-sources";
@@ -268,6 +276,8 @@ export const preparationOf = starter("slice-case-preparation", (w) => {
 
 /** Where the papers of this world are published, each at an address of its own. */
 const PAPERS = "https://papers.port-ellery.example.org";
+/** The worlds in which a member brings papers in by hand now, from nobody, so that they may limit one afterwards. */
+export const byHand = new WeakSet<World>();
 /** A world in which a case is written, checked and prepared. */
 export function wholeWorld(state: DurableObjectState, env: CasesEnv): World {
   const forgetters = [...DRAFTS_FORGETTERS, REGISTERS_PACKAGE.name];
@@ -280,6 +290,14 @@ export function wholeWorld(state: DurableObjectState, env: CasesEnv): World {
   const uploads = new Map<string, Uint8Array>();
   const brings = async (who: Who, op: unknown, args: object) => {
     const { upload = `upload-${uploads.size}`, bytes } = args as { upload?: string; bytes?: Uint8Array };
+    if (byHand.has(w)) {
+      const made = await done(who, op as never, args as never);
+      if (op !== finishUpload) return made;
+      const { document } = made as { readonly document: string };
+      const giver = { giver: "no_one", reason: "It lay on the counter." } as const;
+      await done(who, recordGiver, { document, arrived: arrivedAt(w, document), ...giver } as never);
+      return made;
+    }
     if (op === beginUpload || op === putUploadPart) {
       uploads.set(upload, typeof bytes === "object" ? bytes : new Uint8Array());
       return { upload };

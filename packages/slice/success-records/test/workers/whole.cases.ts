@@ -2,23 +2,25 @@
 // puts in and one that they leave out, from the draft to the prepared case and to what ends it; and the same where a paper
 // of the first may not be published.
 import assert from "node:assert/strict";
-import { acknowledgeForCase } from "@civicsmith/slice-case-checks";
+import type { Instant } from "@civicsmith/kernel-grammar";
+import { acknowledgeForCase, composeCase } from "@civicsmith/slice-case-checks";
 import { type CaseDocument, readCaseDocument } from "@civicsmith/slice-case-document";
 import { readDraft, writeDraft } from "@civicsmith/slice-case-drafts";
 import { checkHomeDetails, chooseCredit, homeDetails, readyEvidence } from "@civicsmith/slice-case-evidence";
 import { checkCase, prepareCase, readPrepared } from "@civicsmith/slice-case-preparation";
+import { draftFor, drawCopy, readReviewCopy } from "@civicsmith/slice-review-copies";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { type ArgsOf, SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
-import { bring } from "@civicsmith/world/intake-capture";
+import { bring, limit } from "@civicsmith/world/intake-capture";
 import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { accepted, cited, opened } from "@civicsmith/world/slice-inquiry";
 import { judged, officeOf, ruleOf } from "@civicsmith/world-determinations/cases";
-import { draftOn } from "@civicsmith/world-drafts";
+import { draftOn, reviewCopiesOf } from "@civicsmith/world-drafts";
 import { concludedFor } from "@civicsmith/world-stances/cases";
 import { readsOf, rulesOf } from "./given.ts";
-import { day, event, rested } from "./support.ts";
-import { wholeWorld } from "./whole-world.ts";
+import { day, event, laidIn, rested } from "./support.ts";
+import { byHand, checksOf, wholeWorld } from "./whole-world.ts";
 
 async function write(w: World, draft: string, words: Readonly<Record<string, unknown>>) {
   await rested();
@@ -78,7 +80,7 @@ const ready = async (w: World, draft: string) => {
 };
 /** A finding published before, two rules by which one act comes to opposite outcomes, and a draft of the next edition into
  *  which the one that was not followed is put. */
-async function begun(w: World) {
+async function begun(w: World, isByHand = false) {
   const paper = await bring(w, "Item 7. The lease was signed.\n\nNo vote was taken.");
   const question = await opened(w, "Was the lease put to a vote?");
   await cited(w, question, { document: paper.document, place: paragraph(0) });
@@ -88,6 +90,7 @@ async function begun(w: World) {
   await concludedFor(w, TIPS, question);
   await w.settle();
   const edition = await published(w, { project: TIPS, question, papers: [paper], claim });
+  if (isByHand) byHand.add(w);
   const office = await officeOf(w);
   const act = await event(w, day("2024-06-03"));
   const findings = [{ from: "published", ...edition, finding: question } as const];
@@ -103,7 +106,7 @@ async function begun(w: World) {
   await write(w, draft, { ...worded(question), rules: rulesOf(w, broken.id) });
   await w.done("ann", chooseCredit, { on, credit: { level: "team" }, reason: "It is the team's." });
   await ready(w, draft);
-  return { draft, judge, broken, kept };
+  return { draft, judge, broken, kept, edition };
 }
 const caseIn = (text: string | null): CaseDocument => value(readCaseDocument(text ?? "")) as CaseDocument;
 
@@ -150,5 +153,96 @@ export const Cases = casesObject({
       const over = (await read()).state;
       assert.deepEqual([over.is, "why" in over ? over.why : []], ["void", ["determination_changed"]]);
       assert.equal(broken.id === kept.id, false);
+    },
+
+  // canon:d35sdn — A case that cites a rule and can state no outcome gives the reason, and its owners are warned first
+  // canon:q0306b — Evidence that points the other way may be left out of a case only if the case says so, and no conclusion conflicts with it
+  // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
+  "where a paper of a rule can't be published a case differs in what it says of that rule alone, and a review copy that rested on it falls":
+    async (state, env) => {
+      const w = wholeWorld(state, env);
+      const { draft, broken, kept, edition } = await begun(w, true);
+      // Composed as of one instant each time, so that nothing differs for the hour.
+      const at = new Date(w.clock.now()).toISOString() as Instant;
+      const compose = async () => {
+        await rested();
+        const ctx = await w.as("ann");
+        const { draft: whole } = value(draftFor(reviewCopiesOf(w), ctx, TIPS, draft));
+        const as = { case: edition.case, edition: edition.edition + 1 };
+        const { text } = value(
+          await composeCase(checksOf(w), ctx, { draft: whole as never, opens: "closed", as, attested: null, at }),
+        );
+        return caseIn(text);
+      };
+      const drawn = async () => {
+        await rested();
+        await w.done("ann", drawCopy, { project: TIPS, draft });
+      };
+      const copy = async () => {
+        await rested();
+        return w.done("ann", readReviewCopy, { project: TIPS, draft });
+      };
+      /** What a rule's own papers are, that the other doesn't rest on. */
+      const papersOf = (one: string, other: string) => {
+        const [its, theirs] = [one, other].map((id) => laidIn(w, id).map(({ document }) => String(document)));
+        return {
+          both: its?.filter((id) => theirs?.includes(id)) ?? [],
+          own: its?.filter((id) => !theirs?.includes(id)) ?? [],
+        };
+      };
+      const first = await compose();
+      assert.deepEqual([readsOf(first), first.rulesLeftOut?.named.length], [[["not_followed"]], 1]);
+      await drawn();
+      const copied = (await copy()).copy.evidence?.facts;
+      assert.deepEqual(
+        [readsOf({ determinations: copied?.determinations as never }), copied?.rulesLeftOut],
+        [[["not_followed"]], first.rulesLeftOut],
+      );
+
+      // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
+      // Of a paper that travels as a covered copy the outcome stands while the words that it was worked out from are there.
+      const { own, both } = papersOf(kept.id, broken.id);
+      const [contract] = both;
+      const covers = async (para: number) => {
+        const of = { project: TIPS, draft, document: contract as string };
+        await rested();
+        const { shown } = await w.done("ann", homeDetails, of);
+        const marked = [{ what: "home_address", place: { at: "extent", extent: paragraph(para) } }];
+        await w.done("ann", checkHomeDetails, { ...of, shown, notPersonal: [], marked } as never);
+        await ready(w, draft);
+        const doc = await compose();
+        const [its] = doc.determinations[0]?.rules ?? [];
+        const isCovered = doc.materials.some(({ travels }) => travels.as === "covered_copy");
+        const faults = (await check(w, draft)).faults.filter((fault) => fault.check !== "custody_incomplete");
+        return [its && "none" in its ? its.none : its?.worked.states.is, isCovered, faults];
+      };
+      assert.deepEqual(await covers(1), ["held_back", false, []]);
+      assert.deepEqual(await covers(3), ["not_followed", true, []]);
+      const before = await compose();
+      assert.deepEqual(before.rulesLeftOut, first.rulesLeftOut);
+
+      // Limited to this project, a paper counts here and may not be published: the rule that was left out is named no more.
+      await drawn();
+      await limit(w, own[0] as string, [TIPS]);
+      assert.deepEqual(await compose(), { ...before, rulesLeftOut: { named: [], others: true } });
+      assert.deepEqual((await copy()).copy.evidence, null, "it rested on what may be told no more");
+
+      // The same of the rule that was put in.
+      await limit(w, contract as string, [TIPS]);
+      const { rulesLeftOut, ...after } = await compose();
+      const [one] = after.determinations;
+      const [rule] = one?.rules ?? [];
+      assert.deepEqual(
+        [rulesLeftOut, rule && "none" in rule ? rule.none : null, rule?.rows],
+        [undefined, "held_back", []],
+      );
+      const page = JSON.stringify(after);
+      assert.equal(page.includes(contract as string), false);
+      // An act that only a confidential paper dates is called by no day.
+      assert.deepEqual([one?.act.what, one?.act.when], ["An act", null]);
+      const moved = Object.keys(after).filter(
+        (part) => JSON.stringify(after[part as "team"]) !== JSON.stringify(before[part as "team"]),
+      );
+      assert.deepEqual(moved, ["determinations", "materials", "searched"]);
     },
 });
