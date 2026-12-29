@@ -18,19 +18,22 @@ Item 1096 (Bob, 27 December 2026), its first half: the means to share. The notic
 2. **Nobody is told of a project they can't see.** The history and the feed leave a sharing out for whoever sees none of the projects it added, after an opening too. Its holder alone is told all the projects it is limited to that anybody may learn of, since they picked them. *Tradeoff:* a member of the first project isn't told that it was shared at all, with a discoverable project either, unless they see that project.
 3. **A handing on is judged by the projects the giver sees in full alone,** though they are told more: else its refusal would tell who takes part in a project the giver isn't in. The refusal's words say so: no project "that you can see into".
 4. **The covered copies go along,** where they don't when a document is opened: without them the new project could cite only the uncovered original.
-5. **A policy follows only where all its limited material was shared,** so that nobody reads the words of a document its holder shared with nobody. No transaction spans the two scopes, so it follows at the next firing; until then it is absent to the new project. In the feed of norms it is told as `released`, which each reader takes rightly as it stands. To a member's call that change is withheld while the policy is still limited.
+5. **A policy follows only where all its limited material was shared,** so that nobody reads the words of a document its holder shared with nobody. No transaction spans the two scopes, so it follows at the next firing; until then it is absent to the new project. The record's feed tells it (search hears that), and the feed of norms does not: told there, a check of a case in the first project was made void with "a rule this case states is held otherwise now", which was untrue and hinted at the other project. *Tradeoff:* `slice/norm-answers` looks at it again within a day and not at once.
 6. **A sharing is no work in the weekly seal** (this differs from the design, which would have counted it). A line for it would have told the first project's members that something was done which their own history of the document doesn't show. *Tradeoff:* a week in which a member only shared a document isn't counted for a project. A week that ended before the sharing and wasn't sealed yet leaves that document out for the first project too, as after a limiting: a seal may say less than was done and never more.
-7. **A page's own link goes while its two ends are limited to different projects,** and is written again once both are shared, as was so after a limiting: the assistant may be kept from one and not from the other.
+7. **A page's own link goes while its two ends are limited to different projects,** and is written again once both are shared, as was so after a limiting: the assistant may be kept from one and not from the other, and the new readers would read there an id kept from them. *Tradeoff:* that page's history then has a version by the holder, seen by the first project too: it tells that a link went, and neither why nor of a project. What is shared together keeps its links, and no version is written.
 8. **Opening and then limiting anew to fewer projects still goes round "can't be taken back",** as `72kdx3` allows for an opened document (item 351). A refusal there would be a rule nobody gave, and could tell a later holder of a hidden project.
 
 Beside the design: the new column holds the projects added and not a mark alone, so that history and feed answer from it; no line was needed in `app/plane`, which gave the fence already; `tools/world-capture` takes a fence, and goes by sight where a test's world gives none.
+
+9. **A refusal to limit names what stands in the way only where the member is shown it as outside the projects named.** Until now it named a thing that they read as limited to those projects alone, which told them that it is limited to one they don't see. So too a release tells the project whose owner made it only to who may see that project.
+10. **A part kept of a register's file as a document of its own doesn't go along** with that file, as it doesn't when the file is opened: its holder sees it in their list and shares it by itself.
 
 ## What changes in the first project after a share
 
 - Its members read the document as before. It is still limited: no outside company, and no case, gets it more freely.
 - **If any project it is shared with keeps its material away from AI, the assistant loses the document in the first project too** (`c93069`). The page says so before the act.
 - The project's own search no longer finds the cause of a breach that rests on the document, and a blank of a filing resting on it isn't filled by itself any more: both count a thing only where it is limited to that one project. No outcome, page or text already written changes. (`slice/norm-answers` `tellsProject`, `slice/filings` `openToReaders`, Port #30's; both contracts say so, so neither needs a change nor a notice.)
-- A check of a case that rests on the document, or on a policy that went along, is void and is made again, as after any change of what it covered.
+- A check of a case that states the document and says or withholds who gave it is void and is made again, as after any change by which a source may be told otherwise (`attributionsChanged` of `intake/sources` names the document). A name learned from another document may in truth be withheld from then on.
 - A litigation hold on the new project covers the document from then on.
 - Its own thinking (hypotheses, stances, conclusions, plans) stays with it.
 
@@ -49,6 +52,12 @@ Nobody (`docs/engineering/slices/port/owed/sm-b10-sharing.md`). No package of Po
 ## Tests
 
 New cases: two in `kernel/record`, two in `intake/withholding`, one each in `intake/review`, `substrate/norms` and `kernel/provenance`, two in `ui/document`; assertions added to existing cases in `intake/capture`, `intake/file-safety`, `intake/sources`, `slice/network` and `ui/projects`.
+
+A second reader read the kernel, intake, norms and consumers (`read-a.md`) and mended decisions 5, 7 and 9.
+
+**A litigation hold follows the share.** A document shared with a project under a hold is under that hold too (`zvg7vw`), so expunging it as confidential waits for the hold's end, even where the holder doesn't see that project's hold.
+
+**Read** by two others in halves, whose mends were read by a third.
 
 ## Notices it closes (20)
 
