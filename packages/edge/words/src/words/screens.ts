@@ -5389,9 +5389,11 @@ export const SCREEN_WORDS = {
   "screen.bias.adopted-now": { en: "Adopted here now:" },
   "screen.bias.all-sets": { en: "All sets" },
   "screen.bias.all-sets-means": { en: "Goes back to the list of sets." },
-  "screen.bias.ask-others": { en: "Ask others to read it" },
-  "screen.bias.asked": { en: "Asked." },
-  "screen.bias.asked-says": { en: "What comes of it is listed here as a proposal." },
+  "screen.bias.ask-others": { en: "Put reading it in your queue" },
+  "screen.bias.asked": { en: "It is in your queue." },
+  "screen.bias.asked-says": {
+    en: "Write what you find in the policy as a set of statements, then mark it done in your queue.",
+  },
   "screen.bias.back-to-draft": { en: "Take it back to a draft" },
   "screen.bias.bars-says": {
     en: "These sentences of the policy say how strong support must be. They are left out: a project sets its bar itself.",
@@ -8096,6 +8098,7 @@ export const SCREEN_WORDS = {
   "screen.calculation.a-money-figure": { en: "a figure from the record" },
   "screen.calculation.a-set": { en: "a list of things that was kept as it stood" },
   "screen.calculation.a-table": { en: "a table your team holds" },
+  "screen.calculation.a-workbook": { en: "a spreadsheet your team holds" },
   "screen.calculation.accept-workbook": {
     en: "Accepting it works it out again first, and what is found is kept with your acceptance and doesn't stop it.",
   },
@@ -8112,6 +8115,12 @@ export const SCREEN_WORDS = {
     en: "Rows that could not be judged: {count}. They are counted apart, never as no and never as zero.",
   },
   "screen.calculation.apart-withdrawn": { en: "Figures that were withdrawn: {count}. They are not counted." },
+  "screen.calculation.as-proposed": { en: "As proposed" },
+  "screen.calculation.aside": { en: "Set it aside" },
+  "screen.calculation.aside-help": {
+    en: "You can leave this out. It is kept with the proposal, which is never taken up after that.",
+  },
+  "screen.calculation.aside-why": { en: "Why you set it aside" },
   "screen.calculation.ask": { en: "Ask how to work it out" },
   "screen.calculation.ask-columns": { en: "Or ask what its columns hold" },
   "screen.calculation.ask-columns-go": { en: "Ask what its columns hold" },
@@ -8133,16 +8142,17 @@ export const SCREEN_WORDS = {
   "screen.calculation.ask-remark": { en: "Ask what this means" },
   "screen.calculation.ask-remarks": { en: "Ask what a remark means" },
   "screen.calculation.ask-remarks-says": {
-    en: "Each remark below has its own button. The request comes to you: do it yourself, or start the assistant on it. You must have switched on its suggestions in your settings.",
+    en: "Each remark below has its own button. What you ask goes to your queue, for you to do. You must have switched on the assistant's suggestions in your settings.",
   },
   "screen.calculation.ask-says": {
-    en: "The assistant can suggest which rows to count and how, from what you choose here and nothing else. It gives no figure of its own. The request comes to you: do it yourself, or start the assistant on it. You must have switched on its suggestions in your settings.",
+    en: "Ask which rows to count and how, from what you choose here and nothing else. What you ask goes to your queue, for you to do. You must have switched on the assistant's suggestions in your settings.",
   },
   "screen.calculation.ask-table": { en: "A table it is worked out from" },
+  "screen.calculation.ask-waits": { en: "What comes back waits for you under “What is proposed”, on the page" },
   "screen.calculation.ask-where": { en: "Not sure where the table is?" },
   "screen.calculation.ask-where-go": { en: "Ask where the table is" },
   "screen.calculation.ask-where-says": {
-    en: "The assistant can suggest where the table stands in this file and what its columns are called. The request comes to you: do it yourself, or start the assistant on it. You must have switched on its suggestions in your settings.",
+    en: "Ask where the table stands in this file and what its columns are called. What you ask goes to your queue, for you to do. You must have switched on the assistant's suggestions in your settings.",
   },
   "screen.calculation.begin": {
     en: "Read in a table from a document, then say what of it to count. Or hand in a spreadsheet of your own.",
@@ -8162,6 +8172,12 @@ export const SCREEN_WORDS = {
   "screen.calculation.cells-needed": { en: "Name the sheet and the cells." },
   "screen.calculation.cells-untold": {
     en: "Cells that could not be read as their column's kind: {count}. A row that needs one is set aside.",
+  },
+  "screen.calculation.change-close": { en: "Close the changes" },
+  "screen.calculation.change-close-means": { en: "Closes the form. Nothing you wrote in it is kept." },
+  "screen.calculation.change-open": { en: "Change it first" },
+  "screen.calculation.change-open-means": {
+    en: "Opens what is proposed for you to change. Nothing is written until you take it up.",
   },
   "screen.calculation.check-note": { en: "What you found" },
   "screen.calculation.checked-by": { en: "Checked by {member}" },
@@ -8196,6 +8212,7 @@ export const SCREEN_WORDS = {
   "screen.calculation.columns-go": { en: "Go on to the columns" },
   "screen.calculation.columns-go-means": { en: "Asks what each of these columns holds." },
   "screen.calculation.columns-help": { en: "As they stand in its first row, in the same order, one to a line." },
+  "screen.calculation.columns-needed": { en: "Write the names of its columns." },
   "screen.calculation.columns-unread": {
     en: "The names of the table's columns could not be read just now, so its cells stand here without them.",
   },
@@ -8321,6 +8338,9 @@ export const SCREEN_WORDS = {
   "screen.calculation.from-nothing": {
     en: "Open a table, a money trail or a calculation to work something out from it.",
   },
+  "screen.calculation.from-proposed": {
+    en: "The steps and what goes in stay as proposed. If they are wrong, set the proposal aside and work it out yourself.",
+  },
   "screen.calculation.from-same": { en: "It is worked out in the same way, from the same things as they stand now." },
   "screen.calculation.group-by": { en: "for each:" },
   "screen.calculation.how": { en: "How spot-checks work" },
@@ -8363,6 +8383,19 @@ export const SCREEN_WORDS = {
   "screen.calculation.looked-says": {
     en: "When you last looked, it would have been made from these figures. Nothing has been written.",
   },
+  "screen.calculation.makes-calculation": {
+    en: "Taking it up makes a calculation of your own, worked out at once in this way. Your reason is kept as its note on how it was worked out.",
+  },
+  "screen.calculation.makes-note": {
+    en: "Taking it up records this as your note on the remark. The spreadsheet doesn't change.",
+  },
+  "screen.calculation.makes-table": {
+    en: "Taking it up reads this part of the file in as a table, by your act. Every column is read as words.",
+  },
+  "screen.calculation.makes-types": {
+    en: "Taking it up reads the table in again with these columns, by your act. The table it is made from stays as it is.",
+  },
+  "screen.calculation.matched-through": { en: "Matched through" },
   "screen.calculation.method": { en: "Method" },
   "screen.calculation.method-version": { en: "by method" },
   "screen.calculation.money": { en: "figures from the record: {count}" },
@@ -8415,9 +8448,12 @@ export const SCREEN_WORDS = {
   },
   "screen.calculation.over-taken": { en: "as suggested" },
   "screen.calculation.over-to": { en: "The last day of the period" },
+  "screen.calculation.own-words": { en: "Are these your own words?" },
+  "screen.calculation.own-words-yes": { en: "Yes, I wrote this in place of what was proposed" },
   "screen.calculation.passages-untold": { en: "Passages whose place could not be checked: {count}," },
   "screen.calculation.period-needed": { en: "Give the dates it is worked out for." },
   "screen.calculation.period-of": { en: "for" },
+  "screen.calculation.period-proposed": { en: "Leave both dates empty to keep what is proposed:" },
   "screen.calculation.period-untold": { en: "because its period can't be told" },
   "screen.calculation.photo": { en: "A photo your team holds" },
   "screen.calculation.photo-says": {
@@ -8427,6 +8463,21 @@ export const SCREEN_WORDS = {
   "screen.calculation.projects-unread": {
     en: "Your projects could not be read just now, so this can only be asked for no project.",
   },
+  "screen.calculation.proposal-decided": { en: "You have decided on this proposal already." },
+  "screen.calculation.proposed": { en: "What is proposed" },
+  "screen.calculation.proposed-lint": { en: "What a remark on a spreadsheet means" },
+  "screen.calculation.proposed-measures-on": { en: "It measures how things stood on" },
+  "screen.calculation.proposed-none": {
+    en: "Nothing waits here for you to decide. What the assistant proposes is shown to you only while its suggestions are switched on in your settings.",
+  },
+  "screen.calculation.proposed-on": { en: "proposed on" },
+  "screen.calculation.proposed-period": { en: "Worked out for" },
+  "screen.calculation.proposed-place": { en: "Where in the file" },
+  "screen.calculation.proposed-remark": { en: "The remark" },
+  "screen.calculation.proposed-rests": { en: "What it rests on" },
+  "screen.calculation.proposed-steps": { en: "How it is worked out" },
+  "screen.calculation.proposed-structure": { en: "Where a table is in a file" },
+  "screen.calculation.proposed-types": { en: "What the columns of a table hold" },
   "screen.calculation.purpose": { en: "Work something out from the record, so that anybody can see how and check it." },
   "screen.calculation.question": { en: "What is worked out" },
   "screen.calculation.question-help": { en: "Such as: reports closed within seven days, fiscal year 2025." },
@@ -8546,6 +8597,9 @@ export const SCREEN_WORDS = {
     en: "Worked out again, it comes to something else. It can't be relied on as it stands.",
   },
   "screen.calculation.status-stale": { en: "Something it was worked out from has changed since. Work it out again." },
+  "screen.calculation.step-places": { en: "decimal places: {places}" },
+  "screen.calculation.step-reads": { en: "from" },
+  "screen.calculation.step-result": { en: "the result" },
   "screen.calculation.steps-fixed": {
     en: "The steps of this calculation can't be combined over that period. Leave the period as it was, or begin again from its table.",
   },
@@ -8574,6 +8628,8 @@ export const SCREEN_WORDS = {
   "screen.calculation.tables-none": { en: "Your team holds no table that you can see yet." },
   "screen.calculation.take-suggestion": { en: "Take this suggestion" },
   "screen.calculation.take-suggestion-means": { en: "Fills it in above. You can still change it." },
+  "screen.calculation.take-up": { en: "Take it up as proposed" },
+  "screen.calculation.take-up-changed": { en: "Take it up with your changes" },
   "screen.calculation.target-benchmark": {
     en: "a comparison only: a member declared the target a benchmark for this body, which doesn't settle whether it binds it",
   },
@@ -10562,6 +10618,7 @@ export const SCREEN_WORDS = {
   "screen.ai-providers.in-order-says": {
     en: "Work goes to the first account that is on, may be used for that work and is within its limits. When it would go on with a later account, the member is asked first. Work that an account is switched off for is refused, and never moves to another account.",
   },
+  "screen.ai-providers.lacks": { en: "What your team's AI can't be used for" },
   "screen.ai-providers.no-accounts": { en: "Your team has no AI account yet. An administrator can add one below." },
   "screen.ai-providers.none-on": {
     en: "None of your team's accounts is on. Until an administrator switches one on, the assistant works only for members and projects with an account of their own.",
@@ -10576,6 +10633,24 @@ export const SCREEN_WORDS = {
     en: "{name} is not working as it should right now. The reason stands with the account below.",
   },
   "screen.ai-providers.waits-elsewhere": { en: "Something waits for you about an account that isn't your team's" },
+  "screen.ai.able-account": { en: "{account} is on this plan. Whoever owns that account can let it use this AI too." },
+  "screen.ai.able-by-hand": { en: "Members can do it themselves." },
+  "screen.ai.able-by-name": { en: "They are listed by name. Civicsmith recommends none of them." },
+  "screen.ai.able-how": { en: "How to reach them" },
+  "screen.ai.able-kept": { en: "These pass the test and the checks, but can't be used here:" },
+  "screen.ai.able-leads": { en: "A plan's name leads to the steps for connecting it." },
+  "screen.ai.able-none": { en: "No AI in the list can be used for this here yet." },
+  "screen.ai.able-plans": {
+    en: "At least one of these plans meets every check required here. What each plan answers is shown with it in the list of AIs.",
+  },
+  "screen.ai.able-rest": {
+    en: "The AIs in use here can still do their other work, and nobody has to change provider.",
+  },
+  "screen.ai.able-these": { en: "Members can do it themselves, or one of these AIs can do it beside the ones in use:" },
+  "screen.ai.able-unsure": {
+    en: "These passed the test. A check of your own leaves them out for you, so this page can't say whether others here could use them:",
+  },
+  "screen.ai.able-which": { en: "Which other AIs can do this:" },
   "screen.ai.account": { en: "Account" },
   "screen.ai.agreed-by": { en: "Agreed to by" },
   "screen.ai.allowed-all": { en: "Every listed AI may be used, and so may any that is listed later." },
@@ -11107,6 +11182,10 @@ export const SCREEN_WORDS = {
   "screen.project-ai.connect": { en: "Connect an account of the project's own" },
   "screen.project-ai.decide": { en: "This is decided by:" },
   "screen.project-ai.keep": { en: "Keep this project's material away from AI" },
+  "screen.project-ai.lacks": { en: "What this project's AI can't be used for" },
+  "screen.project-ai.lacks-says": {
+    en: "This is about the accounts on this project's list. A member's own account, or your team's, may still do it for work here.",
+  },
   "screen.project-ai.lend": { en: "Lend an account of your own to this project" },
   "screen.project-ai.limits": { en: "This project's limits" },
   "screen.project-ai.limits-says": {
@@ -13361,7 +13440,7 @@ export const SCREEN_WORDS = {
   "screen.matter.leave-form-means": { en: "Closes the form without recording anything." },
   "screen.matter.have-compared": { en: "Have the act compared with these rules first" },
   "screen.matter.have-compared-says": {
-    en: "The assistant can set out what each rule asks beside what was done, find passages for its questions, and name what is still unanswered. It never says whether a rule was followed. The request comes to you: do it yourself, or start the assistant on it.",
+    en: "A comparison sets out what each rule asks beside what was done, finds passages for its questions, and names what is still unanswered. It never says whether a rule was followed. What you ask goes to your queue, for you to do.",
   },
   "screen.matter.from-contradiction": { en: "The two that disagree" },
   "screen.matter.from-contradiction-says": {

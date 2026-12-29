@@ -27,8 +27,11 @@ import {
 import { capturingOf } from "@civicsmith/world/intake-capture";
 import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import {
+  type AskedOver,
+  type AskedReader,
   FEED_ITEMS,
   FEED_PACKAGE,
+  type Feed,
   type FeedItem,
   type FeedWaiting,
   type Named,
@@ -105,6 +108,10 @@ const saying = () => ({
   meanwhile: null as (() => Promise<unknown>) | null,
   /** The requests to join that the caller answered. */
   answered: [] as ReturnType<RequestsAnsweredReader>,
+  /** Why nothing that was asked for can be done any more. */
+  over: null as AskedOver | null,
+  /** The feed's handle, once it has started. */
+  handle: null as Feed | null,
   /** The waits for producers that were begun and not stopped. */
   waits: 0,
   expertise: new Map<string, readonly { readonly label: string; readonly confirmed: boolean }[]>(),
@@ -226,8 +233,24 @@ const feedOf = (said: Said) =>
         ? { kind: "document", title: said.titles.get(id) ?? null }
         : null;
     };
+    /** What a request asks here: some things, by their ids, and a member's words. */
+    const asked: AskedReader = async (ctx, { ask, subject }) => {
+      const { of, words } = ask as { readonly of: readonly string[]; readonly words: string };
+      const [about = null] = await Promise.all(of.map((id) => named(ctx, id)));
+      for (const id of of) if ((await named(ctx, id)) === null) return null;
+      return about === null
+        ? null
+        : {
+            says: "hypotheses",
+            subject: { kind: about.kind, id: of[0] ?? "", title: about.title },
+            case: about.kind === "question" ? question(of[0] ?? "") : null,
+            words,
+            names: subject === null ? of : [...of, subject],
+            over: said.over,
+          };
+    };
     const everywhere = (ctx: CallContext) => ctx.sight.projects === "all";
-    return value(
+    const handle = value(
       startFeed({
         store: own.store,
         ops: own.ops,
@@ -281,8 +304,12 @@ const feedOf = (said: Said) =>
         zone: () => "America/Los_Angeles",
         clock: w.clock,
         randomness: w.randomness,
+        asked,
+        demandKnown: w.demandKnown,
       }),
     );
+    said.handle = handle;
+    return handle;
   });
 
 export function world(state: DurableObjectState, env: CasesEnv, given: Given = {}) {

@@ -27,3 +27,4 @@
 - `ui/shell` `linkBeside` -> none: new, for a provider's page that is worked on beside ours.
 - `ui/shell` `Screen` -> none: `takesBrought` is new and may be left out, for the one screen that finishes what the keyholder sent the browser back with.
 - `ui/settings` `settings` -> none: it also says where the assistant is not connected; `ui/interface` alone uses it, and joins it as before.
+- `ui/ai` `aiProviders`, `aiForProject`, `yourAi`, `assistant` -> none: they also tell which work the AIs in use can't do, and which AIs can (`bw5c8w`); each is given to the shell as before.
