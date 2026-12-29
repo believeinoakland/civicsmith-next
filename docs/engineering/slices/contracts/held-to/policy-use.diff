@@ -1,5 +1,5 @@
 diff --git a/packages/slice/determinations/contract.ts b/packages/slice/determinations/contract.ts
-index 3bb650747b..86c664fc82 100644
+index 3bb650747..86c664fc8 100644
 --- a/packages/slice/determinations/contract.ts
 +++ b/packages/slice/determinations/contract.ts
 @@ -159,6 +159,7 @@ import type { TeamText } from "@civicsmith/slice-find";
@@ -28,12 +28,46 @@ index 3bb650747b..86c664fc82 100644
  /** What a statement was when it was taken: opaque, shown to nobody, and changed by whatever changes it, though it is put
   *  back. */
  export type StatementMark = Branded<string, "StatementMark">;
+diff --git a/packages/slice/norm-answers/contract.ts b/packages/slice/norm-answers/contract.ts
+index 94f2f0e57..2bf8951de 100644
+--- a/packages/slice/norm-answers/contract.ts
++++ b/packages/slice/norm-answers/contract.ts
+@@ -830,6 +830,29 @@ export const daysOfAct: (
+   event: Id<string>,
+ ) => { readonly first: string; readonly last: string } | null = above.daysOfAct;
+ 
++/** How an act stands in a project, as an outcome there takes it (rules: for whom an answer counts; the day of the act):
++ *  whether it `counts`, some attestation of it resting on documents that do; its `days`, in the team's zone,
++ *  by those alone, `null` where none is known; and `off`, whether by those alone it is canceled, or put off to a day not
++ *  known. */
++export type ActHere = { readonly counts: boolean; readonly days: ActDated["days"]; readonly off: boolean };
++/** Takes the handle and events, each with a project, and returns that of each. Internal: it applies no sight, and nobody is
++ *  told of one that doesn't count. It is for `slice/policy-use`, by which these rules stand in one place. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export const actsHere: (
++  answers: NormAnswers,
++  of: readonly Pick<ActAndNorm, "project" | "event">[],
++  within?: CallContext,
++) => readonly ActHere[] = above.actsHere;
++/** Takes the handle, a project and lists of documents, and returns of each list whether every one of them counts there (rule:
++ *  for whom an answer counts). Internal: it applies no sight. For `slice/policy-use`, whose acts are left out by amounts. */
++// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
++export const documentsCount: (
++  answers: NormAnswers,
++  project: string,
++  of: readonly (readonly Id<string>[])[],
++  within?: CallContext,
++) => readonly boolean[] = above.documentsCount;
++
+ /** What a norm and an act come to, for the project: how it `reads` now, `null` where none is stated; `part`, the
+  *  part of the norm that this speaks of, `null` for all of it and where nothing is stated; `broken`, each part of it on
+  *  which it reads that the norm was not followed, or once did by its history, `null` for all
 diff --git a/packages/slice/policy-use/contract.ts b/packages/slice/policy-use/contract.ts
 new file mode 100644
-index 0000000000..3a641f13e4
+index 000000000..ee290340c
 --- /dev/null
 +++ b/packages/slice/policy-use/contract.ts
-@@ -0,0 +1,433 @@
+@@ -0,0 +1,448 @@
 +// The contract of `slice/policy-use`: how often an office followed one of its policies, in one project, on one
 +// question. It holds what a member set out to have counted (the duty that the policy lays on the office, the period,
 +// the question it bears on, and the columns to count by) and no number: the acts are read from the record, how each
@@ -43,16 +77,15 @@ index 0000000000..3a641f13e4
 +//
 +// It keeps no word of a member's, so nothing in it can accuse anybody and nothing is ever expunged here.
 +//
-+// Rule: which acts are counted. Every one that counts for the project, and never those a member picks: each event in
-+// the period that sets the duty running (`occurrencesFor` of `substrate/obligations`), whatever is held of whether the
-+// duty was met, since that rests on what members matched and is no outcome. With them goes each event of the period that
-+// gives no occurrence, the duty's source being known not to have been in force on the day that would set it off
-+// (`NotOwed`), as where another text stood in the portion's place, or where what it asks was due before the policy came
-+// in: what the policy asked of that act is for the evidence to say, and none is left out in silence. A canceled event is none, and one whose day
-+// isn't known is told apart (`undated`), since it may lie in the period or not. An event that the duty's condition
-+// leaves out by an amount held, as a contract under the limit, is no act of it, and how many there are is told
-+// (`outside`); one of which that can't be told is an act like any other, and so is one whose source ended before what it asks was due. The acts are read anew each time: one that enters
-+// the record tomorrow is counted tomorrow.
++// Rule: which acts are counted. Every one that counts for the project, and never those a member picks: each event of
++// the period that would set the duty running, whatever is held of whether the duty was met, since that rests on what
++// members matched and is no outcome. So one is counted too that gives no occurrence, the duty's source being known not
++// to have been in force on its day: what the policy asked of that act is for the evidence to say, and none is left out
++// in silence. A canceled event is none, and one whose day isn't known, or isn't known to lie in the period, is told
++// apart (`undated`). An event that the duty's condition leaves out by an amount held (`occurrencesFor` of
++// `substrate/obligations`), as a contract under the limit, is no act of it, and how many there are is told (`outside`);
++// one of which that can't be told is an act like any other, and so is one whose source ended before what it asks was
++// due. The acts are read anew each time: one that enters the record tomorrow is counted tomorrow.
 +// canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
 +// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
 +//
@@ -64,37 +97,50 @@ index 0000000000..3a641f13e4
 +// - the entity that its events concern is the office that owes it, and not a vendor, an applicant or another office;
 +// - each limit of its condition is a figure read in the text of that very policy.
 +//
-+// Rule: how an act came out. By `countsAs` of `slice/use-counts`, from what `normsHeld` of `slice/norm-answers` reads of
-+// the act, the office, the policy and the portion, and the part that this speaks of. It counts only while a determination
-+// that names all four stands in the project, none having taken its place, and isn't itself undetermined for another
-+// reason; else the act is `not_told`, since a case could not state it. All determinations of one act read alike, so it
-+// doesn't turn on which is taken. Where the lists by which the acts are read ask about different parts of the policy, as
-+// where the office came to be part of another place, no one part can be named and there is no count (`parts_differ`).
++// Rule: how an act came out. By `countsAs` of `slice/use-counts`, from what `normsHeld` of `slice/norm-answers` reads
++// of the act, the office, the policy and the portion, and the part that this speaks of. It counts only while a
++// determination that names all four stands in the project, none having taken its place, and isn't itself undetermined
++// for another reason; else the act is `not_told`, since a case could not state it. All determinations of one act read
++// alike, so it doesn't turn on which is taken. The part is that of the acts of which an outcome is stated; one of which
++// none is names no part. Where the lists by which the acts are read ask about different parts of the policy, as where
++// the office came to be part of another place, no one part can be named and there is no count (`parts_differ`); and
++// where no act is read by a list there is none either (`no_list`), since it would seem to speak of the whole policy.
 +// canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 +// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 +//
 +// Rule: over which days. A count is of one version of a policy, since each version is a norm of its own. The period
 +// lies within the days on which that version was in force, as far as these are known, and has ended before today. A
-+// member chooses it; so whatever it leaves out of these days is told beside the count, as a number (`otherDays`).
++// member chooses it; so whatever it leaves out of these days is told beside the count, as a number (`otherDays`). Nor may
++// an act of it be of a day on which, by what counts for the project, the portion is known not to have stood or was
++// overridden, unless a determination names it already: none can be made of it any more (`normNamed` of
++// `slice/norm-answers`), so that no case could ever state the count. The period is then made of what lies on one side.
++// canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 +// canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
 +//
 +// Rule: for whom it counts. A count is one for the project, whoever reads it: an event counts whose attestations count
-+// there as documents do in `slice/norm-answers` (its rule "for whom an answer counts"). Whoever may not see one of
-+// these acts or what its outcome rests on is given no number, only that something is withheld, since the others less
-+// those they see would tell it; and that comes before any refusal that would tell a number, such as too many acts. A
-+// count over days of the caller's own choosing is given only to who has joined the project: else whoever may read it
-+// could find, by ever shorter periods, the day of an act that is withheld from them. What of the record doesn't count
-+// for the project is told to nobody, and so no count says that it has all that the record holds.
++// there as documents do in `slice/norm-answers` (its rule "for whom an answer counts"), its day is the one known by
++// these alone, and an amount leaves it out only where the documents of that amount count there too. Whoever may not see
++// one of these acts, one of those told beside them, or what an outcome or an amount rests on, is given no number, only
++// that something is withheld, since the others less those they see would tell it; and that comes before any refusal
++// that would tell a number, such as too many acts. So is whoever may not see the table that is counted by, or its
++// words, where these are kept inside the team (`membersOnly` of `substrate/datasets`), as from the assistant. A count
++// over days of the caller's own choosing is given only to who has joined the project: else whoever may read it could
++// find, by ever shorter periods, the day of an act that is withheld from them. What of the record doesn't count for the
++// project is told to nobody, and so no count says that it has all that the record holds.
++// canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 +//
 +// Rule: by which columns. Of a frozen table of the duty's acts (`substrate/datasets`), whose cells are taken from
-+// documents. The table must hold the very acts that are counted, else it says nothing of what they have in common: once
-+// one came or went the columns are `outdated`, and nothing is told by them until a member names a table frozen since. A
-+// column is kept by its place, and no word of it: which there are, and what is said of each, is `actsOfTable`'s; what
-+// one is called is its document's heading, or `columnCalled` of `slice/use-counts`; and a cell with an entity's id is
-+// told by the name it has in the record. By one that says of people their race or the like the team is told every number
-+// whole. What of it a case may give is judged where the case is made, by what is public by then (`slice/use-counts`, rule:
-+// numbers of people); for that each act has with its value the person this is of: the subject of the act, as the record
-+// reads them today, and nobody where the act names none, or several, of whom it can't be said whose value is whose.
++// documents. The table must hold every act that is counted, else it says too little of what they have in common: once
++// one came that it hasn't, the columns are `outdated`, and nothing is told by them until a member names a table frozen
++// since. A row of any other event is passed over, and goes into no case: whoever froze the table may see one that
++// doesn't count for the project, and nothing tells them which. A column is kept by its place, and no word of it: which
++// there are, and what is said of each, is `actsOfTable`'s; what one is called is its document's heading, or
++// `columnCalled` of `slice/use-counts`; and a cell with an entity's id is told by the name it has in the record. By one
++// that says of people their race or the like the team is told every number whole. What of it a case may give is judged
++// where the case is made, by what is public by then (`slice/use-counts`, rule: numbers of people); for that each act
++// has with its value the person this is of: the one subject that the table's row names, by the id read in their place
++// today, as `actsBehind` of `substrate/like-cases` has it, so that one person is one in both; and nobody where the row
++// names none, or several, of whom it can't be said whose value is whose.
 +// canon:1q03pn — People may be compared by race, ethnicity, sex, age or the like, inside the team
 +// canon:wg6dga — Outside the team, a person's race, ethnicity, sex, age or the like in a comparison is given only anonymized, as aggregated figures, or both, but for a person whom a case names with a reason
 +//
@@ -232,8 +278,8 @@ index 0000000000..3a641f13e4
 +};
 +/** The duty isn't one to count by (rule: by which duty): its source is no policy or commitment (`source`), such as a
 + *  law, by which each act is judged by itself; no event sets it running (`trigger`); its events concern another than
-+ *  the office that owes it (`entity`); a limit isn't read in the policy's own text (`limit`); the policy has no
-+ *  published list of questions, so that of no act the evidence can show whether it was followed (`no_list`); the acts are read by
++ *  the office that owes it (`entity`); a limit isn't read in the policy's own text (`limit`); no act of the
++ *  period is read by a published list of questions, so that the evidence can show of none whether the policy was followed (`no_list`); the acts are read by
 + *  lists that ask about different parts of the policy (`parts_differ`); or it was withdrawn (`withdrawn`). The refusal tells which (`reason`). */
 +// canon:xq8p37 — A finding may rest on the uneven use of a policy alone
 +// canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
@@ -241,7 +287,8 @@ index 0000000000..3a641f13e4
 +/** A day is none of the calendar, the last comes before the first, or the last isn't over yet. */
 +export type PeriodMalformed = "period_malformed";
 +/** The period has a day on which this version of the policy was not in force; the refusal gives the days it was. An act
-+ *  of another day is counted by the version that stood then. */
++ *  of another day is counted by the version that stood then. Or it has an act that no determination could name, the
++ *  portion not having stood on its day (rule: over which days); the refusal gives that day. */
 +// canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 +// canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
 +export type PeriodNotInForce = "period_not_in_force";
@@ -251,11 +298,12 @@ index 0000000000..3a641f13e4
 +/** No act comes under the duty in that period, so there is nothing to count. How many are held of its other days is no part
 + *  of the refusal. */
 +export type NoActs = "no_acts";
-+/** What sets the duty running couldn't all be read, so that nobody can say out of how many. It is asked again later. */
++/** What sets the duty running couldn't all be read, so that nobody can say out of how many: it is asked again later; or the
++ *  record holds more of the office's events of that kind than `eventsConcerning` of `substrate/time` gives. */
 +// canon:8ghvb1 — Undetermined is a first-class answer
 +export type ActsUnread = "acts_unread";
-+/** Why what is counted is refused. A project whose thinking the caller may not read answers as a duty that isn't held.
-+ *  */
++/** Why what is counted is refused. A project whose thinking the caller may not read answers as a duty that isn't held, and
++ *  so does a policy whose words don't count for the project. */
 +// canon:yw3b6b — A hidden project answers as an id that names nothing
 +export type UseRefused =
 +  ObligationUnknown | DutyNotCounted | PeriodMalformed | PeriodNotInForce | NoActs | TooManyActs | ActsUnread;
@@ -302,7 +350,7 @@ index 0000000000..3a641f13e4
 +/** On that question stands a count of the same policy, portion and office whose period shares a day with this one, by
 + *  whichever duty; the refusal names it. No act is counted twice there. */
 +export type CountHeld = "count_held";
-+/** The project has as many counts as one takes. */
++/** The project has as many counts as one takes, those taken back among them. */
 +export type TooManyCounts = "too_many_counts";
 +/** Takes a duty, a period and a question of the project, and sets out the count on it. It takes no number and says
 + *  nothing of an outcome. A case that states a finding on that question states the count with it. Rung: reversible. */
@@ -327,7 +375,7 @@ index 0000000000..3a641f13e4
 +export type UseUnknown = "use_unknown";
 +/** The count was taken back. */
 +export type UseTakenBack = "use_taken_back";
-+/** The table isn't one of this duty's acts, or doesn't hold the very acts counted; it is frozen anew. */
++/** The table isn't one of this duty's acts, or has no row of an act that is counted; it is frozen anew. */
 +export type TableNotOfActs = "table_not_of_acts";
 +/** A column named isn't one of the table's; or says nothing of an act that others could share: its day, its reason in
 + *  the source's words, or how the duty reads there; or names persons in no official, professional or public role. The refusal tells
@@ -369,8 +417,8 @@ index 0000000000..3a641f13e4
 +// ---- reading ----
 +
 +/** A count as it is read: what it is of and on which question; who set it out and when; the table and the columns it is
-+ *  counted by, `null` for none, whether the table still holds the very acts (`outdated`), and the columns by which
-+ *  nobody counts, `null` too where the table is withheld from the call, when `read` is `withheld`; what it gives now,
++ *  counted by, `null` for none, whether an act came that the table hasn't (`outdated`), and the columns by which
++ *  nobody counts, `null` too where the table or its words are withheld from the call, when `read` is `withheld`; what it gives now,
 + *  or why it can't be worked out any more, as where the duty was withdrawn; and who took it back and when. */
 +export type UseShown = {
 +  readonly use: UseId;
@@ -418,7 +466,7 @@ index 0000000000..3a641f13e4
 + *  the one it states, and states no count where it states none of an act's. `values` are those of the table, in the order of
 + *  `columns`, each with the person that it is of where the column is one of people, else `null` (rule: by which columns).
 + *  `notCountedBy` names no column of people, whether anybody counts by it or not. The events that are left out stand by their ids, so that the case can tell whether each may be known
-+ *  outside the team, and only their number is stated. `outdated`: the table doesn't hold these very acts any more. */
++ *  outside the team, and only their number is stated. `outdated`: the table has no row of one of these acts. `row` is the act's place in that table, whose other rows go into no case. */
 +export type UseForCase = {
 +  readonly use: UseId;
 +  readonly question: QuestionId;
@@ -452,7 +500,8 @@ index 0000000000..3a641f13e4
 +  questions: readonly QuestionId[],
 +) => Promise<{ readonly uses: readonly UseForCase[]; readonly untold: readonly UseId[] }>;
 +/** Takes the handle and a mark, and returns `same` where nothing by which a count could be another was recorded, moved
-+ *  or removed since, of the events, their days and amounts, the policy's days, the duty, the table or the count itself;
++ *  or removed since, of the events, their days and amounts, what of these counts for the project, the policy's days, the duty, the table, the persons that its
++ *  columns speak of or the count itself;
 + *  else `untold`: whoever prepared the case has it judged whole again. It reads no occurrence and answers at once, by
 + *  the ids of all the office's events of the kind (`eventIdsConcerning` of `substrate/time`) and how each stood.
 + *  Internal: it applies no sight. */
@@ -469,7 +518,7 @@ index 0000000000..3a641f13e4
 +) => readonly (EventId | null)[];
 diff --git a/packages/slice/policy-use/package.json b/packages/slice/policy-use/package.json
 new file mode 100644
-index 0000000000..f6542a6e89
+index 000000000..f6542a6e8
 --- /dev/null
 +++ b/packages/slice/policy-use/package.json
 @@ -0,0 +1,32 @@
@@ -507,7 +556,7 @@ index 0000000000..f6542a6e89
 +}
 diff --git a/packages/slice/policy-use/tsconfig.json b/packages/slice/policy-use/tsconfig.json
 new file mode 100644
-index 0000000000..3bf42684cf
+index 000000000..3bf42684c
 --- /dev/null
 +++ b/packages/slice/policy-use/tsconfig.json
 @@ -0,0 +1,58 @@
@@ -570,7 +619,7 @@ index 0000000000..3bf42684cf
 +  ]
 +}
 diff --git a/packages/slice/use-counts/contract.ts b/packages/slice/use-counts/contract.ts
-index 9f3d8006ca..68e2fd7213 100644
+index 9f3d8006c..68e2fd721 100644
 --- a/packages/slice/use-counts/contract.ts
 +++ b/packages/slice/use-counts/contract.ts
 @@ -324,6 +324,10 @@ export type UseStated = {
@@ -590,24 +639,3 @@ index 9f3d8006ca..68e2fd7213 100644
  // canon:g8fs3a — No member picks the acts by which the use of a policy is counted, and what a count leaves out is said with it
 -export const useSays: (stated: Omit<UseStated, "says">) => string = useSaysImpl;
 +export const useSays: (stated: UseWorded) => string = useSaysImpl;
-diff --git a/packages/slice/norm-answers/contract.ts b/packages/slice/norm-answers/contract.ts
-index 94f2f0e579..eedf88da50 100644
---- a/packages/slice/norm-answers/contract.ts
-+++ b/packages/slice/norm-answers/contract.ts
-@@ -830,6 +830,16 @@ export const daysOfAct: (
-   event: Id<string>,
- ) => { readonly first: string; readonly last: string } | null = above.daysOfAct;
- 
-+/** Takes the handle and events, each with a project, and returns of each whether it counts there: whether an attestation of
-+ *  it rests on documents that do (rule: for whom an answer counts). Internal: it applies no sight, and nobody is told of one
-+ *  that doesn't. It is for `slice/policy-use`, by which that rule stands in one place. */
-+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
-+export const eventsCount: (
-+  answers: NormAnswers,
-+  of: readonly Pick<ActAndNorm, "project" | "event">[],
-+  within?: CallContext,
-+) => readonly boolean[] = above.eventsCount;
-+
- /** What a norm and an act come to, for the project: how it `reads` now, `null` where none is stated; `part`, the
-  *  part of the norm that this speaks of, `null` for all of it and where nothing is stated; `broken`, each part of it on
-  *  which it reads that the norm was not followed, or once did by its history, `null` for all

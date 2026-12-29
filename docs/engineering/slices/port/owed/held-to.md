@@ -14,7 +14,7 @@ From which a port builds items [957](../../../../harvest/rulings/957.md), [961](
 | `slice/norm-answers`, `slice/case-checks`, `slice/determinations`, `substrate/analysis` | [comments of 8b](../../contracts/held-to/norm-binding-unit-8-slices.diff) | some 100 to 600 more each |
 | `substrate/standards` | [diff](../../contracts/held-to/standards.diff) | 16,449, 17,013 |
 | `slice/use-counts`, new, pure | [contract](../../../../../packages/slice/use-counts/contract.ts), built (item 1211) | 21,939 |
-| `slice/policy-use`, new | [diff](../../contracts/held-to/policy-use.diff), with a read each in `slice/determinations` and `slice/norm-answers`, and `UseWorded` of `slice/use-counts` | 26,601 |
+| `slice/policy-use`, new | [diff](../../contracts/held-to/policy-use.diff), with a read each in `slice/determinations` and `slice/norm-answers`, and `UseWorded` of `slice/use-counts` | 28,376 |
 | `slice/case-facts` | [diff](../../contracts/held-to/case-facts.diff) | 95,461, 96,622 |
 | `slice/case-document` | [diff](../../contracts/held-to/case-document.diff) | 89,378, 92,054 |
 | `slice/case-judging` | [diff](../../contracts/held-to/case-judging.diff) | 75,797, 76,793 |
@@ -52,6 +52,14 @@ The diffs are against `main`; each builder takes them over onto what `main` is t
 - *Lines recorded of an office before it was corrected count for the one read in its place.*
 - *A line that doesn't count in a project is there as though not recorded, one that tells of an end too.* *Cost:* as with a record of an office as outside.
 - *Where it isn't known whether a division is part of an office that is outside, it isn't known whether it is outside.* Never "not binding on".
+
+**What the reading of 9b before any code settled** (29 December 2026, the session's; the contract has the rules).
+- *The day of an act, and an amount that leaves it out, count for a project only by documents that do,* as the act itself. *Why:* else a count would tell of a paper limited to another project.
+- *A period can't hold an act of a day on which the portion is known not to have stood, unless a determination names it already.* No determination can be made of such an act (`k1g17w`), so no case could state the count. *Cost:* the period is cut in two there.
+- *A table to count by has to hold every act counted, and may hold more,* which are passed over. *Why:* whoever froze it may see an act that doesn't count for the project, such as one known by testimony alone, and then no table could ever hold the very same.
+- *Where no act of the period is read by a list there is no count.* No part of the policy could be named, and the count would seem to speak of all of it.
+- *A table whose words are kept inside the team is withheld from the assistant,* and the count with it.
+- *Whose value a column has is the subject in the table's row, by the id read today,* as `substrate/like-cases` has it, so that one person is one in both.
 
 **Uneven use (9 and 10).**
 
@@ -108,7 +116,7 @@ For Arch; the other seven of the ten rules are on [the other page](like-cases.md
 
 **`slice/determinations`** (93,152) and **`slice/norm-answers`** (72,213), for unit 9b:
 
-`determinationsOfActs`, as [the diff](../../contracts/held-to/policy-use.diff) has it: of acts, each with an office, a norm and its portion, every determination that names them and whose place none took, with how it stands. It gives no outcome: that is `normsHeld` of `slice/norm-answers`, the same for every determination of an act. And `eventsCount` there: which events count in a project, so that the rule stands in one place.
+`determinationsOfActs`, as [the diff](../../contracts/held-to/policy-use.diff) has it: of acts, each with an office, a norm and its portion, every determination that names them and whose place none took, with how it stands. It gives no outcome: that is `normsHeld` of `slice/norm-answers`, the same for every determination of an act. And two reads there, so that the rule for whom an answer counts stands in one place: `actsHere`, whether an act counts in a project, on which days by what counts there, and whether it is off; and `documentsCount`, whether every document of a list does.
 
 **`slice/success-records`, `slice/case-checks`** (unit 8): words for `partOf` ("it is part of a body that issued this"), `reliance` and `outside`; the first also fills `takenOn` from `whomItBinds` (unit 10b). `slice/breach-effects`, `slice/action-keeping`, `slice/action`, `slice/escalation`, `slice/action-dates` and `slice/filings`: nothing.
 
