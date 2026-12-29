@@ -13,7 +13,7 @@ import {
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type CallContext, onceInCall } from "@civicsmith/kernel-ops";
 import { type ActDated, daysGiven } from "@civicsmith/slice-norm-answers";
-import { type Entity, entityOf } from "@civicsmith/substrate-entities";
+import { type Entity, entitiesNamed, entityOf } from "@civicsmith/substrate-entities";
 import {
   type Attestation,
   type AttestationId,
@@ -81,10 +81,9 @@ class Showing {
     const its = this.event.attestations.find((one) => one.id === id);
     const on = this.#on.get(id) ?? [];
     const isWord = its !== undefined && "testimony" in its.by;
+    const isInPapers = this.event.attestations.some(({ by }) => "datedFact" in by);
     const may =
-      its !== undefined &&
-      ("sourceRow" in its.by ||
-        (isWord ? [...this.#on.values()].every((one) => one.length === 0) : on.length > 0 && this.#goes(on)));
+      its !== undefined && ("sourceRow" in its.by || (isWord ? !isInPapers : on.length > 0 && this.#goes(on)));
     this.#did.set(id, may);
     return may;
   }
@@ -112,7 +111,20 @@ type Details = {
 };
 const NONE: Told = { kind: null, when: null };
 
-/** One entity as it is told: by its name, unless that accuses somebody; and each number that it was read in a passage to
+/** The most words of a name that are looked at together, and the most runs of them that the registry is asked at once. */
+const [RUN, RUNS] = [6, 1000];
+/** Every run of words of a name, without the marks around them and the ending of a possessive. */
+function runsOf(name: string): readonly string[] {
+  const words = name
+    .split(/[\s/\u2013\u2014]+/u)
+    .map((word) => word.replace(/^[^\p{L}\p{N}]+/u, "").replace(/(?:['\u2019]s?)?[^\p{L}\p{N}]*$/iu, ""))
+    .filter((word) => word !== "");
+  const runs = words.flatMap((_, at) => words.slice(at, at + RUN).map((_, last) => words.slice(at, at + last + 1)));
+  return [...new Set(runs.map((run) => run.join(" ")))].slice(0, RUNS);
+}
+
+/** One entity as it is told: by its name, unless that accuses somebody or, outside the team, names a person whom the
+ *  registry knows; and each number that it was read in a passage to
  *  have, by the profile and the form that it is written in. A person outside the team by neither; and what would be left
  *  with neither otherwise isn't told, since only a person reads so. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
@@ -141,10 +153,16 @@ class Naming {
       return [{ name: null, numbers: [] }];
     }
     const place = this.#state.given.jurisdiction();
-    const isAccusing = (accusingWords(held.label, place) ?? []).length > 0;
-    if (isAccusing) this.isCut = true;
+    const isUntold =
+      (accusingWords(held.label, place) ?? []).length > 0 || (!this.#isInside && this.#namesPerson(held));
+    if (isUntold) this.isCut = true;
     const numbers = this.numbers(held);
-    return isAccusing && numbers.length === 0 ? [] : [{ name: isAccusing ? null : held.label, numbers }];
+    return isUntold && numbers.length === 0 ? [] : [{ name: isUntold ? null : held.label, numbers }];
+  }
+  /** Whether a thing's name has a person's in it, as a contract's often does. */
+  #namesPerson({ label }: Entity): boolean {
+    const known = entitiesNamed(this.#state.given.entities, this.#ctx, runsOf(label));
+    return known.some(({ kind }) => kind === "person");
   }
   numbers({ identifiers }: Entity): readonly Numbered[] {
     return identifiers.flatMap(({ space, value, basis }) => {
@@ -170,7 +188,8 @@ class Naming {
     return form === undefined || profile === undefined ? null : `${profile}/${space}/${form}`;
   }
   /** The numbers that registers give an event. A proceeding's entry is held under this copy's own id of the proceeding,
-   *  which no other team has: it is told under the proceeding's published number, or not at all. */
+   *  which no other team has: it is told under the proceeding's published number and whose number that is, since the
+   *  register's kind alone names no court, or not at all. */
   // canon:zb3s07 — An identifier carries its scheme and basis, and what teams share is keyed on scheme identifiers
   rows(event: Event): readonly Numbered[] {
     return event.attestations.flatMap(({ by }) => {
@@ -180,7 +199,7 @@ class Naming {
       if (proceeding === undefined || entry === undefined) return [{ scheme: system, value: key }];
       const held = this.entity(proceeding);
       const numbers = held === null ? [] : this.numbers(held);
-      return numbers.map(({ value }) => ({ scheme: `${system} ${value}`, value: entry }));
+      return numbers.map(({ scheme, value }) => ({ scheme: `${system} ${value} (${scheme})`, value: entry }));
     });
   }
 }
@@ -295,17 +314,24 @@ function finished(
 }
 
 /** The other acts that a project sees and that hold all that is told of one, the first of them; and whether more may be. */
-function alikeTo(state: State, project: string, of: Of, { named }: Details, within: CallContext | null) {
+function alikeTo(
+  state: State,
+  project: string,
+  of: Of,
+  { named }: Details,
+  zone: string | null,
+  within: CallContext | null,
+) {
   const { ops, time, entities } = state.given;
   const ctx = inProject(state, project);
   const { kind, days } = named;
   const kinds = kind === null ? null : ([kind] as Event["kind"][]);
-  const key = JSON.stringify(["acts of", project, kind, days, days === null ? of.office : null]);
+  const isOfOffice = days === null || kinds === null;
+  const key = JSON.stringify(["acts of", project, kind, days, isOfOffice ? of.office : null]);
   const found = onceInCall(ops, within, key, () => {
-    const read =
-      days === null || kinds === null
-        ? eventsConcerning(time, ctx, of.office, kinds, LOOKED, days && { from: days.first, to: days.last })
-        : eventsOfDays(time, ctx, kinds, { from: days.first, to: days.last }, LOOKED);
+    const read = isOfOffice
+      ? eventsConcerning(time, ctx, of.office, kinds, LOOKED, days && { from: days.first, to: days.last })
+      : eventsOfDays(time, ctx, kinds, { from: days.first, to: days.last }, LOOKED);
     return read.ok ? read.value : { events: [], truncated: true };
   });
   const isOurs = isOffice(state, of.office);
@@ -324,7 +350,8 @@ function alikeTo(state: State, project: string, of: Of, { named }: Details, with
       state,
       ctx,
       { ...of, event: one.id },
-      null,
+      // Counted in the zone of the act told, in which an evening may be another day than where it was written.
+      zone === null ? null : { zone, days: null },
       { kind: one.kind, when: dateGiven(one) },
       () => true,
       true,
@@ -338,7 +365,7 @@ function alikeTo(state: State, project: string, of: Of, { named }: Details, with
 export const actNamed: typeof C.actNamed = (handle, { project, ...of }, dated, told, goes, within) => {
   const state = State.of(handle);
   const details = detailsTold(state, inProject(state, project), of, dated, told, goes, false);
-  const { alike, isMore } = alikeTo(state, project, of, details, within ?? null);
+  const { alike, isMore } = alikeTo(state, project, of, details, dated?.zone ?? null, within ?? null);
   const settles = details.named.settles && alike.length === 0 && !isMore;
   return { ...details, named: { ...details.named, settles }, alike, mayBeMore: isMore };
 };

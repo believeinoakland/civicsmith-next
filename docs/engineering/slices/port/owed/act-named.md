@@ -14,7 +14,7 @@ Item [1157](../../../../harvest/rulings/1157.md) (Bob's words, and what is only 
 | a register's number | the event's row (`{system, key}`) | always: the register publishes it |
 | a number of an office, a thing or a party | `SchemeIdentifier` of the entity, read by the profile's forms | where the passage it was read from goes |
 
-`eventDetails` of `substrate/time` says by which attestation each is stated. What only a member's word gives is told outside only where no paper attests the event at all, as its kind and day are. A number without a passage isn't told outside. A private or public person is told as "a person": who may be named in a case is for the people rules (`277yj4`), and no number of theirs is given.
+`eventDetails` of `substrate/time` says by which attestation each is stated. What only a member's word gives is told outside only where no paper attests the event at all, as its kind and day are. A number without a passage isn't told outside. A private or public person is told as "a person": who may be named in a case is for the people rules (`277yj4`), and no number of theirs is given. The same goes for a thing or a party in whose name a person's stands whom the project's registry knows ("Loan to Jo Marsh's kiosk"): it is told by its number alone, or as missing. A person whom the registry doesn't hold isn't found so.
 
 One place fills it and makes the words, `actNamed` of `slice/determinations`, by what the project sees; whoever asks says which passages may go. It takes the place of `actCalled`, which knew kind and day alone.
 
@@ -27,14 +27,14 @@ One place fills it and makes the words, `actNamed` of `slice/determinations`, by
 
 ## How two are compared
 
-`isSameAct` of `found/rule-questions`, pure, for the program and for a stranger's checker. The same only if one register gives both one number; or both settle and all of this holds: one kind that happens once to a thing (`award`, `adoption`, `enactment`, `renewal`, `termination`, `expiry`); one certain day, the same; an office with a number in common; the same things concerned, each by a number in common; no party, larger event or row numbered otherwise in the same scheme. No name, amount, shared document or likeness counts.
+`isSameAct` of `found/rule-questions`, pure, for the program and for a stranger's checker. The same only if the offices judged have a number in common, since one vote may be judged of two; and one register gives both one number, or both settle and all of this holds: one kind that happens once to a thing (`award`, `renewal`, `termination`, `expiry` to a contract; `adoption`, `enactment` to an enactment); one certain day, the same; the same things concerned, each by a number in common, one of them such a thing, since many contracts are awarded in an evening out of one fund; no party, larger event or row numbered otherwise in the same scheme. No name, amount, shared document or likeness counts.
 
 ## Decided, with the reason
 
 - **`ActNamed` stands in `found/rule-questions`,** not in `slice/case-facts` as first drawn: the checker needs it, and `setBeside` there already leaves "is it one act" to its caller.
 - **`Event` stays as it is.** `eventDetails` and `eventsOfDays` stand beside it: a changed `Event` would run nearly every suite again and tell no more.
 - **A register's number alone is enough,** though one side doesn't settle: `bcw5xd` says so.
-- **A register's entry keeps its key** (`ns5wn875m`). The key holds this copy's id of the proceeding, and must: courts add letters to a docket's number, and a key made of the number would then write every entry anew. `actNamed` tells the entry under the proceeding's published number instead, and not at all where none is held; the copy's own id never leaves.
+- **A register's entry keeps its key** (`ns5wn875m`). The key holds this copy's id of the proceeding, and must: courts add letters to a docket's number, and a key made of the number would then write every entry anew. `actNamed` tells the entry under the proceeding's published number instead, and not at all where none is held; the copy's own id never leaves. Whose number it is goes with it as data, since a kind of register (`docket`) names no court and two courts give one number.
 - **A contract's number is held in the space `contract`,** with the forms of the city's purchase orders and the county's contracts as the profiles' `standard_sources` write them.
 
 ## How another team's case serves
@@ -49,9 +49,11 @@ Until a case carries an act as data (B), no act of an imported case settles, so 
 
 ## Where it stands (29 December 2026)
 
-**Built:** all of A but the screens. The space `contract` (`found/jurisdictions`); `eventDetails`, `eventsOfDays` (`substrate/time`); `ActNamed`, `isSameAct`, `fitsToo` (`found/rule-questions`); `actNamed` (`slice/determinations`), and by it a page's statement, a case's `what` (`slice/success-records`) and a letter's statement (`slice/filings`), which also withholds a kind or a day that only a paper which can't go gives, and goes with the documents that its details were read in; `outcomesInHand` (`slice/import-keeping`); the accepted case, as above. A thing whose name accuses somebody and that has no number is told as missing: before, it read "a person".
+**Built:** all of A but one screen. The space `contract` (`found/jurisdictions`); `eventDetails`, `eventsOfDays` (`substrate/time`); `ActNamed`, `isSameAct`, `fitsToo` (`found/rule-questions`); `actNamed` (`slice/determinations`), and by it a page's statement, a case's `what` (`slice/success-records`) and a letter's statement (`slice/filings`), which also withholds a kind or a day that only a paper which can't go gives, and goes with the documents that its details were read in; `outcomesInHand` (`slice/import-keeping`); the accepted case, as above. A thing whose name accuses somebody and that has no number is told as missing: before, it read "a person".
 
-**Left of A: the screens.** `eventNamed` of `ui/matter` (`src/things.ts`) names an event by its kind alone; `eventSaid` of `ui/subjects` (`src/timeline-page.ts`), which `eventNamed` of `standard.ts` and `calculation-draw.ts` use, by its kind, day and whoever first took part. Neither says what it concerned. Both have the ids (`concerns` of `readEvent`), but not the names: they have to be asked for with the event.
+`eventNamed` of `ui/matter` (`src/things.ts`) tells an event by its kind, what it concerned with its numbers, the other parties and the larger event, the day beside it; and where the act is chosen from an office's events, `whichEvent` tells them apart by names.
+
+**Left of A: a screen.** `eventSaid` of `ui/subjects` (`src/timeline-page.ts`), which `eventNamed` of `standard.ts` and `calculation-draw.ts` use, by its kind, day and whoever first took part. It doesn't say what it concerned. It has the ids (`concerns` of `readEvent`), but not all the names.
 
 **B, the case's packages**
 

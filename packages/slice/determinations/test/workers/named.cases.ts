@@ -138,6 +138,14 @@ export const Cases = casesObject({
       assert.equal(three.what, "An award of 2041-06-07 (what it concerned isn't given here)");
       assert.equal(three.named.settles, false);
 
+      // Nor is one in which a person's name stands: its number tells it, and without one it is missing.
+      const lent = await numbered(w, "contract", "Loan to Jo Marsh's kiosk", "contract", "2041-19");
+      const loan = await stated(w, "The loan was awarded.", { on: "2041-06-08", concerns: [lent.its] });
+      assert.equal(told(w, office, loan.event).what, "An award of 2041-06-08, concerning number 2041-19");
+      const four = told(w, office, loan.event, [lent.document]);
+      assert.equal(four.what, "An award of 2041-06-08 (what it concerned isn't given here)");
+      assert.equal(four.named.settles, false);
+
       const court = await numbered(w, "proceeding", "In re the kiosk", "proceeding", "MC-41-0007");
       const unnumbered = await entity(w, "proceeding", "Another matter");
       const entries = [court.its, unnumbered].map((its) => ({
@@ -147,8 +155,12 @@ export const Cases = casesObject({
         ...{ body: office, from: ON, to: ON, rows: entries },
       });
       const [filed, unfiled] = written.map((event) => told(w, office, event));
-      assert.deepEqual(filed?.named.rows, [{ scheme: "docket MC-41-0007", value: "12" }]);
+      assert.deepEqual(filed?.named.rows, [
+        { scheme: "docket MC-41-0007 (test-port-ellery/proceeding/MC-yy-####)", value: "12" },
+      ]);
       assert.deepEqual(unfiled?.named.rows, []);
+      assert.ok(filed?.what.includes("entered as 12 in docket MC-41-0007"), filed?.what);
+      assert.ok(!filed?.what.includes("/proceeding/"), filed?.what);
       for (const id of [court.its, unnumbered]) assert.ok(!JSON.stringify([filed, unfiled]).includes(id));
     },
   // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is

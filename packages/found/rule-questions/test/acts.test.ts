@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type ActNamed, fitsToo, isSameAct, type ThingNamed } from "../contract.ts";
 
-const no = (value: string, scheme = "ellery/contract") => [{ scheme, value }];
+const no = (value: string, scheme = "ellery/contract/####-##") => [{ scheme, value }];
 const contract = (value: string, name = "Harbour resurfacing"): ThingNamed => ({ name, numbers: no(value) });
 const award: ActNamed = {
   ...{ kind: "award", days: { first: "2041-05-03", last: "2041-05-03" } },
@@ -30,7 +30,7 @@ test("two acts are one by a register's number, or by published numbers that leav
     [{ concerned: [{ name: "Harbour resurfacing", numbers: [] }] }, false],
     [{ concerned: [] }, false],
     // The same number in another place's scheme.
-    [{ concerned: [{ name: null, numbers: no("2041-17", "marlow/contract") }] }, false],
+    [{ concerned: [{ name: null, numbers: no("2041-17", "marlow/contract/####-##") }] }, false],
     [{ office: { name: "City Council", numbers: [] } }, false],
     [{ days: { first: "2041-05-03", last: "2041-05-04" } }, false],
     [{ days: null }, false],
@@ -43,8 +43,16 @@ test("two acts are one by a register's number, or by published numbers that leav
   }
   // One contract is paid many times on a day.
   assert.equal(isSameAct({ ...award, kind: "payment" }, { ...award, kind: "payment" }), false);
+  // Two contracts awarded in one evening out of one fund.
+  const fund = { concerned: [{ name: "General fund", numbers: no("100-10", "ellery/fund/###-##") }] };
+  assert.equal(isSameAct(theirs(fund), theirs(fund)), false);
+  const both = { concerned: [contract("2041-17"), ...fund.concerned] };
+  assert.equal(isSameAct(theirs(both), theirs(both)), true);
   const row = { rows: no("41-203", "legistar") };
   assert.equal(isSameAct({ ...award, ...row, settles: false }, theirs({ ...row, kind: "vote", concerned: [] })), true);
+  // One vote, and another office judged by it.
+  const board = { name: "Harbour Board", numbers: no("8", "ellery/body") };
+  assert.equal(isSameAct({ ...award, ...row }, theirs({ ...row, office: board })), false);
   assert.equal(isSameAct({ ...award, ...row }, theirs({ rows: no("41-204", "legistar") })), false);
 });
 

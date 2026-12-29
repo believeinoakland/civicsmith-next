@@ -74,6 +74,7 @@
 // | only a member's word gives | where no document attests the event at all: else it may have been read in one that can't be told of |
 // | is a number of an office, a thing or a party | where the passage it was read from may go; one with none, never |
 // | is a person | as "a person": who is named is for the rules of a case |
+// | is the name of a thing or a party in which a person's stands, whom the registry knows, or that accuses | never: its number alone, or, without one, as missing |
 // | is a larger event, where two that have nothing to do with each other are stated | not at all |
 //
 // That its kind, its day or what it concerned isn't told is said in the act's own words, alike whether the record lacks it

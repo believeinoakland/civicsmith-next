@@ -66,6 +66,8 @@ const thing = ({ name, numbers }: ThingNamed): string => {
 const things = (all: readonly ThingNamed[]): string =>
   listed([...all.slice(0, NAMED).map(thing), ...(all.length > NAMED ? [`${all.length - NAMED} more`] : [])]);
 const lower = (words: string): string => `${words.slice(0, 1).toLowerCase()}${words.slice(1)}`;
+/** Whose numbers a proceeding's is, within the scheme of its register's entries: data, and no words. */
+const NUMBERS_OF = / \([^()\s/]+\/[^()\s/]+\/[^()\s]+\)$/u;
 const LACKING = { kind: "its kind", day: "its day", concerned: "what it concerned" } as const;
 
 /** What an act is called, by the details told of it; `days` are those of the act as they are written, and `larger` those
@@ -92,7 +94,7 @@ export function actCalled(
           : ` of ${ofDays(larger)}`;
     parts.push(`, ${within.kind === "meeting" || within.kind === "hearing" ? "at" : "within"} ${its}${on}`);
   }
-  for (const { scheme, value } of rows) parts.push(`, entered as ${value} in ${scheme}`);
+  for (const { scheme, value } of rows) parts.push(`, entered as ${value} in ${scheme.replace(NUMBERS_OF, "")}`);
   const missing = (["kind", "day", "concerned"] as const)
     .filter((one) => lacks.includes(one))
     .map((one) => LACKING[one]);

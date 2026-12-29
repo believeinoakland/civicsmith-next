@@ -1161,8 +1161,8 @@ export const setBeside: (first: Worked, second: Worked) => Beside = setBesideImp
 
 // ---- which act ----
 
-/** A number that somebody gives a thing or an act and publishes: `scheme` says whose numbers they are, by the profile and
- *  its form or by the register, never by an id of a team's own copy. */
+/** A number that somebody gives a thing or an act and publishes: `scheme` says whose numbers they are, by the profile, the
+ *  space and the form ("profile/space/form") or by the register, never by an id of a team's own copy. */
 export type Numbered = { readonly scheme: string; readonly value: string };
 /** An office, a thing or a party as it is told: its name, `null` where that isn't told, and its published numbers. */
 export type ThingNamed = { readonly name: string | null; readonly numbers: readonly Numbered[] };
@@ -1184,10 +1184,10 @@ export type ActNamed = {
   readonly rows: readonly Numbered[];
   readonly settles: boolean;
 };
-/** Takes two acts as they are told, and returns whether their details settle that they are one: one register gives both
- *  one number; or both settle, and they are of one kind that happens once to a thing, on one certain day, of an office
- *  with a number in common, and concerned the same things, each by a number in common, while no other detail is numbered
- *  or dated otherwise. No name, amount or likeness counts, and `false` says that nothing settles it. */
+/** Takes two acts as they are told, and returns whether their details settle that they are one: the offices judged have a
+ *  number in common; and one register gives both acts one number, or both settle, and they are of one kind that happens
+ *  once to a thing, on one certain day, and concerned the same things, each by a number in common, such a thing among them
+ *  (a contract for an award, not the fund it is paid from), while no other detail is numbered or dated otherwise. No name, amount or likeness counts, and `false` says that nothing settles it. */
 // canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
 export const isSameAct: (first: ActNamed, second: ActNamed) => boolean = isSameActImpl;
 /** Takes an act as it is told, and another as the record holds it, and returns whether all that is told of the one is
