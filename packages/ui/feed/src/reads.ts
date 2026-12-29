@@ -4,7 +4,7 @@ import type { ItemClass, ItemKindName, ItemSubject, ReadItem } from "@civicsmith
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { held, heldOf, passedOnBy } from "./asked-whose.ts";
+import { held, heldOf, mayNameDoer, passedOnBy } from "./asked-whose.ts";
 import { doneBy, type Mark, markedBy, markedSince } from "./marks.ts";
 import {
   caseNamed,
@@ -145,6 +145,7 @@ export async function recentlyResolvedRun(state: State, ctx: CallContext) {
     // Whoever asked for work is told that another did it.
     if (!(await mayEnd(state, ctx, item)) && heldOf(state, item.id)?.asker !== ctx.caller) continue;
     const { kind, by, at } = done;
+    if (!(await mayNameDoer(state, ctx, item.id, by))) continue;
     marked.push({ item: item.id, kind, subject: item.subject, by, at, undecided: false });
   }
   const all = [...marked, ...resolved].sort(newest);

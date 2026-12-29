@@ -946,9 +946,9 @@ export const READING_WORK: WorkKind<ReadingWork, ReadingProposal> = READING_WORK
 /** Takes what is sought of a document, and asks for that work, answering the request's id, by which what it brings is
  *  found (`openReadingProposals`). It concerns the project `for` names; else one of the caller's to which its question
  *  and the document are both limited; else its question, unless the document is limited; else the document. It goes to
- *  the members' list of work, where a member does it or hands it to the assistant by a run; nothing here starts one.
- *  If the program ends first, it may stand in that list yet, and its answer is told as one
- *  (`ReadingProposed`). Admitted to a session of a member who holds contribute. Rung: reversible. */
+ *  the members' route (`kernel/work`): it stands with whoever asked until another takes it, who does it or hands it to
+ *  the assistant by a run; nothing here starts one. If the program ends first, that route may hold it yet, and its
+ *  answer is told as one (`ReadingProposed`). Admitted to a session of a member who holds contribute. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:0z3x76 — What the assistant may propose in extraction
 export const askForReading: Op<
