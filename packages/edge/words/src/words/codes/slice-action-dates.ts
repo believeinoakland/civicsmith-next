@@ -59,7 +59,7 @@ export const actionDates = vocabulary<Met | Told>()({
   met_late: "Met after its date",
   waived: "No longer due",
   nothing_owed: "Nothing is owed: what it depended on was canceled",
-  source_ended: "Nothing is owed any more: the law it rests on ended first",
+  source_ended: "Nothing is owed any more: the law it rests on, or that part of it, ended first",
   taken_back: "Taken back",
   other_side: "The day they stated themselves",
   rule: "Proposed from a rule",
