@@ -8,6 +8,7 @@ import type { CopyMaterial, Missing } from "@civicsmith/slice-review-copies";
 import { act, field, fold, form, layout, type Phrase, said, strong, type View, written } from "@civicsmith/ui-shell";
 import { leavingOut, readying } from "./case-documents.ts";
 import { coverUnmade, lookingAt, lookThrough } from "./case-home.ts";
+import { factsFound } from "./case-person-facts.ts";
 import {
   type CaseView,
   type Draft,
@@ -246,6 +247,8 @@ export function mending(view: CaseView, draft: Draft, want: CaseWant): View | nu
       return small(said("screen.document.genuine-again"));
     case "own_matter_stated":
       return isOpen ? ownMatter(view, want) : null;
+    case "person_facts_said":
+      return factsFound(view, want, isOpen);
     case "acceptance_words":
       return small(said("screen.case.mend-acceptance"));
     case "falsifier_stated":
@@ -279,6 +282,9 @@ const TELLS = { timestamp: "timestamp", archived_copy: "archived_copy", signed_a
 export function faultMended(view: CaseView, draft: Draft, fault: Fault) {
   const settled = isOwner(view) ? onDocket(draft, fault) : null;
   if (settled !== null) return settled;
+  // The case's own words hold it, and no copy.
+  if (fault.check === "home_detail_told" && "name" in fault && fault.name !== null)
+    return small(said("screen.case.contact-told"));
   const document = materialHere(view, fault.material)?.document ?? null;
   if (document === null) return null;
   if (fault.check === "home_details_unchecked" || fault.check === "home_detail_told")

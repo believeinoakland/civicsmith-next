@@ -421,10 +421,19 @@ function tensions(facts: Evidence | null): View | null {
 
 function peopleNamed(facts: Evidence | null): View | null {
   const all = facts?.people ?? null;
-  return all === null || all.length === 0
+  return (all ?? []).length + (facts?.personFacts ?? []).length === 0 || all === null
     ? null
     : subsection(
         codeWord("case-document", "people"),
-        list(all.map(({ name, basis }) => line(written(name), said(codeWord("case-document", basis))))),
+        list([
+          ...all.map(({ name, basis, beside }) =>
+            line(
+              written(name),
+              said(codeWord("case-document", basis)),
+              beside == null ? null : sentences(said("screen.case.person-beside-is"), written(beside)),
+            ),
+          ),
+          ...(facts?.personFacts ?? []).map(({ fact, why }) => line(written(fact), written(why))),
+        ]),
       );
 }

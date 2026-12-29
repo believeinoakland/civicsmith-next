@@ -178,15 +178,19 @@ export function named(view: CeremonyView, draft: Draft): View {
           : null
         : layout(
             "sheet",
-            ...all.map(({ key, name, basis }) =>
+            ...all.map(({ key, name, basis, beside }) =>
               row({
                 key,
                 mark: withIcon("subject"),
                 words: strong(called(name)),
-                beneath: said(codeWord("case-document", basis)),
+                beneath: line(
+                  said(codeWord("case-document", basis)),
+                  beside === null ? null : sentences(said("screen.case.person-beside-is"), written(beside)),
+                ),
               }),
             ),
           ),
+      ...(draft.parts.person_facts.words ?? []).map(({ fact, why }) => small(line(strong(called(fact)), written(why)))),
       toCase(view),
     ),
     { means: "screen.case.people-means" },

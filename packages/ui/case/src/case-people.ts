@@ -1,11 +1,23 @@
 // The persons a draft names, each with the reason that allows it and what bears that out.
 
 import { codeWord } from "@civicsmith/edge-words";
-import { called, field, form, layout, row, said, section, strong, type View, withIcon } from "@civicsmith/ui-shell";
+import {
+  called,
+  field,
+  form,
+  layout,
+  row,
+  said,
+  section,
+  strong,
+  type View,
+  withIcon,
+  written,
+} from "@civicsmith/ui-shell";
 import { citesField, citesLine } from "./case-citing.ts";
 import { type CaseView, type Draft, mayWrite } from "./case-seen.ts";
 import { type Changed, changedIn, isAdding, opening, overtaken, saving, writtenBy } from "./case-writing.ts";
-import { formOf, line, missing, orNull } from "./parts.ts";
+import { formOf, isOwner, line, missing, orNull, sentences } from "./parts.ts";
 
 type Person = NonNullable<Draft["parts"]["people"]["words"]>[number];
 /** Why a case may name somebody, in the order they are offered. */
@@ -20,10 +32,11 @@ const BASES = [
   "private_party",
 ] as const satisfies readonly Person["basis"][];
 const LINE_MAX = 300;
+const BESIDE_MAX = 2000;
 
 const back = (all: readonly Person[]) =>
-  all.map(({ key, name, basis, cites }, at) => ({
-    ...{ key, name, basis },
+  all.map(({ key, name, basis, beside, cites }, at) => ({
+    ...{ key, name, basis, beside },
     cites: cites.map((cite, place) => ("unseen" in cite ? { keep: { in: at, cite: place } } : cite)),
   }));
 
@@ -39,6 +52,8 @@ function naming(view: CaseView, draft: Draft, all: readonly Person[], writes: Ch
   const of = formOf(view, titled);
   const now = at === null ? undefined : all[at];
   const cites = citesField(view, draft, of, one?.cites ?? [], now !== undefined);
+  // Only an owner says why somebody is named beside such a fact, and only in a case that gives one.
+  const asksBeside = isOwner(view) && ((draft.parts.person_facts.words ?? []).length > 0 || one?.beside != null);
   return form(
     writes === null ? null : overtaken(view, part, at),
     field({
@@ -57,6 +72,16 @@ function naming(view: CaseView, draft: Draft, all: readonly Person[], writes: Ch
       choices: "plain",
     }),
     cites.shown,
+    asksBeside
+      ? field({
+          name: `${of}-beside`,
+          label: "screen.case.person-beside",
+          help: "screen.case.person-beside-help",
+          takes: "lines",
+          most: BESIDE_MAX,
+          ...(one?.beside != null && { starts: one.beside }),
+        })
+      : null,
     layout(
       "acts",
       saving(view, {
@@ -73,7 +98,8 @@ function naming(view: CaseView, draft: Draft, all: readonly Person[], writes: Ch
           if (name === null) return missing("screen.case.person-name-needed");
           if (basis === null) return missing("screen.case.person-basis-needed");
           const stands = at === null || now === undefined ? null : { at, cites: now.cites };
-          const made = { key: now?.key ?? null, name, basis, cites: cites.chosen(given, stands) };
+          const beside = asksBeside ? orNull(given.typed(`${of}-beside`)) : (one?.beside ?? null);
+          const made = { key: now?.key ?? null, name, basis, beside, cites: cites.chosen(given, stands) };
           return now === undefined
             ? [...back(all), made]
             : back(all).map((each, place) => (place === at ? made : each));
@@ -106,6 +132,7 @@ export function people(view: CaseView, draft: Draft): View {
                 beneath: line(
                   said(codeWord("case-document", one.basis)),
                   citesLine(view, draft, one.cites, "screen.case.person-unshown"),
+                  one.beside === null ? null : sentences(said("screen.case.person-beside-is"), written(one.beside)),
                 ),
                 says: writes?.at === at ? naming(view, draft, all, writes) : null,
                 end: may

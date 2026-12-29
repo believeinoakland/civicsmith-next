@@ -428,7 +428,7 @@ function factsOf(
     at,
     asked.map(({ fact }) => fact),
     line,
-    "fact",
+    "person_fact",
   );
   if (!facts.ok) return facts;
   const why = textsOf(

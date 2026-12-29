@@ -11767,7 +11767,7 @@ export const SCREEN_WORDS = {
   "screen.case.not-written": { en: "Nobody has written this yet." },
   "screen.case.of-project": { en: "Drafts and cases" },
   "screen.case.offices-help": {
-    en: "Write each telephone number or street address in the draft that belongs to an office or an organization on a line of its own, as it is written there. Somebody outside who reads the draft is shown these and no others. Never list anybody's home.",
+    en: "Write each telephone number or street address in the draft that belongs to an office or an organization on a line of its own, as it is written there. Somebody outside who reads the draft is shown these and no others, and the case can't be signed while its own words hold another. Never list anybody's home.",
     protected: true,
   },
   "screen.case.outside": { en: "Drafts are written and read by those who have joined this project.", protected: true },
@@ -12020,6 +12020,69 @@ export const SCREEN_WORDS = {
     en: "Ask the member who is in touch with the source first. The case prints these words, so nothing in them may tell who the source is.",
   },
   "screen.case.knows-needed": { en: "Choose one, and write the words if there are any." },
+  "screen.case.contact-told": {
+    en: "Its own words hold this. If it is where somebody lives or their own number, write them again without it. If it is an office's or a place's, list it under the phone numbers and addresses of offices.",
+  },
+  "screen.case.fact-add": {
+    en: "Add this fact",
+  },
+  "screen.case.fact-findings": {
+    en: "Choose at least one finding that it matters to. If a calculation goes by it, choose that too.",
+  },
+  "screen.case.fact-new": {
+    en: "Say that such a fact matters",
+  },
+  "screen.case.fact-new-means": {
+    en: "Opens a form for a fact about people, why it matters to this case, and which findings it matters to.",
+  },
+  "screen.case.fact-which": {
+    en: "Which fact",
+  },
+  "screen.case.fact-which-help": {
+    en: "One fact, such as race or age.",
+  },
+  "screen.case.fact-which-needed": {
+    en: "Write which fact it is.",
+  },
+  "screen.case.fact-why": {
+    en: "Why it matters to this case",
+  },
+  "screen.case.fact-why-help": {
+    en: "The published case gives this reason.",
+  },
+  "screen.case.fact-why-needed": {
+    en: "Write why it matters to this case.",
+  },
+  "screen.case.facts-means": {
+    en: "What the case gives of anybody's race, ethnicity, sex, age or the like, and why.",
+  },
+  "screen.case.facts-none": {
+    en: "No such fact is said to matter to this case, so its words have to leave them all out.",
+  },
+  "screen.case.facts-say": {
+    en: "A published case tells somebody's race, ethnicity, sex, age or the like only where that matters to the case. This is about the case's own words. Documents that were public go as they are.",
+  },
+  "screen.case.found-column": {
+    en: "It goes by what reads as a fact about people. If that matters to the case, say why under Facts about people. If not, take the calculation out.",
+  },
+  "screen.case.found-none": {
+    en: "None of these tells such a fact about anybody",
+  },
+  "screen.case.found-person": {
+    en: "This case gives facts about people, and nothing says why they are named beside one. An owner can say why where the person is named.",
+  },
+  "screen.case.found-say": {
+    en: "Read the case as it now stands first. If its words change, you are asked again.",
+  },
+  "screen.case.person-beside": {
+    en: "Why the case names them beside their race, sex, age or the like",
+  },
+  "screen.case.person-beside-help": {
+    en: "Only an owner writes this. The published case gives it with their name, and it can't be taken back. Leave it empty if the case doesn't tell such a fact about them.",
+  },
+  "screen.case.person-beside-is": {
+    en: "Why they are named beside their race, sex, age or the like:",
+  },
   "screen.case.own-matter": { en: "Nothing in this case is about a private person" },
   "screen.case.own-matter-say": {
     en: "Read the case as it now stands first. No check can tell this from its words. If the case changes, you are asked again.",
@@ -12247,6 +12310,15 @@ export const SCREEN_WORDS = {
   },
   "screen.publish.covered-fingerprint": {
     en: "An edition already published gives this document's own fingerprint, by which what is covered may be found by trying.",
+  },
+  "screen.publish.facts-beside": {
+    en: "Named beside such a fact:",
+  },
+  "screen.publish.facts-none": {
+    en: "Nobody said that such a fact matters to this case, so its words have to give none.",
+  },
+  "screen.publish.facts-read": {
+    en: "No program can tell this from words. Read the case for it, captions and quotations too, before you agree to it.",
   },
   "screen.publish.covered-left-out": { en: "Its copy also leaves out:" },
   "screen.publish.covered-unread": { en: "It may show words that nobody could read." },

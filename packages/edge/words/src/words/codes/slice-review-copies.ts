@@ -97,6 +97,7 @@ const ELSEWHERE = {
     "copy_outdated",
     "home_details_unchecked",
     "home_detail_told",
+    "person_fact_unsaid",
     "unpublished_reference",
     "independence_misstated",
     "edition_misstated",

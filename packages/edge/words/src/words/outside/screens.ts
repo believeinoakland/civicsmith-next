@@ -1060,6 +1060,12 @@ export const OUTSIDE_SCREEN_WORDS = {
     en: "What the team says its case does not cover, so that nobody takes the gap for something the case settles.",
   },
   "screen.published.leg": { en: "Leg {n}" },
+  "screen.published.person-beside": {
+    en: "Why the case's owners name them beside their race, sex, age or the like:",
+  },
+  "screen.published.person-fact": {
+    en: "A fact about people that this case gives, since it matters to it:",
+  },
   "screen.published.leg-of": { en: "leg {n}" },
   "screen.published.leg-published": { en: "A finding of another published edition" },
   "screen.published.lens": { en: "The lens this case was produced under" },

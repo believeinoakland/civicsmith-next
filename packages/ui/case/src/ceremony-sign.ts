@@ -364,6 +364,7 @@ const WANTS: Readonly<Record<CaseWant["want"], true>> = {
   knows_source: true,
   genuine_stated: true,
   own_matter_stated: true,
+  person_facts_said: true,
   acceptance_words: true,
   in_your_sight: true,
   falsifier_stated: true,

@@ -20,7 +20,10 @@ type Told =
   | "blank"
   | "several_lines"
   | "not_plain"
-  | "contact";
+  | "contact"
+  | "person_fact"
+  | "beside"
+  | "findings";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
@@ -63,6 +66,9 @@ export const caseDrafts = vocabulary<Met, Record<never, never>, typeof ELSEWHERE
   {
     disclosures: "The team's explanations",
     rules: "Rules set beside an act",
+    person_facts: "Facts about people that this case gives",
+    person_fact: "Which fact",
+    beside: "Why they are named beside such a fact",
     offices: "Phone numbers and addresses of offices",
     to: "Whom it is addressed to",
     for: "What it is for",
