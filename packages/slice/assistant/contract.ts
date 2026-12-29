@@ -27,7 +27,7 @@
 // that the bearer of the run's credential makes, a credential minted for the member in a call of theirs. That is so
 // whether or not the member is present, so it is also how a member's own subscription does the unattended work they
 // switched on, where its provider's terms do not rule that out. For a translation it is the member's session; for a
-// page to transcribe, the scheduler's call, in which this package answers for whose work it is. It is never the context
+// page to transcribe, or a look (`limitedLooker`), the scheduler's call, in which this package answers for whose work it is. It is never the context
 // of a member who is away: that one only reads, opens no secret, and is what a standing question's own search is made
 // again under.
 //
@@ -157,6 +157,7 @@ import type { MandateReader, SourcePlace } from "@civicsmith/intake-fetch";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { Gathering, RunReader } from "@civicsmith/intake-gathering";
 import type { MemberSignIns } from "@civicsmith/intake-member-sign-ins";
+import type { TextKeeping, UnitNumber } from "@civicsmith/intake-text";
 import type { WithholdingActs } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
@@ -166,6 +167,7 @@ import type {
   ContributeReader,
   DemandKindReader,
   DemandKindUnlisted,
+  HiddenReader,
   MaterialForAi,
   NotASession,
   PositionReader,
@@ -306,6 +308,7 @@ import {
   runOfRequest as runOfRequestImpl,
 } from "./src/handed.ts";
 import { ASSISTANT_ITEMS as ASSISTANT_ITEMSImpl } from "./src/items.ts";
+import { limitedLooker as limitedLookerImpl } from "./src/looking.ts";
 import { runMandate as runMandateImpl } from "./src/mandate.ts";
 import {
   testConnection as testConnectionImpl,
@@ -1482,3 +1485,35 @@ export const translator: (assistant: Assistant) => Translator = translatorImpl;
 // canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
 // canon:hjk254 — The assistant never reads material under a keep-away limit
 export const transcriber: (assistant: Assistant) => Transcriber = transcriberImpl;
+
+/** What a look reads by, `holder` answering who holds a document. */
+export type LookReads = {
+  readonly text: TextKeeping;
+  readonly holder: (document: Id<string>) => Actor | null;
+  readonly hidden: HiddenReader;
+};
+/** The AI, and each question it judged: `bears` is `null` for a no, else where in a unit the passage stands and why,
+ *  `null` if that can't be shown. */
+export type LimitedLook = {
+  readonly model: string;
+  readonly version: string;
+  readonly judged: readonly {
+    readonly question: QuestionId;
+    readonly bears: Readonly<{ unit: UnitNumber; from: number; to: number; why: string | null }> | null;
+  }[];
+};
+/** Asks an AI in the scheduler's call on which questions units of a limited document bear. It judges what may go, again
+ *  right before; who keeps the answer judges anew. */
+// canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+export const limitedLooker: (
+  assistant: Assistant,
+  reads: LookReads,
+) => (
+  ctx: CallContext,
+  asked: {
+    readonly holder: Actor;
+    readonly document: Id<string>;
+    readonly units: readonly UnitNumber[];
+    readonly questions: readonly Id<string>[];
+  },
+) => Promise<Outcome<LimitedLook, ForeignCode>> = limitedLookerImpl;

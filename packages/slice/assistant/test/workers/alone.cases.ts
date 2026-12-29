@@ -1,17 +1,20 @@
 import assert from "node:assert/strict";
+import { type UnitNumber, unitsHeld } from "@civicsmith/intake-text";
 import { expungeDocument } from "@civicsmith/intake-withholding";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { AiAccountId } from "@civicsmith/slice-ai-accounts";
 import { type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
-import { actor, at, DAY, HOUR, id, MINUTE, TIPS } from "@civicsmith/world";
+import { actor, at, DAY, DUES, HOUR, id, keptOf, MINE, MINUTE, SCHEDULER, TIPS } from "@civicsmith/world";
+import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { bring, limit } from "@civicsmith/world/intake-capture";
-import { cited, opened } from "@civicsmith/world/slice-inquiry";
+import { cited, draws, opened } from "@civicsmith/world/slice-inquiry";
 import {
   answerRunWait,
   answerTaken,
   attendRun,
   finds,
+  limitedLooker,
   measuredFalseAlarms,
   readRun,
   runInstructions,
@@ -25,11 +28,13 @@ import {
   transcriber,
   translator,
 } from "../../contract.ts";
+import { passageIn } from "../../src/looking.ts";
 import * as moved from "../../src/moves.ts";
 import { STANDING_DAYS } from "../../src/standing.ts";
 import { runIn } from "../../src/state.ts";
 import { CAPTURE, RUN } from "../../src/tables.ts";
 import { call, composed, driver, NOTES, PAID, PLAN, quote, READS } from "./driver.ts";
+import { letterOf } from "./made.ts";
 
 const RECORD = { kind: "record" } as const;
 type Came = { readonly news: string; readonly came: object };
@@ -66,6 +71,41 @@ function reading(state: DurableObjectState, env: CasesEnv) {
 }
 const ran = (allowed: { readonly ok: boolean; readonly value?: { readonly run: string } }): string =>
   allowed.value?.run ?? assert.fail(JSON.stringify(allowed));
+/** A document that ann holds, limited to a project of hers, with what an AI is asked of it, and what it says of each
+ *  question by its number. */
+async function looking(state: DurableObjectState, env: CasesEnv, file: string | Uint8Array, name = "minutes.txt") {
+  const { w } = driver(state, env);
+  await w.ready();
+  const { document } = await bring(w, file, { name });
+  await limit(w, document, [id(TIPS)]);
+  const keeping = textKeepingOf(w);
+  const held = unitsHeld(keeping, document, null, 200);
+  const units = held.ok ? held.value.units : assert.fail(held.code);
+  const reads = { text: keeping, holder: () => holder.is, hidden: w.authority.hidden };
+  const holder = { is: actor("ann") as ReturnType<typeof actor> | null };
+  const asks = async (words: string, project: string = DUES, given: object = {}) => {
+    const question = await opened(w, words, given);
+    await draws(w, id(project), question);
+    return question;
+  };
+  const looker = limitedLooker(w.assistant, reads);
+  const look = async (questions: readonly string[], of: readonly UnitNumber[] = units.map(({ unit }) => unit)) =>
+    looker(await w.as(SCHEDULER), {
+      holder: actor("ann"),
+      document,
+      units: of,
+      questions: questions.map((one) => id(one)),
+    });
+  const says = (...answers: readonly object[]) => {
+    w.worker.says = JSON.stringify({
+      answers: answers.map((one) => ({ bears: false, part: null, passage: null, why: null, ...one })),
+    });
+  };
+  return { w, document, units, holder, asks, look, looker, says };
+}
+/** The words that went to an AI, of the one asking there was. */
+const wentTo = (asked: readonly { readonly told: string; readonly messages: readonly object[] }[]): string =>
+  asked.length === 1 ? JSON.stringify(asked) : assert.fail(`${asked.length} askings`);
 const newsIn = (order: { readonly asked: unknown }) => (order.asked as { news: { id: string }[] | null }).news;
 
 export const Cases = casesObject({
@@ -441,6 +481,129 @@ export const Cases = casesObject({
       w.paying.now.presentsNothing = null;
       w.worker.is = "worker_absent";
       assert.equal(await w.refused("ann", testConnection, { account: "AIACCT-team" }), "assistant_unavailable");
+    },
+
+  // canon:htd9m6 — An AI looks by itself through material limited to some projects for what bears on another project's question, and tells only its holder
+  // canon:7rnmsg — Every AI call passes the assistant's one seam, and every read it makes goes through its caller class's ops
+  "a look through a limited document counts a passage that stands there, and judges nothing left out, answered twice or out of form":
+    async (state, env) => {
+      const { w, units, asks, look, says } = await looking(state, env, `${PAID}\n\nThe harbor lease\nended in May.`);
+      const [paid, lease] = units.map(({ unit }) => unit);
+      const all = [
+        ...[await asks("What did the audit cost?"), await asks("Who holds the harbor lease?")],
+        ...[await asks("Was the pool closed?"), await asks("Who sits on the board?"), await asks("Was a road moved?")],
+      ];
+      const [cost, harbor, , board] = all;
+      const quoted = { bears: true, part: 1, passage: PAID, why: `It says: "${PAID}"` };
+      says(
+        ...[
+          { question: 1, ...quoted },
+          { question: 2, ...quoted, part: 2, passage: "harbor lease ended", why: "" },
+        ],
+        // The third isn't answered. The fifth is, twice, and nobody asked a sixth.
+        ...[{ question: 4 }, { question: 5 }, { question: 5, ...quoted }, { question: 6, ...quoted }],
+      );
+      const place = { unit: paid, from: 0, to: PAID.length, why: `It says: "${PAID}"` };
+      assert.deepEqual(await look(all), {
+        ok: true,
+        value: {
+          ...{ model: "one", version: "one-1" },
+          judged: [
+            { question: cost, bears: place },
+            { question: harbor, bears: { unit: lease, from: 4, to: 22, why: null } },
+            { question: board, bears: null },
+          ],
+        },
+      });
+      assert.deepEqual([w.worker.asked.length, w.paying.counted.length, w.paying.held.size], [1, 1, 0]);
+      assert.deepEqual([w.paying.looked[0]?.projects, w.paying.presented[0]?.class], [[TIPS], "scheduler"]);
+
+      const judged = async (...answers: readonly object[]) => {
+        says(...answers);
+        const came = await look([String(cost)]);
+        return came.ok ? came.value.judged : came.code;
+      };
+      const none = [
+        ...[{ passage: "The board paid $6,000" }, { part: 2 }, { part: 3 }, { part: null }, { passage: "oard paid" }],
+        ...[{ passage: " " }, { bears: false }],
+      ];
+      for (const wrong of none) assert.deepEqual(await judged({ question: 1, ...quoted, ...wrong }), []);
+      // What says that somebody broke a rule is shown to nobody, and the passage stands.
+      const accuses = { question: 1, ...quoted, why: "The board broke the law." };
+      assert.deepEqual(await judged(accuses), [{ question: cost, bears: { ...place, why: null } }]);
+      assert.equal(await judged({ question: 1, ...quoted, more: 1 }), "unreadable");
+      says({ question: 1, ...quoted });
+      w.worker.isCut = true;
+      assert.deepEqual(await look([String(cost)]), { ok: false, code: "unreadable" });
+      assert.deepEqual(passageIn("a (b)  c.", "x a (b)\nc. d"), { from: 2, to: 10 });
+    },
+
+  // canon:hjk254 — The assistant never reads material under a keep-away limit
+  // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
+  // canon:c93069 — A project's "no AI" covers what is its own; material it shares follows the team's setting
+  "a look sends no name, nothing kept inside the team and no question it may not read, judged again right before it goes":
+    async (state, env) => {
+      const letter = letterOf([PAID, "It is kept."], "Gail gave me this.", "Gail Giver");
+      const { w, document, units, holder, asks, look, looker, says } = await looking(state, env, letter, "letter.docx");
+      assert.ok(units.some(({ says, text }) => says === "envelope" && text.includes("Gail")));
+      const kept = units.find(({ text }) => text.includes("It is kept."))?.place;
+      keptOf(w).texts = () => (of) =>
+        of === document ? (place) => JSON.stringify(place) === JSON.stringify(kept) : null;
+      const open = await asks("What did the audit cost?");
+      const unasked = [
+        ...[await asks("Is it hidden?", MINE), await asks("Do they have it already?", TIPS)],
+        ...[await asks("Is it kept to them?", DUES, { project: id(MINE) }), await opened(w, "Does nobody draw on it?")],
+      ];
+      says({ question: 1 });
+      const all = [...unasked, open];
+      assert.deepEqual(await look(all), {
+        ...{ ok: true, value: { model: "one", version: "one-1", judged: [{ question: open, bears: null }] } },
+      });
+      const sent = wentTo(w.worker.asked);
+      for (const words of [PAID, "What did the audit cost?"]) assert.ok(sent.includes(words));
+      const never = [
+        "It is kept.",
+        "hidden",
+        "already",
+        "kept to them",
+        "nobody draw",
+        document,
+        open,
+        TIPS,
+        DUES,
+        "ann",
+      ];
+      for (const words of [...never, "Gail", "letter.docx", "a clerk at the counter"])
+        assert.ok(!sent.includes(words), words);
+
+      // Whatever changes while an account is chosen keeps the text from going, and no call is counted.
+      const refused = async (change: () => void, back: () => void) => {
+        w.paying.now.meanwhile = change;
+        const came = await look(all);
+        w.paying.now.meanwhile = null;
+        back();
+        return came.ok ? "asked" : came.code;
+      };
+      const keeps = (project: string) =>
+        refused(
+          () => void (w.now.keptAway = { project }),
+          () => void (w.now.keptAway = null),
+        );
+      assert.equal(await keeps(TIPS), "material_kept_away");
+      // The one project that asks may have no AI see its question.
+      assert.equal(await keeps(DUES), "nothing_to_read");
+      const gives = () => void (holder.is = actor("bo"));
+      assert.equal(await refused(gives, () => void (holder.is = actor("ann"))), "not_holder");
+      const texts = keptOf(w).texts;
+      const opensAll = () => void (keptOf(w).texts = () => null);
+      assert.equal(await refused(opensAll, () => void (keptOf(w).texts = texts)), "changed_meanwhile");
+      assert.deepEqual([w.worker.asked.length, w.paying.counted.length, w.paying.held.size], [1, 1, 0]);
+
+      const asked = { holder: actor("ann"), document, units: units.map(({ unit }) => unit), questions: [open] };
+      assert.deepEqual(await looker(await w.as("ann"), asked), { ok: false, code: "not_the_scheduler" });
+      assert.deepEqual(await look(Array(2).fill(open)), { ok: false, code: "arguments_malformed" });
+      assert.deepEqual(await look([open], [99 as UnitNumber]), { ok: false, code: "reading_replaced" });
+      assert.equal(w.worker.asked.length, 1);
     },
 
   // canon:mfjdra — An AI run records the lens it was formed under
