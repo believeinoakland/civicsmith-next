@@ -496,7 +496,7 @@ export type AppliedHere = {
 /** To whom something is limited: the projects whose members alone may see it; `null`, that every member may; or
  *  `purged`, that a purge cleared it, so that no member may, whoever could before. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export type TargetLimit = readonly Id<string>[] | "purged" | null;
 
 /** How what a leg names stood when the leg was written, as `citableStill` of `slice/question-reading` gives it, kept

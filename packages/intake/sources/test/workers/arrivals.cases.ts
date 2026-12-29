@@ -373,7 +373,7 @@ export const Cases = casesObject({
     assert.equal(await answered(w, letter, arrival), "none");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "arrivals are told to a member's session alone, and never one of a document they may not see": async (state, env) => {
     const w = await world(state, env);
     const one = await person(w, "one", SECRET);
@@ -399,7 +399,7 @@ export const Cases = casesObject({
     refusedWith(await asked(w, copy, "no name at all"), "arrival_unknown");
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:d5fzkw — Source and disclosure
   "a file that came again in a limited archive is told to whoever sees that, and is whole for nobody else": async (
     state,

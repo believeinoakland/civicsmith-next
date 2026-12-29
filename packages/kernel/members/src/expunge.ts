@@ -51,32 +51,33 @@ const removalVoteHeld = (row: Row): Held => ({
     ),
 });
 
-/** Whether a vote to remove the administrator is open and holds a reason. On the last one nobody may vote, so a vote they
- *  once cast on themself is none. */
-// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
-const ownVoteOpen = (auth: Members, member: Actor): boolean =>
-  auth.administrators().length > 1 && openVotes(auth, member).some(({ reason }) => reason !== "");
+/** What an expunging found: the rows to empty, and whether the reasons of an open vote stay beside them. */
+type Found = { readonly held: readonly Held[]; readonly waiting: boolean };
 
-/** The rows that hold the words written about a member, or why the caller may not have them removed. */
+/** The rows that hold the words written about a member, or why the caller may not have them removed. The reasons of a vote
+ *  on them that is open are none of these, whoever asks. */
+// canon:yf9zdg — While a vote to remove an administrator is open, every administrator sees who began it, the reason given and who has voted
 function find(
   auth: Members,
   { member: caller }: Session,
   member: Actor,
-): Outcome<readonly Held[], C.NotAnAdministrator | C.MemberAbsent | C.OwnRemovalVoteOpen | C.NothingToExpunge> {
+): Outcome<Found, C.NotAnAdministrator | C.MemberAbsent | C.RemovalVoteOpen | C.NothingToExpunge> {
   if (!caller.administrator) return refuse("not_an_administrator");
   if (auth.member(member) === null) return refuse("member_absent");
-  if (member === caller.member && ownVoteOpen(auth, member)) return refuse("own_removal_vote_open");
   // What was set for a member is kept where the other events keep a reason, and is no member's words.
   const events = auth.rows(
     sql`SELECT * FROM ${MEMBER_EVENTS} WHERE member = ${member} AND reason IS NOT NULL
       AND event <> 'capabilities_set'`,
   );
   const votes = auth.rows(sql`SELECT * FROM ${REMOVAL_VOTES} WHERE target = ${member} AND reason <> ''`);
+  const isOpen = openVotes(auth, member).length > 0;
+  const over = votes.filter((row) => !isOpen || Number(row.open) !== 1);
+  const waiting = over.length < votes.length;
   const held = [
     ...events.map((row) => entry(MEMBER_EVENTS, ["entry"], row, { reason: null })),
-    ...votes.map(removalVoteHeld),
+    ...over.map(removalVoteHeld),
   ];
-  return held.length === 0 ? refuse("nothing_to_expunge") : accept(held);
+  return held.length === 0 ? refuse(waiting ? "removal_vote_open" : "nothing_to_expunge") : accept({ held, waiting });
 }
 
 const says = (text: string): boolean => text.trim() !== "";
@@ -135,13 +136,13 @@ export const provideExpunging = (auth: Members, pkg: PackageOps): Unprovided | n
         return refuse(stands === null ? "hold_unknown" : "hold_in_place");
       const by = session.value.member.member;
       return auth.write(by, (tx) => {
-        for (const { table, key, again } of found.value) {
+        for (const { table, key, again } of found.value.held) {
           const gone = expunge(tx, table, key, ground, by, hold);
           if (!gone.ok) throw new Error(`members: an expunging judged allowed was refused (${gone.code})`);
           again(tx);
         }
         if (stands !== false) noteHold(auth, tx, { ground, by, stands });
-        return accept({ expunged: true as const });
+        return accept({ expunged: true as const, waiting: found.value.waiting });
       });
     }),
   );

@@ -1197,7 +1197,7 @@ export const organisationsRebuild: (organisations: Organisations) => OwnerRebuil
  *  names no document, for which alone the context is asked. A member's declared tie names no document, and is never
  *  told. The composition root gives the reader to `intake/withholding`'s `registerRestingReader`, and names this package
  *  among `WithholdingStart.resting`. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const linesResting: (organisations: Organisations, whole: () => CallContext) => RestingReader = linesRestingImpl;
 
@@ -1205,7 +1205,7 @@ export const linesResting: (organisations: Organisations, whole: () => CallConte
  *  the documents asked are limited to them: a withdrawn one as a standing one, and one not held `apart`, as is a
  *  member's declared tie, which names no document. For the packages above, whose own records name them. Internal: it
  *  applies no sight. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const linesOutside: (organisations: Organisations) => OutsideReader = linesOutsideImpl;
 
 /** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and
@@ -1256,7 +1256,7 @@ export const openOrganisationsProposals: Op<
  *  `substrate/people`'s `claimIdentity`, so accepting it makes nothing. It weighs as the heaviest of the acts it
  *  performs, `createEntity`, though a line can be withdrawn by `withdrawLine`: it carries no rung, on the ground of
  *  an observation. */
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 export const acceptOrganisationsProposal: Op<
   Acceptance<OrganisationsProposal>,
   { readonly made: EntityId | LineId | null },

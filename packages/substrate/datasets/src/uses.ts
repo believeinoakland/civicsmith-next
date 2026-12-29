@@ -88,8 +88,8 @@ function dayOf(event: Event): string | null {
 /** Freezes the held uses of powers the member may see into a table, one row per act, read through obligations'
  *  `heldUses`; each row takes its act's governing attestation's grade and the table its weakest row's. What each row
  *  tells is kept with what states it, by which the table is seen. A machine never freezes one. */
-// canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
-// canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
+// canon:2pb6vf — A member may freeze the held uses of powers they may see, or the acts that a duty covers, into a table, one row per act; a machine never does
+// canon:4x1he7 — Each row of a frozen table of acts takes its act's governing attestation's grade, and the table its weakest row's
 // canon:jxc94a — Policy against what an office does holds the provision at its version beside the measured rate, never storing practice as a norm
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made

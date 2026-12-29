@@ -61,7 +61,7 @@ export const ARCHIVE_DEPTH: number = boundOf("archive", "depth");
 // The receipts of a capture at one of its homes that the caller may see, read in the transaction in the order given, or
 // none where that document is no home of it: another home's receipts would tell of a document this one's readers may
 // not see.
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 function receiptsAtHome(
   kernel: Kernel,
   own: Transaction,

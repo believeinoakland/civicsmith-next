@@ -91,7 +91,7 @@ type Ask = {
 };
 
 /** A norm's own grounds: the body's issue of it, its adoptions, and the impositions by laws the call sees. */
-// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 function* groundsOf(
@@ -190,7 +190,7 @@ function carried(leads: ReadonlyMap<NormId, Lead>, found: (lead: Lead, round: nu
  *  carried along the incorporations. So the order in which they are read decides nothing, a circle by itself makes none
  *  of its norms bind and leaves none undetermined, and each norm counts on every way that leads from it. A norm out of
  *  force on the date binds by nothing, whatever else can't be told. */
-// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 // canon:ajxk3v — The binding answer is undetermined where a date or an adoption needed to decide is undetermined
 function workedOut(leads: ReadonlyMap<NormId, Lead>): void {
   const from = (one: Relation) => leads.get(one.from.norm);
@@ -314,7 +314,7 @@ function* leadingTo(state: BindingState, ctx: CallContext, norm: NormId): Iterab
 }
 
 /** What it turns on whether a norm binds a body, each norm that leads to it once. */
-// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+// canon:m2h4y2 — A norm binds a body on a date when the body, or the body it is part of, issued or adopted it, the body relied on it, a binding norm incorporates it, or a held law imposes it
 export function bindingTurnsOn(
   bindings: C.NormBindings,
   ctx: CallContext,
@@ -373,7 +373,7 @@ export function bodiesBound(
 
 /** Whom a norm the call sees binds: its standing adoptions, impositions and benchmark declarations, and apart, the
  *  commitments under contracts through the registered reader. */
-// canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+// canon:t780te — Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
 // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
 export function whomOf(state: BindingState, ctx: CallContext, norm: NormId): C.WhomItBinds {
   let commitments: C.WhomItBinds["commitments"] = { unread: true };
@@ -407,7 +407,7 @@ export async function whomItBindsRun(
 
 /** The standing adoptions of a norm the call may see, each with the local days it may have started, for the layers'
  *  own reads. */
-// canon:t780te — Every norm's read lists whom it binds: each adoption, each imposition and each benchmark declaration
+// canon:t780te — Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
 export function adoptionsOf(
   bindings: C.NormBindings,
   ctx: CallContext,

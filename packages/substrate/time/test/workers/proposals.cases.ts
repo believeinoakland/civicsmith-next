@@ -54,7 +54,7 @@ export const Cases = casesObject({
     },
 
   // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
-  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
   // canon:6kg9g3 — Who does what in time and events: the member, the system and the assistant
   // canon:a864g2 — An attestation from a captured document cites the dated fact and never copies the date
   "a proposal is held apart until a member takes it up, which performs it as the member's act": async (s) => {

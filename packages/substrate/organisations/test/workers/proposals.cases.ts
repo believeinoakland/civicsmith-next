@@ -29,7 +29,7 @@ import {
 export const Cases = casesObject({
   // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
   // canon:m3dd1t — The assistant, where enabled, proposes people, roles and lines, labeled, only at a member's request
-  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+  // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
   "a proposed person or line is held apart until a member takes it up as their own act; a match makes nothing": async (
     s,
   ) => {

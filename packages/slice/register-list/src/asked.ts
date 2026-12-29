@@ -425,7 +425,7 @@ async function begunIn(
   const document: Id<string> = id.value;
   const [held] = heldDocuments(state.given.reviewing, ctx, [document]);
   if (held === null || held === undefined) return refuse("document_unknown");
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   if (held.limitedTo !== null) return refuse("document_limited");
   const piece = (offset: number) => readForUse(state.given.safety, ctx, document, null, { offset, length: PIECE });
   const first = await piece(0);

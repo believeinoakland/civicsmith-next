@@ -106,7 +106,7 @@ function couldSee(state: InboxState, view: View, removed: Row): boolean {
 }
 
 /** Whom what remains is addressed to where the call is among them, naming only the projects it sees. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 function addressedTo(state: InboxState, view: View, ctx: CallContext, holder: Holder): Item["addressed"] | null {
   const tell = holder.is === "inbox_item" ? "administrators" : holder.tell;
   if (tell === "administrators") return ctx.sight.administers ? [{ to: "administrators" }] : null;

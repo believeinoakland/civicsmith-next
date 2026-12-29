@@ -1575,5 +1575,5 @@ export const rowsNamed: (
  *  (`registerRestingReader`): what rests on each document that is no edge of the record, which is the rows of the whole
  *  team's taken from it, and those of a file being kept, from the first commit of `keepRows`. A reading or a count
  *  under way that takes some is `slice/register-imports`' to say (`registerImportsResting`). */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
 export const registersResting: (registers: Registers) => RestingReader = registersRestingImpl;

@@ -330,7 +330,7 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   // canon:m3nb22 — A count is a disclosure
   "a finding is carried to another document of the same bytes only where its every reader may see the first": async (
     state,
@@ -370,7 +370,7 @@ export const Cases = casesObject({
     assert.equal((await holdsOf(w, "cy", open)).length, 1);
   },
 
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
   "one that arrives after a finding is told of it at once, and names the first only to who may see that": async (
     state,
     env,
