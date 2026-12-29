@@ -8,8 +8,10 @@ import {
   called,
   facts,
   fold,
+  gap,
   layout,
   type Phrase,
+  paragraph,
   row,
   said,
   strong,
@@ -101,10 +103,11 @@ const takeBack = ({ id }: Statement | NoneStated): View =>
   );
 
 /** How one part stands. That none is stated is of the documents named and no others, and that nobody looked is neither. */
+// canon:cbck84 — Four neighbors of Undetermined, each visibly different: Withheld, Unrated, Nobody looked, Refused
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:0qkhff — That an office stated no reason is a member's word on a document they read
 function partSaid(names: Names, part: PartRead): View {
-  if (part.is === "not_looked_for") return undetermined(said(codeWord("office-acts", part.is)));
+  if (part.is === "not_looked_for") return gap("nobody");
   if (part.is === "none_stated")
     return together(
       said(codeWord("office-acts", part.is)),
@@ -128,7 +131,10 @@ export function actSaid(names: Names, key: string, one: ActRead): View {
         return [
           [
             codeWord("office-acts", part),
-            together(differs ? undetermined(said(codeWord("office-acts", "differ"))) : null, partSaid(names, read)),
+            together(
+              differs ? paragraph(undetermined(said(codeWord("office-acts", "differ")))) : null,
+              partSaid(names, read),
+            ),
           ],
         ];
       }),
@@ -160,8 +166,3 @@ export function actSaid(names: Names, key: string, one: ActRead): View {
         ),
   );
 }
-/** The decision in a word, for the end of an act's row; nothing where none can be told. */
-export const decisionSaid = ({ decision }: ActRead): View | null =>
-  decision === null || decision.decided === null || decision.decided === "differ"
-    ? null
-    : said(codeWord("office-acts", decision.decided));

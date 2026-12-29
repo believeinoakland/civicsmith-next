@@ -8024,7 +8024,7 @@ const INSIDE_SCREEN_WORDS = {
   "screen.person.power-what-needed": { en: "Say what it lets them decide." },
   "screen.person.powers": { en: "Powers" },
   "screen.person.powers-means": { en: "What a law or a policy lets them decide." },
-  "screen.person.powers-none": { en: "No power is held here yet." },
+  "screen.person.powers-none": { en: "No power that you can see is held here." },
   "screen.person.purpose": {
     en: "What your team's record holds of one person, organization, office or other thing, each statement dated and with its source.",
   },

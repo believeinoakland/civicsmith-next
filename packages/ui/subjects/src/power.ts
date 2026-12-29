@@ -62,7 +62,7 @@ import {
   statingNone,
   type UsesRead,
 } from "./power-page.ts";
-import { actSaid, decisionSaid } from "./power-said.ts";
+import { actSaid } from "./power-said.ts";
 import { provision, recordedBy } from "./standard-page.ts";
 import { eventSaid } from "./timeline-page.ts";
 
@@ -168,9 +168,9 @@ function useRow(view: PowerView, { given: power }: PowerRead, uses: UsesRead, us
     key: id,
     mark,
     words,
-    end: decisionSaid(one),
     beneath: linkSaid(use),
-    says: together(
+    says: layout(
+      "stack",
       removedSaid(one.removed, view.liking.language),
       actSaid(names, id, one),
       layout(

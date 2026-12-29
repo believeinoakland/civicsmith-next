@@ -18,6 +18,8 @@ Drawn by Port B #14, 29 December 2026, for [`like-cases.md`](like-cases.md), on 
 
 No member is asked whether a rule was followed, and none words a breach. What an office *decided* (granted, denied) is asked, in its document's words; how a duty stands is only shown.
 
+**Built:** 5a and 5b (points 1 and 2 below, and of 6 the tables' own columns and codes). 5c to 5e aren't, and no page freezes a table of acts before the gate of 5c stands.
+
 ## Missing beneath
 
 1. **A power is treated as something that falls due** (`substrate/obligations`, `npdj8k7mc`): each one entered would be raised as overdue. What is recorded comes by another door than what is listed, so each of five is shut, and not `triggersOf` alone. Before 5b.
@@ -37,6 +39,17 @@ No member is asked whether a rule was followed, and none words a breach. What an
 
 **Cut, since nobody asked:** a second list of a duty's times, which How this date was worked out has; measuring within any value at all, but for one group's own; writing the terms of a measure anew; the team's warning repeated over each list; the assistant's own recipes for the six measures, which the form asks in six questions.
 
+## For the canon
+
+- A new screen entry, **Power**, beside `27322k`: what an office did under one power: each act, what documents say the office decided and why, and what nobody has looked for. Acts: state what a document says; say that a document states none; withdraw a statement, with a reason; say that an act used the power, or didn't; withdraw the power. Must show: "Nobody looked" apart from "none stated"; whose document it is. Never: that an act was within a power, or that a rule was followed; that something is hidden.
+- `27322k` Person: the act "Enter a power", of an office or a body.
+- `43wr4h` How this date was worked out: of a power, only the way to its page.
+- `0ae5gx`: a power never falls due and is never overdue.
+
 ## Must act
 
-- Nobody yet: a drawing.
+- `substrate/obligation-forms` `Trigger` -> none: the comment says that a power's sets nothing running, which `substrate/obligations` does.
+- `substrate/obligations` `PowerRead` -> none: a power gives no occurrence any more, and every reader of occurrences goes by what is given.
+- `substrate/like-cases` `ToldBy`, `whatItTells`, `whatCalculationTells`, `startLikeCases` -> none: nothing reads them before 5c, which builds the gate by `ofActs` and the look.
+- `edge/words` * -> none: words added, and three acts told so that they are true of a power too.
+- `ui/subjects` `power`, `person` -> none: `ui/interface` and `app/plane` have the new screen in this pull request.

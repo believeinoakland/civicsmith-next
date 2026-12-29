@@ -34,7 +34,7 @@ import * as standards from "@civicsmith/substrate-standards";
 import * as ties from "@civicsmith/substrate-ties";
 import * as time from "@civicsmith/substrate-time";
 import * as traverse from "@civicsmith/substrate-traverse";
-import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
+import { actsIn, gap, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
 import { calculation } from "../src/calculation.ts";
 import { numberGiven, recipeOf } from "../src/calculation-forms.ts";
 import { dueDate, windowOf } from "../src/due-date.ts";
@@ -3822,10 +3822,10 @@ test("a reason that nobody looked for, one that a document states none of and on
     decision: { is: "stated", decided: "denied", statements: [said({ part: "decision", decided: "denied" })] },
   };
   const keys = (reason: object) => powerWith([{ one: actOf(reason, decided) }]).keys;
-  const told = ["not_looked_for", "none_stated", "reported"].map((code) => `office-acts.${code}`);
+  const told = [keysIn(gap("nobody"))[0], "office-acts.none_stated", "office-acts.reported"] as const;
   assert.deepEqual(
     [{ is: "not_looked_for" }, noneSaid, { is: "stated", statements: [said({ said: "reported" })] }].map((reason) =>
-      told.filter((key) => keys(reason).includes(key)),
+      told.filter((key) => keys(reason).includes(String(key))),
     ),
     told.map((key) => [key]),
   );
