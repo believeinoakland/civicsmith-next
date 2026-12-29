@@ -76,3 +76,8 @@
 - 22:01 HANDOVER DRAFTED (claude/p33-handoff, 2e96a9d2d; state of 22:00). For its last round: 1264 merged; holds 1217 and 1226's formulas CONFIRMED; bdc0198f7 was read by me; Bob WAS told in chat of the readings of design-12 (conflict refuses) and design-14 (three), no answer to them yet. n0x0z867a closes with 1224, not 1266.
 - 22:01 1224: short reader of 2266cb27b STARTED (lands it if 1266 is in by then).
 - 22:04 1224 READ thrice; 4dffc8db5 read by me; waits for 1266; landing steps in units/br-after-x/left.md.
+- 22:05 BOB answered qxp0c7258 = item 1239, option 1: owners decide on each untaken AI suggestion before signing; it holds up signing. In design-12.md; tell Port B #14 that case-checks needs the open ones too. 1264's folds made (1268). Next free 1240.
+- 22:06 n8d0x7ke1, nzxf2swfj closed by 1264 (read against the code).
+- 22:06 PHOTOS READ THRICE (01255768a, being glanced at by me); 15 checks and PR after 1266, by units/br-photos/left.md; its 21 ids close on merging.
+- 22:11 AGREED WITH PORT B #14: 8a goes with 1221 in one PR after 1266; it builds 8b now (norm-answers, determinations, success-records, ui/matter; case-checks last, after material-trait and photos), #34 has its slices' part READ before it merges; act-named B begins in case-document, case-facts, tool/case-checker, and opens case-checks after 8b. ui/subjects is Port B's (unit 5). setAsideAgainst gives every leg with its side, open and set aside, one mark (Arch: a suggestion for and against is told whole).
+- 22:14 BOB typed to Port #33 in chat: "Prepare to refresh. Finish up your work, and produce a prompt." So: nothing new is begun, the handover goes to main, and THE PROMPT GOES TO BOB IN CHAT; Port #34 is NOT started by me.

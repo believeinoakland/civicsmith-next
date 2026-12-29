@@ -4,7 +4,9 @@ Read: rulings 1207, 1216, 1218; the source of 6f5f65c09, f998be3d6; in full, sou
 1. A search that a sentence cites, whose subject is an address: only the first document of that address was asked, and where none matched (the document was given by somebody, its source is withheld, or the case doesn't state it) the whole link was given. Now a private link is given only where every document of the case that came from it may be given so; else the site.
 2. A bias statement's citation of a document the case doesn't state: its address went whole, a Dropbox link or one with a key too. Now it is counted among those withheld.
 3. The page where a source's name is public already (`citation`): the same link of a document that the case doesn't show whole. Now the site.
-Two assertions, in tests that stood: told.cases.ts (bias) and against.cases.ts (search). None for 3.
+Two assertions, in tests that stood: told.cases.ts (bias) and against.cases.ts (search). None for 3. One in cut-rules.test.ts, for 4.
+## Found after main's act-named (1264) came in, and mended
+4. A review copy told of an act what was read in a document nobody had looked through: who acted, and since 1264 what it concerned and the other party. Now its office alone, wherever a paper that tells of the act is such a one or that can't be told (`isActOf`, `determinationCut`). Left: a contract's number or a larger event's day, read in such a paper while the act itself was read elsewhere, still stands; neither names anybody.
 ## Read and sound
 - 2c75b5150: tests bring what isn't known public by `?sig=1`; what each asserts is still its rule; the count 6 and the archive that goes `whole` are right.
 - 9ba361646: one title and one line of who must act; true.

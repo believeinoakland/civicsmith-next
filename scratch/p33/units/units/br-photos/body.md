@@ -12,7 +12,7 @@ A photo that was public is shown in a published case as it is, faces and license
 3. The question on lists has nothing preselected, and without an answer the mark isn't saved. The answer stays with the photo, for every case, until its mark is taken off with a reason. *Tradeoff:* one member's wrong "yes" keeps the photo out of every project's case until somebody takes it off; a wrong "no" publishes the list.
 4. A photo marked before is asked this one question alone, once; what was marked still covers. Of a public one nothing is asked, and its copy is made anew with nobody covered. A case already prepared with a covered copy of it is prepared again.
 5. **Formats.** The copy of a public photo is made without decoding it: the camera details, comments, thumbnails, second pictures and whatever follows the image are left out, and the image data stays byte for byte. That works for a JPEG of any kind, a PNG, a GIF and a WebP, moving ones too. How the photo is turned is kept, and so is its color profile, but for the profile's name, maker and date, which can name somebody's screen or scanner.
-   - Civicsmith can't read the pixels of a GIF, a WebP, a progressive JPEG or an interlaced PNG. The case then states none, and says that the copy is verified by its file. That goes against the letter of `fdjans`, by which a published image is verified by its pixels. *Tradeoff:* of such a photo, the same picture saved again counts as a changed file, while the other choice was that it could not be published.
+   - Civicsmith can't read the pixels of a GIF, a WebP, a progressive JPEG, an interlaced PNG or a very large picture. The case then states none, and says that the copy is verified by its file. That goes against the letter of `fdjans`, by which a published image is verified by its pixels and its file's hash only informs. It is a session's reading, for Bob or Arch to overturn: `fdjans` came over from the old specification, no ruling of Bob's on it was found in harvest map §6, and what it is for still holds, since a file with the same bytes shows the same picture. *Tradeoff:* the same picture saved again counts as a changed file there, though nobody changed what it shows; the other choice was that such a photo could not be published.
    - A HEIC, a TIFF, an AVIF, a BMP and a PNG with several frames still stop the signing, a public one too, though `wzpvt6` asks it only of one that wasn't public. In a HEIC the details stand in tables that lead into the image data, and taking them out surely is a work of its own. The owners are told what to do: add the same photo as a plain JPEG or PNG, and say there where anybody can get it. *Tradeoff:* each such file costs somebody a step.
    - A photo that wasn't public still has to be a plain JPEG or PNG, since only there can an area be covered.
 6. A copy is made of every public photo as it comes into use, as of every document a member supplies, whether or not a case relies on it. *Tradeoff:* storage for copies that nobody may need, against a case that waits.
@@ -20,7 +20,7 @@ A photo that was public is shown in a published case as it is, faces and license
 ## For the canon to fold
 - `jbyp51`, `wzpvt6`, `k8jkfx`: strike "not built yet"; add 1, 2 and 3, that a home address or telephone number is marked too, and both labels.
 - `wzpvt6`: a public photo of which no copy can be made, such as a HEIC, stops the signing too, and the member is told what to do (5).
-- `fdjans`: an image whose pixels Civicsmith can't read is verified by its file, and the case says so (5).
+- `fdjans`, added at its end (5): "The one exception is the copy of a photo that was public, with nothing covered, whose pixels Civicsmith can't read, such as a GIF, a WebP or a progressive JPEG. The case then states no pixels and says that the copy is verified by its file's own hash, and other bytes are a difference."
 - `k8jkfx`: a color profile stays with a public photo, without its words (5).
 - `v61dms`: a mark also says whether the photo lists private persons, or where anybody can get it.
 - `8y34bx`: the step also asks whether the photo shows such a list.
@@ -34,6 +34,8 @@ All 21 are met: those on `wzpvt6` (`nh0anrczv`, `nhs8ajh2t`, `nn2nv4dk6`, `ncsf3
 - The checker and the case's own check no longer call it a fault that a photo travels as such a list.
 - `isWebAddress` and `WhereToGet` moved from slice/case-evidence to slice/renditions, where both looks use them.
 - The case's Photos step knows its photos from the check itself, so "there may be more photos" is gone.
+- The checker said of a photo saved again that it "is a copy with parts covered". It now says that the file is not the one listed and that the picture is checked by itself.
+- A color profile whose parts overlap could have made a small photo's copy too large to hold; such a profile is left behind. So are words put where every decoder passes over them, in a PNG, a GIF or a WebP.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 

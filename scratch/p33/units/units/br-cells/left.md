@@ -1,7 +1,9 @@
 # Left (br-cells, 1226)
-- Lands after claude/br-public and claude/br-after-x; no pull request opened. body.md is its text.
-- Suites not run: slice/renditions (two cases of test/workers/covering.cases.ts changed: a member's mark of a whole cell is now written as one), slice/case-checks, slice/case-document (one word and one shape added, its test extended), edge/words (one word). All typecheck.
+- Lands after claude/br-public (1266) and claude/br-after-x (1224), both to be merged in again if they move; no pull request opened. body.md is its text.
+- Suites not run, by the task: slice/renditions (covering.cases.ts: two cases changed by the writer, one new, "a home whose number and street stand in two cells"; src/covering.ts now passes `together`), slice/case-checks, slice/case-document (one word, one shape), edge/words (one word). All typecheck.
 - slice/case-facts' LeftOutOfCopy has a new value, `whole_cells`; if br-public touches the same lists the merge is one line in each of four files.
-- The new words want a look: "Whole cells of a sheet, where a part could not be covered alone" (screens); "all of a sheet's cell where a part of it could not be covered alone" (the case's page).
-- Not mended, and so before too: a formula elsewhere that reads the cell keeps its result. =LEFT(A2,6) may keep a piece of the street too short to be told, and =LEN(A2) the length, which with the town in sight now gives the street's length. The contract's "Not proved" speaks of such inference in general, not of formulas by name. Emptying results of formulas that read a cut cell would be a rule of its own; a formula over a whole column would lose its sum.
-- Not checked: whether notice nam833n7m is to be taken by command before the merge; that is the lander's (`canon notices --below`).
+- Covered copies made and kept before this lands keep what their formulas gave: they are found by the places asked, not by how they were made. Matters only where a team already has such copies.
+- Structured references (Table1[Payee]) are never followed, so in a workbook whose formulas are written so, all of those lose their results once anything in it is covered. Following them would need the tables' ranges and headings.
+- An Excel "camera" picture of cells is a picture: told in `unread`, as any other, not taken out.
+- In a table of separated values, an address that stands again over two cells of another row, unmarked, refuses the copy without saying which row (`still_hidden`); before, it named the cells. printedDetails lists all of an address's places together, so only one who picks some of them meets it.
+- `canon notices --below` before the merge, for notice nam833n7m: the lander's.
