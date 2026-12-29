@@ -66,8 +66,8 @@ import type {
 import type {
   Acceptance,
   OpenProposal,
-  OpenProposalsAsked,
   ProposalSetAside,
+  ProposalsAsked,
   Proposed,
   SettingAside,
   WorkHold,
@@ -1226,7 +1226,7 @@ export const linesListed: (
 
 /** Receives a proposal from the work route that did the asking's work, and holds it apart under its own new id,
  *  labeled, until a member's act decides; it replaces no other, whether of the same request or of none, and the same
- *  sent twice is held twice. Members' ties, source links and a hidden project's rows are never in what the assistant
+ *  sent twice is held twice. The assistant's is told only to a call that sees the project its run is over. Members' ties, source links and a hidden project's rows are never in what the assistant
  *  reads. */
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:gg6zb4 — Members' ties, the link from a source to a person, and a hidden project's rows stay out of what the assistant may read
@@ -1238,19 +1238,21 @@ export const proposeToOrganisations: Op<
 > = proposeToOrganisationsImpl;
 
 /** Takes a request (or `null` for every one), the proposal to read after and a limit (at most 200), and answers a
- *  page of the proposals not yet decided, oldest first, each labeled with who proposed it and whether it is machine
- *  work; one that names anything the call may not see is neither listed nor counted. */
+ *  page of the proposals not yet decided, or with `aside` of those set aside, oldest first, each labeled with who
+ *  proposed it and whether it is machine work; one that names anything the call may not see is neither listed nor
+ *  counted. By `about`, those alone of runs over projects named. */
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides
 // canon:ab57jr — Machine words are labeled as the machine's until a member keeps them
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const openOrganisationsProposals: Op<
-  OpenProposalsAsked,
+  ProposalsAsked,
   Page<OpenProposal<OrganisationsProposal>>,
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = openOrganisationsProposalsImpl;
 
-/** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept, after
+/** Takes the acceptance of a proposal, set aside or not, and performs the act it proposes as the member's own, the uptake kept, after
  *  `kernel/work`'s `judgeUptake`: a person through `substrate/entities`' `createEntity`, a line through `recordLine`,
  *  each refusing as that act does; a match becomes an identity claim only with the member's basis and grade, in
  *  `substrate/people`'s `claimIdentity`, so accepting it makes nothing. It weighs as the heaviest of the acts it
@@ -1278,8 +1280,8 @@ export const acceptOrganisationsProposal: Op<
 > = acceptOrganisationsProposalImpl;
 
 /** Takes a proposal and why, or `null` for no reason given, and sets it aside as the member's own act: it writes
- *  nothing the proposal proposes, the proposal is no longer among those open and is never taken up, and it is kept
- *  with who set it aside, when and why. Refused, as its acceptance is, where it is not held, is already taken up or set
+ *  nothing the proposal proposes, the proposal is no longer among those open, and it is kept apart with who set
+ *  it aside, when and why, until a member takes it up. Refused, as its acceptance is, where it is not held, is already taken up or set
  *  aside, or names something the caller may not see. A reason that begins with a web address is `text_malformed`; any
  *  other that isn't taken is `arguments_malformed`. */
 // canon:3c03sk — Proposal

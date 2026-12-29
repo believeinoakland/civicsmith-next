@@ -1,5 +1,6 @@
 // What the assistant proposes, held apart and labeled, and the member's act that takes it up.
 import assert from "node:assert/strict";
+import type { RunId } from "@civicsmith/kernel-ops";
 import { entitiesByAlias } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -18,6 +19,7 @@ import {
   failUptakes,
   looked,
   onPage,
+  PROJECT_A,
   refusedWith,
   requestId,
   UNHELD_PROPOSAL,
@@ -258,13 +260,34 @@ export const Cases = casesObject({
       const reason = `Read wrong. ${"\u{1F4DC}".repeat(1_100)}`;
       const kept = value(await aside(second, ` ${reason} `)).written;
       assert.deepEqual(kept, { proposal: second, by: "ann", at: kept.at, reason });
-      refusedWith(
-        await act(w, acceptOrganisationsProposal, { proposal: second, taken: { uptake: "as_proposed" } }),
-        "proposal_unknown",
-      );
       for (const decided of [first, second]) refusedWith(await aside(decided, null), "proposal_unknown");
       assert.deepEqual(await ids(null), [[again, third], null], "one set aside is no longer open");
       assert.equal(value(await aside(third, null)).written.reason, null);
+      // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+      const taking = { proposal: second, taken: { uptake: "as_proposed" } };
+      value(await act(w, acceptOrganisationsProposal, taking));
+      refusedWith(await act(w, acceptOrganisationsProposal, taking), "proposal_unknown");
+      const apart = async (ctx = w.ctx.ann, about: readonly string[] | null = null) =>
+        (
+          await looked(
+            w,
+            openOrganisationsProposals,
+            { request: null, after: null, limit: 10, aside: true, about },
+            ctx,
+          )
+        ).items.map((one) => [one.id, one.aside?.by, one.aside?.reason, one.taken?.by]);
+      const ofSecond = [second, "ann", reason, "ann"];
+      assert.deepEqual(await apart(), [ofSecond, [third, "ann", null, undefined]]);
+      assert.deepEqual(await apart(w.ctx.bo), [ofSecond], "nothing of a hidden document");
+      // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+      const context = { kind: "project", item: PROJECT_A } as const;
+      const inRun = { ...w.ctx.assistant, run: { id: "RUN-1" as RunId, context } };
+      const over = await send(null, plain, inRun);
+      assert.deepEqual(await ids(null, null, 10, w.ctx.bo), [[again], null], "told to its project alone");
+      refusedWith(await aside(over, null, w.ctx.bo), "proposal_unknown");
+      value(await aside(over, "Not ours."));
+      const ofRun = [over, "ann", "Not ours.", undefined];
+      assert.deepEqual([await apart(w.ctx.ann, [PROJECT_A]), await apart(w.ctx.bo, [PROJECT_A])], [[ofRun], []]);
     },
 
   // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
