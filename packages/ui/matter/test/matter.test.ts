@@ -989,7 +989,15 @@ test("an escalation is opened or declined where nothing refuses it, and moves by
   assert.ok(before.acts.includes("open_escalation") && before.acts.includes("decline_to_escalate"));
   assert.ok(!matterOn({}, [], {}, HARM, pursuit(null)).acts.includes("open_escalation"));
   assert.ok(
-    !matterOn({}, OWN, {}, HARM, pursuit(null, { refusedFor: ["not_a_breach"] })).says("screen.matter.team-does"),
+    !matterOn({ norms: [norm("followed")] }, OWN, {}, HARM, pursuit(null, { refusedFor: ["not_a_breach"] })).says(
+      "screen.matter.team-does",
+    ),
+  );
+  // Whoever only reads is told that a rule which wasn't followed was neither escalated nor declined.
+  assert.ok(
+    matterOn({}, [], {}, HARM, pursuit(null)).says(
+      codeWord("escalation.whether-escalated.stands", "neither") as string,
+    ),
   );
   const open = matterOn({}, OWN, {}, HARM, pursuit(escalation(), { refusedFor: ["already_escalated"] }));
   assert.ok(open.acts.includes("answer_stage") && open.says("screen.matter.stage-hold"));
