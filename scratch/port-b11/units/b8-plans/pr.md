@@ -1,4 +1,5 @@
-<!-- Brought up to `1b41t1` on 29 Dec. Fill the one bracket left, of the reading of A and B together, and take out this line. -->
+# slice/plans: a plan for a matter, its options, scenarios and replies
+
 **What it does.** `slice/plans` has its code, every item of its contract bound: a plan and its matters, options, scenarios with phases and checkpoints that a member judges, what a reply changes (marks), reviews, days and reminders, the page, the history, and closing a plan with a copy of where it stood. It is joined to `app/plane` (start, readings, rebuild, holds, `src/planning.ts`), `edge/words` and `ui/find`. The page: `docs/engineering/slices/port/owed/six-plans.md`.
 
 **How it was checked.** `pnpm check` of `slice/plans`, `substrate/obligations`, `app/plane`, `ui/find` and `edge/words` passed, and again of `slice/plans` and `edge/words` after what was added for a source that ended. [The reading of jobs A and B together, in two halves: what it found and what was mended.] Two adversarial checks, each finding mended or named below. Untested: the root's `shortReader` grading a held finding, that an office holder is kept back by `tellsOfSource`, and a wait of which no day is known, sorted last.
