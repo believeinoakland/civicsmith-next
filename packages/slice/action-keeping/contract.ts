@@ -73,7 +73,7 @@
 import type { When } from "@civicsmith/found-civil-time";
 import type { GuideState, LawLevel } from "@civicsmith/found-jurisdictions";
 import type { PortionPath } from "@civicsmith/found-passages";
-import type { ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
+import type { ActNamed, ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { InformationId } from "@civicsmith/intake-capture";
 import type { Sources } from "@civicsmith/intake-sources";
 import type { RestingReader } from "@civicsmith/intake-withholding";
@@ -118,7 +118,7 @@ import type {
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type { PursuitSource } from "@civicsmith/slice-aspirations";
 import type { RiskTier } from "@civicsmith/slice-case-facts";
-import type { BreachStands, DeterminationId, Determinations } from "@civicsmith/slice-determinations";
+import type { BreachStands, DeterminationId, Determinations, RestsOnHeld } from "@civicsmith/slice-determinations";
 import type { PressureKind } from "@civicsmith/slice-docket";
 import type { TeamText } from "@civicsmith/slice-find";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
@@ -261,12 +261,38 @@ export type RuleInCases = {
  *  newest edition, and each prepared one of that project that is held. One void, or of which it can't be told, is none.
  *  It answers at once, and applies no sight. */
 export type CasesStating = (project: Id<string>, norm: NormId) => readonly RuleInCases[];
+/** Another team's published case of which this team accepted the findings: whose it is, by the name its team publishes
+ *  under; the edition; those findings; and the stake its team declares in the matter, as last read. */
+// canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
+export type AcceptedCase = {
+  readonly team: string;
+  readonly case: Id<"CASE">;
+  readonly edition: number;
+  readonly findings: readonly Extract<RestsOnHeld, { readonly from: "accepted" }>["finding"][];
+  readonly stake: { readonly says: string } | "none_declared" | "not_read";
+};
+/** One outcome that such a case states: the act as it tells it; the published list by which the outcome was worked out,
+ *  by its digest, which names the rule for every team; the part of the rule; the outcome; and the case, with the findings
+ *  that the outcome rests on. */
+export type OutcomeAccepted = {
+  readonly act: ActNamed;
+  readonly list: { readonly list: string; readonly sha256: string };
+  readonly part: ListPart | null;
+  readonly reads: OutcomeKind;
+  readonly in: AcceptedCase;
+};
+/** What says which outcomes the cases of other teams state now that this team relies on: each of the newest edition known
+ *  of a case, not withdrawn, where the acceptance of every finding that the outcome rests on is in force, and it rests on
+ *  no other edition's. It answers at once, and applies no sight: an accepted case is seen by every member. */
+// canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
+export type CasesAccepted = () => readonly OutcomeAccepted[];
 
 /** What this package is given at startup: its store handle; its holds on ops and on the record, bound with
  *  `ACTION_TYPES`; the handles by which it says how what an action names stands, and that of obligations, by which it
  *  tells whom a duty is of and which rule sets its day (`requestsSent`); that on sources, by which it tells what may stand
  *  outside the team (`mayStandOutside`), without which nothing may; what says which outcomes the cases state (`cases`),
- *  without which no case states any; authority's readers; what says, for a call that sees
+ *  without which no case states any; which outcomes the accepted cases of other teams state (`accepted`), without which
+ *  none does; authority's readers; what says, for a call that sees
  *  a document, what was taken out of it since it came (`EntryShown`), `null` for nothing; the active profiles read as
  *  one; the context of the scheduler's own calls, which sees every project, for what is so and is
  *  shown to nobody; the clock and the randomness. */
@@ -283,6 +309,7 @@ export type ActionKeepingStart = {
   readonly organisations: Organisations;
   readonly sources?: Sources;
   readonly cases?: CasesStating;
+  readonly accepted?: CasesAccepted;
   readonly stances: ProjectStances;
   readonly joined: JoinedReader;
   readonly owners: ProjectReader;
@@ -660,15 +687,17 @@ export type OverrideShown = {
 /** What everything prepared from an action says of what it rests on, as far as it can be answered at once: the
  *  ground and reason of an override, for as long as the action claims the breach, a determination made since or not;
  *  that a finding was checked for publication on a day and is not yet published; or that a determination rests on
- *  another team's finding, by the determination alone. Whose that is, and their stake, is told by `Disclosure` of
- *  `slice/action-dates`. Published findings of the team's own add none. */
+ *  another team's finding, by the determination alone, whose that is, and their stake, being told by `Disclosure` of
+ *  `slice/action-dates`; or that a statement it carries stands by another team's case (`caseStating`), with whose that is
+ *  and their stake. Published findings of the team's own add none. */
 // canon:mdja54 — The ground and the reason are disclosed on the action and on everything prepared from it
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
 export type DisclosureHeld =
   | ({ readonly discloses: "override" } & OverrideShown)
   | { readonly discloses: "checked_not_published"; readonly checkedAt: Instant }
-  | { readonly discloses: "another_team"; readonly determination: DeterminationId };
+  | { readonly discloses: "another_team"; readonly determination: DeterminationId }
+  | ({ readonly discloses: "another_teams_case" } & AcceptedCase);
 
 /** The same as it is read. */
 export type Seeks = { readonly progression: ProgressionKey; readonly of: EntityId; readonly stage: string };
@@ -1116,16 +1145,19 @@ export const statementsCarried: (
 /** Takes the hold; a determination, a norm and portion of it, and the part that an outcome speaks of, `null` for all of
  *  the norm; and the context of the call, as `statementsCarried` does; and returns the case that states of the same act
  *  that this was not followed, or `null`: of the same event and office, whichever determination the case names, and the
- *  same part (`samePart` of `found/rule-questions`). A published one is given before a held one. Another team's case is
- *  never given, since nothing tells for certain that it is of this act. It is the one judge of this for an action and a
+ *  same part (`samePart` of `found/rule-questions`). A published one is given before a held one, and either before another
+ *  team's that this team accepted. That one is given where the details that it and this team's record give of the act
+ *  settle that it is the same (`isSameAct`), and the outcome was worked out by the same published list, by its digest,
+ *  on the same part; else it is none, and nobody is asked whether two acts are one. It is the one judge of this for an action and a
  *  text, and knows nothing of who stated the outcome that asks. Internal: it applies no sight. */
+// canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
 // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 export const caseStating: (
   held: HeldActions,
   of: Pick<StatementKept, "determination" | "norm" | "portion" | "part">,
   within?: CallContext | null,
-) => RuleInCases["in"] | null = caseStatingImpl;
+) => RuleInCases["in"] | { readonly accepted: AcceptedCase } | null = caseStatingImpl;
 
 /** Takes the hold, the call's context and a determination's id from outside, and returns it as `BasisShown` has one that an
  *  action rests on, or `null` where the call may not see it. It is for what an action would rest on, before one is held,
