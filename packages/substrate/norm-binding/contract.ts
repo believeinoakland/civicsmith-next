@@ -1,5 +1,6 @@
 // The contract of `substrate/norm-binding`: whom a norm binds, and what is proposed of norms. It holds bodies'
-// adoptions, held laws' impositions and members' benchmark declarations; answers whether a norm binds a body on a date,
+// adoptions, held laws' impositions, offices' reliances, offices outside what else would hold for them, and members'
+// benchmark declarations; answers whether a norm binds a body on a date,
 // and everyone a norm binds, with the commitments made under contracts; reads a norm with all of that; and holds
 // proposals of every kind, for a norm, a force or a relation too, until a member decides. The norm itself, its words,
 // forces and relations, and when it was in force are `substrate/norms`', which this package reads through its contract
@@ -13,7 +14,13 @@
 // its `Relation` does, that adoption, imposition, declaration or relation is neither answered, named, counted nor
 // applied, and each answer is worked out as if it were not held. The same holds for everybody of one that was read in a
 // document since deleted, or in a file of it that has given way since to a copy without a passage (`readBefore` of
-// `kernel/passages`), from the commit in which it was; what is read in the copy counts as any other.
+// `kernel/passages`), from the commit in which it was; what is read in the copy counts as any other. A reliance and an
+// office recorded as outside go by the same rule.
+//
+// Rule: what is recorded and not counted. That an office relied on a policy or a commitment to justify one of its
+// decisions, and that an office is outside a norm, or outside what a body issues, passes and adopts, are recorded,
+// listed, and told in the feed. What `binds` answers goes by neither, so whoever lists one doesn't say on its account
+// that a norm binds the office, or that it doesn't.
 //
 // Rule: one body. An office that an administrator corrected and the one read in its place are one body, as are two that
 // read as the same one (`readAs` of `NormBindingStart`). What was issued by, adopted by, imposed on or declared of any of
@@ -119,12 +126,15 @@ import {
   declareBenchmark as declareBenchmarkImpl,
   NORM_BINDING_PACKAGE as NORM_BINDING_PACKAGEImpl,
   NORMS_WORK_KIND as NORMS_WORK_KINDImpl,
+  outsideOf as outsideOfImpl,
   proposals as proposalsImpl,
   proposeToNorms as proposeToNormsImpl,
   readNorm as readNormImpl,
   readProposal as readProposalImpl,
   recordAdoption as recordAdoptionImpl,
   recordImposition as recordImpositionImpl,
+  recordOutside as recordOutsideImpl,
+  recordReliance as recordRelianceImpl,
   setAsideNormsProposal as setAsideNormsProposalImpl,
   whomItBinds as whomItBindsImpl,
   withdrawBinding as withdrawBindingImpl,
@@ -143,11 +153,11 @@ import {
 
 // ---- ids ----
 
-/** The id kind of a fact held here as a row (an adoption, an imposition, a benchmark declaration): prefix `NBF`,
- *  opaque. */
+/** The id kind of a fact held here as a row (an adoption, an imposition, a reliance, an office recorded as outside, a
+ *  benchmark declaration): prefix `NBF`, opaque. */
 export const BINDING_FACT_ID: IdKind<"NBF"> = BINDING_FACT_IDImpl;
 
-/** The id of an adoption, an imposition or a benchmark declaration. */
+/** The id of one of these. */
 export type BindingFactId = Id<"NBF">;
 
 // ---- binding ----
@@ -193,10 +203,10 @@ export type NormBindingStart = {
  *  (`kernel`) and carries its code (`kernelCode`). */
 export type RegistrationRefused = "registration_refused";
 
-/** Takes what this package is given; registers `BINDING_FACT_ID` as a row kind with the record (an adoption, an
- *  imposition or a benchmark declaration is held to a call only as the head's rule says) and fills `substrate/norms`'
- *  slot `registerBesideNorms`; provides every op below; and returns the handle, or refuses. Called once, at startup,
- *  after `startNorms` and before the first call is served. */
+/** Takes what this package is given; registers `BINDING_FACT_ID` as a row kind with the record (each fact is held to a
+ *  call only as the head's rule says) and fills `substrate/norms`' slot `registerBesideNorms`; provides every op
+ *  below; and returns the handle, or refuses. Called once, at startup, after `startNorms` and before the first call is
+ *  served. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export const startNormBinding: (
   start: NormBindingStart,
@@ -208,7 +218,8 @@ export const startNormBinding: (
 
 /** Takes the handle and this package's hold on the scheduler, and registers what takes out of it, once a document is
  *  expunged, or a file of it gave way, what was read from it, which nobody is shown by then: the passage of each
- *  adoption and imposition, the day and the detail an adoption states there, and what a proposal that cites it says.
+ *  adoption, imposition, reliance and office recorded as outside, the day and the detail an adoption states there, the
+ *  days that an office is outside, and what a proposal that cites it says.
  *  `bindingsChangedAfter` tells once of each that stood as withdrawn. Called once, at startup. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const bindingsFollowExpunged: (
@@ -380,6 +391,122 @@ export const recordImposition: Op<
   "authored"
 > = recordImpositionImpl;
 
+/** That an office relied on a policy or a commitment to justify one of its decisions: its id, the norm, the office, the
+ *  decision, as an event, the passage in which the office does so, the member, the instant, the reason, and its withdrawal
+ *  or `null`. */
+// canon:eznhp2 — An office that relied on a policy for one decision is held to it in its others
+export type Reliance = {
+  readonly id: BindingFactId;
+  readonly norm: NormId;
+  readonly body: EntityId;
+  readonly decision: EventId;
+  readonly cites: CitedPassage;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly reason: string;
+  readonly placeUndetermined: PlaceUndetermined;
+  readonly withdrawn: Withdrawal | null;
+};
+/** This is no reliance by the office for a decision of its own; the refusal tells why not (`RelianceRefusedFor`). */
+export type RelianceRefused = "reliance_refused";
+/** Why a reliance is refused: `kind`, the norm is no policy or commitment, since a law, a standard or a court's decision is
+ *  relied on by nobody in this sense; `decision`, the event has no date, or was put off or canceled; `office`, the event
+ *  names the office (rule: one body) neither among who took part nor among what it concerns; or `passage`, the passage
+ *  lies in no document that an attestation of the event cites. Each is judged by what the call may see. Told in `facts` as
+ *  `reason`, with this package as its `owner`. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+export type RelianceRefusedFor = "kind" | "decision" | "office" | "passage";
+/** Takes a policy or a commitment, an office, the decision, the passage in which the office relied on it there, and a
+ *  reason, and records the reliance, as the caller's act. Whether the passage's words are the office's own isn't judged:
+ *  whoever shows a reliance shows the passage beside it. */
+// canon:eznhp2 — An office that relied on a policy for one decision is held to it in its others
+export const recordReliance: Op<
+  {
+    readonly norm: string;
+    readonly body: string;
+    readonly decision: string;
+    readonly cites: unknown;
+    readonly reason: string;
+  },
+  Reliance,
+  | ArgumentsMalformed
+  | TextMalformed
+  | NotAMember
+  | NormUnknown
+  | EntityUnknown
+  | EventUnknown
+  | PassageUnknown
+  | CitationRefused
+  | RelianceRefused,
+  "authored"
+> = recordRelianceImpl;
+
+/** That an office is outside a norm, or outside all that a body issues, passes and adopts, though it is part of the body:
+ *  its id; of which, and with a body the kinds of norm that the passage names, `null` for every one, among which a court's
+ *  or an agency's decision never counts; the office; the passage that shows it, of the norm's own text or of any document;
+ *  the first and the last day it is so, each `null` where the passage states none, and then every day on that side counts,
+ *  however long before or after the document; of a year or a month, the first day of all that it surely holds: its last
+ *  for `from`, its first for `to`; the member, the instant, the reason, and its withdrawal or `null`. */
+// canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+// canon:ynygee — Where a policy says whom it covers, that governs
+export type Outside = {
+  readonly id: BindingFactId;
+  readonly of: { readonly norm: NormId } | { readonly allOf: EntityId; readonly kinds: readonly NormKind[] | null };
+  readonly body: EntityId;
+  readonly cites: CitedPassage;
+  readonly from: string | null;
+  readonly to: string | null;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly reason: string;
+  readonly placeUndetermined: PlaceUndetermined;
+  readonly withdrawn: Withdrawal | null;
+};
+/** An office can't be outside this; the refusal tells why not (`OutsideRefusedFor`). */
+export type OutsideRefused = "outside_refused";
+/** Why an office can't be outside it: `court`, it is a court's or an agency's decision, or such a kind is named, which
+ *  holds for no parts; `own_issue`, the office issued the norm itself; or `one_body`, the office and the body are one
+ *  (rule: one body). Told in `facts` as `reason`, with this package as its `owner`. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+export type OutsideRefusedFor = "court" | "own_issue" | "one_body";
+/** What `recordOutside` takes in its fields of type `unknown`: of which, its kinds each once and at least one, or `null`;
+ *  and the passage. */
+export type OutsideGiven = Pick<Outside, "of" | "cites">;
+/** Takes a norm or a body, the office, the passage that shows it, the days or `null` for each, and a reason, and records
+ *  that the office is outside, as the caller's act. It needs no line between the two, which may be recorded later. */
+// canon:3va9ag — An office outside a body's policies, laws or adopted standards is recorded once, with the passage that shows it
+export const recordOutside: Op<
+  {
+    readonly of: unknown;
+    readonly body: string;
+    readonly cites: unknown;
+    readonly from: string | null;
+    readonly to: string | null;
+    readonly reason: string;
+  },
+  Outside,
+  | ArgumentsMalformed
+  | TextMalformed
+  | DateMalformed
+  | PeriodInverted
+  | NotAMember
+  | NormUnknown
+  | EntityUnknown
+  | PassageUnknown
+  | CitationRefused
+  | OutsideRefused,
+  "authored"
+> = recordOutsideImpl;
+/** Takes an office, and answers what it is standing recorded as outside of, oldest first, and what the call is told
+ *  went of it, for the office's own page. */
+// canon:tnxf4b — The removal of cited material is never silent
+export const outsideOf: Op<
+  { readonly body: string },
+  { readonly outside: readonly Outside[]; readonly removed: readonly RemovedNote[] },
+  ArgumentsMalformed | EntityUnknown,
+  "look"
+> = outsideOfImpl;
+
 /** A member's declaration that a norm is a benchmark for a body: its id, the norm, the body, the member, the instant,
  *  the reason, and its withdrawal or `null`. It lets the norm be compared against, and settles nothing about whether it
  *  binds: it never makes it bind, nor shows that it doesn't. */
@@ -490,23 +617,29 @@ export const bindsAt: Op<
   "look"
 > = bindsAtImpl;
 
-/** Whom a norm binds, as its read lists it: each standing adoption, imposition and benchmark declaration, and, apart,
- *  the commitments made to it under contracts, or `unread` while obligations' reader is not registered. Each names the
- *  body it was recorded for, though that office was corrected since (rule: one body). What the call may not see is
- *  neither listed nor counted (the head's rule). `adoptionsRemoved`, `impositionsRemoved` and, where they are read,
- *  `commitmentsRemoved` tell whoever may see a letter, or could see a document since gone, that something read in it went
- *  from that list, and the day (`removedNotes` of `kernel/passages`), whatever is read again since, and nothing of whom
- *  it was about. */
+/** Whom a norm binds, as its read lists it: each standing adoption, imposition, reliance and benchmark declaration,
+ *  and each office recorded as outside it, or outside all, of its kind, of a body that issued it or, by an adoption
+ *  listed here, so one the call sees, adopted it (rule: what is recorded and not counted); and, apart, the commitments
+ *  made to it under contracts, or `unread` while obligations' reader is not registered. Each names the body it was
+ *  recorded for, though that office was corrected since (rule: one body). What the call may not see is neither listed
+ *  nor counted (the head's rule). `adoptionsRemoved`, `impositionsRemoved`, `reliancesRemoved`, `outsideRemoved` and,
+ *  where they are read, `commitmentsRemoved` tell whoever may see a letter, or could see a document since gone, that
+ *  something read in it went from that list, and the day (`removedNotes` of `kernel/passages`), whatever is read again
+ *  since, and nothing of whom it was about. */
 // canon:tnxf4b — The removal of cited material is never silent
 // canon:t780te — Every norm's read lists whom it binds: each adoption, imposition, reliance and benchmark declaration, and each office outside it
 // canon:2y8h8x — The read also lists commitments made to the norm under contracts, apart from adoptions and impositions
 export type WhomItBinds = {
   readonly adoptions: readonly Adoption[];
   readonly impositions: readonly Imposition[];
+  readonly reliances: readonly Reliance[];
+  readonly outside: readonly Outside[];
   readonly benchmarks: readonly BenchmarkDeclaration[];
   readonly commitments: readonly Commitment[] | { readonly unread: true } | { readonly refused: ForeignCode };
   readonly adoptionsRemoved: readonly RemovedNote[];
   readonly impositionsRemoved: readonly RemovedNote[];
+  readonly reliancesRemoved: readonly RemovedNote[];
+  readonly outsideRemoved: readonly RemovedNote[];
   readonly commitmentsRemoved: readonly RemovedNote[];
 };
 
@@ -593,8 +726,9 @@ export const whomItBinds: Op<{ readonly norm: string }, WhomItBinds, ArgumentsMa
   whomItBindsImpl;
 
 /** Takes the handle, and returns the reader by which is told what here rests on documents that are about to be limited
- *  to some projects, by no edge of the record: each norm of which a standing adoption or imposition, seen outside those
- *  projects with every norm it names, names a passage of one of them, or an event that goes with them. What was
+ *  to some projects, by no edge of the record: each norm of which a standing adoption, imposition, reliance or office recorded
+ *  as outside, seen outside those projects with every norm it names, names a passage of one of them, or an event that goes
+ *  with them; and each such record that an office is outside all of a body, itself, since it names no norm. What was
  *  withdrawn, and what was only proposed, rests on nothing. The composition root gives the reader to
  *  `intake/withholding`'s `registerRestingReader`, and names this package among `WithholdingStart.resting`. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may share it with more projects or open it to the team later
@@ -602,8 +736,8 @@ export const bindingResting: (bindings: NormBindings) => RestingReader = binding
 
 // ---- withdrawing a fact ----
 
-/** Takes the id of an adoption, an imposition or a benchmark declaration and a reason, and withdraws it, kept with who,
- *  when and why, as the caller's act. Nothing here is edited or removed. */
+/** Takes the id of an adoption, an imposition, a reliance, an office recorded as outside or a benchmark declaration, and a
+ *  reason, and withdraws it, kept with who, when and why, as the caller's act. Nothing here is edited or removed. */
 // canon:vnn0g9 — The records about norms are append-only, and a wrong one is withdrawn with a reason
 export const withdrawBinding: Op<
   { readonly fact: string; readonly reason: string },
@@ -849,26 +983,29 @@ export const readNorm: Op<{ readonly norm: string }, NormRead, ArgumentsMalforme
  *  past every position read before; none is shown to anybody. */
 export type BindingPosition = Branded<number, "BindingPosition">;
 
-/** What was done to an adoption, an imposition or a benchmark declaration, and when, with every norm it names, the one
- *  it is of first, and the body it is about: the one that adopted the norm, that it is imposed on, or that it is a
- *  benchmark for. An adoption or an imposition is told as withdrawn too once the document it cites is expunged, or the
- *  file that it was read in gave way. */
+/** What was done to an adoption, an imposition, a reliance, an office recorded as outside or a benchmark declaration,
+ *  and when, with every norm it names, the one it is of first, and the body it is about: the one that adopted the
+ *  norm, that it is imposed on, that relied on it, that is outside it, or that it is a benchmark for. `allOf` is the
+ *  body all of whose norms, or of some kinds, an office is outside of, when `norms` names none; else `null`. Each but
+ *  a declaration is told as withdrawn too once the document it cites is expunged, or the file that it was read in gave
+ *  way. */
 export type BindingChanged = {
   readonly position: BindingPosition;
   readonly at: Instant;
   readonly fact: BindingFactId;
-  readonly is: "adoption" | "imposition" | "benchmark";
+  readonly is: "adoption" | "imposition" | "reliance" | "outside" | "benchmark";
   readonly norms: readonly NormId[];
+  readonly allOf: EntityId | null;
   readonly body: EntityId;
   readonly did: "recorded" | "withdrawn";
 };
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 500 count, and
- *  returns in order each adoption, imposition and benchmark declaration recorded or withdrawn, and `next`, the position
- *  to read after: the one given where nothing followed. What was proposed is not told until it is taken up. What was
- *  done to a norm itself is told by `normsChangedAfter` of `substrate/norms`, whose rules hold here too: it is internal
- *  and applies no sight, so whoever reads it asks `binds` or `whomItBinds`, or `bindingChangesSeen` who may hear of the
- *  change, before anything is shown or counted. */
+ *  returns in order each adoption, imposition, reliance, office recorded as outside and benchmark declaration recorded
+ *  or withdrawn, and `next`, the position to read after: the one given where nothing followed. What was proposed is
+ *  not told until it is taken up. What was done to a norm itself is told by `normsChangedAfter` of `substrate/norms`,
+ *  whose rules hold here too: it is internal and applies no sight, so whoever reads it asks `binds` or `whomItBinds`,
+ *  or `bindingChangesSeen` who may hear of the change, before anything is shown or counted. */
 export const bindingsChangedAfter: (
   bindings: NormBindings,
   after: BindingPosition | null,

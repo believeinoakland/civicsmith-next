@@ -127,18 +127,31 @@ const pageOf = (extent: unknown): number | null => {
   const { page } = (extent ?? {}) as { readonly page?: unknown };
   return typeof page === "number" ? page : null;
 };
-/** Every place a look covers: where each thing found stands that is not said to be no person's, and what was marked. */
+/** Every place a look covers: where each thing found stands that is not said to be no person's, and what was marked.
+ *  What has no place of its own is covered by its whole page, or by an area marked for it, as the same kind of thing: one
+ *  marked for an address, or for another number, says nothing of a number that stands elsewhere on the page. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
 function coversOf(told: PrintedDetails, notPersonal: readonly string[], marked: readonly ToCover[]) {
   const covers = new Map<string, ToCover>();
+  /** Each area marked, once. */
+  const areas = new Map(
+    marked.flatMap(({ what, place }) =>
+      place.at === "area" ? [[json([what, place.page, place.box]), { what, page: place.page }] as const] : [],
+    ),
+  );
+  /** How many things of a kind stand on a page without a place, as far as they were gone through. */
+  const placeless = new Map<string, number>();
   for (const [index, { key, what, stands }] of told.details.entries()) {
     if (notPersonal.includes(key)) continue;
     for (const { at, places } of stands) {
-      const isMarked = marked.some(
-        ({ place }) => place.at === "area" && (pageOf(at) === null || place.page === pageOf(at)),
-      );
-      if (places.length === 0 && !isMarked) return refuseFor("detail_unplaced", { name: "place", value: index });
       for (const place of places) covers.set(json({ what, place }), { what, place });
+      if (places.length > 0) continue;
+      const page = pageOf(at);
+      if (marked.some(({ place }) => place.at === "page" && place.page === page)) continue;
+      const nth = (placeless.get(`${what} ${page}`) ?? 0) + 1;
+      placeless.set(`${what} ${page}`, nth);
+      const its = [...areas.values()].filter((one) => one.what === what && (page === null || one.page === page));
+      if (its.length < nth) return refuseFor("detail_unplaced", { name: "place", value: index });
     }
   }
   for (const one of marked) covers.set(json(one), one);

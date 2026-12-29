@@ -1,8 +1,8 @@
 // The words of a passage as the case may quote them.
-import { contentAddress } from "@civicsmith/found-passages";
-import { passageText } from "@civicsmith/intake-text";
+import { contentAddress, extentsBeside } from "@civicsmith/found-passages";
+import { passageParts, passageText } from "@civicsmith/intake-text";
 import { canonicalJson, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import type { CitedPassage } from "@civicsmith/slice-case-facts";
+import { type CitedPassage, COVERED_MARK, type ExtractedUnit } from "@civicsmith/slice-case-facts";
 import { checkPassage, writeExtractedText } from "@civicsmith/slice-case-judging";
 import { contentNamed } from "@civicsmith/slice-content";
 import { coveredText } from "@civicsmith/slice-renditions";
@@ -48,20 +48,42 @@ export function asCarried(
   if (carried === null && at !== null) making.want({ want: "cited_again", finding: at.question as never, leg: at.leg });
   return carried;
 }
+/** Whether a member typed what a chain gives, so that it states the digest of all they typed. */
+export const isTyped = (chain: string | null): boolean =>
+  chain !== null && (JSON.parse(chain) as readonly { readonly step?: unknown }[]).some(({ step }) => step === "typed");
+
+/** Whether words stand less often in the copy's text around a place than in the document's own: then those cited there
+ *  may be what is gone, though a reader finds the same beside it, as a short number does. */
+function standsLess(making: Making, { material }: Stated, passage: CitedPassage, units: readonly ExtractedUnit[]) {
+  const { given } = making.state;
+  const spaced = (text: string): string => text.replace(/\s+/g, " ").trim();
+  const quoted = spaced(passage.quoted);
+  const times = (text: string): number => spaced(text).split(quoted).length;
+  if (quoted === "") return false;
+  return extentsBeside(units.map(({ extent }) => extent))(passage.extent).some((beside) => {
+    const { extent, text } = units[beside] as ExtractedUnit;
+    if (!text.includes(COVERED_MARK)) return false;
+    const read = passageParts(given.text, given.whole(), material, extent);
+    if (!read.ok) return true;
+    const own = [...read.value].flatMap((part) => (part.says === "document" ? [part.text] : []));
+    return times(own.join("\n")) > times(text);
+  });
+}
+
 /** The same of a document of which something is covered, once its copy is made, and nothing is wanted for it: `null`
- *  where nothing of it may be quoted, and `unread` where the copy's text can't be read now. */
+ *  where nothing of it may be quoted, and `unread` where the copy's text can't be read now. What a member typed is quoted
+ *  only where all of it stands there still: its chain states a fingerprint of the rest. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
-export function asCovered(
-  making: Making,
-  { material, travels }: Stated,
-  passage: CitedPassage,
-): CitedPassage | "unread" | null {
+export function asCovered(making: Making, one: Stated, passage: CitedPassage): CitedPassage | "unread" | null {
+  const { material, travels } = one;
   if (travels.as !== "covered_copy") return passage;
   const text = coveredText(making.state.given.renditions, making.ctx, material, travels.copy.digest);
   if (!text.ok) return "unread";
   const { units } = text.value;
-  const stands = (one: CitedPassage) => checkPassage(one, writeExtractedText(units)).ok;
-  if (stands(passage)) return passage;
+  const stands = (words: CitedPassage) => checkPassage(words, writeExtractedText(units)).ok;
+  if (stands(passage) && !standsLess(making, one, passage, units)) return passage;
+  if (isTyped(passage.chain)) return null;
   const place = canonicalJson(asJson(passage.extent));
   const unit = units.find(({ extent }) => canonicalJson(asJson(extent)) === place);
   const covered = unit === undefined ? null : { ...passage, quoted: unit.text };

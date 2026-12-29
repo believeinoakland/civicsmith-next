@@ -32,7 +32,7 @@ import { identity } from "../src/identity.ts";
 import { openedKey } from "../src/keys.ts";
 import { members } from "../src/members.ts";
 import { notes } from "../src/notes.ts";
-import { OPS } from "../src/ops.ts";
+import { OPS, POLICY_KIND } from "../src/ops.ts";
 import { places } from "../src/places.ts";
 import { recoveryCodes } from "../src/recovery.ts";
 import { security } from "../src/security.ts";
@@ -125,6 +125,7 @@ test("each op is asked for by its own name", () => {
   // An op whose package has its contract and not yet its code has no name to be held to: it is held once it has.
   const coded = Object.fromEntries(Object.entries(OPS).filter(([name]) => ops[name] !== undefined));
   assert.deepEqual(misnamed(coded, ops as unknown as Parameters<typeof misnamed>[1]), []);
+  assert.equal(POLICY_KIND, biases.POLICY_STATEMENTS_WORK.name);
 });
 
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"

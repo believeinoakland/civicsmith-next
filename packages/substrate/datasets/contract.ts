@@ -8,6 +8,10 @@
 // roster source. It reads file formats through `found/formats`; the captures reach it through a port the composition
 // root binds. Team-wide, in the meaning scope, each record naming the project it was made in as its focus.
 //
+// What the parts of a table are, and what is said of its data, are items of `substrate/dataset-forms`, passed on here.
+// Some of their comments tell how a table is read or seen: whoever changes that here changes the comment there in the
+// same pull request.
+//
 // Rule: what the call may not see. One table's bytes may be declared more than once, and one set's ids frozen more than
 // once, inside a hidden project and outside it. Whatever is told of a table or a set (its grade, its project, what
 // superseded it, who declared it) is told by a declaration or a freezing the call sees, the first where one answers for
@@ -66,8 +70,7 @@
 // the standing is told, and the words and the passage are `null`.
 // canon:5cajqx — A reading-room or paywalled standard's text is kept inside the team
 
-import type { FieldType, FigureStanding, PeriodOver } from "@civicsmith/found-calc";
-import type { CivilPeriod, DateTime, Validity } from "@civicsmith/found-civil-time";
+import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
 import type { HiddenReader, NotASession, PositionReader, ProjectFence } from "@civicsmith/kernel-authority";
 import type { Grade } from "@civicsmith/kernel-dimension";
@@ -103,13 +106,26 @@ import type {
   Transaction,
 } from "@civicsmith/kernel-store";
 import type {
+  CellUndetermined,
+  Column,
+  ColumnRole,
+  SourceDate,
+  SourceExtent,
+  TableKey,
+  TableLeftOut,
+  TableResolution,
+  TableRow,
+  TableSaid,
+  TableStanding,
+  Vintage,
+} from "@civicsmith/substrate-dataset-forms";
+import type {
   AsJson,
   CitedPassage,
   DocumentId,
   JurisdictionReader,
   Page,
   PositionMalformed,
-  Unchecked,
 } from "@civicsmith/substrate-entities";
 import type { BindingResolver, ContactInText, Money, RowWritten } from "@civicsmith/substrate-money";
 import type { Obligations } from "@civicsmith/substrate-obligations";
@@ -161,16 +177,31 @@ import { isTableSaid as isTableSaidImpl } from "./src/said.ts";
 import { tableStandIn as tableStandInImpl } from "./src/stand-in.ts";
 import { startDatasets as startDatasetsImpl } from "./src/start.ts";
 
-// ---- ids ----
+// ---- passed on from `substrate/dataset-forms` ----
 
-/** A table's key: the SHA-256 of its canonical bytes, in which each row stands with the number its sheet gave it, one
- *  fingerprint whatever delimiter the source used. So every declaration of one key has the same rows under the same
- *  numbers, and cells that stand at other rows of a sheet are another table. It is made of the cells as they are held
- *  (rule: what is left out of a table's cells). Where a column is resolved through a crosswalk's table, the bytes name
- *  that one by its stand-in (`tableStandIn`), so such a key is the same within one team's copies alone. A table has no
- *  other identity; once it is expunged its stand-in is its key. */
-// canon:w57fr8 — A table is held as canonical bytes with its schema and declared header, identified by their fingerprint
-export type TableKey = Sha256Hex;
+export type {
+  CellUndetermined,
+  CellWhy,
+  Column,
+  ColumnRole,
+  FigureLocale,
+  ResolutionWhy,
+  Resolves,
+  RowsPeriod,
+  Said,
+  SourceDate,
+  SourceExtent,
+  StandingWhy,
+  TableKey,
+  TableLeftOut,
+  TableResolution,
+  TableRow,
+  TableSaid,
+  TableStanding,
+  Vintage,
+} from "@civicsmith/substrate-dataset-forms";
+
+// ---- ids ----
 
 /** A money binding's key: a digest, under a secret of the team's copy, of the table and the roles adopted together, so
  *  that nothing of the table can be told by it once that is expunged. */
@@ -185,13 +216,6 @@ export type SetKey = Sha256Hex;
 export type DrawKey = Sha256Hex;
 
 // ---- the ports the composition root binds ----
-
-/** Where a table is read from within its capture: the whole file (a delimited file or a portal's export), or a sheet's
- *  range of a workbook (`null` for the sheet's used range). A sheet is given by the name the file gives it; or by the
- *  one it is held and answered under, where something is left out of that (rule: what is left out of a table's cells) and
- *  no other sheet of the workbook is held under the same. */
-export type SourceExtent =
-  { readonly whole: "file" | "export" } | { readonly sheet: string; readonly range: string | null };
 
 /** A capture as this package and `substrate/analysis` read it: its bytes, the document whose sight every record resting
  *  on it follows, and its capture grade as provenance grades it. */
@@ -456,154 +480,8 @@ export type RefusedPart =
 
 // ---- tables ----
 
-/** A column's role, a closed list: a money role (amount, payer, payee, fund, account, period, kind, phase, stage,
- *  basis, currency); a person's or an entity's key; a roster role (the organisation, the person, the post, the
- *  period); an end of a captured crosswalk; or `standing`, where the source says row by row how settled each row's
- *  figures are, held as written and never read into a standing here. */
-// canon:6nfen5 — Role, of a column
-export type ColumnRole =
-  | "amount"
-  | "payer"
-  | "payee"
-  | "fund"
-  | "account"
-  | "period"
-  | "kind"
-  | "phase"
-  | "stage"
-  | "basis"
-  | "currency"
-  | "person_key"
-  | "entity_key"
-  | "roster_organisation"
-  | "roster_person"
-  | "roster_post"
-  | "roster_period"
-  | "crosswalk_from"
-  | "crosswalk_to"
-  | "standing";
-
 /** The roles, in the order above. */
 export const COLUMN_ROLES: readonly ColumnRole[] = COLUMN_ROLESImpl;
-
-/** How a column whose values name an entity resolves them: through an identifier space, or a captured crosswalk (a
- *  table with the two crosswalk roles). Never by name alone. */
-// canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
-// canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
-export type Resolves = { readonly space: string } | { readonly crosswalk: TableKey };
-
-/** How the figures of a column are written, as its declaring member states it: a point before the decimal fraction
- *  and commas grouping thousands (`1,234.5`), or a comma before the fraction and points grouping (`1.234,5`). A figure
- *  of a column stated in the second is held in canonical form with the two marks exchanged. A number that a workbook
- *  stores as one is in no locale: it is held with a point before its fraction whatever its column states, and with a
- *  fourth place, a zero, where it has three (`1.234` as `1.2340`), so that no reader takes the point for a grouping. */
-// canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
-export type FigureLocale = "decimal_point" | "decimal_comma";
-
-/** A column as declared: its name, its type, its role (`null` for none), how its values resolve (`null` unless its role
- *  names an entity), its unit or currency where it holds figures (`null` otherwise), whether a value composed in it
- *  is a combined measure, and the locale its figures are written in (`null` for none stated, so a figure two locales
- *  read differently is undetermined). `contacts` is there only where a member says that the telephone numbers and
- *  addresses in the column and its heading are those of offices, organizations or places, and none a person's: they are then kept
- *  (rule: what is left out of a table's cells). */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-export type Column = {
-  readonly name: string;
-  readonly type: FieldType;
-  readonly role: ColumnRole | null;
-  readonly resolves: Resolves | null;
-  readonly unit: string | null;
-  readonly combinedMeasure: boolean;
-  readonly locale: FigureLocale | null;
-  readonly contacts?: "not_personal";
-};
-
-/** The period for which this version of a dataset is the valid one: the vintage's key (shared by the versions of one
- *  dataset) and its validity in the common form. */
-// canon:f3zmz5 — Vintage, of a table
-export type Vintage = { readonly key: string; readonly valid: AsJson<Validity> };
-
-/** Why a cell is undetermined, a closed list the interface words: it does not parse as its column's declared type, two
- *  locales would read its figure differently and no locale is stated, `found/formats` could not read its text (an
- *  undecodable byte, a shared string not held, a formula with no cached value), or, in a frozen table of uses alone,
- *  nothing was looked up for it (`FrozenUses`). A cell that something was left out of has none of these (rule: what is
- *  left out of a table's cells). */
-// canon:8ghvb1 — Undetermined is a first-class answer
-export type CellWhy = "type_mismatch" | "locale_ambiguous" | "unreadable" | "not_looked_for";
-
-/** A cell left undetermined: its row (as its sheet numbered it), its column and why. */
-// canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
-// canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
-export type CellUndetermined = { readonly row: number; readonly column: string; readonly why: CellWhy };
-
-/** Who said something, and when. */
-export type Said = { readonly by: Actor; readonly at: Instant };
-
-/** Why a table's data has no standing of its own: nobody said that its source states one that the call may see, or a
- *  member said that it states none (`said` tells who); or the source says it row by row, in the column of the role
- *  `standing`. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-export type StandingWhy = "not_stated" | "by_row";
-
-/** How settled its source says a table's data is, as a whole: the standing, the source's words and the passage that
- *  says it, with a bound that could not be checked (`unchecked`), and who read it so; or undetermined, with why, never
- *  `final`, and who said that it is, `null` where nobody did. The words and the passage are `null`, and `membersOnly`
- *  says so, where they are kept from the call (rule: what is kept inside the team). (Rule: what is said of a table's
- *  data.) */
-// canon:qgypzy — A figure's standing is what its source says of it, and undetermined where the source says nothing
-// canon:47tz5j — A figure is held as its source wrote it, with what it measures, its own period and its standing
-export type TableStanding =
-  | ({
-      readonly standing: Exclude<FigureStanding, "undetermined">;
-      readonly words: string;
-      readonly passage: CitedPassage;
-      readonly said: Said;
-    } & Unchecked)
-  | {
-      readonly standing: Exclude<FigureStanding, "undetermined">;
-      readonly words: null;
-      readonly passage: null;
-      readonly said: Said;
-      readonly membersOnly: true;
-    }
-  | { readonly standing: "undetermined"; readonly why: StandingWhy; readonly said: Said | null };
-
-/** The unit of the period that each row of a table is of; a fiscal year with whose it is. */
-export type RowsPeriod = Exclude<PeriodOver, { readonly unit: "named" }>;
-
-/** Why a table's natural resolution can't be told: nobody said it and no column was read for it as the table was
- *  declared, or a member said that it can't be told (`said` tells who); or, of the column that holds each row's period,
- *  a cell is empty, undetermined or gives no exact first and last day, the rows' periods are of different units, they
- *  are of none, or they may be weeks or fiscal years and the jurisdiction doesn't say when one begins. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-export type ResolutionWhy = "not_stated" | "cell_unread" | "units_differ" | "no_unit" | "unit_unknown";
-
-/** The natural resolution of a table's data, as its source has it: the unit of the period each row is of, or the one
- *  period the whole table is of; or undetermined, with why. It is what a member said last; and
- *  until one says it, what was read as the table was declared from the cells of the column that holds each row's period
- *  (of the role `period`, or else `roster_period`), by the day a week begins on and the fiscal year that then held for
- *  every body, and is then nobody's word (`said` is `null`). A year alone is read as a calendar year: that it is a fiscal
- *  one, a member says. (Rule: what is said of a table's data.) */
-// canon:afjdth — Each dataset starts with its natural resolution, that of the data in the captured document
-export type TableResolution =
-  | { readonly rows: RowsPeriod; readonly said: Said | null }
-  | { readonly whole: AsJson<CivilPeriod>; readonly said: Said | null }
-  | { readonly undetermined: ResolutionWhy; readonly said: Said | null };
-
-/** The date a member states for a table's source, with their reason: their word, and never a date the document states of
- *  itself, which `substrate/time` holds. It counts in the order of two tables only while the document states none (rule:
- *  which of two tables is the later). (Rule: what is said of a table's data.) */
-// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
-export type SourceDate = { readonly date: AsJson<DateTime>; readonly reason: string; readonly said: Said };
-
-/** What was left out of a table's cells (rule: what is left out of a table's cells): for each column that lost something,
- *  in the columns' order, its name and how many of its cells hold a mark; and whether street addresses were looked for in
- *  the words of its cells, which they can't be where no active profile gives the words of a language. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-export type TableLeftOut = {
-  readonly cells: readonly { readonly column: string; readonly count: number }[];
-  readonly streetsSought: boolean;
-};
 
 /** A table as held: its key; the capture and extent it was declared from, both `null` for a frozen table of uses, which
  *  was read from no document, and for no other; its columns and declared header; its counts of rows and bytes; the cells
@@ -661,29 +539,6 @@ export type SchemaRefused = "schema_refused";
  *  thing its row tells: its kind, who decided, whom it concerned, its day and its grade. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export type TableUnknown = "table_unknown";
-
-/** What a member says of a table's data, each part `null` where it isn't said, or stays as it was said before: how
- *  settled the source calls it, in the source's words, with the passage; of which period the rows are, or the whole table,
- *  by its first and last day; and the date of the source, with the member's reason. `undetermined` says that none can be
- *  told, and takes back what was said. A telephone number or a street address in the source's words is not taken into
- *  the record: they are quoted without that part, and the source keeps it. (Rule: what is said of a table's data.) */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none of a person's is ever published
-export type TableSaid = {
-  readonly standing:
-    | {
-        readonly standing: Exclude<FigureStanding, "undetermined">;
-        readonly words: string;
-        readonly passage: CitedPassage;
-      }
-    | { readonly standing: "undetermined" }
-    | null;
-  readonly resolution:
-    | { readonly rows: RowsPeriod }
-    | { readonly whole: { readonly start: string; readonly end: string } }
-    | "undetermined"
-    | null;
-  readonly sourceDate: { readonly date: AsJson<DateTime>; readonly reason: string } | "undetermined" | null;
-};
 
 /** Takes a value from outside, and answers whether every part of it is of the form `TableSaid` states, no text of it one
  *  that the act would refuse (`TextMalformed`), for whoever keeps one to be said later. Whether the passage can be
@@ -762,9 +617,6 @@ export const stateTableData: Op<
   | FocusRefused,
   "authored"
 > = stateTableDataImpl;
-
-/** One row of a table as read: the row number its sheet gave it, and its cells in canonical form. */
-export type TableRow = { readonly row: number; readonly cells: readonly (string | null)[] };
 
 /** Takes a table, a position and a limit (at most 500 rows), and answers the table with a page of its rows. One whose
  *  words are kept from the call is refused as `not_a_session` (rule: what is kept inside the team). */

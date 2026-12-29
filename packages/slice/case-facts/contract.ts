@@ -247,8 +247,10 @@ export type CitedStandard = {
   readonly heldIn: readonly Sha256Hex[];
 };
 
-/** One occurrence of an obligation a leg rests on: the duty in words, who owes it and to whom, when it fell due as held
- *  (`null` where undetermined), and the documents of the case its rule and its starting date are held in. */
+/** One occurrence of an obligation a leg rests on: the duty in words, who owes it and to whom, when it is due as held,
+ *  before that day or after it (`null` where that is undetermined, and where it never fell due: its law or order ended
+ *  first, or its event was canceled), and the documents of the case its rule and its starting date are held in. */
+// canon:xpbt1b — What would fall due after its source ended is no longer owed
 // canon:78563s — The complete edition has no length limit and is ordered so a reader can stop early
 export type CitedOccurrence = {
   readonly duty: string;

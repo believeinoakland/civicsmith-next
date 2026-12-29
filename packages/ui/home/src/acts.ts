@@ -2,7 +2,17 @@
 // done here, and with which fields, or on the page of what it is about, stands in one table by the op's name.
 
 import { codeWord } from "@civicsmith/edge-words";
-import { act, layout, link, said, together, type View, type ViewPart, withIcon } from "@civicsmith/ui-shell";
+import {
+  act,
+  layout,
+  link,
+  openAssistant,
+  said,
+  together,
+  type View,
+  type ViewPart,
+  withIcon,
+} from "@civicsmith/ui-shell";
 import { type ActsView, leadsTo, nameOf, projectOf, toldOf } from "./acting.ts";
 import {
   answering,
@@ -427,6 +437,15 @@ const ELSEWHERE: Readonly<Record<string, (item: Item, on: string) => string | nu
   withdraw_website_key: at("members"),
 };
 
+/** The acts by which a run of the assistant is answered or read, which its panel alone holds. */
+const IN_PANEL = ["answer_run_wait", "attend_run", "direct_run_login", "open_run_login", "run_progress"];
+/** Opening the panel where a run is to be answered or read: beside the page of the question or project that it is over,
+ *  where the panel shows it, or beside this one for a run over neither. */
+const inPanel = ({ kind, detail, homes }: Item, names: readonly string[]): View | null => {
+  const isWith = kind === "work_asked" && ["run_estimate", "run_waits"].includes(detail.code);
+  return isWith || names.some((name) => IN_PANEL.includes(name)) ? openAssistant(homes.cases[0] ?? null) : null;
+};
+
 // ---- an item's acts ----
 
 /** The kinds of duty that a contradiction in the record is: each leaves only once it is settled. */
@@ -469,9 +488,12 @@ export function actsOf(view: ActsView, reader: Reader, item: Item): ViewPart {
   }
   end();
   // Several acts may be taken on one page, which is led to once.
+  const names = all.map(({ name }) => name);
+  const panel = inPanel(item, names);
   const pages = new Set(all.flatMap(({ name, on }) => ELSEWHERE[name]?.(item, on) ?? []));
   return [
     ...drawn,
+    panel === null ? null : layout("acts", panel),
     DUTIES.includes(item.kind) ? layout("small", said("screen.queue.duty-leaves")) : null,
     pages.size === 0
       ? null

@@ -1175,17 +1175,15 @@ export const ITEMS = {
         "The assistant has it, and begins only once you accept what it would take. Open the assistant to see that.",
       run_waits: "The assistant has it, and waits for you. Open the assistant to see for what.",
       run_finished:
-        "The assistant has finished. Proposals of its that you can see: {proposed}. Decide on them, then mark this done. To have it look again, ask anew after that.",
+        "The assistant has finished. Proposals of its that you can see: {proposed}. Decide on them, then mark this done.",
       run_nothing:
-        "The assistant has finished, and there is nothing of its for you to decide. Do it yourself, or mark this done. To have it look again, ask anew after that.",
-      run_stopped:
-        "You stopped the assistant. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
-      run_bound:
-        "The assistant came to a limit before it was done. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
+        "The assistant has finished, and there is nothing of its for you to decide. Do it yourself, or mark this done.",
+      run_stopped: "You stopped the assistant. Proposals of its that you can see: {proposed}.",
+      run_bound: "The assistant came to a limit before it was done. Proposals of its that you can see: {proposed}.",
       run_refused:
-        "The assistant couldn't go on: no account served it, or something it rests on was withdrawn. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
+        "The assistant couldn't go on: no account served it, or something it rests on was withdrawn. Proposals of its that you can see: {proposed}.",
       run_broke_off:
-        "The assistant ended before it was done: its time was over, or there was a fault. Proposals of its that you can see: {proposed}. To have it try again, mark this done and ask anew.",
+        "The assistant ended before it was done: its time was over, or there was a fault. Proposals of its that you can see: {proposed}.",
     },
   },
   work_to_take: { name: "Work asked for that nobody has taken", says: ASKED_BY },

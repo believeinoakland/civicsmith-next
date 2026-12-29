@@ -18,7 +18,7 @@ const namesOf = (which: (table: (typeof tables)[number]) => boolean): readonly s
 test("what waits to be made and the record of copies never leave, and every table that travels has a reading", () => {
   assert.deepEqual(
     namesOf(({ exportClass }) => exportClass === "never"),
-    ["archive", "copy", "copy_file", "covered", "reached"],
+    ["archive", "copy", "copy_file", "covered", "covered_text", "reached"],
   );
   assert.deepEqual(
     Object.keys(RENDITIONS_READINGS.tables).sort(),
@@ -37,7 +37,7 @@ test("every table about a document goes with it, and no mark and no seal is rewr
   );
   assert.deepEqual(
     namesOf(({ mode }) => mode === "mutable"),
-    ["archive", "copy", "copy_file", "covered", "reached"],
+    ["archive", "copy", "copy_file", "covered", "covered_text", "reached"],
   );
 });
 

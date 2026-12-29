@@ -35,3 +35,10 @@ export function textRefused(
       : [];
   return refuse<"text_malformed", OffendingItems>("text_malformed", { facts: [which, ...over] });
 }
+
+/** Refuses a reliance, or an office as outside, telling on which of its grounds. */
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+const refusedFor = <K extends string>(code: K, reason: string): Refused<K, OffendingItems> =>
+  refuse<K, OffendingItems>(code, { facts: [{ name: "reason", code: reason, owner: PACKAGE_NAME }] });
+export const relianceRefused = (why: C.RelianceRefusedFor) => refusedFor<C.RelianceRefused>("reliance_refused", why);
+export const outsideRefused = (why: C.OutsideRefusedFor) => refusedFor<C.OutsideRefused>("outside_refused", why);

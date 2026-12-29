@@ -392,6 +392,9 @@
       "path": "../../substrate/obligations"
     },
     {
+      "path": "../../substrate/office-acts"
+    },
+    {
       "path": "../../substrate/interest-checks"
     },
     {

@@ -9,6 +9,7 @@ import { normOf, portionOf } from "@civicsmith/substrate-norms";
 import { isOccurrenceKey } from "@civicsmith/substrate-obligation-forms";
 import { datedFactOf, eventOf } from "@civicsmith/substrate-time";
 import type {
+  EventOutside,
   NotOwed,
   ObligationId,
   OccurrenceGround,
@@ -22,7 +23,7 @@ import type {
 import { forceReader } from "./force.ts";
 import { fieldsOf, type Held, seenHeld } from "./held.ts";
 import { itemOf, itemTrigger, triggerNamed } from "./named.ts";
-import { afterWithdrawal, deriveOccurrence, type EventRests, instantOf, notOwedOf } from "./occurrences.ts";
+import { afterWithdrawal, deriveOccurrence, type EventRests, instantOf, notOwedOf, outsideOf } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
 import { text, textOrNull } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
@@ -112,7 +113,7 @@ export async function occurrenceAtRun(
   Outcome<
     OccurrenceRead,
     "date_malformed" | "obligation_unknown" | "occurrence_unknown" | OccurrenceUnread,
-    { readonly unread?: readonly SourceUnread[]; readonly notOwed?: NotOwed }
+    { readonly unread?: readonly SourceUnread[]; readonly outside?: EventOutside; readonly notOwed?: NotOwed }
   >
 > {
   const asOf = instantOf(ask.asOf);
@@ -128,7 +129,8 @@ export async function occurrenceAtRun(
       ? refuse("occurrence_unread", { unread: found.unread })
       : refuse("occurrence_unknown");
   const derived = derivedOf(state, ctx, held, trigger, found.resting, asOf);
-  if (!derived.isOwed) return refuse("occurrence_unknown", { notOwed: notOwedOf(derived.occurrence) });
+  if (derived.none === "outside") return refuse("occurrence_unknown", { outside: outsideOf(derived.occurrence) });
+  if (derived.none !== null) return refuse("occurrence_unknown", { notOwed: notOwedOf(derived.occurrence) });
   return accept({
     obligation: text(held.row.id) as ObligationId,
     version: Number(held.row.version),
@@ -203,7 +205,7 @@ export function startedByRun(
     const trigger = itemTrigger(asked.item);
     if (afterWithdrawal(state, ctx, fieldsOf(held), trigger, null, textOrNull(held.row.withdrawn_at))) continue;
     const derived = derivedOf(state, ctx, held, trigger, null, asOf);
-    if (!derived.isOwed) continue;
+    if (derived.none !== null) continue;
     derived.unread.forEach(miss);
     started.push({
       obligation: text(row.id) as ObligationId,

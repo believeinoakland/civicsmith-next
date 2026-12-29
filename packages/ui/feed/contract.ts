@@ -270,9 +270,7 @@ export type AskedRunReader = (
  *  serves this member for it. Where the team has no assistant it says so of none. What one call asks twice is worked out
  *  once. */
 // canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
-export type AssistsReader = (
-  ctx: Parameters<ContributeReader>[0],
-) => (request: Pick<WorkRequest, "kind" | "subject">) => Promise<boolean>;
+export type AssistsReader = (ctx: Parameters<ContributeReader>[0]) => (request: WorkRequest) => Promise<boolean>;
 
 /** What the feed is given at startup: its store handle; its holds on ops, the record, the scheduler and items, bound
  *  with `FEED_ITEMS`; the catalog's reader; provenance's handle; authority's readers; what waits in the packages below;
@@ -919,8 +917,9 @@ export const checksOf: Op<
 // Where the assistant could take it, whoever has it may start it on the request (`startAssistantOn`). The run then waits until they
 // have seen what it would take. How it stands is asked of the run at each look: while it works there is nothing for the
 // member to do, so the request is in no list and no count; while it waits for them, and once it has ended, it is there and
-// says so, and the assistant's own item about that wait is left out of their feed. A run's end leaves the request open, for a member alone marks it done. A request has one run for each member who had it: to have
-// the assistant look anew they mark it done and ask again. While a run goes on or waits, the request stays with its member.
+// says so, and the assistant's own item about that wait is left out of their feed. A run's end leaves the request open, for a member alone marks it done. Whoever has it may then
+// start the assistant on it again, which opens another run, and what the last proposed stands. A request is told by the
+// newest run that its member had for it. While a run goes on or waits, the request stays with its member.
 //
 // What a request asks is its asker's own, whoever has it: they alone remove its words for good (`expungeAskedWords`).
 
@@ -1035,9 +1034,11 @@ export const forwardAsked: Op<
 > = forwardAskedImpl;
 
 /** A request as the page of what it is about tells of it: its to-do's id and its own, by which a package's open proposals
- *  say what answers it; who asked, when, for what, in which words, and why it can't be done any more; `with`, who has it,
+ *  say what answers it; who asked, when, for what, in which words, the question or project it bears on (`case`), and why
+ *  it can't be done any more; `with`, who has it,
  *  whether by taking it or being passed it (`taken`) or as whoever asked, and `null` where nobody can act on it, or, with
- *  `taken`, where the caller may not know who (`AskedTaken`); whether the caller may take it; how the assistant's run for
+ *  `taken`, where the caller may not know who (`AskedTaken`); whether the caller may take it, start the assistant on it,
+ *  pass it on or let it go, as it stands, as its item in their queue offers these too; how the assistant's run for
  *  it stands, to its own member alone; and whether whoever has it gave it to the assistant (`handed`). */
 export type AskedShown = {
   readonly item: string;
@@ -1047,14 +1048,18 @@ export type AskedShown = {
   readonly says: AskedSays;
   readonly over: AskedOver | null;
   readonly words: string | null;
+  readonly case: ItemCase;
   readonly taken: boolean;
   readonly with: Actor | null;
   readonly mayTake: boolean;
+  readonly mayStart: boolean;
+  readonly mayPassOn: boolean;
+  readonly mayLetGo: boolean;
   readonly run: AskedRun | null;
   readonly handed: boolean;
 };
-/** `asked_of_thing`. Takes a thing, as an item's subject names it, and answers the requests about it that are to do and that
- *  the caller is told of, the newest first (rule: a request for work). */
+/** `asked_of_thing`. Takes a thing by its kind and id, and answers the requests that name it, or something read from it:
+ *  those that are to do and that the caller is told of, the newest first (rule: a request for work). One that names nothing is found as its item's subject has it: by the name of its kind. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
 export const askedOfThing: Op<
@@ -1067,25 +1072,16 @@ export const askedOfThing: Op<
 /** What the assistant's route refuses a request with that it won't take: a run on it could not read all that it is of, or
  *  that must not be given to one (`assistantRoute` of `slice/assistant`). */
 export type RequestAbsent = "request_absent";
-/** The assistant had the request, and its run has ended. */
-export type AskedRunEnded = "asked_run_ended";
 /** `start_assistant_on`. Takes a request that the caller has and is to do, by its item, and gives it to the assistant in
  *  this same call, taking it for the caller with that where they hadn't, (`HandOver` of `kernel/work`), which opens a run that spends nothing until they accept what it would
  *  take. It passes on what the assistant refuses with, and the request is then as it was. Pressed again, it has the run it
- *  has. Rung: reversible, since the run can be stopped (rule: a request for work). */
+ *  has, and once that has ended, however it did, another. Rung: reversible, since the run can be stopped (rule: a request for work). */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:fxg4qc — Every AI run starts at a member's act, with four exceptions
 export const startAssistantOn: Op<
   { readonly item: string },
   { readonly item: string },
-  | ArgumentsMalformed
-  | NotASession
-  | AskedUnknown
-  | AskedIsOver
-  | NotForAssistant
-  | AskedRunEnded
-  | RequestAbsent
-  | ForeignCode,
+  ArgumentsMalformed | NotASession | AskedUnknown | AskedIsOver | NotForAssistant | RequestAbsent | ForeignCode,
   "authored"
 > = startAssistantOnImpl;
 
@@ -1093,7 +1089,9 @@ export const startAssistantOn: Op<
  *  ground, and removes for good what it asked, a member's words among it, and the request with that, whoever has it; a
  *  tombstone stays. Where the assistant had it from the caller, `run` names the run, which keeps what was asked for a time
  *  of its own: it is removed there by `expunge_from_assistant`. `others` are the members who gave it to the assistant
- *  besides, each of whom alone can remove it from theirs. It asks for the password. */
+ *  besides, each of whom alone can remove it from theirs: only those are named who are in a project it concerns together with
+ *  the caller. Whoever shows this says every time that there may be more, since to say it only where there are would tell
+ *  of a project hidden from the caller. It asks for the password. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const expungeAskedWords: Op<
@@ -1140,7 +1138,7 @@ export const FEED_ITEMS: {
    *  or what another did (`by_`). `detail` says why it can't be done any more, else how the assistant's run for it stands,
    *  else who passed it on, else the same as `summary`. Its values are `words`, what was asked in the asker's own words, which
    *  may be `null`; of `by_`, `by`; of `passed_on`, `from`; and, of a run that has ended, `proposed`. Among its options are
-   *  `start_assistant_on`, where the assistant could take it and has not had it; and, of one that is shared, `take_asked`,
+   *  `start_assistant_on`, where the assistant could take it, again too once a run of its for it has ended; and, of one that is shared, `take_asked`,
    *  `forward_asked` and `let_go_asked`, as each could be done now. */
   // canon:6mjkke — Your queue
   readonly workAsked: ItemKind<AskedSays | AskedSaysOfOther | AskedOver | AskedRunSays | "passed_on">;

@@ -45,6 +45,7 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. What has been bui
 | [analysis](analysis.md) | 105 | `datasets` 55 (56 bound), `analysis` 69 (71 bound), `patterns` 13 (14 bound), measured on the contracts |
 | [organisations](organisations.md) | 100 | `organisations` 86 (90 bound), `people` 30, `interest-checks` 17 (measured on the contracts) |
 | [organisations, again](organisation-forms.md) | 101, with 1083 | `organisations` 72, `organisation-forms` 34, as built (27 December 2026) |
+| [datasets, again](dataset-forms.md) | 88.8, and some 102 with unit 3 of like cases | `datasets` 77.5, `dataset-forms` 13.7, as built (29 December 2026) |
 | [file-safety](file-safety.md) | 99.5 | `file-safety` 87, `safe-views` 23, `file-tools` 27, as built ([`fs-file-tools.md`](../port/owed/fs-file-tools.md)); Bob approved it (item 762) |
 
 **Read together** (24 December 2026)

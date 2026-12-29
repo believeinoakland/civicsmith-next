@@ -2,6 +2,9 @@
 
 import {
   type Ask,
+  type AskedMemory,
+  type AskedRead,
+  askAsked,
   each,
   type Given,
   look,
@@ -49,7 +52,8 @@ type OfPursued =
   | { readonly of: "before"; readonly is: BeforeIt }
   | { readonly of: "escalations"; readonly is: Escalations }
   | { readonly of: "better"; readonly is: Better }
-  | { readonly of: "waiting"; readonly is: Waiting };
+  | { readonly of: "waiting"; readonly is: Waiting }
+  | { readonly of: "askedWork"; readonly is: AskedRead };
 export type Reads = {
   readonly own: Answer<"ownProjects">;
   readonly court: Answer<"courtNotice">;
@@ -64,12 +68,15 @@ export type Reads = {
   /** What changed for the better, and what waits for a case's next edition. */
   readonly better?: Better;
   readonly waiting?: Waiting;
+  /** The work that members asked for about the determination, or about the act that is being set beside its rules. */
+  readonly askedWork?: AskedRead;
   /** Of one that names an escalation. */
   readonly pursued?: { readonly given: Answer<"readEscalation">; readonly each: readonly Reading<OfPursued>[] };
 } & MakingReads &
   OpenReads;
 
 export type Memory = {
+  readonly askedWork: AskedMemory;
   /** What is being set beside its rules, `null` while nothing is: a new determination, or one in place of another. */
   readonly making: Making | null;
   /** What is chosen for the cause that a member is stating, `null` while none is. `nth` tells its fields from those of
@@ -223,14 +230,18 @@ export const asks = (
         escalations: askEscalations(id, null),
         better: askBetter(id),
         waiting: askWaiting(id),
+        askedWork: askAsked({ kind: "determination", id }, memory.askedWork),
       }),
-    ...(id !== null && isEscalation(id) && { pursued: askPursued(id, memory.whole) }),
+    ...(id !== null && isEscalation(id) && { pursued: askPursued(id, memory) }),
+    ...(memory.making?.event != null && {
+      askedWork: askAsked({ kind: "event", id: memory.making.event.id }, memory.askedWork),
+    }),
     ...askMaking(address, memory.making),
     ...askOpen(memory),
     ...askSeeking(memory.open ?? memory.causing ?? memory.making),
   } as { readonly [K in keyof Reads]: Ask<Reads[K]> };
 };
-const askPursued = (escalation: string, whole: Whole): Ask<NonNullable<Reads["pursued"]>> =>
+const askPursued = (escalation: string, { whole, askedWork }: Memory): Ask<NonNullable<Reads["pursued"]>> =>
   each(look(OPS.readEscalation, { escalation }), ({ escalation: { determination } }) => [
     taken(askJudged(String(determination), whole), (is): OfPursued => ({ of: "judged", is })),
     taken(askHarm(String(determination)), (is): OfPursued => ({ of: "harm", is })),
@@ -240,6 +251,10 @@ const askPursued = (escalation: string, whole: Whole): Ask<NonNullable<Reads["pu
     taken(askEscalations(String(determination), escalation), (is): OfPursued => ({ of: "escalations", is })),
     taken(askBetter(String(determination)), (is): OfPursued => ({ of: "better", is })),
     taken(askWaiting(String(determination)), (is): OfPursued => ({ of: "waiting", is })),
+    taken(
+      askAsked({ kind: "determination", id: String(determination) }, askedWork),
+      (is): OfPursued => ({ of: "askedWork", is }),
+    ),
   ]);
 
 // ---- what was read ----
@@ -255,6 +270,7 @@ const PARTS = [
   "escalations",
   "better",
   "waiting",
+  "askedWork",
 ] as const satisfies readonly OfPursued["of"][];
 type IsOf<Name extends OfPursued["of"]> = Extract<OfPursued, { readonly of: Name }>["is"];
 /** One of these, whichever of the two the address names. */

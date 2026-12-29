@@ -5,6 +5,10 @@
 import { type CodeIn, codeWord, foreignCodeWord } from "@civicsmith/edge-words";
 import {
   type Ask,
+  type AskedMemory,
+  type AskedRead,
+  askAsked,
+  askedHere,
   called,
   day,
   each,
@@ -16,6 +20,7 @@ import {
   list,
   look,
   moment,
+  NOTHING_ASKED,
   origin,
   type Phrase,
   paragraph,
@@ -61,7 +66,7 @@ import {
 } from "./parts.ts";
 import { documentsFound, type Finds } from "./picking.ts";
 import type { PiecesRead, With } from "./seen.ts";
-import { acts } from "./settling.ts";
+import { acts, asksToDiffer } from "./settling.ts";
 import { unseenConflict } from "./unseen.ts";
 
 export type Candidate = Answer<"readCandidate">;
@@ -69,6 +74,8 @@ export type Side = Candidate["a"];
 export type Conflict = Answer<"unseenConflicts">["items"][number];
 
 export type Reads = {
+  /** The work that members asked for about the two. */
+  readonly askedWork: AskedRead;
   readonly candidate: WithProjects<Candidate>;
   readonly history: Answer<"candidateHistory">;
   /** What the project it was opened from is told, where the member may see one side alone. */
@@ -90,6 +97,7 @@ export type Reads = {
   readonly personsInIt: With<Candidate, With<Answer<"readQuestion">, Answer<"personsNamed">>>;
 };
 export type Memory = {
+  readonly askedWork: AskedMemory;
   readonly finds: Finds;
   readonly history: Turned;
   readonly unseen: Turned;
@@ -510,6 +518,7 @@ function asks(
       ...asking.flatMap(({ project: own, named }) => [own, ...named]),
       ...facts.flatMap(({ a, b }) => [a, b].flatMap((one) => ("from" in one ? [one.from] : []))).filter(isProject),
     ]),
+    askedWork: askAsked({ kind: "contradiction", id: candidate }, memory.askedWork),
     history: look(OPS.candidateHistory, { candidate, after: pageAt(memory.history), limit: PAGE }),
     question: each(read, asked),
     personsInIt: each(read, (one) =>
@@ -564,8 +573,16 @@ const whole = (view: TensionView, candidate: Candidate): View =>
     whyTogether(view, candidate),
     standing(view, candidate),
     acts(view, candidate),
+    askedBesides(view, candidate),
     history(view),
   );
+/** What was asked for about the two that no part of this page asks for as they stand: once they are decided, how they may
+ *  differ is asked nowhere, and what was asked before stands here. */
+// canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
+function askedBesides(view: TensionView, candidate: Candidate): View | null {
+  const besides = askedHere(view, { but: asksToDiffer(candidate) ? ["respects"] : [] });
+  return besides === null ? null : section("screen.shell.asked-besides", besides);
+}
 
 /** Whether the member was answered as one who may not see both sides. What stands behind that isn't told apart. */
 const notShown = ({ readings: { candidate } }: TensionView): boolean =>
@@ -589,6 +606,7 @@ export const contradiction: Screen<Reads, Memory> = {
           },
         ],
   memory: {
+    askedWork: NOTHING_ASKED,
     finds: null,
     history: [],
     unseen: [],

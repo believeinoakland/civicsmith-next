@@ -394,6 +394,12 @@ test("a to-do is marked done where it says that it leaves so, and an invitation 
     "mute_kinds",
   ]);
   assert.deepEqual(offers({ options: [pass, letGo] }), ["mark_items_done", "forward_asked", "let_go_asked"]);
+  // What waits in the assistant's panel leads there: its own to-do about a run, and work it was given.
+  const leads = (over: object) =>
+    drawn(queue, { readings: { feed: page({ items: [{ ...asked, ...over }] }) } }).says("screen.shell.open-assistant");
+  const answer = [{ op: { name: "answer_run_wait" }, on: null }];
+  const waiting = { detail: { code: "run_estimate", values: {} } };
+  assert.deepEqual([leads({ kind: "run_waits", door: answer }), leads(waiting), leads({})], [true, true, false]);
   const lately = (resolved: readonly object[], more = false) =>
     drawn(queue, { memory: { shows: "answered" }, readings: { resolved: yes({ resolved, more }) } });
   const done = { kind: "copy_left_behind", subject: TO_END.subject, by: "bo", at: AT, undecided: false };

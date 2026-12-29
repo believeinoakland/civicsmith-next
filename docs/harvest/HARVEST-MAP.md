@@ -2038,6 +2038,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1172** [What finds the columns that tell who is on a list of private persons by race or the like is built, and nothing uses it yet](rulings/1172.md). 29 December, a session, under Bob's delegation
 - **1173** [Private material is matched to questions by every name but a government's](rulings/1173.md). 29 December, a session, under Bob's delegation
 - **1174** [A list of questions names words that the law gives no measure for as not looked at, beside what can be checked](rulings/1174.md). 29 December, a session, under Bob's delegation
+- **1175** [What a case covers of a home address, a telephone number or a member's mark is gone from the copy's file and from its text](rulings/1175.md). 29 December, a session, under Bob's delegation
 - **1176** [Which AI models Civicsmith learns and tests follows what teams come with](rulings/1176.md). 29 December, Bob
 - **1177** [A plan is built: its matters, options, scenarios and replies, and what it shows follows the evidence](rulings/1177.md). 29 December, a session, under Bob's delegation
 - **1178** [A member can ask for the assistant's work in analysis, and the assistant can ask the program for a due date](rulings/1178.md). 29 December, a session, under Bob's delegation
@@ -2065,14 +2066,23 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1200** [A member starts the assistant on work that stands in their queue](rulings/1200.md). 29 December, a session, under Bob's delegation
 - **1201** [On a matter's page members record what changed for the better, and carry it into a case](rulings/1201.md). 29 December, a session, under Bob's delegation
 - **1202** [A letter quotes the team's own words as nobody else's, and lists only exhibits that stand](rulings/1202.md). 29 December, a session, under Bob's delegation
+- **1203** [Work asked for in a project is shared with its members, and the first who takes it has it](rulings/1203.md). 29 December, a session, under Bob's delegation
 - **1206** [A request whose run has ended can be given to the assistant again](rulings/1206.md). 29 December, a session, under Bob's delegation
 - **1207** [What a public document says of people isn't hidden in a published case](rulings/1207.md). 29 December, Bob
 - **1208** [The paid run of the AI tests may begin, with `gpt-6-luna` and `claude-haiku-5-5`, within $8 for OpenAI and $9 for Anthropic](rulings/1208.md). 29 December, Bob
 - **1209** [The three mended AI modules go to `main` now, before the paid run](rulings/1209.md). 29 December, Bob
 - **1210** [The three mended AI modules are on `main`](rulings/1210.md). 29 December, a session, under Bob's delegation
+- **1211** [How the use of a policy is counted, and how numbers by race or the like are told outside the team](rulings/1211.md). 29 December, a session, under Bob's delegation
+- **1212** [An office's reliance on a policy, and an office outside a rule, are recorded](rulings/1212.md). 29 December, a session, under Bob's delegation
+- **1213** [A duty can be kept to acts whose amount lies within limits](rulings/1213.md). 29 December, a session, under Bob's delegation
+- **1214** [What an office said and decided on one act is held in its documents' words](rulings/1214.md). 29 December, a session, under Bob's delegation
 - **1215** [A date whose duty rests on one provision of a law says that the provision ended, not the whole law](rulings/1215.md). 29 December, a session, under Bob's delegation
 - **1216** [A photo that was public is shown as it is, a list that wasn't public isn't published, and nobody has to confirm that a document was public](rulings/1216.md). 29 December, Bob
 - **1218** [A home address that a public document itself prints may stay in sight in the case's copy](rulings/1218.md). 29 December, Bob
+- **1219** [What was asked for stands on the page where it was asked, and the assistant can be started again from the queue](rulings/1219.md). 29 December, a session, under Bob's delegation
+- **1220** [What the parts of a table are is a package of its own](rulings/1220.md). 29 December, a session, under Bob's delegation
+- **1222** [What decides whether tests run again after a change of code is the package, and nothing finer](rulings/1222.md). 29 December, Bob
+- **1225** [The pages of a rule, an office and a duty show and take what items 1212 and 1213 record](rulings/1225.md). 29 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 

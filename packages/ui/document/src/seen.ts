@@ -2,7 +2,16 @@
 
 import type { ArchiveSaveChoice } from "@civicsmith/intake-fetch";
 import type { HeldDocument } from "@civicsmith/intake-review";
-import type { Ask, needs, Phrase, Reading, ScreenView } from "@civicsmith/ui-shell";
+import {
+  type Ask,
+  type AskedMemory,
+  type AskedRead,
+  NOTHING_ASKED,
+  type needs,
+  type Phrase,
+  type Reading,
+  type ScreenView,
+} from "@civicsmith/ui-shell";
 import type { Answer } from "./ops.ts";
 import type { Placed, Turned, WithProjects } from "./parts.ts";
 import type { Finds } from "./picking.ts";
@@ -27,6 +36,8 @@ export type BesideKind = Beside["items"][number]["of"];
 
 /** What the screen reads. What stands behind something the member has yet to ask for is asked once they do. */
 export type Reads = {
+  /** The work that members asked for about it. */
+  readonly askedWork: AskedRead;
   /** The document, and, where it is of an address, every document held of that address. */
   readonly document: With<Answer<"heldDocument">, Versions>;
   /** The projects it is limited to that the member sees. */
@@ -143,6 +154,7 @@ export type ListName =
   | "naming";
 
 export type Memory = {
+  readonly askedWork: AskedMemory;
   readonly view: "page" | "copies";
   /** The page the member went to, from zero; `null` until they have, and for a document without pages. */
   readonly page: number | null;
@@ -234,6 +246,7 @@ export type DocumentView = ScreenView<Reads, Memory>;
 /** How many names are shown at first, and more at each press. */
 export const NAMES = 20;
 export const BEGINS: Memory = {
+  askedWork: NOTHING_ASKED,
   view: "page",
   page: null,
   on: [],

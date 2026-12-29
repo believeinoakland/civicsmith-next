@@ -1,7 +1,7 @@
 // The contract of `substrate/obligation-forms`: what an obligation says, how one that comes due is told, and what can be
 // said of both by their text alone. First the fields of an obligation: its modality, source, trigger, due date's basis,
 // performance, exceptions, reported statuses and matter. Then the words of an occurrence: its key, its state and why,
-// its trigger, match, recorded changes and derivation. Last, the functions that read a form and tell what it names, each
+// its trigger, match, recorded changes and derivation; and how those of one obligation are listed. Last, the functions that read a form and tell what it names, each
 // from what it is given and nothing else.
 //
 // It keeps nothing, has no handle and offers no op. That an obligation is held, seen or in force, that one may be
@@ -11,25 +11,29 @@
 // occurrence behaves, the behavior is that package's. It passes on every item here but those of the last section, which
 // it alone calls; other packages take them from there.
 
+import type { Figure } from "@civicsmith/found-calc";
 import type { DateTime, Lead, StatedBy } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
 import type { Grade, SearchLevel } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
-import type { OffendingItems } from "@civicsmith/kernel-ops";
+import type { ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import type { Actor } from "@civicsmith/kernel-store";
 import type { DueAsk, DueDate } from "@civicsmith/substrate-calendar";
 import type { ClauseRef, Period as ContractPeriod } from "@civicsmith/substrate-contracts";
 import type { AsJson, CitedPassage, DocumentId, EntityId } from "@civicsmith/substrate-entities";
-import type { MoneyFactId } from "@civicsmith/substrate-money";
+import type { MoneyFactId, MoneyKind, Phase, Stage } from "@civicsmith/substrate-money";
 import type { InForceAnswer, NormId } from "@civicsmith/substrate-norms";
 import type { Event, EventId, EventKind } from "@civicsmith/substrate-time";
+import { conditionStands as conditionStandsImpl } from "./src/condition.ts";
 import {
   amountNamed as amountNamedImpl,
+  moneyFactsIn as moneyFactsInImpl,
   namedIn as namedInImpl,
   readFields as readFieldsImpl,
   statedDayStands as statedDayStandsImpl,
 } from "./src/fields.ts";
 import {
+  CONDITION_UNDETERMINED as CONDITION_UNDETERMINEDImpl,
   MODALITIES as MODALITIESImpl,
   OCCURRENCE_STATES as OCCURRENCE_STATESImpl,
   SOURCE_KINDS as SOURCE_KINDSImpl,
@@ -127,11 +131,40 @@ export type ObligationSource =
 // canon:j6qqy8 — Trigger, of an obligation
 export type TriggerKind = "event" | "recurrence" | "date" | "source";
 
-/** A trigger as held: an event kind and the entity its events concern; a recurrence (RFC 5545, expanded within
+/** One limit of a condition: the money fact that states its figure, read where the source sets it, and whether an amount
+ *  of just that figure lies within (`including`), as "$50,000 or more" says and "over $50,000" doesn't. */
+// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
+// canon:0ek1dp — A commitment's amount is a money fact that an obligation cites; an obligation never holds an amount
+export type ConditionLimit = { readonly limit: MoneyFactId; readonly including: boolean };
+
+/** Which of an entity's events set an obligation running, by an amount held of each: those whose amount lies from one
+ *  limit on, up to one, or between two, one of the two at least being given. The amount is what the money facts that
+ *  concern the event state, or one merged into it, of the kind, the phase and the stage named, each `null` for any, as
+ *  the source's words have it: an award's adopted amount, and not what was paid under it since. A stage that no amount
+ *  of that kind or phase has is refused (`substrate/obligations`' `ConditionRefused`). Whether an event lies within is `conditionStands`'
+ *  alone to say, and nothing is ever marked by hand as outside: a case left out so might be one that is like. What
+ *  several events come to together can't be said here, nor a limit that moves by itself with an index: a new version of
+ *  the source, with its own limit, is an obligation of its own. */
+// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
+// canon:j6qqy8 — Trigger, of an obligation
+// canon:dbfx2f — An event never holds an amount; the amount is a money fact
+export type TriggerCondition = {
+  readonly from: ConditionLimit | null;
+  readonly upTo: ConditionLimit | null;
+  readonly of: { readonly kind: MoneyKind | null; readonly phase: Phase | null; readonly stage: Stage | null };
+};
+
+/** A trigger as held: an event kind and the entity its events concern, with the condition that says which of them, left
+ *  out where every one sets it running; a recurrence (RFC 5545, expanded within
  *  `found/civil-time`'s bounds) from its start in a zone; a date; or a registered source's name. */
 // canon:j6qqy8 — Trigger, of an obligation
 export type Trigger =
-  | { readonly kind: "event"; readonly eventKind: EventKind; readonly entity: EntityId }
+  | {
+      readonly kind: "event";
+      readonly eventKind: EventKind;
+      readonly entity: EntityId;
+      readonly onlyWhere?: TriggerCondition;
+    }
   | { readonly kind: "recurrence"; readonly rrule: string; readonly start: AsJson<DateTime>; readonly zone: string }
   | { readonly kind: "date"; readonly date: AsJson<DateTime> }
   | { readonly kind: "source"; readonly source: string };
@@ -270,8 +303,15 @@ export type DateMalformed = "date_malformed";
 /** Where an occurrence stands, a closed list. `discharged`: nothing is owed, a member having matched it to a held
  *  exception; the event that set it running having been canceled, as its due date then says (`nothingOwed`); its source
  *  having ended before it was due, as its derivation then says (`sourceEnded`); or, in a recorded change alone, its source
- *  being found not to have been in force on the day that set it off. */
+ *  being found not to have been in force on the day that set it off, or its event to lie outside its trigger's condition, as
+ *  its derivation then says (`sourceInForce`, `heldAgainst`).
+ *  Where it can't be told whether its event lies within that, it is `undetermined`, whatever its due date, a match, one to
+ *  an exception too, or evidence says, since nothing may have been asked; but `discharged` where the event was canceled,
+ *  or where the source ended before it was due and nothing matched or measured was in time. An event that lies outside sets no
+ *  occurrence running, and has no state. None of these says whether a rule was followed: a match is a member's act, and
+ *  that is for the evidence to decide, in another place. */
 // canon:xpbt1b — What would fall due after its source ended is no longer owed
+// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:tkkqcg — State, of an occurrence
 export type OccurrenceState = "met" | "met_late" | "overdue" | "pending" | "discharged" | "undetermined";
@@ -279,13 +319,27 @@ export type OccurrenceState = "met" | "met_late" | "overdue" | "pending" | "disc
 /** The states, in the order above. */
 export const OCCURRENCE_STATES: readonly OccurrenceState[] = OCCURRENCE_STATESImpl;
 
-/** Why an occurrence is undetermined, a closed list a member reads in words: its trigger has no date; the event it is
+/** Why it can't be told whether an event lies within a trigger's condition, a closed list: no amount of the kind asked for
+ *  is held of it, as the call sees it; one is held in another currency than the limit's, and none is converted; what is
+ *  held doesn't settle it, as where two states of the figure lie on two sides, a range or a figure that its source
+ *  rounds or calls approximate spans the limit, or several amounts are held; or the limit's own figure is held no more,
+ *  its fact having been withdrawn or gone with its document. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type ConditionUndetermined = "amount_not_held" | "currency_differs" | "amount_unsettled" | "limit_not_held";
+
+/** These four, in the order above: by them whoever counts occurrences keeps apart those of which it isn't known that
+ *  anything was asked at all. */
+export const CONDITION_UNDETERMINED: readonly ConditionUndetermined[] = CONDITION_UNDETERMINEDImpl;
+
+/** Why an occurrence is undetermined, a closed list a member reads in words: it can't be told whether its event lies
+ *  within the trigger's condition (`ConditionUndetermined`), which is said before any other; its trigger has no date; the event it is
  *  timed from was put off, and its new day is not known (`substrate/time`'s `Event.putOff`); the rule is not
  *  in the jurisdiction's deadlines; the due date could not be counted; the date asked falls between the due date's
  *  candidate days ("possibly overdue"); the matching event or evidence has no date that settles it; the order of the
  *  match and the due date is not settled; or a trigger or evidence source could not be read. */
 // canon:rctqk2 — Where the due date is uncertain, an occurrence is overdue only after the latest candidate date
 export type UndeterminedReason =
+  | ConditionUndetermined
   | "trigger_undated"
   | "trigger_postponed"
   | "deadline_not_held"
@@ -334,7 +388,7 @@ export type Match = {
 
 /** What changed an occurrence's state, a closed list the interface words: the first state derived for it; its due
  *  date passed unmet; a member's match came to govern; measured evidence came to count; or its source, its in-force
- *  answer or its obligation's version changed what is derived. */
+ *  answer, its obligation's version or an amount that its condition goes by changed what is derived. */
 export type TransitionCause = "first_derived" | "due_passed" | "matched" | "evidence_read" | "source_changed";
 
 /** The causes, in the order above. */
@@ -369,8 +423,9 @@ export type SourceEnded = { readonly lastDay: string; readonly exact: boolean };
  *  (`Occurrence`), or as of the read where no such day is known, the trigger's date, the
  *  due date (`null` when undetermined), what sets it as the due date itself says (its basis kind, whether law sets it,
  *  and, for a date stated and not counted, whose it is), the level searched for a match, the evidence sources
- *  read, and, only where nothing is owed for it, that the source ended before the due date: whoever shows the state shows
- *  that with it, and the day. */
+ *  read; only where nothing is owed for it, that the source ended before the due date: whoever shows the state shows
+ *  that with it, and the day; and, only where its trigger has a condition, how its event lies to that, with the money
+ *  facts held of the event that this was judged by, the limits aside: `outside` in a recorded change alone. */
 // canon:dcj59h — The derivation shown names the source in force, the trigger date, the due date and the search level, for a met occurrence too
 // canon:3aaev4 — "No reply came" is an occurrence's state with its search level, never stored as an event
 export type Derivation = {
@@ -383,6 +438,10 @@ export type Derivation = {
   readonly level: SearchLevel;
   readonly evidenceRead: readonly string[];
   readonly sourceEnded?: SourceEnded;
+  readonly heldAgainst?: {
+    readonly facts: readonly MoneyFactId[];
+    readonly lies: "within" | "outside" | "undetermined";
+  };
 };
 
 /** One occurrence as of the instant asked, shaped as a milestone of the open contracting standard: its key; its
@@ -402,7 +461,7 @@ export type Derivation = {
  *  dependency and a recommendation hold no end; and a contract's period, past its end, takes nothing back: what a clause asks
  *  may be due after the term, and the period doesn't say whether the contract was renewed. Where a source's
  *  being in force on the day that sets it off isn't known the occurrence stands as
- *  its dates and matches say, overdue too, and its derivation's `sourceInForce` says beside it that it isn't, with why:
+ *  its dates and matches, or its trigger's condition, say, overdue too, and its derivation's `sourceInForce` says beside it that it isn't, with why:
  *  whoever shows such a state shows that with it. A trigger with no day known is judged by its dates alone. Each call is
  *  answered by what it may see of the source. "Overdue" reaches members as "Noticed" with its derivation, never a violation;
  *  those words are the interface's. */
@@ -425,6 +484,71 @@ export type Occurrence = {
   readonly evidence: readonly ({ readonly source: string } & MeasuredEvidence)[];
   readonly derivation: Derivation;
   readonly transitions: readonly Transition[];
+};
+
+// ---- the occurrences of one obligation, as `substrate/obligations` lists them ----
+
+/** What a trigger or evidence source could not answer while occurrences were derived: its name and why. The source
+ *  `transitions` is the consumer's pass, `truncated` while it has gone through a part of the obligation's events alone
+ *  and `refused` where one could not be read, or, with no code, one that its recorded changes turned on, stated where the call derives an event's occurrence with no recorded
+ *  change it may see. */
+export type SourceUnread = {
+  readonly source: string;
+  readonly why: "unregistered" | "truncated" | "refused";
+  readonly code: ForeignCode | null;
+};
+
+/** What a trigger gave on a day on which the obligation's source is known not to have been in force, so that it set off no
+ *  occurrence (`Occurrence`), though one was matched or recorded: the key, the trigger, the source's answer, and what was
+ *  recorded and stays, as `Occurrence` has each. No member's match can be added to it. */
+// canon:nee22w — Matching an event to an occurrence is a member's act, recorded with who, when and why, and correctable by a later act that keeps the earlier one
+// canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
+export type NotOwed = Pick<
+  Occurrence,
+  "key" | "trigger" | "triggerRemoved" | "matchRemoved" | "match" | "transitions"
+> & { readonly sourceInForce: InForceRead };
+
+/** An event that would have set an occurrence running, and lies outside the trigger's condition: the key an occurrence of
+ *  it would have, what would have set it running, and the money facts held of it that put it outside; and what was recorded and
+ *  stays, as `NotOwed` has it, so that a member's match, which counts again once the event lies within, is never lost from
+ *  sight. It has no state, since nothing was asked of it, and no match can be added to it. */
+// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
+export type EventOutside = Omit<NotOwed, "sourceInForce"> & {
+  readonly heldAgainst: readonly MoneyFactId[];
+};
+
+/** The occurrences of an obligation in a window, as of an instant; and apart from them those started by an event the
+ *  call sees that gives no date, which may lie in the window or not: one with none is undetermined, as is what is timed
+ *  from one put off, and for one canceled nothing is owed. None is passed over: `outside` has, in the same days and
+ *  with those of no day, each event that the trigger's condition leaves out, whether or not the source was in force on its
+ *  day, and `notOwed` none of them; and one of which it can't be told whether it lies outside is an undetermined
+ *  occurrence, or none where the source is known not to have been in force. Both go by the amounts that the call sees and
+ *  that stand at the read, whatever instant is asked for: what an occurrence read on a day before is its recorded changes'
+ *  to say. `removed` tells whoever may see a
+ *  letter that a recorded change went whose day was read in it, a passage of the letter having been removed, or whoever
+ *  could see a document that one went with that, and the day (`removedNotes` of `kernel/passages`), whatever window is asked for and whatever is recorded again: the
+ *  occurrences are derived anew from what is left, so their days may have moved; or that something went of the events
+ *  that set them running, one of which may start none any more, or of the events and payments matched to them, without
+ *  which one is met no more. It is empty for anybody else, and where nothing went. What went from the event that set an
+ *  occurrence running, whose day may now be an older one, or from what it was matched to, that occurrence says itself
+ *  (`Occurrence.triggerRemoved`, `matchRemoved`), wherever it is answered. Of a payment, which joins two parties, what
+ *  went as confidential is told only to whoever could see the document that was removed too, and nothing to whoever
+ *  can't see each of its facts. `notOwed` keeps what was recorded of what is no occurrence of the window (`NotOwed`); an event
+ *  of a day on which the source is known not to have been in force, and of which nothing was recorded, is in no list. */
+// canon:tnxf4b — The removal of cited material is never silent
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type Occurrences = {
+  readonly obligation: ObligationId;
+  readonly version: number;
+  readonly asOf: Instant;
+  readonly from: string;
+  readonly to: string;
+  readonly occurrences: readonly Occurrence[];
+  readonly undated: readonly Occurrence[];
+  readonly outside: readonly EventOutside[];
+  readonly notOwed: readonly NotOwed[];
+  readonly unread: readonly SourceUnread[];
+  readonly removed: Event["removed"];
 };
 
 // ---- what is said of both by their text alone ----
@@ -469,7 +593,8 @@ export const amountNamed: (
  *  date. `entities`: the obligor, the obligee, the body acted for, the enforcer, the observers, those the performance
  *  reaches, the one the trigger's events concern, the office a rule is counted for, the body that made a recommendation
  *  and the contract of a clause. What is named twice is in it twice. The source's own norm or clause, the money facts,
- *  the matter and the focus are not in it: whoever needs them reads them off the fields. */
+ *  the matter and the focus are not in it: `moneyFactsIn` answers the money facts, and whoever needs another reads it off
+ *  the fields. */
 export type Named = {
   readonly passages: readonly CitedPassage[];
   readonly normsBeside: readonly NormId[];
@@ -481,6 +606,55 @@ export type Named = {
  *  search or the exploration finds one all go by it, so a passage, a norm or an entity that a new field names is
  *  answered here too. */
 export const namedIn: (fields: ObligationFields) => Named = namedInImpl;
+
+/** Takes an obligation's fields, and answers each money fact they name, once: those its performance cites, and the limits
+ *  of its trigger's condition. As `namedIn`, it is asked wherever it matters what an obligation rests on: who may see it,
+ *  what is asked of the record as one is written, and what goes with a document. Whether it is a pay obligation, and what
+ *  a flow is set against, go by its performance alone. */
+// canon:0ek1dp — A commitment's amount is a money fact that an obligation cites; an obligation never holds an amount
+export const moneyFactsIn: (fields: ObligationFields) => readonly MoneyFactId[] = moneyFactsInImpl;
+
+/** What an event is held against a condition by, as `substrate/money` answers it to the call: the figure of each limit in
+ *  every state of it that the call sees, the cited fact's own among them, since nothing says which of them counts; `null`
+ *  where that fact is held no more, and not there where the condition has no such limit; the amounts held of the
+ *  event, by figure, each with its states as `statesOf` has them, two that may be one payment and that nobody spoke of
+ *  being two figures; and whether an adjustment of any of these concerns the event too. */
+export type HeldAgainst = {
+  readonly from?: readonly AsJson<Figure>[] | null;
+  readonly upTo?: readonly AsJson<Figure>[] | null;
+  readonly figures: readonly (readonly AsJson<Figure>[])[];
+  readonly adjusted: boolean;
+};
+
+/** Takes a condition and what an event is held against it by, and answers whether the event lies within it, or why that
+ *  can't be told. It is the one place where this is judged, the first line that holds deciding:
+ *
+ *  | Held | The event lies |
+ *  |---|---|
+ *  | no figure of a limit | undetermined, `limit_not_held` |
+ *  | no amount of the kind asked for | undetermined, `amount_not_held` |
+ *  | an amount in another currency or unit than a limit, or with none | undetermined, `currency_differs` |
+ *  | one figure, with no adjustment beside it, whose every state lies within | within |
+ *  | the same, whose every state lies outside | outside |
+ *  | several figures, none negative and with no adjustment, each by itself past the upper limit | outside |
+ *  | the same, each by itself past the lower limit, where there is no upper one | within |
+ *  | anything else | undetermined, `amount_unsettled` |
+ *
+ *  A limit whose figure has several states is passed, or kept to, only where each of them says so: one that a later
+ *  state moved settles nothing beyond the old figure and the new, until a member withdraws the one or states the limit
+ *  again. Each comparison is `relate`'s of `found/calc`, so a figure that spans a limit settles nothing. Nothing is added up,
+ *  netted or converted, and no state of a figure is taken before another: which counts is for a member to say of the
+ *  facts themselves, by withdrawing a wrong one. Called wherever an event trigger's occurrences are derived. */
+// canon:gswtca — An obligation may state limits for an amount, and then only an event within them sets it running
+// canon:5jqvyt — A comparison gives a labeled computed fact: lower, equal, higher or undetermined
+// canon:cmyks7 — Operands of different currencies, or of different units where the step needs one, are refused, naming both
+// canon:0f45ks — Earlier and later states of the same figure are linked, in the order of their sources' dates, and never added together
+// canon:1atyyt — A fact's adjustments are answered beside it, never netted into it
+export const conditionStands: (
+  condition: TriggerCondition,
+  held: HeldAgainst,
+) => { readonly lies: "within" | "outside" } | { readonly lies: "undetermined"; readonly why: ConditionUndetermined } =
+  conditionStandsImpl;
 
 /** Takes an obligation's fields and whether a law or an order would state its due date, and answers whether the day may
  *  be said to be whose the fields say it is: a law's or an order's only where one would state it (`byLaw`), a report's
