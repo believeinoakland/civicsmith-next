@@ -7,4 +7,5 @@ export const analysisProposals = vocabulary<Codes<AnalysisProposals.ProposalPart
   reason: "Your reason",
   note: "Your note",
   words: "The source's own words",
+  question: "Your question",
 });

@@ -5,7 +5,7 @@ import { contactCutter } from "@civicsmith/found-jurisdictions";
 import type { Id, Instant, Outcome, Refused } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { beginsWithAddress } from "@civicsmith/kernel-provenance";
-import { type Actor, joinTransaction, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { joinTransaction, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import {
   judgeUptake,
   newProposalId,
@@ -38,15 +38,11 @@ import { heldAs, heldOf, heldOrNone, hold } from "./held.ts";
 import { accept, refuse } from "./outcome.ts";
 import { contactRefused, textRefused } from "./refusals.ts";
 import { headingsHeld, isObject, keysAre, memberReason, oneOf, shaKey, text, textOrNull } from "./shapes.ts";
-import { isMember, type ProposalsState, runIn } from "./state.ts";
+import { isMember, type ProposalsState, runIn, suggestionsOn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 import { setAside, type Taking, takeUp } from "./uptake.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
-
-/** Whether a member has switched the suggestions on, as the reader answers now; off while there is no reader. */
-// canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
-const suggestionsOn = (state: ProposalsState, member: Actor): boolean => state.suggestions?.(member) === true;
 
 /** A table's extent from outside, or `null`. */
 function sourceExtent(value: unknown): SourceExtent | null {
@@ -466,7 +462,7 @@ export async function setAsideProposalRun(
  *  table, an explanation of lint by recording the member's note, the uptake marked in the act's own transaction. A
  *  proposal is taken up only by a member whose suggestions are on, and one a member sent only by that member; one the
  *  assistant sent names no member, so any whose suggestions are on may. The assistant never accepts. */
-// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
+// canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, concludes, files and sends
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
 // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
 export async function acceptProposalRun(state: ProposalsState, ctx: CallContext, given: unknown) {

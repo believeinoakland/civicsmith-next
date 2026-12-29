@@ -104,10 +104,20 @@ test("of several ways to see a table, one stands for the rest only where it is o
 test("work in analysis is handed over only by a member whose suggestions are on, and none of it looks for more than it is handed", async () => {
   const kinds = WORK_TAKEN.filter(({ kind }) => kind.receiver.name === "propose_to_analysis");
   assert.equal(kinds.length, 3);
-  const judge = handOverJudge(null as never, null as never, null as never, (member) => (member as string) === "ann");
+  const judge = handOverJudge(
+    ...([null as never, null as never, () => ({ projects: [OTHER as Id<string>] }) as never] as const),
+    (member) => (member as string) === "ann",
+    // Whether what was chosen is still there is asked in the run's sight, of what is kept from AI too.
+    async ({ sight }, project, ask) => ask === "there" && project === PROJECT && sight.keptAway?.[0] === OTHER,
+  );
   for (const { kind, only } of kinds) {
-    const over = (caller: string) => judge({ caller } as never, { kind: kind.name, ask: {} } as never, null);
-    assert.deepEqual([await over("ann"), await over("ben")], [true, false], kind.name);
+    const over = (caller: string, ask = "there") =>
+      judge({ caller, sight: {} } as never, { kind: kind.name, ask } as never, PROJECT as Id<string>);
+    assert.deepEqual(
+      [await over("ann"), await over("ben"), await over("ann", "gone")],
+      [true, false, false],
+      kind.name,
+    );
     assert.ok(only !== null && only.every((op) => tool(nameOf(op)).use === "read"));
     const finds = ["search", "tables_held", "calculations_of", "money_of", "subjects_named"].map(
       (name) => tool(name).op,
