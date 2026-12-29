@@ -39,7 +39,9 @@ type Made =
   | { readonly by: readonly string[] }
   | { readonly judgment: string }
   /** Why a stretch asks nothing. */
-  | { readonly nothing: string };
+  | { readonly nothing: string }
+  /** What other duty it is, which the list doesn't look at. */
+  | { readonly other: string };
 /** The stretches of a law's text, each given by the words it begins with. */
 export function parts(
   of: rq.Quoted["of"],
@@ -56,8 +58,9 @@ export function parts(
   return stretches.map(([, made], i) => {
     const part = { of, words: text.slice(starts[i], starts[i + 1]) };
     if ("by" in made) return { ...part, is: "asked", by: made.by };
-    return "judgment" in made
-      ? { ...part, is: "judgment", by: made.judgment }
+    if ("judgment" in made) return { ...part, is: "judgment", by: made.judgment };
+    return "other" in made
+      ? { ...part, is: "not_looked_at", why: made.other }
       : { ...part, is: "asks_nothing", why: made.nothing };
   });
 }

@@ -2140,9 +2140,10 @@ test("a rule is told by its force, its access, and whether its text is held, cit
 // canon:m3nb22 — A count is a disclosure
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
 test("an act set beside a rule says the same where its outcome is withheld as where none is stated, and is never counted", () => {
+  const part = { key: "vote", speaksOf: "the vote", notLookedAt: ["who signed"] };
   const act = (reads: string | null, withheld = false) => ({
     ...{ determination: "DETR-1", project: "PROJ-1", act: { event: null, office: "ENT-2" } },
-    norms: [{ norm: "STD-1", portion: null, reads }],
+    norms: [{ norm: "STD-1", portion: null, reads, part: reads === null ? null : part }],
     ...{ standing: { is: "live" }, stirred: [], withheld, by: "ana", at: "2026-10-08T16:12:00.000Z" },
   });
   const on = (...items: readonly object[]) => rule({}, {}, {}, { acts: named({ items, next: null }) });
@@ -2150,6 +2151,9 @@ test("an act set beside a rule says the same where its outcome is withheld as wh
   assert.equal(on(act("followed", true)).text, on(act("followed")).text);
   assert.ok(on(act(null)).keys.includes("screen.standard.acts-no-outcome"));
   assert.ok(on(act("followed")).text.includes("/app/matter/DETR-1"));
+  // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+  for (const reads of ["followed", "not_followed", "asked_nothing", "undetermined", "no_measure"])
+    for (const said of [part.speaksOf, "who signed"]) assert.ok(on(act(reads)).text.includes(said), reads);
   assert.ok(on().keys.includes("screen.standard.acts-none"));
 });
 

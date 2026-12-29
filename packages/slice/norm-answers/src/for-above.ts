@@ -1,6 +1,7 @@
 // What the packages above ask at once: several norms as they are read, those held from a determination on, what one said as
 // it is named, the days an act may have been on, and what stands of each for the project.
 import { parsePortionPath } from "@civicsmith/found-passages";
+import { coversPart, type ListPart, samePart } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { joinTransaction, sql } from "@civicsmith/kernel-store";
@@ -15,13 +16,13 @@ import { named } from "./named.ts";
 import { markOf, note } from "./noted.ts";
 import { eachNotedOf, notedOf } from "./noted-row.ts";
 import { onceHeld } from "./once.ts";
-import { outcomeOf, workingOf } from "./outcome.ts";
+import { outcomeOf, partOf, workingOf } from "./outcome.ts";
 import { bearingOnAny, documentsHad, normShown } from "./reading.ts";
 import { type Pair, pairNamed, pairNow, spellingsOf } from "./spelling.ts";
 import { idOf, State } from "./state.ts";
 import { HAD } from "./tables.ts";
 import { type ActDay, actDay, documentsIn, normTold, zoneOf } from "./then.ts";
-import { accept, refuse } from "./values.ts";
+import { accept, readAs, refuse } from "./values.ts";
 
 /** What a call names; or a portion that was held here and that nobody finds in its norm any more, as where the text went: it
  *  is read as one whose words can't be, for it is withheld from nobody. */
@@ -106,12 +107,44 @@ export const daysOfAct: typeof C.daysOfAct = (handle, event) => {
 };
 
 const BROKEN = "not_followed";
-/** Whether a norm ever read so, by its history and by what was noted last. */
-const wasBroken = (state: State, pair: Pair): boolean =>
-  eachNotedOf(state, pair).some(({ outcome }) => outcome === BROKEN) ||
-  spellingsOf(state, pair).some(
-    (one) => state.row(sql`SELECT 1 AS one FROM ${HAD} WHERE pair = ${one} AND outcome = ${BROKEN} LIMIT 1`) !== null,
-  );
+type Read = { readonly outcome: string | null; readonly part: ListPart | null };
+/** Each part of a norm on which it was broken by the last that was told of it: by how it reads `now`, by what was noted last
+ *  and by its history. One on which it came to read as followed since, or as asking nothing, is none, and stays none when
+ *  its list asks about another part. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+// canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
+function partsBroken(state: State, pair: Pair, now: Read): readonly (ListPart | null)[] {
+  const had = spellingsOf(state, pair)
+    .flatMap((one) =>
+      state.rows(sql`SELECT outcome, part, from_at, until_at FROM ${HAD} WHERE pair = ${one} AND outcome IS NOT NULL`),
+    )
+    .map((row) => ({
+      outcome: String(row.outcome),
+      part: row.part === null ? null : readAs<ListPart>(row.part),
+      from: String(row.from_at),
+      until: String(row.until_at),
+    }));
+  const noted = eachNotedOf(state, pair).map(({ outcome, part, since }) => ({
+    outcome,
+    part,
+    from: since,
+    until: null,
+  }));
+  const before = [...had, ...noted]
+    .filter(({ outcome }) => outcome !== null)
+    .sort((one, other) => (one.from < other.from ? -1 : one.from > other.from ? 1 : 0));
+  // Of two acts found to be one, what the one read says nothing of the other, so only what it read afterwards does.
+  const isStill = (one: (typeof before)[number]): boolean => {
+    const { until } = one;
+    const since = until === null ? [] : before.filter(({ from }) => from >= until);
+    const last = [...since, now].findLast(({ outcome, part }) => outcome !== null && coversPart(part, one.part));
+    return last?.outcome !== "followed" && last?.outcome !== "asked_nothing";
+  };
+  const broken = [now, ...before.filter((one) => one.outcome === BROKEN && isStill(one)).toReversed()]
+    .filter(({ outcome }) => outcome === BROKEN)
+    .map(({ part }) => part);
+  return broken.filter((part, at) => broken.findIndex((one) => samePart(one, part)) === at);
+}
 export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
   const state = State.of(handle).during(within);
   const { time, entities, norms, whole } = state.given;
@@ -124,11 +157,16 @@ export const normsHeld: typeof C.normsHeld = (handle, of, within) => {
     const pair = pairFrom(state, one);
     const working = workingOf(state, within, pair);
     const reads = outcomeOf(working);
+    const part = partOf(working);
     const rests = [...new Set([pair.norm, ...bearingOnAny(working)])];
     return {
       reads,
-      wasBroken: reads === BROKEN || wasBroken(state, pair),
-      noted: eachNotedOf(state, pair).map(({ outcome }) => outcome as C.NormHeld["noted"][number]),
+      part,
+      broken: partsBroken(state, pair, { outcome: reads, part }),
+      noted: eachNotedOf(state, pair).map((one): C.NormHeld["noted"][number] => ({
+        reads: one.outcome as C.NormHeld["reads"],
+        part: one.part,
+      })),
       rests: rests.map(idOf),
       rested: documentsHad(state, working).map(idOf),
       toldToAll: tellsProject(state, pair.project, rests),

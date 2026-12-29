@@ -58,11 +58,15 @@ export const Cases = casesObject({
       const page = await w.done("ann", determinations, {
         ...{ ...any, reads, superseded: false, after: null, limit: 10 },
       } as never);
+      // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+      const parts = page.items.flatMap(({ norms }) => norms.map(({ part }) => part?.key));
+      assert.deepEqual([...new Set(parts)], page.items.length === 0 ? [] : ["approval"]);
       return page.items.map(({ determination }) => determination);
     };
     const before = await seenBy(w, one);
     assert.deepEqual([before.norms[0]?.reads, before.norms[0]?.called], ["undetermined", "unclear"]);
     assert.match(before.norms[0]?.says ?? "", /A signing of 2026-03-03/);
+    assert.match(before.norms[0]?.says ?? "", / Not looked at: whether the Town Clerk kept a copy of the contract\.$/);
     assert.deepEqual([await listed("undetermined"), await listed("asked_nothing")], [[other, one], []]);
     await contracted();
     await w.settle();
@@ -90,6 +94,16 @@ export const Cases = casesObject({
     await w.settle();
     assert.deepEqual([(await seenBy(w, other)).norms[0]?.reads, await told(w)], ["undetermined", []]);
     assert.notEqual(stands(), "same");
+    // The same outcome on another part of the rule, as a corrected list may give, is another, and is told.
+    const on = JSON.stringify({ key: "another", speaksOf: "the copy", notLookedAt: ["the vote"] });
+    const [{ name: moved } = { name: "" }] = state.storage.sql.exec<{ name: string }>(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%slice_determinations%restated'",
+    );
+    const parts = [...state.storage.sql.exec(`SELECT n, part FROM "${moved}"`)];
+    assert.ok(parts.length > 0);
+    state.storage.sql.exec(`UPDATE "${moved}" SET part = ?`, on);
+    assert.deepEqual(await told(w), [[other, "outcome_moved"]]);
+    for (const { n, part } of parts) state.storage.sql.exec(`UPDATE "${moved}" SET part = ? WHERE n = ?`, part, n);
     const its = (await laidAt(w, one, "over_limit")).find(({ documents }) => documents[0]?.document === print.document);
     await w.done("ann", leaveOut, {
       ...{ ...act, question: "over_limit", what: { laid: its?.laid }, why: "another_act", shownBy: [] },

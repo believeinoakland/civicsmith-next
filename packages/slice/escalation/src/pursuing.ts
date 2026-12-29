@@ -6,7 +6,7 @@ import type * as C from "../contract.ts";
 import { actOn, keepAct, nothing } from "./acts.ts";
 import { toldOf } from "./breach.ts";
 import { moveBundle } from "./bundles.ts";
-import { type ArgsOf, act, DETERMINATIONS_NAME, RULE_QUESTIONS_NAME, type RunOf } from "./declare.ts";
+import { type ArgsOf, act, DETERMINATIONS_NAME, type RunOf } from "./declare.ts";
 import { type Moving, mayMove } from "./effects.ts";
 import { type ExitNow, exitNow } from "./exit.ts";
 import type { Seen } from "./eyes.ts";
@@ -76,8 +76,7 @@ type NotEnding = C.BreachWithheld | C.ComplianceNotRestored | C.ConsequencesNotA
 // canon:m3nb22 — A count is a disclosure
 const withheld = ({ escalation }: Seen) =>
   refuse<C.BreachWithheld, OffendingItems>("breach_withheld", naming([escalation]));
-const named = (norms: C.ExitShown["norms"], facts: readonly RefusalFact[] = []): OffendingItems =>
-  naming([...new Set(norms.map(({ norm }) => norm))], facts);
+const named = (norms: C.ExitShown["norms"]): OffendingItems => naming([...new Set(norms.map(({ norm }) => norm))]);
 /** Why an escalation can't end as the member means: each norm that isn't settled so, or how the harm reads. The one ending
  *  that it may have, if any, is said by `mayEnd` alone. */
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
@@ -91,14 +90,9 @@ export function notEnding(
   if (mayEnd === ending) return accept(true);
   if (ending === "no_breach") {
     const open = norms.filter(({ settled }) => settled === null || !("noBreach" in settled));
-    const reads = new Set(open.flatMap(({ now }) => now ?? []));
-    return refuse(
-      "breach_not_cleared",
-      named(
-        open,
-        [...reads].map((code): RefusalFact => ({ name: "reads", code, owner: RULE_QUESTIONS_NAME })),
-      ),
-    );
+    // How each of them reads is told on its page, with the part it speaks of, for which a refusal has no room.
+    // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+    return refuse("breach_not_cleared", named(open));
   }
   const open = norms.filter(({ settled }) => settled === null);
   if (open.length > 0) return refuse("compliance_not_restored", named(open));
@@ -132,8 +126,8 @@ export const runEnd: RunOf<typeof C.endEscalation> = (state, ctx, { ending, ...a
         why: one.reason,
       });
       const norms = settled.map(
-        ({ norm, portion, now, settled: by }): NormEnded => ({
-          ...{ norm, portion, now },
+        ({ norm, portion, now, part, settled: by }): NormEnded => ({
+          ...{ norm, portion, now, part },
           cured:
             by !== null && "cured" in by
               ? { cure: by.cured.cure, by: "undone" in by.cured.by ? "undone" : "followed" }

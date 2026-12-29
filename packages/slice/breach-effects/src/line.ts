@@ -3,6 +3,7 @@
 // is read in this file alone.
 
 import { parsePortionPath } from "@civicsmith/found-passages";
+import { coversPart } from "@civicsmith/found-rule-questions";
 import { canonicalJson, type Outcome } from "@civicsmith/kernel-grammar";
 import type { OffendingItems } from "@civicsmith/kernel-ops";
 import type * as D from "@civicsmith/slice-determinations";
@@ -67,11 +68,26 @@ export function breachReads(state: State, determination: string, norm: NormNamed
   const under = readUnderIn(lineOf(state, determination), norm);
   return under === null ? null : readsOn(state, under, norm);
 }
+/** The part of the norm that this speaks of; none where it is all of it, or nothing is stated. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export function breachPart(state: State, determination: string, norm: NormNamed): NormInLine["part"] {
+  const under = readUnderIn(lineOf(state, determination), norm);
+  return under === null ? null : (normIn(under, norm)?.part ?? null);
+}
+/** Whether a norm of a later act, as it reads now, was followed on every part that was broken, or on all of it. */
+// canon:vs0tsj — Compliance is restored by a cure that a member links: a later act of the office determined compliant, or its own undoing of the act
+export const curesPart = (
+  later: Pick<NormInLine, "reads" | "part"> | undefined,
+  { broken }: Pick<NormInLine, "broken">,
+): boolean => later?.reads === "followed" && broken.every((one) => coversPart(later.part, one));
 /** Whether a norm that reads so was broken. */
 export const isBreach = (reads: Reads): boolean => reads === "not_followed";
-/** Whether a norm that reads so is shown never to have been broken. */
+/** Whether a norm that was broken is shown now not to have been: it reads so on every part that was broken,
+ *  or on all of it. One that reads as followed on another part says nothing of those. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 // canon:v2vz12 — Ending is a member's act, refused unless every breach pursued is shown put right and the consequences read addressed, or there was no breach
-export const isNoBreach = (reads: Reads): boolean => reads === "followed" || reads === "asked_nothing";
+export const isCleared = ({ reads, part, broken }: Pick<NormInLine, "reads" | "part" | "broken">): boolean =>
+  (reads === "followed" || reads === "asked_nothing") && broken.every((one) => coversPart(part, one));
 
 /** Every part of harm read under a determination, the replaced ones with it, the oldest first. */
 export const harmEverUnder = (state: State, kept: InLine): readonly ConsequenceKept[] => {
@@ -137,7 +153,7 @@ export function breachRevised(
   }
   const now = normActedOn(eyes, kept, norm);
   if (!now.ok) return now;
-  return isNoBreach(own.value.reads) && sameNorm(own.value, now.value)
+  return isCleared(own.value) && sameNorm(own.value, now.value)
     ? accept({ breach: now.value, mustBeZero: true })
     : refuse("not_a_breach", { items: [own.value.norm] });
 }

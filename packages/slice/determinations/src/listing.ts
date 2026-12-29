@@ -41,7 +41,7 @@ export const PARSE_LISTING = (input: unknown): ReturnType<typeof LISTING> =>
 const said = (what: string) => shapes.orNull(shapes.text(what));
 export const determinations: typeof C.determinations = look("determinations", PARSE_LISTING, {
   purpose:
-    "Lists the determinations the caller may see, newest first: which act each is of, what the evidence shows of each norm, and how it stands now. Each filter may be null for any.",
+    "Lists the determinations the caller may see, newest first: which act each is of, what the evidence shows of each norm, and how it stands now. An outcome speaks of the `part` of the norm that is named beside it, or of all of it where that is null: never tell one without its part and what wasn't looked at. Each filter may be null for any.",
   args: shapes.record("What to list by, and which page.", {
     project: said("A project's id, or null."),
     event: said("The id of the event that was judged, or null."),

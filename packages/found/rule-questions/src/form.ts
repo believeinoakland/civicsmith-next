@@ -184,6 +184,12 @@ const turn =
     else if (key === "all" || key === "any") list(turn(deep + 1), 1, LIST_MAX.questions)(v[key], at, say);
     else say(path);
   };
+/** A stretch of a law that no question asks about. That it says why is held with what the stretch holds. */
+const unasked = {
+  of: ofLaw,
+  words: when((v) => typeof v === "string" && v !== "" && v.length <= LIST_MAX.text),
+  why: when((v) => typeof v === "string" && v.length <= LIST_MAX.words),
+};
 const outcomes = ["followed", "not_followed", "asked_nothing", "undetermined", "no_measure"];
 const stand = oneOf("no", "not_known");
 
@@ -193,6 +199,7 @@ const whole = object({
   version: count,
   place: words,
   rule: object(law),
+  part: orNull(object({ key: words, speaksOf: words, notLookedAt: list(words, 1) })),
   laws: list(object({ law: words, ...law }), 0, LIST_MAX.laws),
   questions: list(question, 1, LIST_MAX.questions),
   covers: orNull(turn(0)),
@@ -210,12 +217,8 @@ const whole = object({
         words: when((v) => typeof v === "string" && v !== "" && v.length <= LIST_MAX.text),
         by: words,
       },
-      asks_nothing: {
-        of: ofLaw,
-        words: when((v) => typeof v === "string" && v !== "" && v.length <= LIST_MAX.text),
-        // Why it asks nothing is told with what the part holds.
-        why: when((v) => typeof v === "string" && v.length <= LIST_MAX.words),
-      },
+      asks_nothing: unasked,
+      not_looked_at: unasked,
     }),
     1,
     1_000,

@@ -116,7 +116,7 @@ export const action = vocabulary<Met | Told>()({
   custodian_of: "It keeps this",
   responsible_for: "It answers for this",
   itself: "This is the office itself",
-  compliant: "It thanks for something found to keep the rules",
+  compliant: "It thanks for an act, and the determination it rests on says for what",
   undone: "It thanks for an act that the office itself undid",
   success: "It thanks for a change for the better that is recorded",
   federal: "Federal",

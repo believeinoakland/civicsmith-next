@@ -9,7 +9,7 @@ import type { NormRead } from "@civicsmith/slice-norm-answers";
 import { officesReadFor } from "@civicsmith/substrate-organisations";
 import { eventDateHeld, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
-import { heldFor, isBroken, readFor, readWhole, spokenOf, untold } from "./answers.ts";
+import { heldFor, isBroken, partOf, readFor, readWhole, spokenOf, untold } from "./answers.ts";
 import { unsteadyBodies } from "./bodies.ts";
 import { saysOf } from "./called.ts";
 import { normChanges } from "./changed.ts";
@@ -148,7 +148,9 @@ export const normsListed = (showing: Showing, kept: DeterminationKept): C.Determ
   const isUndetermined = standingOf(showing.eyes.state, kept).is === "undetermined";
   const reads = answersShown(showing, kept);
   return kept.norms.flatMap(({ norm, portion }, at) =>
-    showing.thing(norm) === null ? [] : [{ norm, portion, ...spokenOf(reads[at]?.reads ?? null, isUndetermined) }],
+    showing.thing(norm) === null
+      ? []
+      : [{ norm, portion, part: partOf(reads[at]), ...spokenOf(reads[at]?.reads ?? null, isUndetermined) }],
   );
 };
 
@@ -444,7 +446,7 @@ export const readDetermination: Op<Reading, Read, ArgumentsMalformed | C.Determi
   PARSE_READING,
   {
     purpose:
-      "Reads one determination: a government act set beside the norms that a member named, and what the evidence shows of each. `says` is Civicsmith's own statement of it, by the norm's published list of questions: give it as it is, as Civicsmith's, and never say more; while the determination reads undetermined it is only what the documents show, and nothing is stated by it. No member and no assistant decides an outcome. In `curedBy` and `cures`, `by` says what put a breach right: `followed`, a later act that followed the norm, or `undone`, the act itself undone by the office; never tell the one as the other. It says on what findings it rests, how it stands now, and what moved since. `removed` names a document from which something that bore on the act's day, or on whether a norm was in force or binds the office, was removed, and the day: say so, and that the answer is what is left.",
+      "Reads one determination: a government act set beside the norms that a member named, and what the evidence shows of each. `says` is Civicsmith's own statement of it, by the norm's published list of questions: give it as it is, as Civicsmith's, with the part of the norm it names and what wasn't looked at, and never say more; while the determination reads undetermined it is only what the documents show, and nothing is stated by it. No member and no assistant decides an outcome. In `curedBy` and `cures`, `by` says what put a breach right: `followed`, a later act that followed the norm, or `undone`, the act itself undone by the office; never tell the one as the other. It says on what findings it rests, how it stands now, and what moved since. `removed` names a document from which something that bore on the act's day, or on whether a norm was in force or binds the office, was removed, and the day: say so, and that the answer is what is left.",
     args: {
       type: "object",
       description: "Which determination.",

@@ -35,6 +35,7 @@ import {
   AT,
   determination,
   FORM,
+  HAD_ONCE,
   laid,
   look,
   NO,
@@ -42,6 +43,7 @@ import {
   none,
   norm,
   OWN,
+  PART,
   question,
   read,
   SAYS,
@@ -170,13 +172,23 @@ test("each op is named as its owner names it", () => {
 
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
-test("whatever the evidence shows, the statement stands as it was given, with no outcome beside it but its own", () => {
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+test("whatever the evidence shows, the statement stands as it was given, with no outcome beside it but its own and its part", () => {
+  const spoken = (text: string) => times(text, PART.speaksOf);
   for (const reads of OUTCOMES) {
     const { text, keys } = matterOn({ norms: [norm(reads)] });
     assert.ok(text.includes(SAYS), reads);
     assert.deepEqual(worded(text), [reads]);
     assert.equal(keys.includes("screen.matter.because-missing"), reads === "undetermined", reads);
     assert.equal(keys.filter((key) => key === "screen.matter.outcome-is").length, 1);
+    // The line at the top has no room for the part and for what wasn't looked at, and gives no outcome.
+    assert.ok(keys.includes("screen.matter.an-outcome"), reads);
+    assert.equal(spoken(text), 1);
+    assert.ok(text.includes(PART.notLookedAt.join("; ")), reads);
+    // One that it had before is told on its own part, whatever the part is now.
+    const was = [{ ...HAD_ONCE, outcome: reads, part: null }, HAD_ONCE];
+    const then = matterOn({ norms: [norm(reads, { shows: { ...shows(reads), part: null }, had: was })] });
+    assert.deepEqual([spoken(then.text), times(then.text, "screen.matter.speaks-of-all")], [1, 2]);
   }
 });
 
@@ -193,7 +205,7 @@ test("where no outcome is stated the page says why, what to do about it, and no 
 
 // canon:m3nb22 — A count is a disclosure
 test("of a rule whose answers are withheld the page tells no outcome, no reading and no history, nor which question is concerned", () => {
-  const had = [{ outcome: "not_followed", list: null, from: AT, until: AT, moved: "answer", by: [] }];
+  const had = [HAD_ONCE];
   const asked = [{ needs: { question: "amount" }, question: "INQ-2" }];
   const withheldAt = (nth: number) =>
     matterOn({
@@ -673,7 +685,7 @@ test("the form says how a rule reads by what was laid already, but not in the pl
       parts: whole([{ id: "STD-1" }], namedByRules(made, "PROJ-1"), answers),
     });
   const [live, fallen] = [{ is: "live" }, { is: "undetermined", because: ["check_void"] }];
-  assert.deepEqual(worded(formOn(live, norm("followed")).text), ["not_followed", "followed"].sort());
+  assert.deepEqual(worded(formOn(live, norm("followed")).text), ["followed"]);
   assert.deepEqual(worded(formOn(fallen, norm("followed")).text), ["undetermined"]);
   assert.ok(!formOn(live, norm("followed")).says("screen.matter.overridden-then"));
   const over = { answer: "overridden", reason: { overriddenBy: { norm: "STD-2", path: "1" } }, version: null };

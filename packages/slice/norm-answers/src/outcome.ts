@@ -5,6 +5,7 @@ import type { Jurisdiction, OfficeLevel } from "@civicsmith/found-civil-time";
 import {
   type AnswerGiven,
   type Asked,
+  type ListPart,
   type OutcomeKind,
   type QuestionRead,
   type RuleQuestion,
@@ -65,6 +66,10 @@ export type Working = WorkedOut | Unlisted;
 
 export const outcomeOf = (working: Working): OutcomeKind | null =>
   "none" in working ? null : (working.worked?.states.is ?? null);
+/** The part of the norm that the outcome speaks of; none where it speaks of all of it, or none is stated. */
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+export const partOf = (working: Working): ListPart | null =>
+  "none" in working || working.worked === null ? null : working.list.list.part;
 
 /** The level of the office's body, by the profile's entry it was made from; its name alone tells nothing. */
 function levelOf(state: State, office: Pair["office"], place: Jurisdiction): OfficeLevel | "unknown" {

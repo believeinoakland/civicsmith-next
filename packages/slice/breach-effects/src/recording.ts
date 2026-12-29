@@ -117,7 +117,7 @@ export const reviseConsequence: typeof C.reviseConsequence = act("revise_consequ
 export const stateAddressed: typeof C.stateAddressed = act("state_addressed", PARSE.state, "reasoned");
 export const consequencesOf: typeof C.consequencesOf = look("consequences_of", PARSE.read, {
   purpose:
-    "Reads what the breaches of one determination did: whom each part of the harm reached, how much it was, whether it came of the act, and whether a member said that it was put right. `breachReads` says how the norm reads now: where that isn't `not_followed`, a part was recorded of a breach that isn't shown any more, so say that and never give it as harm done. `removed` names a document from which something said of a figure's standing was removed, and the day: say so, and that the answer is what is left.",
+    "Reads what the breaches of one determination did: whom each part of the harm reached, how much it was, whether it came of the act, and whether a member said that it was put right. `breachReads` says how the norm reads now: where that isn't `not_followed`, a part was recorded of a breach that isn't shown any more, so say that and never give it as harm done; `part` is the part of the norm that this speaks of, or null for all of it, and is said with it. `removed` names a document from which something said of a figure's standing was removed, and the day: say so, and that the answer is what is left.",
   args: {
     type: "object",
     description: "Which determination.",
