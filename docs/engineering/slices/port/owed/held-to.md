@@ -51,6 +51,10 @@ The diffs are against `main`; each builder takes them over onto what `main` is t
 - *Of two days that a document gives of itself, neither is taken,* such as adopted in June and published in July. *Cost:* another document is needed.
 - *Lines recorded of an office before it was corrected count for the one read in its place.*
 - *A line that doesn't count in a project is there as though not recorded, one that tells of an end too.* *Cost:* as with a record of an office as outside.
+- *A line that leads to an office recorded as outside is one on which the answer turns,* as one that leads to a body which issued the norm is.
+- *The reason why it can't be told is that of the norm's own first ground, and then of a norm that incorporates it,* since the reason of that one would differ with the way it was reached by.
+- *An adoption by a body above whose letter gave way is told as gone at the office too.*
+- *That a line was recorded and withdrawn again between two looks at a determination is told to nobody,* since nothing says who may hear of it; the mark by which a prepared case ends does go by it. *Cost:* whoever looks at the determination isn't told of such a line.
 - *Where it isn't known whether a division is part of an office that is outside, it isn't known whether it is outside.* Never "not binding on".
 
 **Uneven use (9 and 10).**
@@ -89,9 +93,9 @@ For Arch; the other seven of the ten rules are on [the other page](like-cases.md
 
 | Unit | Packages | Waits for |
 |---|---|---|
-| **7. The two records** | `substrate/norm-binding` (`Reliance`, `Outside`, their ops, the lists, the feed), `edge/words` | **Built (1212).** `ui/subjects` shows and takes both; until unit 8 `binds` goes by neither record, and its contract says so |
-| **8a. The bodies above an office** | `substrate/norm-binding` (`partsOf`, `bodiesAbove`), `substrate/time` (`ownDaysOf`), `app/plane`. No answer moves, and nobody else changes | **Built.** Nothing asks `bodiesAbove` until 8b, which goes by the steps of its walk too (`src/bodies-above.ts`), as `BodyAbove.lines` alone doesn't tell every way through an outside office |
-| **8b. What the two records do** | `substrate/norm-binding`, `substrate/standards`, `substrate/analysis`, `slice/norm-answers`, `slice/determinations`, `slice/case-checks`, `slice/success-records`, `ui/matter`, `ui/subjects`, `edge/words`: all at once, since a slice that doesn't know a ground would say that nothing binds the office, or go by a paper that doesn't count. Closes `n72a0thfv`. Before units 9b and 6 | 8a, and the main chain's word for its packages |
+| **7. The two records** | `substrate/norm-binding` (`Reliance`, `Outside`, their ops, the lists, the feed), `edge/words` | **Built (1212).** `ui/subjects` shows and takes both |
+| **8a. The bodies above an office** | `substrate/norm-binding` (`partsOf`, `bodiesAbove`), `substrate/time` (`ownDaysOf`), `app/plane`. No answer moves, and nobody else changes | **Built.** 8b goes by the steps of its walk too (`src/bodies-above.ts`), as `BodyAbove.lines` alone doesn't tell every way through an outside office |
+| **8b. What the two records do** | `substrate/norm-binding`, `substrate/standards`, `substrate/analysis`, `slice/norm-answers`, `slice/determinations`, `slice/case-checks`, `slice/success-records`, `ui/matter`, `ui/subjects`, `edge/words`: all at once, since a slice that doesn't know a ground would say that nothing binds the office, or go by a paper that doesn't count. Closes `n72a0thfv`. Before units 9b and 6 | **Built,** all but `slice/case-checks`, which waits for two branches of the main chain and is built on them, on this same branch |
 | **9a. The counting** | `slice/use-counts` | built (item 1211); what it asks of later units: [b13-use-counts.md](b13-use-counts.md) |
 | **9b. The count** | `slice/policy-use`, `slice/determinations` (one read), `ui/question`, `edge/words`, `app/plane` | 8b, 9a; units 2 and 3 of like cases for the acts' condition and the columns |
 | **10a. The form and its checker** | `slice/case-facts`, `slice/case-document`, `slice/case-judging`, `tool/case-checker`, with a line each in `slice/publication`, `slice/public-read`, `slice/review-copies` | 9a; 12b of the rebuild; before unit 6, which changes the same. `slice/publication` gives `editionsTellingOfPeople` |
@@ -127,5 +131,7 @@ export const editionsTellingOfPeople: (publication: Publication) => readonly Edi
 
 ## Must act
 
-- `substrate/norm-binding` * -> none: `partsOf`, which `app/plane` gives in the same pull request, `PartLine`, `BodyAbove` and `bodiesAbove` are new, and nothing asks for them until unit 8b. What `binds` answers doesn't move.
-- `substrate/time` * -> none: `ownDaysOf` is new, and the comments of `datedFactOf`, `DocumentDated` and `statedOrder` are shorter and promise the same.
+- `substrate/norm-binding` * -> none: every package that asks is changed in the same pull request. `substrate/obligations` asks for persons alone.
+- `substrate/analysis` AnalysisStart -> none: `lineSeenBy` is given by `app/plane` and the tests' world in the same pull request.
+- `substrate/standards` * -> none: `through` and `part_undetermined` are worded in `edge/words` here, and no package reads an edition in force.
+- `slice/norm-answers` *, `slice/determinations` *, `slice/case-checks` * -> none: their comments say what the same code does here.

@@ -189,6 +189,7 @@ export const Cases = casesObject({
         standard: code2020.id,
         edition: "2020",
         adoption: one.id,
+        through: null,
         lagDays: null,
         removed: [],
       });
@@ -224,6 +225,7 @@ export const Cases = casesObject({
       standard: code.id,
       edition: "2020",
       adoption: plain.id,
+      through: null,
       lagDays: null,
       removed: [],
     });
@@ -232,6 +234,7 @@ export const Cases = casesObject({
       standard: code.id,
       edition: "2020",
       adoption: banded.id,
+      through: null,
       lagDays: null,
       removed: [],
     });
@@ -266,6 +269,7 @@ export const Cases = casesObject({
       standard: standardId,
       edition: "2020",
       adoption: adopted.id,
+      through: null,
       lagDays: null,
       removed: [],
     };
@@ -289,6 +293,7 @@ export const Cases = casesObject({
       standard: code.id,
       edition: "2020",
       adoption: onDay.id,
+      through: null,
       lagDays: 531,
       removed: [],
     });
@@ -299,6 +304,7 @@ export const Cases = casesObject({
       standard: code.id,
       edition: "2020",
       adoption: banded.id,
+      through: null,
       lagDays: null,
       removed: [],
     });

@@ -21,6 +21,7 @@ import {
   attestedEvent,
   captured,
   entity,
+  expunged,
   givesWay,
   norm,
   on,
@@ -107,7 +108,7 @@ export const Cases = casesObject({
         removed: [],
       });
       assert.deepEqual(read(w, code, division).restsOn, [
-        { partOf: { body: town, lines: ["L2", "L1"].sort(), by: { adoption: adoption.id } } },
+        { partOf: { body: town, lines: ["L2", "L1"], by: { adoption: adoption.id } } },
       ]);
       assert.deepEqual(told(w, law, division), ["binds", "partOf"]);
       assert.deepEqual(told(w, code, port, "2021-12-31"), ["not_recorded", "partOf", "kindDefault"]);
@@ -210,6 +211,7 @@ export const Cases = casesObject({
       await wrote(w, recordReliance, relying);
       const removed = () => read(w, policy, port).removed.map(({ document }) => document);
       const by = captured(w);
+      await expunged(w, by, { ground: "confidential" });
       await givesWay(w, charter, by);
       await givesWay(w, minutes, by);
       assert.deepEqual([told(w, policy, port), removed()], [["binds", "partOf"], [charter, minutes].sort()]);
