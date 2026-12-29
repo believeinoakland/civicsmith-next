@@ -12,7 +12,7 @@ import { doneFor, isUntold, standsOf } from "./done.ts";
 import { daysOfDue } from "./option-dates.ts";
 import { phasesOf } from "./phases.ts";
 import type { MatterHeld, Named, ScenarioHeld } from "./rows.ts";
-import { type Door, type Eyes, Withheld } from "./sight.ts";
+import { type Door, type Eyes, Withheld, wholeEyes } from "./sight.ts";
 import type { State } from "./state.ts";
 import { everyItem, isObject, PLANS_PAGE_MAX } from "./values.ts";
 
@@ -36,7 +36,9 @@ export type StoodHeld = {
     readonly untold: DoneAbout["untold"];
     readonly escalation: Escalation | null;
   }[];
-  readonly waits: readonly Pick<Shown["waits"][number], "clock" | "action" | "due">[];
+  /** One marked `ended` is owed no more to who gathered it, who saw that its law had ended before its day: it is kept for
+   *  whoever may not see that, and told to nobody else. */
+  readonly waits: readonly (Pick<Shown["waits"][number], "clock" | "action" | "due"> & { readonly ended?: true })[];
   /** Every checkpoint of a scenario in use, those judged too, as it stood; and then as it stood without the cure its phase
    *  started by, and so on without each next one, for whoever may not see those. The last turned on no cure. */
   readonly checkpoints: readonly (Pick<Shown["checkpoints"][number], "scenario" | "phase"> & {
@@ -168,8 +170,11 @@ export async function gathered(door: Door): Promise<StoodHeld> {
     }),
     waits: seen
       .flatMap((action) => clockOf(eyes, action) ?? [])
-      .filter(({ stands }) => AWAITED.has(stands))
-      .map(({ clock, action, due }) => ({ clock, action, due: wordless(due) }))
+      .filter(({ stands }) => AWAITED.has(stands) || stands === "source_ended")
+      .map(({ clock, action, due, stands }) => ({
+        ...{ clock, action, due: wordless(due) },
+        ...(stands === "source_ended" ? { ended: true as const } : {}),
+      }))
       .toSorted(byDay(state)),
     checkpoints: checkpoints.flatMap((of) => of.checkpoints),
     holds: holds?.map(({ hold }) => hold.hold) ?? null,
@@ -226,8 +231,13 @@ export function standsTold(door: Door, held: StoodHeld, plan: Withheld = new Wit
     return [{ matter: one.matter, by }];
   });
   const escalations = new Map(matters.flatMap(({ by: { escalation: its } }) => (its ? [[its.escalation, its]] : [])));
-  const waits = held.waits.flatMap(({ clock, action, due }) => {
-    const entry = clockOf(eyes, action)?.find((one) => one.clock === clock);
+  const clockIn = (by: Eyes, action: string, clock: string) => clockOf(by, action)?.find((one) => one.clock === clock);
+  const waits = held.waits.flatMap(({ clock, action, due, ended }) => {
+    const entry = clockIn(eyes, action, clock);
+    // A date missing from the copy would hint at the end of its law to who still reads the date as due.
+    // canon:1b41t1 — When a law that an action rests on ends, the action's dates are worked out anew and whoever answers for it is told
+    if (ended && (entry?.ended !== null || (clockIn(wholeEyes(eyes), action, clock)?.ended ?? null) === null))
+      return [];
     if (entry === undefined || eyes.tellsOfSource(clock)) return withheld.without();
     if (entry.withheld) withheld.note();
     // Its day is told where the call may see the event it goes by, which is asked of the entry as it stands; and how it

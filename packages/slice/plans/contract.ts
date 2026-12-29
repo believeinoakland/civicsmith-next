@@ -1243,7 +1243,8 @@ export const planNotes: Op<
  *
  *  The copy kept at closing holds what whoever closed the plan could see. Each word is kept with what it turned on,
  *  and reads `undetermined` to who may not see that, but for a cure (rule: what is withheld); a date is kept by its
- *  id and its day, its basis being read anew. */
+ *  id and its day, its basis being read anew; and one that whoever closed the plan saw owed no more, its law having ended,
+ *  is told to those alone who may not see that end. */
 // canon:e49y3a — Managing the work as it goes: one timeline, a decision log, reviews, preparation items and "where it stands"
 // canon:06k47v — A closed plan keeps its reason, a frozen closing summary and an optional note
 // canon:pdvwdd — No ending is rated, and a matter's progress is a plain state
