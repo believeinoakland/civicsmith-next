@@ -240,6 +240,8 @@ const accountsOf = starter("the accounts", (w) => {
     /** The money a step's room has, and the most that a call may write by what is left of its room; none at zero. */
     money: null as Chosen["room"]["money"],
     bears: Number.POSITIVE_INFINITY,
+    /** What happens while an account says what it presents. */
+    meanwhile: null as null | (() => void),
     /** Whether a call told of is taken. */
     counts: true,
   };
@@ -253,6 +255,8 @@ const accountsOf = starter("the accounts", (w) => {
   /** In whose call each thing presented was asked for. */
   const presented: CallContext[] = [];
   const explored: string[] = [];
+  /** What an account was asked for to look through limited documents. */
+  const looked: Parameters<AccountsForWork["chooseToLook"]>[1][] = [];
   const serves = (room: UseAsked["room"]) => {
     holds += 1;
     const hold = `hold-${holds}` as UseHoldId;
@@ -282,6 +286,7 @@ const accountsOf = starter("the accounts", (w) => {
     AccountsForWork,
     | "choose"
     | "chooseToExplore"
+    | "chooseToLook"
     | "chooseToTest"
     | "others"
     | "estimate"
@@ -302,6 +307,10 @@ const accountsOf = starter("the accounts", (w) => {
       explored.push(act);
       return now.explores === null ? serves(room) : { ok: false, code: now.explores as "not_answered" };
     },
+    chooseToLook: async (_ctx, asked) => {
+      looked.push(asked);
+      return serves(asked.room);
+    },
     chooseToTest: async () => serves({ tokens: 1000, calls: 2 }),
     others: async () => now.others,
     estimate: async (_ctx, steps) => {
@@ -319,6 +328,7 @@ const accountsOf = starter("the accounts", (w) => {
     costOf: () => [],
     credential: async (ctx, hold) => {
       presented.push(ctx);
+      now.meanwhile?.();
       return now.presentsNothing !== null
         ? { ok: false, code: now.presentsNothing as "no_ai_offered" }
         : held.has(hold)
@@ -343,7 +353,7 @@ const accountsOf = starter("the accounts", (w) => {
   };
   const stood = inPlace.get(w)?.accounts?.(w);
   const given = {
-    ...{ now, line, estimate, chosen, held, ended, told, counted, troubles, presented, weighed, explored },
+    ...{ now, line, estimate, chosen, held, ended, told, counted, troubles, presented, weighed, explored, looked },
     accounts: stood ?? (accounts as AccountsForWork),
   };
   // Those that are in its place provide their own ops.
@@ -389,6 +399,7 @@ const workerOf = starter("the assistant's worker", () => {
     /** What was asked of an AI outside any run, and what it wrote. */
     asked: [] as Parameters<Agent["askOnce"]>[0][],
     says: "ready",
+    isCut: false,
   };
   const answered = () =>
     worker.is === "there"
@@ -404,7 +415,7 @@ const workerOf = starter("the assistant's worker", () => {
       return {
         ok: true,
         calls: [{ ...TOLD, call: ask.call, connecting: ask.leave.connecting } as never],
-        answer: { text: worker.says, stopped: "finished", model: "one-1" },
+        answer: { text: worker.says, stopped: worker.isCut ? "length" : "finished", model: "one-1" },
       };
     },
     version: async () => {
