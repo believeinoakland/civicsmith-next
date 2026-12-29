@@ -30,7 +30,7 @@
 //
 // Rule: Civicsmith's statement in a text. The blank `statement` stands for the statements that the action carries
 // (`states` of `slice/action`), all of them and each whole: a paragraph of its own, "Civicsmith states what the evidence
-// shows: " and then `civicsmithSays` of `slice/case-facts`, with the act called as a case calls it (`actCalled` of
+// shows: " and then `civicsmithSays` of `slice/case-facts`, with the act called as a case calls it (`actNamed` of
 // `slice/determinations`, by the days that this statement goes by). The part of the rule it speaks of and what wasn't
 // looked at are in it, so nothing shows its outcome without the paragraph: no list, item or search does. No member fills
 // it or changes a word, and the file tells which words are Civicsmith's. Where the action carries none it reads as nothing

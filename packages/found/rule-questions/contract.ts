@@ -217,6 +217,7 @@ import type { Jurisdiction, OfficeLevel, TimeRule } from "@civicsmith/found-civi
 import type { JsonValue } from "@civicsmith/found-jurisdictions";
 import type { Passage } from "@civicsmith/found-passages";
 import { accusingUnlessGiven as accusingUnlessGivenImpl, accusingWords as accusingWordsImpl } from "./src/accuse.ts";
+import { fitsToo as fitsTooImpl, isSameAct as isSameActImpl } from "./src/acts.ts";
 import { LIST_FORMS as formsImpl, LIST_MAX as maxImpl } from "./src/form.ts";
 import { EXCEPTING_WORDS as exceptingImpl, readList as readListImpl } from "./src/list.ts";
 import { coversPart as coversPartImpl, samePart as samePartImpl } from "./src/part.ts";
@@ -1153,10 +1154,47 @@ export type Beside =
       }[];
     }
   | { readonly is: "not_alike" };
-/** Takes two workings, of a team's own and another's, and sets them beside each other. That they are of one act is the
- *  caller's to know. It says which documents differ, and never which is right. */
+/** Takes two workings, of a team's own and another's, and sets them beside each other. That they are of one act is told
+ *  by `isSameAct`, which the caller asks. It says which documents differ, and never which is right. */
 // canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
 export const setBeside: (first: Worked, second: Worked) => Beside = setBesideImpl;
+
+// ---- which act ----
+
+/** A number that somebody gives a thing or an act and publishes: `scheme` says whose numbers they are, by the profile and
+ *  its form or by the register, never by an id of a team's own copy. */
+export type Numbered = { readonly scheme: string; readonly value: string };
+/** An office, a thing or a party as it is told: its name, `null` where that isn't told, and its published numbers. */
+export type ThingNamed = { readonly name: string | null; readonly numbers: readonly Numbered[] };
+/** The details of an act, and what each lacks: `number`, that something it concerned is told without a published one. */
+export type ActDetail = "kind" | "day" | "concerned" | "number" | "party" | "within";
+/** Which act is spoken of, as data, in words of nobody's: its kind, by a code of the record (`EventKind`); its first and
+ *  last day; the office judged; what it concerned, without that office; the other parties; the larger event it was
+ *  within; and the numbers that public registers give the act itself. `null`, or an empty list, says that a detail is
+ *  not given, and never whether it isn't known or may not be told. `settles`, whether these are all that the record
+ *  holds and no other act fits them, which too never says which. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export type ActNamed = {
+  readonly kind: string | null;
+  readonly days: { readonly first: string; readonly last: string } | null;
+  readonly office: ThingNamed;
+  readonly concerned: readonly ThingNamed[];
+  readonly parties: readonly ThingNamed[];
+  readonly within: Pick<ActNamed, "kind" | "days" | "rows"> | null;
+  readonly rows: readonly Numbered[];
+  readonly settles: boolean;
+};
+/** Takes two acts as they are told, and returns whether their details settle that they are one: one register gives both
+ *  one number; or both settle, and they are of one kind that happens once to a thing, on one certain day, of an office
+ *  with a number in common, and concerned the same things, each by a number in common, while no other detail is numbered
+ *  or dated otherwise. No name, amount or likeness counts, and `false` says that nothing settles it. */
+// canon:bcw5xd — Where another team's case judges the same act by the same norm, the two sets of answers stand side by side
+export const isSameAct: (first: ActNamed, second: ActNamed) => boolean = isSameActImpl;
+/** Takes an act as it is told, and another as the record holds it, and returns whether all that is told of the one is
+ *  held of the other, so that a reader couldn't tell which is meant. The office is not compared: whoever holds the record
+ *  knows whether the other act may be of it. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export const fitsToo: (told: ActNamed, held: ActNamed) => boolean = fitsTooImpl;
 
 // ---- words that accuse ----
 

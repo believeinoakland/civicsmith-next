@@ -11,14 +11,13 @@ import { caseStating, mayStandOutside, statementsCarried } from "@civicsmith/sli
 import { civicsmithSays } from "@civicsmith/slice-case-facts";
 import { OBSERVATION_ID, type PieceNamed } from "@civicsmith/slice-content";
 import {
-  actCalled,
+  actNamed,
   type DeterminationId,
   type NormShown,
   type Statement,
   statementOf,
 } from "@civicsmith/slice-determinations";
 import { entityOf } from "@civicsmith/substrate-entities";
-import { eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { fillsHeld, passageWords, type VersionHeld } from "./held.ts";
 import type { VersionOf } from "./lines.ts";
@@ -79,7 +78,7 @@ function piecesOf(state: State, of: Of, documents: readonly Id<string>[]): reado
 // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
 // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
 export function statedTo(state: State, ctx: CallContext, of: Of): StatedNow | NoneNow {
-  const { actions, determinations, entities, time, whole } = state.given;
+  const { actions, determinations, entities, whole } = state.given;
   const inTheWay = new Set<Id<string>>();
   const stated = statementOf(determinations, ctx, of.determination, of, (document) => {
     const may = mayStandOutside(actions, document);
@@ -90,30 +89,37 @@ export function statedTo(state: State, ctx: CallContext, of: Of): StatedNow | No
   const statement = stated.value;
   const { from, worked, reaches, leftOut, by } = statement;
   const list = ruleList(by.list);
-  const event = eventOf(time, whole(), statement.event);
   const office = entityOf(entities, whole(), statement.office);
-  const norm = determinationWhole(state, of.determination)?.norms.find(
-    (one) => one.norm === of.norm && one.portion === of.portion,
-  );
-  if (list === null || list.sha256 !== by.sha256 || !event.ok || !office.ok)
+  const held = determinationWhole(state, of.determination);
+  const norm = held?.norms.find((one) => one.norm === of.norm && one.portion === of.portion);
+  if (list === null || list.sha256 !== by.sha256 || held === null || !office.ok)
     return { none: "not_stated", inTheWay: [] };
   const zone = norm?.dated?.zone ?? null;
   const others = new Set(leftOut.filter(({ why }) => why === "another_act").map(({ document }) => document));
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  const act = actNamed(
+    determinations,
+    { project: held.project, event: statement.event, office: statement.office },
+    zone === null ? null : { zone, days: from.by.act },
+    null,
+    (passages) => passages.every(({ document }) => mayStandOutside(actions, document as Id<string>)),
+  );
   const says = civicsmithSays(list.holds as unknown as RuleList, worked, {
-    what: actCalled(event.value, zone === null ? null : { zone, days: from.by.act }),
+    what: act.what,
     office: office.value.label,
     reaches,
     leftOut: others.size,
   });
   const { list: _, ...answered } = from;
-  const documents = [...documentsWithin([answered, statement.actShownBy, statement.datedBy, leftOut])].sort();
+  const known = documentsWithin([answered, statement.actShownBy, statement.datedBy, leftOut]);
+  const documents = [...new Set([...known, ...act.from])].sort();
   return {
     ...{ determination: of.determination, norm: of.norm, portion: of.portion },
     ...{ reads: worked.states.is, part: from.list.part },
     says: spelled(`Civicsmith states what the evidence shows: ${says}`),
     documents,
     pieces: piecesOf(state, of, documents),
-    gives: givesFrom(statement),
+    gives: [...new Set([...givesFrom(statement), ...act.from])].sort(),
   };
 }
 const REASONS: readonly Reason[] = ["not_live", "not_stated", "withheld", "not_publishable"];

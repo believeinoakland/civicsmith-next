@@ -1,0 +1,342 @@
+// Which act a determination judges, as it is told (rule: which act it is): each detail only by what shows it, and the
+// other acts that the same words would fit.
+import { recognize } from "@civicsmith/found-id-spaces";
+import type { IdSpace } from "@civicsmith/found-jurisdictions";
+import {
+  type ActDetail,
+  type ActNamed,
+  accusingWords,
+  fitsToo,
+  type Numbered,
+  type ThingNamed,
+} from "@civicsmith/found-rule-questions";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { type CallContext, onceInCall } from "@civicsmith/kernel-ops";
+import { type ActDated, daysGiven } from "@civicsmith/slice-norm-answers";
+import { type Entity, entityOf } from "@civicsmith/substrate-entities";
+import {
+  type Attestation,
+  type AttestationId,
+  datedFactOf,
+  dateGiven,
+  type Event,
+  type EventId,
+  eventDetails,
+  eventListed,
+  eventsConcerning,
+  eventsOfDays,
+} from "@civicsmith/substrate-time";
+import type * as C from "../contract.ts";
+import { actCalled, daysCalled } from "./called.ts";
+import { isOffice } from "./spelling.ts";
+import { idOf, State } from "./state.ts";
+
+type Passage = C.PassageOfAct;
+type Goes = (passages: readonly Passage[]) => boolean;
+type Of = { readonly event: string | null; readonly office: string };
+type Told = NonNullable<Parameters<typeof C.actNamed>[3]>;
+/** Kinds of which nobody is told that what they concerned is missing. */
+const CONCERNS_NOTHING: ReadonlySet<string> = new Set(["meeting"]);
+const PARTY: ReadonlySet<string> = new Set(["party", "recipient"]);
+const DOING: ReadonlySet<string> = new Set(["actor", "decider", "organizer", "implementer", "signatory", "author"]);
+const BODIES: ReadonlySet<string> = new Set(["office", "body", "institution"]);
+/** The most other acts of one day that are looked through, and the most that are named. */
+const [LOOKED, ALIKE] = [200, 20];
+
+/** The sight of whoever sees one project and no other's material, by which a case or a letter of it tells of an act. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+const inProject = (state: State, project: string): CallContext =>
+  ({
+    ...state.given.whole(),
+    sight: { projects: [project], skeleton: [], administers: false },
+  }) as unknown as CallContext;
+
+/** What of one event may be told, by its attestations: one that rests on documents where all its passages may go; a
+ *  register's row always; a member's word only where no document attests the event, since else it may have been read in
+ *  one that can't be told of. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+class Showing {
+  readonly event: Event;
+  readonly #ctx: CallContext;
+  readonly #state: State;
+  readonly #goes: Goes;
+  readonly #on: ReadonlyMap<string, readonly Passage[]>;
+  readonly #did = new Map<string, boolean>();
+  constructor(state: State, ctx: CallContext, event: Event, goes: Goes) {
+    this.#state = state;
+    this.#ctx = ctx;
+    this.#goes = goes;
+    this.event = event;
+    this.#on = new Map(event.attestations.map((one) => [one.id as string, this.#passages(one)]));
+  }
+  #passages({ by }: Attestation): readonly Passage[] {
+    if (!("datedFact" in by)) return [];
+    const fact = datedFactOf(this.#state.given.time, this.#ctx, by.datedFact);
+    return [...(fact === null ? [] : [fact.passage]), ...(by.passage === null ? [] : [by.passage])];
+  }
+  /** Whether what an attestation states may be told; `null` for one that the event doesn't hold, which a split leaves. */
+  may(id: AttestationId): boolean {
+    const known = this.#did.get(id);
+    if (known !== undefined) return known;
+    const its = this.event.attestations.find((one) => one.id === id);
+    const on = this.#on.get(id) ?? [];
+    const isWord = its !== undefined && "testimony" in its.by;
+    const may =
+      its !== undefined &&
+      ("sourceRow" in its.by ||
+        (isWord ? [...this.#on.values()].every((one) => one.length === 0) : on.length > 0 && this.#goes(on)));
+    this.#did.set(id, may);
+    return may;
+  }
+  some(all: readonly AttestationId[]): boolean {
+    return all.filter((one) => this.may(one)).length > 0;
+  }
+  documents(all: readonly AttestationId[]): readonly Id<string>[] {
+    return all.flatMap((one) => (this.may(one) ? (this.#on.get(one) ?? []).map(({ document }) => document) : []));
+  }
+  /** The kind and the when as whoever is told nothing of the rest reads them. */
+  told(): Told {
+    const { kind, kindBy, attestations } = this.event;
+    const governing = attestations.find(({ governs }) => governs);
+    const isKind = kindBy === null ? attestations.every(({ id }) => this.may(id)) : this.may(kindBy);
+    return { kind: isKind ? kind : null, when: governing && this.may(governing.id) ? dateGiven(this.event) : null };
+  }
+}
+
+/** The details of an act that may be told, and which of those that the record holds are left out. */
+type Details = {
+  readonly named: ActNamed;
+  readonly what: string;
+  readonly lacks: readonly ActDetail[];
+  readonly from: readonly Id<string>[];
+};
+const NONE: Told = { kind: null, when: null };
+
+/** One entity as it is told: by its name, unless that accuses somebody; and each number that it was read in a passage to
+ *  have, by the profile and the form that it is written in. A person outside the team by neither. */
+// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
+class Naming {
+  readonly from: Id<string>[] = [];
+  /** Whether something that the record holds isn't told. */
+  isCut = false;
+  readonly #state: State;
+  readonly #ctx: CallContext;
+  readonly #goes: Goes;
+  readonly #isInside: boolean;
+  constructor(state: State, ctx: CallContext, goes: Goes, isInside: boolean) {
+    this.#state = state;
+    this.#ctx = ctx;
+    this.#goes = goes;
+    this.#isInside = isInside;
+  }
+  entity(id: string): Entity | null {
+    const read = entityOf(this.#state.given.entities, this.#ctx, id);
+    return read.ok ? read.value : null;
+  }
+  // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
+  thing(held: Entity): ThingNamed {
+    if (held.kind === "person" && !this.#isInside) {
+      this.isCut = true;
+      return { name: null, numbers: [] };
+    }
+    const place = this.#state.given.jurisdiction();
+    const isAccusing = (accusingWords(held.label, place) ?? []).length > 0;
+    if (isAccusing) this.isCut = true;
+    return { name: isAccusing ? null : held.label, numbers: this.numbers(held) };
+  }
+  numbers({ identifiers }: Entity): readonly Numbered[] {
+    return identifiers.flatMap(({ space, value, basis }) => {
+      const scheme = this.#scheme(space, value);
+      if (scheme === null) return [];
+      if (basis === null || !this.#goes([basis])) {
+        this.isCut = true;
+        return [];
+      }
+      this.from.push(basis.document);
+      return [{ scheme, value }];
+    });
+  }
+  /** Whose numbers these are: the profile that has the form, the space and the form, so that a number of one city is never
+   *  taken for the same number of another. */
+  #scheme(space: IdSpace, value: string): string | null {
+    const place = this.#state.given.jurisdiction();
+    const form = recognize(place, space, value)?.form;
+    const spaces = place.view.spaces as unknown as
+      | Readonly<Record<string, { forms: readonly { form: string; bases: readonly { profile: string }[] }[] }>>
+      | undefined;
+    const profile = spaces?.[space]?.forms.find((one) => one.form === form)?.bases[0]?.profile;
+    return form === undefined || profile === undefined ? null : `${profile}/${space}/${form}`;
+  }
+  /** The numbers that registers give an event. A proceeding's entry is held under this copy's own id of the proceeding,
+   *  which no other team has: it is told under the proceeding's published number, or not at all. */
+  // canon:zb3s07 — An identifier carries its scheme and basis, and what teams share is keyed on scheme identifiers
+  rows(event: Event): readonly Numbered[] {
+    return event.attestations.flatMap(({ by }) => {
+      if (!("sourceRow" in by)) return [];
+      const { system, key } = by.sourceRow;
+      const [, proceeding, entry] = /^(ENT-[^:]+):(.+)$/u.exec(key) ?? [];
+      if (proceeding === undefined || entry === undefined) return [{ scheme: system, value: key }];
+      const held = this.entity(proceeding);
+      const numbers = held === null ? [] : this.numbers(held);
+      return numbers.map(({ value }) => ({ scheme: `${system} ${value}`, value: entry }));
+    });
+  }
+}
+
+const daysOf = (when: Told["when"], dated: ActDated | null): ActDated["days"] =>
+  dated?.days ?? (when === null ? null : daysGiven(when, dated?.zone ?? when.zone));
+
+/** An act by what may be told of it (rule: which act it is). `isInside` for a place within the team, where people are
+ *  named; `told` for a kind and a when that the caller judged. */
+export function detailsTold(
+  state: State,
+  ctx: CallContext,
+  of: Of,
+  dated: ActDated | null,
+  told: Told | null,
+  goes: Goes,
+  isInside: boolean,
+): Details {
+  const { time } = state.given;
+  const naming = new Naming(state, ctx, goes, isInside);
+  const its = naming.entity(of.office);
+  const office = its === null ? { name: null, numbers: [] } : { name: its.label, numbers: naming.numbers(its) };
+  const event = of.event === null ? null : eventListed(time, ctx, idOf(of.event));
+  // That a number of the office isn't told holds nothing back of the act.
+  naming.isCut = false;
+  if (event === null) return finished(office, null, NONE, dated, naming);
+  const showing = new Showing(state, ctx, event, goes);
+  const { kind, when } = told ?? showing.told();
+  const details = eventDetails(time, ctx, event.id) ?? { concerns: [], within: [] };
+  const isOurs = isOffice(state, of.office);
+
+  const concerned: ThingNamed[] = [];
+  for (const { what, by } of details.concerns) {
+    const held = naming.entity(what);
+    // An event among them, as the award that a payment is of, has no name of its own.
+    if (held === null) naming.isCut = true;
+    else if (!isOurs(what)) {
+      if (!showing.some(by)) naming.isCut = true;
+      else {
+        concerned.push(naming.thing(held));
+        naming.from.push(...showing.documents(by));
+      }
+    }
+  }
+  const taking = new Map<string, AttestationId[]>();
+  for (const { entity, role, attestation } of event.participants)
+    if (PARTY.has(role) && !isOurs(entity)) taking.set(entity, [...(taking.get(entity) ?? []), attestation]);
+  const parties: ThingNamed[] = [];
+  for (const [entity, by] of taking) {
+    const held = naming.entity(entity);
+    if (held === null || !showing.some(by)) naming.isCut = true;
+    else {
+      parties.push(naming.thing(held));
+      naming.from.push(...showing.documents(by));
+    }
+  }
+  const larger = largerTold(state, ctx, details.within, showing, naming, goes);
+  const act = { concerned, parties, within: larger?.within ?? null, rows: naming.rows(event) };
+  return finished(office, act, { kind, when }, dated, naming, larger?.when ?? null);
+}
+/** The larger event, where what states it may be told and no other is stated beside it that it isn't within itself. */
+function largerTold(
+  state: State,
+  ctx: CallContext,
+  all: readonly { readonly what: EventId; readonly by: readonly AttestationId[] }[],
+  showing: Showing,
+  naming: Naming,
+  goes: Goes,
+): { readonly within: NonNullable<ActNamed["within"]>; readonly when: Told["when"] } | null {
+  const { time } = state.given;
+  const [first] = all;
+  if (first === undefined) return null;
+  const around = (event: EventId): readonly EventId[] =>
+    (eventDetails(time, ctx, event)?.within ?? []).map((one) => one.what);
+  const isApart = all
+    .slice(1)
+    .some(({ what }) => !around(first.what).includes(what) && !around(what).includes(first.what));
+  const event = eventListed(time, ctx, first.what);
+  if (isApart || event === null || !showing.some(first.by)) {
+    naming.isCut = true;
+    return null;
+  }
+  const its = new Showing(state, ctx, event, goes);
+  const { kind, when } = its.told();
+  if (kind !== event.kind || (when === null && dateGiven(event) !== null)) naming.isCut = true;
+  naming.from.push(...showing.documents(first.by), ...its.documents(event.attestations.map(({ id }) => id)));
+  return { within: { kind, days: daysOf(when, null), rows: naming.rows(event) }, when };
+}
+function finished(
+  office: ThingNamed,
+  act: Pick<ActNamed, "concerned" | "parties" | "within" | "rows"> | null,
+  { kind, when }: Told,
+  dated: ActDated | null,
+  naming: Naming,
+  larger: Told["when"] = null,
+): Details {
+  const { concerned, parties, within, rows } = act ?? { concerned: [], parties: [], within: null, rows: [] };
+  const days = daysOf(when, dated);
+  const written = daysCalled(when, dated);
+  const lacks: readonly ActDetail[] = [
+    ...(kind === null ? (["kind"] as const) : []),
+    ...(written === null ? (["day"] as const) : []),
+    ...(concerned.length === 0 && !CONCERNS_NOTHING.has(kind ?? "") ? (["concerned"] as const) : []),
+    ...(concerned.some(({ numbers }) => numbers.length === 0) ? (["number"] as const) : []),
+    ...(parties.length === 0 ? (["party"] as const) : []),
+    ...(within === null ? (["within"] as const) : []),
+  ];
+  const isShort = lacks.some((one) => one !== "party" && one !== "within" && one !== "number");
+  const named = { kind, days, office, concerned, parties, within, rows, settles: !isShort && !naming.isCut };
+  const what = actCalled(named, written, larger === null ? null : daysCalled(larger, null), lacks);
+  return { named, what, lacks, from: [...new Set(naming.from)].sort() };
+}
+
+/** The other acts that a project sees and that hold all that is told of one, the first of them; and whether more may be. */
+function alikeTo(state: State, project: string, of: Of, { named }: Details, within: CallContext | null) {
+  const { ops, time, entities } = state.given;
+  const ctx = inProject(state, project);
+  const { kind, days } = named;
+  const kinds = kind === null ? null : ([kind] as Event["kind"][]);
+  const key = JSON.stringify(["acts of", project, kind, days, days === null ? of.office : null]);
+  const found = onceInCall(ops, within, key, () => {
+    const read =
+      days === null || kinds === null
+        ? eventsConcerning(time, ctx, of.office, kinds, LOOKED, days && { from: days.first, to: days.last })
+        : eventsOfDays(time, ctx, kinds, { from: days.first, to: days.last }, LOOKED);
+    return read.ok ? read.value : { events: [], truncated: true };
+  });
+  const isOurs = isOffice(state, of.office);
+  /** An event that names who did it, none of them this office, is another office's. */
+  const isTheirs = (event: Event): boolean => {
+    const did = event.participants.filter(({ role, entity }) => {
+      const its = DOING.has(role) ? entityOf(entities, ctx, entity) : null;
+      return its?.ok === true && BODIES.has(its.value.kind);
+    });
+    return did.length > 0 && !did.some(({ entity }) => isOurs(entity));
+  };
+  const own = of.event === null ? null : (eventListed(time, ctx, idOf(of.event))?.id ?? null);
+  const alike = found.events.filter((one) => {
+    if (one.id === own || isTheirs(one)) return false;
+    const held = detailsTold(
+      state,
+      ctx,
+      { ...of, event: one.id },
+      null,
+      { kind: one.kind, when: dateGiven(one) },
+      () => true,
+      true,
+    );
+    return fitsToo(named, held.named);
+  });
+  return { alike: alike.slice(0, ALIKE).map(({ id }) => id), isMore: found.truncated || alike.length > ALIKE };
+}
+
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export const actNamed: typeof C.actNamed = (handle, { project, ...of }, dated, told, goes, within) => {
+  const state = State.of(handle);
+  const details = detailsTold(state, inProject(state, project), of, dated, told, goes, false);
+  const { alike, isMore } = alikeTo(state, project, of, details, within ?? null);
+  const settles = details.named.settles && alike.length === 0 && !isMore;
+  return { ...details, named: { ...details.named, settles }, alike, mayBeMore: isMore };
+};

@@ -1066,7 +1066,7 @@ export type FollowsUnreadable = "follows_unreadable";
  *  It answers the events written, those whose day is another or none by what the call may see, those of whom a
  *  participant was corrected, and what the cascade reached and could not reach.
  *
- *  `mark` is an opaque text of the caller's own, of at most 200 characters, one for each handing on of one set of rows, or
+ *  `mark` is the caller's own opaque text, at most 200 characters, one for each handing on of one set of rows, or
  *  `null`. What was done for each row given under a mark is kept with it in the same transaction. So a caller that was
  *  stopped before it kept the answer gives the same rows again under it, and is answered also what was done for them
  *  before, each event once in each list, by the event the row attests now. A row that then states the same brings

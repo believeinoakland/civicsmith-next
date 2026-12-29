@@ -64,6 +64,21 @@
 // Rule: the day of the act is `slice/norm-answers`', and so are for whom an answer counts, what was laid and what is
 // withheld of it. No rule of these is worked out here.
 //
+// Rule: which act it is. Beside its kind, its day and the office, an act is told by what it concerned, the other party, the
+// larger event it was within, and the numbers that are published of these and of the act itself.
+//
+// | A detail that | Is told outside the team |
+// |---|---|
+// | a document states | where every passage of one statement of it may go |
+// | a public register's own row states | always. An entry of a proceeding's register by the proceeding's published number, and never by this copy's id of it |
+// | only a member's word gives | where no document attests the event at all: else it may have been read in one that can't be told of |
+// | is a number of an office, a thing or a party | where the passage it was read from may go; one with none, never |
+// | is a person | as "a person": who is named is for the rules of a case |
+// | is a larger event, where two that have nothing to do with each other are stated | not at all |
+//
+// That its kind, its day or what it concerned isn't told is said in the act's own words, alike whether the record lacks it
+// or it may not go. On a page of the team, a call is told what it may see, and people by name.
+//
 // Rule: asked once. What the evidence shows of an act and a norm is worked out once in a call and handed on, however many
 // parts of an answer ask it, and again only if anything was written since. What a call may see and what is so are two
 // answers, kept apart. `within` is the context of the call in which something without sight is asked, `null` or absent for
@@ -92,7 +107,7 @@
 import type { FigureStanding } from "@civicsmith/found-calc";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { PortionPath } from "@civicsmith/found-passages";
-import type { ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
+import type { ActDetail, ActNamed, ListPart, OutcomeKind } from "@civicsmith/found-rule-questions";
 import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { Reviewing } from "@civicsmith/intake-review";
@@ -186,15 +201,15 @@ import type {
   FiguresChosen,
   Value,
 } from "@civicsmith/substrate-analysis";
-import type { Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
+import type { CitedPassage, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
 import type { FactStanding, FactUnknown, FactWithdrawn, Money, MoneyFactId } from "@civicsmith/substrate-money";
 import type { NormBindings } from "@civicsmith/substrate-norm-binding";
 import type { NormId, Norms, NormUnknown, PortionNotInText, PortionUnknown } from "@civicsmith/substrate-norms";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Event, EventId, EventUnknown, Participant, Time } from "@civicsmith/substrate-time";
+import * as acting from "./src/acting.ts";
 import * as beneath from "./src/beneath.ts";
 import * as bundles from "./src/bundles.ts";
-import { actCalled as calledImpl } from "./src/called.ts";
 import * as comparing from "./src/comparing.ts";
 import * as declared from "./src/declare.ts";
 import * as determining from "./src/determining.ts";
@@ -500,16 +515,39 @@ export type FindingPin = Branded<string, "FindingPin">;
 
 // ---- the norms set beside it ----
 
-/** Takes an event as the record holds it, and the days its outcome goes by with their zone (`NormRead.dated`), and returns
- *  what Civicsmith calls the act: its kind, and its day or days. They are those that the outcome goes by, written as the
- *  event gives them where it gives the same; where the outcome goes by none, or none is told, those of the event: a date as
- *  it is given, and a time by its day in that zone (`daysGiven`). With `null`, as where a norm has no list and the team no
- *  zone, a time gives no day; nor does an event put off to a day not known, or canceled. Where a norm has no list and the
- *  team has a zone, that zone is given with no days. No word of a member's is in it. A page, a letter and a case call an
- *  act by this alone. */
+/** A passage that shows a detail of an act: of a dated fact, of an attestation, or of a number. */
+export type PassageOfAct = CitedPassage;
+/** An act as it is told outside the team (rule: which act it is): as data; `what`, what Civicsmith calls it, in which no
+ *  word is a member's but the names of things; each detail not told, never whether the record lacks it; the documents that
+ *  give what is told beside its kind and day, for whoever says what a text rests on; and for the team alone, `alike`, the
+ *  other acts that the project sees and that hold all that is told, twenty at most, with `mayBeMore` where not all were
+ *  looked through. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+export type ActTold = {
+  readonly named: ActNamed;
+  readonly what: string;
+  readonly lacks: readonly ActDetail[];
+  readonly from: readonly Id<string>[];
+  readonly alike: readonly EventId[];
+  readonly mayBeMore: boolean;
+};
+/** Takes the handle; a project, an event it sees, `null` for one that may not be told of, and the office judged; the days
+ *  that the outcome goes by with their zone (`NormRead.dated`), `null` where a norm has no list and the team no zone; the
+ *  kind and the when that may be told, where the caller judged them, else `null`; and which passages may go where it is
+ *  told, asked together of all that one statement rests on; and returns the act as it is told. Its day is written as the
+ *  event gives it where the outcome goes by the same, a time by its day in that zone, and none for an event put off to a
+ *  day not known, or canceled. A letter and a case call an act by this alone. Internal: it applies the project's sight,
+ *  and no call's. */
+// canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
 // canon:exh7c2 — Every world date-time is held with its precision and its zone
-export const actCalled: (event: Pick<Event, "kind" | "when" | "putOff" | "status">, dated: ActDated | null) => string =
-  calledImpl;
+export const actNamed: (
+  determinations: Determinations,
+  act: { readonly project: Id<string>; readonly event: Id<string> | null; readonly office: Id<string> },
+  dated: ActDated | null,
+  told: { readonly kind: Event["kind"] | null; readonly when: Event["when"] } | null,
+  goes: (passages: readonly PassageOfAct[]) => boolean,
+  within?: CallContext,
+) => ActTold = acting.actNamed;
 
 /** What a determination is called for one norm. Of `asked_nothing`, `no_measure` and a norm of which none is stated, none
  *  of the three is true. */
