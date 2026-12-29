@@ -5,6 +5,7 @@ import { codeWord } from "@civicsmith/edge-words";
 import type { PolicySentence, StatementsProposed } from "@civicsmith/slice-bias";
 import {
   act,
+  askedHere,
   called,
   empty,
   facts,
@@ -29,7 +30,7 @@ import {
 import { type BiasView, type Draft, kindSaid, mayWrite, type Policy, type Writing, worded } from "./bias-seen.ts";
 import { beginning } from "./bias-writing.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { asked, done, line, memberNamed, orNull, space, turning } from "./parts.ts";
+import { asked, line, memberNamed, orNull, space, turning } from "./parts.ts";
 
 /** The longest a policy, and the name or address it comes from, may be (`slice/bias`). */
 const [POLICY, SOURCE] = [500_000, 2_000];
@@ -125,12 +126,11 @@ const giving = (view: BiasView): View => {
                 ? policy
                 : { text: policy.text, source: sourceOf(policy.name, given), project: address.subject };
             },
-            then: () => remember({ asked: true }),
           })
         : null,
     ),
     memory.policyMissing === null ? null : layout("small", said(memory.policyMissing)),
-    memory.asked ? done("screen.bias.asked", said("screen.bias.asked-says")) : null,
+    askedHere(view, ["policy"]),
   );
 };
 

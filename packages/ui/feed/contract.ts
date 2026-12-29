@@ -1035,9 +1035,11 @@ export const forwardAsked: Op<
 > = forwardAskedImpl;
 
 /** A request as the page of what it is about tells of it: its to-do's id and its own, by which a package's open proposals
- *  say what answers it; who asked, when, for what, in which words, and why it can't be done any more; `with`, who has it,
+ *  say what answers it; who asked, when, for what, in which words, the question or project it bears on (`case`), and why
+ *  it can't be done any more; `with`, who has it,
  *  whether by taking it or being passed it (`taken`) or as whoever asked, and `null` where nobody can act on it, or, with
- *  `taken`, where the caller may not know who (`AskedTaken`); whether the caller may take it; how the assistant's run for
+ *  `taken`, where the caller may not know who (`AskedTaken`); whether the caller may take it, start the assistant on it,
+ *  pass it on or let it go, as it stands, as its item in their queue offers these too; how the assistant's run for
  *  it stands, to its own member alone; and whether whoever has it gave it to the assistant (`handed`). */
 export type AskedShown = {
   readonly item: string;
@@ -1047,14 +1049,18 @@ export type AskedShown = {
   readonly says: AskedSays;
   readonly over: AskedOver | null;
   readonly words: string | null;
+  readonly case: ItemCase;
   readonly taken: boolean;
   readonly with: Actor | null;
   readonly mayTake: boolean;
+  readonly mayStart: boolean;
+  readonly mayPassOn: boolean;
+  readonly mayLetGo: boolean;
   readonly run: AskedRun | null;
   readonly handed: boolean;
 };
-/** `asked_of_thing`. Takes a thing, as an item's subject names it, and answers the requests about it that are to do and that
- *  the caller is told of, the newest first (rule: a request for work). */
+/** `asked_of_thing`. Takes a thing by its kind and id, and answers the requests that name it, or something read from it:
+ *  those that are to do and that the caller is told of, the newest first (rule: a request for work). One that names nothing is found as its item's subject has it: by the name of its kind. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
 export const askedOfThing: Op<

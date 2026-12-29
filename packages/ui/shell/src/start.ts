@@ -1079,6 +1079,8 @@ class Running {
             return this.#headed(instance, content.heading);
           case "keep":
             return instance.given.keep(content.given);
+          case "assistant":
+            return this.#opensAssistant(content.beside);
           case "thing": {
             const screen = this.#map.opening(content.kind);
             const lines = { tip: content.card };
@@ -1124,6 +1126,32 @@ class Running {
         },
       ),
     ]);
+  }
+
+  /** A button that opens the assistant's panel, and the page of a thing with it where that isn't before the member; none
+   *  where the assistant isn't there for them, or stands open beside that page already. */
+  // canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
+  #opensAssistant(beside: { readonly kind: string; readonly id: string } | null): Content {
+    if (!this.#servesAssistant) return several();
+    const screen = beside === null ? null : this.#map.opening(beside.kind);
+    const at = screen === null || beside === null ? null : screenAddress(screen.at, { subject: beside.id });
+    const isHere = at === null || (this.#here?.screen.id === screen?.id && this.#here?.address.subject === beside?.id);
+    if (isHere && this.#assistantOpen) return several();
+    return element(
+      "button",
+      { type: "button", class: "cs-btn", "data-tone": "quiet" },
+      [icon("machine"), sayIt("screen.shell.open-assistant")],
+      {
+        key: "open-assistant",
+        tip: guidance(sayIt("screen.shell.open-assistant-means")),
+        on: {
+          click: () => {
+            this.#set(() => (this.#assistantOpen = true));
+            if (!isHere && at !== null) this.go(at);
+          },
+        },
+      },
+    );
   }
 
   #ringing(op: string, act: Content): Content {

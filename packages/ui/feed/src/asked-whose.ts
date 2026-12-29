@@ -201,6 +201,25 @@ const mayKnow = (state: State, ctx: CallContext, of: Whose, member: Actor): bool
   ctx.caller === of.held.asker ||
   isNamed(state, ctx, of, member) ||
   of.shared.some((project) => isVisible(state, project) && state.given.joined(project, member));
+/** What the call may do with a request beside marking it done, which its item and the page of what it is about offer alike:
+ *  nothing of one that is done, can't be done now, or that the assistant has, at work or waiting. */
+// canon:1s6kfb — Every capability works fully without the assistant, and the assistant is never silently degraded
+export async function mayOf(
+  ctx: CallContext,
+  told: Told,
+  run: C.AskedRun | null,
+  assists: ReturnType<C.AssistsReader>,
+): Promise<{ readonly start: boolean; readonly take: boolean; readonly passOn: boolean; readonly letGo: boolean }> {
+  const { held: of, asked, has, isTaken, shared, projects } = told;
+  const isFree = !of.done && asked.over === null && (run === null || run.stands === "ended");
+  const isTheirs = isFree && has === ctx.caller;
+  return {
+    start: isTheirs && run === null && (await assists(of)),
+    take: isFree && mayTake(ctx, told),
+    passOn: isTheirs && projects.length > 0,
+    letGo: isTheirs && isTaken && (shared.length > 0 || of.asker !== ctx.caller),
+  };
+}
 const naming = (state: State, ctx: CallContext, told: Told, member: Actor) =>
   isNamed(state, ctx, told, member) ? { items: [member as string as Id<string>] } : {};
 
@@ -348,18 +367,20 @@ export async function askedOfThingRun(
 ) {
   if (!isSession(ctx)) return refuse("not_a_session");
   const asked: C.AskedShown[] = [];
+  const assists = state.given.assists(ctx);
   for (const one of held(state, { names: of.id, since: state.instant() }).toReversed()) {
     const told = one.done ? null : await toldOf(state, ctx, one);
-    if (told === null || told.asked.subject.id !== of.id || told.asked.subject.kind !== of.kind) continue;
-    const { says, over, words } = told.asked;
+    // One that names nothing is found by its kind, by which one that names a project isn't.
+    if (told === null || (one.kind === of.id && told.asked.subject.id !== of.id)) continue;
+    const { says, over, words, case: under } = told.asked;
     const { has, isTaken } = told;
-    const isTheirs = has === ctx.caller;
+    const run = has === ctx.caller ? await runOf(state, ctx, one, says) : null;
+    const may = await mayOf(ctx, told, run, assists);
     asked.push({
       item: `${ITEM}${one.request}`,
-      ...{ request: one.request, by: one.asker, at: one.at, says, over, words, taken: isTaken },
+      ...{ request: one.request, by: one.asker, at: one.at, says, over, words, case: under, taken: isTaken },
       with: has !== null && isNamed(state, ctx, told, has) ? has : null,
-      mayTake: mayTake(ctx, told),
-      run: isTheirs ? await runOf(state, ctx, one, says) : null,
+      ...{ mayTake: may.take, mayStart: may.start, mayPassOn: may.passOn, mayLetGo: may.letGo, run },
       handed: has !== null && one.handedBy.includes(has),
     });
   }

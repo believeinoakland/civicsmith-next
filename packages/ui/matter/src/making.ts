@@ -6,6 +6,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
+  askedHere,
   called,
   field,
   fold,
@@ -579,6 +580,7 @@ export function makingForm(view: MatterView, making: Making, project: string): V
           }),
     ),
     askTheAssistant(view, making, project),
+    askedHere(view, ["comparison"]),
   );
 }
 
