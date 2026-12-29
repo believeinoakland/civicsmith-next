@@ -863,6 +863,9 @@ export class Kept {
         const held = this.g.get(v);
         if (held !== null && !UNTOLD.has(k)) this.leftOut.add(Object.hasOwn(LEFT, k) ? LEFT[k]! : "program_data");
       } else if (describes && /^(?:ActualText|Alt|E|T)$/.test(k)) this.leftOut.add("text_descriptions");
+      // Nor in which language or by which sounds something there was said, or how large it was.
+      else if (describes && /^(?:Lang|Phoneme|PhoneticAlphabet)$/.test(k)) left = undefined;
+      else if (sort === LOOSE && k === "BBox" && this.changed.size > 0) left = undefined;
       else left = this.fit(v, of, k);
       const to = own || isType ? k : this.names.of(k);
       isSame &&= left === v && to === k;

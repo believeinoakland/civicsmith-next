@@ -1102,6 +1102,8 @@ export type FixedLabel =
   | "document_titled"
   | "document_unlisted"
   | "due"
+  // canon:xpbt1b — What would fall due after its source ended is no longer owed
+  | "due_none"
   | "edition_before"
   | "every_body"
   | "excluded"

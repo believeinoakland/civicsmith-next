@@ -1,12 +1,15 @@
 // A case composed: what it states of its documents and accounts, from what the record holds, and what it wants of them.
 import assert from "node:assert/strict";
+import { contentAddress } from "@civicsmith/found-passages";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { recordObservation } from "@civicsmith/slice-content";
+import { recordObservation, typePart } from "@civicsmith/slice-content";
+import { markPhoto } from "@civicsmith/slice-renditions";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { SECOND } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { paragraph } from "@civicsmith/world/slice-content";
-import { composed, drafted, finding, wants } from "./support.ts";
+import { composed, drafted, finding, PIXEL, wants } from "./support.ts";
 import { world } from "./world.ts";
 
 const MINUTES = "Item 7. The Board approved the lease.\n\nNo vote was taken.";
@@ -97,4 +100,45 @@ export const Cases = casesObject({
       // The original's own fingerprint, by which what is covered could be found by trying, stands nowhere.
       assert.ok(!JSON.stringify(made.evidence.facts).includes(sha256(bytes)));
     },
+
+  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+  // canon:yybfhc — A typing is authored text: its fidelity is undetermined and stated, and no machine's letter bounds it
+  "what a member typed is quoted, and its fingerprint told, only where nothing of it is covered": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const says = "Mr. Ruiz, 123 Elm Street, Oakland, CA 94607, spoke against it.";
+    const { document } = await capture(w, "https://port.example.gov/minutes", `${MINUTES}\n\n${says}`);
+    const photo = await bring(w, PIXEL, { name: "board.png" });
+    const area = { box: [0, 0, 1, 1], shows: "person", reason: null } as never;
+    await w.done("ann", markPhoto, { document: photo.document, areas: [area] });
+    await w.pass(SECOND);
+    const whole = { kind: "document", ref: "document" };
+    const typed = async (of: string, place: unknown, words: string) => {
+      const { address } = await w.done("ann", typePart, { document: of, place: place as never, typed: words });
+      return { target: { kind: "content", document: of, address } } as never;
+    };
+    const composedOf = async (rests: never, documents: readonly string[]) => {
+      const made = await composed(w, await drafted(w, [await finding(w, [rests])], documents, { covers: true }));
+      const { facts } = made.evidence;
+      return { again: wants(made).includes("cited_again"), told: JSON.stringify(facts), facts };
+    };
+    const vote = await composedOf(await typed(document, paragraph(1), "No vote was taken."), [document]);
+    assert.deepEqual([vote.again, vote.told.includes(sha256("No vote was taken."))], [false, true]);
+    const spoke = await composedOf(await typed(document, paragraph(2), says), [document]);
+    assert.deepEqual(
+      [spoke.again, spoke.told.includes(sha256(says)), spoke.told.includes("Elm")],
+      [true, false, false],
+    );
+    // A photo has no words to be read, so what is typed stands for all of it, and is told by nothing.
+    const { again, told, facts } = await composedOf(
+      await typed(photo.document, whole, "Jane Doe, 9 Elm Row, denied"),
+      [],
+    );
+    assert.deepEqual([again, told.includes("Jane Doe")], [false, false]);
+    const [leg] = facts.chain?.[0]?.legs ?? [];
+    const own = contentAddress(facts.materials?.[0]?.sha256 as never, whole as never, null, sha256);
+    assert.equal(leg !== undefined && "address" in leg.target && leg.target.address, own);
+  },
 });

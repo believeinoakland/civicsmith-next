@@ -11939,7 +11939,9 @@ export const SCREEN_WORDS = {
   "screen.case.home-unchecked": { en: "No member has looked through it yet as it stands." },
   "screen.case.home-checked": { en: "Last looked through" },
   "screen.case.home-none": { en: "Nothing was found. Look through it yourself all the same." },
-  "screen.case.home-no-place": { en: "It can't be covered by itself. Mark where it stands, below." },
+  "screen.case.home-no-place": {
+    en: "It can't be covered by itself. Mark where it stands, below: each address or number by an area of its own, or the whole page.",
+  },
   "screen.case.home-nobodys": { en: "Which of these are nobody's home or telephone number?" },
   "screen.case.home-nobodys-help": {
     en: "Tick what belongs to an office, an organization or a place, or only looks like an address or a number. What you leave unticked is covered.",
