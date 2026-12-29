@@ -2076,6 +2076,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **1218** [A home address that a public document itself prints may stay in sight in the case's copy](rulings/1218.md). 29 December, Bob
 - **1219** [What was asked for stands on the page where it was asked, and the assistant can be started again from the queue](rulings/1219.md). 29 December, a session, under Bob's delegation
 - **1220** [What the parts of a table are is a package of its own](rulings/1220.md). 29 December, a session, under Bob's delegation
+- **1222** [What decides whether tests run again after a change of code is the package, and nothing finer](rulings/1222.md). 29 December, Bob
 
 ### Leaning, not yet firm
 
