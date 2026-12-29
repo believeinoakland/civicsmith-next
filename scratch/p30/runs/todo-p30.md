@@ -29,3 +29,6 @@
 - 06:19 9b-1 WRITTEN (12a6e5730); reader and lander STARTED. QUESTION qy34mxaqn (jehzrp) raised for Bob: another team's accepted case doesn't serve yet.
 - 06:20 D WHOLE WRITTEN (b2fc4c3d2); blind reader STARTED. Then E on claude/br-6b2, once C3's and D's readers have ended and 1162 is on main.
 - 06:26 ARCH #26 (peer, not Bob typing here): Bob would have sessions refresh themselves at 50% and start their successor; Arch #27 leads and records it as 1137. Bob's own prompt to me: start no successor. Ask him; look for 1137 on main.
+- 06:29 ARCH #27 = session_012hdw2Tig5mA7Q2tCqJ3Lxr leads (order: 6b-2 before Port B's repairs; numbers and folds come of it). Told of 1147, 1157, 1163, 1162. Bob asked here whether I start Port #31.
+- 06:31 CHECKED in Arch #27's record: Bob typed (06:26, 06:29:58 UTC) that Port sessions refresh themselves at 50%, and that he is away: no session stops to ask; questions go in the viewer. So at 50% I close and START Port #31.
+- 06:46 C3 READ BLIND (four mends to 3d8d0b505). STARTED: E on claude/br-6b2 (reads them, joins part, D, main). D's and 1162's and 9b-1's readers run.

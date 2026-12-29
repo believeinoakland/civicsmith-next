@@ -17,3 +17,30 @@ A chosen rule passed over in silence: the draft comes whole, `unseen` never stan
 
 ## Not mended
 A paper only judged (how a rule stood; C2's, not C3's) that is deleted for cause from another published case after preparing is told by no feed, so only judging again holds it back. `foresee` asks of carried documents alone.
+
+## What was run
+`pnpm check packages/slice/case-checks` at 3d8d0b505 ended RED: four tests (in chosen, documents, judging and moved) hit the runtime's 30-second storage limit while the machine's load was 10 to 15; no assertion failed, and every other suite of the package passed in it. The four files run again directly, one at a time: see the lines below. Those runs leave no pass in the build cache, so the package has no green `pnpm check` yet: whoever joins next runs it once more, or ci does. The key lists agree with the canon; Biome is clean.
+4
+== chosen
+exit 0
+ℹ tests 7
+ℹ pass 7
+ℹ fail 0
+== documents
+exit 0
+ℹ tests 19
+ℹ pass 19
+ℹ fail 0
+== judging
+exit 0
+ℹ tests 16
+ℹ pass 16
+ℹ fail 0
+== moved
+exit 0
+ℹ tests 13
+ℹ pass 13
+ℹ fail 0
+ 06:41:53 up  4:17,  0 user,  load average: 9.67, 9.99, 11.96
+
+[exited with code 0]
