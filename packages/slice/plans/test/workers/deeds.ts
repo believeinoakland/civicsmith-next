@@ -43,7 +43,12 @@ export type Finds = { readonly publish?: Outcome; readonly vote?: Outcome };
 
 type Piece = Awaited<ReturnType<typeof passage>>;
 /** A breach: one of each thing, a second rule, and the determination that finds both broken. */
-export type Breach = OneOfEach & { readonly second: Rule; readonly vote: string; readonly did: Piece };
+export type Breach = OneOfEach & {
+  readonly project: Id<string>;
+  readonly second: Rule;
+  readonly vote: string;
+  readonly did: Piece;
+};
 const day = (text: string) => ({ value: text, precision: "day", zone: "America/Halifax" });
 /** Has a member judge an act of the office's by the rules that something is found of. */
 async function found(w: World, one: Breach, finds: Finds, more: Partial<Judged>, who: Who): Promise<DeterminationId> {
@@ -52,16 +57,16 @@ async function found(w: World, one: Breach, finds: Finds, more: Partial<Judged>,
     { rule: one.second, outcome: finds.vote },
   ].flatMap(({ rule, outcome }) => (outcome === undefined ? [] : [{ rule, outcome }]));
   if (first === undefined) throw new TypeError("neither rule is judged by");
-  const { event, office, did, question } = one;
+  const { project, event, office, did, question } = one;
   const findings = [{ from: "held", preparation: id("PREP-2026-aaaaaaaaaaaaaaaa"), finding: question }] as never;
-  const of = { event, office, shownBy: [did], findings, asks: "When was the lease due?", beside };
+  const of = { project, event, office, shownBy: [did], findings, asks: "When was the lease due?", beside };
   return judged(w, { ...of, rule: first.rule, ...more }, first.outcome, who);
 }
 export async function breach(w: World, project: Id<string> = TIPS, who: Who = "ann"): Promise<Breach> {
   const one = await oneOfEach(w, { project, who });
   // Another board asks the same of the act, so one can be kept and the other broken.
   const second = await ruleOf(w, "board", one.office);
-  const both = { ...one, second, vote: second.norm, did: await passage(w, one.document, 1, who) };
+  const both = { ...one, project, second, vote: second.norm, did: await passage(w, one.document, 1, who) };
   return { ...both, determination: await judgedAnew(w, both, { publish: "noncompliant", vote: "noncompliant" }, who) };
 }
 /** The platform ends a storage operation that never yields, as acts one after the other in a case are. */
@@ -181,22 +186,36 @@ export async function duty(
   return obligation;
 }
 
-/** The first occurrence of a duty under a rule that was in force until a day, set running and due on others. */
-export async function underRule(w: World, office: string, until: string, set: string, due: string) {
-  const { document } = await bring(w, `Harbour Ordinance 9: answers are due. It ends on ${until}.`);
+/** A rule of an office, in force from a day and until another where one is given, in the place of another or of none. */
+export async function ruled(
+  w: World,
+  office: string,
+  {
+    from = "2020-01-01",
+    until = null,
+    supersedes = null,
+  }: Partial<Record<"from" | "until" | "supersedes", string | null>>,
+): Promise<string> {
+  const { document } = await bring(
+    w,
+    `Harbour Ordinance 9, in force from ${from}: answers are due. It ends: ${until}.`,
+  );
   const cites = { document, extent: paragraph(0) };
+  const bound = (date: string | null) => (date === null ? { stated: false } : { stated: true, date: day(date), cites });
   const { id: norm } = await w.done("ann", declareNorm, {
     ...{ citation: "Harbour Ordinance 9", kind: "ordinance", issuer: { entity: office }, basis: { enactment: cites } },
     held: { state: "text", text: [cites] },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
-    period: {
-      start: { stated: true, date: day("2020-01-01"), cites },
-      end: { stated: true, date: day(until), cites },
-    },
-    ...{ supersedes: null, reason: "It binds the office too.", inquiry: null, restrictedTo: null, detail: null },
+    period: { start: bound(from), end: bound(until) },
+    ...{ supersedes, reason: "It binds the office.", inquiry: null, restrictedTo: null, detail: null },
   } as never);
+  return norm;
+}
+/** The first occurrence of a duty under a rule that was in force until a day, set running and due on others. */
+export async function underRule(w: World, office: string, until: string, set: string, due: string) {
+  const norm = await ruled(w, office, { until });
   const obligation = await duty(w, office, set, due, undefined, { kind: "norm", norm, path: null });
-  const window = { obligation, asOf: w.clock.now(), from: null, to: null } as never;
+  const window = { obligation, asOf: "2026-12-22T20:00:00Z", from: null, to: null };
   const occurrence = (await w.done("ann", occurrencesOf, window)).occurrences[0]?.key;
   return { obligation, occurrence: String(occurrence) };
 }

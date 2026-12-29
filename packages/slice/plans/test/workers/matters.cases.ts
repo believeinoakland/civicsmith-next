@@ -283,6 +283,7 @@ export const Cases = casesObject({
   // canon:m3nb22 — A count is a disclosure
   "whoever isn't told how a rule reads is told the same of a plan, whatever it reads": async (state, env) => {
     const w = world(state, env);
+    aboveOf(w).opened.set(TIPS, "team");
     const theirs = async (vote: "compliant" | "noncompliant") => {
       const one = await deeds.breach(w);
       const determination =
@@ -294,8 +295,9 @@ export const Cases = casesObject({
       const { norms } = (await w.done("ann", readDetermination, { determination })).determination;
       const laid = norms.find(({ norm }) => norm === one.vote)?.answers.flatMap((each) => each.laid) ?? [];
       const paper = laid.findLast(({ is }) => is === "stands")?.documents[0]?.document;
-      await limit(w, paper ?? "", [DUES]);
-      const [read, stood] = [await reads(w, plan.plan, "bo"), await w.done("bo", whereItStands, { plan: plan.plan })];
+      // It counts still, being the project's own, and cy reads the project by a published case alone.
+      await limit(w, paper ?? "", [TIPS]);
+      const [read, stood] = [await reads(w, plan.plan, "cy"), await w.done("cy", whereItStands, { plan: plan.plan })];
       const { about, support, infraction, stands, offers, escalation } = first(read);
       assert.ok("determination" in about);
       const told = { reads: about.reads, part: about.part, withheld: about.withheld, whole: read.withheld };

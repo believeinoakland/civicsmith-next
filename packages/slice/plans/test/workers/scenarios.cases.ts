@@ -1,7 +1,6 @@
 // Scenarios: when a phase starts by each kind of start and how it goes back; checkpoints judged; a scenario laid out
 // again, set aside and restored; what a member who sees less is told and keeps; and what the plan points out of itself.
 import assert from "node:assert/strict";
-import { declareNorm } from "@civicsmith/substrate-norms";
 import { matchOccurrence, occurrencesOf, reviseObligation } from "@civicsmith/substrate-obligations";
 import { holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -393,7 +392,8 @@ export const Cases = casesObject({
     };
     const outward = await chosen(w, plan.plan, [suspected], { to });
     const both = await chosen(w, plan.plan, [broken, suspected], { to });
-    const lobbies = { restores: one.vote };
+    const required = await deeds.ruled(w, one.office, {});
+    const lobbies = { restores: required };
     const window = { basis: "window", date: on("2026-01-01") };
     const team = [{ date: null, says: words("We look at it"), basis: window }];
     const lobbying = await chosen(w, plan.plan, [broken], { lobbies, dates: team });
@@ -414,15 +414,7 @@ export const Cases = casesObject({
     );
 
     await deeds.judgedAnew(w, one, { vote: "noncompliant" });
-    const cites = { document: one.document, extent: paragraph(0) };
-    await w.done("ann", declareNorm, {
-      ...{ citation: "Harbour Ordinance 9", kind: "ordinance", issuer: { entity: one.office } },
-      held: { state: "text", text: [cites] },
-      copy: { declared: "official", saysOfItself: [], currentThrough: null },
-      period: { start: { stated: true, date: on("2026-06-01"), cites }, end: { stated: false } },
-      ...{ basis: { enactment: cites }, supersedes: one.vote, reason: "It was enacted anew." },
-      ...{ inquiry: null, restrictedTo: null, detail: null },
-    } as never);
+    await deeds.ruled(w, one.office, { from: "2026-06-01", supersedes: required });
     await lays(
       w,
       plan.plan,
