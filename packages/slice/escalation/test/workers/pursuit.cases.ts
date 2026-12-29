@@ -137,17 +137,52 @@ export const Cases = casesObject({
         const { read, restored, noBreach } = await refusals();
         assert.deepEqual([read.determination, read.state], [last, "open"]);
         assert.deepEqual(restored, ["compliance_not_restored", ...open_]);
-        assert.deepEqual(noBreach, ["breach_not_cleared", ...open_, reads[0]]);
+        assert.deepEqual(noBreach, ["breach_not_cleared", ...open_]);
         assert.deepEqual([read.exit.norms.map(({ now }) => now).sort(), read.exit.mayEnd], [[...reads].sort(), null]);
         assert.equal(read.pursues.length, 2);
         // Nothing is left to press while no rule reads as not followed.
         const pressed = reads.includes("not_followed");
-        assert.deepEqual([read.edges[0]?.met, read.breach], [pressed, pressed ? "live" : "no_breach"]);
+        assert.deepEqual([read.edges[0]?.met, read.breach], [pressed, pressed ? "live" : "none_shown"]);
       }
       // The evidence shows no breach, so it ends as that and in no other way, and nothing is asked of what one did.
       last = await judgedAnew(w, one, { publish: "compliant", vote: "compliant" }, "ann", last);
       const { read, restored } = await refusals("restored");
       assert.deepEqual([restored, read.exit.mayEnd], [["compliance_not_restored", "no_breach"], "no_breach"]);
+      // canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+      for (const { part, settled } of read.exit.norms) {
+        assert.ok(part !== null && settled !== null && "noBreach" in settled);
+        const { part: on, changes } = settled.noBreach;
+        assert.deepEqual([on, ...new Set(changes.map((one) => one.part?.key))], [part, part.key]);
+      }
+      // As where a corrected list asks about another part: that a rule was followed there shows no "no breach" on the one
+      // that was broken, whether or not its history has that yet.
+      const other = JSON.stringify({ key: "another", speaksOf: "another part", notLookedAt: ["the rest"] });
+      for (const [kept, outcome] of [
+        ["answers_outcome_had", "not_followed"],
+        ["answers_noted", "followed"],
+      ] as const) {
+        const [at] = state.storage.sql.exec<{ name: string }>(
+          `SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%${kept}'`,
+        );
+        const rows = [
+          ...state.storage.sql.exec(`SELECT rowid AS n, part FROM "${at?.name}" WHERE outcome = '${outcome}'`),
+        ];
+        assert.ok(rows.length > 0);
+        state.storage.sql.exec(`UPDATE "${at?.name}" SET part = ? WHERE outcome = '${outcome}'`, other);
+        const { read: elsewhere, noBreach } = await refusals();
+        assert.deepEqual(
+          elsewhere.exit.norms.map((one) => [one.now, one.settled]),
+          read.exit.norms.map(() => ["followed", null]),
+          kept,
+        );
+        assert.deepEqual(
+          [elsewhere.exit.mayEnd, elsewhere.breach, noBreach?.[0]],
+          [null, "none_shown", "breach_not_cleared"],
+        );
+        for (const { n, part } of rows)
+          state.storage.sql.exec(`UPDATE "${at?.name}" SET part = ? WHERE rowid = ?`, part as string, n as number);
+      }
+      assert.deepEqual((await now()).exit, read.exit);
       await ended(w, read, "no_breach");
       // What takes its place then is a new breach, and changes nothing of the one that ended.
       const next = await judgedAnew(w, one, { publish: "noncompliant" }, "ann", last);
@@ -191,11 +226,13 @@ export const Cases = casesObject({
       assert.equal(await w.refused("bo", endEscalation, ending(theirs, "restored")), "compliance_not_restored");
       assert.equal(await w.refused("ann", endEscalation, ending(theirs, "no_breach")), "breach_not_cleared");
       const over = await ended(w, theirs, "restored");
+      const on = over.exit.norms[0]?.part;
+      assert.equal(on?.key, "approval");
       assert.deepEqual(
         [settled(over).get(one.norm), settled(over).get(one.vote)],
         [
-          { cured: { cure: cures[0], by: { followed: later } } },
-          { cured: { cure, by: { undone: piece, on: "2026-08-04" } } },
+          { cured: { cure: cures[0], part: on, by: { followed: later } } },
+          { cured: { cure, part: on, by: { undone: piece, on: "2026-08-04" } } },
         ],
       );
       assert.deepEqual([over.exit.consequences, over.breach], ["addressed", "live"]);

@@ -20,12 +20,23 @@ const place = { view: made.view, conflicts: made.conflicts };
 
 const drafts: readonly rq.RuleList[] = [...Object.values(agenda), ...Object.values(special), ...Object.values(records)];
 
+const oneWay: readonly rq.RuleList[] = [review.reviewOfALocalEmergency, budget.aSchoolDistrictsBudget];
+
 // canon:rk77wf — Before a norm's list is published, every sentence of the norm is accounted for, and a second person reads it
-test("each draft is whole but for a person's reading, so it is refused, and none is shipped", () => {
+// canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
+test("each draft is whole but for a person's reading, two can't come to “followed” yet, and none is shipped", () => {
   assert.equal(new Set(drafts.map((l) => l.list)).size, drafts.length);
   for (const l of drafts) {
     const read = rq.readList(l as unknown as JsonValue, place);
-    assert.deepEqual(read.ok || read.faults, [{ path: "readings", code: "reading_missing" }], l.list);
+    assert.deepEqual(
+      read.ok || read.faults,
+      [
+        { path: "readings", code: "reading_missing" },
+        // What the form can't ask leaves them open: every other stretch of 60 days, and a fixed day of the year.
+        ...(oneWay.includes(l) ? [{ path: "kept", code: "one_way" }] : []),
+      ],
+      l.list,
+    );
     assert.equal(ruleList(l.list), null, l.list);
   }
 });
@@ -121,10 +132,9 @@ test("1. the agenda of a regular meeting", () => {
   const on = (answers: rq.AnswerGiven[], act = "2026-01-20") => stated(list, act, [...meeting, ...answers]);
   const online = says("posted_online", "site_record", "Agenda published 9 January 2026 at 4:10 p.m.");
   const declared = (day: string) => says("posted", "posting_declaration", `The agenda was posted on ${day}.`);
-  const left = ["time_and_place", "unlisted_item", "well_described", "the_rest"];
-  assert.deepEqual(on([declared("9 January 2026"), online]), left);
+  assert.equal(on([declared("9 January 2026"), online]), "followed");
   // A late posting may be the second; the clerk's answer shows that there was none before.
-  assert.deepEqual(on([declared("18 January 2026"), online]), [...left, "posted"].sort(inOrderOf(list)));
+  assert.deepEqual(on([declared("18 January 2026"), online]), ["posted"]);
   const never = keeper(
     "posted",
     "clerks_answer",
@@ -134,7 +144,7 @@ test("1. the agenda of a regular meeting", () => {
   assert.equal(on([never, online]), "not_followed");
   // A capture made the day before the meeting shows nothing of when it was put there.
   const captured = says("posted_online", "site_capture", "The agenda is posted.", "2026-01-19");
-  assert.deepEqual(on([declared("9 January 2026"), captured]), [...left, "posted_online"].sort(inOrderOf(list)));
+  assert.deepEqual(on([declared("9 January 2026"), captured]), ["posted_online"]);
   const special = says("regular", "agenda", "City Council Special Meeting Agenda");
   assert.equal(
     stated(list, "2026-01-20", [...meeting.filter((a) => a.question !== "regular"), special]),
@@ -164,8 +174,7 @@ test("2. the notice of a special meeting", () => {
   // A committee so created may be one of less than a quorum, which is no legislative body.
   const created = "The committee is created by resolution of the city council.";
   assert.ok(but(declared, says("legislative_body", "founding_law", created)).includes("legislative_body"));
-  const left = ["time_place_and_business", "other_business", "the_rest"];
-  assert.deepEqual(but(declared), left);
+  assert.equal(but(declared), "followed");
   const late = keeper(
     "posted",
     "clerks_answer",
@@ -179,8 +188,7 @@ test("2. the notice of a special meeting", () => {
   const online = ["posted_online", "online_a_day_before"].map((q) =>
     says(q, "site_record", "Notice published 14 January 2026."),
   );
-  const open = ["time_place_and_business", "online_a_day_before", "websites_hours", "other_business", "the_rest"];
-  assert.deepEqual(but(declared, ...online), open);
+  assert.deepEqual(but(declared, ...online), ["online_a_day_before", "websites_hours"]);
   assert.equal(but(says("special", "agenda", "City Council Regular Meeting Agenda")), "asked_nothing");
 });
 
@@ -190,7 +198,6 @@ test("3. the answer to a request for records", () => {
     says("agency", "founding_law", "The city is a chartered city."),
     says("copies_asked", "acknowledgment", "We received your request for copies of the records of the contract."),
     says("received", "acknowledgment", "Your request was received on 4 January 2027."),
-    says("notified", "reply", "Emailed on 9 February 2027."),
     notSuspended,
   ];
   const but = (answers: rq.AnswerGiven[], l = list, act = "2027-01-04") =>
@@ -200,7 +207,7 @@ test("3. the answer to a request for records", () => {
       says(q, "reply", `On ${day} the city has determined that your request seeks disclosable public records.`),
     );
   // The last day is 19 January, 18 January being a holiday.
-  assert.deepEqual(but(determined("15 January 2027")), ["notified_promptly", "the_rest"]);
+  assert.equal(but(determined("15 January 2027")), "followed");
   // The file holds an acknowledgment and nothing else.
   const inFile = (...items: string[]) =>
     ["determined", "extended", "determined_by_the_longest"].map((q) => file(q, "requests_file", "2027-03-31", items));
@@ -223,20 +230,13 @@ test("3. the answer to a request for records", () => {
   );
   const [, byLongest] = determined("2 February 2027");
   const before = keeper("determined", "agencys_answer", "No determination was made by 22 January 2027.", "2027-04-01");
-  assert.deepEqual(but([extended, before, byLongest as rq.AnswerGiven]), [
-    "extension_in_order",
-    "notified_promptly",
-    "the_rest",
-  ]);
+  assert.deepEqual(but([extended, before, byLongest as rq.AnswerGiven]), ["extension_in_order"]);
   assert.equal(but([says("agency", "founding_law", "The Superior Court of the County")]), "asked_nothing");
   // Received in 2026, its days ending in 2027: counted by both texts, so what is late by the one alone can't be told.
   const across = says("received", "acknowledgment", "Your request was received on 28 December 2026.");
   const old = records.answerToARecordsRequest2026;
   assert.ok(but([across, ...determined("12 January 2027")], old, "2026-12-28").includes("determined"));
-  assert.deepEqual(but([across, ...determined("6 January 2027")], old, "2026-12-28"), [
-    "notified_promptly",
-    "the_rest",
-  ]);
+  assert.equal(but([across, ...determined("6 January 2027")], old, "2026-12-28"), "followed");
 });
 
 test("4. the review of a local emergency", () => {
@@ -317,22 +317,22 @@ test("5. the comment on a grand jury's report", () => {
   const of = (...answers: rq.AnswerGiven[]) =>
     stated(list, "2026-06-22", [...report.filter((m) => !answers.some((a) => a.question === m.question)), ...answers]);
   const response = (day: string) => says("commented_in_90", "courts_receipt", `Response received ${day}`);
-  // In time and the Council's own; whether it speaks of each finding the form can't ask.
-  assert.deepEqual(of(response("18 September 2026")), ["on_each_finding"]);
+  // In time and the Council's own.
+  assert.equal(of(response("18 September 2026")), "followed");
   // Approved only after the 90 days.
   const later = says("own_comment", "resolution", "On 6 October 2026 the City Council approved this response.");
-  assert.deepEqual(of(response("18 September 2026"), later), ["own_comment", "on_each_finding"]);
+  assert.deepEqual(of(response("18 September 2026"), later), ["own_comment"]);
   // A letter's own day doesn't show that it went.
   const letter = says(
     "commented_in_90",
     "letter_to_the_judge",
     "Response to the grand jury's final report, 18 September 2026",
   );
-  assert.deepEqual(of(letter), ["commented_in_90", "on_each_finding"]);
+  assert.deepEqual(of(letter), ["commented_in_90"]);
   // The 90th day is Sunday 20 September; whether the last day moves to the Monday is tried both ways.
-  assert.deepEqual(of(response("21 September 2026")), ["commented_in_90", "on_each_finding"]);
+  assert.deepEqual(of(response("21 September 2026")), ["commented_in_90"]);
   // Late: a second one it may be, until the clerk of the court says that none came before.
-  assert.deepEqual(of(response("9 October 2026")), ["commented_in_90", "on_each_finding"]);
+  assert.deepEqual(of(response("9 October 2026")), ["commented_in_90"]);
   const none = keeper(
     "commented_in_90",
     "courts_answer",
@@ -342,12 +342,7 @@ test("5. the comment on a grand jury's report", () => {
   assert.equal(of(none), "not_followed");
   // Only the day of publication is known.
   const published = says("submitted", "publication", "Filed 29 June 2026");
-  assert.deepEqual(of(published, response("25 September 2026")), [
-    "commented_in_90",
-    "own_comment",
-    "on_each_finding",
-    "suspended",
-  ]);
+  assert.deepEqual(of(published, response("25 September 2026")), ["commented_in_90", "own_comment", "suspended"]);
   assert.equal(of(none, says("final_report", "report", "Request for Documents")), "asked_nothing");
 });
 
@@ -377,9 +372,7 @@ test("6. the statement on taking office", () => {
   ];
   const of = (...answers: rq.AnswerGiven[]) =>
     stated(list, "2027-01-04", [...person.filter((m) => !answers.some((a) => a.question === m.question)), ...answers]);
-  assert.deepEqual(of(says("filed", "commissions_record", "Assuming office statement filed 29 January 2027")), [
-    "the_rest",
-  ]);
+  assert.equal(of(says("filed", "commissions_record", "Assuming office statement filed 29 January 2027")), "followed");
   assert.equal(of(), "not_followed");
   const yearly = (day: string) =>
     ["yearly_filed_before", "yearly_filed_in_60_days"].map((q) =>
@@ -389,7 +382,7 @@ test("6. the statement on taking office", () => {
   assert.deepEqual(of(...yearly("1 April 2026")), ["yearly_filed_in_60_days"]);
   // On paper with the clerk, in time.
   const withClerk = says("filed_with_the_clerk", "clerks_list", "Assuming office statement filed 29 January 2027");
-  assert.deepEqual(of(withClerk), ["paper_counts", "the_rest"]);
+  assert.deepEqual(of(withClerk), ["paper_counts"]);
   // Mailed in time, so the Commission's record has it by a later day and the clerk's list not at all.
   const mailed = listing("filed_with_the_clerk", "both_records", [
     "Example, Ada: assuming office statement filed 10 February 2027",
@@ -400,7 +393,7 @@ test("6. the statement on taking office", () => {
     "No assuming office statement was filed by 3 February 2027.",
     "2027-04-01",
   );
-  assert.deepEqual(of(late, mailed), ["filed_with_the_clerk", "paper_counts", "the_rest"]);
+  assert.deepEqual(of(late, mailed), ["filed_with_the_clerk", "paper_counts"]);
   assert.deepEqual(of(says("office", "certificate", "Certificate of Election as City Auditor")), ["office"]);
   assert.deepEqual(of(says("same_office_before", "certificate", "Item 4: re-elected")), ["whether_assumed_then"]);
   // Sworn in before the term began.
@@ -463,8 +456,7 @@ test("8. a school district's budget", () => {
   const of = (...answers: rq.AnswerGiven[]) =>
     stated(list, "2027-06-23", [...act.filter((m) => !answers.some((a) => a.question === m.question)), ...answers]);
   const received = (day: string) => says("filed", "countys_receipt", `Budget received ${day}`);
-  const left = ["by_1_july", "place_of_inspection", "conducted_so", "the_rest"];
-  assert.deepEqual(of(received("25 June 2027")), left);
+  assert.deepEqual(of(received("25 June 2027")), ["by_1_july"]);
   // Received on 30 June: it may be the second time, until the county's superintendent says that none came before.
   assert.ok(of(received("30 June 2027")).includes("filed"));
   const none = keeper("filed", "superintendents_answer", "No budget was received by 28 June 2027.", "2027-07-06");
@@ -484,9 +476,3 @@ test("8. a school district's budget", () => {
   const never = minutes("hearing_first", "2026-06-01", "2027-06-30", ["2026-09-08", "2027-06-09"]);
   assert.equal(of(received("25 June 2027"), never), "not_followed");
 });
-
-/** By the order of a list's questions. */
-const inOrderOf = (list: rq.RuleList) => (a: string, b: string) => {
-  const at = (key: string) => list.questions.findIndex((q) => q.question === key);
-  return at(a) - at(b);
-};

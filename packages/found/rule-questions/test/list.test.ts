@@ -23,6 +23,7 @@ test("a whole list is taken, and each fault of one is told by its code", () => {
     says: { yes: "{{day}}", no: "-", notKnown: "-" },
   };
   const law = { ...contracts().rule, law: "act" };
+  const part = { key: "vote", speaksOf: "the vote", notLookedAt: ["who signed the contract"] };
   const cases: [string, (l: Loose) => void][] = [
     ["form form_unknown", (l) => (l.form = "civicsmith-rule-list/9")],
     ["extra field_invalid", (l) => (l.extra = 1)],
@@ -62,6 +63,18 @@ test("a whole list is taken, and each fault of one is told by its code", () => {
       "parts[1] exception_unplaced",
       (l) => (l.parts[1] = { of: "rule", words: l.parts[1].words, is: "asks_nothing", why: "" }),
     ],
+    ["part field_invalid", (l) => delete l.part],
+    ["part part_untold", (l) => (l.part = part)],
+    [
+      "part part_untold",
+      (l) => (l.parts[1] = { of: "rule", words: l.parts[1].words, is: "not_looked_at", why: "Another duty." }),
+    ],
+    [
+      "parts[1] exception_unplaced",
+      (l) => (l.parts[1] = { of: "rule", words: l.parts[1].words, is: "not_looked_at", why: "" }),
+    ],
+    ["part.notLookedAt field_invalid", (l) => (l.part = { ...part, notLookedAt: [] })],
+    ["part.speaksOf word_accuses", (l) => (l.part = { ...part, speaksOf: "how the council violated the bylaw" })],
     ["parts[0].by[0] name_unknown", (l) => (l.parts[0].by[0] = "weight")],
     ["kept.question name_unknown", (l) => (l.kept.question = "weight")],
     ["covers.question name_unknown", (l) => ((l.questions[3] = day), (l.covers = { question: "day" }))],
@@ -123,11 +136,14 @@ test("an example must reach each outcome that the list can state, a judgment and
     l.examples[0].reads.emergency = "no";
     l.examples[0].comes = takes.kind === "judgment" ? "no_measure" : "undetermined";
   };
-  // With either, "followed" can never be stated, so no example of it is asked for.
+  // With either, "followed" can never be stated, so no example of it is asked for. That the rule's own words have no
+  // measure is none of the list's doing; what the list leaves open is, and it is refused.
+  // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
   assert.deepEqual(changed(add({ kind: "judgment", beside: [], span: null })), []);
-  assert.deepEqual(changed(add({ kind: "open", because: "form", ways: ["the hour"] })), []);
+  assert.deepEqual(changed(add({ kind: "open", because: "form", ways: ["the hour"] })), ["kept one_way"]);
   assert.deepEqual(changed(add({ kind: "open", because: "readings", ways: ["one"] })), [
     "questions[3].takes.ways field_invalid",
+    "kept one_way",
   ]);
 });
 

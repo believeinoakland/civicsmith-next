@@ -1,10 +1,11 @@
 // The acts of offices that members set beside a rule, each with the outcome in a word or two and the way to Matter, where
-// Civicsmith's statement stands whole. No outcome is worded or asked for here.
+// Civicsmith's statement stands whole, and with the part of the rule it speaks of and what wasn't looked at. No outcome is worded or asked for here.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { DeterminationListed, DeterminationsPage } from "@civicsmith/slice-determinations";
 import {
   type Ask,
+  called,
   gap,
   layout,
   link,
@@ -57,11 +58,22 @@ export const askActs = (norm: string, turned: Turned): Ask<ActsRead> =>
 // canon:mc3h9x — The evidence decides whether a norm was followed; Civicsmith states what it shows, and neither a member nor an AI decides it
 // canon:7kx8wp — A compliant determination is recorded with the same care as a noncompliant one, and may start a plan
 // canon:k5yf9r — "Undetermined" never appears without its reason, a mandatory "because…" line
-function outcomeOf({ standing }: Act, reads: Act["norms"][number]["reads"]): View {
+// canon:d738cc — An outcome names the part of the norm it speaks of, and what wasn't looked at stands beside it
+function outcomeOf({ standing }: Act, { reads, part }: Pick<Act["norms"][number], "reads" | "part">): View {
   if (standing.is === "undetermined") return undetermined(said("screen.matter.since-fell"));
   if (reads === null) return strong(said("screen.standard.acts-no-outcome"));
-  if (reads === "undetermined") return undetermined(said("screen.matter.because-missing"));
-  return strong(said(codeWord("rule-questions", reads)));
+  return together(
+    reads === "undetermined"
+      ? undetermined(said("screen.matter.because-missing"))
+      : strong(said(codeWord("rule-questions", reads))),
+    called(" "),
+    part === null
+      ? said("screen.matter.speaks-of-all")
+      : said({
+          key: "screen.matter.speaks-of",
+          values: { part: part.speaksOf, rest: part.notLookedAt.join("; ") },
+        }),
+  );
 }
 
 /** One act: what happened and when, which leads to Matter; whose it was; and how this rule reads for it, by each part of
@@ -85,9 +97,9 @@ function actRow(norm: string, one: Act, names: Names): View {
       entityNamed(names, act.office),
       ...one.norms
         .filter((each) => each.norm === norm)
-        .map(({ portion, reads }) =>
+        .map(({ portion, reads, part }) =>
           inLine(
-            outcomeOf(one, reads),
+            outcomeOf(one, { reads, part }),
             portion === null ? null : said({ key: "screen.standard.provision", values: { path: portion } }),
           ),
         ),

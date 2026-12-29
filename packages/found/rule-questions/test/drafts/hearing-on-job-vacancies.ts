@@ -77,6 +77,7 @@ export const hearingOnJobVacancies: rq.RuleList = {
     VACANCIES,
     "2025-01-01",
   ),
+  part: null,
   laws: [
     { law: AGENCY, ...lawText("Cal. Gov. Code § 3501(c)", "“Public agency”", PUBLIC_AGENCY, "2004-01-01") },
     s1.law,

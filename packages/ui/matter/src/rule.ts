@@ -395,11 +395,11 @@ function hadShown(view: MatterView, things: Things, one: Rule): View | null {
       "stack",
       layout(
         "sheet",
-        ...firstOf(had, key, view.memory.whole).map(({ outcome, from, until, moved, by }, nth) =>
+        ...firstOf(had, key, view.memory.whole).map(({ outcome, part, from, until, moved, by }, nth) =>
           row({
             key: `had-${nth}`,
             words: line(
-              outcome === null ? strong(said("screen.matter.none-stated")) : outcomeWord(outcome, true),
+              outcome === null ? strong(said("screen.matter.none-stated")) : outcomeWord(outcome, part, true),
               together(moment(from), called(" – "), moment(until)),
             ),
             beneath: said(codeWord("norm-answers", moved)),
