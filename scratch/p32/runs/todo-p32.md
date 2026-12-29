@@ -32,3 +32,6 @@
 - 18:37 1231 MERGED; br-route-2 joined by hand (57a2843ef, one line in ui/feed runOf, mine); after.sh: 1233 follows 1234. PAPER of 2b, 3a, material-trait WRITTEN (6625f24af, 6cde16241, read by me: good; three PRs in that order, 19+13+15 notices; no question for Bob). STARTED: part 2b's builder on claude/br-people-2b, stacked on br-people-1.
 - 18:37 unit 19 = PR 1237 (1202): first reader closed five ways more (c6022ced1); SECOND READER STARTED. On merging: merge26 with n7j1r5m9k,n7y89bfr2 (NOT nbe4qx0x0: Port B's side), then raise units/br-filings-19/copy-flaw.md anew (command in its left.md), tell Port B #12 that its side of nbe4qx0x0 can begin.
 - 18:37 PORT B 1236 (norms, obligations; nearly all suites; takes 'unbound' out of KindRegistration: our test worlds that register a kind drop that line) lands after 1234, 1233; then 1237, 1208. Asked it to take n398sbkkq (unit 21) into 1236. NEW: ncsqp3t7h (slice/action-dates: whole law ended where only a portion did) after 1236, by dutyEnded.
+- PORT B: n398sbkkq is IN 1236 already: unit 21 falls away. Order agreed: 1234, 1233, 1236, 1237, 1208.
+- 18:39 1234 MERGED (1201).
+- NUMBERS: asked work part 4 = 1203, people 2b = 1204; next free 1205. Before each merge after others' code: does a list that must be complete (app/plane src/asked.ts ...) lack a row? A clean merge doesn't show it.
