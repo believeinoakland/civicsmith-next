@@ -524,6 +524,8 @@ function withoutMaterial({ value: made, of }: Composed): Composed {
       ...of,
       document: { ...document, ...empty } as CaseDocument,
       undrawn: new Set([...of.undrawn, ...gone]),
+      // The case says nothing of its rules, so nobody is told what it says of them.
+      ofRules: null,
     },
   };
 }

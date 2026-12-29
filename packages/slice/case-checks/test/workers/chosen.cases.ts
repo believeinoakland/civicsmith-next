@@ -269,11 +269,14 @@ export const Cases = casesObject({
       await w.done("ann", checkHomeDetails, { ...on, shown, notPersonal: [], marked: [] });
       return determined;
     }) as never;
-    const { document, evidence, wants: wanted } = await composed(w, draft, {}, "ann", choosing([CHOSEN]));
+    const made = await composed(w, draft, {}, "ann", choosing([CHOSEN]));
+    const { document, evidence, wants: wanted } = made;
     assert.equal(looks, 3);
     assert.deepEqual([document, evidence.facts.materials, evidence.facts.determinations], [null, null, null]);
     assert.ok(!("rulesLeftOut" in evidence.facts));
     assert.ok(wanted.some((one) => one.want === "readable" && one.part === "materials"));
+    const { notices } = await judged(w, made);
+    assert.ok(!notices.some(({ notice }) => notice.startsWith("left_out_")), "nor told as though it were");
   },
 
   // canon:872ndz — A review copy is marked as what it is, as complete as a publication can be, and names what is missing
