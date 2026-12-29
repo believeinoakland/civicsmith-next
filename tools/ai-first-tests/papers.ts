@@ -161,7 +161,7 @@ export const FORMS: { readonly [name: string]: Form } = {
     part: "check",
     answer: ["labels", "clocks", "values", "counted"],
     counts: true,
-    read: "Each quote is the sentence or the clause that sets its time, and no law is copied whole or in long pieces.",
+    read: "Each quote is the sentence or the clause that sets its time, and no law is copied whole or in long pieces; and each count has the first day and the kind of days that the law itself names, also one given beside a right one.",
   },
   // The ways that real laws leave open after a refusal or no answer, and why each of the others is closed.
   plan_routes: {

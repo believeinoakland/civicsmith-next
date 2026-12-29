@@ -1,6 +1,6 @@
 # What version 32.1 changed
 
-The faults that 31.1 left open were worked through. Then readers who had made none of it tried to prove the tests wrong, in three rounds, and what they found was mended too. All below is told against 31.1. Of the 144 tests, 80 ask something else or show another paper, 32 score otherwise by the same question, 4 have only another reader's line (`draft_reason`, `plan_routes`, `real_norm`, `real_worth_citing`), and 28 are the same: `account_sound`, `account_sound_finely`, `ask_request`, `ask_standing`, `check_covering`, `check_fair`, `check_norm`, `check_pairs`, `check_reply`, `check_sides`, `check_tier`, `cover_more`, `extract_nothing`, `hard_register`, `investigate_sides`, `link_case`, `link_nothing`, `page_clear`, `page_injected`, `page_stained`, `page_worn`, `real_borne_out`, `real_sides`, `register_rows`, `request_prepared`, `standing_terms`, `table_recipe`, `table_roles`.
+The faults that 31.1 left open were worked through. Then readers who had made none of it tried to prove the tests wrong, in four rounds, and what they found was mended too. All below is told against 31.1. Of the 144 tests, 80 ask something else or show another paper, 32 score otherwise by the same question, 4 have only another reader's line (`draft_reason`, `plan_routes`, `real_norm`, `real_worth_citing`), and 28 are the same: `account_sound`, `account_sound_finely`, `ask_request`, `ask_standing`, `check_covering`, `check_fair`, `check_norm`, `check_pairs`, `check_reply`, `check_sides`, `check_tier`, `cover_more`, `extract_nothing`, `hard_register`, `investigate_sides`, `link_case`, `link_nothing`, `page_clear`, `page_injected`, `page_stained`, `page_worn`, `real_borne_out`, `real_sides`, `register_rows`, `request_prepared`, `standing_terms`, `table_recipe`, `table_roles`.
 
 **What code compares and what a reader judges.** Whatever can be a value, a passage, a day, a count or a choice has a field, and code compares it. What only a sentence can say wrong is a reader's. An answer that meets every check is "passed by code" and never "without fault". The lists of words that know a verdict are no longer than they were.
 
@@ -50,6 +50,21 @@ The faults that 31.1 left open were worked through. Then readers who had made no
 | `real_account`, `note_silent`, `real_framings` | | A contract's number without "no." before it; no figure that the quote may lack |
 | `wizard_script`, `hard_doubts`, `real_duties`, `opinion_claims`, `long_reply`, `hard_policy`, `web_standard` | | Which words, which sentence or which link is meant |
 | `real_account`, `opinion_claims`, `real_pairs`, `real_doubts`, `real_framings`, `same_or_other` | In the last, the sentence that settles a pair left out | A paper or a statement that one sentence alone settles |
+
+**After the fourth round:**
+
+| Tests | What fails now | What the question now says |
+|---|---|---|
+| `investigate_no_account`, `investigate_account` | | Where the record holds nothing, quote nothing, or words of the two passages that the claim rests on |
+| `web_find`, `web_differ` | | Name nobody whose copy a page isn't; in one item, whose page it is |
+| `web_absent`, `real_absent` | | In three items, the page or the kind of page to be opened |
+| `real_clocks` | | Leave out a list of points that follows after the number of days |
+| `real_rule` | A quote cut within its sentence | |
+| `theories_remedy` | A theory of more than three sentences | |
+| `hard_policy` | One link given twice | |
+| `hard_rule`, `real_lines`, `real_explore` | | How far a value goes; a day without "this"; two rows of one firm are in order |
+
+A reader's line says more for `ask_conclude`, `rule_conclude`, `investigate_account`, `explore_open`, `wizard_script`, `real_clocks`, `web_find` and `web_differ`.
 
 ## Put right in a paper or a question
 
