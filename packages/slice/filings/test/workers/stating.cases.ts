@@ -10,12 +10,15 @@ import { RECORD_PACKAGE } from "@civicsmith/kernel-record";
 import { actionOf } from "@civicsmith/slice-action-keeping";
 import { determinationOf } from "@civicsmith/slice-determinations";
 import { lay } from "@civicsmith/slice-norm-answers";
+import { addIdentifier } from "@civicsmith/substrate-entities";
+import { holdEventFound } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, DUES, value, type Who, type World } from "@civicsmith/world";
 import { textKeepingOf } from "@civicsmith/world/intake-acquisition";
 import { arrivedAt, bring } from "@civicsmith/world/intake-capture";
-import { passage } from "@civicsmith/world/slice-content";
+import { paragraph, passage } from "@civicsmith/world/slice-content";
 import { stateInCase } from "@civicsmith/world/stated-cases";
+import { entity } from "@civicsmith/world/substrate-entities";
 import { determinationsOf } from "@civicsmith/world-actions";
 import { type OneOfEach, oneOfEach } from "@civicsmith/world-actions/cases";
 import { judged } from "@civicsmith/world-determinations/cases";
@@ -41,7 +44,61 @@ const both = (one: OneOfEach, other: OneOfEach, gave: "followed" | "not_followed
 };
 const codesOf = async (w: World, text: string) => (await refusals(w, text)).map(({ code }) => code);
 
+/** An award of the day of `oneOfEach`, by a paper that nobody gave, and of a contract whose number another such gives. */
+async function awarded(w: World, label: string, number: string) {
+  const nobodys = async (text: string) => {
+    const { document } = await bring(w, text);
+    const said = { document, arrived: arrivedAt(w, document), giver: "no_one", reason: "It lay there." } as const;
+    await w.done("ann", recordGiver, said);
+    return { document, extent: paragraph(0) };
+  };
+  const contract = await entity(w, "contract", label);
+  const basis = await nobodys(`${label} is contract ${number}.`);
+  await w.done("ann", addIdentifier, {
+    entity: contract,
+    space: "contract",
+    value: number,
+    valid: null,
+    basis,
+  } as never);
+  const passage = await nobodys(`${label} was awarded on 2026-05-01.`);
+  const value = { value: "2026-05-01", precision: "day", zone: "America/Halifax" };
+  const { id: event } = await w.done("ann", holdEventFound, {
+    ...{ kind: "award", status: "scheduled", passage, directness: "direct", where: null, concerns: [contract] },
+    ...{ within: null, date: { passage, kind: "issued", value, method: "read" } },
+  } as never);
+  return { event, numberIn: basis.document };
+}
+
 export const Cases = casesObject({
+  // canon:s4een1 — Wherever Civicsmith names a government act, it says exactly which one it is
+  "a letter about two awards of one evening says of each which it was, by what may go outside": async (state, env) => {
+    const w = world(state, env);
+    const one = await oneOfEach(w);
+    const { office, rule, question } = one;
+    const findings = [{ from: "held", preparation: "PREP-2026-aaaaaaaaaaaaaaaa", finding: question }] as const;
+    const awards = [await awarded(w, "Pier repair", "2041-17"), await awarded(w, "Road repair", "2041-18")] as const;
+    const [pier, road] = [
+      { ...one, determination: await judged(w, { event: awards[0].event, office, rule, findings }, "noncompliant") },
+      { ...one, determination: await judged(w, { event: awards[1].event, office, rule, findings }, "noncompliant") },
+    ];
+    for (const each of [pier, road]) {
+      await statementsOpened(w, each, each.determination);
+      stateInCase(w, each);
+    }
+    const action = await opened(w, office, both(pier, road, "not_followed"));
+    const { text, statements } = await prepare(w, action, LETTER);
+    const [first = "", second = ""] = statements.map(({ says }) => says ?? "");
+    assert.ok(first.includes("An award of 2026-05-01, concerning Pier repair (number 2041-17)"), first);
+    assert.ok(second.includes("An award of 2026-05-01, concerning Road repair (number 2041-18)"), second);
+    // Once who gave a paper may not be told, the number it gives goes out of the words.
+    const numberIn = awards[0].numberIn;
+    const says = { document: numberIn, arrived: arrivedAt(w, numberIn), giver: "someone_new", reason: "I was there." };
+    await w.done("ann", recordGiver, says as never);
+    const [now, beside] = (await readAs(w, text)).statements;
+    assert.deepEqual([now?.stands, beside?.stands], ["moved", "stands"]);
+    assert.ok(now?.now?.includes("concerning Pier repair") && !now.now.includes("2041-17"), now?.now ?? "none");
+  },
   // canon:7tkt9r — That a rule was broken stands in a letter, a filing, a case or a counsel packet only as Civicsmith's own statement, taken whole from a live determination, or as a proposed determination that a member agreed to
   // canon:jehzrp — An action rests on the record, a breach action on a case, and evidence-seeking actions may be taken at any point
   "a statement stands in a letter whole, as Civicsmith's, for as long as a case states the same": async (

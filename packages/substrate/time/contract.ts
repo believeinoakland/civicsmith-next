@@ -1,8 +1,8 @@
 // The contract of `substrate/time`: the time and events dimension. It holds the dates documents state (dated facts)
 // apart from the happenings they attest (events), with their attestations, participants and cited relations; derives
 // sequence, a happening's "when" and timelines on read; and holds what the assistant proposes of them until a member
-// decides. What is due, expected or late is `substrate/calendar`'s, which reads events here. It reads what higher packages and slices know only through the slots below. All it holds is
-// team-wide, in the meaning scope.
+// decides. What is due, expected or late is `substrate/calendar`'s, which reads events here. It reads what higher
+// packages know only through the slots below. All it holds is team-wide, in the meaning scope.
 
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type {
@@ -1244,8 +1244,8 @@ export const timeline: Op<
  *  reader that names the zones it counts days in (`teamTime`, `eventPutOffFrom`), an old day is another day, too, where
  *  the two aren't settled to lie on one local day of a zone named, as for a meeting moved from the morning to the evening.
  *  An attestation that states another day without such a status tells none, nor is a day told that only a limited document
- *  gives, nor that there is one. Where a `rescheduled` neither states a day nor gave the one held, it is open whether the
- *  event was moved from that day or to it: then the day given before is told beside it. */
+ *  gives, nor that there is one. Where a `rescheduled` neither states a day nor gave the one held, whether the event was
+ *  moved from that day or to it is open: the day given before is told beside it. */
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 // canon:m3nb22 — A count is a disclosure
 export type TeamEvent = Pick<Event, "id" | "status" | "putOff" | "when" | "concerns"> & {

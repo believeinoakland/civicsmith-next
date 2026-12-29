@@ -113,7 +113,8 @@ type Details = {
 const NONE: Told = { kind: null, when: null };
 
 /** One entity as it is told: by its name, unless that accuses somebody; and each number that it was read in a passage to
- *  have, by the profile and the form that it is written in. A person outside the team by neither. */
+ *  have, by the profile and the form that it is written in. A person outside the team by neither; and what would be left
+ *  with neither otherwise isn't told, since only a person reads so. */
 // canon:c02xkd — A member's own words never say whether an office or an official followed a rule
 class Naming {
   readonly from: Id<string>[] = [];
@@ -134,15 +135,16 @@ class Naming {
     return read.ok ? read.value : null;
   }
   // canon:277yj4 — Every person a case names has a recorded basis, checked before publication
-  thing(held: Entity): ThingNamed {
+  thing(held: Entity): readonly ThingNamed[] {
     if (held.kind === "person" && !this.#isInside) {
       this.isCut = true;
-      return { name: null, numbers: [] };
+      return [{ name: null, numbers: [] }];
     }
     const place = this.#state.given.jurisdiction();
     const isAccusing = (accusingWords(held.label, place) ?? []).length > 0;
     if (isAccusing) this.isCut = true;
-    return { name: isAccusing ? null : held.label, numbers: this.numbers(held) };
+    const numbers = this.numbers(held);
+    return isAccusing && numbers.length === 0 ? [] : [{ name: isAccusing ? null : held.label, numbers }];
   }
   numbers({ identifiers }: Entity): readonly Numbered[] {
     return identifiers.flatMap(({ space, value, basis }) => {
@@ -218,7 +220,7 @@ export function detailsTold(
     else if (!isOurs(what)) {
       if (!showing.some(by)) naming.isCut = true;
       else {
-        concerned.push(naming.thing(held));
+        concerned.push(...naming.thing(held));
         naming.from.push(...showing.documents(by));
       }
     }
@@ -231,7 +233,7 @@ export function detailsTold(
     const held = naming.entity(entity);
     if (held === null || !showing.some(by)) naming.isCut = true;
     else {
-      parties.push(naming.thing(held));
+      parties.push(...naming.thing(held));
       naming.from.push(...showing.documents(by));
     }
   }

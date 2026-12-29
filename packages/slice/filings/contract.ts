@@ -60,11 +60,15 @@
 //
 // A quotation stands where its words do in one of these: a passage of a document on which a finding or determination that
 // its sentence cites rests; a reply it cites; the document whose passage fills a blank of it; a norm that the action
-// rests on. A member's own account is none of them, nor are the words of a determination or a finding itself, a letter
-// of the team's own (`sentLetters`), or anything that another team's case cites; nor a copy of what this action sent, of
-// what a text of any sent, or of an earlier version of its texts, whatever file holds it, where the words are the same and
-// little stands beside them; nor words of a reply, or of a copy or part of one, that a letter which may have come before it
-// in that action, or one that a text of another sent, has too, as where the reply holds the letter beneath it.
+// rests on. A member's own account is none of them, nor are the words of a determination or a finding itself, or
+// anything that another team's case cites; nor a letter of the team's own: one that `lettersAsSent` knows; one that a
+// standing entry of an action says was sent, with a text or without, or by which it shows the receipt of a sending, unless
+// it is a reply too; one that holds a partner's signature; one of the same bytes as any of these, its redacted copy or
+// what it is the redacted copy of; and one that came only out of one, as what was attached to it. Nor is a copy of what
+// this action sent, of what a text of any sent, or of an earlier version of its texts, whatever file holds it, where the
+// words are the same and little stands beside them; nor words of a reply, or of a copy or part of one, that a letter which
+// may have come before it in that action, or one that a text of another sent, has too, as where the reply holds the letter
+// beneath it.
 // Where one of them is kept from the call, whether the quotation stands can't be told (`text_withheld`). But a letter of an
 // action that the call may not see is as none, since a refusal by it would tell that it is there; nor is a copy known to
 // the call as one of a letter whose document, or whose words, are kept from it; nor does a document count as come another
@@ -368,7 +372,6 @@ import {
 } from "./src/expunge.ts";
 import { FILINGS_ITEMS as FILINGS_ITEMS_IMPL } from "./src/items.ts";
 import { textsOfAction as textsOfActionImpl } from "./src/outgoing.ts";
-import { sentLetters as sentLettersImpl } from "./src/own-letters.ts";
 import { ownWordsChecker as ownWordsCheckerImpl } from "./src/own-words.ts";
 import {
   FILINGS_READINGS as FILINGS_READINGS_IMPL,
@@ -1391,16 +1394,6 @@ export const textsResting: (filings: Filings) => RestingReader = textsRestingImp
 // canon:ej45e4 — A member sends by the venue's own means, and records the sending with the bytes sent
 // canon:qx9bnd — An expunging leaves no fingerprint of the content that somebody outside the team's copy could test
 export const lettersAsSent: (filings: Filings) => SentLetterReader = lettersAsSentImpl;
-/** Takes the handle and the call's context, and returns the reader of which documents are letters of the team's own, whose
- *  words are quoted as nobody else's (rule: words that accuse): each that `lettersAsSent` knows; one that an entry of an action that stands says
- *  was sent, with a text or without, or shows the receipt of a sending by, unless it is a reply too; one that holds a
- *  partner's signature; one of the same bytes as any of these, its redacted copy or what it is the redacted copy of; and
- *  one that came only out of one, as what was attached to it. One known as such only by
- *  an action or a document that the call may not see is none to it, and a way it came that the call may not see is as none
- *  too. */
-// canon:c02xkd — A member's own words never say whether an office or an official followed a rule
-// canon:ba1qzw — To an uninvited member, a hidden project is not visible at all
-export const sentLetters: (filings: Filings, ctx: CallContext) => (document: Id<string>) => boolean = sentLettersImpl;
 
 /** Takes the handle, the call's context, an action or `null`, and pieces, and returns each as an exhibit beside the
  *  standard of the venue that the action goes to, `null` where it goes to none, where the profile states none, or where it
