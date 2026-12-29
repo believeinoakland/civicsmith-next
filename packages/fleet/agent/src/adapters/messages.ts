@@ -9,14 +9,18 @@ import { base64, count, type Fields, fieldsIn, isFields, isText, json, list, par
 import { BROKEN, guarded, refusalOf } from "./refusals.ts";
 import { addedBy, isFlag, isOneOf, ownOf, readsSettings, searchIn, type Taken } from "./settings.ts";
 import {
+  bodyText,
+  type Call,
   costIn,
   eventsOf,
+  idsOf,
   isStream,
   isThere,
   known,
   metered,
   modelOf,
   mostWritten,
+  nameBack,
   resultOf,
   takesOf,
   toldWithForm,
@@ -163,9 +167,11 @@ function readMessage(given: Fields, turns: readonly Turn[]): Answered | null {
   const blocks = fieldsIn(given.content);
   const reason = text(given.stop_reason);
   const stopped = known(STOPPED, reason) ?? "length_unknown";
-  const calls = blocks
-    .filter(({ type }) => type === "tool_use")
-    .map((block) => ({ id: text(block.id), tool: text(block.name), takes: takesOf(block.input) }));
+  const called = blocks.filter(({ type }) => type === "tool_use");
+  const ids = idsOf(called.map(({ id }) => text(id)));
+  const calls = called.map(
+    (block, at): Call => ({ id: ids[at] ?? "", tool: text(block.name), takes: takesOf(block.input) }),
+  );
   const usage = under(given, "usage");
   const written = under(usage, "cache_creation");
   const long = count(written.ephemeral_1h_input_tokens);
@@ -173,12 +179,17 @@ function readMessage(given: Fields, turns: readonly Turn[]): Answered | null {
   const isUnfit = reason === UNFIT;
   // Calls are acted on only where the answer stopped for them, and one with calls nobody answers can't be sent back.
   const isUsable = reason === "tool_use";
-  // The provider refuses a text of nothing, though it may answer with one, an answer that ends in its thinking, and a
-  // call whose arguments are no object, as where they could not be read.
+  // The provider refuses a text of nothing, though it may answer with one, an answer that ends in its thinking, a call
+  // whose arguments are no object, as where they could not be read, and one whose name is not as it takes them.
+  const left = [...calls];
+  const callBack = (block: Fields): Fields => {
+    const call = left.shift();
+    return { ...block, id: call?.id, name: nameBack(text(block.name)), input: call?.takes ?? {} };
+  };
   const sendable = untilSaid(
     blocks
       .filter((block) => block.type !== "text" || text(block.text).trim() !== "")
-      .map((block) => (block.type === "tool_use" && !isFields(block.input) ? { ...block, input: {} } : block)),
+      .map((block) => (block.type === "tool_use" ? callBack(block) : block)),
     "thinking",
     "redacted_thinking",
   );
@@ -266,7 +277,7 @@ export const anthropicMessages: Adapter = {
       "content-type": "application/json",
       "anthropic-version": text(ownOf(asking.settings).api_version) || VERSION,
     },
-    body: JSON.stringify(bodyOf(asking)),
+    body: bodyText(bodyOf(asking)),
   }),
   read: (came, turns = []) => {
     if (came.by !== "request") return BROKEN;

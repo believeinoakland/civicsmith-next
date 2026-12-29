@@ -307,7 +307,8 @@ export type AiTester = {
    *  answered before and is now refused with nothing said of its key or its model. A tool call that the AI wrote so that
    *  its provider refuses it is the AI's own slip: it counts as one that cannot be read. An answer that used up all it may
    *  write before it said a word is one cut at its length, also where the provider says so by an error. A request larger
-   *  than the account may send in a minute is tried with less to be written; an asking that does not come through so, or
+   *  than the account may send in a minute is tried with less to be written, also where that is told in a stream, when each
+   *  try counts at the most it could cost; an asking that does not come through so, or
    *  whose answer is then cut, is not reached, and is never the AI's failure. It ends no test and leaves its part
    *  unfinished; a test in which no asking came through for it comes to nothing by `account_limit`. */
   // canon:6444ny — `fleet/ai-tester`: the locked container in which a team tests an AI that is not listed

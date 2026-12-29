@@ -79,6 +79,8 @@ export type World = {
   readonly broken: unknown[];
   /** Loses the container, as the platform may at any instant. */
   readonly lose: () => void;
+  /** Has the container take what it is asked from now on, and never answer. */
+  readonly freeze: () => void;
   readonly interrupt: () => void;
   readonly isUp: () => boolean;
 };
@@ -112,6 +114,12 @@ export function world(
     limits = limits.filter(({ at }) => at > now);
     for (const { over } of due) over.abort(new Error("the time is up"));
   };
+  const limit = (ms: number): AbortSignal => {
+    const over = new AbortController();
+    limits.push({ at: now + ms, over });
+    return over.signal;
+  };
+  let isFrozen = false;
   let calls: { at: number; holder: Holder }[] = [];
   const broken: unknown[] = [];
   const reached: string[] = [];
@@ -155,11 +163,7 @@ export function world(
           await given.pause?.();
           pass(ms);
         },
-        limit: (ms) => {
-          const over = new AbortController();
-          limits.push({ at: now + ms, over });
-          return over.signal;
-        },
+        limit,
         broke: (failure) => broken.push(failure),
         random: (bytes) => randomBytes(bytes),
         image: "image-7",
@@ -188,6 +192,7 @@ export function world(
             machines.push(machine);
             await given.comesUp;
           }
+          if (isFrozen) return new Promise(() => {});
           if (given.answers !== undefined) return given.answers();
           if (path === PATHS.start) {
             start(JSON.parse(init?.body ?? "") as Given, machine);
@@ -204,6 +209,7 @@ export function world(
       },
       keys: keys.tester,
       now: () => now,
+      limit,
       tendIn: async (seconds) => void calls.push({ at: now + seconds * 1000, holder }),
     });
     return holder;
@@ -261,6 +267,9 @@ export function world(
     broken,
     lose: () => {
       machines = [];
+    },
+    freeze: () => {
+      isFrozen = true;
     },
     isUp: () => machines.length > 0,
     interrupt: () => {

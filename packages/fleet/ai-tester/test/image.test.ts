@@ -27,7 +27,7 @@ function testerOver(image: Image) {
     machine: {
       running: () => runs,
       allow: async () => {},
-      ask: (path, init) => fetch(`${image.address}${path}`, init ?? {}),
+      ask: (path, init) => fetch(`${image.address}${path}`, init),
       destroy: async () => {
         runs = false;
         image.program.kill("SIGKILL");
@@ -35,6 +35,7 @@ function testerOver(image: Image) {
     },
     keys: keys.tester,
     now: () => Date.now(),
+    limit: (ms) => AbortSignal.timeout(ms),
     tendIn: async () => {},
   });
   const settings = {

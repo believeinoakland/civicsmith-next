@@ -10,7 +10,7 @@ export const FROM = {
   aiSdk: "@ai-sdk/openai 4.0.145, /xai 5.0.70, /mistral 4.0.107 and /fireworks 3.0.116: their schemas and changelogs",
   langchain: "langchain-openai 1.8.11, -groq 1.2.1, -fireworks 1.8.3, -openrouter 0.3.1 and -anthropic 1.9.3",
   litellm: "litellm 1.115.1, `litellm_core_utils/exception_mapping_utils.py`, `llms/` and `exceptions.py`",
-  openai: "openai 3.76.1, `types/responses/response_error.py` and its tests",
+  openai: "openai 3.76.1, `types/responses/response_error.py` and its tests; `cyber_policy` in `session_turn_error.py`",
   pydantic: "pydantic-ai-slim 2.85.0, `_model_errors.py`, `models/` and `providers/`",
   repository: "what `refusal.ts`, `agent/src/adapters/refusals.ts` or their tests name, with its page there",
   /** The words, or some of them, are from no source that could be read. */
@@ -271,6 +271,27 @@ export const ROWS: readonly Row[] = [
     "charged",
   ],
   [
+    "OpenAI, larger than a minute's tokens, in a stream",
+    "memory",
+    RESPONSES,
+    200,
+    sse({
+      type: "response.failed",
+      response: {
+        status: "failed",
+        output: [],
+        error: {
+          code: "rate_limit_exceeded",
+          message:
+            "Request too large for gpt-x in organization org-1 on tokens per min (TPM): Limit 30000, Requested 40000. The input or output tokens must be reduced in order to run successfully.",
+        },
+      },
+    }),
+    "over_rate",
+    "limit",
+    "charged",
+  ],
+  [
     "MiniMax, a limit in an answer",
     "repository",
     CHAT,
@@ -461,6 +482,15 @@ export const ROWS: readonly Row[] = [
     MESSAGES,
     403,
     anthropic("permission_error", "Your API key does not have permission to use the specified resource."),
+    "key_refused",
+    "credential_refused",
+  ],
+  [
+    "Anthropic, an organization shut out",
+    "memory",
+    MESSAGES,
+    400,
+    anthropic("invalid_request_error", "This organization has been disabled."),
     "key_refused",
     "credential_refused",
   ],
@@ -1059,6 +1089,23 @@ export const ROWS: readonly Row[] = [
     anthropic("invalid_request_error", "Output blocked by content filtering policy"),
     "filtered",
     "filtered",
+  ],
+  [
+    "OpenAI, its filter for attacks on computers, in a stream",
+    "openai",
+    RESPONSES,
+    200,
+    sse({
+      type: "response.failed",
+      response: {
+        status: "failed",
+        output: [],
+        error: { code: "cyber_policy", message: "The request was rejected by a safety policy." },
+      },
+    }),
+    "filtered",
+    "filtered",
+    "charged",
   ],
   [
     "OpenRouter, its moderation",

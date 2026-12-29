@@ -52,6 +52,37 @@ export function takesOf(given: unknown): JsonValue {
   return isFields(value) && isShallow(value) ? json(value) : null;
 }
 
+/** What every provider takes as a tool's name: letters, digits, `_` and `-`, 64 at most, no digit or `-` first. */
+const NAME = /^[a-zA-Z_][a-zA-Z0-9_-]{0,63}$/;
+/** The name of a call as it is sent back. An AI may write one that its provider refuses in the next request, as OpenAI's
+ *  known slip `multi_tool_use.parallel`. Such a one goes as `unknown_` and what can stand of it, since only cleaned it
+ *  could come out as the name of a tool there is (`Tool.name`). */
+export const nameBack = (name: string): string =>
+  NAME.test(name) ? name : `unknown_${name.replace(/[^a-zA-Z0-9_-]/gu, "_") || "tool"}`.slice(0, 64);
+
+/** The ids of an answer's calls, by which each result finds its call: as they came, but one of our own for a call that has
+ *  none, or that has the id of one before it. */
+export function idsOf(given: readonly string[]): readonly string[] {
+  const taken = new Set(given);
+  return given.map((id, at) => {
+    if (id !== "" && given.indexOf(id) === at) return id;
+    let own = `call-${at}`;
+    while (taken.has(own)) own += "x";
+    taken.add(own);
+    return own;
+  });
+}
+
+/** A call's arguments as the text they are sent back in: as they came, but an object of none where they were none or can't
+ *  be read, since some servers read them again and refuse the whole request. */
+export const argumentsBack = (given: unknown): string =>
+  isText(given) && given.trim() !== "" && takesOf(given) !== null ? given : JSON.stringify(takesOf(given) ?? {});
+
+/** A request's body. Half of a pair of surrogates, as an AI may leave of a sign it cut, is no text, and a server that
+ *  reads strictly refuses a body that holds one. */
+export const bodyText = (body: { readonly [field: string]: JsonValue }): string =>
+  JSON.stringify(body, (_, value: unknown) => (isText(value) ? value.replace(/\p{Surrogate}/gu, "\ufffd") : value));
+
 export const modelOf = (given: Fields): string | null =>
   isText(given.model) && given.model !== "" ? given.model : null;
 

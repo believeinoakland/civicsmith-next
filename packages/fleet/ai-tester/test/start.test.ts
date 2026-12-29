@@ -176,6 +176,40 @@ test("a test whose container is lost is over, with what it was last known to hav
   assert.equal(allowed.length, 1, "no other container is started for it");
 });
 
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+test("a container that takes what it is asked and never answers is waited for a minute, and given up after fifteen", async () => {
+  const MINUTE = 60_000;
+  const frozen = async () => {
+    const made = world(held().ai);
+    await made.tester.start({ ...given, own: small() });
+    await settled();
+    await made.tester.read("AITEST-1");
+    made.freeze();
+    /** What an asking comes to, once the minute it may take has passed. */
+    const after = async <T>(asking: Promise<T>): Promise<T> => {
+      await settled();
+      made.pass(MINUTE);
+      return asking;
+    };
+    return { ...made, after };
+  };
+  const one = await frozen();
+  assert.equal((await one.after(one.tester.read("AITEST-1")))?.state, "running");
+  one.pass(15 * MINUTE);
+  const lost = await one.after(one.tester.read("AITEST-1"));
+  assert.ok(lost?.state === "failed");
+  // What it had asked by then stays charged, the calls under way at the most they could cost.
+  const charged = [3 + AT_ONCE, AT_ONCE];
+  assert.deepEqual([lost.because, lost.spent.calls, lost.spent.callsWithoutMoney], ["tester_lost", ...charged]);
+  assert.equal(one.isUp(), false);
+
+  const two = await frozen();
+  await two.after(two.tester.stop("AITEST-1"));
+  const stopped = await two.tester.read("AITEST-1");
+  assert.ok(stopped?.state === "failed");
+  assert.deepEqual([stopped.because, stopped.spent.calls, two.isUp()], ["stopped", charged[0], false]);
+});
+
 test("where the platform is about to stop the container, the test ends with what it has", async () => {
   const none = held();
   const early = world(none.ai);
