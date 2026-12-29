@@ -9,7 +9,7 @@ Branch claude/sm-b12-look-paid, pushed at 408ba5369. Commits to read: 0657daa17 
 | Where | Who | Answers now |
 |---|---|---|
 | ai-use `aiUse {account}` | who pays | nothing of looks, nor that there are any (case) |
-| ai-use `aiLooksCost` | who pays | one sum a month; no name, day, AI or count (case) |
+| ai-use `aiLooksCost` | who pays | one sum a month, by how many months back in the team's days; no name, day, AI or count (case) |
 | ai-use `aiUse {mine}` | the holder | their own lines, by day, account and AI (case); nobody else's (case) |
 | ai-use `aiAttention`: limit, alert | who pays | `member: null` for everyone's limits (case). Each member's: only members with calls of their own (case) |
 | `aiAttention`: loan_limit | the lender | looks never count to a loan: no lent account serves one |

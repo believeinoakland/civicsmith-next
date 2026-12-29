@@ -5,7 +5,7 @@ Item 1199, piece 1 of 4 (`look-paid`), for items 1161 and 1164. No AI is asked, 
 ## What changed
 
 - **`slice/ai-accounts`**: a new use, `limited_look`, with its own switch in `setAccountUses`. The statement made to an account's AI tells of it.
-- **`slice/ai-use`**: `chooseToLook` chooses who pays; `aiLooksCost` answers one sum for an account and a month; the slot `looksTested`. The holds and the calls get a column `whose`.
+- **`slice/ai-use`**: `chooseToLook` chooses who pays; `aiLooksCost` answers one sum for an account and a month, asked for as so many months back; the slot `looksTested`. The holds and the calls get a column `whose`.
 - **`ui/ai`**: the switch, with what it does, that the document goes to the provider, and that no AI has been tested for it yet, so nothing is read; and the month's sum beneath an account's use.
 - **`edge/words`, `app/plane`**: the words, and one line.
 
@@ -14,7 +14,7 @@ Item 1199, piece 1 of 4 (`look-paid`), for items 1161 and 1164. No AI is asked, 
 Each is a session's reading of items 1161 and 1164, not Bob's words, for him to overturn. Arch agreed to the design they come from.
 
 1. **The call is counted as nobody's.** Its holder stands in a column of its own, read by the holder's own use and by the judging of the step alone. Reason: every line, limit and alert goes by the member counted, so with none there, no door tells a name. *Tradeoff:* a budget for each member doesn't bind this work. The account's own limits do, of all use and of this use, and a case proves it.
-2. **Whoever pays sees one sum for a calendar month, the running one as it stands now.** Which month runs is by the team's own days, and the screen asks for it so. It has no day, no AI and no number of calls. The list of an account's use leaves this work out. *Tradeoff:* the list no longer adds up to the account's whole use; the sum stands beneath it. An owner who compares sums, or the use of a limit, from day to day still sees that something was read, and with a limit in calls about how much. It never says whose.
+2. **Whoever pays sees one sum for a calendar month, the running one as it stands now.** The screen asks how many months back, and the op places the month by the team's own days and names it. It has no day, no AI and no number of calls. The list of an account's use leaves this work out. *Tradeoff:* the list no longer adds up to the account's whole use; the sum stands beneath it. An owner who compares sums, or the use of a limit, from day to day still sees that something was read, and with a limit in calls about how much. It never says whose.
 3. **It is on, but for a member's own subscription.** An account connected before reads so too, from its plan, with nothing written. A member's own account whose plan the list doesn't tell of is off. *Tradeoff:* a member with only a subscription of their own gets no look until they switch it on, even where the team's account would pay, since a use switched off moves to no other payer.
 4. **The payer is that of the holder's own work:** a project the document is limited to and the holder has joined, the first by id with an account of its own turned on; else the holder; else the team. *Tradeoff:* with several such projects the id decides, which nobody chose.
 5. **No account of a project that the document isn't limited to pays, and none that a teammate lent.** The first may be the asking project's, though it stands on the holder's own list. A lender agreed to what teammates ask for. *Tradeoff:* a look may wait though somebody would have paid.
@@ -39,7 +39,7 @@ Nobody. The lines stand in `docs/engineering/slices/port/owed/bearing.md`, with 
 
 ## Checked
 
-`pnpm check` of `slice/ai-accounts`, `slice/ai-use`, `ui/ai` and `edge/words`, after merging `claude/sm-b12-ai-capable` (a288b5554) and `main`: passed. The type-check of `app/plane` and, before that merge, of `slice/assistant`: clean. Biome: clean. `canon package-keys --check`: clean. The new cases are in `test/workers/look.cases.ts` of `slice/ai-use`, with one of each in `migrating.cases.ts` of `slice/ai-accounts` and `ai.test.ts` of `ui/ai`.
+`pnpm check` of `slice/ai-accounts`, `slice/ai-use`, `ui/ai` and `edge/words`, `slice/ai-use` and `ui/ai` again after a reader's last mend (715801ca5), all four after the one before (1473e53a9), and after merging `claude/sm-b12-ai-capable` (a288b5554) and `main`: passed. The type-check of `app/plane` and, before that merge, of `slice/assistant`: clean. Biome: clean. `canon package-keys --check`: clean. The new cases are in `test/workers/look.cases.ts` of `slice/ai-use`, with one of each in `migrating.cases.ts` of `slice/ai-accounts` and `ai.test.ts` of `ui/ai`.
 
 ## Notices closed
 

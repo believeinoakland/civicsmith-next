@@ -11,3 +11,6 @@
 - plans-ends READ sound (9d9aeb056 comment, read). JOINED in claude/sm-b12-plans-ends: third+unbound+plans-ends+ai-capable+replies; pr.md joint, ids.txt joint. After 1231 merged: merge main, push, open12.sh plans-ends, bg.sh
 - look-paid BUILT 408ba5369, blind reader going; look-asked (piece 2) worker started on look-paid + joint branch
 - 1231 MERGED, Arch + Port #32 told. 1236 = joint PR (1196,1197,1198), bg.sh runs, ids p19/b12-plans-ends/ids.txt. look-asked worker (piece 2) and look-paid reader going; PR for look-* after 1236
+- look-paid READ (1473e53a9 read by me: sound); its reader mends the month edge (aiLooksCost back:), I read that commit. Land look-paid + look-asked in ONE PR after 1236. My ctx 428K at 18:40: begin nothing new past 500K; pieces 3 (look-kept) and 4 (look-shown) for #13
+- 715801ca5 (look-paid: aiLooksCost back) read
+- 1234, 1233 landed; Port #32 lands no code until told 1236 is in: TELL IT. asked-again unit started (n49jxrq54, nv119fdfb on slice/assistant), over look-asked; next item number to ask: from Arch
